@@ -34,7 +34,7 @@ async func `Media type client preserves response type and length`(url: string) -
     let Ok(Some(received)) = response.GetContentType() else {
         return Assert.True(false, "Parse the response content type")
     }
-    _ = Assert.True(received.Equals(MediaTypes.Application.ProblemJson), "Response has application/problem+json type")?
+    Assert.True(received.Equals(MediaTypes.Application.ProblemJson), "Response has application/problem+json type")?
     return Assert.True(response.Content.Length == 2, "Response has two body bytes")
 }
 

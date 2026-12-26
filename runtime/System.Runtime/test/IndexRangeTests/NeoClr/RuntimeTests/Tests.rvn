@@ -12,15 +12,15 @@ func `Index preserves direction and resolves end boundaries`() -> Result<unit, T
     let end = Index.End
     let last: Index = ^1
     let converted: Index = 2
-    _ = Assert.Equal(0, start.Value)?
-    _ = Assert.True(!start.IsFromEnd && end.IsFromEnd, "Direction")?
-    _ = Assert.Equal(4, end.GetOffset(4))?
-    _ = Assert.Equal(3, last.GetOffset(4))?
-    _ = Assert.Equal(3, (^1).GetOffset(4))?
-    _ = Assert.Equal(2, converted.GetOffset(4))?
-    _ = Assert.Equal(-1, Index.FromEnd(5).GetOffset(4))?
-    _ = Assert.Equal("^1", last.ToString())?
-    _ = Assert.Equal("2", converted.ToString())?
+    Assert.Equal(0, start.Value)?
+    Assert.True(!start.IsFromEnd && end.IsFromEnd, "Direction")?
+    Assert.Equal(4, end.GetOffset(4))?
+    Assert.Equal(3, last.GetOffset(4))?
+    Assert.Equal(3, (^1).GetOffset(4))?
+    Assert.Equal(2, converted.GetOffset(4))?
+    Assert.Equal(-1, Index.FromEnd(5).GetOffset(4))?
+    Assert.Equal("^1", last.ToString())?
+    Assert.Equal("2", converted.ToString())?
     return Assert.Equal(2147483647, Index.FromStart(2147483647).Value)
 }
 
@@ -28,13 +28,13 @@ func `Index preserves direction and resolves end boundaries`() -> Result<unit, T
 func `Index and Range typed equality agrees with hashing`() -> Result<unit, TestFailure> {
     let first = Index.FromEnd(2)
     let same = Index(2, true)
-    _ = Assert.True(first.Equals(same), "Index equality")?
-    _ = Assert.Equal(first.GetHashCode(), same.GetHashCode())?
-    _ = Assert.True(!first.Equals(Index.FromStart(2)), "Direction matters")?
+    Assert.True(first.Equals(same), "Index equality")?
+    Assert.Equal(first.GetHashCode(), same.GetHashCode())?
+    Assert.True(!first.Equals(Index.FromStart(2)), "Direction matters")?
     let left = Range(Index.FromStart(1), first)
     let right = Range(Index.FromStart(1), same)
-    _ = Assert.True(left.Equals(right), "Range equality")?
-    _ = Assert.Equal(left.GetHashCode(), right.GetHashCode())?
+    Assert.True(left.Equals(right), "Range equality")?
+    Assert.Equal(left.GetHashCode(), right.GetHashCode())?
     return Assert.Equal("1..^2", left.ToString())
 }
 
@@ -42,11 +42,11 @@ func `Index and Range typed equality agrees with hashing`() -> Result<unit, Test
 func `Range resolution accepts empty and full boundaries`() -> Result<unit, TestFailure> {
     let all = Range.All
     let empty = all.GetOffsetAndLength(0)
-    _ = Assert.True(empty.Item1 == 0 && empty.Item2 == 0, "Empty source")?
+    Assert.True(empty.Item1 == 0 && empty.Item2 == 0, "Empty source")?
     let full = all.GetOffsetAndLength(4)
-    _ = Assert.True(full.Item1 == 0 && full.Item2 == 4, "Full source")?
+    Assert.True(full.Item1 == 0 && full.Item2 == 4, "Full source")?
     let atEnd = Range(Index.End, Index.End).GetOffsetAndLength(4)
-    _ = Assert.True(atEnd.Item1 == 4 && atEnd.Item2 == 0, "Empty at end")?
+    Assert.True(atEnd.Item1 == 4 && atEnd.Item2 == 0, "Empty at end")?
     let middle: Range = 1..^1
     let bounds = middle.GetOffsetAndLength(4)
     return Assert.True(bounds.Item1 == 1 && bounds.Item2 == 2, "Half-open range")
@@ -64,12 +64,12 @@ func `Array range syntax supports omitted and end-relative boundaries`() -> Resu
     let stored = values[selected]
     let none: int[] = []
     let noneCopy = none[..]
-    _ = Assert.True(stored.Length == 2 && stored[0] == 20, "Stored half-open range")?
-    _ = Assert.Equal(0, noneCopy.Length)?
-    _ = Assert.True(middle.Length == 2 && middle[0] == 20 && middle[1] == 30, "Middle")?
-    _ = Assert.True(prefix.Length == 2 && prefix[1] == 20, "Prefix")?
-    _ = Assert.True(suffix.Length == 2 && suffix[0] == 30, "Suffix")?
-    _ = Assert.Equal(4, all.Length)?
+    Assert.True(stored.Length == 2 && stored[0] == 20, "Stored half-open range")?
+    Assert.Equal(0, noneCopy.Length)?
+    Assert.True(middle.Length == 2 && middle[0] == 20 && middle[1] == 30, "Middle")?
+    Assert.True(prefix.Length == 2 && prefix[1] == 20, "Prefix")?
+    Assert.True(suffix.Length == 2 && suffix[0] == 30, "Suffix")?
+    Assert.Equal(4, all.Length)?
     return Assert.Equal(0, empty.Length)
 }
 
@@ -77,10 +77,10 @@ func `Array range syntax supports omitted and end-relative boundaries`() -> Resu
 func `Array indexes support values and from-end assignment`() -> Result<unit, TestFailure> {
     let values: int[] = [10, 20, 30]
     let last: Index = ^1
-    _ = Assert.Equal(30, values[last])?
+    Assert.Equal(30, values[last])?
     values[^2] = 42
     values[last] = 99
-    _ = Assert.Equal(42, values[1])?
+    Assert.Equal(42, values[1])?
     return Assert.Equal(99, values[^1])
 }
 
@@ -89,11 +89,11 @@ func `Array slices copy storage and preserve reference elements`() -> Result<uni
     let values: int[] = [10, 20, 30]
     let copy = values[..]
     copy[0] = 99
-    _ = Assert.Equal(10, values[0])?
+    Assert.Equal(10, values[0])?
     let item = Box(7)
     let objects: Box[] = [item, Box(8)]
     let selected = objects[..1]
-    _ = Assert.True(Object.ReferenceEquals(item, selected[0]), "Shallow copy")?
+    Assert.True(Object.ReferenceEquals(item, selected[0]), "Shallow copy")?
     selected[0] = Box(9)
     return Assert.True(Object.ReferenceEquals(item, objects[0]), "Independent array storage")
 }
@@ -119,12 +119,12 @@ class ObservedArray {
 [Test]
 func `Array indexing and slicing evaluate operands once in source order`() -> Result<unit, TestFailure> {
     let observed = ObservedArray()
-    _ = Assert.Equal(30, observed.Read()[^observed.Boundary()])?
-    _ = Assert.Equal(12, observed.Calls)?
+    Assert.Equal(30, observed.Read()[^observed.Boundary()])?
+    Assert.Equal(12, observed.Calls)?
     observed.Calls = 0
     let slice = observed.Read()[observed.Boundary()..^observed.Boundary()]
-    _ = Assert.Equal(122, observed.Calls)?
-    _ = Assert.Equal(1, slice.Length)?
+    Assert.Equal(122, observed.Calls)?
+    Assert.Equal(1, slice.Length)?
     return Assert.Equal(20, slice[0])
 }
 
@@ -144,7 +144,7 @@ class ReadOnlyCounter {
 [Test]
 func `Read-only value fields use defensive copies for method calls`() -> Result<unit, TestFailure> {
     let value = ReadOnlyCounter()
-    _ = Assert.Equal(2, value.Read())?
+    Assert.Equal(2, value.Read())?
     return Assert.Equal(2, value.Read())
 }
 
@@ -152,23 +152,23 @@ func `Read-only value fields use defensive copies for method calls`() -> Result<
 func `Sequence access over an array returns options and results for invalid bounds`() -> Result<unit, TestFailure> {
     let array: int[] = [10, 20, 30]
     let values: Sequence<int> = array
-    _ = Assert.True(values.Get(-1) is None, "Negative index")?
-    _ = Assert.True(values.Get(3) is None, "Past end")?
-    _ = Assert.True(values.Get(Index.End) is None, "End boundary is not an element")?
-    _ = Assert.True(values.Get(Index.FromEnd(4)) is None, "Before start")?
+    Assert.True(values.Get(-1) is None, "Negative index")?
+    Assert.True(values.Get(3) is None, "Past end")?
+    Assert.True(values.Get(Index.End) is None, "End boundary is not an element")?
+    Assert.True(values.Get(Index.FromEnd(4)) is None, "Before start")?
     if values.Get(^1) is Some(let last) {
-        _ = Assert.Equal(30, last)?
+        Assert.Equal(30, last)?
     } else {
         return Assert.True(false, "Last element missing")
     }
-    _ = Assert.True(values.Slice(Range(2, 1)) is Failure(_), "Reversed range")?
-    _ = Assert.True(values.Slice(Range(0, 4)) is Failure(_), "Past end range")?
-    _ = Assert.True(Range.All.TryGetOffsetAndLength(-1) is Failure(_), "Negative length")?
+    Assert.True(values.Slice(Range(2, 1)) is Failure(_), "Reversed range")?
+    Assert.True(values.Slice(Range(0, 4)) is Failure(_), "Past end range")?
+    Assert.True(Range.All.TryGetOffsetAndLength(-1) is Failure(_), "Negative length")?
     if values.Slice(1..^0) is Ok(let copy) {
-        _ = Assert.Equal(2, copy.Length)?
-        _ = Assert.Equal(20, copy[0])?
+        Assert.Equal(2, copy.Length)?
+        Assert.Equal(20, copy[0])?
         copy[0] = 99
-        _ = Assert.Equal(20, values[1])?
+        Assert.Equal(20, values[1])?
     } else {
         return Assert.True(false, "Valid slice missing")
     }
@@ -183,29 +183,29 @@ func `Sequence access over an array returns options and results for invalid boun
 [Test]
 func `String ranges preserve graphemes and half-open boundaries`() -> Result<unit, TestFailure> {
     let text = "Aé👩‍💻🇸🇪Z"
-    _ = Assert.Equal(5, text.Length)?
-    _ = Assert.Equal("é👩‍💻🇸🇪", text[1..^1])?
-    _ = Assert.Equal("Aé", text[..2])?
-    _ = Assert.Equal("🇸🇪Z", text[^2..])?
-    _ = Assert.Equal(text, text[..])?
-    _ = Assert.Equal("", text[^0..])?
-    _ = Assert.Equal("", ""[..])?
+    Assert.Equal(5, text.Length)?
+    Assert.Equal("é👩‍💻🇸🇪", text[1..^1])?
+    Assert.Equal("Aé", text[..2])?
+    Assert.Equal("🇸🇪Z", text[^2..])?
+    Assert.Equal(text, text[..])?
+    Assert.Equal("", text[^0..])?
+    Assert.Equal("", ""[..])?
     let last: Index = ^1
-    _ = Assert.Equal("Z", text[last].ToString())?
+    Assert.Equal("Z", text[last].ToString())?
     return Assert.Equal("👩‍💻", text[^3].ToString())
 }
 
 [Test]
 func `String safe access rejects invalid grapheme bounds`() -> Result<unit, TestFailure> {
     let text = "é🙂"
-    _ = Assert.True(text.Get(-1) is None, "Negative")?
-    _ = Assert.True(text.Get(2) is None, "End")?
-    _ = Assert.True(text.Get(Index.End) is None, "From end zero")?
-    _ = Assert.True(text.Slice(Range(2, 1)) is Failure(_), "Reversed")?
-    _ = Assert.True(text.Slice(Range(0, 3)) is Failure(_), "Past end")?
-    _ = Assert.True(text.Slice(Range.StartAt(^3)) is Failure(_), "Before start")?
+    Assert.True(text.Get(-1) is None, "Negative")?
+    Assert.True(text.Get(2) is None, "End")?
+    Assert.True(text.Get(Index.End) is None, "From end zero")?
+    Assert.True(text.Slice(Range(2, 1)) is Failure(_), "Reversed")?
+    Assert.True(text.Slice(Range(0, 3)) is Failure(_), "Past end")?
+    Assert.True(text.Slice(Range.StartAt(^3)) is Failure(_), "Before start")?
     if text.Get(^1) is Some(let last) {
-        _ = Assert.Equal("🙂", last.ToString())?
+        Assert.Equal("🙂", last.ToString())?
     } else {
         return Assert.True(false, "Missing last grapheme")
     }
@@ -219,7 +219,7 @@ func `String safe access rejects invalid grapheme bounds`() -> Result<unit, Test
 func `String slicing evaluates receiver and bounds once`() -> Result<unit, TestFailure> {
     let observed = ObservedText()
     let part = observed.Read()[observed.Boundary()..^observed.Boundary()]
-    _ = Assert.Equal(122, observed.Calls)?
+    Assert.Equal(122, observed.Calls)?
     return Assert.Equal("é", part)
 }
 
@@ -242,13 +242,13 @@ func `ArrayList supports directional mutation and independent range copies`() ->
     list.Add(20)
     list.Add(30)
     list[^1] = 40
-    _ = Assert.Equal(40, list[^1])?
+    Assert.Equal(40, list[^1])?
     let copy = list[1..^0]
-    _ = Assert.Equal(2, copy.Length)?
+    Assert.Equal(2, copy.Length)?
     copy[0] = 99
-    _ = Assert.Equal(20, list[1])?
-    _ = Assert.Equal(0, list[^0..].Length)?
-    _ = Assert.True(list.Get(Index.End) is None, "Count rather than capacity")?
+    Assert.Equal(20, list[1])?
+    Assert.Equal(0, list[^0..].Length)?
+    Assert.True(list.Get(Index.End) is None, "Count rather than capacity")?
     return Assert.True(list.Slice(0..4) is Failure(_), "Range excludes spare capacity")
 }
 
@@ -257,15 +257,15 @@ func `Sequence slicing consumes one iterator without indexed reads`() -> Result<
     let observed = ObservedSequence(5)
     let sequence: System.Collections.Sequence<int> = observed
     if sequence.Slice(1..^1) is Ok(let copy) {
-        _ = Assert.Equal(3, copy.Length)?
-        _ = Assert.Equal(2, copy[0])?
-        _ = Assert.Equal(4, copy[2])?
+        Assert.Equal(3, copy.Length)?
+        Assert.Equal(2, copy[0])?
+        Assert.Equal(4, copy[2])?
     } else {
         return Assert.True(false, "Missing sequence slice")
     }
-    _ = Assert.Equal(1, observed.Acquired)?
-    _ = Assert.Equal(4, observed.Advanced)?
-    _ = Assert.Equal(3, observed.Reads)?
+    Assert.Equal(1, observed.Acquired)?
+    Assert.Equal(4, observed.Advanced)?
+    Assert.Equal(3, observed.Reads)?
     return Assert.Equal(1, observed.Disposed)
 }
 
@@ -273,11 +273,11 @@ func `Sequence slicing consumes one iterator without indexed reads`() -> Result<
 func `Sequence invalid and empty slices do not acquire iterators`() -> Result<unit, TestFailure> {
     let observed = ObservedSequence(5)
     let sequence: System.Collections.Sequence<int> = observed
-    _ = Assert.True(sequence.Slice(4..2) is Failure(_), "Reversed")?
-    _ = Assert.True(sequence.Slice(..6) is Failure(_), "Past end")?
-    _ = Assert.True(sequence.Get(5) is None, "Invalid index")?
+    Assert.True(sequence.Slice(4..2) is Failure(_), "Reversed")?
+    Assert.True(sequence.Slice(..6) is Failure(_), "Past end")?
+    Assert.True(sequence.Get(5) is None, "Invalid index")?
     if sequence.Slice(^0..) is Ok(let copy) {
-        _ = Assert.Equal(0, copy.Length)?
+        Assert.Equal(0, copy.Length)?
     } else {
         return Assert.True(false, "Missing empty slice")
     }
@@ -288,8 +288,8 @@ func `Sequence invalid and empty slices do not acquire iterators`() -> Result<un
 func `Sequence slicing disposes when enumeration ends before Count`() -> Result<unit, TestFailure> {
     let observed = ObservedSequence(2)
     let sequence: System.Collections.Sequence<int> = observed
-    _ = Assert.True(sequence.Slice(1..4) is Failure(_), "Short source")?
-    _ = Assert.Equal(1, observed.Reads)?
+    Assert.True(sequence.Slice(1..4) is Failure(_), "Short source")?
+    Assert.Equal(1, observed.Reads)?
     return Assert.Equal(1, observed.Disposed)
 }
 
@@ -298,7 +298,7 @@ func `Sequence safe indexing and slicing work through array aliases`() -> Result
     let values: int[] = [10, 20, 30]
     let sequence: System.Collections.Sequence<int> = values
     if sequence.Get(^1) is Some(let last) {
-        _ = Assert.Equal(30, last)?
+        Assert.Equal(30, last)?
     } else {
         return Assert.True(false, "Last element")
     }
@@ -356,11 +356,11 @@ class ObservedSequenceIterator : System.Collections.Iterator<int> {
 func `Sequence extension indexers provide default access and independent slices`() -> Result<unit, TestFailure> {
     let values: int[] = [10, 20, 30]
     let sequence: Sequence<int> = values
-    _ = Assert.Equal(30, sequence[^1])?
+    Assert.Equal(30, sequence[^1])?
     let copy = sequence[1..]
-    _ = Assert.Equal(2, copy.Length)?
+    Assert.Equal(2, copy.Length)?
     copy[0] = 99
-    _ = Assert.Equal(20, values[1])?
+    Assert.Equal(20, values[1])?
     let observed: Sequence<int> = ObservedSequence(5)
     let fallback = observed[1..^1]
     return Assert.Equal(3, fallback.Length)
@@ -371,18 +371,18 @@ func `Sequence slicing copies list elements through indexed reads`() -> Result<u
     let observed = DirectList()
     let list: List<int> = observed
     observed[^1] = 30
-    _ = Assert.Equal(30, list[^1])?
+    Assert.Equal(30, list[^1])?
     let sequence: Sequence<int> = list
     if sequence.Slice(1..) is Ok(let copy) {
-        _ = Assert.Equal(2, observed.Reads)?
-        _ = Assert.Equal(2, copy.Length)?
+        Assert.Equal(2, observed.Reads)?
+        Assert.Equal(2, copy.Length)?
         copy[0] = 99
-        _ = Assert.Equal(20, list[1])?
+        Assert.Equal(20, list[1])?
     } else {
         return Assert.True(false, "Expected list slice")
     }
     let fullCopy = sequence[..]
-    _ = Assert.Equal(6, observed.Reads)?
+    Assert.Equal(6, observed.Reads)?
     return Assert.Equal(3, fullCopy.Length)
 }
 

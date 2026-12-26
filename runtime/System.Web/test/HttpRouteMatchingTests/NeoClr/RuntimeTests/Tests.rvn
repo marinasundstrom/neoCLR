@@ -12,11 +12,11 @@ func `Route matching separates query text and converts captured integers`() -> R
     let pattern = RequiredPattern("/stations/{stationId}/reports")?
     let values = RequiredMatch(pattern, "/stations/42/reports?limit=2")?
     if values.Get("stationId") is Ok(let text) {
-        _ = Assert.Equal("42", text)?
+        Assert.Equal("42", text)?
     } else {
         return Assert.True(false, "Named capture must exist")
     }
-    _ = Assert.True(values.GetInt32("stationId") is Ok(42), "Typed capture")?
+    Assert.True(values.GetInt32("stationId") is Ok(42), "Typed capture")?
     return Assert.True(values.Get("missing") is Failure(_), "Missing capture reports failure")
 }
 
@@ -24,10 +24,10 @@ func `Route matching separates query text and converts captured integers`() -> R
 func `Route matching preserves case segment and trailing-slash distinctions`() -> Result<unit, TestFailure> {
     let pattern = RequiredPattern("/stations/{stationId}/reports")?
     for target in ["/missing", "/stations/42/reports/", "/Stations/42/reports", "/stations//reports", "/stations/42", "/stations/42/reports/extra"] {
-        _ = Assert.True(pattern.Match(target) is Ok(None), "Valid nonmatching route must return absence: " + target)?
+        Assert.True(pattern.Match(target) is Ok(None), "Valid nonmatching route must return absence: " + target)?
     }
     let root = RequiredPattern("/")?
-    _ = Assert.True(root.Match("/?x=1") is Ok(Some(_)), "Root matches with query")?
+    Assert.True(root.Match("/?x=1") is Ok(Some(_)), "Root matches with query")?
     return Assert.True(root.Match("//") is Ok(None), "Repeated slash does not match root")
 }
 
@@ -35,7 +35,7 @@ func `Route matching preserves case segment and trailing-slash distinctions`() -
 func `Route matching validates malformed targets even when literals mismatch`() -> Result<unit, TestFailure> {
     let pattern = RequiredPattern("/stations/{stationId}/reports")?
     for target in ["/elsewhere/%ZZ", "stations/42/reports", "/stations/%2f/reports", "/stations/%5C/reports", "/stations/%00/reports", "/stations/%ff/reports", "/stations/%/reports", "/stations/%GG/reports", "/stations/42/reports#fragment"] {
-        _ = Assert.True(pattern.Match(target) is Failure(_), "Invalid target must report failure: " + target)?
+        Assert.True(pattern.Match(target) is Failure(_), "Invalid target must report failure: " + target)?
     }
     return Assert.True(true, "Malformed targets rejected")
 }
@@ -43,7 +43,7 @@ func `Route matching validates malformed targets even when literals mismatch`() 
 [Test]
 func `Route parsing rejects malformed and unsupported pattern syntax`() -> Result<unit, TestFailure> {
     for text in ["relative", "/{id}/{id}", "/{id", "/{}", "/{1id}", "/{id?}", "/{id:int}", "/x{id}", "/a?b", "/a#b", "/%ZZ"] {
-        _ = Assert.True(RoutePattern.Parse(text) is Failure(_), "Invalid pattern must report failure: " + text)?
+        Assert.True(RoutePattern.Parse(text) is Failure(_), "Invalid pattern must report failure: " + text)?
     }
     return Assert.True(true, "Malformed patterns rejected")
 }
@@ -51,9 +51,9 @@ func `Route parsing rejects malformed and unsupported pattern syntax`() -> Resul
 [Test]
 func `Route captures decode UTF-8 once and preserve literal plus`() -> Result<unit, TestFailure> {
     let pattern = RequiredPattern("/names/{name}")?
-    _ = CapturedName(pattern, "/names/Caf%C3%A9", "Café")?
-    _ = CapturedName(pattern, "/names/a+b", "a+b")?
-    _ = CapturedName(pattern, "/names/%252F", "%2F")?
+    CapturedName(pattern, "/names/Caf%C3%A9", "Café")?
+    CapturedName(pattern, "/names/a+b", "a+b")?
+    CapturedName(pattern, "/names/%252F", "%2F")?
     let literal = RequiredPattern("/Caf%C3%A9")?
     return Assert.True(literal.Match("/Café") is Ok(Some(_)), "Decoded literal matches Unicode target")
 }
@@ -63,11 +63,11 @@ func `Route integer conversion distinguishes path matching from conversion failu
     let pattern = RequiredPattern("/stations/{stationId}/reports")?
     for text in ["-2147483648", "2147483647"] {
         let values = RequiredMatch(pattern, "/stations/" + text + "/reports")?
-        _ = Assert.True(values.GetInt32("stationId") is Ok(_), "Signed integer boundary converts")?
+        Assert.True(values.GetInt32("stationId") is Ok(_), "Signed integer boundary converts")?
     }
     for text in ["abc", "2147483648", "1.5"] {
         let values = RequiredMatch(pattern, "/stations/" + text + "/reports")?
-        _ = Assert.True(values.GetInt32("stationId") is Failure(_), "Matched text with invalid integer fails conversion")?
+        Assert.True(values.GetInt32("stationId") is Failure(_), "Matched text with invalid integer fails conversion")?
     }
     return Assert.True(true, "Integer conversions checked")
 }
@@ -81,8 +81,8 @@ func `Route segment quotas admit the boundary and reject one extra segment`() ->
         index += 1
     }
     let pattern = RequiredPattern(text)?
-    _ = Assert.True(pattern.Match(text) is Ok(Some(_)), "Exact segment quota matches")?
-    _ = Assert.True(RoutePattern.Parse(text + "/a") is Failure(_), "Pattern segment overflow")?
+    Assert.True(pattern.Match(text) is Ok(Some(_)), "Exact segment quota matches")?
+    Assert.True(RoutePattern.Parse(text + "/a") is Failure(_), "Pattern segment overflow")?
     return Assert.True(pattern.Match(text + "/a") is Failure(_), "Target segment overflow")
 }
 
@@ -97,8 +97,8 @@ func `Route byte quotas admit the boundary and reject one extra byte`() -> Resul
         index += 1
     }
     let pattern = RequiredPattern(text)?
-    _ = Assert.True(pattern.Match(text) is Ok(Some(_)), "Exact UTF-8 byte quota matches")?
-    _ = Assert.True(RoutePattern.Parse(text + "a") is Failure(_), "Pattern byte overflow")?
+    Assert.True(pattern.Match(text) is Ok(Some(_)), "Exact UTF-8 byte quota matches")?
+    Assert.True(RoutePattern.Parse(text + "a") is Failure(_), "Pattern byte overflow")?
     return Assert.True(pattern.Match(text + "a") is Failure(_), "Target byte overflow")
 }
 

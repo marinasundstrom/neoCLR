@@ -28,13 +28,13 @@ func `Configuration precedence distinguishes absent null and empty values`() -> 
     let first = MemoryConfigurationProvider([ConfigurationEntry("App:Name", "first"), ConfigurationEntry("only", "base")])
     let last = MemoryConfigurationProvider([ConfigurationEntry("APP:NAME", null)])
     use root = DefaultConfigurationRoot([first, last])
-    _ = Assert.True(root["app:name"] == null, "Explicit null masks lower values")?
-    _ = Assert.Equal("base", root["ONLY"] ?? "missing")?
+    Assert.True(root["app:name"] == null, "Explicit null masks lower values")?
+    Assert.Equal("base", root["ONLY"] ?? "missing")?
     root["app:name"] = ""
-    _ = Assert.True(root.GetSection("app:name").Exists(), "Empty is present")?
-    _ = Assert.True(first.Find("app:name") is Some(let value) && value == "", "Writes reach every provider")?
+    Assert.True(root.GetSection("app:name").Exists(), "Empty is present")?
+    Assert.True(first.Find("app:name") is Some(let value) && value == "", "Writes reach every provider")?
     last.Set("app:name", "last")
-    _ = Assert.Equal("last", root["App:Name"] ?? "missing")?
+    Assert.Equal("last", root["App:Name"] ?? "missing")?
     return Assert.True(root["missing"] == null, "Absent reads null")
 }
 
@@ -45,16 +45,16 @@ func `Configuration sections merge numeric children and preserve Unicode paths`(
     _ = builder.AddInMemoryCollection([ConfigurationEntry("list:2", "override")])
     use root = builder.Build()
     let section = root.GetSection("List")
-    _ = Assert.True(section.Value == null && section.Exists(), "Descendants without scalar value")?
+    Assert.True(section.Value == null && section.Exists(), "Descendants without scalar value")?
     let children = section.GetChildren()
-    _ = Assert.Equal(3, children.Count)?
-    _ = Assert.Equal("2", children[0].Key)?
-    _ = Assert.Equal("10", children[1].Key)?
-    _ = Assert.Equal("word", children[2].Key)?
-    _ = Assert.Equal("List:10:Name", children[1].GetSection("Name").Path)?
-    _ = Assert.Equal("ten", section["10:Name"] ?? "missing")?
-    _ = Assert.Equal("Child", root.GetSection("k").GetChildren()[0].Key)?
-    _ = Assert.True(!root.GetSection("absent").Exists(), "Missing section is still a view")?
+    Assert.Equal(3, children.Count)?
+    Assert.Equal("2", children[0].Key)?
+    Assert.Equal("10", children[1].Key)?
+    Assert.Equal("word", children[2].Key)?
+    Assert.Equal("List:10:Name", children[1].GetSection("Name").Path)?
+    Assert.Equal("ten", section["10:Name"] ?? "missing")?
+    Assert.Equal("Child", root.GetSection("k").GetChildren()[0].Key)?
+    Assert.True(!root.GetSection("absent").Exists(), "Missing section is still a view")?
     section.Value = "scalar"
     return Assert.Equal("scalar", root["list"] ?? "missing")
 }
@@ -70,11 +70,11 @@ func `Configuration builds snapshot inputs and retain live sections`() -> Result
     use second = builder.Build()
     let section = first.GetSection("ConnectionStrings:Main")
     first["ConnectionStrings:Main"] = "changed"
-    _ = Assert.Equal("changed", section.Value ?? "missing")?
-    _ = Assert.Equal("initial", second.GetConnectionString("Main") ?? "missing")?
+    Assert.Equal("changed", section.Value ?? "missing")?
+    Assert.Equal("initial", second.GetConnectionString("Main") ?? "missing")?
     first.Reload()
-    _ = Assert.Equal("changed", section.Value ?? "missing")?
-    _ = Assert.True(first["late"] == null, "Source snapshots caller collection")?
+    Assert.Equal("changed", section.Value ?? "missing")?
+    Assert.True(first["late"] == null, "Source snapshots caller collection")?
     _ = builder.AddInMemoryCollection([ConfigurationEntry("later", "source")])
     return Assert.Equal(1, first.Providers.Count)
 }
@@ -83,10 +83,10 @@ func `Configuration builds snapshot inputs and retain live sections`() -> Result
 func `Configuration loads reloads and disposes provider registrations`() -> Result<unit, TestFailure> {
     let provider = ConfigurationProbe()
     let root = DefaultConfigurationRoot([provider])
-    _ = Assert.Equal(1, provider.Loads)?
+    Assert.Equal(1, provider.Loads)?
     let section = root.GetSection("value")
     root.Reload()
-    _ = Assert.Equal("2", section.Value ?? "missing")?
+    Assert.Equal("2", section.Value ?? "missing")?
     root.Dispose()
     root.Dispose()
     return Assert.Equal(1, provider.Disposals)
@@ -102,9 +102,9 @@ func `Configuration DI preserves overrides and caller ownership`() -> Result<uni
     let Ok(_) = services.AddConfiguration(replacement) else { return Assert.True(false, "Preserve override") }
     let Ok(container) = services.Build() else { return Assert.True(false, "Build DI") }
     let Ok(resolved) = container.GetRequiredService<Configuration>() else { return Assert.True(false, "Resolve configuration") }
-    _ = Assert.True(Object.ReferenceEquals(resolved, configuration), "First registration wins")?
+    Assert.True(Object.ReferenceEquals(resolved, configuration), "First registration wins")?
     container.Dispose()
-    _ = Assert.Equal(0, probe.Disposals)?
+    Assert.Equal(0, probe.Disposals)?
     configuration.Dispose()
     replacement.Dispose()
     return Assert.Equal(1, probe.Disposals)
@@ -115,12 +115,12 @@ func `Configuration DI preserves overrides and caller ownership`() -> Result<uni
 func `JSON configuration flattens objects arrays and scalar values`() -> Result<unit, TestFailure> {
     let provider = JsonConfigurationProvider("unused.json")
     let Ok(_) = provider.LoadText("{\"A\":{\"B\":\"one\"},\"Items\":[2,true,null],\"Empty\":[],\"Object\":{},\"None\":null}") else { return Assert.True(false, "Parse JSON") }
-    _ = Assert.True(provider.Find("a:b") is Some(let text) && text == "one", "Nested string")?
-    _ = Assert.True(provider.Find("Items:0") is Some(let number) && number == "2", "Array number")?
-    _ = Assert.True(provider.Find("Items:1") is Some(let boolean) && boolean == "True", "Boolean display")?
-    _ = Assert.True(provider.Find("Items:2") is Some(let nullable) && nullable == null, "Array null")?
-    _ = Assert.True(provider.Find("Empty") is Some(let empty) && empty == "", "Empty array")?
-    _ = Assert.True(provider.Find("Object") is Some(let obj) && obj == null, "Empty object")?
+    Assert.True(provider.Find("a:b") is Some(let text) && text == "one", "Nested string")?
+    Assert.True(provider.Find("Items:0") is Some(let number) && number == "2", "Array number")?
+    Assert.True(provider.Find("Items:1") is Some(let boolean) && boolean == "True", "Boolean display")?
+    Assert.True(provider.Find("Items:2") is Some(let nullable) && nullable == null, "Array null")?
+    Assert.True(provider.Find("Empty") is Some(let empty) && empty == "", "Empty array")?
+    Assert.True(provider.Find("Object") is Some(let obj) && obj == null, "Empty object")?
     return Assert.True(provider.Find("None") is Some(let value) && value == null, "JSON null")
 }
 
@@ -128,41 +128,41 @@ func `JSON configuration flattens objects arrays and scalar values`() -> Result<
 func `JSON configuration rejects ambiguous malformed and deeply nested input atomically`() -> Result<unit, TestFailure> {
     let provider = JsonConfigurationProvider("unused.json")
     let Ok(_) = provider.LoadText("{\"Name\":\"retained\"}") else { return Assert.True(false, "Initial JSON") }
-    _ = Assert.True(provider.LoadText("[]") is Failure(JsonConfigurationError rootError) && rootError is JsonConfigurationError.InvalidRoot, "Root must be an object")?
-    _ = Assert.True(provider.LoadText("{\"A\":{\"B\":1},\"a:b\":2}") is Failure(JsonConfigurationError collision) && collision is JsonConfigurationError.DuplicateKey("a:b"), "Flattened collision")?
-    _ = Assert.True(provider.LoadText("{\"Name\":1,,}") is Failure(_), "Double comma rejected")?
-    _ = Assert.True(provider.LoadText("{/* comment }") is Failure(_), "Unterminated comment")?
+    Assert.True(provider.LoadText("[]") is Failure(JsonConfigurationError rootError) && rootError is JsonConfigurationError.InvalidRoot, "Root must be an object")?
+    Assert.True(provider.LoadText("{\"A\":{\"B\":1},\"a:b\":2}") is Failure(JsonConfigurationError collision) && collision is JsonConfigurationError.DuplicateKey("a:b"), "Flattened collision")?
+    Assert.True(provider.LoadText("{\"Name\":1,,}") is Failure(_), "Double comma rejected")?
+    Assert.True(provider.LoadText("{/* comment }") is Failure(_), "Unterminated comment")?
     var deep = "{}"
     for index in 0..64 { deep = "{\"a\":" + deep + "}" }
-    _ = Assert.True(provider.LoadText(deep) is Failure(JsonConfigurationError depth) && depth is JsonConfigurationError.Json(JsonParseError.DepthExceeded(64)), "Default container depth quota")?
+    Assert.True(provider.LoadText(deep) is Failure(JsonConfigurationError depth) && depth is JsonConfigurationError.Json(JsonParseError.DepthExceeded(64)), "Default container depth quota")?
     return Assert.True(provider.Find("Name") is Some(let value) && value == "retained", "Failure preserves prior data")
 }
 
 [Test]
 func `JSON configuration reads required optional files and reloads through the root`() -> Result<unit, TestFailure> {
     let watched = JsonConfigurationProvider("*.json", reloadOnChange: true)
-    _ = Assert.True(watched.LoadText("{}") is Ok(_), "Text load skips watcher setup")?
-    _ = Assert.True(watched.TryLoad() is Failure(FileSystemWatcherError watch) && watch is FileSystemWatcherError.InvalidPath, "Preserve watcher startup cause")?
+    Assert.True(watched.LoadText("{}") is Ok(_), "Text load skips watcher setup")?
+    Assert.True(watched.TryLoad() is Failure(FileSystemWatcherError watch) && watch is FileSystemWatcherError.InvalidPath, "Preserve watcher startup cause")?
     watched.Dispose()
-    _ = Assert.True(watched.LoadText("{}") is Failure(JsonConfigurationDisposedError closed) && closed.Path == "*.json", "Text load rejects a disposed provider")?
+    Assert.True(watched.LoadText("{}") is Failure(JsonConfigurationDisposedError closed) && closed.Path == "*.json", "Text load rejects a disposed provider")?
     let missing = JsonConfigurationProvider("configuration-does-not-exist.json")
-    _ = Assert.True(missing.TryLoad() is Failure(JsonConfigurationFileError file) && file is JsonConfigurationFileError.File(FileReadError.NotFound), "Required missing file")?
+    Assert.True(missing.TryLoad() is Failure(JsonConfigurationFileError file) && file is JsonConfigurationFileError.File(FileReadError.NotFound), "Required missing file")?
     let optional = JsonConfigurationProvider("configuration-does-not-exist.json", true)
     let Ok(_) = optional.LoadText("{\"old\":1}") else { return Assert.True(false, "Seed optional") }
-    _ = Assert.True(optional.TryLoad() is Ok(_), "Optional missing is empty")?
-    _ = Assert.True(optional.Find("old") is None, "Missing optional reload removes stale data")?
+    Assert.True(optional.TryLoad() is Ok(_), "Optional missing is empty")?
+    Assert.True(optional.Find("old") is None, "Missing optional reload removes stale data")?
     let malformed = JsonConfigurationProvider("invalid-appsettings.json", true)
-    _ = Assert.True(malformed.TryLoad() is Failure(JsonConfigurationFileError invalid) && invalid is JsonConfigurationFileError.Document(JsonConfigurationError.Json(_)), "Optional does not hide malformed JSON")?
+    Assert.True(malformed.TryLoad() is Failure(JsonConfigurationFileError invalid) && invalid is JsonConfigurationFileError.Document(JsonConfigurationError.Json(_)), "Optional does not hide malformed JSON")?
     let builder: ConfigurationBuilder = DefaultConfigurationBuilder()
     _ = builder.AddJsonFile("appsettings.json")
     _ = builder.AddInMemoryCollection([ConfigurationEntry("App:Name", "override")])
     use root = builder.Build()
-    _ = Assert.Equal("override", root["app:name"] ?? "missing")?
-    _ = Assert.Equal("3", root["App:Count"] ?? "missing")?
-    _ = Assert.Equal("https://service39.example.test/api", root["Service39:Endpoint"] ?? "missing")?
+    Assert.Equal("override", root["app:name"] ?? "missing")?
+    Assert.Equal("3", root["App:Count"] ?? "missing")?
+    Assert.Equal("https://service39.example.test/api", root["Service39:Endpoint"] ?? "missing")?
     root["App:Count"] = "changed"
     root.Reload()
-    _ = Assert.True(root.Providers[0].Find("App:Count") is Some(let value) && value == "3", "Reload rereads file")?
+    Assert.True(root.Providers[0].Find("App:Count") is Some(let value) && value == "3", "Reload rereads file")?
     return Assert.Equal("changed", root["App:Count"] ?? "missing")
 }
 
@@ -175,11 +175,11 @@ func `JSON configuration accepts realistic commented settings and preserves scal
         json += "\"Setting" + index.ToString() + "\":\"value\\n雪\",\n"
     }
     json += "// scalar forms\n\"Number\":1.250e2,\"Bool\":true,\"Null\":null,}"
-    _ = Assert.True(provider.LoadText("﻿" + json) is Ok(_), "Large commented nested settings")?
-    _ = Assert.True(provider.Find("Nested:A:B:C:D") is Some(let nested) && nested == "value", "Five levels of hierarchy")?
-    _ = Assert.True(provider.Find("Setting127") is Some(let last) && last == "value\n雪", "Decoded Unicode and escapes")?
-    _ = Assert.True(provider.Find("Urls:0") is Some(let url) && url == "https://example.test", "Array trailing comma")?
-    _ = Assert.True(provider.Find("Number") is Some(let number) && number == "1.250e2", "Number spelling")?
+    Assert.True(provider.LoadText("﻿" + json) is Ok(_), "Large commented nested settings")?
+    Assert.True(provider.Find("Nested:A:B:C:D") is Some(let nested) && nested == "value", "Five levels of hierarchy")?
+    Assert.True(provider.Find("Setting127") is Some(let last) && last == "value\n雪", "Decoded Unicode and escapes")?
+    Assert.True(provider.Find("Urls:0") is Some(let url) && url == "https://example.test", "Array trailing comma")?
+    Assert.True(provider.Find("Number") is Some(let number) && number == "1.250e2", "Number spelling")?
     return Assert.True(provider.Find("Null") is Some(let nullValue) && nullValue == null, "Present null")
 }
 
@@ -189,11 +189,11 @@ func `JSON configuration loads files beyond one MiB without a provider size cap`
     var content = "é雪😀"
     for index in 0..13 { content += content }
     let provider = JsonConfigurationProvider("large-appsettings.json")
-    _ = Assert.True(provider.TryLoad() is Ok(_), "Load more than 64 KiB from file")?
-    _ = Assert.True(provider.Find("Long") is Some(let value) && value == content, "Long Unicode file value")?
+    Assert.True(provider.TryLoad() is Ok(_), "Load more than 64 KiB from file")?
+    Assert.True(provider.Find("Long") is Some(let value) && value == content, "Long Unicode file value")?
     let oversized = JsonConfigurationProvider("oversized-appsettings.json")
-    _ = Assert.True(oversized.LoadText("{\"Long\":\"retained\"}") is Ok(_), "Seed prior data")?
-    _ = Assert.True(oversized.TryLoad() is Ok(_), "No configuration-specific one MiB limit")?
+    Assert.True(oversized.LoadText("{\"Long\":\"retained\"}") is Ok(_), "Seed prior data")?
+    Assert.True(oversized.TryLoad() is Ok(_), "No configuration-specific one MiB limit")?
     return Assert.True(oversized.Find("Value") is Some(let value) && value == "large", "Large document loaded")
 }
 
@@ -204,31 +204,31 @@ func `Environment configuration normalizes prefixes overrides JSON and reloads s
     _ = builder.AddJsonFile("appsettings.json")
     _ = builder.AddEnvironmentVariables("neoclr_test__")
     use root = builder.Build()
-    _ = Assert.Equal("environment", root["app:name"] ?? "missing")?
-    _ = Assert.Equal("3", root["App:Count"] ?? "missing")?
-    _ = Assert.Equal("", root["Empty"] ?? "missing")?
-    _ = Assert.Equal("Warning", root["Logging:LogLevel:Microsoft.Hosting.Lifetime"] ?? "missing")?
-    _ = Assert.Equal("literal", root["Single_Underscore-Hyphen"] ?? "missing")?
-    _ = Assert.True(root["Single:Underscore-Hyphen"] == null, "Single underscore stays literal")?
-    _ = Assert.Equal("a=b\n雪", root["Value"] ?? "missing")?
-    _ = Assert.True(root["Outside"] == null, "Prefix excludes other variables")?
+    Assert.Equal("environment", root["app:name"] ?? "missing")?
+    Assert.Equal("3", root["App:Count"] ?? "missing")?
+    Assert.Equal("", root["Empty"] ?? "missing")?
+    Assert.Equal("Warning", root["Logging:LogLevel:Microsoft.Hosting.Lifetime"] ?? "missing")?
+    Assert.Equal("literal", root["Single_Underscore-Hyphen"] ?? "missing")?
+    Assert.True(root["Single:Underscore-Hyphen"] == null, "Single underscore stays literal")?
+    Assert.Equal("a=b\n雪", root["Value"] ?? "missing")?
+    Assert.True(root["Outside"] == null, "Prefix excludes other variables")?
     let children = root.GetSection("List").GetChildren()
-    _ = Assert.Equal(2, children.Count)?
-    _ = Assert.Equal("2", children[0].Key)?
-    _ = Assert.Equal("10", children[1].Key)?
+    Assert.Equal(2, children.Count)?
+    Assert.Equal("2", children[0].Key)?
+    Assert.Equal("10", children[1].Key)?
     let section = root.GetSection("App:Name")
     root["App:Name"] = "local"
     root["Transient"] = "local"
-    _ = Assert.Equal("local", section.Value ?? "missing")?
+    Assert.Equal("local", section.Value ?? "missing")?
     root.Reload()
-    _ = Assert.Equal("environment", section.Value ?? "missing")?
-    _ = Assert.True(root["Transient"] == null, "Reload removes local-only writes")?
+    Assert.Equal("environment", section.Value ?? "missing")?
+    Assert.True(root["Transient"] == null, "Reload removes local-only writes")?
     use independent = builder.Build()
     independent["App:Name"] = "other"
-    _ = Assert.Equal("environment", root["App:Name"] ?? "missing")?
+    Assert.Equal("environment", root["App:Name"] ?? "missing")?
     let combining = EnvironmentVariablesConfigurationProvider("NEOCLR_COMBINING_e")
     combining.Load()
-    _ = Assert.True(combining.Find("́:Value") is Some(let text) && text == "suffix", "Prefix removal preserves combining suffix")?
+    Assert.True(combining.Find("́:Value") is Some(let text) && text == "suffix", "Prefix removal preserves combining suffix")?
     let colon = EnvironmentVariablesConfigurationProvider("NEOCLR_TEST:")
     colon.Load()
     return Assert.True(colon.Find("App:Name") is Some(let value) && value == "environment", "Colon prefix matches double underscores")
@@ -239,21 +239,21 @@ func `Environment configuration maps connection strings before filtering and pre
     let all: ConfigurationBuilder = DefaultConfigurationBuilder()
     _ = all.AddEnvironmentVariables()
     use root = all.Build()
-    _ = Assert.Equal("mysql", root.GetConnectionString("NeoTestMysql") ?? "missing")?
-    _ = Assert.Equal("MySql.Data.MySqlClient", root["ConnectionStrings:NeoTestMysql_ProviderName"] ?? "missing")?
-    _ = Assert.Equal("System.Data.SqlClient", root["ConnectionStrings:NeoTestSql_ProviderName"] ?? "missing")?
-    _ = Assert.Equal("System.Data.SqlClient", root["ConnectionStrings:NeoTestAzure_ProviderName"] ?? "missing")?
-    _ = Assert.Equal("Npgsql", root["ConnectionStrings:NeoTestPg_ProviderName"] ?? "missing")?
-    _ = Assert.Equal("custom", root.GetConnectionString("NeoTestCustom") ?? "missing")?
-    _ = Assert.True(root["ConnectionStrings:NeoTestCustom_ProviderName"] == null, "Custom has no provider metadata")?
-    _ = Assert.True(root["MYSQLCONNSTR_NeoTestMysql"] == null, "Alias key is replaced")?
+    Assert.Equal("mysql", root.GetConnectionString("NeoTestMysql") ?? "missing")?
+    Assert.Equal("MySql.Data.MySqlClient", root["ConnectionStrings:NeoTestMysql_ProviderName"] ?? "missing")?
+    Assert.Equal("System.Data.SqlClient", root["ConnectionStrings:NeoTestSql_ProviderName"] ?? "missing")?
+    Assert.Equal("System.Data.SqlClient", root["ConnectionStrings:NeoTestAzure_ProviderName"] ?? "missing")?
+    Assert.Equal("Npgsql", root["ConnectionStrings:NeoTestPg_ProviderName"] ?? "missing")?
+    Assert.Equal("custom", root.GetConnectionString("NeoTestCustom") ?? "missing")?
+    Assert.True(root["ConnectionStrings:NeoTestCustom_ProviderName"] == null, "Custom has no provider metadata")?
+    Assert.True(root["MYSQLCONNSTR_NeoTestMysql"] == null, "Alias key is replaced")?
     for name in ["Api", "Doc", "Event", "Notification", "Redis", "Service"] {
-        _ = Assert.Equal("alias", root.GetConnectionString("NeoTest" + name) ?? "missing")?
-        _ = Assert.True(root["ConnectionStrings:NeoTest" + name + "_ProviderName"] == null, "Alias without provider metadata")?
+        Assert.Equal("alias", root.GetConnectionString("NeoTest" + name) ?? "missing")?
+        Assert.True(root["ConnectionStrings:NeoTest" + name + "_ProviderName"] == null, "Alias without provider metadata")?
     }
     let filtered = EnvironmentVariablesConfigurationProvider("ConnectionStrings__")
     filtered.Load()
-    _ = Assert.True(filtered.Find("NeoTestMysql") is Some(let value) && value == "mysql", "Filter applies after connection-string mapping")?
+    Assert.True(filtered.Find("NeoTestMysql") is Some(let value) && value == "mysql", "Filter applies after connection-string mapping")?
     let snapshot = Environment.GetEnvironmentVariables()
     snapshot.Set("NEOCLR_TEST__App__Name", "local")
     return Assert.Equal("environment", Environment.GetEnvironmentVariables()["NEOCLR_TEST__App__Name"])
@@ -262,9 +262,9 @@ func `Environment configuration maps connection strings before filtering and pre
 [Test]
 func `JSON configuration empty containers follow Microsoft overwrite ordering`() -> Result<unit, TestFailure> {
     let provider = JsonConfigurationProvider("unused.json")
-    _ = Assert.True(provider.LoadText("{\"A\":1,\"a\":{}}") is Ok(_), "An empty object overwrites a previous scalar")?
-    _ = Assert.True(provider.Find("A") is Some(let value) && value == null, "Empty object stores null")?
-    _ = Assert.True(provider.LoadText("{\"A\":1,\"a\":[]}") is Ok(_), "An empty array overwrites a previous scalar")?
-    _ = Assert.True(provider.Find("A") is Some(let value) && value == "", "Empty array stores empty string")?
+    Assert.True(provider.LoadText("{\"A\":1,\"a\":{}}") is Ok(_), "An empty object overwrites a previous scalar")?
+    Assert.True(provider.Find("A") is Some(let value) && value == null, "Empty object stores null")?
+    Assert.True(provider.LoadText("{\"A\":1,\"a\":[]}") is Ok(_), "An empty array overwrites a previous scalar")?
+    Assert.True(provider.Find("A") is Some(let value) && value == "", "Empty array stores empty string")?
     return Assert.True(provider.LoadText("{\"A\":{},\"a\":1}") is Failure(JsonConfigurationError collision) && collision is JsonConfigurationError.DuplicateKey("a"), "A subsequent scalar remains a duplicate")
 }

@@ -65,7 +65,7 @@ func `Synchronous text wrappers preserve cursor delimiters limits and ownership`
         _ = Character(reader.PeekChar(), "é")?
         let reads = input.Reads
         _ = Character(reader.PeekChar(), "é")?
-        _ = Assert.True(input.Reads == reads, "Repeated peek performed input")?
+        Assert.True(input.Reads == reads, "Repeated peek performed input")?
         _ = Character(reader.ReadChar(), "é")?
         _ = Text(reader.Read(2), "👩‍💻🇸🇪")?
         _ = Character(reader.PeekChar(), "\r\n")?
@@ -73,29 +73,29 @@ func `Synchronous text wrappers preserve cursor delimiters limits and ownership`
         let Ok(Some(emptyLine)) = reader.ReadLine(100) else {
             return Assert.True(false, "Expected empty line")
         }
-        _ = Assert.True(emptyLine.IsEmpty, "Peek before empty line")?
+        Assert.True(emptyLine.IsEmpty, "Peek before empty line")?
         reader.NewLine = "\n"
         _ = Character(reader.ReadChar(), "n")?
         let Ok(Some(remainingLine)) = reader.ReadLine(100) else {
             return Assert.True(false, "Expected remaining line")
         }
-        _ = Assert.True(remainingLine == "ext", "Mixed character and line cursor")?
+        Assert.True(remainingLine == "ext", "Mixed character and line cursor")?
         _ = Text(reader.Read(20), "last")?
         _ = End(reader.PeekChar())?
         _ = End(reader.ReadChar())?
         _ = Text(reader.Read(4), "")?
         _ = Text(reader.ReadToEnd(100), "")?
         reader.Close()
-        _ = Assert.True(reader.PeekChar() is Failure(TextReadError.Closed), "Closed peek")?
+        Assert.True(reader.PeekChar() is Failure(TextReadError.Closed), "Closed peek")?
     }
 
     let limitedInput = FragmentedInput("éx", 256)
     let limited = SyncStreamReader.Create(limitedInput)
     _ = Text(limited.Read(0, 0), "")?
-    _ = Assert.True(limitedInput.Reads == 0, "Zero read consumed input")?
-    _ = Assert.True(limited.Read(-1) is Failure(TextReadError.InvalidRange), "Invalid count")?
-    _ = Assert.True(limitedInput.Reads == 0, "Invalid read consumed input")?
-    _ = Assert.True(limited.Read(1, 1) is Failure(TextReadError.LimitExceeded), "Expected byte limit")?
+    Assert.True(limitedInput.Reads == 0, "Zero read consumed input")?
+    Assert.True(limited.Read(-1) is Failure(TextReadError.InvalidRange), "Invalid count")?
+    Assert.True(limitedInput.Reads == 0, "Invalid read consumed input")?
+    Assert.True(limited.Read(1, 1) is Failure(TextReadError.LimitExceeded), "Expected byte limit")?
     _ = Character(limited.PeekChar(), "é")?
     _ = Text(limited.Read(1, 2), "é")?
     _ = Text(limited.ReadToEnd(2), "x")?
@@ -105,71 +105,71 @@ func `Synchronous text wrappers preserve cursor delimiters limits and ownership`
         let lines = SyncStreamReader.Create(input)
         let textReader: SyncTextReader = lines
         textReader.NewLine = ending
-        _ = Assert.True(textReader.NewLine == ending, "Interface newline property")?
-        _ = Assert.True(lines.ReadLine(1) is Ok(Some("a")), "First configured line")?
-        _ = Assert.True(lines.ReadLine(1) is Ok(Some("b")), "Second configured line")?
-        _ = Assert.True(lines.ReadLine(0) is Ok(None), "Delimiter EOF")?
+        Assert.True(textReader.NewLine == ending, "Interface newline property")?
+        Assert.True(lines.ReadLine(1) is Ok(Some("a")), "First configured line")?
+        Assert.True(lines.ReadLine(1) is Ok(Some("b")), "Second configured line")?
+        Assert.True(lines.ReadLine(0) is Ok(None), "Delimiter EOF")?
     }
     let exactInput = FragmentedInput("xéyéz", 1)
     let exact = SyncStreamReader.Create(exactInput)
     exact.NewLine = "é"
-    _ = Assert.True(exact.ReadLine(4) is Ok(Some("xéy")), "Delimiter must compare UTF-8 ordinally")?
-    _ = Assert.True(exact.ReadLine(1) is Ok(Some("z")), "Delimiter tail")?
+    Assert.True(exact.ReadLine(4) is Ok(Some("xéy")), "Delimiter must compare UTF-8 ordinally")?
+    Assert.True(exact.ReadLine(1) is Ok(Some("z")), "Delimiter tail")?
 
     let invalidInput = FragmentedInput("aaabtail", 1)
     let overlap = SyncStreamReader.Create(invalidInput)
     overlap.NewLine = ""
-    _ = Assert.True(overlap.ReadLine(8) is Failure(TextReadError.InvalidRange), "Empty delimiter")?
-    _ = Assert.True(invalidInput.Reads == 0, "Invalid delimiter consumed input")?
+    Assert.True(overlap.ReadLine(8) is Failure(TextReadError.InvalidRange), "Empty delimiter")?
+    Assert.True(invalidInput.Reads == 0, "Invalid delimiter consumed input")?
     overlap.NewLine = "aab"
-    _ = Assert.True(overlap.ReadLine(1) is Ok(Some("a")), "Overlapping delimiter prefixes")?
+    Assert.True(overlap.ReadLine(1) is Ok(Some("a")), "Overlapping delimiter prefixes")?
     overlap.NewLine = "il"
-    _ = Assert.True(overlap.ReadLine(2) is Ok(Some("ta")), "Changed delimiter")?
+    Assert.True(overlap.ReadLine(2) is Ok(Some("ta")), "Changed delimiter")?
 
     let prefixReader = SyncStreamReader.Create(FragmentedInput("xEN", 1))
     prefixReader.NewLine = "END"
-    _ = Assert.True(prefixReader.ReadLine(3) is Ok(Some("xEN")), "Partial delimiter at EOF")?
+    Assert.True(prefixReader.ReadLine(3) is Ok(Some("xEN")), "Partial delimiter at EOF")?
     let lfReader = SyncStreamReader.Create(FragmentedInput("x\r\n", 1))
-    _ = Assert.True(lfReader.ReadLine(2) is Ok(Some("x\r")), "LF must preserve CR")?
+    Assert.True(lfReader.ReadLine(2) is Ok(Some("x\r")), "LF must preserve CR")?
 
     let newlineOutput = MemoryStream()
     let createdWriter = SyncStreamWriter.Create(newlineOutput, true)
     let textWriter: SyncTextWriter = createdWriter
     textWriter.NewLine = "\r\n"
-    _ = Assert.True(textWriter.WriteLine("x") is Ok(3), "CRLF writer bytes")?
+    Assert.True(textWriter.WriteLine("x") is Ok(3), "CRLF writer bytes")?
     textWriter.NewLine = "💥"
-    _ = Assert.True(textWriter.WriteLine("") is Ok(4), "Unicode writer delimiter")?
+    Assert.True(textWriter.WriteLine("") is Ok(4), "Unicode writer delimiter")?
     textWriter.NewLine = ""
-    _ = Assert.True(textWriter.WriteLine("y") is Ok(1), "Empty writer delimiter")?
-    _ = Assert.True(textWriter.Finish() is Ok(0), "Newline finish")?
+    Assert.True(textWriter.WriteLine("y") is Ok(1), "Empty writer delimiter")?
+    Assert.True(textWriter.Finish() is Ok(0), "Newline finish")?
     textWriter.Close()
-    _ = Assert.True(newlineOutput.Seek(0) is Ok(0), "Newline seek")?
+    Assert.True(newlineOutput.Seek(0) is Ok(0), "Newline seek")?
     let newlineReader = SyncStreamReader.Create(newlineOutput)
     _ = Text(newlineReader.ReadToEnd(20), "x\r\n💥y")?
 
     let memory = MemoryStream()
     let writer = SyncStreamWriter.Create(memory, true)
-    _ = Assert.True(writer.Write("é") is Ok(2), "UTF-8 write count")?
-    _ = Assert.True(writer.WriteLine("x") is Ok(2), "WriteLine count")?
-    _ = Assert.True(writer.Flush() is Ok(_), "Flush")?
-    _ = Assert.True(writer.Write("tail") is Ok(4), "Flush finalized encoder")?
-    _ = Assert.True(writer.Finish() is Ok(0), "Finish")?
-    _ = Assert.True(writer.Finish() is Ok(0), "Repeat finish")?
-    _ = Assert.True(writer.Write("bad") is Failure(StreamError.InvalidEncoding), "Write after finish")?
+    Assert.True(writer.Write("é") is Ok(2), "UTF-8 write count")?
+    Assert.True(writer.WriteLine("x") is Ok(2), "WriteLine count")?
+    Assert.True(writer.Flush() is Ok(_), "Flush")?
+    Assert.True(writer.Write("tail") is Ok(4), "Flush finalized encoder")?
+    Assert.True(writer.Finish() is Ok(0), "Finish")?
+    Assert.True(writer.Finish() is Ok(0), "Repeat finish")?
+    Assert.True(writer.Write("bad") is Failure(StreamError.InvalidEncoding), "Write after finish")?
     writer.Close()
-    _ = Assert.True(writer.Flush() is Failure(StreamError.Closed), "Closed writer")?
-    _ = Assert.True(memory.Seek(0) is Ok(0), "leaveOpen")?
+    Assert.True(writer.Flush() is Failure(StreamError.Closed), "Closed writer")?
+    Assert.True(memory.Seek(0) is Ok(0), "leaveOpen")?
     let roundtrip = SyncStreamReader.Create(memory)
     _ = Text(roundtrip.ReadToEnd(100), "éx\ntail")?
     roundtrip.Close()
-    _ = Assert.True(memory.GetLength() is Failure(StreamError.Closed), "Reader owns input")?
+    Assert.True(memory.GetLength() is Failure(StreamError.Closed), "Reader owns input")?
 
     let ascii = MemoryStream()
     let asciiWriter = SyncStreamWriter.Create(ascii, Encodings.Ascii)
-    _ = Assert.True(ascii.GetLength() is Ok(0), "Creation wrote bytes")?
-    _ = Assert.True(asciiWriter.Write("é") is Failure(StreamError.InvalidEncoding), "ASCII rejection")?
+    Assert.True(ascii.GetLength() is Ok(0), "Creation wrote bytes")?
+    Assert.True(asciiWriter.Write("é") is Failure(StreamError.InvalidEncoding), "ASCII rejection")?
     asciiWriter.Close()
-    _ = Assert.True(ascii.GetLength() is Failure(StreamError.Closed), "Writer owns output")?
+    Assert.True(ascii.GetLength() is Failure(StreamError.Closed), "Writer owns output")?
     return Ok(())
 }
 

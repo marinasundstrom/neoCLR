@@ -89,7 +89,7 @@ internal class HttpConnection {
             return Ok(())
         }
         let created = HttpReadAhead()
-        _ = created.Save(buffer, start, end)?
+        created.Save(buffer, start, end)?
         readAhead = created
         return Ok(())
     }

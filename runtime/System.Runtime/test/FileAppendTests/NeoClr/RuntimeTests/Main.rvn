@@ -13,7 +13,7 @@ func Check(value: bool, message: string) {
 }
 
 async func Main() -> Task<int> {
-    _ = WriteAllTextSync("append.txt", "seed", 4)!
+    WriteAllTextSync("append.txt", "seed", 4)!
     // The owner remains able to run and collect while native copies are retained.
     let pending = AppendAllText("append.txt", "雪\n", 4)
     GC.Collect()

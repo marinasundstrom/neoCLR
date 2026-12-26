@@ -17,12 +17,12 @@ async func Main(args: string[]) -> Task<Result<(), InvalidServiceRegistrationErr
     _ = builder.AddJsonFile("appsettings.json", reloadOnChange: watch)
     use configuration = builder.Build()
     let services: ServiceCollection = DefaultServiceCollection()
-    _ = services.AddConfiguration(configuration)?
-    _ = services.AddLogging()?
+    services.AddConfiguration(configuration)?
+    services.AddLogging()?
     let resources = JsonLocalizerProvider(configuration["Localization:Directory"] ?? "resources")
     let localizers: LocalizerFactory = JsonLocalizerFactory(resources, Culture.Invariant)
-    _ = services.AddLocalization(localizers)?
-    _ = services.AddScoped<GreetingService>()?
+    services.AddLocalization(localizers)?
+    services.AddScoped<GreetingService>()?
 
     use root = services.Build()?
     let logging = root.GetRequiredService<LoggerFactory>()?

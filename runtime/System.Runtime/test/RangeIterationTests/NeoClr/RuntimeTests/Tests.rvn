@@ -9,7 +9,7 @@ func `Int32 range terminates at inclusive maximum with continue`() -> Result<uni
     var count = 0
     for value in 2147483646..=2147483647 {
         count += 1
-        _ = Assert.True(count <= 3, "Iteration must stop before wrapping")?
+        Assert.True(count <= 3, "Iteration must stop before wrapping")?
         continue
     }
     return Assert.Equal(2, count)
@@ -20,7 +20,7 @@ func `Int32 range terminates at overshooting positive step`() -> Result<unit, Te
     var count = 0
     for value in 2147483646..=2147483647 by 2 {
         count += 1
-        _ = Assert.True(count <= 3, "Iteration must stop before wrapping")?
+        Assert.True(count <= 3, "Iteration must stop before wrapping")?
         continue
     }
     return Assert.Equal(1, count)
@@ -31,7 +31,7 @@ func `Int32 range terminates at inclusive minimum with continue`() -> Result<uni
     var count = 0
     for value in -2147483647..=-2147483648 by -1 {
         count += 1
-        _ = Assert.True(count <= 3, "Iteration must stop before wrapping")?
+        Assert.True(count <= 3, "Iteration must stop before wrapping")?
         continue
     }
     return Assert.Equal(2, count)
@@ -42,7 +42,7 @@ func `Int32 range terminates at minimum valued step`() -> Result<unit, TestFailu
     var count = 0
     for value in 0..=-2147483648 by -2147483648 {
         count += 1
-        _ = Assert.True(count <= 3, "Iteration must stop before wrapping")?
+        Assert.True(count <= 3, "Iteration must stop before wrapping")?
         continue
     }
     return Assert.Equal(2, count)
@@ -53,7 +53,7 @@ func `Int64 range terminates at inclusive maximum with continue`() -> Result<uni
     var count = 0
     for value in 9223372036854775806L..=9223372036854775807L {
         count += 1
-        _ = Assert.True(count <= 3, "Iteration must stop before wrapping")?
+        Assert.True(count <= 3, "Iteration must stop before wrapping")?
         continue
     }
     return Assert.Equal(2, count)
@@ -64,7 +64,7 @@ func `Int64 range terminates at overshooting positive step`() -> Result<unit, Te
     var count = 0
     for value in 9223372036854775806L..=9223372036854775807L by 2L {
         count += 1
-        _ = Assert.True(count <= 3, "Iteration must stop before wrapping")?
+        Assert.True(count <= 3, "Iteration must stop before wrapping")?
         continue
     }
     return Assert.Equal(1, count)
@@ -75,7 +75,7 @@ func `Int64 range terminates at inclusive minimum with continue`() -> Result<uni
     var count = 0
     for value in -9223372036854775807L..=-9223372036854775808L by -1L {
         count += 1
-        _ = Assert.True(count <= 3, "Iteration must stop before wrapping")?
+        Assert.True(count <= 3, "Iteration must stop before wrapping")?
         continue
     }
     return Assert.Equal(2, count)
@@ -86,7 +86,7 @@ func `Int64 range terminates at minimum valued step`() -> Result<unit, TestFailu
     var count = 0
     for value in 0L..=-9223372036854775808L by -9223372036854775808L {
         count += 1
-        _ = Assert.True(count <= 3, "Iteration must stop before wrapping")?
+        Assert.True(count <= 3, "Iteration must stop before wrapping")?
         continue
     }
     return Assert.Equal(2, count)
@@ -107,9 +107,9 @@ func `Range bounds and explicit step evaluate once in source order`() -> Result<
         1
     }) {
         count += 1
-        _ = Assert.True(count <= 3, "Dynamic step must stop before wrapping")?
+        Assert.True(count <= 3, "Dynamic step must stop before wrapping")?
     }
-    _ = Assert.Equal(123, order)?
+    Assert.Equal(123, order)?
     return Assert.Equal(2, count)
 }
 
@@ -128,11 +128,11 @@ func `Int32 exclusive unit ranges preserve values and skip empty or reversed bou
     var count = 0
     for value in 2147483646..2147483647 {
         count += 1
-        _ = Assert.True(value == 2147483646, "Exclusive maximum yields its predecessor")?
-        _ = Assert.True(count <= 1, "Exclusive maximum does not wrap")?
+        Assert.True(value == 2147483646, "Exclusive maximum yields its predecessor")?
+        Assert.True(count <= 1, "Exclusive maximum does not wrap")?
         continue
     }
-    _ = Assert.Equal(1, count)?
+    Assert.Equal(1, count)?
     for value in 2147483647..2147483647 {
         return Assert.True(false, "Equal exclusive bounds are empty")
     }
@@ -147,11 +147,11 @@ func `Int64 exclusive unit ranges preserve values and skip empty or reversed bou
     var count = 0
     for value in 9223372036854775806L..9223372036854775807L {
         count += 1
-        _ = Assert.True(value == 9223372036854775806L, "Exclusive maximum yields its predecessor")?
-        _ = Assert.True(count <= 1, "Exclusive maximum does not wrap")?
+        Assert.True(value == 9223372036854775806L, "Exclusive maximum yields its predecessor")?
+        Assert.True(count <= 1, "Exclusive maximum does not wrap")?
         continue
     }
-    _ = Assert.Equal(1, count)?
+    Assert.Equal(1, count)?
     for value in 9223372036854775807L..9223372036854775807L {
         return Assert.True(false, "Equal exclusive bounds are empty")
     }
@@ -173,10 +173,10 @@ func `Exclusive range bounds evaluate once in source order`() -> Result<unit, Te
         -2147483646
     }) {
         count += 1
-        _ = Assert.True(count <= 2, "Exclusive range is bounded")?
+        Assert.True(count <= 2, "Exclusive range is bounded")?
         continue
     }
-    _ = Assert.Equal(12, order)?
+    Assert.Equal(12, order)?
     return Assert.Equal(2, count)
 }
 

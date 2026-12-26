@@ -39,7 +39,7 @@ func `DI selects the greediest available public constructor`() -> Result<unit, T
     _ = services.AddTransient<Greeting>()
     let Ok(provider) = services.Build() else { return Assert.True(false, "Build typed localizer constructor") }
     let Ok(greeting) = provider.GetRequiredService<Greeting>() else { return Assert.True(false, "Resolve greediest constructor") }
-    _ = Assert.Equal("Hello", greeting.Text)?
+    Assert.Equal("Hello", greeting.Text)?
     provider.Dispose()
     let fallback: ServiceCollection = DefaultServiceCollection()
     _ = fallback.AddTransient<Greeting>()
@@ -57,7 +57,7 @@ func `DI activates typed localizer dependencies through a retained plan`() -> Re
     let Ok(provider) = services.Build() else { return Assert.True(false, "Build") }
     let Ok(first) = provider.GetRequiredService<Greeting>() else { return Assert.True(false, "First activation") }
     let Ok(second) = provider.GetRequiredService<Greeting>() else { return Assert.True(false, "Reuse plan") }
-    _ = Assert.Equal("Hello", first.Text)?
+    Assert.Equal("Hello", first.Text)?
     provider.Dispose()
     return Assert.True(!Object.ReferenceEquals(first, second), "Fresh transient instances")
 }
@@ -68,18 +68,18 @@ func `DI rejects ambiguous missing and inaccessible constructors`() -> Result<un
     _ = ambiguous.AddSingleton<Localizer<Feature>>(Strings())
     _ = ambiguous.AddTransient<Feature>()
     _ = ambiguous.AddTransient<Ambiguous>()
-    _ = Assert.True(ambiguous.Build() is Failure(ServiceBuildError(_, ConstructorSelectionError.AmbiguousConstructor)), "Ambiguous")?
+    Assert.True(ambiguous.Build() is Failure(ServiceBuildError(_, ConstructorSelectionError.AmbiguousConstructor)), "Ambiguous")?
     let missing: ServiceCollection = DefaultServiceCollection()
     _ = missing.AddTransient<Missing>()
-    _ = Assert.True(missing.Build() is Failure(ServiceBuildError(_, ConstructorSelectionError.MissingConstructor)), "Missing")?
-    _ = missing.AddTransient<Feature>()!
+    Assert.True(missing.Build() is Failure(ServiceBuildError(_, ConstructorSelectionError.MissingConstructor)), "Missing")?
+    missing.AddTransient<Feature>()!
     let Ok(repaired) = missing.Build() else { return Assert.True(false, "Adding the dependency repairs the next build") }
     repaired.Dispose()
     let inaccessible: ServiceCollection = DefaultServiceCollection()
     _ = inaccessible.AddTransient<PrivateService, PrivateOnly>()
     let Failure(error) = inaccessible.Build() else { return Assert.True(false, "Private constructor accepted") }
-    _ = Assert.True(error.ServiceType.Equals(typeof(PrivateService)), "Error identifies the service contract")?
-    _ = Assert.True(error.Cause == ConstructorSelectionError.MissingConstructor, "Private constructor is ineligible")?
+    Assert.True(error.ServiceType.Equals(typeof(PrivateService)), "Error identifies the service contract")?
+    Assert.True(error.Cause == ConstructorSelectionError.MissingConstructor, "Private constructor is ineligible")?
     return Assert.True(inaccessible.AddTransient<Localizer>() is Failure(InvalidServiceRegistrationError), "Interface")
 }
 
@@ -93,9 +93,9 @@ func `DI builds plans without executing constructors or factories`() -> Result<u
     })
     _ = services.AddTransient<Greeting>()
     let Ok(provider) = services.Build() else { return Assert.True(false, "Build") }
-    _ = Assert.Equal("", log.Text)?
+    Assert.Equal("", log.Text)?
     let Ok(value) = provider.GetRequiredService<Greeting>() else { return Assert.True(false, "Activate") }
-    _ = Assert.Equal("Hello", value.Text)?
+    Assert.Equal("Hello", value.Text)?
     provider.Dispose()
     return Assert.Equal("F", log.Text)
 }

@@ -50,15 +50,15 @@ func `Named configuration is ordered and DI caches match their lifetimes`() {
         calls.Value += 1
         return Settings()
     })!
-    _ = defaults.Configure(value => { value.Text = "first" })!
-    _ = defaults.Configure(value => { value.Text += "-second" })!
+    defaults.Configure(value => { value.Text = "first" })!
+    defaults.Configure(value => { value.Text += "-second" })!
     let ignoredFactory = Count()
     let named = services.AddOptions<Settings>(() => {
         ignoredFactory.Value += 1
         return Settings()
     }, "Named")!
-    _ = named.Configure(value => { value.Text = "named" })!
-    _ = defaults.ConfigureAll(value => { value.Text += "-all" })!
+    named.Configure(value => { value.Text = "named" })!
+    defaults.ConfigureAll(value => { value.Text += "-all" })!
     use provider = services.Build()!
     let options = provider.GetRequiredService<Options<Settings>>()!
     Check(calls.Value == 0, "Default value is lazy")
@@ -85,13 +85,13 @@ func `Configuration reload replaces monitor values while existing caches remain 
     use configuration = builder.Build()
     let services: ServiceCollection = DefaultServiceCollection()
     let options = services.AddOptions<Settings>(() => Settings())!
-    _ = options.Bind(configuration.GetSection("App"), (section, value) => {
+    options.Bind(configuration.GetSection("App"), (section, value) => {
         value.Text = section["Text"] ?? "missing"
         let number = Int32.Parse(section["Number"] ?? "0")!
         value.Number = number
     })!
     let source = ManualSource("")
-    _ = services.AddSingleton<OptionsChangeSource<Settings>>(source)!
+    services.AddSingleton<OptionsChangeSource<Settings>>(source)!
     let provider = services.Build()!
     let fixedOptions = provider.GetRequiredService<Options<Settings>>()!
     let monitor = provider.GetRequiredService<OptionsMonitor<Settings>>()!
@@ -175,7 +175,7 @@ func `Existing registrations and explicit option values are preserved`() {
     let supplied = Settings()
     supplied.Text = "supplied"
     let wrapped = OptionsValue<Settings>(supplied)
-    _ = services.AddSingleton<Options<Settings>>(wrapped)!
+    services.AddSingleton<Options<Settings>>(wrapped)!
     _ = services.AddOptions<Settings>(() => Settings())!
     use provider = services.Build()!
     Check(Object.ReferenceEquals(provider.GetRequiredService<Options<Settings>>()!.Value, supplied), "TryAdd preserves caller options")
@@ -187,12 +187,12 @@ func `DI configuration binding resolves late registration and preserves named re
     use configuration = builder.Build()
     let services: ServiceCollection = DefaultServiceCollection()
     let named = services.AddOptions<Settings>(() => Settings(), "feature")!
-    _ = named.BindConfiguration("App", (section, value) => { value.Text = section["Text"] ?? "missing" })!
-    _ = named.Configure(value => { value.Text += "-code" })!
+    named.BindConfiguration("App", (section, value) => { value.Text = section["Text"] ?? "missing" })!
+    named.Configure(value => { value.Text += "-code" })!
     let defaults = services.AddOptions<Settings>(() => Settings())!
-    _ = defaults.BindConfiguration("", (root, value) => { value.Text = root["Text"] ?? "missing" })!
+    defaults.BindConfiguration("", (root, value) => { value.Text = root["Text"] ?? "missing" })!
     // Like Neo.Web.Build, configuration may be registered after feature registration.
-    _ = services.AddConfiguration(configuration)!
+    services.AddConfiguration(configuration)!
     let provider = services.Build()!
     let monitor = provider.GetRequiredService<OptionsMonitor<Settings>>()!
     Check(monitor.Get("feature").Text == "before-code", "Named section then callback")
@@ -208,7 +208,7 @@ func `DI configuration binding resolves late registration and preserves named re
 
     let missing: ServiceCollection = DefaultServiceCollection()
     let options = missing.AddOptions<Settings>(() => Settings())!
-    _ = options.BindConfiguration("App", (section, value) => { value.Text = "unused" })!
+    options.BindConfiguration("App", (section, value) => { value.Text = "unused" })!
     use noConfiguration = missing.Build()!
     let missingStep = noConfiguration.GetServices<ConfigureOptions<Settings>>()
     let Failure(ServiceResolutionError.Factory(_, error)) = missingStep else {

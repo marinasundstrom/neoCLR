@@ -6,47 +6,47 @@ import NeoClr.Testing.*
 
 [Test]
 func `Platform version types retain distinct readable representations`() -> Result<unit, TestFailure> {
-    _ = Assert.Equal("10.0.26100.0", WindowsVersion(10, 0, 26100, 0).ToString())?
-    _ = Assert.Equal("15.2.0", ProductVersion(15, 2, 0).ToString())?
-    _ = Assert.Equal("6.12.0-custom", KernelRelease("6.12.0-custom").ToString())?
+    Assert.Equal("10.0.26100.0", WindowsVersion(10, 0, 26100, 0).ToString())?
+    Assert.Equal("15.2.0", ProductVersion(15, 2, 0).ToString())?
+    Assert.Equal("6.12.0-custom", KernelRelease("6.12.0-custom").ToString())?
     return Assert.Equal("API 35", AndroidApiLevel(35).ToString())
 }
 
 func CheckOS(value: OperatingSystem, expected: string) -> Result<unit, TestFailure> {
-    _ = Assert.Equal(expected, value.ToString())?
+    Assert.Equal(expected, value.ToString())?
     let boxed: object = value
-    _ = Assert.Equal(expected, boxed.ToString())?
+    Assert.Equal(expected, boxed.ToString())?
     return Assert.Equal(expected, "${value}")
 }
 
 [Test]
 func `Every OS case formats through base Object and interpolation`() -> Result<unit, TestFailure> {
-    _ = CheckOS(OperatingSystem.Windows(WindowsVersion(10, 0, 26100, 0)), "Windows 10.0.26100.0")?
-    _ = CheckOS(OperatingSystem.MacOS(ProductVersion(15, 2, 0)), "macOS 15.2.0")?
-    _ = CheckOS(OperatingSystem.Linux(KernelRelease("6.12.0-custom"), DistributionRelease("debian", "testing")), "Linux 6.12.0-custom (debian testing)")?
-    _ = CheckOS(OperatingSystem.Linux(KernelRelease("6.12.0"), null), "Linux 6.12.0")?
-    _ = CheckOS(OperatingSystem.Android(AndroidApiLevel(35)), "Android API 35")?
-    _ = CheckOS(OperatingSystem.IOS(ProductVersion(18, 0, 0)), "iOS 18.0.0")?
+    CheckOS(OperatingSystem.Windows(WindowsVersion(10, 0, 26100, 0)), "Windows 10.0.26100.0")?
+    CheckOS(OperatingSystem.MacOS(ProductVersion(15, 2, 0)), "macOS 15.2.0")?
+    CheckOS(OperatingSystem.Linux(KernelRelease("6.12.0-custom"), DistributionRelease("debian", "testing")), "Linux 6.12.0-custom (debian testing)")?
+    CheckOS(OperatingSystem.Linux(KernelRelease("6.12.0"), null), "Linux 6.12.0")?
+    CheckOS(OperatingSystem.Android(AndroidApiLevel(35)), "Android API 35")?
+    CheckOS(OperatingSystem.IOS(ProductVersion(18, 0, 0)), "iOS 18.0.0")?
     return CheckOS(OperatingSystem.OtherOS("future host"), "future host")
 }
 
 [Test]
 func `Distribution identity and release remain independently optional`() -> Result<unit, TestFailure> {
-    _ = Assert.Equal("Unknown distribution", DistributionRelease(null, null).ToString())?
-    _ = Assert.Equal("debian", DistributionRelease("debian", null).ToString())?
-    _ = Assert.Equal("Unknown distribution rolling", DistributionRelease(null, "rolling").ToString())?
+    Assert.Equal("Unknown distribution", DistributionRelease(null, null).ToString())?
+    Assert.Equal("debian", DistributionRelease("debian", null).ToString())?
+    Assert.Equal("Unknown distribution rolling", DistributionRelease(null, "rolling").ToString())?
     return Assert.Equal("debian testing", DistributionRelease("debian", "testing").ToString())
 }
 
 [Test]
 func `Architecture cases preserve readable and unknown names`() -> Result<unit, TestFailure> {
-    _ = Assert.Equal("x86", Architecture.X86().ToString())?
-    _ = Assert.Equal("x64", Architecture.X64().ToString())?
-    _ = Assert.Equal("ARM", Architecture.Arm().ToString())?
+    Assert.Equal("x86", Architecture.X86().ToString())?
+    Assert.Equal("x64", Architecture.X64().ToString())?
+    Assert.Equal("ARM", Architecture.Arm().ToString())?
     let architecture: Architecture = Architecture.Arm64()
     let boxed: object = architecture
-    _ = Assert.Equal("ARM64", architecture.ToString())?
-    _ = Assert.Equal("ARM64", boxed.ToString())?
+    Assert.Equal("ARM64", architecture.ToString())?
+    Assert.Equal("ARM64", boxed.ToString())?
     return Assert.Equal("FutureCPU", Architecture.OtherArchitecture("FutureCPU").ToString())
 }
 
@@ -55,10 +55,10 @@ func `OS record equality preserves payload and runtime case identity`() -> Resul
     let first: OperatingSystem = OperatingSystem.Windows(WindowsVersion(10, 0, 26100, 0))
     let same: OperatingSystem = OperatingSystem.Windows(WindowsVersion(10, 0, 26100, 0))
     let different: OperatingSystem = OperatingSystem.Windows(WindowsVersion(10, 0, 22631, 0))
-    _ = Assert.True(first == same && first.Equals(same), "Equal Windows payloads")?
-    _ = Assert.Equal(first.GetHashCode(), same.GetHashCode())?
-    _ = Assert.True(first != different, "Different build numbers")?
-    _ = Assert.True(first != OperatingSystem.Linux(KernelRelease("10.0.26100.0"), null), "Different OS cases")?
+    Assert.True(first == same && first.Equals(same), "Equal Windows payloads")?
+    Assert.Equal(first.GetHashCode(), same.GetHashCode())?
+    Assert.True(first != different, "Different build numbers")?
+    Assert.True(first != OperatingSystem.Linux(KernelRelease("10.0.26100.0"), null), "Different OS cases")?
     return Assert.True(KernelRelease("6.12-custom") != KernelRelease("6.12"), "Kernel suffix is identity")
 }
 
@@ -68,9 +68,9 @@ func `Live discovery returns execution platform architecture and newline`() -> R
     let Ok(os) = result else {
         return Failure(TestFailure("OS unavailable", "OS description", result.ToString()))
     }
-    _ = Assert.True(os.ToString() != "", "OS display")?
-    _ = Assert.True(Environment.ProcessArchitecture.ToString() != "", "Process architecture")?
-    _ = Assert.True(Environment.OSArchitecture.ToString() != "", "OS architecture")?
+    Assert.True(os.ToString() != "", "OS display")?
+    Assert.True(Environment.ProcessArchitecture.ToString() != "", "Process architecture")?
+    Assert.True(Environment.OSArchitecture.ToString() != "", "OS architecture")?
     if os is OperatingSystem.Windows {
         return Assert.Equal("\r\n", Environment.NewLine)
     }
@@ -86,7 +86,7 @@ func `Discovered platform values survive garbage collection`() -> Result<unit, T
     let architecture = Environment.OSArchitecture
     let architectureText = architecture.ToString()
     System.Runtime.GC.Collect()
-    _ = Assert.Equal(expected, os.ToString())?
+    Assert.Equal(expected, os.ToString())?
     return Assert.Equal(architectureText, architecture.ToString())
 }
 
@@ -105,15 +105,15 @@ func Family(os: OperatingSystem) -> string {
 func `Nested OS patterns select characteristics and cover every case`() -> Result<unit, TestFailure> {
     let result: Result<OperatingSystem, EnvironmentError> = Ok(OperatingSystem.Linux(KernelRelease("6.12-custom"), DistributionRelease("debian", "testing")))
     if result is Ok(OperatingSystem.Linux(let kernel, let distribution)) {
-        _ = Assert.Equal("6.12-custom", kernel.Value)?
-        _ = Assert.True(distribution is DistributionRelease, "Distribution payload")?
+        Assert.Equal("6.12-custom", kernel.Value)?
+        Assert.True(distribution is DistributionRelease, "Distribution payload")?
     } else {
         return Failure(TestFailure("Linux pattern", "Linux payload", "No match"))
     }
-    _ = Assert.Equal("linux", Family(OperatingSystem.Linux(KernelRelease("6.12"), null)))?
-    _ = Assert.Equal("windows", Family(OperatingSystem.Windows(WindowsVersion(10, 0, 26100, 0))))?
-    _ = Assert.Equal("macos", Family(OperatingSystem.MacOS(ProductVersion(15, 0, 0))))?
-    _ = Assert.Equal("android", Family(OperatingSystem.Android(AndroidApiLevel(35))))?
-    _ = Assert.Equal("ios", Family(OperatingSystem.IOS(ProductVersion(18, 0, 0))))?
+    Assert.Equal("linux", Family(OperatingSystem.Linux(KernelRelease("6.12"), null)))?
+    Assert.Equal("windows", Family(OperatingSystem.Windows(WindowsVersion(10, 0, 26100, 0))))?
+    Assert.Equal("macos", Family(OperatingSystem.MacOS(ProductVersion(15, 0, 0))))?
+    Assert.Equal("android", Family(OperatingSystem.Android(AndroidApiLevel(35))))?
+    Assert.Equal("ios", Family(OperatingSystem.IOS(ProductVersion(18, 0, 0))))?
     return Assert.Equal("other", Family(OperatingSystem.OtherOS("future")))
 }

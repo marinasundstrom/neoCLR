@@ -192,7 +192,7 @@ public class Utf8JsonWriter {
         if value is JsonBoolean scalar { return WriteBooleanValue(scalar.Value) }
         if value is JsonNull { return WriteNullValue() }
         if value is JsonArray array {
-            _ = WriteStartArray()?
+            WriteStartArray()?
             for child in array { _ = WriteNode(child)? }
             return WriteEndArray()
         }
@@ -200,7 +200,7 @@ public class Utf8JsonWriter {
         _ = WriteStartObject()?
         for pair in objectValue {
             _ = WritePropertyName(pair.Key)?
-            _ = WriteNode(pair.Value)?
+            WriteNode(pair.Value)?
         }
         return WriteEndObject()
     }

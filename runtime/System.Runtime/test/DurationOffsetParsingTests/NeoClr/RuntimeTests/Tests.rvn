@@ -14,7 +14,7 @@ func `Duration parsing preserves signed tick boundaries`() -> Result<unit, TestF
         let Ok(value) = Duration.Parse(inputs[index]) else {
             return Failure(TestFailure("Expected duration", "Ok", inputs[index]))
         }
-        _ = Assert.True(value.Ticks == ticks[index], "Exact duration ticks: " + inputs[index])?
+        Assert.True(value.Ticks == ticks[index], "Exact duration ticks: " + inputs[index])?
     }
     return Assert.True(true, "Signed bounds completed")
 }
@@ -22,7 +22,7 @@ func `Duration parsing preserves signed tick boundaries`() -> Result<unit, TestF
 [Test]
 func `Duration parsing rejects overflow and invalid clock fields`() -> Result<unit, TestFailure> {
     for text in ["10675199.02:48:05.4775808", "-10675199.02:48:05.4775809", "10675200.00:00:00", "99999999.00:00:00", "24:00:00", "00:60:00", "00:00:60", "-1.24:00:00"] {
-        _ = Assert.True(Duration.Parse(text) is Failure(DateTimeParseError.OutOfRange), "Expected out of range: " + text)?
+        Assert.True(Duration.Parse(text) is Failure(DateTimeParseError.OutOfRange), "Expected out of range: " + text)?
     }
     return Assert.True(true, "Overflow rejected without wrapping")
 }
@@ -30,7 +30,7 @@ func `Duration parsing rejects overflow and invalid clock fields`() -> Result<un
 [Test]
 func `Duration parsing rejects unsupported numeric grammar`() -> Result<unit, TestFailure> {
     for text in ["", "-", "00:00", "+00:00:00", " 00:00:00", "00:00:00 ", "0:00:00", ".00:00:00", "1..00:00:00", "1x.00:00:00", "000000000.00:00:00", "00:00:00.", "00:00:00.12345678", "00:00:00,1", "00:00:00Z", "００:00:00", "--00:00:00"] {
-        _ = Assert.True(Duration.Parse(text) is Failure(DateTimeParseError.InvalidFormat), "Expected invalid duration format: " + text)?
+        Assert.True(Duration.Parse(text) is Failure(DateTimeParseError.InvalidFormat), "Expected invalid duration format: " + text)?
     }
     return Assert.True(true, "Malformed duration corpus rejected")
 }
@@ -43,7 +43,7 @@ func `Duration fractions scale to ticks and accept bounded leading day zeros`() 
         let Ok(value) = Duration.Parse(inputs[index]) else {
             return Failure(TestFailure("Expected fractional duration", "Ok", inputs[index]))
         }
-        _ = Assert.True(value.Ticks == ticks[index], "Fraction or day precision")?
+        Assert.True(value.Ticks == ticks[index], "Fraction or day precision")?
     }
     return Assert.True(true, "All fraction widths preserve precision")
 }
@@ -56,7 +56,7 @@ func `Offset parsing accepts zero signs seconds and inclusive bounds`() -> Resul
         let Ok(value) = TimeOffset.Parse(inputs[index]) else {
             return Failure(TestFailure("Expected offset", "Ok", inputs[index]))
         }
-        _ = Assert.Equal(seconds[index], value.Seconds)?
+        Assert.Equal(seconds[index], value.Seconds)?
     }
     return Assert.True(true, "Offset corpus completed")
 }
@@ -64,7 +64,7 @@ func `Offset parsing accepts zero signs seconds and inclusive bounds`() -> Resul
 [Test]
 func `Offset parsing rejects invalid ranges without normalization`() -> Result<unit, TestFailure> {
     for text in ["+18:00:01", "-18:00:01", "+18:01", "-19:00", "+99:00", "+00:60", "-00:00:60"] {
-        _ = Assert.True(TimeOffset.Parse(text) is Failure(DateTimeParseError.OutOfRange), "Expected invalid offset range: " + text)?
+        Assert.True(TimeOffset.Parse(text) is Failure(DateTimeParseError.OutOfRange), "Expected invalid offset range: " + text)?
     }
     return Assert.True(true, "Invalid offset fields rejected")
 }
@@ -72,7 +72,7 @@ func `Offset parsing rejects invalid ranges without normalization`() -> Result<u
 [Test]
 func `Offset parsing requires complete ASCII signed syntax`() -> Result<unit, TestFailure> {
     for text in ["", "z", "UTC", "00:00", "+1:00", "+01", "+0100", "+01:00Z", " +01:00", "+01:00 ", "+01:00:00.1", "+01-00", "+01:00-01", "+0x:00", "+01:0x", "+01:00:0x", "＋01:00"] {
-        _ = Assert.True(TimeOffset.Parse(text) is Failure(DateTimeParseError.InvalidFormat), "Expected malformed offset: " + text)?
+        Assert.True(TimeOffset.Parse(text) is Failure(DateTimeParseError.InvalidFormat), "Expected malformed offset: " + text)?
     }
     return Assert.True(true, "Malformed offset corpus rejected")
 }
@@ -86,7 +86,7 @@ func `Parsed offsets project instants and parsed durations preserve arithmetic`(
     let Ok(local) = offset.AtInstant(epoch) else {
         return Failure(TestFailure("Offset projection", "Ok", "Error"))
     }
-    _ = Assert.True(offset.ToInstant(local).Equals(epoch), "Offset projection round trip")?
+    Assert.True(offset.ToInstant(local).Equals(epoch), "Offset projection round trip")?
     let Ok(duration) = Duration.Parse("-00:00:00.0000001") else {
         return Failure(TestFailure("Duration fixture", "Ok", "Error"))
     }
@@ -99,7 +99,7 @@ func `Parsed offsets project instants and parsed durations preserve arithmetic`(
 func CheckDuration(ticks: long, format: string, culture: Culture, expected: string) -> Result<unit, TestFailure> {
     let value = Duration.FromTicks(ticks)
     let formatter = DurationFormatter()
-    _ = Assert.Equal(expected, value.ToString(format, culture))?
+    Assert.Equal(expected, value.ToString(format, culture))?
     return Assert.Equal(expected, formatter.Format(value, format, culture))
 }
 
@@ -108,15 +108,15 @@ func `Duration formatter preserves aliases signed limits and fractional precisio
     let min = -9223372036854775807L - 1L
     let swedish = Culture.SwedishSweden
     for alias in ["", "c", "t", "T"] {
-        _ = CheckDuration(min, alias, swedish, "-10675199.02:48:05.4775808")?
+        CheckDuration(min, alias, swedish, "-10675199.02:48:05.4775808")?
     }
-    _ = Assert.Equal("-10675199.02:48:05.4775808", Duration.FromTicks(min).ToString())?
-    _ = CheckDuration(min, "g", swedish, "-10675199:2:48:05,4775808")?
-    _ = CheckDuration(9223372036854775807L, "G", Culture.Invariant, "10675199:02:48:05.4775807")?
-    _ = CheckDuration(0L, "g", swedish, "0:00:00")?
-    _ = CheckDuration(0L, "G", swedish, "0:00:00:00,0000000")?
-    _ = CheckDuration(-1L, "g", Culture.Invariant, "-0:00:00.0000001")?
-    _ = CheckDuration(937841200000L, "g", Culture.FrenchSwitzerland, "1:2:03:04,12")?
+    Assert.Equal("-10675199.02:48:05.4775808", Duration.FromTicks(min).ToString())?
+    CheckDuration(min, "g", swedish, "-10675199:2:48:05,4775808")?
+    CheckDuration(9223372036854775807L, "G", Culture.Invariant, "10675199:02:48:05.4775807")?
+    CheckDuration(0L, "g", swedish, "0:00:00")?
+    CheckDuration(0L, "G", swedish, "0:00:00:00,0000000")?
+    CheckDuration(-1L, "g", Culture.Invariant, "-0:00:00.0000001")?
+    CheckDuration(937841200000L, "g", Culture.FrenchSwitzerland, "1:2:03:04,12")?
     return CheckDuration(432000010000L, "g", Culture.ArabicEgypt, "12:00:00٫001")
 }
 
@@ -127,14 +127,14 @@ func `Duration formatter checks complete UTF-8 capacity before appending`() -> R
     let writer = FormatWriter(bytes)
     let value = Duration.FromTicks(-1L)
     let formatter = DurationFormatter()
-    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
-    _ = Assert.True(writer.TryFormat(value, "G", Culture.ArabicEgypt, formatter), "Exact fit")?
-    _ = Assert.True(writer.BytesWritten == bytes.Length, "Committed byte length")?
-    _ = Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    Assert.True(writer.TryWrite(">"), "Prefix")?
+    Assert.True(writer.TryFormat(value, "G", Culture.ArabicEgypt, formatter), "Exact fit")?
+    Assert.True(writer.BytesWritten == bytes.Length, "Committed byte length")?
+    Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
     let shortBytes = System.Array<byte>.Create(bytes.Length - 1)
     let shortWriter = FormatWriter(shortBytes)
-    _ = Assert.True(shortWriter.TryWrite(">"), "Short destination prefix")?
-    _ = Assert.True(!formatter.TryFormat(value, "G", Culture.ArabicEgypt, shortWriter), "One byte short")?
+    Assert.True(shortWriter.TryWrite(">"), "Short destination prefix")?
+    Assert.True(!formatter.TryFormat(value, "G", Culture.ArabicEgypt, shortWriter), "One byte short")?
     return Assert.True(shortWriter.BytesWritten == 1 && shortBytes[0] == (byte)62, "Original committed prefix")
 }
 
@@ -147,21 +147,21 @@ func `Time offsets format canonically and round trip at whole-second precision`(
     for index in 0..inputs.Length {
         let offset = TimeOffset.Parse(inputs[index])!
         let text = formatter.Format(offset, culture)
-        _ = Assert.Equal(expected[index], text)?
-        _ = Assert.Equal(text, offset.ToString())?
-        _ = Assert.True(offset.Equals(TimeOffset.Parse(text)!), "Round trip")?
+        Assert.Equal(expected[index], text)?
+        Assert.Equal(text, offset.ToString())?
+        Assert.True(offset.Equals(TimeOffset.Parse(text)!), "Round trip")?
 
         let width = text.Utf8Bytes.Length
         let exact = System.Array<byte>.Create(width + 1)
         let writer = FormatWriter(exact)
-        _ = Assert.True(writer.TryWrite(">"), "Prefix")?
-        _ = Assert.True(writer.TryFormat(offset, (), culture, formatter), "Exact remaining capacity")?
-        _ = Assert.Equal(">" + text, System.Text.Encodings.Utf8.Decode(exact)!)?
+        Assert.True(writer.TryWrite(">"), "Prefix")?
+        Assert.True(writer.TryFormat(offset, (), culture, formatter), "Exact remaining capacity")?
+        Assert.Equal(">" + text, System.Text.Encodings.Utf8.Decode(exact)!)?
 
         let shortWriter = FormatWriter(System.Array<byte>.Create(width))
-        _ = Assert.True(shortWriter.TryWrite(">"), "Short destination prefix")?
-        _ = Assert.True(!formatter.TryFormat(offset, (), culture, shortWriter), "One byte short")?
-        _ = Assert.Equal(1, shortWriter.BytesWritten)?
+        Assert.True(shortWriter.TryWrite(">"), "Short destination prefix")?
+        Assert.True(!formatter.TryFormat(offset, (), culture, shortWriter), "One byte short")?
+        Assert.Equal(1, shortWriter.BytesWritten)?
     }
     return Ok(())
 }

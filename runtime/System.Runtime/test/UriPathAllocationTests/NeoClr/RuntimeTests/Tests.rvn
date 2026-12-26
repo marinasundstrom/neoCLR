@@ -17,7 +17,7 @@ func `Path parsing allocates only the requested value`() -> Result<unit, TestFai
         index += 1
     }
     let allocated = System.Runtime.GC.AllocatedObjectCount - before
-    _ = Assert.True(valid, "Paths remain valid")?
+    Assert.True(valid, "Paths remain valid")?
     return Assert.True(allocated == 32, String.Concat("Path parse objects: ", allocated.ToString()))
 }
 
@@ -33,7 +33,7 @@ func `URI parsing allocates only the requested value`() -> Result<unit, TestFail
         index += 1
     }
     let allocated = System.Runtime.GC.AllocatedObjectCount - before
-    _ = Assert.True(valid, "URIs remain valid")?
+    Assert.True(valid, "URIs remain valid")?
     return Assert.True(allocated == 32, String.Concat("URI parse objects: ", allocated.ToString()))
 }
 
@@ -50,7 +50,7 @@ func `URI string resolution avoids encoded buffers and reparsing`() -> Result<un
         index += 1
     }
     let allocated = System.Runtime.GC.AllocatedObjectCount - before
-    _ = Assert.True(valid, "Resolved URIs remain valid")?
+    Assert.True(valid, "Resolved URIs remain valid")?
     return Assert.True(allocated == 64, String.Concat("URI string resolution objects: ", allocated.ToString()))
 }
 
@@ -67,6 +67,6 @@ func `URI value resolution allocates only the result value`() -> Result<unit, Te
         index += 1
     }
     let allocated = System.Runtime.GC.AllocatedObjectCount - before
-    _ = Assert.True(valid, "Resolved URIs remain valid")?
+    Assert.True(valid, "Resolved URIs remain valid")?
     return Assert.True(allocated == 32, String.Concat("URI value resolution objects: ", allocated.ToString()))
 }

@@ -17,7 +17,7 @@ async func Main(args: string[]) -> Task<int> {
     _ = builder.Services.AddSingleton<WebServer>(server)!
     if args[0] == "extended" {
         for i in 0..8 {
-            _ = builder.Formatting.AddOutput<JsonHttpOutputFormatter>("application/test" + i.ToString())!
+            builder.Formatting.AddOutput<JsonHttpOutputFormatter>("application/test" + i.ToString())!
         }
     }
     use app = builder.Build()!
@@ -31,7 +31,7 @@ async func Main(args: string[]) -> Task<int> {
         if (await HttpStringContent.Read(response.Content))! != "42" { return 1 }
     }
     app.Stop()
-    _ = (await lifetime)!
+    (await lifetime)!
     server.Dispose()
     return 0
 }

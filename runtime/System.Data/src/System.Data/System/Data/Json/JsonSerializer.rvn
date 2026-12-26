@@ -210,7 +210,7 @@ public class JsonSerializer {
 
     async static func Serialize(output: OutputStream, value: Object) -> Task<Result<unit, JsonWriteMappingError | StreamError>> {
         let bytes = SerializeToUtf8Bytes(value)?
-        _ = (await output.Write(bytes, 0, bytes.Length))?
+        (await output.Write(bytes, 0, bytes.Length))?
         return Ok(())
     }
 

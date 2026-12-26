@@ -19,7 +19,7 @@ class MethodProbe {
     private var outcome: Result<unit, TestFailure> = Ok(())
 
     private func Check(request: HttpServerRequest) -> Result<unit, TestFailure> {
-        _ = Assert.Equal("m-SEARCH", request.Method.Method)?
+        Assert.Equal("m-SEARCH", request.Method.Method)?
         return Assert.True(request.Content.Length == 4, "Custom method request has four body bytes")
     }
 
@@ -45,7 +45,7 @@ async func `Custom HTTP method server preserves request spelling and length`() -
     let probe = MethodProbe()
     let result = await server.ServeOne(probe.Echo)
     server.Close()
-    _ = Assert.True(result is Ok(_), "Custom method server completes one request")?
+    Assert.True(result is Ok(_), "Custom method server completes one request")?
     return probe.Result()
 }
 

@@ -12,9 +12,9 @@ func `Record class equality avoids reflection descriptor allocations`() -> Resul
     let left = Entity(7)
     let right = Entity(7)
     let other = Other(7)
-    _ = Assert.True(System.Runtime.CompilerServices.RuntimeHelpers.HaveSameRuntimeType(left, right), "Equal runtime identities")?
-    _ = Assert.True(!System.Runtime.CompilerServices.RuntimeHelpers.HaveSameRuntimeType(left, other), "Derived identity differs")?
-    _ = Assert.True(left != Entity(8), "Different component values")?
+    Assert.True(System.Runtime.CompilerServices.RuntimeHelpers.HaveSameRuntimeType(left, right), "Equal runtime identities")?
+    Assert.True(!System.Runtime.CompilerServices.RuntimeHelpers.HaveSameRuntimeType(left, other), "Derived identity differs")?
+    Assert.True(left != Entity(8), "Different component values")?
     let before = System.Runtime.GC.AllocatedObjectCount
     var index = 0
     var equal = true
@@ -23,6 +23,6 @@ func `Record class equality avoids reflection descriptor allocations`() -> Resul
         index += 1
     }
     let allocated = System.Runtime.GC.AllocatedObjectCount - before
-    _ = Assert.True(equal, "Repeated equality")?
+    Assert.True(equal, "Repeated equality")?
     return Assert.True(allocated == 0, "No managed allocation during repeated equality")
 }

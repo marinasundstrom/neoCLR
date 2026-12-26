@@ -90,7 +90,7 @@ internal class PostgresNamedParameters {
                 _ = Quote(value, false)?
             } else if (value == 69 || value == 101) && next == 39 {
                 position += 1
-                _ = Quote(39, true)?
+                Quote(39, true)?
             } else if value == 45 && next == 45 {
                 position += 2
                 while position < bytes.Count && At(position) != 10 && At(position) != 13 { position += 1 }

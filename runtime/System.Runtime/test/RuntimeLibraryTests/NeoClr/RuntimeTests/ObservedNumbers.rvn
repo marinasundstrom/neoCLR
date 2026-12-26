@@ -48,8 +48,8 @@ class ObservedIterator : Iterator<int> {
 }
 
 func CheckObservation(input: ObservedNumbers, requests: int, moves: int, reads: int, disposals: int) -> Result<unit, TestFailure> {
-    _ = Assert.Equal(requests, input.Requests)?
-    _ = Assert.Equal(moves, input.Moves)?
-    _ = Assert.Equal(reads, input.Reads)?
+    Assert.Equal(requests, input.Requests)?
+    Assert.Equal(moves, input.Moves)?
+    Assert.Equal(reads, input.Reads)?
     return Assert.Equal(disposals, input.Disposals)
 }

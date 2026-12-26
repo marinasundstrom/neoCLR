@@ -7,7 +7,7 @@ import NeoClr.Testing.*
 func Before() -> Result<unit, TestFailure> => Assert.Equal("same", "same")
 
 func Failure() -> Result<unit, TestFailure> {
-    _ = Assert.Equal(1, 2)?
+    Assert.Equal(1, 2)?
     // A broken assertion or propagation path would turn this case into a pass.
     return Ok(())
 }
@@ -15,11 +15,11 @@ func Failure() -> Result<unit, TestFailure> {
 func After() -> Result<unit, TestFailure> => Assert.True(true, "Runner continued")
 
 func CheckArguments(arguments: string[]) -> Result<unit, TestFailure> {
-    _ = Assert.Equal(6, arguments.Length)?
-    _ = Assert.Equal("", arguments[1])?
-    _ = Assert.Equal("two words", arguments[2])?
-    _ = Assert.Equal("Räven ☕ 😀", arguments[3])?
-    _ = Assert.Equal("quote\"slash\\", arguments[4])?
+    Assert.Equal(6, arguments.Length)?
+    Assert.Equal("", arguments[1])?
+    Assert.Equal("two words", arguments[2])?
+    Assert.Equal("Räven ☕ 😀", arguments[3])?
+    Assert.Equal("quote\"slash\\", arguments[4])?
     return Assert.Equal("--id", arguments[5])
 }
 

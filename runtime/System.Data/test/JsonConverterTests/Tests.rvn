@@ -27,7 +27,7 @@ func `Nested converter failures preserve their original cases and payloads`() ->
     let catalog = Catalog()
     catalog.Featured = ProductCode("x")
     let written = JsonSerializer.Serialize(catalog, options)
-    _ = Assert.True(written is Failure(JsonWriteMappingError.ConverterFailure(JsonError.MissingField("external code"))), "Preserve the write callback error")?
+    Assert.True(written is Failure(JsonWriteMappingError.ConverterFailure(JsonError.MissingField("external code"))), "Preserve the write callback error")?
     let input = JsonSerializer.DeserializeNode("{\"Featured\":\"x\"}")!
     let read = JsonSerializer.Deserialize(input, typeof(Catalog), options)
     return Assert.True(read is Failure(JsonReadMappingError.ConverterFailure(JsonError.InvalidIndex(73))), "Preserve the read callback error")
@@ -106,11 +106,11 @@ public class MissingConstructorModel {
 [Test]
 func `Converter creation distinguishes invalid options from missing constructors`() -> Result<unit, TestFailure> {
     let invalid = JsonConverterAttribute(typeof(string)).CreateConverter(typeof(AttributeCode))
-    _ = Assert.True(invalid is Failure(JsonConverterFactoryError.InvalidOptions(_)), "Require a converter type")?
+    Assert.True(invalid is Failure(JsonConverterFactoryError.InvalidOptions(_)), "Require a converter type")?
     let missing = JsonConverterAttribute(typeof(ParameterizedConverter)).CreateConverter(typeof(AttributeCode))
-    _ = Assert.True(missing is Failure(JsonConverterFactoryError.Reflection(ReflectionError.MissingConstructor)), "Keep constructor failure")?
+    Assert.True(missing is Failure(JsonConverterFactoryError.Reflection(ReflectionError.MissingConstructor)), "Keep constructor failure")?
     let read = JsonSerializer.Deserialize<MissingConstructorModel>("{}")
-    _ = Assert.True(read is Failure(JsonReadMappingError err) && err is JsonReadMappingError.Reflection(ReflectionError.MissingConstructor), "Read reports reflection cause")?
+    Assert.True(read is Failure(JsonReadMappingError err) && err is JsonReadMappingError.Reflection(ReflectionError.MissingConstructor), "Read reports reflection cause")?
     let write = JsonSerializer.Serialize(MissingConstructorModel())
     return Assert.True(write is Failure(JsonWriteMappingError.Reflection(ReflectionError.MissingConstructor)), "Write reports reflection cause")
 }
@@ -118,9 +118,9 @@ func `Converter creation distinguishes invalid options from missing constructors
 [Test]
 func `Custom factory rejections preserve their case and payload in both directions`() -> Result<unit, TestFailure> {
     let direct = RejectingFactoryAttribute().CreateConverter(typeof(FactoryRejectedModel))
-    _ = Assert.True(direct is Failure(JsonConverterFactoryError.ConverterFailure(JsonError.InvalidIndex(73))), "Direct factory cause")?
+    Assert.True(direct is Failure(JsonConverterFactoryError.ConverterFailure(JsonError.InvalidIndex(73))), "Direct factory cause")?
     let read = JsonSerializer.Deserialize<FactoryRejectedModel>("{}")
-    _ = Assert.True(read is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterFailure(JsonError.InvalidIndex(73)), "Read factory cause")?
+    Assert.True(read is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterFailure(JsonError.InvalidIndex(73)), "Read factory cause")?
     let write = JsonSerializer.Serialize(FactoryRejectedModel())
     return Assert.True(write is Failure(JsonWriteMappingError.ConverterFailure(JsonError.InvalidIndex(73))), "Write factory cause")
 }
@@ -202,12 +202,12 @@ public class WrongConverterTarget {
 [Test]
 func `Registered scalar converters override defaults and can consume null`() -> Result<unit, TestFailure> {
     let options = JsonSerializerOptions()
-    _ = options.Converters.Add(IntegerTextConverter())!
-    _ = Assert.Equal("\"42\"", JsonSerializer.Serialize<int>(42, options)!)?
-    _ = Assert.Equal(42, JsonSerializer.Deserialize<int>("\"42\"", options)!)?
-    _ = Assert.Equal(0, JsonSerializer.Deserialize<int>("null", options)!)?
-    _ = Assert.True(JsonSerializer.Deserialize<Map<int, int>>("{}") is Failure(JsonReadMappingError err) && err is JsonReadMappingError.UnsupportedMapping(_), "Unsupported interface mapping needs no attribute retention")?
-    _ = Assert.True(JsonSerializer.Deserialize<long>("1") is Failure(JsonReadMappingError err) && err is JsonReadMappingError.UnsupportedMapping(_), "Unsupported built-in scalar needs no custom attribute retention")?
+    options.Converters.Add(IntegerTextConverter())!
+    Assert.Equal("\"42\"", JsonSerializer.Serialize<int>(42, options)!)?
+    Assert.Equal(42, JsonSerializer.Deserialize<int>("\"42\"", options)!)?
+    Assert.Equal(0, JsonSerializer.Deserialize<int>("null", options)!)?
+    Assert.True(JsonSerializer.Deserialize<Map<int, int>>("{}") is Failure(JsonReadMappingError err) && err is JsonReadMappingError.UnsupportedMapping(_), "Unsupported interface mapping needs no attribute retention")?
+    Assert.True(JsonSerializer.Deserialize<long>("1") is Failure(JsonReadMappingError err) && err is JsonReadMappingError.UnsupportedMapping(_), "Unsupported built-in scalar needs no custom attribute retention")?
     return Assert.True(JsonSerializer.Deserialize<int>("42", options) is Failure(JsonReadMappingError err) && err is JsonReadMappingError.TokenMismatch(let token) && token.Actual == JsonTokenType.Number && token.Expected == "string token", "Converter overrides numeric default")
 }
 
@@ -220,18 +220,18 @@ func `Incompatible attribute converters fail before invoking conversion`() -> Re
 func `Converters map root properties arrays and maps exactly once`() -> Result<unit, TestFailure> {
     let converter = CountingConverter()
     let options = JsonSerializerOptions()
-    _ = options.Converters.Add(converter)!
+    options.Converters.Add(converter)!
     _ = options.Converters.Add(ProductCodeConverter())!
     let catalog = JsonSerializer.Deserialize<Catalog>("{\"Featured\":\"A\",\"Codes\":[\"B\"],\"Aliases\":{\"key\":\"C\"}}", options)!
-    _ = Assert.Equal(3, converter.Reads)?
-    _ = Assert.Equal("A", catalog.Featured.Value)?
-    _ = Assert.Equal("B", catalog.Codes[0].Value)?
-    _ = Assert.Equal("C", catalog.Aliases["key"].Value)?
-    _ = Assert.Equal("\"registered\"", JsonSerializer.Serialize<ProductCode>(catalog.Featured, options)!)?
-    _ = Assert.Equal("{\"Featured\":\"registered\",\"Codes\":[\"registered\"],\"Aliases\":{\"key\":\"registered\"}}", JsonSerializer.Serialize<Catalog>(catalog, options)!)?
+    Assert.Equal(3, converter.Reads)?
+    Assert.Equal("A", catalog.Featured.Value)?
+    Assert.Equal("B", catalog.Codes[0].Value)?
+    Assert.Equal("C", catalog.Aliases["key"].Value)?
+    Assert.Equal("\"registered\"", JsonSerializer.Serialize<ProductCode>(catalog.Featured, options)!)?
+    Assert.Equal("{\"Featured\":\"registered\",\"Codes\":[\"registered\"],\"Aliases\":{\"key\":\"registered\"}}", JsonSerializer.Serialize<Catalog>(catalog, options)!)?
     _ = JsonSerializer.Deserialize<ProductCode>("\"root\"".Utf8Bytes, options)!
-    _ = Assert.Equal(4, converter.Reads)?
-    _ = Assert.True(JsonSerializer.Deserialize<ProductCode>("[", options) is Failure(_), "Malformed syntax rejected")?
+    Assert.Equal(4, converter.Reads)?
+    Assert.True(JsonSerializer.Deserialize<ProductCode>("[", options) is Failure(_), "Malformed syntax rejected")?
     return Assert.Equal(4, converter.Reads)
 }
 
@@ -239,9 +239,9 @@ func `Converters map root properties arrays and maps exactly once`() -> Result<u
 func `Converters delegate nested values through the same options`() -> Result<unit, TestFailure> {
     let options = JsonSerializerOptions()
     _ = options.Converters.Add(ProductCodeConverter())!
-    _ = options.Converters.Add(BoxConverter())!
+    options.Converters.Add(BoxConverter())!
     let box = JsonSerializer.Deserialize<Box>("[\"nested\"]", options)!
-    _ = Assert.Equal("nested", box.Value.Value)?
+    Assert.Equal("nested", box.Value.Value)?
     return Assert.Equal("[\"nested\"]", JsonSerializer.Serialize<Box>(box, options)!)
 }
 
@@ -251,7 +251,7 @@ func `Delegating callbacks preserve the inner converter cause`() -> Result<unit,
     options.Converters.Add(RejectingCodeConverter())!
     options.Converters.Add(BoxConverter())!
     let read = JsonSerializer.Deserialize<Box>("[1]", options)
-    _ = Assert.True(read is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterFailure(JsonError.InvalidIndex(73)), "Keep the inner read payload")?
+    Assert.True(read is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterFailure(JsonError.InvalidIndex(73)), "Keep the inner read payload")?
     let written = JsonSerializer.Serialize<Box>(Box(ProductCode("x")), options)
     return Assert.True(written is Failure(JsonWriteMappingError.ConverterFailure(JsonError.MissingField("external code"))), "Keep the inner write payload")
 }
@@ -261,9 +261,9 @@ func `Converter adapters retain numeric input and writer diagnostics`() -> Resul
     let reader = Utf8JsonReader.Create("2147483648")!
     _ = reader.Read()
     let number = reader.GetInt32().MapError(error => JsonReadMappingError.FromReader(error))
-    _ = Assert.True(number is Failure(JsonReadMappingError.InvalidInteger(NumberParseError.Overflow)), "Keep integer overflow")?
+    Assert.True(number is Failure(JsonReadMappingError.InvalidInteger(NumberParseError.Overflow)), "Keep integer overflow")?
     let invalid = Utf8JsonWriter().WriteNumberText("01").MapError(error => JsonWriteMappingError.FromWriter(error))
-    _ = Assert.True(invalid is Failure(JsonWriteMappingError.InvalidNumberText(let reason)) && reason.Text == "01", "Keep rejected numeric spelling")?
+    Assert.True(invalid is Failure(JsonWriteMappingError.InvalidNumberText(let reason)) && reason.Text == "01", "Keep rejected numeric spelling")?
     let state = Utf8JsonWriter().WriteEndArray().MapError(error => JsonWriteMappingError.FromWriter(error))
     return Assert.True(state is Failure(JsonWriteMappingError.WriterState(_)), "Keep writer state distinct from a custom rejection")
 }
@@ -271,11 +271,11 @@ func `Converter adapters retain numeric input and writer diagnostics`() -> Resul
 [Test]
 func `Converter boundaries reject underread overread and incomplete writes`() -> Result<unit, TestFailure> {
     let under = JsonSerializerOptions()
-    _ = under.Converters.Add(BrokenConverter(false))!
+    under.Converters.Add(BrokenConverter(false))!
     let over = JsonSerializerOptions()
-    _ = over.Converters.Add(BrokenConverter(true))!
-    _ = Assert.True(JsonSerializer.Deserialize<ProductCode>("[]", under) is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterContract(_), "Container underread")?
-    _ = Assert.True(JsonSerializer.Deserialize<ProductCode>("1", over) is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterContract(_), "Scalar overread")?
+    over.Converters.Add(BrokenConverter(true))!
+    Assert.True(JsonSerializer.Deserialize<ProductCode>("[]", under) is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterContract(_), "Container underread")?
+    Assert.True(JsonSerializer.Deserialize<ProductCode>("1", over) is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterContract(_), "Scalar overread")?
     return Assert.True(JsonSerializer.Serialize<ProductCode>(ProductCode("x"), under) is Failure(JsonWriteMappingError.ConverterContract(_)), "Incomplete write")
 }
 
@@ -284,41 +284,41 @@ func `Options freeze and copies keep independent registration storage`() -> Resu
     let options = JsonSerializerOptions()
     _ = options.Converters.Add(ProductCodeConverter())!
     _ = JsonSerializer.Serialize<ProductCode>(ProductCode("x"), options)!
-    _ = Assert.True(options.IsReadOnly, "First use freezes options")?
+    Assert.True(options.IsReadOnly, "First use freezes options")?
     let rejected: Result<unit, JsonOptionsReadOnlyError> = options.Converters.Add(ProductCodeConverter())
-    _ = Assert.True(rejected is Failure(let error) && error.Message == "Converters are read-only", "Frozen registration fails")?
+    Assert.True(rejected is Failure(let error) && error.Message == "Converters are read-only", "Frozen registration fails")?
     let copy = JsonSerializerOptions(options)
     copy.WriteIndented = true
     _ = copy.Converters.Add(ProductCodeConverter())!
-    _ = Assert.Equal(1, options.Converters.Count)?
+    Assert.Equal(1, options.Converters.Count)?
     return Assert.Equal(2, copy.Converters.Count)
 }
 
 [Test]
 func `Token reader owns data and preserves number text and cursor boundaries`() -> Result<unit, TestFailure> {
     let reader = Utf8JsonReader.Create("{\"escaped\":\"caf\\u00e9\",\"n\":[1.20e+2,null,true]}")!
-    _ = Assert.True(reader.Read() && reader.TokenType == JsonTokenType.StartObject, "Object start")?
-    _ = Assert.True(reader.Read(), "Property")?
-    _ = Assert.Equal("escaped", reader.GetString()!)?
+    Assert.True(reader.Read() && reader.TokenType == JsonTokenType.StartObject, "Object start")?
+    Assert.True(reader.Read(), "Property")?
+    Assert.Equal("escaped", reader.GetString()!)?
     _ = reader.Read()
-    _ = Assert.Equal("café", reader.GetString()!)?
-    _ = reader.Read()
-    _ = reader.Read()
-    _ = Assert.Equal(1, reader.CurrentDepth)?
-    _ = reader.Read()
-    _ = Assert.Equal("1.20e+2", reader.GetNumberText()!)?
-    _ = Assert.True(reader.GetInt32() is Failure(NumberParseError reason) && reason is NumberParseError.InvalidFormat, "No numeric rounding")?
-    _ = reader.Read()
-    _ = Assert.True(reader.TokenType == JsonTokenType.Null, "Null token")?
-    _ = reader.Read()
-    _ = Assert.True(reader.GetBoolean()!, "True token")?
+    Assert.Equal("café", reader.GetString()!)?
     _ = reader.Read()
     _ = reader.Read()
-    _ = Assert.True(!reader.Read(), "EOF")?
+    Assert.Equal(1, reader.CurrentDepth)?
+    _ = reader.Read()
+    Assert.Equal("1.20e+2", reader.GetNumberText()!)?
+    Assert.True(reader.GetInt32() is Failure(NumberParseError reason) && reason is NumberParseError.InvalidFormat, "No numeric rounding")?
+    _ = reader.Read()
+    Assert.True(reader.TokenType == JsonTokenType.Null, "Null token")?
+    _ = reader.Read()
+    Assert.True(reader.GetBoolean()!, "True token")?
+    _ = reader.Read()
+    _ = reader.Read()
+    Assert.True(!reader.Read(), "EOF")?
     let skip = Utf8JsonReader.Create("[{},[]]")!
     _ = skip.Read()
-    _ = skip.Skip()!
-    _ = Assert.True(skip.TokenType == JsonTokenType.EndArray && !skip.Read(), "Skip complete root")?
+    skip.Skip()!
+    Assert.True(skip.TokenType == JsonTokenType.EndArray && !skip.Read(), "Skip complete root")?
     return Assert.True(Utf8JsonReader.Create("{\"x\":1,\"x\":2}") is Failure(JsonParseError.DuplicateProperty("x")), "Duplicate policy retained")
 }
 
@@ -327,15 +327,15 @@ func `Token creation and access expose only input and cursor failures`() -> Resu
     let bad = [(byte)255]
     var options = JsonDocumentOptions()
     options.MaxDepth = -1
-    _ = Assert.True(Utf8JsonReader.Create(bad, options) is Failure(JsonDocumentOptionsError), "Validate options first")?
-    _ = Assert.True(Utf8JsonReader.Create(bad) is Failure(InvalidUtf8Error), "Reject malformed UTF-8")?
+    Assert.True(Utf8JsonReader.Create(bad, options) is Failure(JsonDocumentOptionsError), "Validate options first")?
+    Assert.True(Utf8JsonReader.Create(bad) is Failure(InvalidUtf8Error), "Reject malformed UTF-8")?
     let reader = Utf8JsonReader.Create("[2147483648]")!
     let Failure(mismatch) = reader.GetString() else { return Assert.True(false, "Reject access before Read") }
-    _ = Assert.True(mismatch.Actual == JsonTokenType.None && mismatch.Expected == "string token", "Describe the expected and current token")?
+    Assert.True(mismatch.Actual == JsonTokenType.None && mismatch.Expected == "string token", "Describe the expected and current token")?
     _ = reader.Read()
-    _ = Assert.True(reader.GetInt32() is Failure(JsonTokenMismatchError), "Array start is not a number")?
+    Assert.True(reader.GetInt32() is Failure(JsonTokenMismatchError), "Array start is not a number")?
     _ = reader.Read()
-    _ = Assert.True(reader.GetInt32() is Failure(NumberParseError error) && error is NumberParseError.Overflow, "Preserve Int32 overflow")?
+    Assert.True(reader.GetInt32() is Failure(NumberParseError error) && error is NumberParseError.Overflow, "Preserve Int32 overflow")?
     _ = reader.Read()
     return Assert.True(reader.Skip() is Failure(let end) && end.Actual == JsonTokenType.EndArray, "Cannot skip a closing token")
 }
@@ -343,48 +343,48 @@ func `Token creation and access expose only input and cursor failures`() -> Resu
 [Test]
 func `Token writes preserve the failure at the operation that detects it`() -> Result<unit, TestFailure> {
     let invalid = Utf8JsonWriter()
-    _ = Assert.True(invalid.WriteNumberText("01") is Failure(JsonInvalidNumberError number) && number.Text == "01", "Preserve rejected lexeme")?
-    _ = Assert.True(invalid.WriteNumberValue(1) is Failure(JsonWriterStateError), "Failed writer rejects subsequent values")?
+    Assert.True(invalid.WriteNumberText("01") is Failure(JsonInvalidNumberError number) && number.Text == "01", "Preserve rejected lexeme")?
+    Assert.True(invalid.WriteNumberValue(1) is Failure(JsonWriterStateError), "Failed writer rejects subsequent values")?
     let incomplete: Result<byte[], JsonWriterStateError> = invalid.FinishBytes()
-    _ = Assert.True(incomplete is Failure(_), "Cannot finish a failed writer")?
+    Assert.True(incomplete is Failure(_), "Cannot finish a failed writer")?
     let writer = Utf8JsonWriter()
-    _ = writer.WriteStartArray()!
-    for index in 0..31 { _ = writer.WriteNumberValue(index)! }
+    writer.WriteStartArray()!
+    for index in 0..31 { writer.WriteNumberValue(index)! }
     return Assert.True(writer.WriteNullValue() is Failure(JsonWriteLimitError limit) && limit.Message == "Document exceeds 32 values", "The next value exceeds the quota")
 }
 
 [Test]
 func `Token writer validates structure and never finishes partial output`() -> Result<unit, TestFailure> {
     let writer = Utf8JsonWriter()
-    _ = writer.WriteStartObject()!
-    _ = writer.WritePropertyName("x")!
-    _ = writer.WriteStartArray()!
-    _ = writer.WriteStringValue("line\n")!
-    _ = writer.WriteNullValue()!
-    _ = writer.WriteNumberText("1.20")!
-    _ = writer.WriteEndArray()!
-    _ = writer.WriteEndObject()!
+    writer.WriteStartObject()!
+    writer.WritePropertyName("x")!
+    writer.WriteStartArray()!
+    writer.WriteStringValue("line\n")!
+    writer.WriteNullValue()!
+    writer.WriteNumberText("1.20")!
+    writer.WriteEndArray()!
+    writer.WriteEndObject()!
     let text = writer.Finish()!
-    _ = Assert.True(JsonSerializer.DeserializeNode(text) is Ok(_), "Writer emits JSON")?
-    _ = Assert.Equal(text.Utf8Bytes.Length, writer.FinishBytes()!.Length)?
-    _ = Assert.True(writer.WriteBooleanValue(true) is Failure(_), "Reject second root")?
-    _ = Assert.True(writer.Finish() is Failure(_), "Failure poisons output")?
+    Assert.True(JsonSerializer.DeserializeNode(text) is Ok(_), "Writer emits JSON")?
+    Assert.Equal(text.Utf8Bytes.Length, writer.FinishBytes()!.Length)?
+    Assert.True(writer.WriteBooleanValue(true) is Failure(_), "Reject second root")?
+    Assert.True(writer.Finish() is Failure(_), "Failure poisons output")?
     let invalid = Utf8JsonWriter()
-    _ = invalid.WriteStartObject()!
-    _ = invalid.WritePropertyName("missing")!
-    _ = Assert.True(invalid.WriteEndObject() is Failure(_), "Property requires value")?
+    invalid.WriteStartObject()!
+    invalid.WritePropertyName("missing")!
+    Assert.True(invalid.WriteEndObject() is Failure(_), "Property requires value")?
     return Assert.True(invalid.Finish() is Failure(_), "No incomplete result")
 }
 
 [Test]
 func `Property attributes precede options and type attributes`() -> Result<unit, TestFailure> {
-    _ = Assert.Equal("\"type\"", JsonSerializer.Serialize(AttributeCode("x"))!)?
+    Assert.Equal("\"type\"", JsonSerializer.Serialize(AttributeCode("x"))!)?
     let options = JsonSerializerOptions()
-    _ = options.Converters.Add(RegisteredAttributeConverter())!
-    _ = Assert.Equal("\"options\"", JsonSerializer.Serialize<AttributeCode>(AttributeCode("x"), options)!)?
-    _ = Assert.Equal("{\"Item\":\"property\"}", JsonSerializer.Serialize<AttributeEnvelope>(AttributeEnvelope(), options)!)?
+    options.Converters.Add(RegisteredAttributeConverter())!
+    Assert.Equal("\"options\"", JsonSerializer.Serialize<AttributeCode>(AttributeCode("x"), options)!)?
+    Assert.Equal("{\"Item\":\"property\"}", JsonSerializer.Serialize<AttributeEnvelope>(AttributeEnvelope(), options)!)?
     let envelope = JsonSerializer.Deserialize<AttributeEnvelope>("{\"Item\":\"x\"}", options)!
-    _ = Assert.Equal("property:x", envelope.Item.Value)?
+    Assert.Equal("property:x", envelope.Item.Value)?
     let root = JsonSerializer.Deserialize<AttributeCode>("\"x\"", options)!
     return Assert.Equal("options:x", root.Value)
 }
@@ -403,39 +403,39 @@ public enum Access { None = 0, Read = 1, Write = 2 }
 [Test]
 func `Enum strings preserve names aliases flags and nested values`() -> Result<unit, TestFailure> {
     let options = JsonSerializerOptions()
-    _ = options.Converters.Add(JsonStringEnumConverter<Color>())!
-    _ = options.Converters.Add(JsonStringEnumConverter<Access>())!
-    _ = Assert.True(JsonSerializer.Deserialize<Color>("\" rEd \"", options)! == Color.Red, "Case and whitespace")?
-    _ = Assert.True(JsonSerializer.Deserialize<Color>("\"Alias\"", options)! == Color.Red, "Alias")?
-    _ = Assert.Equal("\"Café\"", JsonSerializer.Serialize<Color>(Color.Café, options)!)?
+    options.Converters.Add(JsonStringEnumConverter<Color>())!
+    options.Converters.Add(JsonStringEnumConverter<Access>())!
+    Assert.True(JsonSerializer.Deserialize<Color>("\" rEd \"", options)! == Color.Red, "Case and whitespace")?
+    Assert.True(JsonSerializer.Deserialize<Color>("\"Alias\"", options)! == Color.Red, "Alias")?
+    Assert.Equal("\"Café\"", JsonSerializer.Serialize<Color>(Color.Café, options)!)?
     let flags = JsonSerializer.Deserialize<Access>("\"read, Write\"", options)!
     let encoded = JsonSerializer.Serialize<Access>(flags, options)!
-    _ = Assert.True(JsonSerializer.Deserialize<Access>(encoded, options)! == flags, "Flags round trip")?
+    Assert.True(JsonSerializer.Deserialize<Access>(encoded, options)! == flags, "Flags round trip")?
     let envelope = JsonSerializer.Deserialize<ColorEnvelope>("{\"Value\":\"blue\"}")!
-    _ = Assert.True(envelope.Value == AttributeColor.Blue, "Property attribute uses a closed generic converter")?
-    _ = Assert.Equal("{\"Value\":\"Blue\"}", JsonSerializer.Serialize(envelope)!)?
+    Assert.True(envelope.Value == AttributeColor.Blue, "Property attribute uses a closed generic converter")?
+    Assert.Equal("{\"Value\":\"Blue\"}", JsonSerializer.Serialize(envelope)!)?
     return Assert.True(JsonSerializer.Deserialize<Color>("\"unknown\"", options) is Failure(_), "Unknown names fail")
 }
 
 [Test]
 func `Enum integer policy covers quoted values bounds and unnamed output`() -> Result<unit, TestFailure> {
     let options = JsonSerializerOptions()
-    _ = options.Converters.Add(JsonStringEnumConverter<Color>())!
+    options.Converters.Add(JsonStringEnumConverter<Color>())!
     for text in ["0", "42", "-2147483648", "2147483647"] {
         let value = JsonSerializer.Deserialize<Color>(text, options)!
-        _ = Assert.Equal(text, JsonSerializer.Serialize<Color>(value, options)!)?
-        _ = Assert.True(JsonSerializer.Deserialize<Color>("\"" + text + "\"", options)! == value, "Quoted integers")?
+        Assert.Equal(text, JsonSerializer.Serialize<Color>(value, options)!)?
+        Assert.True(JsonSerializer.Deserialize<Color>("\"" + text + "\"", options)! == value, "Quoted integers")?
     }
     for text in ["2147483648", "-2147483649", "1.0", "1e0", "true", "null", "{}", "[]"] {
-        _ = Assert.True(JsonSerializer.Deserialize<Color>(text, options) is Failure(_), "Invalid enum JSON")?
+        Assert.True(JsonSerializer.Deserialize<Color>(text, options) is Failure(_), "Invalid enum JSON")?
     }
     let strict = JsonSerializerOptions()
-    _ = strict.Converters.Add(JsonStringEnumConverter<Color>(false))!
+    strict.Converters.Add(JsonStringEnumConverter<Color>(false))!
     for text in ["1", "\"1\"", "\" +1 \""] {
-        _ = Assert.True(JsonSerializer.Deserialize<Color>(text, strict) is Failure(_), "No integers")?
+        Assert.True(JsonSerializer.Deserialize<Color>(text, strict) is Failure(_), "No integers")?
     }
     let unnamed = Enum.Parse<Color>("42")!
-    _ = Assert.True(JsonSerializer.Serialize<Color>(unnamed, strict) is Failure(_), "No unnamed output")?
+    Assert.True(JsonSerializer.Serialize<Color>(unnamed, strict) is Failure(_), "No unnamed output")?
     return Assert.Equal("\"Red\"", JsonSerializer.Serialize<Color>(Color.Red, strict)!)
 }
 
@@ -447,26 +447,26 @@ public class NumericColorEnvelope {
 [Test]
 func `Enums default to numbers preserving the full Int32 domain`() -> Result<unit, TestFailure> {
     let defaults = JsonSerializerOptions()
-    _ = Assert.Equal("1", JsonSerializer.Serialize<Color>(Color.Alias, defaults)!)?
-    _ = Assert.Equal("3", JsonSerializer.Serialize<Access>(Access.Read | Access.Write, defaults)!)?
+    Assert.Equal("1", JsonSerializer.Serialize<Color>(Color.Alias, defaults)!)?
+    Assert.Equal("3", JsonSerializer.Serialize<Access>(Access.Read | Access.Write, defaults)!)?
     for text in ["0", "42", "-2147483648", "2147483647"] {
         let value = JsonSerializer.Deserialize<Color>(text)!
-        _ = Assert.Equal(text, JsonSerializer.Serialize<Color>(value, defaults)!)?
-        _ = Assert.Equal(text, JsonSerializer.Serialize(value)!)?
+        Assert.Equal(text, JsonSerializer.Serialize<Color>(value, defaults)!)?
+        Assert.Equal(text, JsonSerializer.Serialize(value)!)?
     }
     for text in ["2147483648", "-2147483649", "1.0", "1e0", "true", "null", "{}", "[]", "\"1\"", "\"Red\""] {
-        _ = Assert.True(JsonSerializer.Deserialize<Color>(text) is Failure(_), "Invalid numeric enum JSON")?
+        Assert.True(JsonSerializer.Deserialize<Color>(text) is Failure(_), "Invalid numeric enum JSON")?
     }
     let values = JsonSerializer.Deserialize<Color[]>("[1,2,42]")!
-    _ = Assert.Equal("[1,2,42]", JsonSerializer.Serialize(values)!)?
+    Assert.Equal("[1,2,42]", JsonSerializer.Serialize(values)!)?
     let envelope = JsonSerializer.Deserialize<NumericColorEnvelope>("{\"Value\":2}")!
-    _ = Assert.True(envelope.Value == Color.Blue, "Numeric enum property")?
-    _ = Assert.Equal("{\"Value\":2}", JsonSerializer.Serialize(envelope)!)?
+    Assert.True(envelope.Value == Color.Blue, "Numeric enum property")?
+    Assert.Equal("{\"Value\":2}", JsonSerializer.Serialize(envelope)!)?
     let options = JsonSerializerOptions()
-    _ = options.Converters.Add(JsonStringEnumConverter<Color>())!
-    _ = Assert.Equal("[\"Red\",\"Blue\",42]", JsonSerializer.Serialize(values, options)!)?
+    options.Converters.Add(JsonStringEnumConverter<Color>())!
+    Assert.Equal("[\"Red\",\"Blue\",42]", JsonSerializer.Serialize(values, options)!)?
     let named = JsonSerializer.Deserialize<Color[]>("[\"Red\",\"Blue\",42]", options)!
-    _ = Assert.True(named[1] == Color.Blue, "String converter in enum array")?
+    Assert.True(named[1] == Color.Blue, "String converter in enum array")?
     return Assert.Equal("{\"Value\":\"Blue\"}", JsonSerializer.Serialize(envelope, options)!)
 }
 

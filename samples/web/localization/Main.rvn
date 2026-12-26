@@ -24,8 +24,8 @@ class ElapsedEndpoint {
         let messages = if context.UILanguage.Code == "fr" { french } else { english }
         let duration = Duration.FromTicks(15000000L)
         let message = String.Format(context.Culture, messages["Elapsed"], duration)
-        _ = context.Response.SetHeader("Content-Language", context.UILanguage.Code)!
-        _ = context.Response.SetHeader("Vary", "Origin")!
+        context.Response.SetHeader("Content-Language", context.UILanguage.Code)!
+        context.Response.SetHeader("Vary", "Origin")!
         context.RespondText(message)
         return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
     }
@@ -50,7 +50,7 @@ async func Main() -> Task<()> {
     let endpoint = ElapsedEndpoint(JsonLocalizerProvider.Load("resources/en.json")!,
         JsonLocalizerProvider.Load("resources/fr.json")!)
     use builder = WebApplication.CreateBuilder()
-    _ = builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
+    builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     use app = builder.Build()!
     _ = app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English,
         [Culture.SwedishSweden], [Language.French])!
@@ -65,5 +65,5 @@ async func Main() -> Task<()> {
     await Check(client, url, ["sv;q=invalid, de"], "en", "Elapsed time: 0:00:01.5")
     await Check(client, url, [], "en", "Elapsed time: 0:00:01.5")
     app.Stop()
-    _ = (await lifetime)!
+    (await lifetime)!
 }

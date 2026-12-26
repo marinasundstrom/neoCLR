@@ -19,7 +19,7 @@ import System.Web.Http.*
 alias Http = Neo.Web.Http
 
 func CheckParsedHeaderView(headers: HttpHeaderCollection) -> Result<unit, TestFailure> {
-    _ = Assert.True(headers is not MutableHttpHeaderCollection, "Incoming headers are read-only")?
+    Assert.True(headers is not MutableHttpHeaderCollection, "Incoming headers are read-only")?
     let missing = "x-absent-for-allocation-test"
     let host = HttpHeaderNames.Host
     _ = headers.Contains(host)
@@ -31,10 +31,10 @@ func CheckParsedHeaderView(headers: HttpHeaderCollection) -> Result<unit, TestFa
         _ = headers.Contains(host)
         index += 1
     }
-    _ = Assert.True(valid, "Parsed lookup")?
+    Assert.True(valid, "Parsed lookup")?
     if headers.Count > 0 {
         let entry = headers[0]
-        _ = Assert.Equal(entry.Value, headers[entry.Name][0])?
+        Assert.Equal(entry.Value, headers[entry.Name][0])?
     }
     return Assert.True(true, "Parsed collection contract")
 }
@@ -68,17 +68,17 @@ func `Builder snapshots options and transfers ownership once`() -> Result<unit, 
     _ = builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     _ = builder.Configuration.AddInMemoryCollection([ConfigurationEntry("Name", "web")])
     let built = builder.Build()
-    _ = Assert.True(built is Ok(_), "Build succeeds")?
+    Assert.True(built is Ok(_), "Build succeeds")?
     use app = built!
     builder.Dispose()
-    _ = Assert.Equal("web", app.Configuration["Name"] ?? "")?
-    _ = Assert.True(builder.Build() is Failure(_), "Builder is consumed")?
+    Assert.Equal("web", app.Configuration["Name"] ?? "")?
+    Assert.True(builder.Build() is Failure(_), "Builder is consumed")?
     return Assert.True(app.Services.GetRequiredService<Configuration>() is Ok(_), "Configuration is available through DI")
 }
 
 func RegisterMiddlewareChain(app: WebApplication) -> Result<WebApplication, WebError> {
-    let configured = app.Use((context, next) => next(context))?
-    return configured.Use((context, next) => next(context))
+    return app.Use((context, next) => next(context))
+        ?.Use((context, next) => next(context))
 }
 
 func MissingCapture([FromRoute(Name: "absent")] id: int) -> Http.Ok<string> => Http.Ok<string>(id.ToString())
@@ -91,32 +91,32 @@ func ExplicitRoute([FromRoute] id: int) -> Http.Ok<string> => Http.Ok<string>(id
 [Test]
 func `Invalid options and ambiguous routes fail without registration`() -> Result<unit, TestFailure> {
     use response = HttpServerResponse(200, ArrayList<HttpHeader>(), HttpStringContent(""))
-    _ = Assert.True(response.SetHeader("X-Test", "one") is Ok(_), "Header accepted")?
-    _ = Assert.True(response.SetHeader("x-test", "two") is Ok(_), "Header replaced ignoring case")?
-    _ = Assert.Equal(1, response.GetHeaderValues("X-Test").Count)?
-    _ = Assert.True(response.SetHeader("bad name", "value") is Failure(_), "Invalid name rejected")?
-    _ = Assert.True(response.SetHeader("X-Test", "bad\r\nvalue") is Failure(_), "Header injection rejected")?
-    _ = Assert.Equal("two", response.GetHeaderValues("X-Test")[0])?
+    Assert.True(response.SetHeader("X-Test", "one") is Ok(_), "Header accepted")?
+    Assert.True(response.SetHeader("x-test", "two") is Ok(_), "Header replaced ignoring case")?
+    Assert.Equal(1, response.GetHeaderValues("X-Test").Count)?
+    Assert.True(response.SetHeader("bad name", "value") is Failure(_), "Invalid name rejected")?
+    Assert.True(response.SetHeader("X-Test", "bad\r\nvalue") is Failure(_), "Header injection rejected")?
+    Assert.Equal("two", response.GetHeaderValues("X-Test")[0])?
     use invalid = WebApplication.CreateBuilder()
     _ = invalid.Services.ConfigureWebServer(options => { options.Port = -1 })!
-    _ = Assert.True(invalid.Build() is Failure(_), "Invalid options fail")?
+    Assert.True(invalid.Build() is Failure(_), "Invalid options fail")?
     use builder = WebApplication.CreateBuilder()
     use app = builder.Build()!
-    _ = Assert.True(app.MapPost("/two-bodies", TwoBodies) is Failure(_), "Multiple bodies rejected")?
-    _ = Assert.True(app.MapGet("/implicit-body", InferredBody) is Failure(_), "GET does not infer body")?
-    _ = Assert.True(app.MapGet("/binding/{id}", MissingCapture) is Failure(_), "Missing alias rejected during registration")?
-    _ = Assert.True(app.MapGet("/binding/{id}", ConflictingSources) is Failure(_), "Conflicting source attributes rejected")?
-    _ = Assert.True(app.MapGet("/binding/{id}", InvalidService) is Failure(_), "Value-type service rejected during registration")?
-    _ = Assert.True(app.MapGet("/binding/{id}", ExplicitRoute) is Ok(_), "Failed descriptor creation did not publish an endpoint")?
+    Assert.True(app.MapPost("/two-bodies", TwoBodies) is Failure(_), "Multiple bodies rejected")?
+    Assert.True(app.MapGet("/implicit-body", InferredBody) is Failure(_), "GET does not infer body")?
+    Assert.True(app.MapGet("/binding/{id}", MissingCapture) is Failure(_), "Missing alias rejected during registration")?
+    Assert.True(app.MapGet("/binding/{id}", ConflictingSources) is Failure(_), "Conflicting source attributes rejected")?
+    Assert.True(app.MapGet("/binding/{id}", InvalidService) is Failure(_), "Value-type service rejected during registration")?
+    Assert.True(app.MapGet("/binding/{id}", ExplicitRoute) is Ok(_), "Failed descriptor creation did not publish an endpoint")?
     let configured = RegisterMiddlewareChain(app)!
-    _ = Assert.True(Object.ReferenceEquals(app, configured), "Middleware registration returns this application")?
-    _ = Assert.True(app.MapContext("GET", "/items/{id}", Empty) is Ok(_), "Capture accepted")?
-    _ = Assert.True(app.MapContext("GET", "/items/{name}", Empty) is Failure(_), "Ambiguity rejected")?
-    _ = Assert.True(app.MapContext("GET", "/items/current", Empty) is Ok(_), "Literal outranks capture")?
-    _ = Assert.True(app.MapContext("POST", "/items/{id}", Empty) is Ok(_), "Distinct method accepted")?
-    _ = Assert.True(app.MapContext("bad method", "/", Empty) is Failure(_), "Invalid method rejected")?
-    _ = Assert.True(app.Map("/open/{id}", Empty) is Ok(_), "All-method route accepted")?
-    _ = Assert.True(app.Map("/open/{name}", Empty) is Failure(_), "All-method ambiguity rejected")?
+    Assert.True(Object.ReferenceEquals(app, configured), "Middleware registration returns this application")?
+    Assert.True(app.MapContext("GET", "/items/{id}", Empty) is Ok(_), "Capture accepted")?
+    Assert.True(app.MapContext("GET", "/items/{name}", Empty) is Failure(_), "Ambiguity rejected")?
+    Assert.True(app.MapContext("GET", "/items/current", Empty) is Ok(_), "Literal outranks capture")?
+    Assert.True(app.MapContext("POST", "/items/{id}", Empty) is Ok(_), "Distinct method accepted")?
+    Assert.True(app.MapContext("bad method", "/", Empty) is Failure(_), "Invalid method rejected")?
+    Assert.True(app.Map("/open/{id}", Empty) is Ok(_), "All-method route accepted")?
+    Assert.True(app.Map("/open/{name}", Empty) is Failure(_), "All-method ambiguity rejected")?
     return Assert.True(app.MapContext("GET", "/{", Empty) is Failure(_), "Invalid pattern rejected")
 }
 
@@ -228,10 +228,10 @@ async func HttpContract() -> Task<Result<unit, TestFailure>> {
     use app = builder.Build()!
     let captured = app.Services.GetRequiredService<Options<WebServerOptions>>()!.Value
     captured.Port = -1
-    _ = Assert.True(app.Services.IsService(typeof(ScopedProbe)), "Probe sees scoped service from root without activation")?
-    _ = Assert.True(app.Services.IsService(typeof(ServiceProvider)), "Provider is a built-in service")?
-    _ = Assert.True(!app.Services.IsService(typeof(MissingDependency)), "Missing service remains missing")?
-    _ = Assert.Equal(0, handlers.Tracker.Created)?
+    Assert.True(app.Services.IsService(typeof(ScopedProbe)), "Probe sees scoped service from root without activation")?
+    Assert.True(app.Services.IsService(typeof(ServiceProvider)), "Provider is a built-in service")?
+    Assert.True(!app.Services.IsService(typeof(MissingDependency)), "Missing service remains missing")?
+    Assert.Equal(0, handlers.Tracker.Created)?
     _ = app.MapContext("GET", "/items/{id}", (context) => handlers.Capture(context))!
     _ = app.MapContext("GET", "/items/current", (context) => handlers.Literal(context))!
     _ = app.MapContext("GET", "/bad", (context) => handlers.Bad(context))!
@@ -249,7 +249,7 @@ async func HttpContract() -> Task<Result<unit, TestFailure>> {
     use cancellation = CancellationTokenSource()
     cancellation.Cancel()
     let precancelled = app.RunAsync(cancellation.Token)
-    _ = Assert.True(precancelled.IsCancelled, "Pre-cancel opens no listener")?
+    Assert.True(precancelled.IsCancelled, "Pre-cancel opens no listener")?
     let lifetime = app.RunAsync()
     let url = "http://127.0.0.1:" + app.GetLocalPort()!.ToString()
     use timeout = Timer(() => { app.Stop() })
@@ -268,7 +268,7 @@ async func HttpContract() -> Task<Result<unit, TestFailure>> {
     use stopSource = CancellationTokenSource()
     _ = secondApp.MapContext("GET", "/only", Empty)!
     _ = secondApp.Run(handlers.Terminal)!
-    _ = Assert.True(secondApp.Run(handlers.Terminal) is Failure(_), "Duplicate terminal handler rejected")?
+    Assert.True(secondApp.Run(handlers.Terminal) is Failure(_), "Duplicate terminal handler rejected")?
     let stopped = secondApp.RunAsync(stopSource.Token)
     let secondUrl = "http://127.0.0.1:" + secondApp.GetLocalPort()!.ToString()
     let terminalResult = await TerminalChecks(client, secondUrl)
@@ -278,86 +278,87 @@ async func HttpContract() -> Task<Result<unit, TestFailure>> {
     stopSource.Cancel()
     _ = await observed.Task
     _ = terminalResult?
-    _ = Assert.True(stopped.IsCancelled, "Caller cancellation remains a cancelled task")?
+    Assert.True(stopped.IsCancelled, "Caller cancellation remains a cancelled task")?
     return Assert.True(secondApp.GetLocalPort() is Failure(_), "Cancellation settles the run before disposal")
 }
 
 async func TerminalChecks(client: HttpClient, secondUrl: string) -> Task<Result<unit, TestFailure>> {
-    _ = Assert.Equal("terminal", ResponseText(await client.GetString(secondUrl + "/missing/path"))?)?
+    Assert.Equal("terminal", ResponseText(await client.GetString(secondUrl + "/missing/path"))?)?
     use terminalPost = (await client.Send(HttpClientRequest.Create(HttpMethod.Post, secondUrl + "/other")!))!
-    _ = Assert.Equal(200, (int)terminalPost.StatusCode)?
+    Assert.Equal(200, (int)terminalPost.StatusCode)?
     use rejectedPost = (await client.Send(HttpClientRequest.Create(HttpMethod.Post, secondUrl + "/only")!))!
-    _ = Assert.Equal(405, (int)rejectedPost.StatusCode)?
+    Assert.Equal(405, (int)rejectedPost.StatusCode)?
     return Ok(())
 }
 
 async func RunningChecks(app: WebApplication, client: HttpClient, url: string, handlers: Handlers,
     lifetime: Task<Result<unit, WebError>>) -> Task<Result<unit, TestFailure>> {
-    _ = Assert.True(app.MapContext("GET", "/late", Empty) is Failure(_), "Registry frozen")?
-    _ = Assert.True(app.RunAsync().GetResult() is Failure(_), "Duplicate run rejected")?
-    _ = Assert.True(app.Map("/late-any", Empty) is Failure(_), "All-method registration frozen")?
-    _ = Assert.True(app.Run(Empty) is Failure(_), "Terminal registration frozen")?
+    Assert.True(app.MapContext("GET", "/late", Empty) is Failure(_), "Registry frozen")?
+    Assert.True(app.RunAsync().GetResult() is Failure(_), "Duplicate run rejected")?
+    Assert.True(app.Map("/late-any", Empty) is Failure(_), "All-method registration frozen")?
+    Assert.True(app.Run(Empty) is Failure(_), "Terminal registration frozen")?
     let boundFirst = client.GetString(url + "/bindings/41")
     let boundSecond = client.GetString(url + "/bindings/42")
-    _ = Assert.Equal("service:41", ResponseText(await boundFirst)?)?
-    _ = Assert.Equal("service:42", ResponseText(await boundSecond)?)?
-    _ = (await CheckStatus(client, url + "/bindings/nope", 400))?
-    _ = Assert.Equal(2, handlers.AnnotatedCalls)?
-    _ = Assert.Equal("literal", ResponseText(await client.GetString(url + "/any/42"))?)?
+    Assert.Equal("service:41", ResponseText(await boundFirst)?)?
+    Assert.Equal("service:42", ResponseText(await boundSecond)?)?
+    (await CheckStatus(client, url + "/bindings/nope", 400))?
+    Assert.Equal(2, handlers.AnnotatedCalls)?
+    Assert.Equal("literal", ResponseText(await client.GetString(url + "/any/42"))?)?
     use anyPost = (await client.Send(HttpClientRequest.Create(HttpMethod.Post, url + "/any/42")!))!
-    _ = Assert.Equal(200, (int)anyPost.StatusCode)?
-    _ = Assert.Equal("literal", ResponseText(await client.GetString(url + "/items/current"))?)?
+    Assert.Equal(200, (int)anyPost.StatusCode)?
+    Assert.Equal("literal", ResponseText(await client.GetString(url + "/items/current"))?)?
     let first = client.GetString(url + "/items/41")
     let second = client.GetString(url + "/items/42")
-    _ = Assert.Equal("41", ResponseText(await first)?)?
-    _ = Assert.Equal("42", ResponseText(await second)?)?
-    _ = Assert.Equal(2, handlers.Tracker.Created)?
-    _ = Assert.Equal(2, handlers.Tracker.Disposed)?
+    Assert.Equal("41", ResponseText(await first)?)?
+    Assert.Equal("42", ResponseText(await second)?)?
+    Assert.Equal(2, handlers.Tracker.Created)?
+    Assert.Equal(2, handlers.Tracker.Disposed)?
     let genericFirst = client.GetString(url + "/generic/41")
     let genericSecond = client.GetString(url + "/generic/42")
-    _ = Assert.Equal("41", ResponseText(await genericFirst)?)?
-    _ = Assert.Equal("42", ResponseText(await genericSecond)?)?
-    _ = Assert.Equal(4, handlers.Tracker.Created)?
-    _ = Assert.Equal(4, handlers.Tracker.Disposed)?
-    _ = (await CheckStatus(client, url + "/generic/nope", 400))?
-    _ = Assert.Equal("found", ResponseText(await client.GetString(url + "/choice/42"))?)?
-    _ = (await CheckStatus(client, url + "/choice/7", 404))?
-    _ = (await CheckStatus(client, url + "/custom", 202))?
-    _ = (await CheckStatus(client, url + "/missing-service", 500))?
-    _ = (await CheckStatus(client, url + "/number/42", 200))?
-    _ = (await CheckStatus(client, url + "/bad", 400))?
-    _ = (await CheckStatus(client, url + "/failure", 500))?
-    _ = (await CheckStatus(client, url + "/absent", 404))?
-    _ = (await CheckStatus(client, url + "/items/%2F", 400))?
+    Assert.Equal("41", ResponseText(await genericFirst)?)?
+    Assert.Equal("42", ResponseText(await genericSecond)?)?
+    Assert.Equal(4, handlers.Tracker.Created)?
+    Assert.Equal(4, handlers.Tracker.Disposed)?
+    (await CheckStatus(client, url + "/generic/nope", 400))?
+    Assert.Equal("found", ResponseText(await client.GetString(url + "/choice/42"))?)?
+    (await CheckStatus(client, url + "/choice/7", 404))?
+    (await CheckStatus(client, url + "/custom", 202))?
+    (await CheckStatus(client, url + "/missing-service", 500))?
+    (await CheckStatus(client, url + "/number/42", 200))?
+    (await CheckStatus(client, url + "/bad", 400))?
+    (await CheckStatus(client, url + "/failure", 500))?
+    (await CheckStatus(client, url + "/absent", 404))?
+    (await CheckStatus(client, url + "/items/%2F", 400))?
     let request = HttpClientRequest.Create(HttpMethod.Post, url + "/items/current")!
     use rejected = (await client.Send(request))!
-    _ = Assert.Equal(405, (int)rejected.StatusCode)?
-    _ = Assert.Equal("GET", rejected.GetHeaderValues("Allow")[0])?
+    Assert.Equal(405, (int)rejected.StatusCode)?
+    Assert.Equal("GET", rejected.GetHeaderValues("Allow")[0])?
     let cancelled = await client.Get(url + "/cancel")
-    _ = Assert.True(cancelled is Failure(_), "Cancelled handler closes exchange")?
-    _ = Assert.Equal(7, handlers.Tracker.Disposed)?
+    Assert.True(cancelled is Failure(_), "Cancelled handler closes exchange")?
+    Assert.Equal(7, handlers.Tracker.Disposed)?
     let pending = client.Get(url + "/pending")
     _ = await handlers.Entered.Task
     app.Stop()
-    _ = Assert.True(!lifetime.IsCompleted, "Shutdown waits for started handler")?
-    _ = Assert.Equal(7, handlers.Tracker.Disposed)?
+    Assert.True(!lifetime.IsCompleted, "Shutdown waits for started handler")?
+    Assert.Equal(7, handlers.Tracker.Disposed)?
     _ = handlers.Release.Complete(())
     _ = await lifetime
     _ = await pending
-    _ = Assert.Equal(8, handlers.Tracker.Disposed)?
+    Assert.Equal(8, handlers.Tracker.Disposed)?
     return Assert.True(app.GetLocalPort() is Failure(_), "Stopped application has no active port")
 }
 
 [Test]
 func `Builder exposes selected environment and permits final configuration overrides`() -> Result<unit, TestFailure> {
     use builder = WebApplication.CreateBuilder("Development")
-    _ = Assert.Equal("Development", builder.EnvironmentName)?
+    Assert.Equal("Development", builder.EnvironmentName)?
     _ = builder.Configuration.AddInMemoryCollection([ConfigurationEntry("Greeting", "explicit")])
     use app = builder.Build()!
     return Assert.Equal("explicit", app.Configuration["Greeting"] ?? "missing")
 }
 
 async func Main() -> Task<int> {
+    // The test delegates capture completed tasks and read their Result in TestRunner.
     let http = HttpContract()
     _ = await http
     let middleware = MiddlewareContract()
@@ -428,14 +429,14 @@ func `Server settings bind before callbacks and remain startup values`() -> Resu
     use app = builder.Build()!
     let startup = app.Services.GetRequiredService<Options<WebServerOptions>>()!.Value
     let monitor = app.Services.GetRequiredService<OptionsMonitor<WebServerOptions>>()!
-    _ = Assert.Equal(0, startup.Port)?
-    _ = Assert.Equal(33, startup.Backlog)?
-    _ = Assert.Equal("127.0.0.1", startup.Address)?
+    Assert.Equal(0, startup.Port)?
+    Assert.Equal(33, startup.Backlog)?
+    Assert.Equal("127.0.0.1", startup.Address)?
     app.Configuration["Server:Port"] = "12345"
     app.Configuration["Server:Backlog"] = "64"
     app.Configuration.Reload()
-    _ = Assert.Equal(0, startup.Port)?
-    _ = Assert.Equal(12345, monitor.CurrentValue.Port)?
+    Assert.Equal(0, startup.Port)?
+    Assert.Equal(12345, monitor.CurrentValue.Port)?
     return Assert.Equal(33, monitor.CurrentValue.Backlog)
 }
 
@@ -443,10 +444,10 @@ func `Server settings bind before callbacks and remain startup values`() -> Resu
 func `Malformed server configuration returns recoverable build failures`() -> Result<unit, TestFailure> {
     use malformed = WebApplication.CreateBuilder()
     _ = malformed.Configuration.AddInMemoryCollection([ConfigurationEntry("Server:Port", "invalid")])
-    _ = Assert.True(malformed.Build() is Failure(WebError.InvalidOptions(_)), "Malformed integer rejected")?
+    Assert.True(malformed.Build() is Failure(WebError.InvalidOptions(_)), "Malformed integer rejected")?
     use overflow = WebApplication.CreateBuilder()
     _ = overflow.Configuration.AddInMemoryCollection([ConfigurationEntry("Server:Backlog", "999999999999999")])
-    _ = Assert.True(overflow.Build() is Failure(WebError.InvalidOptions(_)), "Integer overflow rejected")?
+    Assert.True(overflow.Build() is Failure(WebError.InvalidOptions(_)), "Integer overflow rejected")?
     use range = WebApplication.CreateBuilder()
     _ = range.Configuration.AddInMemoryCollection([ConfigurationEntry("Server:Port", "65536")])
     return Assert.True(range.Build() is Failure(WebError.InvalidOptions(_)), "Listener range rejected")

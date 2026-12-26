@@ -40,7 +40,7 @@ public class WebApplicationBuilder : Disposable {
         _ = configuration.AddEnvironmentVariables()
         _ = services.AddOptions<HttpJsonOptions>(() => HttpJsonOptions())!
         let options = services.AddOptions<WebServerOptions>(() => WebServerOptions())!
-        _ = options.BindConfiguration("Server", WebServerConfiguration.Bind)!
+        options.BindConfiguration("Server", WebServerConfiguration.Bind)!
     }
 
     /// Output representations and static formatter metadata. Build freezes registration.
@@ -72,9 +72,9 @@ public class WebApplicationBuilder : Disposable {
         }
         // Register the default only after application registrations; a custom server preserves its own options.
         _ = services.TryAddSingleton<WebServer>(HttpWebServerFactory.Create)!
-        _ = ResultMappingDefaults.Register(services)!
+        ResultMappingDefaults.Register(services)!
         Formatting.Freeze()
-        _ = services.AddSingleton<HttpFormattingOptions>(Formatting)!
+        services.AddSingleton<HttpFormattingOptions>(Formatting)!
         _ = services.TryAddSingleton<JsonHttpInputFormatter>(JsonHttpInputFormatter())!
         _ = services.TryAddSingleton<JsonHttpOutputFormatter>(HttpJsonConfiguration.Create)!
         _ = services.TryAddSingleton<TextHttpOutputFormatter>(TextHttpOutputFormatter())!

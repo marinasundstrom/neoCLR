@@ -320,7 +320,7 @@ public class HttpServer {
             result.Add((byte)13)
             result.Add((byte)10)
         }
-        _ = MediaTypeSyntax.ValidateHeaders(fields)?
+        MediaTypeSyntax.ValidateHeaders(fields)?
         var index = 0
         while index < fields.Count {
             let header = fields[index]

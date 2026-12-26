@@ -1,5 +1,15 @@
 # Development conversation record
 
+## 2026-12-26 — Unused results at call sites
+
+The author questioned repeated discard assignments on fallible HTML writes,
+cited Kotlin's selective checker and asked for a repository-wide review.
+The agreed rule checks the value left after propagation or unwrap-or-fail,
+including another Result or Optional. The author also asked to use conditional
+access where the intent to chain carrier-returning members is clear.
+The [conventions](raven-conventions.md#unused-results-and-explicit-discards)
+distinguish handling a carrier from deliberately dropping it.
+
 ## 2026-12-26 — Separating HTML production from Markdown
 
 The author proposed a small Neo.Web CMS that serves cached pages from Markdown.

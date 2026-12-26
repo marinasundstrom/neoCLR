@@ -8,7 +8,7 @@ import NeoClr.Testing.*
 [Test]
 func `SByte parsing preserves values and reports overflow`() -> Result<unit, TestFailure> {
     if SByte.Parse("-128") is Ok(let value) {
-        _ = Assert.True(value == (sbyte)-128, "Parsed SByte value")?
+        Assert.True(value == (sbyte)-128, "Parsed SByte value")?
     } else {
         return Assert.True(false, "Valid SByte text must parse")
     }
@@ -18,7 +18,7 @@ func `SByte parsing preserves values and reports overflow`() -> Result<unit, Tes
 [Test]
 func `Byte parsing preserves values and reports overflow`() -> Result<unit, TestFailure> {
     if Byte.Parse("255") is Ok(let value) {
-        _ = Assert.True(value == (byte)255, "Parsed Byte value")?
+        Assert.True(value == (byte)255, "Parsed Byte value")?
     } else {
         return Assert.True(false, "Valid Byte text must parse")
     }
@@ -28,7 +28,7 @@ func `Byte parsing preserves values and reports overflow`() -> Result<unit, Test
 [Test]
 func `Int16 parsing preserves values and reports overflow`() -> Result<unit, TestFailure> {
     if Int16.Parse("-32768") is Ok(let value) {
-        _ = Assert.True(value == (short)-32768, "Parsed Int16 value")?
+        Assert.True(value == (short)-32768, "Parsed Int16 value")?
     } else {
         return Assert.True(false, "Valid Int16 text must parse")
     }
@@ -38,7 +38,7 @@ func `Int16 parsing preserves values and reports overflow`() -> Result<unit, Tes
 [Test]
 func `UInt16 parsing preserves values and reports overflow`() -> Result<unit, TestFailure> {
     if UInt16.Parse("65535") is Ok(let value) {
-        _ = Assert.True(value == (ushort)65535, "Parsed UInt16 value")?
+        Assert.True(value == (ushort)65535, "Parsed UInt16 value")?
     } else {
         return Assert.True(false, "Valid UInt16 text must parse")
     }
@@ -48,7 +48,7 @@ func `UInt16 parsing preserves values and reports overflow`() -> Result<unit, Te
 [Test]
 func `Int32 parsing preserves values and reports overflow`() -> Result<unit, TestFailure> {
     if Int32.Parse("2147483647") is Ok(let value) {
-        _ = Assert.True(value == 2147483647, "Parsed Int32 value")?
+        Assert.True(value == 2147483647, "Parsed Int32 value")?
     } else {
         return Assert.True(false, "Valid Int32 text must parse")
     }
@@ -58,7 +58,7 @@ func `Int32 parsing preserves values and reports overflow`() -> Result<unit, Tes
 [Test]
 func `UInt32 parsing preserves values and reports overflow`() -> Result<unit, TestFailure> {
     if UInt32.Parse("4294967295") is Ok(let value) {
-        _ = Assert.True(value == (uint)4294967295L, "Parsed UInt32 value")?
+        Assert.True(value == (uint)4294967295L, "Parsed UInt32 value")?
     } else {
         return Assert.True(false, "Valid UInt32 text must parse")
     }
@@ -68,7 +68,7 @@ func `UInt32 parsing preserves values and reports overflow`() -> Result<unit, Te
 [Test]
 func `UInt64 parsing preserves values and reports overflow`() -> Result<unit, TestFailure> {
     if UInt64.Parse("18446744073709551615") is Ok(let value) {
-        _ = Assert.True(value == ((ulong)9223372036854775807L * (ulong)2 + (ulong)1), "Parsed UInt64 value")?
+        Assert.True(value == ((ulong)9223372036854775807L * (ulong)2 + (ulong)1), "Parsed UInt64 value")?
     } else {
         return Assert.True(false, "Valid UInt64 text must parse")
     }
@@ -78,7 +78,7 @@ func `UInt64 parsing preserves values and reports overflow`() -> Result<unit, Te
 [Test]
 func `Single parsing preserves values and reports overflow`() -> Result<unit, TestFailure> {
     if Single.Parse("1.25e2") is Ok(let value) {
-        _ = Assert.True(value == (float)125, "Parsed Single value")?
+        Assert.True(value == (float)125, "Parsed Single value")?
     } else {
         return Assert.True(false, "Valid Single text must parse")
     }
@@ -88,7 +88,7 @@ func `Single parsing preserves values and reports overflow`() -> Result<unit, Te
 [Test]
 func `Double parsing preserves values and reports overflow`() -> Result<unit, TestFailure> {
     if Double.Parse("-2.5e-1") is Ok(let value) {
-        _ = Assert.True(value == -0.25, "Parsed Double value")?
+        Assert.True(value == -0.25, "Parsed Double value")?
     } else {
         return Assert.True(false, "Valid Double text must parse")
     }
@@ -98,7 +98,7 @@ func `Double parsing preserves values and reports overflow`() -> Result<unit, Te
 [Test]
 func `Boolean parsing accepts mixed case and rejects numeric aliases`() -> Result<unit, TestFailure> {
     if Boolean.Parse("tRuE") is Ok(let value) {
-        _ = Assert.True(value, "Mixed-case true")?
+        Assert.True(value, "Mixed-case true")?
     } else {
         return Assert.True(false, "Mixed-case Boolean must parse")
     }
@@ -107,7 +107,7 @@ func `Boolean parsing accepts mixed case and rejects numeric aliases`() -> Resul
 
 [Test]
 func `Primitive parsers distinguish invalid format from overflow`() -> Result<unit, TestFailure> {
-    _ = Assert.True(Double.Parse(" 1") is Failure(NumberParseError.InvalidFormat), "Floating parser rejects leading whitespace")?
+    Assert.True(Double.Parse(" 1") is Failure(NumberParseError.InvalidFormat), "Floating parser rejects leading whitespace")?
     return Assert.True(UInt64.Parse("999999999999999999999999x") is Failure(NumberParseError.InvalidFormat), "Invalid suffix takes precedence over unsigned overflow")
 }
 
@@ -132,19 +132,19 @@ func ParseOr<T, E>(text: Optional<string>, fallback: T, culture: System.Globaliz
 [Test]
 func `generic parsing dispatches to every supported numeric type`() -> Result<unit, TestFailure> {
     let text = Optional<string>.Some("42")
-    _ = Assert.True(ParseOr(text, default(sbyte))!.Equals((sbyte)42), "sbyte default grammar")?
-    _ = Assert.True(ParseOr(text, default(byte))!.Equals((byte)42), "byte default grammar")?
-    _ = Assert.True(ParseOr(text, default(short))!.Equals((short)42), "short default grammar")?
-    _ = Assert.True(ParseOr(text, default(ushort))!.Equals((ushort)42), "ushort default grammar")?
-    _ = Assert.True(ParseOr(text, default(int))!.Equals((int)42), "int default grammar")?
-    _ = Assert.True(ParseOr(text, default(uint))!.Equals((uint)42), "uint default grammar")?
-    _ = Assert.True(ParseOr(text, default(long))!.Equals((long)42), "long default grammar")?
-    _ = Assert.True(ParseOr(text, default(ulong))!.Equals((ulong)42), "ulong default grammar")?
-    _ = Assert.True(ParseOr(text, default(float))!.Equals((float)42), "float default grammar")?
-    _ = Assert.True(ParseOr(text, default(double))!.Equals((double)42), "double default grammar")?
-    _ = Assert.True(ParseOr(text, 0m)!.Equals(42m), "Decimal default grammar")?
-    _ = Assert.True(ParseOr(text, default(nint))!.Equals((nint)42), "nint default grammar")?
-    _ = Assert.True(ParseOr(text, default(nuint))!.Equals((nuint)42), "nuint default grammar")?
+    Assert.True(ParseOr(text, default(sbyte))!.Equals((sbyte)42), "sbyte default grammar")?
+    Assert.True(ParseOr(text, default(byte))!.Equals((byte)42), "byte default grammar")?
+    Assert.True(ParseOr(text, default(short))!.Equals((short)42), "short default grammar")?
+    Assert.True(ParseOr(text, default(ushort))!.Equals((ushort)42), "ushort default grammar")?
+    Assert.True(ParseOr(text, default(int))!.Equals((int)42), "int default grammar")?
+    Assert.True(ParseOr(text, default(uint))!.Equals((uint)42), "uint default grammar")?
+    Assert.True(ParseOr(text, default(long))!.Equals((long)42), "long default grammar")?
+    Assert.True(ParseOr(text, default(ulong))!.Equals((ulong)42), "ulong default grammar")?
+    Assert.True(ParseOr(text, default(float))!.Equals((float)42), "float default grammar")?
+    Assert.True(ParseOr(text, default(double))!.Equals((double)42), "double default grammar")?
+    Assert.True(ParseOr(text, 0m)!.Equals(42m), "Decimal default grammar")?
+    Assert.True(ParseOr(text, default(nint))!.Equals((nint)42), "nint default grammar")?
+    Assert.True(ParseOr(text, default(nuint))!.Equals((nuint)42), "nuint default grammar")?
     return Ok(())
 }
 
@@ -152,8 +152,8 @@ func `generic parsing dispatches to every supported numeric type`() -> Result<un
 func `generic parsing preserves explicit culture and typed failures`() -> Result<unit, TestFailure> {
     let culture = System.Globalization.Culture.SwedishSweden
     let decimalText = Optional<string>.Some("1,25")
-    _ = Assert.True(ParseOr(decimalText, 0m, culture)!.Equals(1.25m), "Swedish decimal separator")?
-    _ = Assert.True(ParseOr(decimalText, 0m) is Failure(NumberParseError.InvalidFormat), "Default decimal grammar")?
+    Assert.True(ParseOr(decimalText, 0m, culture)!.Equals(1.25m), "Swedish decimal separator")?
+    Assert.True(ParseOr(decimalText, 0m) is Failure(NumberParseError.InvalidFormat), "Default decimal grammar")?
     let overflow = ParseOr(Optional<string>.Some("256"), (byte)0, culture)
     let typed: Result<byte, NumberParseError> = overflow
     return Assert.True(typed is Failure(NumberParseError.Overflow), "Byte error survives generic dispatch")
@@ -163,16 +163,16 @@ func `generic parsing preserves explicit culture and typed failures`() -> Result
 func `native integer parsing keeps signedness culture and typed failures through generic calls`() -> Result<unit, TestFailure> {
     let culture = System.Globalization.Culture.EnglishUnitedStates
     let signed = ParseOr(Optional<string>.Some("-1,234"), default(nint), culture)!
-    _ = Assert.True(signed.Equals((nint)-1234), "Signed grouped value")?
+    Assert.True(signed.Equals((nint)-1234), "Signed grouped value")?
     let unsigned = ParseOr(Optional<string>.Some("4,000,000,000"), default(nuint), culture)!
-    _ = Assert.True(unsigned.Equals((nuint)4000000000L), "Unsigned grouped value")?
+    Assert.True(unsigned.Equals((nuint)4000000000L), "Unsigned grouped value")?
 
     let malformed = Optional<string>.Some("12x")
-    _ = Assert.True(ParseOr(malformed, default(nint)) is Failure(NumberParseError.InvalidFormat), "Malformed signed integer")?
-    _ = Assert.True(ParseOr(malformed, default(nuint)) is Failure(NumberParseError.InvalidFormat), "Malformed unsigned integer")?
+    Assert.True(ParseOr(malformed, default(nint)) is Failure(NumberParseError.InvalidFormat), "Malformed signed integer")?
+    Assert.True(ParseOr(malformed, default(nuint)) is Failure(NumberParseError.InvalidFormat), "Malformed unsigned integer")?
     let tooLarge = ParseOr(Optional<string>.Some("9223372036854775808"), default(nint))
     let signedError: Result<nint, NumberParseError> = tooLarge
-    _ = Assert.True(signedError is Failure(NumberParseError.Overflow), "Signed overflow")?
+    Assert.True(signedError is Failure(NumberParseError.Overflow), "Signed overflow")?
     let negative = ParseOr(Optional<string>.Some("-1"), default(nuint))
     let unsignedError: Result<nuint, NumberParseError> = negative
     return Assert.True(unsignedError is Failure(NumberParseError.Overflow), "Unsigned overflow")

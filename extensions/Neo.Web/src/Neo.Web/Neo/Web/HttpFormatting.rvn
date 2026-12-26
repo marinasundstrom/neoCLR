@@ -37,9 +37,9 @@ public class HttpFormattingOptions {
     private var inputs: List<HttpInputFormat> = ArrayList<HttpInputFormat>()
     private var formats: List<HttpOutputFormat> = ArrayList<HttpOutputFormat>()
     internal init() {
-        _ = AddInput<JsonHttpInputFormatter>("application/json")!
-        _ = AddOutput<JsonHttpOutputFormatter>("application/json; charset=utf-8")!
-        _ = AddOutput<TextHttpOutputFormatter>("text/plain; charset=utf-8")!
+        AddInput<JsonHttpInputFormatter>("application/json")!
+        AddOutput<JsonHttpOutputFormatter>("application/json; charset=utf-8")!
+        AddOutput<TextHttpOutputFormatter>("text/plain; charset=utf-8")!
     }
     /// Registers one concrete request media type without parameters. The selected reader handles parameters.
     func AddInput<TFormatter: HttpInputFormatter>(contentType: string) -> Result<unit, WebError> {
@@ -225,7 +225,7 @@ internal static class HttpFormatting {
         }
         if vary.IsEmpty { vary = headerName }
         else if !VariesOn(vary, headerName) { vary += ", " + headerName }
-        _ = context.Response.SetHeader("Vary", vary)!
+        context.Response.SetHeader("Vary", vary)!
     }
 
     private static func Select(context: HttpContext, value: Object?, declaredType: TypeInfo, explicitType: MediaType?) -> Result<HttpFormatSelection, WebError> {

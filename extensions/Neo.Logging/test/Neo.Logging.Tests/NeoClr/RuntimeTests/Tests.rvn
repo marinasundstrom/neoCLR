@@ -86,16 +86,16 @@ class ProbeScope : Disposable {
 
 [Test]
 func `Logging levels and event identity follow the Microsoft baseline`() -> Result<unit, TestFailure> {
-    _ = Assert.Equal(0, (int)LogLevel.Trace)?
-    _ = Assert.Equal(6, (int)LogLevel.None)?
+    Assert.Equal(0, (int)LogLevel.Trace)?
+    Assert.Equal(6, (int)LogLevel.None)?
     let first = EventId(7, "first")
     let second = EventId(7, "second")
-    _ = Assert.True(first.Equals(second) && first == second, "Name is not identity")?
+    Assert.True(first.Equals(second) && first == second, "Name is not identity")?
     let boxed: Object = first
-    _ = Assert.True(boxed.Equals(second), "Boxed identity")?
-    _ = Assert.Equal(7, first.GetHashCode())?
-    _ = Assert.Equal("first", first.ToString())?
-    _ = Assert.Equal("", EventId(7, "").ToString())?
+    Assert.True(boxed.Equals(second), "Boxed identity")?
+    Assert.Equal(7, first.GetHashCode())?
+    Assert.Equal("first", first.ToString())?
+    Assert.Equal("", EventId(7, "").ToString())?
     return Assert.Equal("0", default(EventId).ToString())
 }
 
@@ -107,14 +107,14 @@ func `Null logging skips formatting and returns reusable scope handles`() -> Res
         formats.Count += 1
         return value.ToString()
     })
-    _ = Assert.True(!logger.IsEnabled(LogLevel.Critical), "Disabled")?
-    _ = Assert.Equal(0, formats.Count)?
+    Assert.True(!logger.IsEnabled(LogLevel.Critical), "Disabled")?
+    Assert.Equal(0, formats.Count)?
     let scope = logger.BeginScope<string>("scope")
     if scope is Disposable handle {
         handle.Dispose()
         handle.Dispose()
     }
-    _ = Assert.True(Object.ReferenceEquals(scope, NullLogger<LoggingFeature>.Instance.BeginScope<int>(9)), "Reusable handle")?
+    Assert.True(Object.ReferenceEquals(scope, NullLogger<LoggingFeature>.Instance.BeginScope<int>(9)), "Reusable handle")?
     let provider = LoggingProbe()
     NullLoggerFactory.Instance.AddProvider(provider)
     NullLoggerFactory.Instance.Dispose()
@@ -125,7 +125,7 @@ func `Null logging skips formatting and returns reusable scope handles`() -> Res
 func `Default logging filters before evaluating formatters`() -> Result<unit, TestFailure> {
     let factory = DefaultLoggerFactory()
     let logger = factory.CreateLogger("category")
-    _ = Assert.True(!logger.IsEnabled(LogLevel.Critical), "Empty factory")?
+    Assert.True(!logger.IsEnabled(LogLevel.Critical), "Empty factory")?
     let probe = LoggingProbe()
     factory.AddProvider(probe)
     let formats = LoggingCounter()
@@ -136,16 +136,16 @@ func `Default logging filters before evaluating formatters`() -> Result<unit, Te
     logger.LogInformation("enabled")
     logger.Log(LogLevel.None, "disabled")
     logger.Log((LogLevel)99, "invalid")
-    _ = Assert.Equal(0, formats.Count)?
-    _ = Assert.Equal(1, probe.Writes)?
+    Assert.Equal(0, formats.Count)?
+    Assert.Equal(1, probe.Writes)?
     probe.Enabled = false
-    _ = Assert.True(!logger.IsEnabled(LogLevel.Error), "Provider filter")?
+    Assert.True(!logger.IsEnabled(LogLevel.Error), "Provider filter")?
     logger.LogError("disabled by provider")
-    _ = Assert.Equal(1, probe.Writes)?
+    Assert.Equal(1, probe.Writes)?
     factory.Dispose()
     let disabled = DefaultLoggerFactory(LogLevel.None)
     disabled.AddProvider(probe)
-    _ = Assert.True(!disabled.CreateLogger("").IsEnabled(LogLevel.Critical), "None minimum")?
+    Assert.True(!disabled.CreateLogger("").IsEnabled(LogLevel.Critical), "None minimum")?
     disabled.Dispose()
     return Ok(())
 }
@@ -160,13 +160,13 @@ func `Logging forwards structured state event and error to every enabled provide
     let state = LoggingFeature()
     let error = LoggingError()
     factory.CreateLogger("state").Log<LoggingFeature>(LogLevel.Warning, EventId(18, "named"), state, error, (value, failure) => "formatted")
-    _ = Assert.True(Object.ReferenceEquals(state, first.LastState), "Original typed state")?
-    _ = Assert.True(Object.ReferenceEquals(error, second.LastError), "Original diagnostic value")?
-    _ = Assert.Equal(18, second.LastEvent.Id)?
-    _ = Assert.Equal("named", second.LastEvent.ToString())?
-    _ = Assert.Equal((int)LogLevel.Warning, (int)first.LastLevel)?
-    _ = Assert.Equal("formatted", second.LastText)?
-    _ = Assert.Equal(1, first.Writes)?
+    Assert.True(Object.ReferenceEquals(state, first.LastState), "Original typed state")?
+    Assert.True(Object.ReferenceEquals(error, second.LastError), "Original diagnostic value")?
+    Assert.Equal(18, second.LastEvent.Id)?
+    Assert.Equal("named", second.LastEvent.ToString())?
+    Assert.Equal((int)LogLevel.Warning, (int)first.LastLevel)?
+    Assert.Equal("formatted", second.LastText)?
+    Assert.Equal(1, first.Writes)?
     factory.Dispose()
     return Assert.Equal(1, second.Writes)
 }
@@ -178,14 +178,14 @@ func `Logger factories cache ordinal categories and update existing loggers`() -
     factory.AddProvider(first)
     let a = factory.CreateLogger("App")
     let b = factory.CreateLogger("App")
-    _ = Assert.True(Object.ReferenceEquals(a, b), "Cached category")?
-    _ = Assert.True(!Object.ReferenceEquals(a, factory.CreateLogger("app")), "Ordinal category")?
-    _ = Assert.Equal(2, first.Creates)?
+    Assert.True(Object.ReferenceEquals(a, b), "Cached category")?
+    Assert.True(!Object.ReferenceEquals(a, factory.CreateLogger("app")), "Ordinal category")?
+    Assert.Equal(2, first.Creates)?
     let late = LoggingProbe()
     factory.AddProvider(late)
     a.LogInformation("late provider")
-    _ = Assert.Equal(1, late.Writes)?
-    _ = Assert.Equal(2, late.Creates)?
+    Assert.Equal(1, late.Writes)?
+    Assert.Equal(2, late.Creates)?
     factory.Dispose()
     return Ok(())
 }
@@ -202,16 +202,16 @@ func `Logging scopes preserve provider state and dispose each handle once`() -> 
     factory.AddProvider(unsupported)
     let state = LoggingFeature()
     let scope = factory.CreateLogger("scope").BeginScope<LoggingFeature>(state)
-    _ = Assert.True(Object.ReferenceEquals(state, second.LastScope), "Scope state preserved")?
+    Assert.True(Object.ReferenceEquals(state, second.LastScope), "Scope state preserved")?
     if scope is Disposable handle {
         handle.Dispose()
         handle.Dispose()
     } else {
         return Assert.True(false, "Combined scope")
     }
-    _ = Assert.Equal(1, first.ScopeEnds)?
-    _ = Assert.Equal(1, second.ScopeEnds)?
-    _ = Assert.Equal(0, unsupported.ScopeStarts)?
+    Assert.Equal(1, first.ScopeEnds)?
+    Assert.Equal(1, second.ScopeEnds)?
+    Assert.Equal(0, unsupported.ScopeStarts)?
     factory.Dispose()
     return Ok(())
 }
@@ -224,11 +224,11 @@ func `Factory disposal owns provider registrations and disables cached loggers`(
     factory.AddProvider(probe)
     let logger = factory.CreateLogger("ownership")
     logger.LogWarning("twice")
-    _ = Assert.Equal(2, probe.Writes)?
+    Assert.Equal(2, probe.Writes)?
     factory.Dispose()
     factory.Dispose()
-    _ = Assert.Equal(2, probe.Disposals)?
-    _ = Assert.True(!logger.IsEnabled(LogLevel.Critical), "Disposed logger disabled")?
+    Assert.Equal(2, probe.Disposals)?
+    Assert.True(!logger.IsEnabled(LogLevel.Critical), "Disposed logger disabled")?
     logger.LogCritical("ignored")
     return Assert.Equal(2, probe.Writes)
 }
@@ -239,16 +239,16 @@ func `Console logging renders UTF8 messages and explicit diagnostic errors`() ->
     let console = ConsoleLoggerProvider(text => lines.Add(text))
     let logger = console.CreateLogger("Demo")
     logger.Log(LogLevel.Warning, EventId(9, "event"), LoggingError(), "Hej världen")
-    _ = Assert.Equal("warn: Demo[9] Hej världen\nfailed ä", lines[0])?
+    Assert.Equal("warn: Demo[9] Hej världen\nfailed ä", lines[0])?
     logger.LogInformation("literal {OrderId}")
-    _ = Assert.Equal("info: Demo[0] literal {OrderId}", lines[1])?
+    Assert.Equal("info: Demo[0] literal {OrderId}", lines[1])?
     console.Dispose()
     let formats = LoggingCounter()
     logger.Log<int>(LogLevel.Critical, EventId(0), 9, null, (value, error) => {
         formats.Count += 1
         return value.ToString()
     })
-    _ = Assert.Equal(0, formats.Count)?
+    Assert.Equal(0, formats.Count)?
     return Assert.Equal(2, lines.Count)
 }
 
@@ -259,8 +259,8 @@ func `Typed logging creates a category from the declared type`() -> Result<unit,
     factory.AddProvider(probe)
     let logger = factory.CreateLogger<LoggingFeature>()
     logger.LogInformation("typed")
-    _ = Assert.Equal(typeof(LoggingFeature).DisplayName, probe.LastCategory)?
-    _ = Assert.Equal("typed", probe.LastText)?
+    Assert.Equal(typeof(LoggingFeature).DisplayName, probe.LastCategory)?
+    Assert.Equal("typed", probe.LastText)?
     factory.Dispose()
     return Ok(())
 }
@@ -277,14 +277,14 @@ func `Logging DI resolves singleton typed categories and preserves supplied fact
     let Ok(provider) = services.Build() else { return Assert.True(false, "Build logging services") }
     let Ok(first) = provider.GetRequiredService<Logger<LoggingFeature>>() else { return Assert.True(false, "Resolve typed logger") }
     let Ok(second) = provider.GetRequiredService<Logger<LoggingFeature>>() else { return Assert.True(false, "Resolve cached typed logger") }
-    _ = Assert.True(Object.ReferenceEquals(first, second), "Singleton typed logger")?
+    Assert.True(Object.ReferenceEquals(first, second), "Singleton typed logger")?
     let Ok(consumer) = provider.GetRequiredService<LoggingConsumer>() else { return Assert.True(false, "Resolve consumer") }
     consumer.Logger.LogInformation("injected")
     let Ok(other) = provider.GetRequiredService<Logger<OtherLoggingFeature>>() else { return Assert.True(false, "Separate category") }
     other.LogWarning("other")
-    _ = Assert.Equal(2, probe.Writes)?
+    Assert.Equal(2, probe.Writes)?
     provider.Dispose()
-    _ = Assert.Equal(0, probe.Disposals)?
+    Assert.Equal(0, probe.Disposals)?
     factory.Dispose()
     return Assert.Equal(1, probe.Disposals)
 }
@@ -300,12 +300,12 @@ func `Logging DI owns the default factory and preserves explicit logger override
     let probe = LoggingProbe()
     factory.AddProvider(probe)
     let Ok(overridden) = provider.GetRequiredService<Logger<LoggingFeature>>() else { return Assert.True(false, "Explicit override") }
-    _ = Assert.True(!overridden.IsEnabled(LogLevel.Critical), "Explicit null logger retained")?
+    Assert.True(!overridden.IsEnabled(LogLevel.Critical), "Explicit null logger retained")?
     let Ok(logger) = provider.GetRequiredService<Logger<OtherLoggingFeature>>() else { return Assert.True(false, "Default typed registration") }
     logger.LogInformation("default")
-    _ = Assert.Equal(1, probe.Writes)?
+    Assert.Equal(1, probe.Writes)?
     provider.Dispose()
-    _ = Assert.Equal(1, probe.Disposals)?
+    Assert.Equal(1, probe.Disposals)?
     return Assert.True(!logger.IsEnabled(LogLevel.Information), "Container disposed factory")
 }
 
@@ -330,29 +330,29 @@ func `Configuration logging selects provider and longest category rules before f
     let cached = factory.CreateLogger("App.Work")
     _ = factory.AddConfiguration(root.GetSection("Logging"))
     cached.LogDebug("debug")
-    _ = Assert.Equal(1, probe.Writes)?
-    _ = Assert.Equal(0, lines.Count)?
+    Assert.Equal(1, probe.Writes)?
+    Assert.Equal(0, lines.Count)?
     let secret = factory.CreateLogger("App.Secret.Keys")
-    _ = Assert.True(secret.IsEnabled(LogLevel.Error), "Provider rule overrides more specific global None")?
+    Assert.True(secret.IsEnabled(LogLevel.Error), "Provider rule overrides more specific global None")?
     secret.LogError("console only")
-    _ = Assert.Equal(1, probe.Writes)?
-    _ = Assert.Equal(1, lines.Count)?
+    Assert.Equal(1, probe.Writes)?
+    Assert.Equal(1, lines.Count)?
     factory.CreateLogger("app.http.RequestHandler").LogTrace("wildcard")
-    _ = Assert.Equal(2, lines.Count)?
+    Assert.Equal(2, lines.Count)?
     let counter = LoggingCounter()
-    _ = Assert.True(!factory.CreateLogger("Overlap").IsEnabled(LogLevel.Trace), "Wildcard parts cannot overlap")?
+    Assert.True(!factory.CreateLogger("Overlap").IsEnabled(LogLevel.Trace), "Wildcard parts cannot overlap")?
     cached.Log<int>(LogLevel.Trace, EventId(0), 1, null, (state, error) => {
         counter.Count += 1
         return "disabled"
     })
-    _ = Assert.Equal(0, counter.Count)?
+    Assert.Equal(0, counter.Count)?
     root["Logging:LogLevel:App"] = "Critical"
-    _ = Assert.True(cached.IsEnabled(LogLevel.Debug), "Settings are a registration snapshot")?
+    Assert.True(cached.IsEnabled(LogLevel.Debug), "Settings are a registration snapshot")?
     root.Reload()
-    _ = Assert.True(!cached.IsEnabled(LogLevel.Debug), "Reload updates cached loggers automatically")?
+    Assert.True(!cached.IsEnabled(LogLevel.Debug), "Reload updates cached loggers automatically")?
     root["Logging:LogLevel:App"] = "Trace"
     root.Reload()
-    _ = Assert.True(cached.IsEnabled(LogLevel.Trace), "Recurring subscription follows later reloads")?
+    Assert.True(cached.IsEnabled(LogLevel.Trace), "Recurring subscription follows later reloads")?
     return Assert.True(!cached.IsEnabled(LogLevel.None), "None never logs")
 }
 
@@ -365,7 +365,7 @@ func `File logging uses configuration paths preserves content and disables dispo
         ConfigurationEntry("Logging:LogLevel:Default", "Trace")
     ])
     use root = builder.Build()
-    _ = WriteAllTextSync("logging-output.txt", "seed\n", 100)!
+    WriteAllTextSync("logging-output.txt", "seed\n", 100)!
     let factory = DefaultLoggerFactory()
     _ = factory.AddConfiguration(root.GetSection("Logging"))
     factory.AddFileSync(root.GetSection("Logging:File"))
@@ -377,23 +377,23 @@ func `File logging uses configuration paths preserves content and disables dispo
     root["Logging:File:LogLevel:Default"] = "Debug"
     root.Reload()
     logger.LogDebug("new destination")
-    _ = Assert.Equal("debug: App.Files[0] new destination" + Environment.NewLine, ReadAllTextSync("logging-reloaded.txt", 4096)!)?
+    Assert.Equal("debug: App.Files[0] new destination" + Environment.NewLine, ReadAllTextSync("logging-reloaded.txt", 4096)!)?
     factory.Dispose()
     root["Logging:LogLevel:Default"] = "invalid after disposal"
     root.Reload()
     logger.LogCritical("disposed")
-    _ = Assert.True(!logger.IsEnabled(LogLevel.Critical), "Disposed factory disables existing loggers")?
+    Assert.True(!logger.IsEnabled(LogLevel.Critical), "Disposed factory disables existing loggers")?
     let text = ReadAllTextSync("logging-output.txt", 4096)!
     return Assert.Equal("seed\nwarn: App.Files[0] snow 雪" + Environment.NewLine + "error: App.Files[0] second" + Environment.NewLine, text)
 }
 
 [Test]
 func `File text appends create missing files and preflight failures preserve data`() -> Result<unit, TestFailure> {
-    _ = AppendAllTextSync("logging-append.txt", "first", 5)!
-    _ = AppendAllTextSync("logging-append.txt", "雪", 3)!
-    _ = Assert.True(AppendAllTextSync("logging-append.txt", "overflow", 1) is Failure(_), "Limit checked before writing")?
-    _ = Assert.True(AppendAllTextSync("", "", 0) is Failure(_), "Empty path rejected")?
-    _ = AppendAllTextSync("logging-append.txt", "", 0)!
+    AppendAllTextSync("logging-append.txt", "first", 5)!
+    AppendAllTextSync("logging-append.txt", "雪", 3)!
+    Assert.True(AppendAllTextSync("logging-append.txt", "overflow", 1) is Failure(_), "Limit checked before writing")?
+    Assert.True(AppendAllTextSync("", "", 0) is Failure(_), "Empty path rejected")?
+    AppendAllTextSync("logging-append.txt", "", 0)!
     return Assert.Equal("first雪", ReadAllTextSync("logging-append.txt", 100)!)
 }
 
@@ -405,15 +405,15 @@ func `Reload subscriptions follow provider changes and detach on disposal`() -> 
     let root = DefaultConfigurationRoot(providers)
     let count = LoggingCounter()
     let subscription = root.GetSection("Logging").SubscribeReload(() => { count.Count += 1 })
-    _ = provider.LoadText("{\"Logging\":{\"LogLevel\":{\"Default\":\"Warning\"}}}")!
-    _ = Assert.Equal(1, count.Count)?
-    _ = Assert.True(provider.LoadText("{broken") is Failure(_), "Failed reload retains state and sends no notification")?
-    _ = Assert.Equal(1, count.Count)?
+    provider.LoadText("{\"Logging\":{\"LogLevel\":{\"Default\":\"Warning\"}}}")!
+    Assert.Equal(1, count.Count)?
+    Assert.True(provider.LoadText("{broken") is Failure(_), "Failed reload retains state and sends no notification")?
+    Assert.Equal(1, count.Count)?
     root.Reload()
-    _ = Assert.Equal(2, count.Count)?
+    Assert.Equal(2, count.Count)?
     subscription.Dispose()
     root.Reload()
-    _ = Assert.Equal(2, count.Count)?
+    Assert.Equal(2, count.Count)?
     let active = root.SubscribeReload(() => { count.Count += 1 })
     root.Dispose()
     active.Dispose()
@@ -435,10 +435,10 @@ func `Replacing logging configuration releases previous reload subscriptions`() 
     _ = factory.AddConfiguration(second)
     first["LogLevel:Default"] = "invalid detached configuration"
     first.Reload()
-    _ = Assert.True(logger.IsEnabled(LogLevel.Debug), "Old source cannot replace current rules")?
+    Assert.True(logger.IsEnabled(LogLevel.Debug), "Old source cannot replace current rules")?
     second["LogLevel:Default"] = "Error"
     second.Reload()
-    _ = Assert.True(!logger.IsEnabled(LogLevel.Warning), "Replacement source remains live")?
+    Assert.True(!logger.IsEnabled(LogLevel.Warning), "Replacement source remains live")?
     factory.SetFilter((provider, category, level) => true)
     second["LogLevel:Default"] = "invalid after explicit filter"
     second.Reload()

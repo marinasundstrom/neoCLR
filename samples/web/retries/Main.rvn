@@ -18,7 +18,7 @@ class Report {
         Reads += 1
         if Reads == 1 {
             readyAt = NetworkDeadline.AfterMilliseconds(1000)
-            _ = context.Response.SetHeader("Retry-After", "1")!
+            context.Response.SetHeader("Retry-After", "1")!
             context.Response.Respond(HttpStatusCode.ServiceUnavailable)
             Console.WriteLine("Server GET /report -> 503 (Retry-After: 1)")
         } else {
@@ -33,7 +33,7 @@ class Report {
 async func Main() -> Task<()> {
     let report = Report()
     use builder = WebApplication.CreateBuilder()
-    _ = builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
+    builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     use app = builder.Build()!
     _ = app.MapContext("GET", "/report", report.Read)!
     let lifetime = app.RunAsync()
@@ -43,7 +43,7 @@ async func Main() -> Task<()> {
     client.MaxRetries = 1
     let received = await client.Get(url)
     app.Stop()
-    _ = (await lifetime)!
+    (await lifetime)!
 
     use response = received!
     let body = (await HttpStringContent.Read(response.Content))!

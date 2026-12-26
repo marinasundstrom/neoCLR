@@ -18,47 +18,47 @@ func `Endpoint snapshots expose bindings and outcomes without executing handlers
     let handlers = Handlers()
     let counts = Counts()
     use builder = WebApplication.CreateBuilder()
-    _ = builder.Services.AddScoped<ScopedProbe>(provider => Ok(ScopedProbe(counts)))!
+    builder.Services.AddScoped<ScopedProbe>(provider => Ok(ScopedProbe(counts)))!
     use app = builder.Build()!
     _ = app.MapGet("/v1/items/{id}", handlers.Annotated)!
     let first = app.GetEndpoints()
     _ = app.MapGet("/v2/items/{id}", handlers.Choice)!
-    _ = Assert.True(app.MapGet("/v2/items/{id}", handlers.Choice) is Failure(_), "Reject ambiguous registration")?
+    Assert.True(app.MapGet("/v2/items/{id}", handlers.Choice) is Failure(_), "Reject ambiguous registration")?
     _ = app.MapPost("/messages", DescribeInput)!
     _ = app.MapGet("/custom", handlers.Custom)!
     _ = app.MapGet("/number", handlers.Number)!
     _ = app.MapGet("/service/{id}", handlers.Generic)!
     _ = app.Map("/manual", Empty)!
     _ = app.MapContext("POST", "/other", Empty)!
-    _ = app.Run(Empty)!
+    app.Run(Empty)!
     let routes = app.GetEndpoints()
-    _ = Assert.Equal(1, first.Count)?
-    _ = Assert.Equal(8, routes.Count)?
-    _ = Assert.Equal("/v1/items/{id}", routes[0].Pattern)?
-    _ = Assert.Equal("GET", routes[0].Method!.Method)?
+    Assert.Equal(1, first.Count)?
+    Assert.Equal(8, routes.Count)?
+    Assert.Equal("/v1/items/{id}", routes[0].Pattern)?
+    Assert.Equal("GET", routes[0].Method!.Method)?
     let route = routes[0].Parameters[0]
-    _ = Assert.Equal("key", route.Name)?
-    _ = Assert.Equal("id", route.BindingName)?
-    _ = Assert.True(route.Source == EndpointParameterSource.Route && route.ParameterType.Equals(typeof(int)), "Aliased route capture")?
-    _ = Assert.True(routes[0].Parameters[1].Source == EndpointParameterSource.Service, "Explicit service overrides capture")?
+    Assert.Equal("key", route.Name)?
+    Assert.Equal("id", route.BindingName)?
+    Assert.True(route.Source == EndpointParameterSource.Route && route.ParameterType.Equals(typeof(int)), "Aliased route capture")?
+    Assert.True(routes[0].Parameters[1].Source == EndpointParameterSource.Service, "Explicit service overrides capture")?
     let choice = routes[1]
-    _ = Assert.Equal("/v2/items/{id}", choice.Pattern)?
-    _ = Assert.True(choice.IsAsync && choice.ResultType!.Equals(typeof(Results<Neo.Web.Http.Ok<string>, NotFound>)), "Unwrapped async result")?
-    _ = Assert.Equal(2, choice.Responses.Count)?
-    _ = Assert.True(choice.Responses[0].StatusCode is Some(200) && choice.Responses[0].PayloadType!.Equals(typeof(string)), "OK payload")?
-    _ = Assert.True(choice.Responses[1].StatusCode is Some(404) && choice.Responses[1].PayloadType is null, "Empty not found")?
-    _ = Assert.True(routes[2].Parameters[0].Source == EndpointParameterSource.Body, "Body binding")?
-    _ = Assert.True(routes[2].Parameters[1].Source == EndpointParameterSource.Query, "Query binding")?
-    _ = Assert.Equal("q", routes[2].Parameters[1].BindingName)?
-    _ = Assert.True(routes[2].Responses[0].StatusCode is Some(201), "Created outcome")?
-    _ = Assert.True(routes[3].Responses[0].StatusCode is None && routes[3].Responses[1].StatusCode is Some(404), "Partially known union")?
-    _ = Assert.True(routes[4].Responses[0].StatusCode is None, "Runtime mapper outcome unknown")?
-    _ = Assert.True(routes[5].Parameters[1].Source == EndpointParameterSource.Service, "Inferred service")?
-    _ = Assert.True(routes[5].Parameters[2].Source == EndpointParameterSource.Context, "Context parameter")?
-    _ = Assert.True(routes[6].Method is null && routes[6].ResultType is null, "All-method context route")?
-    _ = Assert.Equal("POST", routes[7].Method!.Method)?
-    _ = Assert.Equal(0, routes[7].Responses.Count)?
-    _ = Assert.Equal(0, handlers.AnnotatedCalls)?
+    Assert.Equal("/v2/items/{id}", choice.Pattern)?
+    Assert.True(choice.IsAsync && choice.ResultType!.Equals(typeof(Results<Neo.Web.Http.Ok<string>, NotFound>)), "Unwrapped async result")?
+    Assert.Equal(2, choice.Responses.Count)?
+    Assert.True(choice.Responses[0].StatusCode is Some(200) && choice.Responses[0].PayloadType!.Equals(typeof(string)), "OK payload")?
+    Assert.True(choice.Responses[1].StatusCode is Some(404) && choice.Responses[1].PayloadType is null, "Empty not found")?
+    Assert.True(routes[2].Parameters[0].Source == EndpointParameterSource.Body, "Body binding")?
+    Assert.True(routes[2].Parameters[1].Source == EndpointParameterSource.Query, "Query binding")?
+    Assert.Equal("q", routes[2].Parameters[1].BindingName)?
+    Assert.True(routes[2].Responses[0].StatusCode is Some(201), "Created outcome")?
+    Assert.True(routes[3].Responses[0].StatusCode is None && routes[3].Responses[1].StatusCode is Some(404), "Partially known union")?
+    Assert.True(routes[4].Responses[0].StatusCode is None, "Runtime mapper outcome unknown")?
+    Assert.True(routes[5].Parameters[1].Source == EndpointParameterSource.Service, "Inferred service")?
+    Assert.True(routes[5].Parameters[2].Source == EndpointParameterSource.Context, "Context parameter")?
+    Assert.True(routes[6].Method is null && routes[6].ResultType is null, "All-method context route")?
+    Assert.Equal("POST", routes[7].Method!.Method)?
+    Assert.Equal(0, routes[7].Responses.Count)?
+    Assert.Equal(0, handlers.AnnotatedCalls)?
     return Assert.Equal(0, counts.Created)
 }
 
@@ -75,24 +75,24 @@ func `Endpoint builders configure independent snapshots and reject duplicate nam
     let tags: string[] = ["Items", "Public"]
     _ = named.WithTags(tags)!
     tags[0] = "Changed"
-    _ = Assert.True(other.WithName("Read") is Failure(_), "Names are unique across methods")?
-    _ = Assert.True(other.WithName(" ") is Failure(_), "Blank name")?
-    _ = Assert.True(read.WithTags(["New", " "]) is Failure(_), "Invalid tag leaves previous tags")?
+    Assert.True(other.WithName("Read") is Failure(_), "Names are unique across methods")?
+    Assert.True(other.WithName(" ") is Failure(_), "Blank name")?
+    Assert.True(read.WithTags(["New", " "]) is Failure(_), "Invalid tag leaves previous tags")?
     let after = app.GetEndpoints()
-    _ = Assert.True(before[0].Name is null && before[0].Tags.Count == 0, "Previous snapshot preserved")?
-    _ = Assert.True(after[1].Name is null, "Failed naming leaves route intact")?
-    _ = Assert.Equal("Read", after[0].Name!)?
-    _ = Assert.Equal("Read one", after[0].Summary!)?
-    _ = Assert.Equal("Read the requested item", after[0].Description!)?
-    _ = Assert.Equal("Items", after[0].Tags[0])?
-    _ = Assert.Equal("Public", after[0].Tags[1])?
-    _ = Assert.True(Object.ReferenceEquals(after[0].Tags, app.GetEndpoints()[0].Tags), "Snapshots reuse the current tags")?
+    Assert.True(before[0].Name is null && before[0].Tags.Count == 0, "Previous snapshot preserved")?
+    Assert.True(after[1].Name is null, "Failed naming leaves route intact")?
+    Assert.Equal("Read", after[0].Name!)?
+    Assert.Equal("Read one", after[0].Summary!)?
+    Assert.Equal("Read the requested item", after[0].Description!)?
+    Assert.Equal("Items", after[0].Tags[0])?
+    Assert.Equal("Public", after[0].Tags[1])?
+    Assert.True(Object.ReferenceEquals(after[0].Tags, app.GetEndpoints()[0].Tags), "Snapshots reuse the current tags")?
     _ = named.WithTags([])!
-    _ = Assert.Equal(0, app.GetEndpoints()[0].Tags.Count)?
-    _ = Assert.Equal(2, after[0].Tags.Count)?
+    Assert.Equal(0, app.GetEndpoints()[0].Tags.Count)?
+    Assert.Equal(2, after[0].Tags.Count)?
     _ = read.WithName("ReadAgain")!
     _ = other.WithName("Read")!
-    _ = Assert.Equal("Read", after[0].Name!)?
+    Assert.Equal("Read", after[0].Name!)?
     return Assert.Equal("Read", app.GetEndpoints()[1].Name!)
 }
 
@@ -126,25 +126,25 @@ func `Endpoint metadata chains preserve the first failure and skip subsequent ch
     let arguments = MetadataArguments()
     let read = ConfigureMetadata(app, arguments)!
     let duplicate = ConfigureMetadata(app, arguments)
-    _ = Assert.True(duplicate is Failure(WebError.Routing(_)), "Mapping failure propagates")?
+    Assert.True(duplicate is Failure(WebError.Routing(_)), "Mapping failure propagates")?
     let failed = app.Map("/other", Empty)?
         .WithSummary("Original")?
         .WithName("Read")?
         .WithDescription(arguments.Description())?
         .WithTags([" "])?
         .WithSummary("Skipped")
-    _ = Assert.True(failed is Failure(WebError.Routing("Duplicate endpoint name: Read")), "First error survives")?
+    Assert.True(failed is Failure(WebError.Routing("Duplicate endpoint name: Read")), "First error survives")?
     let routes = app.GetEndpoints()
-    _ = Assert.Equal(1, arguments.Calls)?
-    _ = Assert.Equal(2, routes.Count)?
-    _ = Assert.Equal(2, routes[0].Responses.Count)?
-    _ = Assert.True(routes[0].Responses[0].StatusCode is Some(200) && routes[0].Responses[1].StatusCode is Some(404), "Typed outcomes preserved")?
-    _ = Assert.Equal("Read", routes[0].Name!)?
-    _ = Assert.Equal("One", routes[0].Summary!)?
-    _ = Assert.Equal("A single item", routes[0].Description!)?
-    _ = Assert.Equal("Items", routes[0].Tags[0])?
-    _ = Assert.Equal("Original", routes[1].Summary!)?
-    _ = Assert.True(routes[1].Description is null && routes[1].Name is null, "Later changes skipped")?
+    Assert.Equal(1, arguments.Calls)?
+    Assert.Equal(2, routes.Count)?
+    Assert.Equal(2, routes[0].Responses.Count)?
+    Assert.True(routes[0].Responses[0].StatusCode is Some(200) && routes[0].Responses[1].StatusCode is Some(404), "Typed outcomes preserved")?
+    Assert.Equal("Read", routes[0].Name!)?
+    Assert.Equal("One", routes[0].Summary!)?
+    Assert.Equal("A single item", routes[0].Description!)?
+    Assert.Equal("Items", routes[0].Tags[0])?
+    Assert.Equal("Original", routes[1].Summary!)?
+    Assert.True(routes[1].Description is null && routes[1].Name is null, "Later changes skipped")?
     _ = read.WithSummary("Updated")?.WithName("Unused")!
     return Assert.Equal("Unused", app.GetEndpoints()[0].Name!)
 }

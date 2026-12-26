@@ -18,7 +18,7 @@ class AttemptHeader : DelegatingHandler {
     init(inner: HttpHandler) : base(inner) {}
 
     override func Send(request: HttpClientRequest, cancellationToken: CancellationToken) -> Task<Result<HttpClientResponse, HttpError>> {
-        _ = request.Headers.Append("X-Attempt", "observed")!
+        request.Headers.Append("X-Attempt", "observed")!
         return base.Send(request, cancellationToken)
     }
 }

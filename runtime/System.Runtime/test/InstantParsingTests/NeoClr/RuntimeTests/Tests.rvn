@@ -12,7 +12,7 @@ func `Instant parsing normalizes explicit offsets to the same epoch`() -> Result
         let Ok(value) = Instant.Parse(text) else {
             return Failure(TestFailure("Expected instant", "Ok", text))
         }
-        _ = Assert.True(value.UnixTimeTicks == 0L, "Equivalent epoch: " + text)?
+        Assert.True(value.UnixTimeTicks == 0L, "Equivalent epoch: " + text)?
     }
     return Assert.True(true, "Explicit offsets normalize consistently")
 }
@@ -25,7 +25,7 @@ func `Instant parsing preserves fractional ticks before and after the epoch`() -
         let Ok(value) = Instant.Parse(inputs[index]) else {
             return Failure(TestFailure("Expected precise instant", "Ok", inputs[index]))
         }
-        _ = Assert.True(value.UnixTimeTicks == ticks[index], "Exact fractional ticks")?
+        Assert.True(value.UnixTimeTicks == ticks[index], "Exact fractional ticks")?
     }
     return Assert.True(true, "Fractions preserve 100 ns resolution")
 }
@@ -38,7 +38,7 @@ func `Instant parsing preserves the wider tick domain at civil boundaries`() -> 
         let Ok(value) = Instant.Parse(inputs[index]) else {
             return Failure(TestFailure("Expected boundary instant", "Ok", inputs[index]))
         }
-        _ = Assert.True(value.UnixTimeTicks == ticks[index], "Boundary arithmetic must not clamp")?
+        Assert.True(value.UnixTimeTicks == ticks[index], "Boundary arithmetic must not clamp")?
     }
     return Assert.True(true, "Civil boundaries convert exactly")
 }
@@ -46,7 +46,7 @@ func `Instant parsing preserves the wider tick domain at civil boundaries`() -> 
 [Test]
 func `Instant parsing requires a complete invariant timestamp and explicit offset`() -> Result<unit, TestFailure> {
     for text in ["", "1970-01-01", "1970-01-01T00:00:00", "1970-01-01 00:00:00Z", "1970-01-01t00:00:00Z", "1970-01-01T00:00:00z", "1970-01-01T00:00:00+0000", "1970-01-01T00:00:00+00", "1970-01-01T00:00:00Z+00:00", "1970-01-01T00:00:00+00:00Z", "1970-01-01T00:00:00.12345678Z", "1970-01-01T00:00:00.Z", "1970-01-01T00:00:00,1Z", "1970-01-01T00:00:00Z ", " 1970-01-01T00:00:00Z", "1970-01-01T00:00:00UTC", "1970-01-01T00:00:00+00:00[UTC]", "10000-01-01T00:00:00Z", "１９７０-01-01T00:00:00Z"] {
-        _ = Assert.True(Instant.Parse(text) is Failure(DateTimeParseError.InvalidFormat), "Expected malformed timestamp: " + text)?
+        Assert.True(Instant.Parse(text) is Failure(DateTimeParseError.InvalidFormat), "Expected malformed timestamp: " + text)?
     }
     return Assert.True(true, "No implicit zone or partial parsing")
 }
@@ -54,7 +54,7 @@ func `Instant parsing requires a complete invariant timestamp and explicit offse
 [Test]
 func `Instant parsing rejects invalid civil fields and offset ranges`() -> Result<unit, TestFailure> {
     for text in ["0000-01-01T00:00:00Z", "1900-02-29T00:00:00Z", "2024-04-31T00:00:00Z", "1970-13-01T00:00:00Z", "1970-01-01T24:00:00Z", "1970-01-01T00:60:00Z", "1970-01-01T23:59:60Z", "1970-01-01T00:00:00+18:00:01", "1970-01-01T00:00:00-18:01", "1970-01-01T00:00:00+00:60"] {
-        _ = Assert.True(Instant.Parse(text) is Failure(DateTimeParseError.OutOfRange), "Expected invalid timestamp range: " + text)?
+        Assert.True(Instant.Parse(text) is Failure(DateTimeParseError.OutOfRange), "Expected invalid timestamp range: " + text)?
     }
     return Assert.True(true, "Invalid timestamps rejected")
 }
@@ -70,13 +70,13 @@ func `Parsed instants project back through their explicit fixed offset`() -> Res
     let Ok(local) = offset.AtInstant(instant) else {
         return Failure(TestFailure("Local projection", "Ok", "Error"))
     }
-    _ = Assert.Equal(2024, local.Date.Year)?
-    _ = Assert.Equal(2, local.Date.Month)?
-    _ = Assert.Equal(29, local.Date.Day)?
-    _ = Assert.Equal(23, local.Time.Hour)?
-    _ = Assert.Equal(59, local.Time.Minute)?
-    _ = Assert.Equal(58, local.Time.Second)?
-    _ = Assert.Equal(1234567, local.Time.FractionTicks)?
+    Assert.Equal(2024, local.Date.Year)?
+    Assert.Equal(2, local.Date.Month)?
+    Assert.Equal(29, local.Date.Day)?
+    Assert.Equal(23, local.Time.Hour)?
+    Assert.Equal(59, local.Time.Minute)?
+    Assert.Equal(58, local.Time.Second)?
+    Assert.Equal(1234567, local.Time.FractionTicks)?
     return Assert.True(offset.ToInstant(local).Equals(instant), "Fixed-offset round trip")
 }
 
@@ -93,19 +93,19 @@ func `UTC formatting preserves signed tick limits and Gregorian cycle boundaries
     for index in 0..ticks.Length {
         let instant = Instant.FromUnixTimeTicks(ticks[index])
         let text = instant.ToString()
-        _ = Assert.Equal(expected[index], text)?
-        _ = Assert.Equal(text, formatter.Format(instant, culture))?
-        _ = Assert.True(Instant.Parse(text)!.Equals(instant), "Round trip")?
+        Assert.Equal(expected[index], text)?
+        Assert.Equal(text, formatter.Format(instant, culture))?
+        Assert.True(Instant.Parse(text)!.Equals(instant), "Round trip")?
         let width = text.Utf8Bytes.Length
         let exact = System.Array<byte>.Create(width + 1)
         let writer = FormatWriter(exact)
-        _ = Assert.True(writer.TryWrite(">"), "Prefix")?
-        _ = Assert.True(writer.TryFormat(instant, (), culture, formatter), "Exact remaining capacity")?
-        _ = Assert.Equal(">" + text, System.Text.Encodings.Utf8.Decode(exact)!)?
+        Assert.True(writer.TryWrite(">"), "Prefix")?
+        Assert.True(writer.TryFormat(instant, (), culture, formatter), "Exact remaining capacity")?
+        Assert.Equal(">" + text, System.Text.Encodings.Utf8.Decode(exact)!)?
         let shortWriter = FormatWriter(System.Array<byte>.Create(width))
-        _ = Assert.True(shortWriter.TryWrite(">"), "Short prefix")?
-        _ = Assert.True(!formatter.TryFormat(instant, (), culture, shortWriter), "One byte short")?
-        _ = Assert.Equal(1, shortWriter.BytesWritten)?
+        Assert.True(shortWriter.TryWrite(">"), "Short prefix")?
+        Assert.True(!formatter.TryFormat(instant, (), culture, shortWriter), "One byte short")?
+        Assert.Equal(1, shortWriter.BytesWritten)?
     }
     let leap = Instant.Parse("2000-02-29T23:59:59.12-00:00:01")!
     return Assert.Equal("2000-03-01T00:00:00.1200000Z", leap.ToString())
@@ -115,11 +115,11 @@ func `UTC formatting preserves signed tick limits and Gregorian cycle boundaries
 func `Expanded UTC years validate calendar fields syntax and tick overflow`() -> Result<unit, TestFailure> {
     for text in ["-027258-04-19T21:11:54.5224191Z", "+031197-09-14T02:48:05.4775808Z",
         "+999999-01-01T00:00:00Z", "-000100-02-29T00:00:00Z"] {
-        _ = Assert.True(Instant.Parse(text) is Failure(DateTimeParseError.OutOfRange), text)?
+        Assert.True(Instant.Parse(text) is Failure(DateTimeParseError.OutOfRange), text)?
     }
     for text in ["-000000-01-01T00:00:00Z", "+000001-01-01T00:00:00Z", "+10000-01-01T00:00:00Z",
         "+010000-01-01T00:00:00+00:00", "+010000-01-01T00:00:00.Z"] {
-        _ = Assert.True(Instant.Parse(text) is Failure(DateTimeParseError.InvalidFormat), text)?
+        Assert.True(Instant.Parse(text) is Failure(DateTimeParseError.InvalidFormat), text)?
     }
     let leap = Instant.Parse("+000000-02-29T01:02:03.4Z")!
     return Assert.Equal("+000000-02-29T01:02:03.4000000Z", leap.ToString())

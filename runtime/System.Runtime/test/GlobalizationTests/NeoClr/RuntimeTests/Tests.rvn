@@ -14,28 +14,28 @@ func Profile(culture: Culture, dateText: string, decimalSeparator: string, group
     let Ok(text) = format.FormatDate(date) else {
         return Assert.True(false, "Date format")
     }
-    _ = Assert.True(text == dateText, "Date convention")?
-    _ = Assert.True(format.TimeSeparator == ":" && format.ShortTimePattern == (if culture.Name == "en-US" { "h:mm tt" } else { "HH:mm" }) && format.LongTimePattern == (if culture.Name == "en-US" { "h:mm:ss tt" } else { "HH:mm:ss" }), "Time metadata")?
+    Assert.True(text == dateText, "Date convention")?
+    Assert.True(format.TimeSeparator == ":" && format.ShortTimePattern == (if culture.Name == "en-US" { "h:mm tt" } else { "HH:mm" }) && format.LongTimePattern == (if culture.Name == "en-US" { "h:mm:ss tt" } else { "HH:mm:ss" }), "Time metadata")?
     let numbers = culture.NumberFormat
-    _ = Assert.True(numbers.NumberDecimalSeparator == decimalSeparator && numbers.NumberGroupSeparator == groupSeparator, "Number separators")?
-    _ = Assert.True(numbers.NumberDecimalDigits == 2 && numbers.PositiveSign == "+" && numbers.NegativeSign == "-", "Number signs and precision")?
+    Assert.True(numbers.NumberDecimalSeparator == decimalSeparator && numbers.NumberGroupSeparator == groupSeparator, "Number separators")?
+    Assert.True(numbers.NumberDecimalDigits == 2 && numbers.PositiveSign == "+" && numbers.NegativeSign == "-", "Number signs and precision")?
     let groups = numbers.NumberGroupSizes
-    _ = Assert.True(groups.Length == 1 && groups[0] == 3, "Group sizes")?
+    Assert.True(groups.Length == 1 && groups[0] == 3, "Group sizes")?
     groups[0] = 9
-    _ = Assert.True(numbers.NumberGroupSizes[0] == 3, "No shared mutable grouping")?
+    Assert.True(numbers.NumberGroupSizes[0] == 3, "No shared mutable grouping")?
     let calendars = culture.OptionalCalendars
-    _ = Assert.True(calendars.Length == 2 && calendars[0].Id == culture.DefaultCalendar.Id && calendars[1].Id == "hebrew", "Optional calendars")?
+    Assert.True(calendars.Length == 2 && calendars[0].Id == culture.DefaultCalendar.Id && calendars[1].Id == "hebrew", "Optional calendars")?
     let hebrew = format.WithCalendar(calendars[1])
     let Ok(projected) = hebrew.FormatDate(date) else {
         return Assert.True(false, "Hebrew calendar projection")
     }
-    _ = Assert.True(projected.Length > 0 && format.Calendar.Id == "gregory", "Independent immutable calendar choice")?
+    Assert.True(projected.Length > 0 && format.Calendar.Id == "gregory", "Independent immutable calendar choice")?
     calendars[0] = Calendar.Hebrew
-    _ = Assert.True(culture.OptionalCalendars[0].Id == "gregory", "No shared mutable calendar array")?
-    _ = Assert.True(format.FractionalSecondSeparator == decimalSeparator, "Time decimal metadata")?
-    _ = Assert.True(Duration.FromTicks(15000000L).ToString("g", culture) == "0:00:01" + decimalSeparator + "5", "Duration data integration")?
-    _ = Assert.True(Duration.FromTicks(15000000L).ToString("c", culture) == "00:00:01.5000000", "Invariant duration unchanged")?
-    _ = Assert.True(date.ToString("O", culture) == "2024-03-09", "Invariant roundtrip unchanged")?
+    Assert.True(culture.OptionalCalendars[0].Id == "gregory", "No shared mutable calendar array")?
+    Assert.True(format.FractionalSecondSeparator == decimalSeparator, "Time decimal metadata")?
+    Assert.True(Duration.FromTicks(15000000L).ToString("g", culture) == "0:00:01" + decimalSeparator + "5", "Duration data integration")?
+    Assert.True(Duration.FromTicks(15000000L).ToString("c", culture) == "00:00:01.5000000", "Invariant duration unchanged")?
+    Assert.True(date.ToString("O", culture) == "2024-03-09", "Invariant roundtrip unchanged")?
     return Ok(())
 }
 
@@ -66,13 +66,13 @@ func `EnglishUnitedStates formatting data and calendar isolation`() -> Result<un
 
 [Test]
 func `Culture preferences resolve explicit regions and bounded fallbacks`() -> Result<unit, TestFailure> {
-    _ = Assert.True(Culture.EnglishUnitedKingdom.Language.Code == "en" && Culture.EnglishUnitedStates.Language.Code == Language.English.Code, "English language")?
-    _ = Assert.True(SystemCultureProvider.FromPreference("en_GB.UTF-8").Current.Name == "en-GB", "UK resolver")?
-    _ = Assert.True(SystemCultureProvider.FromPreference("EN-us").Current.Name == "en-US", "US resolver")?
-    _ = Assert.True(SystemCultureProvider.FromPreference("en-CA").Current.Name == "", "Unsupported English region")?
-    _ = Assert.True(!SystemCultureProvider.FromPreference("en-US").IsFallback, "Exact culture preference")?
-    _ = Assert.True(SystemCultureProvider.FromPreference("en").IsFallback, "Neutral English fallback")?
-    _ = Assert.True(NumberFormat.Invariant.NumberDecimalSeparator == ".", "Invariant number factory")?
+    Assert.True(Culture.EnglishUnitedKingdom.Language.Code == "en" && Culture.EnglishUnitedStates.Language.Code == Language.English.Code, "English language")?
+    Assert.True(SystemCultureProvider.FromPreference("en_GB.UTF-8").Current.Name == "en-GB", "UK resolver")?
+    Assert.True(SystemCultureProvider.FromPreference("EN-us").Current.Name == "en-US", "US resolver")?
+    Assert.True(SystemCultureProvider.FromPreference("en-CA").Current.Name == "", "Unsupported English region")?
+    Assert.True(!SystemCultureProvider.FromPreference("en-US").IsFallback, "Exact culture preference")?
+    Assert.True(SystemCultureProvider.FromPreference("en").IsFallback, "Neutral English fallback")?
+    Assert.True(NumberFormat.Invariant.NumberDecimalSeparator == ".", "Invariant number factory")?
     return Ok(())
 }
 
@@ -80,7 +80,7 @@ func `Culture preferences resolve explicit regions and bounded fallbacks`() -> R
 func `UK and US clocks preserve midnight noon and invariant output`() -> Result<unit, TestFailure> {
     let us = Culture.EnglishUnitedStates.DateTimeFormat
     let uk = Culture.EnglishUnitedKingdom.DateTimeFormat
-    _ = Assert.True(us.AMDesignator == "AM" && us.PMDesignator == "PM" && uk.AMDesignator == "", "Clock designators")?
+    Assert.True(us.AMDesignator == "AM" && us.PMDesignator == "PM" && uk.AMDesignator == "", "Clock designators")?
     let Ok(midnight) = TimeOfDay.Parse("00:00:00") else {
         return Assert.True(false, "Midnight")
     }
@@ -90,12 +90,12 @@ func `UK and US clocks preserve midnight noon and invariant output`() -> Result<
     let Ok(afternoon) = TimeOfDay.Parse("14:30:05.1234567") else {
         return Assert.True(false, "Afternoon")
     }
-    _ = Assert.True(us.FormatTime(midnight, "t") == "12:00 AM", "US midnight")?
-    _ = Assert.True(us.FormatTime(noon, "T") == "12:00:00 PM", "US noon")?
-    _ = Assert.True(us.FormatTime(afternoon, "t") == "2:30 PM", "US short time")?
-    _ = Assert.True(us.FormatTime(afternoon) == "2:30:05.1234567 PM", "US fractional time")?
-    _ = Assert.True(uk.FormatTime(afternoon, "t") == "14:30", "UK short time")?
-    _ = Assert.True(us.FormatTime(afternoon, "O") == "14:30:05.1234567", "US invariant roundtrip")?
+    Assert.True(us.FormatTime(midnight, "t") == "12:00 AM", "US midnight")?
+    Assert.True(us.FormatTime(noon, "T") == "12:00:00 PM", "US noon")?
+    Assert.True(us.FormatTime(afternoon, "t") == "2:30 PM", "US short time")?
+    Assert.True(us.FormatTime(afternoon) == "2:30:05.1234567 PM", "US fractional time")?
+    Assert.True(uk.FormatTime(afternoon, "t") == "14:30", "UK short time")?
+    Assert.True(us.FormatTime(afternoon, "O") == "14:30:05.1234567", "US invariant roundtrip")?
     System.Runtime.GC.Collect()
     return Ok(())
 }
@@ -104,15 +104,15 @@ func `UK and US clocks preserve midnight noon and invariant output`() -> Result<
 func `Japanese name display preserves the native parts and preferred international spelling`() -> Result<unit, TestFailure> {
     let name = JapaneseName("山田", "花子", "Hanako Yamada")
     let formatter = JapaneseNameFormatter()
-    _ = Assert.Equal("山田", name.FamilyName)?
-    _ = Assert.Equal("花子", name.GivenName)?
-    _ = Assert.Equal("山田花子", formatter.Format(name, NameDisplay.Native, Culture.EnglishUnitedStates))?
-    _ = Assert.Equal("Hanako Yamada", formatter.Format(name, NameDisplay.International, Culture.ArabicEgypt))?
+    Assert.Equal("山田", name.FamilyName)?
+    Assert.Equal("花子", name.GivenName)?
+    Assert.Equal("山田花子", formatter.Format(name, NameDisplay.Native, Culture.EnglishUnitedStates))?
+    Assert.Equal("Hanako Yamada", formatter.Format(name, NameDisplay.International, Culture.ArabicEgypt))?
     let familyFirst = JapaneseName("佐藤", "明", "Satō Akira")
-    _ = Assert.Equal("Satō Akira", formatter.Format(familyFirst, NameDisplay.International, Culture.Invariant))?
+    Assert.Equal("Satō Akira", formatter.Format(familyFirst, NameDisplay.International, Culture.Invariant))?
     let nativeOnly = JapaneseName("佐藤", "明")
-    _ = Assert.True(nativeOnly.PreferredInternationalSpelling is null, "Omitted spelling")?
-    _ = Assert.Equal("佐藤明", formatter.Format(nativeOnly, NameDisplay.International, Culture.EnglishUnitedKingdom))?
+    Assert.True(nativeOnly.PreferredInternationalSpelling is null, "Omitted spelling")?
+    Assert.Equal("佐藤明", formatter.Format(nativeOnly, NameDisplay.International, Culture.EnglishUnitedKingdom))?
     return Assert.True(name.Equals(JapaneseName("山田", "花子", "Hanako Yamada")), "Record value equality")
 }
 
@@ -123,14 +123,14 @@ func `Japanese name writer fits exact UTF-8 bytes and rolls back a partial name`
     let expected = ">山田花子"
     let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length)
     let writer = FormatWriter(bytes)
-    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
-    _ = Assert.True(writer.TryFormat(name, NameDisplay.Native, Culture.Invariant, formatter), "Exact fit")?
-    _ = Assert.True(writer.BytesWritten == bytes.Length, "Committed UTF-8 byte count")?
-    _ = Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    Assert.True(writer.TryWrite(">"), "Prefix")?
+    Assert.True(writer.TryFormat(name, NameDisplay.Native, Culture.Invariant, formatter), "Exact fit")?
+    Assert.True(writer.BytesWritten == bytes.Length, "Committed UTF-8 byte count")?
+    Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
     let shortBytes = System.Array<byte>.Create(bytes.Length - 1)
     let shortWriter = FormatWriter(shortBytes)
-    _ = Assert.True(shortWriter.TryWrite(">"), "Short destination prefix")?
-    _ = Assert.True(!shortWriter.TryFormat(name, NameDisplay.International, Culture.Invariant, formatter), "Fallback is one byte short")?
+    Assert.True(shortWriter.TryWrite(">"), "Short destination prefix")?
+    Assert.True(!shortWriter.TryFormat(name, NameDisplay.International, Culture.Invariant, formatter), "Fallback is one byte short")?
     return Assert.True(shortWriter.BytesWritten == 1 && shortBytes[0] == (byte)62, "Original committed prefix")
 }
 
@@ -138,16 +138,16 @@ func `Japanese name writer fits exact UTF-8 bytes and rolls back a partial name`
 func `Common name display uses only the supplied parts and preserves their spelling`() -> Result<unit, TestFailure> {
     let names = PersonNameFormatter()
     let culture = Culture.Invariant
-    _ = Assert.Equal("Ayu", names.Format(PersonName("Ayu"), culture))?
-    _ = Assert.Equal("Mary Ann van den Berg", names.Format(PersonName("Mary Ann", "van den Berg"), culture))?
+    Assert.Equal("Ayu", names.Format(PersonName("Ayu"), culture))?
+    Assert.Equal("Mary Ann van den Berg", names.Format(PersonName("Mary Ann", "van den Berg"), culture))?
     let full = PersonName("Ana", "García López", MiddleName: "María")
-    _ = Assert.Equal("Ana María García López", names.Format(full, culture))?
-    _ = Assert.Equal("Ana López", names.Format(PersonName("Ana", "López", ""), culture))?
-    _ = Assert.Equal("Yamada, Hanako", names.Format(PersonName("Hanako", "Yamada", PreferredDisplayName: "Yamada, Hanako"), culture))?
+    Assert.Equal("Ana María García López", names.Format(full, culture))?
+    Assert.Equal("Ana López", names.Format(PersonName("Ana", "López", ""), culture))?
+    Assert.Equal("Yamada, Hanako", names.Format(PersonName("Hanako", "Yamada", PreferredDisplayName: "Yamada, Hanako"), culture))?
     let bytes = System.Array<byte>.Create(9)
     let writer = FormatWriter(bytes)
-    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
-    _ = Assert.True(!writer.TryFormat(full, (), culture, names), "Full name exceeds destination")?
+    Assert.True(writer.TryWrite(">"), "Prefix")?
+    Assert.True(!writer.TryFormat(full, (), culture, names), "Full name exceeds destination")?
     return Assert.True(writer.BytesWritten == 1 && bytes[0] == (byte)62, "Partial name rolled back")
 }
 
@@ -155,11 +155,11 @@ func `Common name display uses only the supplied parts and preserves their spell
 func `Japanese name projection copies fields and preserves the complete preferred spelling`() -> Result<unit, TestFailure> {
     let source = JapaneseName("山田", "花子", "H. Yamada")
     let common = source.ToPersonName()
-    _ = Assert.Equal("花子", common.GivenName)?
-    _ = Assert.True(common.FamilyName == "山田" && common.MiddleName is null, "Known parts retained")?
+    Assert.Equal("花子", common.GivenName)?
+    Assert.True(common.FamilyName == "山田" && common.MiddleName is null, "Known parts retained")?
     let names = PersonNameFormatter()
-    _ = Assert.Equal("H. Yamada", names.Format(common, Culture.Invariant))?
+    Assert.Equal("H. Yamada", names.Format(common, Culture.Invariant))?
     let nativeOnly = JapaneseName("佐藤", "明")
-    _ = Assert.Equal("明 佐藤", names.Format(nativeOnly.ToPersonName(), Culture.Invariant))?
+    Assert.Equal("明 佐藤", names.Format(nativeOnly.ToPersonName(), Culture.Invariant))?
     return Assert.Equal("佐藤明", JapaneseNameFormatter().Format(nativeOnly, NameDisplay.Native, Culture.Invariant))
 }

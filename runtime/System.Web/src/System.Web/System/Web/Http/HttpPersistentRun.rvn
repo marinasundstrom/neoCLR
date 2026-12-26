@@ -210,7 +210,7 @@ internal class HttpPersistentConnection {
             context = exchange
             let response = (await handler(request))?
             if server.IsClosed { response.Dispose(); break }
-            _ = (await exchange.Send(response, server.StopToken))?
+            (await exchange.Send(response, server.StopToken))?
             server.RecordServed()
             let again = exchange.ConnectionReused
             context = null

@@ -33,7 +33,7 @@ async func Propagate(input: Task<Result<int, string>>) -> Task<Result<int, strin
 
 func ObserveUnit(result: Task<unit>) {
     result.OnCompleted(() => {
-        _ = result.GetResult()
+        result.GetResult()
         Console.WriteLine("Unit")
     })
 }

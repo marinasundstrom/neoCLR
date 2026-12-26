@@ -37,12 +37,12 @@ class CyclicError : Error {
 [Test]
 func `Platform and author errors opt into message and absent diagnostics`() -> Result<unit, TestFailure> {
     let file: Error = FileReadError.NotFound
-    _ = Assert.Equal("NotFound", file.Message)?
-    _ = Assert.True(file.Cause is None && file.StackTrace is None, "Leaf diagnostics absent")?
+    Assert.Equal("NotFound", file.Message)?
+    Assert.True(file.Cause is None && file.StackTrace is None, "Leaf diagnostics absent")?
     let number: Error = NumberParseError.Overflow
-    _ = Assert.Equal("NumberParseError.Overflow", number.Message)?
+    Assert.Equal("NumberParseError.Overflow", number.Message)?
     let stream: Error = StreamError.Closed
-    _ = Assert.Equal("Closed", stream.Message)?
+    Assert.Equal("Closed", stream.Message)?
     let author: Error = AuthorError()
     return Assert.True(author.Cause is None && author.StackTrace is None, "Author defaults")
 }
@@ -50,10 +50,10 @@ func `Platform and author errors opt into message and absent diagnostics`() -> R
 [Test]
 func `Context preserves typed payload and interface cause without capturing`() -> Result<unit, TestFailure> {
     let context = FileReadError.NotFound.WithContext("Loading configuration")
-    _ = Assert.True(context.Cause is FileReadError.NotFound, "Typed case retained")?
+    Assert.True(context.Cause is FileReadError.NotFound, "Typed case retained")?
     let view: Error = context
-    _ = Assert.Equal("Loading configuration", view.Message)?
-    _ = Assert.True(view.Cause is Some(FileReadError), "Interface retains concrete error")?
+    Assert.Equal("Loading configuration", view.Message)?
+    Assert.True(view.Cause is Some(FileReadError), "Interface retains concrete error")?
     return Assert.True(view.StackTrace is None, "No implicit trace")
 }
 
@@ -65,7 +65,7 @@ func `Successful results skip lazy context and capture`() -> Result<unit, TestFa
         calls.Value = calls.Value + 1
         return "Unused"
     }, true)
-    _ = Assert.Equal(0, calls.Value)?
+    Assert.Equal(0, calls.Value)?
     return Assert.True(wrapped is Ok(42), "Success preserved")
 }
 
@@ -83,11 +83,11 @@ func `Failure context evaluates once and propagates the typed wrapper`() -> Resu
         calls.Value = calls.Value + 1
         return "Reading file"
     })
-    _ = Assert.Equal(1, calls.Value)?
+    Assert.Equal(1, calls.Value)?
     let Failure(context) = wrapped else {
         return Assert.True(false, "Expected contextual failure")
     }
-    _ = Assert.True(context.Cause is FileReadError.NotFound, "Original payload")?
+    Assert.True(context.Cause is FileReadError.NotFound, "Original payload")?
     let Failure(propagated) = Propagate() else {
         return Assert.True(false, "Expected propagated failure")
     }
@@ -98,8 +98,8 @@ func `Failure context evaluates once and propagates the typed wrapper`() -> Resu
 func `Nested context formats each cause once and keeps concise display`() -> Result<unit, TestFailure> {
     let inner = FileReadError.NotFound.WithContext("Reading file")
     let outer = inner.WithContext("Starting application")
-    _ = Assert.Equal("Starting application", outer.Message)?
-    _ = Assert.True(Object.ReferenceEquals(inner, outer.Cause), "Original context identity")?
+    Assert.Equal("Starting application", outer.Message)?
+    Assert.True(Object.ReferenceEquals(inner, outer.Cause), "Original context identity")?
     let error: Error = outer
     return Assert.Equal("Starting application\nCaused by: Reading file\nCaused by: NotFound", error.FormatError())
 }
@@ -118,12 +118,12 @@ func `Explicit capture survives collection and later wrappers reuse its snapshot
     let Some(plainTrace) = plain.StackTrace else {
         return Assert.True(false, "Expected retained plain trace")
     }
-    _ = Assert.True(Object.ReferenceEquals(trace, outerTrace), "Reuse instead of recapture")?
-    _ = Assert.True(Object.ReferenceEquals(trace, plainTrace), "Plain wrapper retains trace")?
+    Assert.True(Object.ReferenceEquals(trace, outerTrace), "Reuse instead of recapture")?
+    Assert.True(Object.ReferenceEquals(trace, plainTrace), "Plain wrapper retains trace")?
     System.Runtime.GC.Collect()
     let error: Error = plain
     let formatted = error.FormatError()
-    _ = Assert.True(formatted.Contains("Stack trace:"), "Trace rendered")?
+    Assert.True(formatted.Contains("Stack trace:"), "Trace rendered")?
     return Assert.True(formatted.Contains("FCaptureReuse"), "Attachment stack retained")
 }
 
@@ -138,7 +138,7 @@ func `Domain causes preserve trace and explicit mapping remains available`() -> 
     let Some(retainedTrace) = outer.StackTrace else {
         return Assert.True(false, "Expected domain trace")
     }
-    _ = Assert.True(Object.ReferenceEquals(originalTrace, retainedTrace), "Trace found through domain cause")?
+    Assert.True(Object.ReferenceEquals(originalTrace, retainedTrace), "Trace found through domain cause")?
     let source: Result<int, FileReadError> = Failure(FileReadError.NotFound)
     let mapped = source.MapError(error => DomainError(error))
     let Failure(value) = mapped else {
@@ -150,7 +150,7 @@ func `Domain causes preserve trace and explicit mapping remains available`() -> 
 [Test]
 func `Malformed cyclic cause chains have bounded formatting and lookup`() -> Result<unit, TestFailure> {
     let cycle: Error = CyclicError()
-    _ = Assert.True(cycle.FormatError().Contains("Cause chain truncated after 64 layers"), "Bounded formatter")?
+    Assert.True(cycle.FormatError().Contains("Cause chain truncated after 64 layers"), "Bounded formatter")?
     let wrapped = cycle.WithContext("Cycle boundary")
     return Assert.True(wrapped.StackTrace is None, "Bounded trace lookup")
 }
@@ -163,13 +163,13 @@ func `Unrelated result error types remain unconstrained`() -> Result<unit, TestF
 
 [Test]
 func `Application capture policy is opt in and explicit overrides win`() -> Result<unit, TestFailure> {
-    _ = Assert.True(!ErrorDiagnostics.CaptureStackTraces, "Initially disabled")?
+    Assert.True(!ErrorDiagnostics.CaptureStackTraces, "Initially disabled")?
     ErrorDiagnostics.ConfigureStackTraceCapture(true)
     let enabled = AuthorError().WithContext("Application policy")
     let suppressed = AuthorError().WithContext("Explicit suppression", false)
     ErrorDiagnostics.ConfigureStackTraceCapture(false)
-    _ = Assert.True(enabled.StackTrace is Some(_), "Configured capture")?
-    _ = Assert.True(suppressed.StackTrace is None, "Explicit override")?
+    Assert.True(enabled.StackTrace is Some(_), "Configured capture")?
+    Assert.True(suppressed.StackTrace is None, "Explicit override")?
     return Assert.True(AuthorError().WithContext("Disabled").StackTrace is None, "Disabled policy")
 }
 
@@ -186,10 +186,10 @@ func `Conditional startup configures capture only when DEBUG is defined`() -> Re
     let context = AuthorError().WithContext("Development boundary")
     ErrorDiagnostics.ConfigureStackTraceCapture(false)
 #if DEBUG
-    _ = Assert.True(enabled, "DEBUG retains startup call")?
+    Assert.True(enabled, "DEBUG retains startup call")?
     return Assert.True(context.StackTrace is Some(_), "Debug opt-in captures")
 #else
-    _ = Assert.True(!enabled, "No DEBUG omits startup call")?
+    Assert.True(!enabled, "No DEBUG omits startup call")?
     return Assert.True(context.StackTrace is None, "Capture stays off")
 #endif
 }
@@ -210,11 +210,11 @@ func `Interface result boundaries preserve runtime errors without automatic cont
     let Failure(error) = ReadThroughErrorBoundary() else {
         return Assert.True(false, "Expected interface error")
     }
-    _ = Assert.True(error is FileReadError, "Concrete error retained")?
-    _ = Assert.True(error.Cause is None && error.StackTrace is None, "No automatic decoration")?
+    Assert.True(error is FileReadError, "Concrete error retained")?
+    Assert.True(error.Cause is None && error.StackTrace is None, "No automatic decoration")?
     let Failure(context) = ReadThroughContextBoundary() else {
         return Assert.True(false, "Expected interface context")
     }
-    _ = Assert.True(context is ContextError<FileReadError>, "Explicit context retained")?
+    Assert.True(context is ContextError<FileReadError>, "Explicit context retained")?
     return Assert.Equal("Reading settings", context.Message)
 }

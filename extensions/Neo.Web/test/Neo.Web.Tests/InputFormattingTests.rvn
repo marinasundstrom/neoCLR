@@ -41,31 +41,31 @@ async func InputFormattingContract() -> Task<Result<unit, TestFailure>> {
     let enabled = InProcessServer()
     use first = WebApplication.CreateBuilder()
     use second = WebApplication.CreateBuilder()
-    _ = first.Services.AddSingleton<WebServer>(standard)!
-    _ = first.Services.AddSingleton<XmlHttpOutputFormatter>(XmlHttpOutputFormatter())!
-    _ = first.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
-    _ = second.Services.AddSingleton<WebServer>(enabled)!
-    _ = second.Services.AddSingleton<XmlHttpInputFormatter>(XmlHttpInputFormatter([typeof(XmlInputMessage)]))!
+    first.Services.AddSingleton<WebServer>(standard)!
+    first.Services.AddSingleton<XmlHttpOutputFormatter>(XmlHttpOutputFormatter())!
+    first.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
+    second.Services.AddSingleton<WebServer>(enabled)!
+    second.Services.AddSingleton<XmlHttpInputFormatter>(XmlHttpInputFormatter([typeof(XmlInputMessage)]))!
     let defaults = second.Formatting.GetInputFormats()
-    _ = second.Formatting.AddInput<XmlHttpInputFormatter>("application/xml")!
-    _ = second.Services.AddScoped<CustomInputFormatter>(provider => Ok(CustomInputFormatter(counts)))!
-    _ = second.Formatting.AddInput<CustomInputFormatter>("application/demo+json")!
-    _ = Assert.Equal(1, first.Formatting.GetInputFormats().Count)?
+    second.Formatting.AddInput<XmlHttpInputFormatter>("application/xml")!
+    second.Services.AddScoped<CustomInputFormatter>(provider => Ok(CustomInputFormatter(counts)))!
+    second.Formatting.AddInput<CustomInputFormatter>("application/demo+json")!
+    Assert.Equal(1, first.Formatting.GetInputFormats().Count)?
     let configured = second.Formatting.GetInputFormats()
-    _ = Assert.Equal(3, configured.Count)?
-    _ = Assert.True(second.Formatting.AddInput<CustomInputFormatter>("APPLICATION/JSON") is Failure(_), "Reject duplicate media types")?
-    _ = Assert.True(second.Formatting.AddInput<CustomInputFormatter>("text/plain; charset=utf-8") is Failure(_), "Register bare media types")?
+    Assert.Equal(3, configured.Count)?
+    Assert.True(second.Formatting.AddInput<CustomInputFormatter>("APPLICATION/JSON") is Failure(_), "Reject duplicate media types")?
+    Assert.True(second.Formatting.AddInput<CustomInputFormatter>("text/plain; charset=utf-8") is Failure(_), "Register bare media types")?
     use standardApp = first.Build()!
     use enabledApp = second.Build()!
     let built = second.Formatting.GetInputFormats()
-    _ = Assert.Equal(1, defaults.Count)?
-    _ = Assert.Equal(configured.Count, built.Count)?
-    _ = Assert.True(built is FrozenList<HttpInputFormat>, "Build freezes request registrations")?
-    _ = Assert.True(Object.ReferenceEquals(built, second.Formatting.GetInputFormats()), "Built registrations are shared")?
+    Assert.Equal(1, defaults.Count)?
+    Assert.Equal(configured.Count, built.Count)?
+    Assert.True(built is FrozenList<HttpInputFormat>, "Build freezes request registrations")?
+    Assert.True(Object.ReferenceEquals(built, second.Formatting.GetInputFormats()), "Built registrations are shared")?
     for i in 0..configured.Count {
-        _ = Assert.True(Object.ReferenceEquals(configured[i], built[i]), "Build preserves request registration order")?
+        Assert.True(Object.ReferenceEquals(configured[i], built[i]), "Build preserves request registration order")?
     }
-    _ = Assert.True(second.Formatting.AddInput<XmlHttpInputFormatter>("text/xml") is Failure(_), "Freeze input formats")?
+    Assert.True(second.Formatting.AddInput<XmlHttpInputFormatter>("text/xml") is Failure(_), "Freeze input formats")?
     _ = standardApp.MapPost("/echo", EchoBody)!
     _ = enabledApp.MapPost("/echo", EchoBody)!
     _ = enabledApp.MapPost("/xml-model", EchoXmlInput)!
@@ -74,8 +74,8 @@ async func InputFormattingContract() -> Task<Result<unit, TestFailure>> {
     let outcome = await CheckInputs(standard, enabled, counts)
     standardApp.Stop()
     enabledApp.Stop()
-    _ = (await firstLifetime)!
-    _ = (await secondLifetime)!
+    (await firstLifetime)!
+    (await secondLifetime)!
     standard.Dispose()
     enabled.Dispose()
     return outcome
@@ -86,28 +86,28 @@ async func CheckInputs(standard: InProcessServer, enabled: InProcessServer, coun
     let json = HttpHeader("Content-Type", "application/json")
     let document = "<string>A &amp; B</string>"
     let modelXml = "<XmlInputMessage><Value>ok</Value></XmlInputMessage>"
-    _ = (await CheckInput(enabled, [xml], modelXml, 200, "ok", "/xml-model"))?
-    _ = (await CheckInput(enabled, [json], "{\"value\":\"first\",\"VALUE\":\"last\"}", 200, "last", "/xml-model"))?
-    _ = (await CheckInput(enabled, [xml], "<XmlInputMessage/>", 400, "Bad request", "/xml-model"))?
-    _ = (await CheckInput(standard, [json], "\"hello\"", 200, "hello"))?
-    _ = (await CheckInput(standard, [xml], document, 415, "Unsupported media type"))?
-    _ = (await CheckInput(enabled, HttpHeaderCollection.Empty, document, 415, "Unsupported media type"))?
-    _ = (await CheckInput(enabled, [json, xml], document, 415, "Unsupported media type"))?
-    _ = (await CheckInput(enabled, [HttpHeader("Content-Type", "bad")], document, 415, "Unsupported media type"))?
-    _ = (await CheckInput(enabled, [xml], document, 200, "A & B"))?
-    _ = (await CheckInput(enabled, [xml, HttpHeader("Accept", "application/json")], document, 200, "\"A & B\""))?
-    _ = (await CheckInput(enabled, [xml, HttpHeader("Accept", "application/xml")], document, 406, "Not acceptable"))?
-    _ = (await CheckInput(enabled, [json], document, 400, "Bad request"))?
-    _ = (await CheckInput(enabled, [xml], "<int>7</int>", 400, "Bad request"))?
-    _ = Assert.Equal(0, counts.Created)?
-    _ = (await CheckInput(enabled, [HttpHeader("Content-Type", "application/demo+json")], "value", 200, "custom value"))?
-    _ = Assert.Equal(1, counts.Created)?
+    (await CheckInput(enabled, [xml], modelXml, 200, "ok", "/xml-model"))?
+    (await CheckInput(enabled, [json], "{\"value\":\"first\",\"VALUE\":\"last\"}", 200, "last", "/xml-model"))?
+    (await CheckInput(enabled, [xml], "<XmlInputMessage/>", 400, "Bad request", "/xml-model"))?
+    (await CheckInput(standard, [json], "\"hello\"", 200, "hello"))?
+    (await CheckInput(standard, [xml], document, 415, "Unsupported media type"))?
+    (await CheckInput(enabled, HttpHeaderCollection.Empty, document, 415, "Unsupported media type"))?
+    (await CheckInput(enabled, [json, xml], document, 415, "Unsupported media type"))?
+    (await CheckInput(enabled, [HttpHeader("Content-Type", "bad")], document, 415, "Unsupported media type"))?
+    (await CheckInput(enabled, [xml], document, 200, "A & B"))?
+    (await CheckInput(enabled, [xml, HttpHeader("Accept", "application/json")], document, 200, "\"A & B\""))?
+    (await CheckInput(enabled, [xml, HttpHeader("Accept", "application/xml")], document, 406, "Not acceptable"))?
+    (await CheckInput(enabled, [json], document, 400, "Bad request"))?
+    (await CheckInput(enabled, [xml], "<int>7</int>", 400, "Bad request"))?
+    Assert.Equal(0, counts.Created)?
+    (await CheckInput(enabled, [HttpHeader("Content-Type", "application/demo+json")], "value", 200, "custom value"))?
+    Assert.Equal(1, counts.Created)?
     return Assert.Equal(1, counts.Disposed)
 }
 
 async func CheckInput(server: InProcessServer, headers: Sequence<HttpHeader>, body: string, status: int, expected: string, path: string = "/echo") -> Task<Result<unit, TestFailure>> {
     use response = (await server.Send(HttpMethod.Post, path, headers, HttpStringContent(body)))!
-    _ = Assert.Equal(status, (int)response.StatusCode)?
+    Assert.Equal(status, (int)response.StatusCode)?
     let text = (await HttpStringContent.Read(response.Content))!
     return Assert.Equal(expected, text)
 }

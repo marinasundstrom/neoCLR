@@ -113,7 +113,7 @@ public class JsonConfigurationProvider : ConfigurationProvider, ConfigurationRel
         if !(document is JsonObject) { return Failure(JsonConfigurationError.InvalidRoot) }
         let next = MemoryConfigurationProvider(ArrayList<ConfigurationEntry>())
         for pair in (JsonObject)document {
-            _ = Flatten(pair.Value, pair.Key, next).MapError(key => JsonConfigurationError.DuplicateKey(key))?
+            Flatten(pair.Value, pair.Key, next).MapError(key => JsonConfigurationError.DuplicateKey(key))?
         }
         data = next
         reloads.Notify()
@@ -192,7 +192,7 @@ public class JsonConfigurationProvider : ConfigurationProvider, ConfigurationRel
                 return Ok(())
             }
             for pair in objectValue {
-                _ = Flatten(pair.Value, path + ":" + pair.Key, data)?
+                Flatten(pair.Value, path + ":" + pair.Key, data)?
             }
             return Ok(())
         }
@@ -203,7 +203,7 @@ public class JsonConfigurationProvider : ConfigurationProvider, ConfigurationRel
             }
             var index = 0
             for child in array {
-                _ = Flatten(child, path + ":" + index.ToString(), data)?
+                Flatten(child, path + ":" + index.ToString(), data)?
                 index += 1
             }
             return Ok(())

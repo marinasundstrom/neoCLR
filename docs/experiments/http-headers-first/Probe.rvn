@@ -35,7 +35,7 @@ async func Handle(context: HttpContext) -> Task<Result<unit, HttpError>> {
 
 async func Respond(request: HttpServerRequest) -> Task<Result<HttpServerResponse, HttpError>> {
     let response = HttpServerResponse(HttpStatusCode.OK, ArrayList<HttpHeader>(), HttpMemoryContent(default(ReadOnlyMemory<byte>)))
-    _ = await Configure(request, response)?
+    await Configure(request, response)?
     return Ok(response)
 }
 

@@ -63,7 +63,7 @@ internal class DocumentReader {
     }
 
     private func Take(bytes: ReadOnlySpan<byte>, value: byte) -> Result<bool, JsonParseError> {
-        _ = Skip(bytes)?
+        Skip(bytes)?
         if position < bytes.Length && bytes[position] == value {
             position += 1
             return Ok(true)
@@ -77,7 +77,7 @@ internal class DocumentReader {
 
     private func ReadString(bytes: ReadOnlySpan<byte>) -> Result<string, JsonParseError> {
         let length = bytes.Length
-        _ = Skip(bytes)?
+        Skip(bytes)?
         let start = position
         if !(Take(bytes, (byte)34)?) {
             return Failure(JsonParseError.Syntax("Expected string"))
@@ -106,7 +106,7 @@ internal class DocumentReader {
 
     private func Value(bytes: ReadOnlySpan<byte>, depth: int) -> Result<JsonValue, JsonParseError> {
         let length = bytes.Length
-        _ = Skip(bytes)?
+        Skip(bytes)?
         if position == length {
             return Failure(JsonParseError.Syntax("Missing value"))
         }
@@ -189,7 +189,7 @@ internal class DocumentReader {
 
     func Read(bytes: ReadOnlySpan<byte>) -> Result<JsonValue, JsonParseError> {
         let result = Value(bytes, 0)?
-        _ = Skip(bytes)?
+        Skip(bytes)?
         if position != bytes.Length {
             return Failure(JsonParseError.Syntax("Trailing content"))
         }
@@ -309,10 +309,10 @@ internal class DocumentWriter {
 
     private func Line(depth: int) -> Result<unit, JsonWriteLimitError> {
         if indented {
-            _ = AppendByte((byte)10)?
+            AppendByte((byte)10)?
             for index in 0..depth {
-                _ = AppendByte((byte)32)?
-                _ = AppendByte((byte)32)?
+                AppendByte((byte)32)?
+                AppendByte((byte)32)?
             }
         }
         return Ok(())
@@ -346,9 +346,9 @@ internal class DocumentWriter {
         }
         let objectValue = value is JsonObject
         if objectValue {
-            _ = AppendByte((byte)123)?
+            AppendByte((byte)123)?
         } else {
-            _ = AppendByte((byte)91)?
+            AppendByte((byte)91)?
         }
         var count = 0
         if objectValue {
@@ -358,21 +358,21 @@ internal class DocumentWriter {
         }
         for index in 0..count {
             if index > 0 {
-                _ = AppendByte((byte)44)?
+                AppendByte((byte)44)?
             }
             _ = Line(depth + 1)?
             let child = if objectValue {
                 let property = ((JsonObject)value).GetPropertyAt(index)!
                 _ = AppendMessage(property.Key)?
-                _ = AppendByte((byte)58)?
+                AppendByte((byte)58)?
                 if indented {
-                    _ = AppendByte((byte)32)?
+                    AppendByte((byte)32)?
                 }
                 property.Value
             } else {
                 ((JsonArray)value)[index]
             }
-            _ = Value(child, depth + 1)?
+            Value(child, depth + 1)?
         }
         if count > 0 {
             _ = Line(depth)?

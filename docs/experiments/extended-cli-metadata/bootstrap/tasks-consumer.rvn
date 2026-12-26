@@ -47,7 +47,7 @@ func Main() -> int {
     if unitTask.State != TaskState.Completed {
         return 3
     }
-    _ = unitTask.GetResult()
+    unitTask.GetResult()
     if counter.Count != 1 {
         return 4
     }

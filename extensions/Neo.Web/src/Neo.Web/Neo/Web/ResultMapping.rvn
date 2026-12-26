@@ -97,7 +97,7 @@ public class DefaultHttpResultMapper : HttpResultMapper {
 public class ResultMappingMiddleware : Middleware {
     init() {}
     async func InvokeAsync(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
-        _ = (await next(context))?
+        (await next(context))?
         let pending = context.TakeEndpointResult()
         if pending is null { return Result<unit, WebError>.Ok(()) }
         let mapped = (await Map(context, pending!))?

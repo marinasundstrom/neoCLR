@@ -104,21 +104,21 @@ async func `Synchronous timers preserve one shot stop disposal repeat and resche
         count.Value += 1
         done.Complete(())
     })
-    _ = Assert.True(!once.IsRunning, "New timer is stopped")?
+    Assert.True(!once.IsRunning, "New timer is stopped")?
     once.Start(Duration.FromTicks(0L))
     await done.Task
-    _ = Assert.True(count.Value == 1 && !once.IsRunning, "One shot runs once and stops")?
+    Assert.True(count.Value == 1 && !once.IsRunning, "One shot runs once and stops")?
 
     once.Start(Duration.FromTicks(21474836470000L))
     once.Stop()
     await Pause()
-    _ = Assert.True(count.Value == 1 && !once.IsRunning, "Stop suppresses the maximum-duration countdown")?
+    Assert.True(count.Value == 1 && !once.IsRunning, "Stop suppresses the maximum-duration countdown")?
 
     once.Start(Duration.FromTicks(0L))
     once.Dispose()
     once.Dispose()
     await Pause()
-    _ = Assert.True(count.Value == 1 && !once.IsRunning, "Repeated disposal suppresses pending delivery")?
+    Assert.True(count.Value == 1 && !once.IsRunning, "Repeated disposal suppresses pending delivery")?
 
     let repeated = RepeatingCheck()
     let periodic = Timer(repeated.Tick)
@@ -126,7 +126,7 @@ async func `Synchronous timers preserve one shot stop disposal repeat and resche
     periodic.Start(Duration.FromTicks(0L), Duration.FromTicks(1L))
     await repeated.Done.Task
     await Pause()
-    _ = Assert.True(repeated.Count == 3 && !periodic.IsRunning, "Repeating callback stops after three deliveries")?
+    Assert.True(repeated.Count == 3 && !periodic.IsRunning, "Repeating callback stops after three deliveries")?
 
     let changed = RescheduleCheck()
     let rescheduled = Timer(changed.Tick)
@@ -134,9 +134,9 @@ async func `Synchronous timers preserve one shot stop disposal repeat and resche
     rescheduled.Start(Duration.FromTicks(0L), Duration.FromTicks(10000L))
     await changed.Done.Task
     await Pause()
-    _ = Assert.True(changed.Count == 2 && !rescheduled.IsRunning, "Callback rescheduling replaces the interval")?
-    _ = Assert.True(repeated.Valid, "No callback exceeds three deliveries")?
-    _ = Assert.True(changed.Valid, "Rescheduled callback has exactly two deliveries")?
+    Assert.True(changed.Count == 2 && !rescheduled.IsRunning, "Callback rescheduling replaces the interval")?
+    Assert.True(repeated.Valid, "No callback exceeds three deliveries")?
+    Assert.True(changed.Valid, "Rescheduled callback has exactly two deliveries")?
     periodic.Dispose()
     rescheduled.Dispose()
 
@@ -151,12 +151,12 @@ async func `Async repeating timers wait for callback completion`() -> Task<Resul
     asyncTimer.Start(Duration.FromTicks(0L), Duration.FromTicks(10000L))
     await asynchronous.Started.Task
     await Pause()
-    _ = Assert.True(asynchronous.Count == 1 && asyncTimer.IsRunning, "Repeating callback waits for release")?
+    Assert.True(asynchronous.Count == 1 && asyncTimer.IsRunning, "Repeating callback waits for release")?
     asynchronous.Release.Complete(())
     await asynchronous.Done.Task
     await Pause()
-    _ = Assert.True(asynchronous.Count == 2 && !asyncTimer.IsRunning, "Repeating timer stops after the second callback")?
-    _ = Assert.True(asynchronous.Valid, "Async callbacks never overlap")?
+    Assert.True(asynchronous.Count == 2 && !asyncTimer.IsRunning, "Repeating timer stops after the second callback")?
+    Assert.True(asynchronous.Valid, "Async callbacks never overlap")?
     asyncTimer.Dispose()
 
     return Ok(())
@@ -171,10 +171,10 @@ async func `Restarting an async timer does not overlap callbacks`() -> Task<Resu
     await restarted.Started.Task
     restartedTimer.Start(Duration.FromTicks(0L))
     await Pause()
-    _ = Assert.True(restarted.Count == 1 && restarted.Active == 1, "Restart waits for the active callback")?
+    Assert.True(restarted.Count == 1 && restarted.Active == 1, "Restart waits for the active callback")?
     restarted.Release.Complete(())
     await restarted.Done.Task
-    _ = Assert.True(restarted.Valid, "Async callbacks never overlap")?
+    Assert.True(restarted.Valid, "Async callbacks never overlap")?
     restartedTimer.Dispose()
 
     return Ok(())
@@ -188,12 +188,12 @@ async func `Disposal allows the active async callback to finish`() -> Task<Resul
     await stopped.Started.Task
     stoppedTimer.Stop()
     stoppedTimer.Dispose()
-    _ = Assert.True(!stoppedTimer.IsRunning && stopped.Active == 1, "Disposal stops scheduling without aborting the active callback")?
+    Assert.True(!stoppedTimer.IsRunning && stopped.Active == 1, "Disposal stops scheduling without aborting the active callback")?
     stopped.Release.Complete(())
     await Pause()
     await Pause()
-    _ = Assert.True(stopped.Count == 1 && stopped.Active == 0, "Disposed timer permits completion without another callback")?
-    _ = Assert.True(stopped.Valid, "Disposed async callbacks never overlap")?
+    Assert.True(stopped.Count == 1 && stopped.Active == 0, "Disposed timer permits completion without another callback")?
+    Assert.True(stopped.Valid, "Disposed async callbacks never overlap")?
 
     return Ok(())
 }
@@ -203,7 +203,7 @@ async func `Cancelled callbacks stop repeating timers`() -> Task<Result<unit, Te
     let cancelledTimer = Timer(CancelledCallback)
     cancelledTimer.Start(Duration.FromTicks(0L), Duration.FromTicks(10000L))
     await Pause()
-    _ = Assert.True(!cancelledTimer.IsRunning, "An already-cancelled callback stops repetition")?
+    Assert.True(!cancelledTimer.IsRunning, "An already-cancelled callback stops repetition")?
     cancelledTimer.Dispose()
     return Ok(())
 }
@@ -217,8 +217,8 @@ async func `Pending callback cancellation stops repeating timers`() -> Task<Resu
     cancelled.Release.Cancel()
     await Pause()
     await Pause()
-    _ = Assert.True(cancelled.Count == 1 && !timer.IsRunning, "Pending cancellation stops repetition")?
-    _ = Assert.True(cancelled.Valid, "Cancelled async callbacks never overlap")?
+    Assert.True(cancelled.Count == 1 && !timer.IsRunning, "Pending cancellation stops repetition")?
+    Assert.True(cancelled.Valid, "Cancelled async callbacks never overlap")?
     timer.Dispose()
     return Ok(())
 }
