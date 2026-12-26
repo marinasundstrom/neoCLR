@@ -1,0 +1,19 @@
+Greeting = "Hello"
+
+[Logging.LogLevel]
+Default = "Information"
+"Neo.Web" = "Warning"
+
+[Logging.Console.LogLevel]
+Default = "Information"
+
+[Logging.File]
+Path = "web-demo.log"
+
+[Logging.File.LogLevel]
+Default = "Information"
+
+[Server]
+Address = "127.0.0.1"
+Port = 8080
+Backlog = 128

@@ -189,3 +189,34 @@ without implementing IChangeToken, OptionsMonitor or general rebinding. Custom
 Configuration implementations must implement the new subscription contract;
 non-reloading providers need no new API. Neo.Logging.Configuration owns its
 registration through the factory, so cached loggers update automatically.
+
+## TOML file configuration (development after Preview 20)
+
+`builder.AddTomlFile(path, optional: false)` registers a file for the next Build
+and each explicit root Reload. Optional suppresses a missing file. Each root gets
+its own provider. Read-only document parsing comes from [System.Data.Toml](toml.md).
+
+Tables contribute colon-separated paths and arrays contribute zero-based numeric
+segments. Booleans become `True` or `False`, integers are decimal, and temporal
+values retain their TOML spelling. Empty tables contribute a present null and
+empty arrays contribute an empty string. Projected keys use configuration's
+case-insensitive comparison. A collision reports the flattened key.
+
+`TomlConfigurationProvider.LoadText` reports a `TomlParseError` or a
+`TomlDuplicateKeyError`. `TryLoad` can also return the original `FileReadError`.
+Either operation keeps the last successful snapshot when a load fails. This
+provider supports explicit reload. Automatic file watching remains available
+through the JSON provider.
+
+Neo.Web loads optional `appsettings.toml`, optional
+`appsettings.{Environment}.toml`, then environment variables. To migrate an app
+that keeps JSON settings, register them before Build:
+
+```raven
+use builder = WebApplication.CreateBuilder()
+_ = builder.Configuration.AddJsonFile("appsettings.json")
+use app = builder.Build()!
+```
+
+Later registrations override earlier providers. In this example, explicit JSON
+can override the builder defaults.

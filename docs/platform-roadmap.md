@@ -1,5 +1,10 @@
 # neoCLR platform roadmap
 
+**Application settings (2026-12-26).** The author selected TOML for Neo.Web’s
+default file providers and retained JSON by explicit registration. The
+[TOML 1.1 reader](../api-docs/toml.md) and [file provider](../api-docs/configuration.md#toml-file-configuration-development-after-preview-20)
+are separate development increments.
+
 **HTTP client sessions (2026-12-26).** Following the author's request for .NET
 cookie semantics, the default transport now retains cookies across requests and
 retries. Handlers can disable automatic cookies or share a container. See the

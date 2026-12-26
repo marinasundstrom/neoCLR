@@ -63,8 +63,8 @@ the sample policy includes its referenced logic module.
 `EnvironmentName: string`. An explicit argument wins; otherwise
 DOTNET_ENVIRONMENT precedes ASPNETCORE_ENVIRONMENT, with Production as the
 fallback (also for an empty selected name). Names containing a slash, backslash
-or NUL fault. The default provider order is optional `appsettings.json`, optional
-`appsettings.{ENVIRONMENT}.json`, then unprefixed environment variables. Later
+or NUL fault. The default provider order is optional `appsettings.toml`, optional
+`appsettings.{ENVIRONMENT}.toml`, then unprefixed environment variables. Later
 sources override earlier keys; caller-added sources follow these defaults.
 Files are relative to the working directory and are not watched implicitly.
 Malformed existing JSON still faults. `Logging__File__Path` addresses

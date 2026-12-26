@@ -106,3 +106,10 @@ values and notifies subscribers after reload. Explicit construction and binding
 delegates keep the initial contract small; automatic binding and validation pipelines
 remain future work. See the [API guide](/docs/options.html) and tested
 [OptionsIntro sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/OptionsIntro).
+
+## TOML configuration (development after Preview 20)
+
+Neo.Web reads `appsettings.toml`, then `appsettings.{Environment}.toml`,
+then process environment variables. Other applications can add TOML files
+through `AddTomlFile`. JSON remains available through `AddJsonFile`. See
+[provider precedence, reload and migration](/docs/configuration.html#toml-file-configuration-development-after-preview-20).

@@ -1,0 +1,9 @@
+module Neo.Configuration
+
+import Neo.Configuration.Toml.*
+
+public extension TomlConfigurationExtensions for ConfigurationBuilder {
+    /// Adds a TOML file read at Build and on explicit Reload. Only missing files are optional.
+    func AddTomlFile(path: string, optional: bool = false) -> ConfigurationBuilder =>
+        self.Add(TomlConfigurationSource(path, optional))
+}

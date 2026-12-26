@@ -41,6 +41,10 @@ def main():
             # Normalize optional options libraries only for the legacy profile check;
             # the original catalog still supplies every module and fingerprint.
             selection = [name for name in selection if name not in options]
+        if 'Neo.Configuration.Toml' in selection:
+            if selection.count('Neo.Configuration.Toml') != 1 or 'Neo.Configuration' not in selection:
+                raise ValueError('TOML configuration requires the configuration library')
+            selection = [name for name in selection if name != 'Neo.Configuration.Toml']
         if selection and selection[-1] == 'Neo.Web':
             if 'Neo.Configuration' not in selection or 'Neo.Logging' not in selection:
                 raise ValueError('Neo.Web requires configuration and logging libraries')

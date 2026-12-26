@@ -20,7 +20,7 @@ public class WebApplicationBuilder : Disposable {
     /// Host environment selected at construction; defaults to Production.
     val EnvironmentName: string
 
-    /// Adds optional base/environment JSON followed by process environment overrides.
+    /// Adds optional base/environment TOML followed by process environment overrides.
     /// Explicit environmentName wins; otherwise DOTNET_ENVIRONMENT precedes ASPNETCORE_ENVIRONMENT.
     init(environmentName: string? = null) {
         var selected = environmentName
@@ -35,8 +35,8 @@ public class WebApplicationBuilder : Disposable {
             Panic("Environment name must be a file-name segment")
         }
         EnvironmentName = name
-        _ = configuration.AddJsonFile("appsettings.json", optional: true)
-        _ = configuration.AddJsonFile("appsettings." + name + ".json", optional: true)
+        _ = configuration.AddTomlFile("appsettings.toml", optional: true)
+        _ = configuration.AddTomlFile("appsettings." + name + ".toml", optional: true)
         _ = configuration.AddEnvironmentVariables()
         _ = services.AddOptions<HttpJsonOptions>(() => HttpJsonOptions())!
         let options = services.AddOptions<WebServerOptions>(() => WebServerOptions())!
@@ -48,7 +48,7 @@ public class WebApplicationBuilder : Disposable {
 
     /// Mutable service registrations; Build snapshots them. Supplied instances remain caller-owned.
     val Services: ServiceCollection => services
-    /// Ordered default JSON/environment sources. Added sources override the defaults.
+    /// Ordered default TOML/environment sources. Added sources override the defaults.
     val Configuration: ConfigurationBuilder => configuration
     /// Builder-owned default factory. Add providers before Build; the application takes ownership.
     val Logging: LoggerFactory => logging

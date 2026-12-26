@@ -1,0 +1,93 @@
+module Neo.Configuration.Toml
+
+import System.*
+import System.Collections.*
+import System.Data.Toml.*
+import System.Optional.*
+import System.Result.*
+import System.Storage.*
+import System.Storage.FileText.*
+import Neo.Configuration.*
+
+/// Two TOML entries project onto the same case-insensitive configuration path.
+public record class TomlDuplicateKeyError(val Key: string)
+
+/// Reads TOML settings into a new snapshot on each successful load.
+public class TomlConfigurationProvider : ConfigurationProvider {
+    val Path: string
+    val Optional: bool
+    private var data = MemoryConfigurationProvider(ArrayList<ConfigurationEntry>())
+
+    init(path: string, optional: bool = false) { Path = path; Optional = optional }
+
+    /// Missing optional files produce an empty snapshot. Other failures preserve previous data.
+    func TryLoad() -> Result<unit, FileReadError | TomlParseError | TomlDuplicateKeyError> {
+        let result = ReadAllTextSync(Path, 2147483647)
+        if let Ok(text) = result {
+            let loaded = LoadText(text)
+            if let Failure(cause) = loaded {
+                if cause is TomlParseError parse { return Failure(parse) }
+                return Failure((TomlDuplicateKeyError)cause)
+            }
+            return Ok(())
+        }
+        let Failure(error) = result else { Panic("Invalid file read result") }
+        if Optional && error is FileReadError.NotFound {
+            data = MemoryConfigurationProvider(ArrayList<ConfigurationEntry>())
+            return Ok(())
+        }
+        return Failure(error)
+    }
+
+    /// Parses supplied text and publishes all keys atomically.
+    func LoadText(text: string) -> Result<unit, TomlParseError | TomlDuplicateKeyError> {
+        let document = TomlDocument.Parse(text)?
+        let next = MemoryConfigurationProvider(ArrayList<ConfigurationEntry>())
+        let table = document.Root
+        for index in 0..table.Count {
+            let pair = table[index]
+            _ = Flatten(pair.Value, pair.Key, next)?
+        }
+        data = next
+        return Ok(())
+    }
+
+    private static func Flatten(node: TomlValue, path: string, next: MemoryConfigurationProvider) -> Result<unit, TomlDuplicateKeyError> {
+        var value: string? = null
+        if node is TomlTable table {
+            for index in 0..table.Count {
+                let pair = table[index]
+                _ = Flatten(pair.Value, path + ":" + pair.Key, next)?
+            }
+            if table.Count > 0 { return Ok(()) }
+        } else if node is TomlArray array {
+            for index in 0..array.Count { _ = Flatten(array[index], path + ":" + index.ToString(), next)? }
+            if array.Count > 0 { return Ok(()) }
+            value = ""
+        } else {
+            let scalar = (TomlScalar)node
+            value = scalar.Text
+            if scalar.Kind == TomlScalarKind.Boolean {
+                value = if scalar.Text == "true" { "True" } else { "False" }
+            }
+        }
+        if next.Find(path) is Some(_) { return Failure(TomlDuplicateKeyError(path)) }
+        next.Set(path, value)
+        return Ok(())
+    }
+
+    func Find(key: string) -> Optional<string?> => data.Find(key)
+    func Set(key: string, value: string?) { data.Set(key, value) }
+    func GetChildKeys(parentPath: string?) -> Sequence<string> => data.GetChildKeys(parentPath)
+    func Load() {
+        if TryLoad() is Failure(_) { Panic("Unable to load TOML configuration: " + Path + "; use TryLoad for diagnostics") }
+    }
+}
+
+/// Creates an independently reloadable provider for each configuration root.
+public class TomlConfigurationSource : ConfigurationSource {
+    val Path: string
+    val Optional: bool
+    init(path: string, optional: bool = false) { Path = path; Optional = optional }
+    func Build(builder: ConfigurationBuilder) -> ConfigurationProvider => TomlConfigurationProvider(Path, Optional)
+}

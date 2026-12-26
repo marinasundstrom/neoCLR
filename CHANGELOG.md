@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Neo.Configuration adds AddTomlFile for file-backed snapshots and explicit reload. Neo.Web now loads optional appsettings.toml and appsettings.{Environment}.toml before environment variables. Register existing JSON settings explicitly with AddJsonFile.
+
 - System.Data.Toml reads TOML 1.1 documents, preserving ordinal keys, ordered arrays and each scalar kind, including offset and local dates and times. Parse errors carry the UTF-8 byte offset.
 
 - HttpClient now retains server-issued cookies by default, including across retries. Configure HttpSocketHandler.UseCookies or share a CookieContainer before the first send.

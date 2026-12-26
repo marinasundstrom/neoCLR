@@ -1,0 +1,38 @@
+import System.*
+import System.Optional.*
+import System.Result.*
+import System.Data.Toml.*
+import System.Storage.*
+import Neo.Configuration.*
+import Neo.Configuration.Json.*
+import Neo.Configuration.Toml.*
+import Neo.Web.*
+
+func Main() {
+    let source = TomlConfigurationProvider("appsettings.toml")
+    _ = source.TryLoad()!
+    if source.Find("servers:0:name")! != "first" { Panic("Array of tables") }
+    if source.Find("enabled")! != "True" { Panic("Boolean configuration value") }
+    if source.LoadText("bad =") is not Failure(TomlParseError _) { Panic("Expected syntax error") }
+    if source.LoadText("Port = 1\nport = 2") is not Failure(TomlDuplicateKeyError _) { Panic("Expected duplicate configuration key") }
+    if source.Find("enabled")! != "True" { Panic("Failed reload replaced settings") }
+    let missing = TomlConfigurationProvider("missing.toml").TryLoad()
+    let Failure(cause) = missing else { Panic("Expected a file error") }
+    if cause is FileReadError file {
+        if file is not FileReadError.NotFound { Panic(file.Message) }
+    } else { Panic("Expected the original file error") }
+    _ = TomlConfigurationProvider("missing.toml", true).TryLoad()!
+
+    use builder = WebApplication.CreateBuilder("Development")
+    use settings = builder.Configuration.Build()
+    if settings["Flavor"] != "development" { Panic("Environment-specific file") }
+    if settings["Priority"] != "environment" { Panic("Environment variable precedence") }
+    if settings["BaseOnly"] != "base" { Panic("Base file") }
+    if settings["JsonOnly"] != null { Panic("Unexpected implicit JSON source") }
+
+    use explicitBuilder = WebApplication.CreateBuilder("Production")
+    _ = explicitBuilder.Configuration.AddJsonFile("appsettings.json")
+    use withJson = explicitBuilder.Configuration.Build()
+    if withJson["JsonOnly"] != "explicit" { Panic("Explicit JSON registration") }
+    Console.WriteLine("TOML configuration passed")
+}

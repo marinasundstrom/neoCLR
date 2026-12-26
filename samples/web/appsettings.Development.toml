@@ -1,0 +1,10 @@
+Greeting = "Welcome"
+
+[Logging.LogLevel]
+Default = "Debug"
+
+[Logging.File]
+Path = "web-demo.development.log"
+
+[Logging.File.LogLevel]
+Default = "Debug"

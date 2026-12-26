@@ -7,7 +7,11 @@ explicit registration. Asked about syntax coverage, the author required full TOM
 support and placed the reader in System.Data.Toml. The author shared a proposed
 API as a reference and asked for a basic model faithful to TOML. The reader
 exposes documents, tables, arrays and scalar kinds. File projection belongs to
-a separate Neo.Configuration provider slice.
+a separate Neo.Configuration provider slice. When the author asked about closure,
+the assistant changed TomlValue to a sealed hierarchy and verified exhaustive
+matching and rejection of an external subtype. The provider projects the parsed
+values onto configuration paths. [Provider qualification](experiments/toml-configuration/)
+covers TOML defaults, explicit JSON, precedence and failed reloads.
 
 ## 2026-12-26 — HTTP accept recovery
 

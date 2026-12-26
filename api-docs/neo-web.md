@@ -42,7 +42,7 @@ Create with `WebApplication.CreateBuilder(environmentName: string? = null)` or t
 | --- | --- |
 | `Formatting: HttpFormattingOptions` | Output representation registration; Build freezes it. See negotiated output formatting below. |
 | `Services: ServiceCollection` | Mutable registrations, snapshotted at Build. Supplied instances stay caller-owned. |
-| `Configuration: ConfigurationBuilder` | Default JSON/environment sources plus explicit overrides; Build creates an owned root. |
+| `Configuration: ConfigurationBuilder` | Default TOML/environment sources plus explicit overrides; Build creates an owned root. |
 | `Logging: LoggerFactory` | Builder-owned default factory, Information threshold and no providers. Use AddConsole from Neo.Logging. |
 | `Build() -> Result<WebApplication, WebError>` | Consumes the builder on the first attempt, validates options, builds configuration and services, and transfers owned resources on success. Opens no socket. |
 | `Dispose()` | Idempotent; releases default logging unless transferred to an application. |
@@ -734,8 +734,8 @@ It needs no test server or separate web testing framework.
 `EnvironmentName: string`. An explicit argument wins; otherwise
 DOTNET_ENVIRONMENT precedes ASPNETCORE_ENVIRONMENT, with Production as the
 fallback (also for an empty selected name). Names containing a slash, backslash
-or NUL fault. The default provider order is optional `appsettings.json`, optional
-`appsettings.{ENVIRONMENT}.json`, then unprefixed environment variables. Later
+or NUL fault. The default provider order is optional `appsettings.toml`, optional
+`appsettings.{ENVIRONMENT}.toml`, then unprefixed environment variables. Later
 sources override earlier keys; caller-added sources follow these defaults.
 Files are relative to the working directory and are not watched implicitly.
 Malformed existing JSON still faults. `Logging__File__Path` addresses

@@ -327,9 +327,9 @@ header views; separate representations do not yet imply a measured speedup.
 
 ## Configuration and logging
 
-Run from samples/web so the optional settings files are found. appsettings.json
+Run from samples/web so the optional settings files are found. appsettings.toml
 sets Greeting=Hello and the file path web-demo.log. Selecting Development loads
-appsettings.Development.json next, changes Greeting to Welcome, enables Debug
+appsettings.Development.toml next, changes Greeting to Welcome, enables Debug
 file output and selects web-demo.development.log. Environment variables override
 both files:
 
@@ -350,8 +350,8 @@ after the server lifetime completes, before disposing the application's services
 
 ## Server settings
 
-The checked-in `appsettings.json` supplies a `Server` section with Address, Port and
-Backlog. Environment-specific JSON and `Server__Port`/`Server__Backlog` environment
+The checked-in `appsettings.toml` supplies a `Server` section with Address, Port and
+Backlog. Environment-specific TOML and `Server__Port`/`Server__Backlog` environment
 variables follow the normal configuration precedence. Without a port argument the
 sample uses these settings. An explicit port argument is applied afterward through
 `builder.Services.ConfigureWebServer(options => { options.Port = port })`.
