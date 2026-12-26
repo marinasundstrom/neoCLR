@@ -4,11 +4,7 @@ import System.Globalization.*
 import System.Result.*
 import Experiments.Configuration.*
 import Experiments.Logging.*
-
-func ReadSwitch<TSource>(settings: Map<string, string>, key: string, fallback: LogSwitch<TSource>) -> Result<LogSwitch<TSource>, LogSwitchError<TSource>> {
-    let result = Read(settings, key, fallback, Culture.Invariant)
-    return result
-}
+import Experiments.Logging.Configuration.*
 
 func CheckLogSwitch() {
     let settings = HashMap<string, string>(StringComparer.Ordinal)

@@ -12,5 +12,8 @@
     <Reference Include="LoggingValues">
       <HintPath>../logging/bin/neoclr/LoggingValues.dll</HintPath>
     </Reference>
+    <Reference Include="LogSwitchReader">
+      <HintPath>../switch-reader/bin/neoclr/LogSwitchReader.dll</HintPath>
+    </Reference>
   </ItemGroup>
 </Project>
