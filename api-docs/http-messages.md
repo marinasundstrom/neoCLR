@@ -97,3 +97,28 @@ content. No content read occurs during construction. The method does not validat
 framing or reconcile Host/framing headers with authority/content: the protocol adapter
 must perform those checks before constructing an already-decoded request. Streaming
 content uses the existing HttpContent contracts; construction does not imply buffering.
+
+## HttpClient retries (development after Preview 20)
+
+Set `HttpClient.MaxRetries` before the first send. The default is zero. Values
+from 1 through 3 specify additional attempts. For example, with `MaxRetries = 2`,
+a bodyless GET receiving two 503 responses can succeed on its third send.
+The property follows the client's existing timeout configuration rules.
+
+Only uppercase GET and HEAD with zero-length buffered content qualify. A 429
+or 503 starts a wait of 100, 200 or 400 ms, according to the retry number.
+A single valid Retry-After can extend that wait to five seconds. Both integer
+seconds and HTTP dates are accepted, including the legacy HTTP date formats.
+A longer wait, insufficient timeout budget, an invalid or repeated Retry-After,
+or unavailable timer capacity returns the current response to the caller.
+Transport and protocol failures retain their typed causes.
+
+Attempts share the cancellation token and timeout. Caller cancellation or client
+disposal interrupts backoff. Each attempt receives a fresh copy of the prepared
+headers. A discarded response is disposed even in headers-only mode. The final
+response and its content belong to the caller.
+
+For application-defined policies, pass a `DelegatingHandler` to the HttpClient
+constructor and forward the cancellation token to the inner handler. With built-in
+retries enabled, the pipeline runs once per attempt. Leave `MaxRetries` at zero
+when the handler owns retries so there is one attempt budget.

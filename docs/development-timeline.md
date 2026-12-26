@@ -7,7 +7,15 @@ an end-to-end retry case. The assistant proposed recovering at socket acceptance
 before dispatch, and keeping request side effects with their endpoint. The author
 requested bounded listener backoff and shutdown coverage. The
 [loopback fixture](experiments/http-server/accept-recovery/) exercises server
-recovery with one client request. Outbound client retries remain a separate topic.
+recovery with one client request.
+
+The author then requested opt-in HTTP client retries for bodyless GET and HEAD,
+with backoff, Retry-After and cancellation. The assistant placed the count on
+HttpClient so retries share the existing send lifetime. A separate [outbound
+fixture](experiments/http-client/retries/) counts requests at the peer and checks
+when the client sends each one. The author wanted room for a future resilience
+library. The fixture therefore also exercises the existing DelegatingHandler
+extension point on each attempt.
 
 ## 2026-12-26 — Error contracts beyond serialization
 

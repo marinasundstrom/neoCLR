@@ -1,0 +1,112 @@
+module System.Web.Http
+
+import System.*
+import System.Concurrency.*
+import System.Concurrency.Tasks.*
+import System.Result.*
+import System.Time.*
+
+// One logical send owns its backoff and registrations, including during concurrent sends.
+internal class HttpClientRetry {
+    private val handler: HttpHandler
+    private val request: HttpClientRequest
+    private val token: CancellationToken
+    private var remaining: int
+    private var backoff = 100
+    private val deadline: long
+    private val outcome = Promise<Result<HttpClientResponse, HttpError>>()
+    private var pending: Task<Result<HttpClientResponse, HttpError>>? = null
+    private var timer: Timer? = null
+    private var registration: CancellationRegistration? = null
+
+    internal init(handler: HttpHandler, request: HttpClientRequest, token: CancellationToken, retries: int, deadline: long) {
+        self.handler = handler
+        self.request = request
+        self.token = token
+        remaining = retries
+        self.deadline = deadline
+    }
+
+    internal static func Eligible(request: HttpClientRequest) -> bool {
+        let method = request.Method.Method
+        return (method == "GET" || method == "HEAD") && request.Content.IsBuffered && request.Content.Length == 0
+    }
+
+    internal func Start() -> Task<Result<HttpClientResponse, HttpError>> {
+        registration = token.Register(self.CancelWait)
+        Send()
+        return outcome.Task
+    }
+
+    private func Send() {
+        StopTimer()
+        let current = token
+        if current.IsCancellationRequested { Cancel(); return }
+        let task = handler.Send(request.CopyForRetry(), current)
+        pending = task
+        // Await propagates cancellation before the registration can be disposed.
+        if task.IsCompleted { Received() } else { task.OnCompleted(self.Received) }
+    }
+
+    private func Received() {
+        if pending is Task<Result<HttpClientResponse, HttpError>> task {
+            pending = null
+            if task.IsCancelled { Cancel(); return }
+            let result = task.GetResult()
+            if let Ok(response) = result {
+                let current = token
+                if current.IsCancellationRequested {
+                    response.Dispose()
+                    Cancel()
+                    return
+                }
+                let status = (int)response.StatusCode
+                if remaining > 0 && (status == 429 || status == 503) && Schedule(response) {
+                    response.Dispose()
+                    return
+                }
+            }
+            Cleanup()
+            _ = outcome.Complete(result)
+        }
+    }
+
+    private func Schedule(response: HttpClientResponse) -> bool {
+        let values = response.GetHeaderValues("Retry-After")
+        if values.Count > 1 { return false }
+        var delay = backoff
+        if values.Count == 1 {
+            let requested = HttpRetryAfter.Milliseconds(values[0])
+            if requested < 0 || requested > 5000 { return false }
+            if requested > delay { delay = requested }
+        }
+        let ticks = delay * 10000L
+        if deadline != 0L && SystemClock().Now.UnixTimeTicks + ticks >= deadline { return false }
+        let wait = Timer(self.Send)
+        timer = wait
+        if !wait.TryStart(Duration.FromTicks(ticks)) { return false }
+        remaining -= 1
+        backoff *= 2
+        return true
+    }
+
+    private func CancelWait() {
+        if timer is Timer { Cancel() }
+    }
+
+    private func Cancel() {
+        Cleanup()
+        _ = outcome.Cancel()
+    }
+
+    private func StopTimer() {
+        if timer is Timer active { active.Dispose() }
+        timer = null
+    }
+
+    private func Cleanup() {
+        StopTimer()
+        if registration is CancellationRegistration current { current.Dispose() }
+        registration = null
+    }
+}

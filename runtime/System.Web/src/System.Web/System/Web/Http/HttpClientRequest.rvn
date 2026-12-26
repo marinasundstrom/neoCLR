@@ -251,6 +251,19 @@ public class HttpClientRequest : Disposable {
         return Ok(request)
     }
 
+    // Each attempt can run application handlers that modify the outgoing headers.
+    internal func CopyForRetry() -> HttpClientRequest {
+        let copy = HttpClientRequest(storedHost, storedPort, storedTarget)
+        copy.secure = secure
+        copy.storedMethod = storedMethod
+        copy.storedContent = storedContent
+        copy.HeadersOnly = HeadersOnly
+        let headers = ArrayList<HttpHeader>(storedHeaders.Count)
+        for header in storedHeaders { headers.Add(header) }
+        copy.storedHeaders = headers
+        return copy
+    }
+
     internal func WithDefaults(defaults: Sequence<HttpHeader>) -> Result<HttpClientRequest, HttpError> {
         if storedContent.IsDisposed { return Failure(HttpError.InvalidRequest("Request is disposed")) }
         if defaults.Count == 0 {

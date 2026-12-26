@@ -14,6 +14,14 @@ control flow; handlers and completion adapters can still use callbacks.
 Use a matching development toolchain. [Native compilation](../native-compilation/)
 explains supported hosts and execution modes.
 
+## Retrying an outbound request
+
+Development after Preview 20 adds opt-in retries for bodyless GET and HEAD.
+Set `client.MaxRetries = 2` before sending to allow up to three attempts.
+On a 429 or 503, the client waits between attempts and honors Retry-After within
+its budget. The [client retry reference](/docs/http-messages.html#httpclient-retries-development-after-preview-20)
+covers cancellation and the final response.
+
 ## HttpServer: serve concurrent requests
 
 Use `HttpServer.Serve(handler)` as the main API for HTTP web applications. After

@@ -1016,3 +1016,18 @@ review resolution or maintainer criticism was established by the source search.
 and an independent HTTP peer. Broader charset-specific semantics and an Accept
 range API remain future work. This bounded author-requested slice does not change
 roadmap milestone ordering.
+
+## Outbound retry policy (2026-12-26)
+
+The development API puts the retry count on HttpClient alongside Timeout. This
+lets the client prepare defaults once and apply the same total timeout around every
+handler invocation and wait. Application handlers see each attempt. The .NET
+[HTTP resilience handler](https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience)
+supports more strategies and configurable predicates. This slice has a fixed
+status policy and a smaller replayable request set. It avoids resubmitting
+one-shot bodies and lets callers inspect the last unsuccessful HTTP response.
+Retry-After follows [RFC 9110 section 10.2.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3).
+
+The [loopback fixture](experiments/http-client/retries/) verifies the request
+count and timing at the peer, and checks cancellation and response ownership.
+See the [API reference](../api-docs/http-messages.md#httpclient-retries-development-after-preview-20).

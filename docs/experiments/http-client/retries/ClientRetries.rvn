@@ -1,0 +1,82 @@
+import System.*
+import System.Collections.*
+import System.Concurrency.*
+import System.Concurrency.Tasks.*
+import System.Optional.*
+import System.Result.*
+import System.Time.*
+import System.Web.Http.*
+
+func Status(result: Result<HttpClientResponse, HttpError>, expected: int) {
+    let Ok(response) = result else { Panic("Expected a response") }
+    use owned = response
+    if (int)response.StatusCode != expected { Panic("Unexpected response status") }
+}
+
+// A handler can observe and customize each attempt without owning the retry loop.
+class AttemptHeader : DelegatingHandler {
+    init(inner: HttpHandler) : base(inner) {}
+
+    override func Send(request: HttpClientRequest, cancellationToken: CancellationToken) -> Task<Result<HttpClientResponse, HttpError>> {
+        _ = request.Headers.Append("X-Attempt", "observed")!
+        return base.Send(request, cancellationToken)
+    }
+}
+
+class Unavailable : HttpHandler {
+    var Calls: int = 0
+    override func Send(request: HttpClientRequest, cancellationToken: CancellationToken = default) -> Task<Result<HttpClientResponse, HttpError>> {
+        Calls += 1
+        let result: Result<HttpClientResponse, HttpError> = Ok(HttpClientResponse(503, ArrayList<HttpHeader>(), HttpStringContent("busy")))
+        return Task.FromResult(result)
+    }
+}
+
+async func Main(args: string[]) -> Task<()> {
+    let origin = args[0]
+    use ordinary = HttpClient()
+    Status(await ordinary.Get(origin + "/default"), 503)
+
+    use client = HttpClient(AttemptHeader(HttpSocketHandler()))
+    client.MaxRetries = 2
+    let Ok(body) = await client.GetString(origin + "/items") else { Panic("GET recovery") }
+    if body != "recovered" { Panic("Expected final response body") }
+    Status(await client.Head(origin + "/head"), 200)
+    let streaming = HttpClientRequest.Get(origin + "/stream")!.WithHeader("X-Example", "kept")!
+    let Ok(streamed) = await client.Send(streaming, HttpCompletionOption.ResponseHeadersRead) else { Panic("Headers-only retry") }
+    use finalResponse = streamed
+    if (await HttpStringContent.Read(streamed.Content))! != "recovered" { Panic("Final stream ownership") }
+    Status(await client.Get(origin + "/exhausted"), 503)
+    Status(await client.Post(origin + "/post", HttpStringContent("create")), 503)
+    let request = HttpClientRequest.Create(HttpMethod.Get, origin + "/body", HttpStringContent("payload"))!
+    if (await client.Send(request)) is not Failure(HttpError.InvalidRequest(_)) { Panic("Bodyful GET must retain transport validation") }
+    Status(await client.Get(origin + "/bad-gateway"), 502)
+    Status(await client.Get(origin + "/too-long"), 429)
+    Status(await client.Get(origin + "/invalid"), 503)
+    Status(await client.Get(origin + "/duplicate"), 503)
+    if (await client.Get(origin + "/drop")) is not Failure(_) { Panic("Expected a transport or protocol failure") }
+    Status(await client.Get(origin + "/date"), 200)
+    Status(await client.Get(origin + "/date-delay"), 200)
+    Status(await client.Get(origin + "/obsolete"), 200)
+    Status(await client.Get(origin + "/asctime"), 200)
+    Status(await client.Get(origin + "/future"), 503)
+
+    use shortBudget = HttpClient()
+    shortBudget.MaxRetries = 1
+    shortBudget.Timeout = Some(Duration.FromTicks(30000000L))
+    Status(await shortBudget.Get(origin + "/budget"), 503)
+
+    // A synchronous inner response puts the logical send in backoff before cancellation.
+    let handler = Unavailable()
+    use cancellable = HttpClient(handler)
+    cancellable.MaxRetries = 2
+    use cancellation = CancellationTokenSource()
+    let pending = cancellable.Get(origin + "/cancel", cancellation.Token)
+    if pending.IsCompleted || handler.Calls != 1 { Panic("Expected a pending retry") }
+    cancellation.Cancel()
+    let done = Promise<unit>()
+    pending.OnCompleted(() => { _ = done.Complete(()) })
+    await done.Task
+    if !pending.IsCancelled || handler.Calls != 1 { Panic("Cancelled backoff sent another attempt") }
+    Console.WriteLine("Client retries passed")
+}

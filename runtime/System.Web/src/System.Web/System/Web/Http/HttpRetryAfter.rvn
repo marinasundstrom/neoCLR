@@ -1,0 +1,117 @@
+module System.Web.Http
+
+import System.*
+import System.Collections.*
+import System.Result.*
+import System.Time.*
+
+// RFC 9110 delay-seconds and all three HTTP-date forms. Negative means unusable.
+// Saturate large delays above the policy limit without overflowing or retrying early.
+internal static class HttpRetryAfter {
+    internal static func Milliseconds(text: string) -> int {
+        if text.IsEmpty { return -1 }
+        let bytes = HttpText.Encode(text)
+        if bytes[0] >= 48 && bytes[0] <= 57 {
+            var seconds = 0
+            for value in bytes {
+                if value < 48 || value > 57 { return -1 }
+                if seconds < 6 { seconds = seconds * 10 + (int)value - 48 }
+            }
+            return seconds * 1000
+        }
+        let now = SystemClock().Now.UnixTimeTicks
+        let date = DateTicks(text, bytes, now)
+        if date < 0L { return -1 }
+        // DateTicks uses the civil epoch; SystemClock uses the Unix epoch.
+        let delta = date - 621355968000000000L - now
+        if delta <= 0L { return 0 }
+        if delta > 50000000L { return 5001 }
+        return (int)((delta + 9999L) / 10000L)
+    }
+
+    private static func Digits(bytes: Sequence<byte>, start: int, count: int) -> int {
+        var result = 0
+        for offset in 0..count {
+            let digit = (int)bytes[start + offset] - 48
+            if digit < 0 || digit > 9 { return -1 }
+            result = result * 10 + digit
+        }
+        return result
+    }
+
+    private static func Month(text: string, start: int) -> int {
+        let Ok(name) = text.SliceUtf8(start, 3) else { return 0 }
+        let names: string[] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        for index in 0..12 {
+            if names[index] == name { return index + 1 }
+        }
+        return 0
+    }
+
+    private static func DateTicks(text: string, bytes: Sequence<byte>, now: long) -> long {
+        let shortNames: string[] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        let fullNames: string[] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        var weekday = -1
+        var prefix = 0
+        for index in 0..7 {
+            if text.StartsWithOrdinal(fullNames[index]) {
+                weekday = index
+                prefix = fullNames[index].GetUtf8ByteCount()
+                break
+            }
+            if text.StartsWithOrdinal(shortNames[index]) {
+                weekday = index
+                prefix = 3
+                break
+            }
+        }
+        if weekday < 0 { return -1L }
+        var year = 0
+        var month = 0
+        var day = 0
+        var time = 0
+        var latest = 0L
+        if prefix == 3 && bytes.Count == 29 && bytes[3] == 44 {
+            // Sun, 06 Nov 1994 08:49:37 GMT
+            if bytes[4] != 32 || bytes[7] != 32 || bytes[11] != 32 || bytes[16] != 32 || !text.EndsWithOrdinal(" GMT") { return -1L }
+            day = Digits(bytes, 5, 2)
+            month = Month(text, 8)
+            year = Digits(bytes, 12, 4)
+            time = 17
+        } else if prefix == 3 && bytes.Count == 24 {
+            // Sun Nov  6 08:49:37 1994
+            if bytes[3] != 32 || bytes[7] != 32 || bytes[10] != 32 || bytes[19] != 32 { return -1L }
+            month = Month(text, 4)
+            day = if bytes[8] == 32 { Digits(bytes, 9, 1) } else { Digits(bytes, 8, 2) }
+            year = Digits(bytes, 20, 4)
+            time = 11
+        } else if prefix > 3 && bytes.Count == prefix + 24 {
+            // Sunday, 06-Nov-94 08:49:37 GMT
+            if bytes[prefix] != 44 || bytes[prefix + 1] != 32 || bytes[prefix + 4] != 45 || bytes[prefix + 8] != 45 || bytes[prefix + 11] != 32 || !text.EndsWithOrdinal(" GMT") { return -1L }
+            day = Digits(bytes, prefix + 2, 2)
+            month = Month(text, prefix + 5)
+            let two = Digits(bytes, prefix + 9, 2)
+            if two < 0 { return -1L }
+            let Ok(today) = Date.FromDayNumber((int)(now / 864000000000L) + 719162) else { return -1L }
+            let Ok(cutoff) = today.AddYears(50) else { return -1L }
+            latest = cutoff.DayNumber * 864000000000L + now % 864000000000L
+            year = (cutoff.Year / 100) * 100 + two
+            if year > cutoff.Year { year -= 100 }
+            time = prefix + 12
+        } else { return -1L }
+        if bytes[time + 2] != 58 || bytes[time + 5] != 58 { return -1L }
+        let hour = Digits(bytes, time, 2)
+        let minute = Digits(bytes, time + 3, 2)
+        let second = Digits(bytes, time + 6, 2)
+        if hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59 { return -1L }
+        let timeTicks = (hour * 3600 + minute * 60 + second) * 10000000L
+        let Ok(candidate) = Date.Create(year, month, day) else { return -1L }
+        var date = candidate
+        if latest > 0L && candidate.DayNumber * 864000000000L + timeTicks > latest {
+            let Ok(earlier) = Date.Create(year - 100, month, day) else { return -1L }
+            date = earlier
+        }
+        if date.DayNumber % 7 != weekday { return -1L }
+        return date.DayNumber * 864000000000L + timeTicks
+    }
+}

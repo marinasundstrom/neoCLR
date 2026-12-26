@@ -719,6 +719,19 @@ public class HttpClient : Disposable {
         }
     }
 
+    private var retries = 0
+
+    /// <summary>Maximum additional attempts for bodyless GET and HEAD after 429 or 503. Default zero.</summary>
+    /// <remarks>Set to 0 through 3 before the first send. All attempts share the client timeout and cancellation token.</remarks>
+    var MaxRetries: int {
+        get => retries
+        set {
+            EnsureUsable()
+            if started || value < 0 || value > 3 { Panic("Set MaxRetries to 0 through 3 before sending") }
+            retries = value
+        }
+    }
+
     private val lifetime = CancellationTokenSource()
     private var disposed = false
     private var ownsHandler = true
@@ -827,6 +840,12 @@ public class HttpClient : Disposable {
         let operation = HttpSendScope(outgoing, cancellationToken, lifetime.Token)
         if let Some(delay) = timeout {
             operation.StartTimeout(delay)
+        }
+        if retries > 0 && HttpClientRetry.Eligible(outgoing) {
+            var deadline = 0L
+            if let Some(duration) = timeout { deadline = SystemClock().Now.UnixTimeTicks + duration.Ticks }
+            let retry = HttpClientRetry(handler, outgoing, operation.Token, retries, deadline)
+            return operation.Attach(retry.Start())
         }
         return operation.Attach(handler.Send(outgoing, operation.Token))
     }
