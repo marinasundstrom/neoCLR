@@ -18,6 +18,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   causes. Constructor invocation exposes its reflection cause, replacing the former
   `ActivationError`. Neo.Web exposes typed registration and build failures.
 
+- Document the [cross-library error contract review](docs/design/error-contract-review.md),
+  with proposed priorities and validation criteria for future API changes.
+
 - Replace `TimeZoneError` with operation-specific errors. `TimeZone.Find` returns
   the rejected ID in `UnknownTimeZoneError.Id`. `GetSystem` also reports
   `SystemTimeZoneUnavailableError` when discovery yields no name. Zone conversion
