@@ -1,12 +1,41 @@
+using NeoCLR.Metadata.Experimental;
 using NeoCLR.Metadata.Experimental.Model;
 
 internal static class AuthoredMethodBoundChecks
 {
     internal static void Run()
     {
+        CheckConstructedInterface();
         Check(false);
         Check(true);
         Console.WriteLine("PASS authored nominal method/function bounds: interning, copied input, conformance and malformed contracts");
+    }
+
+    private static void CheckConstructedInterface()
+    {
+        var core = new AssemblyIdentity("Core", new Version(1, 0, 0, 0));
+        var dependency = new AssemblyIdentity("Calendar", new Version(1, 0, 0, 0));
+        var app = new AssemblyBuilder(new("Reader", new Version(1, 0, 0, 0)), core);
+        var hash = new string('b', 64);
+        var parser = app.CreateInterfaceReference(dependency, core, hash, "Example", "Parser`1", 1);
+        app.CompleteInterfaceReference(parser);
+        var date = app.CreateValueTypeReference(dependency, core, hash, "Example", "Date");
+        app.AddInterfaceConversion(date, parser.MakeGenericInstance(PrimitiveType.Int32));
+
+        var value = SignatureType.MethodParameter(0);
+        var error = SignatureType.MethodParameter(1);
+        var reader = app.AddFunction("Read", new MethodSignature(value, [value], ["T", "E"]));
+        reader.AddConstructedInterfaceConstraint(0, parser.MakeGenericInstance(error));
+        reader.GetILGenerator().LoadArgument(0);
+        reader.GetILGenerator().Return();
+
+        _ = reader.MakeGenericInstance(date, PrimitiveType.Int32);
+        Reject<ArgumentException>(() => reader.MakeGenericInstance(date, PrimitiveType.String));
+        var image = NativeModuleContainer.WriteLibraryBinary(app);
+        var snapshot = AssemblyDefinition.ReadNativeAssembly(image);
+        var bound = snapshot.MainModule.Functions.Single().TypeConstraints.Single();
+        if (bound.ParameterIndex != 0 || bound.Bound.ReferencedGenericInstance?.TypeArguments.Single().MethodParameterIndex != 1)
+            throw new Exception("constructed interface constraint lost its method parameter");
     }
 
     private static void Check(bool function)
