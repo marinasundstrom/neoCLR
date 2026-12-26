@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- DateTime.ToString now displays the active civil or zoned time in the current culture in place of generated diagnostic union text. DateTimeFormatter shares its writer, preserves seven fractional digits and includes the resolved offset for zoned values. O/o selects invariant output.
+
 - Added TimeOfDayFormatter on the UTF-8 writer used by TimeOfDay.ToString. General and invariant formats preserve all seven fractional digits, and the short and long clock formats follow the selected culture.
 
 - Added DateFormatter and DateTimeFormat.TryWriteDate for UTF-8 date output. Date.ToString shares the writer and preserves culture-specific field order, calendar selection and invariant Gregorian output.

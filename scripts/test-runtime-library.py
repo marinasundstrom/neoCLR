@@ -112,6 +112,7 @@ ENCODING_NAMES = [
 ]
 
 ZONED_TIME_PARSING_NAMES = [
+    'NeoClr.RuntimeTests.DateTime formatting preserves the active alternative culture and offset',
     'NeoClr.RuntimeTests.Zoned formatting distinguishes both occurrences of an overlapping local time',
     'NeoClr.RuntimeTests.Zoned formatting preserves fractional ticks and whole-second offsets across midnight',
     'NeoClr.RuntimeTests.Zoned parsing preserves UTC and the pinned database version',

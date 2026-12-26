@@ -29,3 +29,5 @@ The civil appointment prints as `2/29/2024 1:04:05.0000001 PM` in US English and
 DateFormatter displays September 16, 2023 as `9/16/2023` in US English and `16/09/2023` in UK English. Selecting the Hebrew calendar with the Hebrew (Israel) culture displays the same day as `א׳ תשרי ה׳תשפ״ד`.
 
 TimeOfDayFormatter displays the appointment time as `1:04 PM` with the US short clock and `13:04:05,0000001` with Swedish general formatting. The invariant `O` format keeps the single fractional tick as `13:04:05.0000001`.
+
+DateTimeFormatter accepts both the civil appointment and the two Stockholm occurrences. With Swedish general formatting the repeated clock reads `2024-10-27 02:30:00,1234567 +02:00` and `2024-10-27 02:30:00,1234567 +01:00`. The civil appointment has no offset suffix.

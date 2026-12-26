@@ -2617,7 +2617,7 @@
     <member name="M:System.Time.DateTime.TryGetValue(System.Time.LocalDateTime@)"><summary>Tries to extract the LocalDateTime alternative.</summary><param name="value">Assigned only when this method returns true.</param><returns>True for the matching active variant; false otherwise.</returns></member>
     <member name="M:System.Time.DateTime.#ctor(System.Time.ZonedDateTime)"><summary>Creates the ZonedDateTime alternative.</summary><param name="value">The existing ZonedDateTime value.</param></member>
     <member name="M:System.Time.DateTime.TryGetValue(System.Time.ZonedDateTime@)"><summary>Tries to extract the ZonedDateTime alternative.</summary><param name="value">Assigned only when this method returns true.</param><returns>True for the matching active variant; false otherwise.</returns></member>
-    <member name="M:System.Time.DateTime.ToString"><summary>Returns compiler-generated diagnostic union text.</summary><returns>Diagnostic text, not a cultural date/time serialization.</returns></member>
+    <member name="M:System.Time.DateTime.ToString"><summary>Formats the active civil or zoned value in the current culture.</summary><returns>Tick-precise local fields with an offset for zoned values, or empty text for the inactive default.</returns></member>
     <member name="P:System.Time.DateTime.HasValue"><summary>True for an active union value; false for the inactive default.</summary></member>
     <member name="P:System.Time.DateTime.Value"><summary>Boxed active alternative, or null for the inactive default. Prefer typed patterns.</summary></member>
     <member name="P:System.Time.LocalTimeMapping.HasValue"><summary>True for an active union value; false for the inactive default.</summary></member>

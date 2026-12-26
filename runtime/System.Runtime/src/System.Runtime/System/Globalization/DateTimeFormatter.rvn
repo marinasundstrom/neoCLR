@@ -1,0 +1,25 @@
+module System.Globalization
+
+import System.*
+import System.Time.*
+
+/// Formats either alternative of System.Time.DateTime without inferring a zone.
+public class DateTimeFormatter : Formatter<System.Time.DateTime, string> {
+    /// Empty/G display localized fields. O/o uses invariant fields. Both preserve every tick
+    /// and include a resolved offset only for zoned values. An inactive value writes no bytes.
+    /// Returns false when the complete representation cannot fit. Unsupported formats fault.
+    func TryFormat(value: System.Time.DateTime, options: string, culture: Culture, writer: FormatWriter) -> bool {
+        if options != "" && options != "G" && options != "O" && options != "o" {
+            Panic("Unsupported DateTime format")
+        }
+        if !value.HasValue { return true }
+        return match value {
+            LocalDateTime local => culture.DateTimeFormat.TryWriteLocalDateTime(local, options, writer)!
+            ZonedDateTime zoned => if options == "O" || options == "o" {
+                zoned.TryWriteZoned(writer)
+            } else {
+                culture.DateTimeFormat.TryWriteZonedDisplay(zoned, writer)
+            }
+        }
+    }
+}

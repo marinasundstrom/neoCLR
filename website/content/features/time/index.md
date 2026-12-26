@@ -53,7 +53,7 @@ civil addition does not apply zone rules.
 TimeOfDay.ToString uses the current culture; an explicit culture gives repeatable output.
 [Globalization](../globalization/) covers culture, calendar selection and Hebrew/Latin
 rendering. Format a zoned value's LocalDateTime through those same formatters.
-The DateTime union's generated ToString is diagnostic, not a serialization format.
+Development after Preview 20 gives the DateTime union a localized display. Zoned values include their actual offset, so the two occurrences of a repeated local time remain distinguishable. Use `O` for invariant output. [DateTimeFormatter API](/docs/text-numbers.html#datetimeformatter-development-after-preview-20)
 
 ## When an API accepts either local or zoned values
 
@@ -125,7 +125,7 @@ time of day, without interpreting a timezone. These contracts apply to boxed val
 and supported record components as well. Hashes are execution-local, not persistent
 identifiers. Ordinary struct default value semantics remain a separate runtime gap.
 
-Development `TimeZone` values compare by their case-sensitive IANA identifier within the fixed bundled rule database; aliases stay distinct. `ZonedDateTime` compares the same instant in the same named zone, with matching hashes through typed, Object and equality-interface calls. Compare its `Instant` when zone identity should be ignored. Zone display returns the identifier; zoned display remains diagnostic type text. See the [API reference](/docs/api/System/Time/TimeZone/) and [qualified cases](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/zoned-values/README.md).
+Development `TimeZone` values compare by their case-sensitive IANA identifier within the fixed bundled rule database; aliases stay distinct. `ZonedDateTime` compares the same instant in the same named zone, with matching hashes through typed, Object and equality-interface calls. Compare its `Instant` when zone identity should be ignored. Zone display returns the identifier; zoned display includes the local clock and its resolved offset. See the [API reference](/docs/api/System/Time/TimeZone/) and [qualified cases](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/zoned-values/README.md).
 
 ## Development: culture formatting foundation
 

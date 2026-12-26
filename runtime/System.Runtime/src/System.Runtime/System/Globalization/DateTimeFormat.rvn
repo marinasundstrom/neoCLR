@@ -133,7 +133,7 @@ public class DateTimeFormat {
     }
 
     // Reserve the entire representation so a short destination retains its committed prefix.
-    private func TryWriteClock(writer: FormatWriter, date: string, joiner: string, time: TimeOfDay, seconds: bool, fraction: bool) -> bool {
+    private func TryWriteClock(writer: FormatWriter, date: string, joiner: string, time: TimeOfDay, seconds: bool, fraction: bool, zoned: ZonedDateTime? = null) -> bool {
         let twelveHour = culture.Name == "en-US"
         var hour = time.Hour
         if twelveHour {
@@ -150,6 +150,7 @@ public class DateTimeFormat {
         if seconds { length += 3 }
         if fraction { length += point.Utf8Bytes.Length + 7 }
         if twelveHour { length += 1 + designator.Utf8Bytes.Length }
+        if zoned is ZonedDateTime resolved { length += 1 + resolved.Offset.FormattedLength }
         var cursor = 0
         if !writer.TryReserve(length, out cursor) { return false }
         let bytes = writer.Storage
@@ -168,9 +169,19 @@ public class DateTimeFormat {
         }
         if twelveHour {
             bytes[cursor] = (byte)32
-            _ = neoCLR.Runtime.TryCopyUtf8(designator, bytes, cursor + 1)
+            cursor = neoCLR.Runtime.TryCopyUtf8(designator, bytes, cursor + 1)
+        }
+        if zoned is ZonedDateTime resolvedValue {
+            bytes[cursor] = (byte)32
+            resolvedValue.Offset.WriteReserved(bytes, cursor + 1)
         }
         return true
+    }
+
+    internal func TryWriteZonedDisplay(value: ZonedDateTime, writer: FormatWriter) -> bool {
+        let local = value.LocalDateTime
+        let date = FormatDate(local.Date)!
+        return TryWriteClock(writer, date, DateTimeSeparator, local.Time, true, true, value)
     }
 
     /// Supports empty/G for the selected civil conventions, O/o for invariant seven-digit precision,

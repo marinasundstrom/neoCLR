@@ -180,3 +180,30 @@ func `Zoned formatting preserves fractional ticks and whole-second offsets acros
     _ = CheckZonedFormat("America/New_York", "2024-01-01T00:00:00Z", "2023-12-31T19:00:00.0000000-05:00")?
     return CheckZonedFormat("Etc/UTC", "2099-12-31T23:59:59.9999999Z", "2099-12-31T23:59:59.9999999Z")
 }
+
+[Test]
+func `DateTime formatting preserves the active alternative culture and offset`() -> Result<unit, TestFailure> {
+    let formatter = DateTimeFormatter()
+    let civil: DateTime = LocalDateTime.Parse("2024-10-27T02:30:00.0000001", Culture.Invariant)!
+    _ = Assert.Equal("10/27/2024 2:30:00.0000001 AM", formatter.Format(civil, "G", Culture.EnglishUnitedStates))?
+    _ = Assert.Equal("2024-10-27T02:30:00.0000001", civil.ToString("o", Culture.SwedishSweden))?
+    _ = Assert.Equal(formatter.Format(civil, "", Culture.Current), civil.ToString())?
+    let zone = TimeZone.Find("Europe/Stockholm")!
+    for offset in ["+02:00", "+01:00"] {
+        let stamp = "2024-10-27T02:30:00.0000001" + offset
+        let resolved: DateTime = ZonedDateTime.Parse(stamp, zone)!
+        _ = Assert.Equal(stamp, formatter.Format(resolved, "O", Culture.EnglishUnitedStates))?
+        let expected = "2024-10-27 02:30:00,0000001 " + offset
+        _ = Assert.Equal(expected, resolved.ToString("G", Culture.SwedishSweden))?
+        let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length)
+        let writer = FormatWriter(bytes)
+        _ = Assert.True(formatter.TryFormat(resolved, "", Culture.SwedishSweden, writer), "Exact fit")?
+        _ = Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+        let shortWriter = FormatWriter(bytes)
+        _ = Assert.True(shortWriter.TryWrite(">"), "Prefix")?
+        _ = Assert.True(!formatter.TryFormat(resolved, "G", Culture.SwedishSweden, shortWriter), "One byte short")?
+        _ = Assert.True(shortWriter.BytesWritten == 1 && bytes[0] == (byte)62, "Preserved prefix")?
+    }
+    let empty = default(DateTime)
+    return Assert.Equal("", empty.ToString())
+}

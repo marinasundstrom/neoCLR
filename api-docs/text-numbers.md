@@ -343,3 +343,14 @@ For an explicit calendar, obtain a `DateTimeFormat` with `WithCalendar(calendar)
 | Empty or `G` | All seven fractional digits in the selected culture, e.g. `1:04:05.0000001 PM` in US English or `13:04:05,0000001` in Swedish. |
 | `t` or `T` | The culture’s short or long clock, e.g. `1:04 PM` or `1:04:05 PM` in US English. |
 | `O` or `o` | Invariant `13:04:05.0000001`. Parse with `TimeOfDay.Parse(text, Culture.Invariant)` to recover every tick. |
+
+## DateTimeFormatter (development after Preview 20)
+
+`System.Globalization.DateTimeFormatter` implements `Formatter<System.Time.DateTime, string>` for APIs that accept either a civil or a resolved zoned time. Use `Format(value, options, culture)` to return a string or `TryFormat(value, options, culture, writer)` to append UTF-8. Both paths preserve all seven fractional digits.
+
+| Format | Civil value | Zoned value |
+| --- | --- | --- |
+| Empty or `G` | Date order, clock and fractional separator of the supplied culture | Same local display, followed by a space and the actual UTC offset |
+| `O` or `o` | Invariant Gregorian civil timestamp | Invariant timestamp with its actual offset, including offset seconds where needed |
+
+`DateTime.ToString()` uses the current culture. `ToString(format, culture)` takes an explicit culture. An inactive union formats as an empty string. A short destination returns false and retains its committed prefix. Unsupported specifiers fault. To read invariant output, use `LocalDateTime.Parse(text, Culture.Invariant)` for a civil value or `ZonedDateTime.Parse(text, originalZone)` for a zoned value. The zone identifier is supplied separately.

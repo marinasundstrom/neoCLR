@@ -1,6 +1,17 @@
 module System.Time
 
 import System.*
+import System.Globalization.*
 
 /// A civil value without a zone, or a resolved value retaining named zone rules.
-public union DateTime(LocalDateTime | ZonedDateTime)
+public union DateTime(LocalDateTime | ZonedDateTime) : Formattable {
+    /// Displays the active value in the current culture. A zoned value includes its UTC offset.
+    override func ToString() -> string => ToString("", Culture.Current)
+
+    /// Formats the active value with the given culture. O/o uses an invariant timestamp.
+    func ToString(format: string, culture: Culture) -> string {
+        let writer = FormatWriter()
+        _ = DateTimeFormatter().TryFormat(self, format, culture, writer)
+        return writer.GetText()
+    }
+}
