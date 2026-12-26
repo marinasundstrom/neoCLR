@@ -4,7 +4,7 @@ import System.*
 
 import System.Result.*
 
-public struct Byte : Number, EquatableTo<byte>, Formattable {
+public struct Byte : Number, Parsable<NumberParseError>, EquatableTo<byte>, Formattable {
     // The runtime supplies intrinsic primitive storage.
     #pragma warning disable-next-line RAV9032
     private field m_value: byte

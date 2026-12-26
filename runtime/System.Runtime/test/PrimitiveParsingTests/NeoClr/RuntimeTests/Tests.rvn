@@ -118,3 +118,41 @@ func `Byte parsing preserves distinct small values`() -> Result<unit, TestFailur
     }
     return Assert.True(false, "Small byte inputs must parse")
 }
+
+func ParseOr<T, E>(text: Optional<string>, fallback: T) -> Result<T, E> where T: Parsable<E> {
+    if text is Some(let value) { return T.Parse(value) }
+    return Ok(fallback)
+}
+
+func ParseOr<T, E>(text: Optional<string>, fallback: T, culture: System.Globalization.Culture) -> Result<T, E> where T: Parsable<E> {
+    if text is Some(let value) { return T.Parse(value, culture) }
+    return Ok(fallback)
+}
+
+[Test]
+func `generic parsing dispatches to every supported numeric type`() -> Result<unit, TestFailure> {
+    let text = Optional<string>.Some("42")
+    _ = Assert.True(ParseOr(text, default(sbyte))!.Equals((sbyte)42), "sbyte default grammar")?
+    _ = Assert.True(ParseOr(text, default(byte))!.Equals((byte)42), "byte default grammar")?
+    _ = Assert.True(ParseOr(text, default(short))!.Equals((short)42), "short default grammar")?
+    _ = Assert.True(ParseOr(text, default(ushort))!.Equals((ushort)42), "ushort default grammar")?
+    _ = Assert.True(ParseOr(text, default(int))!.Equals((int)42), "int default grammar")?
+    _ = Assert.True(ParseOr(text, default(uint))!.Equals((uint)42), "uint default grammar")?
+    _ = Assert.True(ParseOr(text, default(long))!.Equals((long)42), "long default grammar")?
+    _ = Assert.True(ParseOr(text, default(ulong))!.Equals((ulong)42), "ulong default grammar")?
+    _ = Assert.True(ParseOr(text, default(float))!.Equals((float)42), "float default grammar")?
+    _ = Assert.True(ParseOr(text, default(double))!.Equals((double)42), "double default grammar")?
+    _ = Assert.True(ParseOr(text, 0m)!.Equals(42m), "Decimal default grammar")?
+    return Ok(())
+}
+
+[Test]
+func `generic parsing preserves explicit culture and typed failures`() -> Result<unit, TestFailure> {
+    let culture = System.Globalization.Culture.SwedishSweden
+    let decimalText = Optional<string>.Some("1,25")
+    _ = Assert.True(ParseOr(decimalText, 0m, culture)!.Equals(1.25m), "Swedish decimal separator")?
+    _ = Assert.True(ParseOr(decimalText, 0m) is Failure(NumberParseError.InvalidFormat), "Default decimal grammar")?
+    let overflow = ParseOr(Optional<string>.Some("256"), (byte)0, culture)
+    let typed: Result<byte, NumberParseError> = overflow
+    return Assert.True(typed is Failure(NumberParseError.Overflow), "Byte error survives generic dispatch")
+}

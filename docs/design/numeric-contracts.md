@@ -83,19 +83,19 @@ is predictable configuration/protocol parsing; the cost is less convenient human
 input and no .NET parsing compatibility promise. UTF-8 storage does not dictate
 numeric grammar or require a byte-oriented Parse signature.
 
-### Proposed numeric parsing capability
+### Typed parsing capability
 
-A separate numeric parsing interface remains on hold. Its purpose would be to let
-a generic algorithm require a static Parse operation returning
-Result<T, NumberParseError>, independently of arithmetic. Its final name and Self
-shape are undecided; it is not an available API.
+`System.Parsable<TError>` supports static parsing with a type's default grammar
+or an explicit Culture. The eight fixed-width integers, Single, Double and
+Decimal implement it using their existing NumberParseError contract. Its
+unconstrained error parameter also accommodates application-defined errors.
 
-Compared with [.NET IParsable](https://learn.microsoft.com/en-us/dotnet/api/system.iparsable-1?view=net-10.0),
-a fixed numeric error contract avoids exceptions/out parameters but cannot describe
-arbitrary parsers with different errors. Rust's
-[FromStr](https://doc.rust-lang.org/std/str/trait.FromStr.html) demonstrates an
-associated error type. A future contract needs focused generic parsing and import
-validation before adoption; existing arithmetic support does not establish it.
+[.NET IParsable](https://learn.microsoft.com/en-us/dotnet/api/system.iparsable-1?view=net-10.0)
+uses a self-type parameter, a format provider and Parse/TryParse. neoCLR uses
+native Self for the success type and includes the recoverable cause in Result.
+Generic algorithms declare the error parameter, and Raven can infer it from
+a unique invariant interface implementation. The [configuration sample](../../samples/parsable/Main.rvn)
+uses this relationship to propagate malformed and out-of-range settings.
 
 ## Validation and reference
 

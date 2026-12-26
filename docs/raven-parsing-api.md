@@ -1,21 +1,24 @@
 # Raven numeric parsing
 
 Development numeric `Parse(string)` methods return `Result<T, NumberParseError>`
-for SByte, Byte, Int16, UInt16, Int32, UInt32, Int64, UInt64, Single and Double.
-Int32 and Int64 use the same error union as the other numbers. Boolean has a
-separate format-only BooleanParseError. No Parsable interface is exposed.
+for SByte, Byte, Int16, UInt16, Int32, UInt32, Int64, UInt64, Single, Double
+and Decimal. All eleven implement `Parsable<NumberParseError>`. A reader with
+`where T: Parsable<E>` can call `T.Parse(text)` or `T.Parse(text, culture)`
+and propagate `Result<T, E>`. The [sample](../samples/parsable/Main.rvn) lets
+Raven infer both arguments from a fallback. Boolean retains its separate
+format-only BooleanParseError.
 
 Match standard Raven union cases; avoid manually wrapping carriers or comparing
 error descriptions. This excerpt comes from the [tested consumer](experiments/numeric-contracts/Main.rvn):
 
 ```raven
 match Int32.Parse("2147483648") {
-    Error(NumberParseError.Overflow) => { }
-    _ => System.Fault("Int32 shared parse error")
+    Failure(NumberParseError.Overflow) => { }
+    _ => Panic("Int32 shared parse error")
 }
 ```
 
-All parsers consume the complete text and reject whitespace/grouping. Integers use
+The default numeric parsers consume the complete text and reject whitespace/grouping. Integers use
 optional ASCII signs and decimal digits. Floating parsers additionally support a
 decimal point, exponent and explicit NaN/Infinity spellings. Numeric grammar errors
 are distinguished from overflow; floating underflow can round to signed zero.

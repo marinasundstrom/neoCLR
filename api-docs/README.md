@@ -27,7 +27,9 @@ aligned with the matching runtime and compiler reference artifacts.
 Number, NumberParseError/BooleanParseError and concrete primitive Parse are also
 included APIs. Number's static operators/identities and inherited ordering have
 matching type/member documentation. The numeric guide records the current closed
-primitive-only generic specialization limits; no Parsable interface is exposed.
+primitive-only generic specialization limits. The development native reference
+includes System.Parsable with both static Parse overloads and the eleven
+numeric conformances. See [the parsing contract](text-numbers.md#parsable).
 
 The cached route-mapper slice adds documented RoutePattern.GetParameterNames/Overlaps,
 TypeInfo.IsVisible and the ConstructorInfo.Invoke Sequence<Object?> overload. All

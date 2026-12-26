@@ -1,0 +1,28 @@
+import System.*
+import System.Collections.*
+import System.Globalization.*
+import System.Optional.*
+import System.Result.*
+
+func ReadSetting<T, E>(settings: Map<string, string>, key: string, fallback: T, culture: Culture) -> Result<T, E> where T: Parsable<E> {
+    if settings.Find(key) is Some(let text) {
+        return T.Parse(text, culture)
+    }
+    return Ok(fallback)
+}
+
+func Main() {
+    let settings = HashMap<string, string>(StringComparer.Ordinal)
+    settings.Set("price", "12,50")
+    settings.Set("attempts", "300")
+
+    let price = ReadSetting(settings, "price", 0m, Culture.SwedishSweden)!
+    Console.WriteLine(price.ToString("F2", Culture.Invariant))
+
+    let attempts = ReadSetting(settings, "attempts", (byte)3, Culture.Invariant)
+    match attempts {
+        Ok(let count) => Console.WriteLine(count)
+        Failure(NumberParseError.InvalidFormat) => Console.WriteLine("Expected a whole number.")
+        Failure(NumberParseError.Overflow) => Console.WriteLine("Attempts must fit in a byte.")
+    }
+}
