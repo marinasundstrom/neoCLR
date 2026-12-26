@@ -14,7 +14,7 @@ public struct LocalDateTime : EquatableTo<LocalDateTime>, ComparableTo<LocalDate
 
     /// <summary>Parses a supported numeric Gregorian value with an explicit culture.</summary>
     /// <param name="value">The complete culture-specific numeric representation.</param>
-    /// <param name="culture">Selects numeric clock conventions, including the fractional separator. Swiss French accepts a comma and Egyptian Arabic accepts U+066B. Both also accept a period.</param>
+    /// <param name="culture">Selects numeric clock conventions, including the fractional separator. Swiss French accepts a comma and Egyptian Arabic accepts U+066B and either Arabic-Indic or ASCII digits throughout the clock. Both also accept a period.</param>
     /// <returns>A value or InvalidFormat/OutOfRange; no partial parse or rounding occurs.</returns>
     static func Parse(value: string, culture: System.Globalization.Culture) -> Result<LocalDateTime, DateTimeParseError> {
         return CivilParser.ParseLocal(value, culture)

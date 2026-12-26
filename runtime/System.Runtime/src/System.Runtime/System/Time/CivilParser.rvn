@@ -6,8 +6,8 @@ import System.Globalization.*
 import System.Result.*
 import System.Text.*
 
-// Check input size before UTF-8 materialization. Numeric fields use ASCII digits;
-// the culture-specific fractional separator can span multiple UTF-8 bytes.
+// Check input size before UTF-8 materialization. Egyptian Arabic clocks also
+// accept two-byte Arabic-Indic digits; calendar fields remain ASCII.
 internal class CivilParser {
     private static func Digits(text: Sequence<byte>, start: int, count: int) -> int {
         var value = 0
@@ -50,24 +50,38 @@ internal class CivilParser {
         return Ok(value)
     }
 
+    private static func ClockDigits(text: Sequence<byte>, start: int, count: int, digitWidth: int) -> int {
+        if digitWidth == 1 { return Digits(text, start, count) }
+        var value = 0
+        for index in 0..count {
+            let at = start + index * digitWidth
+            let digit = (int)text[at + 1] - 160
+            if text[at] != 217 || digit < 0 || digit > 9 { return -1 }
+            value = value * 10 + digit
+        }
+        return value
+    }
+
     private static func TimePart(text: Sequence<byte>, start: int, culture: Culture) -> Result<TimeOfDay, DateTimeParseError> {
         let length = text.Count - start
         if length < 8 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
-        if length > 17 {
+        let digitWidth = if text[start] == 217 && culture.Name == "ar-EG" { 2 } else { 1 }
+        let pairWidth = 2 * digitWidth
+        let firstColon = start + pairWidth
+        let secondColon = firstColon + 1 + pairWidth
+        let clockEnd = secondColon + 1 + pairWidth
+        if clockEnd > text.Count || text[firstColon] != 58 || text[secondColon] != 58 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
-        if text[start + 2] != 58 || text[start + 5] != 58 {
-            return Failure(DateTimeParseError.InvalidFormat)
-        }
-        let hour = Digits(text, start, 2)
-        let minute = Digits(text, start + 3, 2)
-        let second = Digits(text, start + 6, 2)
+        let hour = ClockDigits(text, start, 2, digitWidth)
+        let minute = ClockDigits(text, firstColon + 1, 2, digitWidth)
+        let second = ClockDigits(text, secondColon + 1, 2, digitWidth)
         var fraction = 0
-        if length > 8 {
+        if text.Count > clockEnd {
             let separator = NumberFormat.DecimalSeparator(culture).Utf8Bytes
-            var digitsStart = start + 8
+            var digitsStart = clockEnd
             // Preserve the period accepted by the original numeric parser outside Swedish.
             if text[digitsStart] == 46 && culture.Name != "sv-SE" {
                 digitsStart += 1
@@ -78,9 +92,11 @@ internal class CivilParser {
                 }
                 digitsStart += separator.Length
             }
-            let count = text.Count - digitsStart
+            let fractionBytes = text.Count - digitsStart
+            if fractionBytes % digitWidth != 0 { return Failure(DateTimeParseError.InvalidFormat) }
+            let count = fractionBytes / digitWidth
             if count < 1 || count > 7 { return Failure(DateTimeParseError.InvalidFormat) }
-            fraction = Digits(text, digitsStart, count)
+            fraction = ClockDigits(text, digitsStart, count, digitWidth)
             if fraction < 0 {
                 return Failure(DateTimeParseError.InvalidFormat)
             }
@@ -113,7 +129,7 @@ internal class CivilParser {
         if length < 8 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
-        if length > 17 {
+        if length > 30 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
         let text = Utf8.Encode(value)
@@ -128,7 +144,7 @@ internal class CivilParser {
         if length < 19 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
-        if length > 28 {
+        if length > 41 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
         let text = Utf8.Encode(value)

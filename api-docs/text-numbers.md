@@ -344,9 +344,9 @@ For an explicit calendar, obtain a `DateTimeFormat` with `WithCalendar(calendar)
 | `t` or `T` | The culture’s short or long clock, e.g. `1:04 PM` or `1:04:05 PM` in US English. |
 | `O` or `o` | Invariant `13:04:05.0000001`. Parse with `TimeOfDay.Parse(text, Culture.Invariant)` to recover every tick. |
 
-`TimeOfDay.Parse` and `LocalDateTime.Parse` read one to seven ASCII fraction digits.
+`TimeOfDay.Parse` and `LocalDateTime.Parse` read one to seven fraction digits.
 For Swiss French, `13:04:05,0000001` is one tick after 13:04:05. Egyptian Arabic
-renders the same tick as `13:04:05٫0000001` (U+066B). Both parsers also accept
+renders the same tick as `١٣:٠٤:٠٥٫٠٠٠٠٠٠١`. Its general, short and long clock formats use Arabic-Indic digits (U+0660–U+0669), with U+066B before a fraction. The Egyptian Arabic parser accepts either Arabic-Indic or ASCII digits throughout a clock. Mixing digit sets yields `InvalidFormat`. Gregorian date fields, UTC offsets and invariant round-trip output retain ASCII digits. Both parsers also accept
 the previously supported period for these cultures. In local timestamps, both
 profiles accept the formatter’s `T` joiner and the previously supported space.
 
