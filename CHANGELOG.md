@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- System.Data.Toml reads TOML 1.1 documents, preserving ordinal keys, ordered arrays and each scalar kind, including offset and local dates and times. Parse errors carry the UTF-8 byte offset.
+
 - HttpClient now retains server-issued cookies by default, including across retries. Configure HttpSocketHandler.UseCookies or share a CookieContainer before the first send.
 
 - HttpClient.MaxRetries opts bodyless GET and HEAD requests into bounded backoff on 429 and 503. Retry-After, cancellation, the shared client timeout and response ownership apply across attempts. A paired Neo.Web and HttpClient sample demonstrates a 503 with Retry-After followed by a successful GET over loopback.

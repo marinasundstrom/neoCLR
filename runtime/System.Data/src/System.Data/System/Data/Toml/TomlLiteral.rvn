@@ -1,0 +1,130 @@
+module System.Data.Toml
+
+import System.*
+import System.Result.*
+
+internal static class TomlLiteral {
+    internal static func Digit(b: int) -> int {
+        if b >= 48 && b <= 57 { return b - 48 }
+        if b >= 65 && b <= 70 { return b - 55 }
+        if b >= 97 && b <= 102 { return b - 87 }
+        return -1
+    }
+
+    private static func Number(text: string, start: int, length: int) -> int {
+        let bytes = text.Utf8Bytes
+        if start + length > bytes.Length { return -1 }
+        var result = 0
+        for index in start..(start + length) {
+            let digit = Digit(bytes[index])
+            if digit < 0 || digit > 9 { return -1 }
+            result = result * 10 + digit
+        }
+        return result
+    }
+
+    private static func Temporal(text: string, offset: int) -> Result<TomlScalar, TomlParseError> {
+        let bytes = text.Utf8Bytes
+        let n = bytes.Length
+        let invalid = TomlParseError(offset, "Invalid date or time")
+        var i = 0
+        if n >= 10 && bytes[4] == 45 && bytes[7] == 45 {
+            let year = Number(text, 0, 4)
+            let month = Number(text, 5, 2)
+            let day = Number(text, 8, 2)
+            if year < 0 || month < 1 || month > 12 || day < 1 { return Failure(invalid) }
+            let days: int[] = [31,28,31,30,31,30,31,31,30,31,30,31]
+            var max = days[month - 1]
+            if month == 2 && year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) { max += 1 }
+            if day > max { return Failure(invalid) }
+            if n == 10 { return Ok(TomlScalar(TomlScalarKind.LocalDate, text)) }
+            if bytes[10] != 32 && bytes[10] != 84 && bytes[10] != 116 { return Failure(invalid) }
+            i = 11
+        }
+        let withDate = i != 0
+        let hour = Number(text, i, 2)
+        let minute = Number(text, i + 3, 2)
+        if hour < 0 || hour > 23 || minute < 0 || minute > 59 || bytes[i + 2] != 58 { return Failure(invalid) }
+        i += 5
+        if i < n && bytes[i] == 58 {
+            let second = Number(text, i + 1, 2)
+            if second < 0 || second > 59 { return Failure(invalid) }
+            i += 3
+            if i < n && bytes[i] == 46 {
+                i += 1
+                let start = i
+                while i < n && bytes[i] >= 48 && bytes[i] <= 57 { i += 1 }
+                if start == i { return Failure(invalid) }
+            }
+        }
+        if i == n {
+            if withDate { return Ok(TomlScalar(TomlScalarKind.LocalDateTime, text)) }
+            return Ok(TomlScalar(TomlScalarKind.LocalTime, text))
+        }
+        if !withDate { return Failure(invalid) }
+        if (bytes[i] == 90 || bytes[i] == 122) && i + 1 == n { return Ok(TomlScalar(TomlScalarKind.OffsetDateTime, text)) }
+        if i + 6 != n || (bytes[i] != 43 && bytes[i] != 45) || bytes[i + 3] != 58 { return Failure(invalid) }
+        let zoneHour = Number(text, i + 1, 2)
+        let zoneMinute = Number(text, i + 4, 2)
+        if zoneHour < 0 || zoneHour > 23 || zoneMinute < 0 || zoneMinute > 59 { return Failure(invalid) }
+        return Ok(TomlScalar(TomlScalarKind.OffsetDateTime, text))
+    }
+
+    internal static func Parse(text: string, offset: int) -> Result<TomlScalar, TomlParseError> {
+        if text == "true" || text == "false" { return Ok(TomlScalar(TomlScalarKind.Boolean, text)) }
+        if text == "inf" || text == "+inf" || text == "-inf" || text == "nan" || text == "+nan" || text == "-nan" {
+            return Ok(TomlScalar(TomlScalarKind.Float, text))
+        }
+        let bytes = text.Utf8Bytes
+        let n = bytes.Length
+        if (n >= 5 && bytes[4] == 45 && Number(text, 0, 4) >= 0) || (n >= 3 && bytes[2] == 58) { return Temporal(text, offset) }
+        let invalid = TomlParseError(offset, "Invalid numeric literal")
+        if n == 0 { return Failure(invalid) }
+        var i = 0
+        var radix = 10
+        if n >= 2 && bytes[0] == 48 {
+            if bytes[1] == 120 { radix = 16 }
+            if bytes[1] == 111 { radix = 8 }
+            if bytes[1] == 98 { radix = 2 }
+        }
+        if radix != 10 { i = 2 }
+        else if bytes[0] == 45 || bytes[0] == 43 { i = 1 }
+        let digits = i
+        var number = 0L
+        var floating = false
+        var exponent = false
+        var previousDigit = false
+        var clean = ""
+        var start = 0
+        while i < n {
+            let b = bytes[i]
+            let d = Digit(b)
+            if d >= 0 && d < radix {
+                if radix != 10 {
+                    if number > (Int64.MaxValue - (long)d) / (long)radix { return Failure(invalid) }
+                    number = number * (long)radix + (long)d
+                } else if !floating && i > digits && bytes[digits] == 48 { return Failure(invalid) }
+                previousDigit = true
+            } else if b == 95 && previousDigit && i + 1 < n && Digit(bytes[i + 1]) >= 0 && Digit(bytes[i + 1]) < radix {
+                clean = clean + text.SliceUtf8(start, i - start)!
+                start = i + 1
+                previousDigit = false
+            } else if radix == 10 && previousDigit && !floating && b == 46 {
+                floating = true
+                previousDigit = false
+            } else if radix == 10 && previousDigit && !exponent && (b == 69 || b == 101) {
+                floating = true
+                exponent = true
+                previousDigit = false
+                if i + 1 < n && (bytes[i + 1] == 43 || bytes[i + 1] == 45) { i += 1 }
+            } else { return Failure(invalid) }
+            i += 1
+        }
+        if !previousDigit { return Failure(invalid) }
+        if radix != 10 { return Ok(TomlScalar(TomlScalarKind.Integer, number.ToString())) }
+        clean = clean + text.SliceUtf8(start, n - start)!
+        if floating { return Ok(TomlScalar(TomlScalarKind.Float, clean)) }
+        if let Ok(value) = Int64.Parse(clean) { return Ok(TomlScalar(TomlScalarKind.Integer, value.ToString())) }
+        return Failure(invalid)
+    }
+}

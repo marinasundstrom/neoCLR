@@ -1,0 +1,83 @@
+module System.Data.Toml
+
+import System.*
+import System.Collections.*
+import System.Optional.*
+import System.Result.*
+
+/// An invalid TOML document, with a zero-based UTF-8 byte position.
+public record class TomlParseError(val ByteOffset: int, val Message: string)
+
+/// A table, array or scalar in a parsed TOML document.
+public sealed class TomlValue {
+    protected init() { }
+}
+
+public enum TomlScalarKind {
+    String
+    Integer
+    Float
+    Boolean
+    OffsetDateTime
+    LocalDateTime
+    LocalDate
+    LocalTime
+}
+
+/// Text is decoded for strings, decimal for integers, and preserves temporal precision.
+public class TomlScalar : TomlValue {
+    val Kind: TomlScalarKind
+    val Text: string
+    internal init(kind: TomlScalarKind, text: string) { Kind = kind; Text = text }
+}
+
+/// A table with ordinal, case-sensitive keys in source order.
+public class TomlTable : TomlValue, Map<string, TomlValue> {
+    private val entries = ArrayList<KeyValuePair<string, TomlValue>>()
+    internal var Declared = false
+    internal var FromDottedKey = false
+    internal var Closed = false
+    internal init() { }
+    val Count: int => entries.Count
+    val self[index: int]: KeyValuePair<string, TomlValue> => entries[index]
+    val Keys: Sequence<string> {
+        get {
+            let keys = ArrayList<string>(entries.Count)
+            for pair in entries { keys.Add(pair.Key) }
+            return keys
+        }
+    }
+    val self[name: string]: TomlValue => Find(name)!
+    func ContainsKey(name: string) -> bool => Find(name) is Some(_)
+    func GetIterator() -> Iterator<KeyValuePair<string, TomlValue>> => entries.GetIterator()
+    func Find(name: string) -> Optional<TomlValue> {
+        for entry in entries {
+            if String.CompareOrdinal(entry.Key, name) == 0 { return Some(entry.Value) }
+        }
+        return None
+    }
+    internal func Add(name: string, value: TomlValue) {
+        entries.Add(KeyValuePair<string, TomlValue>(name, value))
+    }
+}
+
+/// A read-only sequence of TOML values after parsing.
+public class TomlArray : TomlValue, Sequence<TomlValue> {
+    private val items = ArrayList<TomlValue>()
+    internal val IsTableArray: bool
+    internal init(isTableArray: bool) { IsTableArray = isTableArray }
+    val Count: int => items.Count
+    val self[index: int]: TomlValue => items[index]
+    func GetIterator() -> Iterator<TomlValue> => items.GetIterator()
+    internal func Add(value: TomlValue) { items.Add(value) }
+}
+
+/// Parses TOML 1.1 documents. All top-level declarations belong to Root.
+public class TomlDocument {
+    val Root: TomlTable
+    private init(root: TomlTable) { Root = root }
+    static func Parse(text: string) -> Result<TomlDocument, TomlParseError> {
+        let root = TomlParser(text).Parse()?
+        return Ok(TomlDocument(root))
+    }
+}

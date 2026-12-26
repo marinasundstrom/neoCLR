@@ -1,0 +1,275 @@
+module System.Data.Toml
+
+import System.*
+import System.Collections.*
+import System.Optional.*
+import System.Result.*
+import System.Text.*
+
+internal class TomlParser {
+    private val source: string
+    private val size: int
+    private var pos = 0
+    private val root = TomlTable()
+    internal init(source: string) {
+        self.source = source
+        size = source.Utf8Bytes.Length
+    }
+
+    private func Peek(offset: int = 0) -> int {
+        if pos + offset >= size { return -1 }
+        return source.Utf8Bytes[pos + offset]
+    }
+
+    private func Take(value: int) -> bool {
+        if Peek() != value { return false }
+        pos += 1
+        return true
+    }
+
+    private func Error(message: string) -> TomlParseError => TomlParseError(pos, message)
+    private func Slice(start: int, end: int) -> string => source.SliceUtf8(start, end - start)!
+    private func Spaces() {
+        while Peek() == 32 || Peek() == 9 { pos += 1 }
+    }
+    private func Newline() -> bool {
+        if Peek() == 13 && Peek(1) == 10 { pos += 2; return true }
+        return Take(10)
+    }
+
+    private func Trivia() -> Result<unit, TomlParseError> {
+        while true {
+            Spaces()
+            if Take(35) {
+                while Peek() >= 0 && Peek() != 10 && Peek() != 13 {
+                    if (Peek() < 32 && Peek() != 9) || Peek() == 127 { return Failure(Error("Control character in comment")) }
+                    pos += 1
+                }
+            }
+            if !Newline() { break }
+        }
+        return Ok(())
+    }
+
+    internal func Parse() -> Result<TomlTable, TomlParseError> {
+        var current = root
+        _ = Trivia()?
+        while pos < size {
+            if Take(91) {
+                let array = Take(91)
+                let keys = Keys()?
+                if !Take(93) || (array && !Take(93)) { return Failure(Error("Expected closing table bracket")) }
+                current = TableHeader(keys, array)?
+            } else {
+                _ = Assignment(current, 0)?
+            }
+            Spaces()
+            if pos < size && Peek() != 35 && !Newline() { return Failure(Error("Expected end of line")) }
+            _ = Trivia()?
+        }
+        return Ok(root)
+    }
+
+    private func Keys() -> Result<ArrayList<string>, TomlParseError> {
+        let keys = ArrayList<string>()
+        while true {
+            Spaces()
+            if Peek() == 34 || Peek() == 39 {
+                let name = Quoted(false)?
+                keys.Add(name)
+            }
+            else {
+                let start = pos
+                while BareKey(Peek()) { pos += 1 }
+                if pos == start { return Failure(Error("Expected a key")) }
+                keys.Add(Slice(start, pos))
+            }
+            Spaces()
+            if !Take(46) { break }
+        }
+        return Ok(keys)
+    }
+
+    private static func BareKey(b: int) -> bool =>
+        (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b == 45 || b == 95
+
+    private func Parent(table: TomlTable, keys: ArrayList<string>, dotted: bool) -> Result<TomlTable, TomlParseError> {
+        var current = table
+        for index in 0..(keys.Count - 1) {
+            let key = keys[index]
+            if let Some(value) = current.Find(key) {
+                if value is TomlTable child && !child.Closed && !(dotted && child.Declared) {
+                    if dotted { child.FromDottedKey = true }
+                    current = child
+                } else if !dotted && value is TomlArray array && array.IsTableArray {
+                    current = (TomlTable)array[array.Count - 1]
+                } else { return Failure(Error("Key already has an incompatible value")) }
+            } else {
+                let child = TomlTable()
+                child.FromDottedKey = dotted
+                current.Add(key, child)
+                current = child
+            }
+        }
+        return Ok(current)
+    }
+
+    private func TableHeader(keys: ArrayList<string>, array: bool) -> Result<TomlTable, TomlParseError> {
+        let parent = Parent(root, keys, false)?
+        let key = keys[keys.Count - 1]
+        let created = TomlTable()
+        created.Declared = true
+        if let Some(value) = parent.Find(key) {
+            if array && value is TomlArray items && items.IsTableArray { items.Add(created); return Ok(created) }
+            if !array && value is TomlTable child && !child.Closed && !child.FromDottedKey && !child.Declared {
+                child.Declared = true
+                return Ok(child)
+            }
+            return Failure(Error("Cannot redefine a table or value"))
+        }
+        if array {
+            let items = TomlArray(true)
+            items.Add(created)
+            parent.Add(key, items)
+        } else { parent.Add(key, created) }
+        return Ok(created)
+    }
+
+    private func Assignment(table: TomlTable, depth: int) -> Result<unit, TomlParseError> {
+        let keys = Keys()?
+        if !Take(61) { return Failure(Error("Expected '=' after key")) }
+        let parent = Parent(table, keys, true)?
+        let key = keys[keys.Count - 1]
+        if parent.Find(key) is Some(_) { return Failure(Error("Duplicate key")) }
+        Spaces()
+        let child = Value(depth)?
+        parent.Add(key, child)
+        return Ok(())
+    }
+
+    private func Value(depth: int) -> Result<TomlValue, TomlParseError> {
+        if depth > 128 { return Failure(Error("Nested value limit exceeded")) }
+        if Peek() == 34 || Peek() == 39 {
+            let value = Quoted(true)?
+            return Ok(TomlScalar(TomlScalarKind.String, value))
+        }
+        if Take(91) {
+            let array = TomlArray(false)
+            _ = Trivia()?
+            while !Take(93) {
+                let child = Value(depth + 1)?
+                array.Add(child)
+                _ = Trivia()?
+                if Take(93) { break }
+                if !Take(44) { return Failure(Error("Expected comma or closing array bracket")) }
+                _ = Trivia()?
+            }
+            return Ok(array)
+        }
+        if Take(123) {
+            let table = TomlTable()
+            _ = Trivia()?
+            while !Take(125) {
+                _ = Assignment(table, depth + 1)?
+                _ = Trivia()?
+                if Take(125) { break }
+                if !Take(44) { return Failure(Error("Expected comma or closing brace")) }
+                _ = Trivia()?
+            }
+            table.Closed = true
+            return Ok(table)
+        }
+        let start = pos
+        while Peek() > 32 && Peek() != 35 && Peek() != 44 && Peek() != 93 && Peek() != 125 { pos += 1 }
+        if pos - start == 10 && source.Utf8Bytes[start + 4] == 45 && Peek() == 32 &&
+            Peek(1) >= 48 && Peek(1) <= 57 {
+            pos += 1
+            while Peek() > 32 && Peek() != 35 && Peek() != 44 && Peek() != 93 && Peek() != 125 { pos += 1 }
+        }
+        let scalar = TomlLiteral.Parse(Slice(start, pos), start)?
+        return Ok(scalar)
+    }
+
+    private func Quoted(allowMultiline: bool) -> Result<string, TomlParseError> {
+        let quote = Peek()
+        pos += 1
+        let multi = allowMultiline && Peek() == quote && Peek(1) == quote
+        if multi { pos += 2; _ = Newline() }
+        var result = ""
+        var start = pos
+        while pos < size {
+            let b = Peek()
+            if b == quote {
+                let first = pos
+                pos += 1
+                if !multi { return Ok(result + Slice(start, first)) }
+                while Peek() == quote && pos - first < 5 { pos += 1 }
+                if pos - first >= 3 { return Ok(result + Slice(start, pos - 3)) }
+            } else if b == 92 && quote == 34 {
+                result = result + Slice(start, pos)
+                pos += 1
+                if multi && (Peek() == 9 || Peek() == 32 || Peek() == 10 || Peek() == 13) {
+                    Spaces()
+                    if !Newline() { return Failure(Error("Expected newline in string continuation")) }
+                    Spaces()
+                    while Newline() { Spaces() }
+                } else {
+                    let escaped = Escape()?
+                    result = result + escaped
+                }
+                start = pos
+            } else if multi && (b == 13 || b == 10) {
+                result = result + Slice(start, pos)
+                if !Newline() { return Failure(Error("Expected LF after CR")) }
+                result = result + "\n"
+                start = pos
+            } else {
+                if (b < 32 && b != 9) || b == 127 { return Failure(Error("Control character in string")) }
+                pos += 1
+            }
+        }
+        return Failure(Error("Unterminated string"))
+    }
+
+    private func Escape() -> Result<string, TomlParseError> {
+        let b = Peek()
+        if b < 0 { return Failure(Error("Incomplete escape")) }
+        pos += 1
+        if b == 34 { return Ok("\"") }
+        if b == 92 { return Ok("\\") }
+        if b == 98 { return Ok("\u0008") }
+        if b == 116 { return Ok("\t") }
+        if b == 110 { return Ok("\n") }
+        if b == 102 { return Ok("\u000c") }
+        if b == 114 { return Ok("\r") }
+        if b == 101 { return Ok("\u001b") }
+        var count = 0
+        if b == 120 { count = 2 }
+        else if b == 117 { count = 4 }
+        else if b == 85 { count = 8 }
+        else { return Failure(Error("Invalid string escape")) }
+        var scalar = 0
+        for i in 0..count {
+            let digit = TomlLiteral.Digit(Peek())
+            if digit < 0 || scalar > 1114111 { return Failure(Error("Invalid Unicode escape")) }
+            scalar = scalar * 16 + digit
+            pos += 1
+        }
+        if scalar > 1114111 || (scalar >= 55296 && scalar <= 57343) { return Failure(Error("Invalid Unicode scalar")) }
+        let bytes = ArrayList<byte>()
+        if scalar < 128 { bytes.Add((byte)scalar) }
+        else {
+            if scalar < 2048 { bytes.Add((byte)(192 + scalar / 64)) }
+            else {
+                if scalar < 65536 { bytes.Add((byte)(224 + scalar / 4096)) }
+                else {
+                    bytes.Add((byte)(240 + scalar / 262144))
+                    bytes.Add((byte)(128 + scalar / 4096 % 64))
+                }
+                bytes.Add((byte)(128 + scalar / 64 % 64))
+            }
+            bytes.Add((byte)(128 + scalar % 64))
+        }
+        return Ok(Encodings.Utf8.Decode(bytes[..])!)
+    }
+}

@@ -1,0 +1,53 @@
+import System.*
+import System.Data.Json.*
+import System.Data.Toml.*
+import System.Optional.*
+import System.Result.*
+import System.Storage.FileText.*
+
+func Quoted(text: string) -> string => JsonSerializer.SerializeNode(JsonString(text))!
+
+func Tagged(value: TomlValue) -> string => match value {
+    TomlTable table => TaggedTable(table)
+    TomlArray items => TaggedArray(items)
+    TomlScalar scalar => TaggedScalar(scalar)
+}
+
+func TaggedTable(table: TomlTable) -> string {
+    var result = "{"
+    for index in 0..table.Count {
+        if index > 0 { result = result + "," }
+        let pair = table[index]
+        result = result + Quoted(pair.Key) + ":" + Tagged(pair.Value)
+    }
+    return result + "}"
+}
+
+func TaggedArray(items: TomlArray) -> string {
+    var result = "["
+    for index in 0..items.Count {
+        if index > 0 { result = result + "," }
+        result = result + Tagged(items[index])
+    }
+    return result + "]"
+}
+
+func TaggedScalar(scalar: TomlScalar) -> string {
+    let kinds: string[] = ["string", "integer", "float", "bool", "datetime", "datetime-local", "date-local", "time-local"]
+    return "{\"type\":" + Quoted(kinds[(int)scalar.Kind]) + ",\"value\":" + Quoted(scalar.Text) + "}"
+}
+
+func Main() {
+    while true {
+        let line = Console.ReadLine()!
+        let Some(path) = line else { break }
+        let Ok(text) = ReadAllTextSync(path, 2147483647) else {
+            Console.WriteLine("invalid")
+            continue
+        }
+        match TomlDocument.Parse(text) {
+            Ok(let document) => Console.WriteLine(Tagged(document.Root))
+            Failure(let error) => Console.WriteLine("invalid " + error.ByteOffset.ToString() + " " + error.Message)
+        }
+    }
+}
