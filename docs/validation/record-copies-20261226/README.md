@@ -33,10 +33,17 @@ and [Raven bootstrap](https://github.com/marinasundstrom/raven/commit/6085a77d2)
 Each compiler also has a .NET execution test that checks the base and derived
 copy constructors' visibility and the override's base definition.
 
-A separate bootstrap check at `6085a77d2` compiled the two record declarations
-from different source files into the **same assembly**. Loading that hierarchy
-on the interpreter failed with `inherited field names cannot be hidden in this
-preview`. The library/app fixture above imports the base from a compiled assembly.
+### Separate files in the same assembly
+
+Both `RecordCopies.rvnproj` and `Library/Readings.rvnproj` compile
+[Reading.rvn](BaseLibrary/Reading.rvn) and [Measured.rvn](DerivedApp/Measured.rvn)
+as separate source files in one assembly. Bootstrap `6085a77d2` could synthesize
+a second backing field for `Station` when binding the derived file first.
+The interpreter and JIT rejected that hierarchy. With [Raven bootstrap
+`d86cce7c2`](https://github.com/marinasundstrom/raven/commit/d86cce7c2),
+both the standalone program and the library consumer pass on both engines.
+The compiler regression checks both file orders and verifies that `Reading`
+owns `Station` and `Measured` declares just one instance field.
 
 ## Reproduce
 
