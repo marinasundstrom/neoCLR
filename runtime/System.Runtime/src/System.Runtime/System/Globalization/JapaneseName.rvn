@@ -3,4 +3,8 @@ module System.Globalization
 /// A Japanese name with separately supplied family and given names.
 /// The optional preferred international spelling is a complete display name.
 /// All components retain the text supplied by the caller.
-public record class JapaneseName(val FamilyName: string, val GivenName: string, val PreferredInternationalSpelling: string? = null)
+public record class JapaneseName(val FamilyName: string, val GivenName: string, val PreferredInternationalSpelling: string? = null) {
+    /// Projects the known parts into the common model, retaining any preferred
+    /// international spelling as a complete display name.
+    func ToPersonName() -> PersonName => PersonName(GivenName, FamilyName, null, PreferredInternationalSpelling)
+}

@@ -278,6 +278,14 @@ Single and Double N/n formatting rounds to the requested fixed precision before 
 
 `Culture.FrenchSwitzerland` selects `fr-CH` and `Language.French`. NumberFormat exposes a comma for NumberDecimalSeparator and a period for CurrencyDecimalSeparator. NumberGroupSeparator and CurrencyGroupSeparator both use U+202F NARROW NO-BREAK SPACE in groups of three. For 1234.5, N2 produces `1 234,50` and C produces `1 234.50 CHF`. The suffix begins with U+00A0 NO-BREAK SPACE. Numeric and monetary parsing check the separators for their respective formats. The default currency is `Currency.CHF` with two fractional digits. Money preserves its stored currency and supports localized symbols such as `$US` or explicit ISO codes.
 
+### Common person names
+
+Use `System.Globalization.PersonName` as the default application name value. Supply the given name first, then the optional family name. Use the named `MiddleName` and `PreferredDisplayName` arguments for additional parts or a complete display spelling. A mononym fits in GivenName. Fields preserve supplied text, including multiword names.
+
+`PersonNameFormatter.Format(name, culture)` returns the preferred display name verbatim when supplied. Otherwise it joins nonempty given, middle and family parts in that order with one space between parts. This common display order is independent of the display culture. For a bounded UTF-8 destination use `writer.TryFormat(name, (), culture, formatter)`. Insufficient space returns false and restores the previous committed prefix.
+
+`JapaneseName.ToPersonName()` copies the given and family fields, leaves MiddleName absent, and carries PreferredInternationalSpelling into PreferredDisplayName. Without a preferred spelling, the common formatter uses its own display order. Retain the JapaneseName for native rendering. [Sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
+
 ### Japanese names
 
 `System.Globalization.JapaneseName(FamilyName: string, GivenName: string, PreferredInternationalSpelling: string? = null)` is an immutable record. The first two properties hold the parts exactly as supplied. The third is an optional complete display spelling, including any chosen order, spaces or diacritics.

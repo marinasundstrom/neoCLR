@@ -13,3 +13,5 @@ The Egyptian Arabic example formats a debit of 1234.50 as `؜-١٬٢٣٤٫٥٠`.
 The Swiss French example displays the same amount as `12 345 678,90` and `12 345 678.90 CHF`. The groups use U+202F NARROW NO-BREAK SPACE. The space before CHF is U+00A0 NO-BREAK SPACE.
 
 The name example prints `山田花子` for native display and the supplied `Hanako Yamada` for international display. With no preferred international spelling, it prints the original family and given names together, as in `佐藤明`.
+
+For the common name template, PersonNameFormatter prints `Ana María García López` and the mononym `Ayu`. The Japanese-to-PersonName projection retains the original given and family fields and the supplied international spelling, so the common formatter prints `Hanako Yamada`.

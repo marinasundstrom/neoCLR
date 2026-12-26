@@ -133,3 +133,33 @@ func `Japanese name writer fits exact UTF-8 bytes and rolls back a partial name`
     _ = Assert.True(!shortWriter.TryFormat(name, NameDisplay.International, Culture.Invariant, formatter), "Fallback is one byte short")?
     return Assert.True(shortWriter.BytesWritten == 1 && shortBytes[0] == (byte)62, "Original committed prefix")
 }
+
+[Test]
+func `Common name display uses only the supplied parts and preserves their spelling`() -> Result<unit, TestFailure> {
+    let names = PersonNameFormatter()
+    let culture = Culture.Invariant
+    _ = Assert.Equal("Ayu", names.Format(PersonName("Ayu"), culture))?
+    _ = Assert.Equal("Mary Ann van den Berg", names.Format(PersonName("Mary Ann", "van den Berg"), culture))?
+    let full = PersonName("Ana", "García López", MiddleName: "María")
+    _ = Assert.Equal("Ana María García López", names.Format(full, culture))?
+    _ = Assert.Equal("Ana López", names.Format(PersonName("Ana", "López", ""), culture))?
+    _ = Assert.Equal("Yamada, Hanako", names.Format(PersonName("Hanako", "Yamada", PreferredDisplayName: "Yamada, Hanako"), culture))?
+    let bytes = System.Array<byte>.Create(9)
+    let writer = FormatWriter(bytes)
+    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
+    _ = Assert.True(!writer.TryFormat(full, (), culture, names), "Full name exceeds destination")?
+    return Assert.True(writer.BytesWritten == 1 && bytes[0] == (byte)62, "Partial name rolled back")
+}
+
+[Test]
+func `Japanese name projection copies fields and preserves the complete preferred spelling`() -> Result<unit, TestFailure> {
+    let source = JapaneseName("山田", "花子", "H. Yamada")
+    let common = source.ToPersonName()
+    _ = Assert.Equal("花子", common.GivenName)?
+    _ = Assert.True(common.FamilyName == "山田" && common.MiddleName is null, "Known parts retained")?
+    let names = PersonNameFormatter()
+    _ = Assert.Equal("H. Yamada", names.Format(common, Culture.Invariant))?
+    let nativeOnly = JapaneseName("佐藤", "明")
+    _ = Assert.Equal("明 佐藤", names.Format(nativeOnly.ToPersonName(), Culture.Invariant))?
+    return Assert.Equal("佐藤明", JapaneseNameFormatter().Format(nativeOnly, NameDisplay.Native, Culture.Invariant))
+}

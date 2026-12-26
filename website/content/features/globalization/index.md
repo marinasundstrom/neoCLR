@@ -107,6 +107,10 @@ French (Switzerland) uses distinct decimal separators for ordinary and monetary 
 
 For Single and Double, the N format applies grouping after rounding and allocates the result string once. This includes Indian grouping, Swiss narrow spaces and Arabic-Indic digits.
 
+## Common person names (development)
+
+PersonName is the default structured name for applications. PersonNameFormatter renders a supplied preferred display spelling, or joins the given, middle and family names that are present. The same formatter handles a single name such as `Ayu` and a multi-part name such as `Ana María García López`. JapaneseName.ToPersonName carries native-script fields and the complete preferred international spelling into this model. [Person name API](/docs/text-numbers.html#common-person-names)
+
 ## Japanese name display (development)
 
 A JapaneseName holds a family name, a given name and an optional preferred international spelling. With `JapaneseName("山田", "花子", "Hanako Yamada")`, JapaneseNameFormatter renders `山田花子` for native display and `Hanako Yamada` for international display. Without a preferred spelling, both display modes retain the native form. [Name formatting reference](/docs/text-numbers.html#japanese-names)

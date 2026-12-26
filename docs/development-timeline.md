@@ -16,6 +16,8 @@ The author clarified that a future name formatter should offer a standard intern
 
 The author then specified value objects for individual naming conventions and selected JapaneseName as the first. Its [formatter](design/composable-formatting.md#japanese-name-formatting) uses the supplied family and given names for native display and accepts a complete preferred spelling for international display.
 
+The author asked for a more commonly used international name template with given, middle and family names. The assistant proposed an explicit JapaneseName projection and a default display that honors a supplied full spelling. The [common template](design/composable-formatting.md#default-person-name-template) keeps mononyms and multiword components intact. Reverse conversion and free-text parsing remain open.
+
 ## 2026-12-26 — TOML configuration direction
 
 The author requested TOML as the default Neo.Web file format and JSON through

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Added PersonName as a common name template, with UTF-8 display formatting and explicit projection from JapaneseName.
+
 - Added JapaneseName and JapaneseNameFormatter for native family-first display and a preferred international spelling with native fallback.
 
 - Documented a proposed international display fallback and culture-specific native representations for future person-name formatting.

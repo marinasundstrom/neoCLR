@@ -1,0 +1,31 @@
+module System.Globalization
+
+import System.*
+
+/// Displays a preferred full spelling or the supplied given, middle and family names.
+public class PersonNameFormatter : Formatter<PersonName, unit> {
+    /// Returns the default display string using the shared UTF-8 writer path.
+    func Format(value: PersonName, culture: Culture) -> string {
+        let formatter: Formatter<PersonName, unit> = self
+        return formatter.Format(value, (), culture)
+    }
+
+    /// Writes nonempty parts separated by one space, retaining whitespace within a part.
+    /// A preferred display name is written verbatim. Culture does not infer a name order.
+    /// FormatWriter.TryFormat restores the committed prefix on insufficient capacity.
+    func TryFormat(value: PersonName, options: unit, culture: Culture, writer: FormatWriter) -> bool {
+        if value.PreferredDisplayName is string preferred { return writer.TryWrite(preferred) }
+        if !writer.TryWrite(value.GivenName) { return false }
+        var hasPart = value.GivenName.Length > 0
+        if value.MiddleName is string middle && middle.Length > 0 {
+            if hasPart && !writer.TryWrite(" ") { return false }
+            if !writer.TryWrite(middle) { return false }
+            hasPart = true
+        }
+        if value.FamilyName is string family && family.Length > 0 {
+            if hasPart && !writer.TryWrite(" ") { return false }
+            return writer.TryWrite(family)
+        }
+        return true
+    }
+}

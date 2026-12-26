@@ -1,0 +1,6 @@
+module System.Globalization
+
+/// A general-purpose structured name. GivenName may hold a single complete name.
+/// Each part retains its supplied spelling. PreferredDisplayName, when present,
+/// is the complete text the person wishes to use for international display.
+public record class PersonName(val GivenName: string, val FamilyName: string? = null, val MiddleName: string? = null, val PreferredDisplayName: string? = null)
