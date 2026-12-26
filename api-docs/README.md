@@ -1,5 +1,7 @@
 # API reference maintenance
 
+The native System.Web reference includes `System.Web.Markdown.MarkdownRenderer.Render`. See the [Markdown grammar and stream contract](neo-web.md#rendering-markdown-development).
+
 The native System.Web reference includes `System.Web.Html.HtmlWriter` and its
 constructor and four writing methods. See the [usage contract](neo-web.md#writing-html-fragments-development).
 

@@ -2,8 +2,11 @@ module Examples.Web
 
 import System.*
 import System.Result.*
+import System.Optional.*
+import System.Web.Http.*
 import System.Concurrency.Tasks.*
 import Neo.Web.*
+import Neo.Web.HttpContext
 import Neo.Web.Http.*
 
 alias Http = Neo.Web.Http
@@ -12,7 +15,9 @@ alias Http = Neo.Web.Http
 // A deliberately bounded demonstration: one immutable public text response.
 // The application owns this singleton; request scopes never own cached content.
 public class DemoResponseCache {
-    private var text: string? = null
+    private var body: Optional<ReadOnlyMemory<byte>> = None
+    val ContentType: string
+    init(contentType: string = "text/plain; charset=utf-8") { ContentType = contentType }
     private var hits = 0
     private var misses = 0
     private var executions = 0
@@ -20,16 +25,22 @@ public class DemoResponseCache {
     val Misses: int => misses
     val Executions: int => executions
 
-    func TryGet() -> string? {
-        if text is string { hits += 1 }
-        return text
+    func TryGet() -> Optional<ReadOnlyMemory<byte>> {
+        if let Some(value) = body {
+            hits += 1
+            return Some(value)
+        }
+        return None
     }
     func RecordMiss() { misses += 1 }
     func RecordExecution() { executions += 1 }
-    func Store(value: string) {
-        if value.GetUtf8ByteCount() <= 4096 { text = value }
+    func Store(bytes: ReadOnlySpan<byte>) {
+        if bytes.Length <= 4096 {
+            let owned: ReadOnlyMemory<byte> = bytes.ToArray()
+            body = Some(owned)
+        }
     }
-    func Clear() { text = null }
+    func Clear() { body = None }
 }
 
 // This is an application example, not a general HTTP cache policy.
@@ -44,8 +55,8 @@ public class DemoResponseCacheMiddleware : Middleware {
             request.Headers.Contains(System.Web.Http.HttpHeaderNames.CacheControl) || request.Headers.Contains("Pragma") || request.Headers.Contains("Accept") {
             return await next(context)
         }
-        if cache.TryGet() is string text {
-            context.RespondText(text)
+        if let Some(memory) = cache.TryGet() {
+            context.Response.Respond(HttpStatusCode.OK, HttpMemoryContent(memory, cache.ContentType))
             context.Response.SetHeader("Vary", "Accept")!
             context.Response.SetHeader("X-Demo-Cache", "hit")!
             return Ok(())
@@ -57,10 +68,12 @@ public class DemoResponseCacheMiddleware : Middleware {
             context.Response.GetHeaderValues("Vary").Count == 1 &&
             context.Response.GetHeaderValues("Vary")[0] == "Accept" &&
             context.Response.Headers[System.Web.Http.HttpHeaderNames.ContentType].Count == 1 &&
-            context.Response.Headers[System.Web.Http.HttpHeaderNames.ContentType][0] == "text/plain; charset=utf-8" {
-            let buffered = await System.Web.Http.HttpStringContent.Read(context.Response.Content)
-            if let Ok(text) = buffered {
-                cache.Store(text)
+            context.Response.Headers[System.Web.Http.HttpHeaderNames.ContentType][0] == cache.ContentType {
+            if context.Response.Content is HttpMemoryContent memoryContent {
+                cache.Store(memoryContent.Memory)
+                context.Response.SetHeader("X-Demo-Cache", "miss")!
+            } else if let Ok(text) = await HttpStringContent.Read(context.Response.Content) {
+                cache.Store(text.Utf8Bytes)
                 context.Response.SetHeader("X-Demo-Cache", "miss")!
             }
         }

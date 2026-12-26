@@ -2,6 +2,8 @@ module Examples.WebTests
 
 import System.*
 import System.Result.*
+import System.Optional.*
+import System.Text.*
 import System.Concurrency.Tasks.*
 import System.Concurrency.*
 import Neo.Configuration.*
@@ -34,14 +36,14 @@ func `Greeting uses the supplied configuration and name`() -> Result<unit, TestF
 [Test]
 func `Visits retain application state and return created results`() -> Result<unit, TestFailure> {
     let cache = DemoResponseCache()
-    Assert.True(cache.TryGet() is null, "Cache starts empty")?
+    Assert.True(cache.TryGet() is None, "Cache starts empty")?
     let calculated = Computed(cache)
     Assert.Equal(1, cache.Executions)?
-    cache.Store(Describe(calculated))
-    Assert.Equal(Describe(calculated), cache.TryGet() ?? "")?
+    cache.Store(Describe(calculated).Utf8Bytes)
+    Assert.Equal(Describe(calculated), Encodings.Utf8.Decode(cache.TryGet()!)!)?
     Assert.Equal(1, cache.Hits)?
     cache.Clear()
-    Assert.True(cache.TryGet() is null, "Invalidation removes cached value")?
+    Assert.True(cache.TryGet() is None, "Invalidation removes cached value")?
     let visits = VisitStore()
     use logging = DefaultLoggerFactory()
     let first = Visit(visits, logging)
@@ -52,6 +54,20 @@ func `Visits retain application state and return created results`() -> Result<un
     Assert.Equal(201, second.StatusCode)?
     Assert.Equal("Visit 1", Describe(first))?
     return Assert.Equal("Visit 2", Describe(second))
+}
+
+[Test]
+func `Response cache owns its bytes and enforces the entry limit`() -> Result<unit, TestFailure> {
+    let cache = DemoResponseCache("text/html; charset=utf-8")
+    let bytes = System.Array<byte>.Create(4097)
+    cache.Store(bytes[..])
+    Assert.True(cache.TryGet() is None, "Oversized response bypassed")?
+    bytes[1] = (byte)65
+    cache.Store(bytes[1..])
+    bytes[1] = (byte)66
+    let retained = cache.TryGet()!.ToArray()
+    Assert.Equal(4096, retained.Length)?
+    return Assert.Equal(65, (int)retained[0])
 }
 
 func Describe(result: HttpResult) -> string => match result {
@@ -101,6 +117,7 @@ async func Main() -> Task<int> {
     let suite = TestSuite()
     suite.Add("sample.greeting", "Greeting uses the supplied configuration and name", `Greeting uses the supplied configuration and name`)
     suite.Add("sample.visits", "Visits retain application state and return created results", `Visits retain application state and return created results`)
+    suite.Add("sample.cache", "Response cache owns its bytes and enforces the entry limit", `Response cache owns its bytes and enforces the entry limit`)
     suite.Add("sample.item", "Item lookup chooses among the closed result alternatives", `Item lookup chooses among the closed result alternatives`)
     suite.Add("sample.async", "Awaited greeting returns a typed result", () => pending.GetResult())
     return TestRunner.Run(suite, [])

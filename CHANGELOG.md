@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Added `System.Web.Markdown.MarkdownRenderer.Render` for headings, paragraphs and inline links. The Neo.Web Markdown sample serves live HTML and verifies a response-cache miss and hit with the same UTF-8 body.
+
 - Removed redundant discard assignments from unit-valued operations across the class library, extensions, tests and samples. Neo.Web's middleware registration and OpenAPI tests chain compatible Result-returning members with `?.`.
 
 - Added `System.Web.Html.HtmlWriter` for forward-only UTF-8 rendering with escaped text and quoted attributes. The Neo.Web HTML sample serves live and cached renderings of the same fragment. The Raven conventions clarify when propagated or unwrapped values need an explicit discard.
