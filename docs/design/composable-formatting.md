@@ -107,7 +107,8 @@ shares the composite renderer and counts graphemes for alignment. The renderer
 finishes each hole before evaluating the next expression.
 
 An application can append a capture directly to its existing UTF-8 destination
-with `capture.TryRender(culture, writer)`. The capture owns one rollback
+with `capture.TryRender(culture, writer)`. Both rendering operations are extensions in `System.Text`.
+The writer extension owns one rollback
 boundary across literals, formatted fields and grapheme alignment.
 
 A captured interpolation retains the values evaluated at its creation.

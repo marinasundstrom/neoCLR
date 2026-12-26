@@ -5,6 +5,8 @@ The two calls to `Next()` run left to right at capture time and return 1 and 2.
 Before rendering, both samples sum the captured integers to get 3. On .NET,
 `$unit` occupies position `{2}` in the composite format. On neoCLR, the field
 retains the identifier `unit` alongside its value `kPa`.
+On neoCLR, `import System.Text.*` brings the rendering extensions into scope.
+The tagged-template consumer imports just the capture and part types.
 Each render applies `N2` to those same values using the supplied culture.
 
 | Operation | .NET | neoCLR |

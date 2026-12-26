@@ -2,7 +2,6 @@ module System.Text
 
 import System.*
 import System.Collections.*
-import System.Globalization.*
 
 /// An ordered literal or a captured field. Simple identifiers supply a name; other expressions use an empty name.
 public union InterpolationPart {
@@ -27,36 +26,6 @@ public class InterpolatedText {
         let combined = ArrayList<InterpolationPart>(Parts)
         for part in other.Parts { combined.Add(part) }
         return InterpolatedText(combined)
-    }
-
-    /// Formats captured fields for the supplied culture. Plain holes use ordinary object display.
-    func Render(culture: Culture) -> string {
-        let writer = FormatWriter()
-        if !TryRender(culture, writer) { Panic("Captured interpolation exceeds writer capacity") }
-        return writer.GetText()
-    }
-
-    /// Appends the capture in the supplied culture. Insufficient capacity restores the committed prefix.
-    func TryRender(culture: Culture, writer: FormatWriter) -> bool {
-        let start = writer.BytesWritten
-        for part in Parts {
-            var fits = true
-            match part {
-                InterpolationPart.Literal(let text) => { fits = writer.TryWrite(text) }
-                InterpolationPart.Field(_, let value, let format, let alignment) => {
-                    if format is string specifier {
-                        fits = CompositeFormatting.TryAppendField(writer, value, specifier, alignment, culture)
-                    } else if value is object present {
-                        fits = writer.TryWrite(present.ToString())
-                    }
-                }
-            }
-            if !fits {
-                writer.Rollback(start)
-                return false
-            }
-        }
-        return true
     }
 }
 

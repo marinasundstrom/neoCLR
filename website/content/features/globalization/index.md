@@ -31,7 +31,7 @@ This tested example outputs:
 
 ## Render a captured reading in two cultures (development)
 
-Raven on neoCLR can capture an interpolated reading as `InterpolatedText`. Use `Render` for a string or `TryRender` to append to an existing UTF-8 writer.
+Raven on neoCLR can capture an interpolated reading as `InterpolatedText`. Import `System.Text.*` to use the formatting extensions. Call `Render` for a string or `TryRender` to append to an existing UTF-8 writer.
 Rendering the same capture with invariant and Swedish cultures displays
 `1.00` and `1,00` without reading the meter again. Raven on .NET supports the
 same workflow with `FormattableString`. [Compare the runnable samples](https://github.com/marinasundstrom/neoCLR/tree/main/samples/interpolation-capture).

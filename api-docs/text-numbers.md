@@ -386,6 +386,10 @@ returns a snapshot of the accumulated text. Interpolation can grow beyond the
 ordered `Literal(text)` and `Field(name, value, format, alignment)` cases.
 A plain field has a null format. A field with alignment alone has an empty
 format. Identifier holes retain their name and other holes use an empty name.
+`System.Text.InterpolatedTextFormattingExtensions` supplies both rendering operations.
+Import `System.Text.*` to call them fluently. Recompile binaries that previously
+called the instance methods.
+
 `Render(culture: Culture) -> string` displays the captured values.
 `TryRender(culture: Culture, writer: FormatWriter) -> bool` appends the same
 display to a UTF-8 destination. On insufficient capacity it returns false and

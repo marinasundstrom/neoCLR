@@ -12,7 +12,8 @@ The author clarified that JavaScript tagged templates motivated the original
 capture idea. The assistant used an ordinary Raven function taking
 `InterpolatedText` to demonstrate the distinction. It returns literal segments
 and typed substitutions and never invokes the text renderer. Raw source text
-and call-site identity remain open. [Design and sample](design/composable-formatting.md#tagged-template-consumers)
+and call-site identity remain open. The author then chose to keep capture on
+`InterpolatedText` and move rendering to extensions while preserving fluent calls. [Design and sample](design/composable-formatting.md#tagged-template-consumers)
 
 ## 2026-12-26 — Formatting into one UTF-8 destination
 

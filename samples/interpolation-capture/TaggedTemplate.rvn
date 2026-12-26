@@ -1,7 +1,8 @@
 import System.*
 import System.Collections.*
 import System.Linq.*
-import System.Text.*
+import System.Text.InterpolatedText
+import System.Text.InterpolationPart
 
 // A consumer can choose its own result type and interpretation of the holes.
 class TemplateArguments {
