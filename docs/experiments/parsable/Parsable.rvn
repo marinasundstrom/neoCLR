@@ -1,0 +1,6 @@
+module System
+
+public interface Parsable<TError> {
+    static func Parse(value: string) -> Result<Self, TError>
+    static func Parse(value: string, culture: System.Globalization.Culture) -> Result<Self, TError>
+}

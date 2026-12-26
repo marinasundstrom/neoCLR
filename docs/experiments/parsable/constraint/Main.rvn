@@ -1,0 +1,33 @@
+import System.*
+import System.Globalization.*
+import System.Time.*
+import System.Result.*
+import System.Collections.*
+import System.Optional.*
+
+func Read<T, E>(settings: Map<string, string>, key: string, fallback: T, culture: Culture) -> Result<T, E> where T: Parsable<E> {
+    if settings.Find(key) is Some(let text) { return T.Parse(text, culture) }
+    return Ok(fallback)
+}
+
+func Main() {
+    let settings = HashMap<string, string>(StringComparer.Ordinal)
+    settings.Set("date", "2024-02-29")
+    settings.Set("bad", "2023-02-29")
+    settings.Set("egypt", "٢٠٢٤-٠٢-٢٩")
+    let fallback = Date.Create(2000, 1, 1)!
+    let result = Read(settings, "date", fallback, Culture.Invariant)
+    let actual = result!
+    if actual.Day != 29 { Panic("Wrong day") }
+    let localized = Read(settings, "egypt", fallback, Culture.ArabicEgypt)!
+    if localized.Day != 29 || localized.Month != 2 { Panic("Wrong culture") }
+    let currentText = if Culture.Current.Name == "he-IL" { "29.02.2024" } else { "2024-02-29" }
+    let current = Date.Parse(currentText)!
+    if current.DayNumber != localized.DayNumber { Panic("Current culture did not round-trip") }
+    let absent = Read(settings, "missing", fallback, Culture.Invariant)!
+    if absent.Year != 2000 { Panic("Wrong fallback") }
+    if Read(settings, "bad", fallback, Culture.Invariant) is Failure(let cause) {
+        if cause is DateTimeParseError.OutOfRange { return }
+    }
+    Panic("Expected out of range")
+}
