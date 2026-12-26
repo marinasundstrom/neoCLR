@@ -8,7 +8,7 @@ Its APIs are experimental.
 
 ## Request localization
 
-Development after Preview 20 adds opt-in `UseRequestLocalization`. An endpoint can choose its message with `context.UILanguage` and format its values with `context.Culture`. Applications configure the supported values and defaults for each. The [elapsed-time sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization) shows French text with a Swedish duration and verifies the response headers. [API reference](/docs/neo-web.html#request-localization-development-after-preview-20)
+Development after Preview 20 adds opt-in `UseRequestLocalization`. An endpoint can choose its message with `context.UILanguage` and format its values with `context.Culture`. Applications configure the supported values and defaults for each. The [elapsed-time sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization) loads English and French JSON catalogues at startup. The French template puts its duration first and uses the decimal separator selected for that request. [API reference](/docs/neo-web.html#request-localization-development-after-preview-20)
 
 ## Start with one request handler
 

@@ -7,16 +7,28 @@ import System.Globalization.*
 import System.Time.*
 import System.Web.Http.*
 import Neo.DependencyInjection.*
+import Neo.Localization.*
 import Neo.Web.*
 import Neo.Web.HttpContext
 
-func Elapsed(context: HttpContext) -> Task<Result<unit, WebError>> {
-    let label = if context.UILanguage.Code == "fr" { "Temps écoulé" } else { "Elapsed time" }
-    let duration = DurationFormatter().Format(Duration.FromTicks(15000000L), "g", context.Culture)
-    _ = context.Response.SetHeader("Content-Language", context.UILanguage.Code)!
-    _ = context.Response.SetHeader("Vary", "Origin")!
-    context.RespondText(label + ": " + duration)
-    return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+class ElapsedEndpoint {
+    private val english: Localizer
+    private val french: Localizer
+
+    init(english: Localizer, french: Localizer) {
+        self.english = english
+        self.french = french
+    }
+
+    func Read(context: HttpContext) -> Task<Result<unit, WebError>> {
+        let messages = if context.UILanguage.Code == "fr" { french } else { english }
+        let duration = Duration.FromTicks(15000000L)
+        let message = String.Format(context.Culture, messages["Elapsed"], duration)
+        _ = context.Response.SetHeader("Content-Language", context.UILanguage.Code)!
+        _ = context.Response.SetHeader("Vary", "Origin")!
+        context.RespondText(message)
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    }
 }
 
 async func Check(client: HttpClient, url: string, preferences: string[], language: string, expected: string) -> Task<()> {
@@ -35,17 +47,20 @@ async func Check(client: HttpClient, url: string, preferences: string[], languag
 }
 
 async func Main() -> Task<()> {
+    let endpoint = ElapsedEndpoint(JsonLocalizerProvider.Load("resources/en.json")!,
+        JsonLocalizerProvider.Load("resources/fr.json")!)
     use builder = WebApplication.CreateBuilder()
     _ = builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     use app = builder.Build()!
     _ = app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English,
         [Culture.SwedishSweden], [Language.French])!
-    _ = app.MapContext("GET", "/elapsed", Elapsed)!
+    _ = app.MapContext("GET", "/elapsed", endpoint.Read)!
     let lifetime = app.RunAsync()
     let url = "http://127.0.0.1:" + app.GetLocalPort()!.ToString() + "/elapsed"
     use client = HttpClient()
     await Check(client, url, ["en-US;q=0.4", "sv-SE;q=0.9"], "en", "Elapsed time: 0:00:01,5")
-    await Check(client, url, ["fr-CH, sv;q=0.8"], "fr", "Temps écoulé: 0:00:01,5")
+    await Check(client, url, ["fr-CH, sv;q=0.8"], "fr", "0:00:01,5 de temps écoulé")
+    await Check(client, url, ["fr, en-US;q=0.8"], "fr", "0:00:01.5 de temps écoulé")
     await Check(client, url, ["en-US;q=0, *"], "en", "Elapsed time: 0:00:01,5")
     await Check(client, url, ["sv;q=invalid, de"], "en", "Elapsed time: 0:00:01.5")
     await Check(client, url, [], "en", "Elapsed time: 0:00:01.5")

@@ -32,7 +32,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Added TimeOffsetFormatter and canonical TimeOffset.ToString output for the full whole-second range. Zero renders as Z and signed offsets include seconds when needed.
 
-- Added opt-in Neo.Web request localization with independent formatting culture and UI language selection from Accept-Language, application defaults, and Vary preservation. The loopback sample exercises mixed language and formatting preferences.
+- Added opt-in Neo.Web request localization with independent formatting culture and UI language selection from Accept-Language, application defaults, and Vary preservation. The loopback sample loads English and French JSON message catalogues at startup and formats their duration fields with the negotiated culture. The native backend accepts up to 16,384 methods in the input inventory so Neo.Web and Neo.Localization can load together.
 
 - Added DurationFormatter and routed Duration.ToString through the same UTF-8 writer. The formatter preflights capacity and preserves the existing constant and culture-sensitive representations.
 

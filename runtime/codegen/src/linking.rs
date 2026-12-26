@@ -41,9 +41,9 @@ pub struct RuntimeContext {
     pub reference_arena: bool,
 }
 
-// This bounds full input metadata, before reachability selection. The current
-// class-library set alone contains more than 4,000 methods.
-const MAX_LOAD_SET_FUNCTIONS: usize = 8192;
+// This bounds full input metadata, before reachability selection. Neo.Web with
+// JSON localization catalogues already exceeds 8,192 input methods.
+const MAX_LOAD_SET_FUNCTIONS: usize = 16384;
 const MAX_LOAD_SET_TYPES: usize = 2048;
 
 fn check_inventory_size(
@@ -2172,11 +2172,11 @@ mod inventory_bounds_tests {
     fn library_growth_keeps_explicit_load_set_limits() {
         // Five current libraries plus the async delimiter consumer: 4112/666.
         assert!(check_inventory_size(4112, 666, false).is_ok());
-        assert!(check_inventory_size(8192, 2048, true).is_ok());
-        let methods = check_inventory_size(8193, 666, false)
+        assert!(check_inventory_size(16384, 2048, true).is_ok());
+        let methods = check_inventory_size(16385, 666, false)
             .unwrap_err()
             .to_string();
-        assert!(methods.contains("8193/8192 methods"));
+        assert!(methods.contains("16385/16384 methods"));
         let types = check_inventory_size(4112, 2049, true)
             .unwrap_err()
             .to_string();

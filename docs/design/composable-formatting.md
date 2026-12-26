@@ -118,3 +118,33 @@ The shared syntax follows the expression, optional width and optional format of
 .NET uses its own format providers and width units. The neoCLR renderer uses its
 supported cultures and grapheme counts. Format availability follows the value’s
 type on each target.
+
+### Proposed target-typed interpolation
+
+An API could declare a parameter that captures an interpolated expression.
+In this illustrative Raven call the event identifier belongs to the logger,
+while the interpolation carries literal segments and a typed duration field.
+
+```raven
+log.Write("RequestCompleted", "Completed in ${duration:g}")
+```
+
+Each hole would evaluate once in source order. The capture would retain its
+value, format and alignment until a consumer chooses how to use it. A console
+sink could write the segments and formatted duration directly to a UTF-8
+destination using its culture. A structured sink could read the duration as
+data. A sink that needs stable field names would need an explicit naming
+contract. An arbitrary Raven expression may have no meaningful field name.
+
+Composition is another use: a caller could append two captured messages to
+one writer without rendering either to a temporary string. A localization
+adapter could accept a separate resource key and apply a translated field
+order to the same captured arguments. Catalogue lookup, keys and missing-key
+policy would belong to that adapter. The working localization sample uses
+existing catalogue lookup and composite formatting.
+
+A prototype should compare typed capture with the existing composite path,
+including boxing, lifetime when a capture escapes the call, and the cost of
+retaining arguments for later rendering. A capture of a reference would
+retain the reference. Producing a snapshot of its display would be a separate
+decision. The surface syntax alone makes no allocation guarantee.
