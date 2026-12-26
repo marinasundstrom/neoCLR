@@ -116,3 +116,5 @@ PersonName is the default structured name for applications. PersonNameFormatter 
 A JapaneseName holds a family name, a given name and an optional preferred international spelling. With `JapaneseName("山田", "花子", "Hanako Yamada")`, JapaneseNameFormatter renders `山田花子` for native display and `Hanako Yamada` for international display. Without a preferred spelling, both display modes retain the native form. [Name formatting reference](/docs/text-numbers.html#japanese-names)
 
 Development after Preview 20 also supports composing GUIDs and integer values into the same UTF-8 destination. Integer output follows the selected culture’s grouping, signs and digit shapes. [Integer formatters](/docs/text-numbers.html#integer-formatters-development-after-preview-20) · [GuidFormatter](/docs/text-numbers.html#guidformatter-development-after-preview-20)
+
+SingleFormatter and DoubleFormatter use the same rounding kernel as Single.ToString and Double.ToString. Both can append to a bounded UTF-8 destination, including for grouped numbers and Arabic scientific notation. [Floating-point formatters](/docs/text-numbers.html#floating-point-formatters-development-after-preview-20)

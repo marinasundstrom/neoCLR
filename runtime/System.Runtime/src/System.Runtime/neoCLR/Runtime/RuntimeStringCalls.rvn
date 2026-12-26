@@ -148,5 +148,9 @@ internal extern func FormatDouble(value: double, code: int, precision: int, swed
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func FormatGroupedDouble(value: double, precision: int, secondary: int, punctuation: int) -> string;
 
+// Success returns the new byte cursor. Insufficient space returns minus the required byte count.
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func TryWriteFloating(value: double, single: int, code: int, precision: int, secondary: int, punctuation: int, destination: byte[], offset: int) -> int;
+
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func TryCopyUtf8(text: string, destination: byte[], offset: int) -> int;

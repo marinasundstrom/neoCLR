@@ -8,7 +8,9 @@ func Main(args: string[]) {
     let value = -1234567
     let culture = Culture.HindiIndia
     let formatter = Int32Formatter()
-    let expected = "-12,34,567.00"
+    let floating = -1234567.5
+    let doubleFormatter = DoubleFormatter()
+    let expected = if mode.StartsWith("int") { "-12,34,567.00" } else { "-12,34,567.50" }
     let bytes = System.Array<byte>.Create(128)
     var last = ""
     var written = 0
@@ -20,10 +22,16 @@ func Main(args: string[]) {
             for i in 0..count {
                 if mode == "int-string" {
                     last = value.ToString("N2", culture)
+                } else if mode == "double-string" {
+                    last = floating.ToString("N2", culture)
                 } else {
                     let writer = FormatWriter(bytes)
                     let ok = if mode == "int-direct" {
                         formatter.TryFormat(value, "N2", culture, writer)
+                    } else if mode == "double-direct" {
+                        doubleFormatter.TryFormat(floating, "N2", culture, writer)
+                    } else if mode == "double-copy" {
+                        writer.TryWrite(floating.ToString("N2", culture))
                     } else {
                         writer.TryWrite(value.ToString("N2", culture))
                     }
@@ -32,7 +40,7 @@ func Main(args: string[]) {
                 }
             }
         } else if command == "check" && count > 0 {
-            if mode != "int-string" {
+            if mode != "int-string" && mode != "double-string" {
                 let view: ReadOnlySpan<byte> = bytes
                 last = System.Text.Encodings.Utf8.Decode(view.Slice(0, written))!
             }

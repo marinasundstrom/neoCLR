@@ -1,5 +1,5 @@
 /* Private matched floating text adapters; conversion uses bounded stack storage. */
-#include "text-arena.h"
+#include "memory-views.h"
 #include <string.h>
 extern int32_t neoclr_text_allocate_v1(neoclr_aot_text_arena *, uint64_t, neoclr_aot_text **);
 
@@ -29,3 +29,31 @@ FLOAT_FORMAT(double, double, 0, neoclr_format_float_bytes_v1)
 FLOAT_FORMAT(single_grouped, float, 1, neoclr_format_grouped_float_bytes_v1)
 FLOAT_FORMAT(double_grouped, double, 0, neoclr_format_grouped_float_bytes_v1)
 #undef FLOAT_FORMAT
+
+extern int32_t neoclr_format_localized_float_bytes_v1(double, int32_t, int32_t, int32_t,
+    int32_t, int32_t, unsigned char *, size_t, size_t *);
+
+/* Return the new cursor or minus the required byte count. Validate the entire array
+ * window before copying or marking initialization bits. No allocation or safepoint. */
+int32_t neoclr_try_write_floating_v1(neoclr_aot_context *context, double value,
+    int32_t single, int32_t code, int32_t precision, int32_t secondary, int32_t punctuation,
+    void *array, int32_t offset, int32_t *end) {
+    if (!array || !end || offset < 0) return NEOCLR_AOT_FAULT_RUNTIME_ERROR;
+    unsigned char buffer[1200];
+    size_t length = 0;
+    int32_t status = neoclr_format_localized_float_bytes_v1(value, single, code, precision,
+        secondary, punctuation, buffer, sizeof(buffer), &length);
+    if (status) return status;
+    neoclr_byte_view view = {array, (uint32_t)offset, (uint32_t)length, NEOCLR_VIEW_SLICE};
+    neoclr_byte_access access;
+    status = neoclr_byte_view_access_v1(context, &view, 1, &access);
+    if (status == NEOCLR_AOT_FAULT_INDEX_OUT_OF_RANGE) {
+        *end = -(int32_t)length;
+        return 0;
+    }
+    if (status) return status;
+    memcpy(access.bytes, buffer, length);
+    if (access.initialized) memset(access.initialized, 1, length);
+    *end = offset + (int32_t)length;
+    return 0;
+}

@@ -1664,6 +1664,12 @@ fn compile_with_driver<M: Module>(
                 vec![types::I64, types::I64, types::I64],
             ),
             (
+                &d.try_write_floating,
+                "neoclr_try_write_floating_v1",
+                vec![types::I64, types::F64, types::I32, types::I32, types::I32, types::I32,
+                     types::I32, types::I64, types::I32, types::I64],
+            ),
+            (
                 &d.try_copy_utf8,
                 "neoclr_try_copy_utf8_v1",
                 vec![types::I64, types::I64, types::I64, types::I32, types::I64],
@@ -4363,7 +4369,12 @@ fn compile_with_driver<M: Module>(
                         output
                     };
                     let service = module.declare_func_in_func(*service, b.func);
-                    let args = if details.unwrap().try_copy_utf8.contains(&i) {
+                    let args = if details.unwrap().try_write_floating.contains(&i) {
+                        let mut args = vec![fault_context.unwrap()];
+                        args.extend_from_slice(&parameters[..8]);
+                        args.push(output);
+                        args
+                    } else if details.unwrap().try_copy_utf8.contains(&i) {
                         vec![
                             fault_context.unwrap(),
                             parameters[0],

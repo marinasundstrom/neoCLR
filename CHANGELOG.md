@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Added SingleFormatter and DoubleFormatter with checked UTF-8 writes on both engines. They reuse the native numeric conversion kernel and retain the existing string-returning fast paths.
+
 - Added typed integer formatters for the eight fixed-width and two native-width integers. They render G, D, F and N into caller-owned UTF-8 storage, including Arabic-Indic digits and Indian grouping.
 
 - Added GuidFormatter and shared its UTF-8 renderer with Guid.ToString for D, N, B and P.

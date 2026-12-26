@@ -1159,6 +1159,11 @@ pub fn utf8_text(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<Va
                 "string-ends-with-ordinal-v1",
                 "neoclr_string_ends_with_ordinal_v1",
             ),
+            "neoCLR.Runtime.TryWriteFloating" => (
+                vec![Type::Double, Type::Int32, Type::Int32, Type::Int32, Type::Int32, Type::Int32,
+                     Type::ArrayRef(Box::new(Type::Byte)), Type::Int32],
+                Type::Int32, "try-write-floating-v1", "neoclr_try_write_floating_v1",
+            ),
             "neoCLR.Runtime.TryCopyUtf8" => (
                 vec![
                     Type::String,

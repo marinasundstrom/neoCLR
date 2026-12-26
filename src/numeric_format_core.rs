@@ -74,6 +74,12 @@ pub(crate) fn format_grouped(
     secondary: i32,
     punctuation: i32,
 ) -> Result<Buffer, fmt::Error> {
+    format_localized(value, single, b'N', precision, secondary, punctuation)
+}
+
+pub(crate) fn format_localized(
+    value: f64, single: bool, code: u8, precision: i32, secondary: i32, punctuation: i32,
+) -> Result<Buffer, fmt::Error> {
     let punctuation = match punctuation {
         0 => Punctuation::Ascii,
         1 => Punctuation::Swedish,
@@ -87,7 +93,7 @@ pub(crate) fn format_grouped(
     render(
         value,
         single,
-        b'N',
+        code,
         precision,
         secondary as usize,
         punctuation,
@@ -240,6 +246,8 @@ fn render(
         }
         match b {
             b'.' => output.write_str(decimal)?,
+            b'+' if punctuation == Punctuation::ArabicIndic => output.write_str("؜+")?,
+            b'E' | b'e' if punctuation == Punctuation::ArabicIndic => output.write_str("أس")?,
             b'-' if punctuation == Punctuation::ArabicIndic => output.write_str("؜-")?,
             b'0'..=b'9' if punctuation == Punctuation::ArabicIndic => {
                 output.byte(0xd9)?;
@@ -258,6 +266,19 @@ mod tests {
         let b = format(v, s, c, p, sv).unwrap();
         b.text().into()
     }
+    #[test]
+    fn localized_scientific_and_special_values_preserve_arabic_tokens() {
+        for (value, expected) in [
+            (-0.125, "؜-١٫٢٥أس؜-٠٠١"),
+            (125.0, "١٫٢٥أس؜+٠٠٢"),
+            (f64::NAN, "ليس رقمًا"),
+            (f64::NEG_INFINITY, "؜-∞"),
+        ] {
+            let buffer = format_localized(value, false, b'e', 2, 3, 3).unwrap();
+            assert_eq!(buffer.text(), expected);
+        }
+    }
+
     #[test]
     fn grouped_output_rounds_before_localizing() {
         for single in [false, true] {

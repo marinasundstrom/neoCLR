@@ -461,3 +461,22 @@ pub unsafe extern "C" fn neoclr_format_grouped_float_bytes_v1(
     }
     0
 }
+
+/// Renders validated format fields into caller-owned scratch space for a checked destination write.
+/// # Safety
+/// Output must be writable for capacity bytes, with a separate writable length slot.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn neoclr_format_localized_float_bytes_v1(
+    value: f64, single: i32, code: i32, precision: i32, secondary: i32, punctuation: i32,
+    output: *mut u8, capacity: usize, length: *mut usize,
+) -> i32 {
+    if output.is_null() || length.is_null() { return 3; }
+    let Ok(code) = u8::try_from(code) else { return 3 };
+    let Ok(buffer) = numeric_format::format_localized(value, single != 0, code, precision, secondary, punctuation) else { return 3 };
+    if buffer.len > capacity { return 3; }
+    unsafe {
+        core::ptr::copy_nonoverlapping(buffer.bytes.as_ptr(), output, buffer.len);
+        *length = buffer.len;
+    }
+    0
+}

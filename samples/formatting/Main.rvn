@@ -26,6 +26,7 @@ func Main() {
     Console.WriteLine(symbol.Format(Money(debit, Currency.EGP), "C", egypt))
     Console.WriteLine(code.Format(Money(debit, Currency.EGP), "C", egypt))
 
+    Console.WriteLine(DoubleFormatter().Format(-1234567.5, "N2", india))
     let swiss = Culture.FrenchSwitzerland
     Console.WriteLine(amount.ToString("N2", swiss))
     Console.WriteLine(symbol.Format(Money(amount, Currency.CHF), "C", swiss))

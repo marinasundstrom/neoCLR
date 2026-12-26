@@ -362,3 +362,7 @@ For an explicit calendar, obtain a `DateTimeFormat` with `WithCalendar(calendar)
 ## Integer formatters (development after Preview 20)
 
 System.Globalization supplies `SByteFormatter`, `ByteFormatter`, `Int16Formatter`, `UInt16Formatter`, `Int32Formatter`, `UInt32Formatter`, `Int64Formatter`, `UInt64Formatter`, `IntPtrFormatter` and `UIntPtrFormatter`. Each implements `Formatter<T, string>` for its corresponding integer type. `Format(value, options, culture)` returns a string. `TryFormat(value, options, culture, writer)` appends the full representation or returns false with the prefix intact. G, D, F and N keep the precision, grouping and sign conventions of the corresponding ToString overload. Unsupported formats fault.
+
+## Floating-point formatters (development after Preview 20)
+
+`System.Globalization.SingleFormatter` and `DoubleFormatter` implement `Formatter<float, string>` and `Formatter<double, string>`. Use `Format(value, options, culture)` for a string or `TryFormat(value, options, culture, writer)` to append directly to UTF-8 storage. G, R, F, N and E follow the corresponding primitive’s precision, case and rounding rules, including special values and localized scientific notation. Empty selects G. A short destination returns false and retains its prefix. Unsupported formats fault.

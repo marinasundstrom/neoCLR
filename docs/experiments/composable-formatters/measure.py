@@ -95,7 +95,7 @@ if args.suite == "grouped":
 if args.suite == "duration":
     cases = [(mode, 1, "", mode) for mode in ("string", "bounded")]
 if args.suite == "numeric":
-    cases = [(mode, 1, "", mode) for mode in ("int-string", "int-copy", "int-direct")]
+    cases = [(mode, 1, "", mode) for mode in ("int-string", "int-copy", "int-direct", "double-string", "double-copy", "double-direct")]
 for mode, parts, fragment, name in cases:
     count = 8 if parts > 1 or mode == "length" or args.suite == "decimal" else 32
     # Same validation, rounds, warmup and guest I/O, with an empty timed loop.

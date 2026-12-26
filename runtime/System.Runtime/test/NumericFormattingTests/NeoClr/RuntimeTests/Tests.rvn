@@ -64,6 +64,23 @@ func `Integral formatting preserves widths culture and interface dispatch`() -> 
 func `Floating formatting preserves precision culture and boxed display`() -> Result<unit, TestFailure> {
     let invariant = Culture.Invariant
     let swedish = Culture.SwedishSweden
+    let single = SingleFormatter()
+    let doubleFormatter = DoubleFormatter()
+    for culture in [invariant, swedish, Culture.FrenchSwitzerland, Culture.ArabicEgypt, Culture.HindiIndia] {
+        for format in ["G", "r", "E2", "e2", "N0", "n2", "F99"] {
+            let number = -1234567.5
+            _ = Assert.Equal(number.ToString(format, culture), doubleFormatter.Format(number, format, culture))?
+            let small = -0.125f
+            _ = Assert.Equal(small.ToString(format, culture), single.Format(small, format, culture))?
+        }
+    }
+    let bytes = System.Array<byte>.Create(6)
+    let writer = FormatWriter(bytes)
+    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
+    _ = Assert.True(!doubleFormatter.TryFormat(1.25, "F99", invariant, writer), "Short buffer")?
+    _ = Assert.Equal(1, writer.BytesWritten)?
+    _ = Assert.True(single.TryFormat(-1.25f, "F2", invariant, writer), "Exact remaining capacity")?
+    _ = Assert.Equal(">-1.25", System.Text.Encodings.Utf8.Decode(bytes)!)?
     let b = (byte)255
     let x = 1234.5
     let y = (float)0.1

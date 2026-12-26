@@ -119,6 +119,7 @@ pub(crate) enum Binding {
     StringReplaceOrdinal,
     StringReplaceLineEndings,
     TryCopyUtf8,
+    TryWriteFloating,
     StringJoinParts,
     StringIntern,
     StringFromChars,
@@ -870,6 +871,19 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         ("neoCLR.Runtime.StringReplaceOrdinal", [Type::String, Type::String, Type::String]) => {
             (Binding::StringReplaceOrdinal, Type::String)
         }
+        (
+            "neoCLR.Runtime.TryWriteFloating",
+            [
+                Type::Double,
+                Type::Int32,
+                Type::Int32,
+                Type::Int32,
+                Type::Int32,
+                Type::Int32,
+                Type::ArrayRef(element),
+                Type::Int32,
+            ],
+        ) if **element == Type::Byte => (Binding::TryWriteFloating, Type::Int32),
         ("neoCLR.Runtime.TryCopyUtf8", [Type::String, Type::ArrayRef(element), Type::Int32])
             if **element == Type::Byte =>
         {
@@ -2199,6 +2213,42 @@ impl Binding {
                 }
                 result.push_str(&text[start..]);
                 Ok(Value::String(result.into()))
+            }
+            (
+                Self::TryWriteFloating,
+                [
+                    Value::Double(value),
+                    Value::Int32(single),
+                    Value::Int32(code),
+                    Value::Int32(precision),
+                    Value::Int32(secondary),
+                    Value::Int32(punctuation),
+                    Value::ObjectReference(destination),
+                    Value::Int32(offset),
+                ],
+            ) => {
+                if *offset < 0 {
+                    return Err(Fault::new("invalid floating destination offset"));
+                }
+                let code =
+                    u8::try_from(*code).map_err(|_| Fault::new("invalid floating format"))?;
+                let buffer = crate::numeric_format_core::format_localized(
+                    *value,
+                    *single != 0,
+                    code,
+                    *precision,
+                    *secondary,
+                    *punctuation,
+                )
+                .map_err(|_| Fault::new("invalid floating format"))?;
+                let end = destination
+                    .reference
+                    .try_copy_utf8(*offset, &buffer.bytes[..buffer.len])?;
+                Ok(Value::Int32(if end < 0 {
+                    -(buffer.len as i32)
+                } else {
+                    end
+                }))
             }
             (
                 Self::TryCopyUtf8,

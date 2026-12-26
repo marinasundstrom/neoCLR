@@ -61,6 +61,20 @@ public class FormatWriter {
         return start + width
     }
 
+    internal func TryWriteFloating(value: double, single: int, format: string, culture: Globalization.Culture) -> bool {
+        let code = Globalization.FloatingFormatting.FormatCode(format)
+        let precision = Globalization.FloatingFormatting.Precision(format)
+        let grouping = Globalization.NumberGrouping.ForCulture(culture)
+        let punctuation = culture.FloatingPunctuation
+        var end = neoCLR.Runtime.TryWriteFloating(value, single, code, precision, grouping.Secondary, punctuation, buffer, written)
+        if end < 0 {
+            if !EnsureSpace(-end) { return false }
+            end = neoCLR.Runtime.TryWriteFloating(value, single, code, precision, grouping.Secondary, punctuation, buffer, written)
+        }
+        written = end
+        return true
+    }
+
     /// Appends the entire string. Returns false without writing if it does not fit.
     func TryWrite(text: string) -> bool {
         var end = neoCLR.Runtime.TryCopyUtf8(text, buffer, written)
