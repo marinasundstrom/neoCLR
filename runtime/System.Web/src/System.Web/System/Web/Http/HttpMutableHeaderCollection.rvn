@@ -50,37 +50,45 @@ internal class HttpMutableHeaderCollection : ReadOnlyHttpHeaderCollection, Mutab
     }
 
 
-    private func ValidateName(name: string) -> Result<unit, HttpError> {
+    private func ValidateName(name: string) -> Result<unit, HttpHeaderNameError> {
         if requestHeaders {
-            let key = HttpClientRequest.HeaderName(name)?
+            let Ok(key) = HttpClientRequest.HeaderName(name) else { return Failure(HttpHeaderNameError.InvalidName(name)) }
             if HttpClientRequest.ReservedHeader(key) || key == "content-type" {
-                return Failure(HttpError.InvalidRequest("Header is controlled by transport or content"))
+                return Failure(HttpHeaderNameError.ControlledName(name))
             }
         } else if !ReadOnlyHttpHeaderCollection.ValidName(name) {
-            return Failure(HttpError.InvalidRequest("Invalid header name"))
+            return Failure(HttpHeaderNameError.InvalidName(name))
         }
         return Ok(())
     }
 
-    private func Validate(name: string, value: string) -> Result<unit, HttpError> {
-        ValidateName(name)?
-        if requestHeaders {
-            if !HttpClientRequest.HeaderValueValid(value) {
-                return Failure(HttpError.InvalidRequest("Invalid request header value"))
-            }
-        } else {
-            let bytes = value.Utf8Bytes
-            for index in 0..bytes.Length {
-                if bytes[index] == 127 || bytes[index] < 32 && bytes[index] != 9 {
-                    return Failure(HttpError.InvalidRequest("Invalid header value"))
-                }
+    private func Validate(name: string, value: string) -> Result<unit, HttpHeaderValidationError> {
+        if !requestHeaders { return ValidateField(name, value) }
+        ValidateName(name).MapError(error => HttpHeaderValidationError.Name(error))?
+        if !HttpClientRequest.HeaderValueValid(value) {
+            return Failure(HttpHeaderValidationError.InvalidValue(name))
+        }
+        return Ok(())
+    }
+
+    internal static func ValidateField(name: string, value: string) -> Result<unit, HttpHeaderValidationError> {
+        if !ReadOnlyHttpHeaderCollection.ValidName(name) {
+            return Failure(HttpHeaderValidationError.Name(HttpHeaderNameError.InvalidName(name)))
+        }
+        return ValidateFieldValue(name, value)
+    }
+
+    private static func ValidateFieldValue(name: string, value: string) -> Result<unit, HttpHeaderValidationError> {
+        let bytes = value.Utf8Bytes
+        for index in 0..bytes.Length {
+            if bytes[index] == 127 || bytes[index] < 32 && bytes[index] != 9 {
+                return Failure(HttpHeaderValidationError.InvalidValue(name))
             }
         }
         return Ok(())
     }
 
-    func Set(name: string, value: string) -> Result<unit, HttpError> {
-        Validate(name, value)?
+    private func Replacement(name: string, value: string) -> ArrayList<HttpHeader> {
         let next = ArrayList<HttpHeader>()
         for header in StoredEntries {
             if !ReadOnlyHttpHeaderCollection.Matches(header.Name, name) {
@@ -88,17 +96,29 @@ internal class HttpMutableHeaderCollection : ReadOnlyHttpHeaderCollection, Mutab
             }
         }
         next.Add(HttpHeader(name, value))
+        return next
+    }
+
+    internal func SetResponseHeader(name: string, value: string) -> Result<unit, HttpHeaderValidationError> {
+        Validate(name, value)?
+        ReplaceEntries(Replacement(name, value))
+        return Ok(())
+    }
+
+    func Set(name: string, value: string) -> Result<unit, HttpHeaderMutationError> {
+        Validate(name, value).MapError(error => HttpHeaderMutationError.InvalidField(error))?
+        let next = Replacement(name, value)
         if requestHeaders && next.Count > HttpWireLimits.HeaderCount - 3 {
-            return Failure(HttpError.LimitExceeded("Request application header count exceeded"))
+            return Failure(HttpHeaderMutationError.CountLimit(name, HttpWireLimits.HeaderCount - 3))
         }
         ReplaceEntries(next)
         return Ok(())
     }
 
-    func Append(name: string, value: string) -> Result<unit, HttpError> {
-        Validate(name, value)?
+    func Append(name: string, value: string) -> Result<unit, HttpHeaderMutationError> {
+        Validate(name, value).MapError(error => HttpHeaderMutationError.InvalidField(error))?
         if requestHeaders && StoredEntries.Count >= HttpWireLimits.HeaderCount - 3 {
-            return Failure(HttpError.LimitExceeded("Request application header count exceeded"))
+            return Failure(HttpHeaderMutationError.CountLimit(name, HttpWireLimits.HeaderCount - 3))
         }
         let next = ArrayList<HttpHeader>(StoredEntries)
         next.Add(HttpHeader(name, value))
@@ -106,7 +126,7 @@ internal class HttpMutableHeaderCollection : ReadOnlyHttpHeaderCollection, Mutab
         return Ok(())
     }
 
-    func Remove(name: string) -> Result<bool, HttpError> {
+    func Remove(name: string) -> Result<bool, HttpHeaderNameError> {
         ValidateName(name)?
         if !Contains(name) {
             return Ok(false)

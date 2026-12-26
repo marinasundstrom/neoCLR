@@ -23,7 +23,9 @@ public class HttpServerResponse : Disposable {
     private var storedHeaders: Sequence<HttpHeader>
     /// Mutable outgoing fields. Transport/content controlled fields retain their message-specific policy.
     /// The view stays attached to this message when its entries are replaced.
-    val Headers: MutableHttpHeaderCollection {
+    val Headers: MutableHttpHeaderCollection => MutableHeaders
+
+    private val MutableHeaders: HttpMutableHeaderCollection {
         get {
             if storedHeaders is HttpMutableHeaderCollection cached {
                 return cached
@@ -133,8 +135,8 @@ public class HttpServerResponse : Disposable {
     }
 
     /// Replaces fields through the response's mutable header view. Does not perform I/O.
-    func SetHeader(name: string, value: string) -> Result<unit, HttpError> {
-        return Headers.Set(name, value)
+    func SetHeader(name: string, value: string) -> Result<unit, HttpHeaderValidationError> {
+        return MutableHeaders.SetResponseHeader(name, value)
     }
 
     /// Sets the status and empty content. Does not perform network I/O.

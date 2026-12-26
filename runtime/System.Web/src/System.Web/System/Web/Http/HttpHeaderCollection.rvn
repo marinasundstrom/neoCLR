@@ -26,6 +26,24 @@ public interface HttpHeaderCollection : Sequence<HttpHeader> {
     func GetContentType() -> Result<Optional<MediaType>, HttpError>
 }
 
+/// A malformed name or a valid name controlled by the request transport.
+public union HttpHeaderNameError {
+    case InvalidName(name: string)
+    case ControlledName(name: string)
+}
+
+/// A field failed validation before being stored. The value is not included in diagnostics.
+public union HttpHeaderValidationError {
+    case Name(cause: HttpHeaderNameError)
+    case InvalidValue(name: string)
+}
+
+/// Failure to store a field, including the application-header limit on outgoing requests.
+public union HttpHeaderMutationError {
+    case InvalidField(cause: HttpHeaderValidationError)
+    case CountLimit(name: string, maximum: int)
+}
+
 /// Outgoing header mutation. Message-owned implementations apply their transport/content policy.
 /// Incoming views and Empty do not implement this interface. No concurrent mutation is supported.
 public interface MutableHttpHeaderCollection : HttpHeaderCollection {
@@ -35,9 +53,9 @@ public interface MutableHttpHeaderCollection : HttpHeaderCollection {
     }
 
     /// Replaces all fields of this name. Invalid input fails without mutation.
-    func Set(name: string, value: string) -> Result<unit, HttpError>
+    func Set(name: string, value: string) -> Result<unit, HttpHeaderMutationError>
     /// Appends a separate field value. Does not split or join commas; invalid input fails without mutation.
-    func Append(name: string, value: string) -> Result<unit, HttpError>
+    func Append(name: string, value: string) -> Result<unit, HttpHeaderMutationError>
     /// Removes all matching fields, returning whether any existed. Invalid or controlled names fail without mutation.
-    func Remove(name: string) -> Result<bool, HttpError>
+    func Remove(name: string) -> Result<bool, HttpHeaderNameError>
 }

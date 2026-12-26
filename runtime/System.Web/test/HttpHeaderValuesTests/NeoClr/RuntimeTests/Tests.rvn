@@ -288,8 +288,8 @@ func `Mutable outgoing headers preserve repeated values and validate atomically`
     _ = Assert.True(headers.Set("set-cookie", "c=3") is Ok(_), "Replace all")?
     _ = Assert.Equal(2, snapshot.Count)?
     _ = Assert.Equal(1, headers[HttpHeaderNames.SetCookie].Count)?
-    _ = Assert.True(headers.Set("bad name", "bad") is Failure(_), "Invalid name")?
-    _ = Assert.True(headers.Append("X-Test", "bad\r\nInjected: true") is Failure(_), "Invalid value")?
+    _ = Assert.True(headers.Set("bad name", "bad") is Failure(HttpHeaderMutationError.InvalidField(HttpHeaderValidationError.Name(HttpHeaderNameError.InvalidName(_)))), "Invalid name")?
+    _ = Assert.True(headers.Append("X-Test", "bad\r\nInjected: true") is Failure(HttpHeaderMutationError.InvalidField(HttpHeaderValidationError.InvalidValue(_))), "Invalid value")?
     _ = Assert.Equal(1, headers.Count)?
     _ = Assert.True(headers.Remove("missing") is Ok(false), "Absent removal")?
     _ = Assert.True(headers.Remove("Set-Cookie") is Ok(true), "Remove all")?
@@ -323,7 +323,7 @@ func `Client request headers enforce transport ownership and derived request ind
     for name in ["Host", "Content-Length", "Transfer-Encoding", "Content-Type", "Connection"] {
         _ = Assert.True(headers.Set(name, "forbidden") is Failure(_), "Controlled set")?
         _ = Assert.True(headers.Append(name, "forbidden") is Failure(_), "Controlled append")?
-        _ = Assert.True(headers.Remove(name) is Failure(_), "Controlled remove")?
+        _ = Assert.True(headers.Remove(name) is Failure(HttpHeaderNameError.ControlledName(_)), "Controlled remove")?
     }
     _ = Assert.True(headers.Set("X-Test", "bad\r\n") is Failure(_), "Invalid value is atomic")?
     _ = Assert.Equal(2, headers["x-test"].Count)?
@@ -332,6 +332,10 @@ func `Client request headers enforce transport ownership and derived request ind
     }
     _ = Assert.True(headers.Set("X-Test", "original") is Ok(_), "Mutate original")?
     _ = Assert.Equal("copy", copy.Headers["X-Test"][0])?
+    while headers.Count < 97 { _ = headers.Append("X-Fill", "v")! }
+    _ = Assert.True(headers.Append("X-Over", "v") is Failure(HttpHeaderMutationError.CountLimit("X-Over", 97)), "Append reports the application header limit")?
+    _ = Assert.True(headers.Set("X-Over", "v") is Failure(HttpHeaderMutationError.CountLimit("X-Over", 97)), "Set rejects a new field at capacity")?
+    _ = Assert.True(headers.Set("X-Fill", "replacement") is Ok(_), "Replacement at capacity succeeds")?
     return Assert.Equal("original", request.Headers["x-test"][0])
 }
 

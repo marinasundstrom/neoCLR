@@ -118,11 +118,18 @@ public class HttpServerRequest : Disposable {
         if !target.StartsWith("/") || target.ContainsOrdinal("#") {
             return Failure(HttpError.InvalidRequest("Expected an origin-form request target without a fragment"))
         }
-        let fields = MutableHttpHeaderCollection.Create()
-        for header in headers { fields.Append(header.Name, header.Value)? }
+        let fields = HttpHeaderCollection.Snapshot(headers)
+        for header in fields {
+            if let Failure(error) = HttpMutableHeaderCollection.ValidateField(header.Name, header.Value) {
+                if error is HttpHeaderValidationError.InvalidValue(_) {
+                    return Failure(HttpError.InvalidRequest("Invalid header value"))
+                }
+                return Failure(HttpError.InvalidRequest("Invalid header name"))
+            }
+        }
         let request = IncomingRequest(target, authority, secure)?
         request.storedMethod = method
-        request.storedHeaders = HttpHeaderCollection.Snapshot(fields)
+        request.storedHeaders = fields
         request.storedContent = content
         return Ok(request)
     }

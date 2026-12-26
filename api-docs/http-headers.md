@@ -96,3 +96,14 @@ The current named indexer returns `Sequence<string>`. Such a value view could
 specialize zero/one/many values while keeping repeated fields distinct from
 comma-separated syntax within a field. The author raised this during the collection
 slice; it does not change the snapshot contract implemented here.
+
+### Mutation errors (development)
+
+`Remove` returns `Result<bool, HttpHeaderNameError>`. Its failure identifies a malformed
+or transport-controlled name. Absence returns `Ok(false)`. `Set` and `Append` return
+`Result<unit, HttpHeaderMutationError>`: `InvalidField` carries a name or value
+validation error and `CountLimit(name, maximum)` reports the request limit.
+Replacing an existing field at capacity succeeds. `HttpServerResponse.SetHeader`
+returns `Result<unit, HttpHeaderValidationError>`, since the application request
+limit applies only to outgoing requests. Validation errors identify the field name
+without copying its potentially sensitive value.
