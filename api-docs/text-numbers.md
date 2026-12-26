@@ -208,6 +208,18 @@ value, choosing the even neighbor on a tie. Every Decimal fits within the
 binary64 exponent range. A negative decimal zero produces a negative Double
 zero.
 
+`ToSingle() -> float` rounds the decimal coefficient directly to 24 bits of
+binary precision, with the same ties-to-even and signed-zero behavior.
+For example, the decimal `1.0000000596046447753906250001m` lies just above
+the midpoint between `1` and the next Single. ToSingle selects the next
+Single. Converting to Double first loses the final increment, and the
+subsequent Single conversion rounds the midpoint to `1`.
+
+`Decimal.FromSingle(value: float) -> Result<Decimal, DecimalConversionError>`
+uses the exact binary32 input. For example, a Single parsed from `"1.23"`
+converts to `1.230000019073486328125m`. Binary32 widens exactly to binary64,
+so FromSingle shares the decimal rounding and error handling of FromDouble.
+
 `Decimal.FromDouble(value: double) -> Result<Decimal, DecimalConversionError>`
 rounds the exact binary value once to the available coefficient and scale.
 For example, converting a Double containing `1.23` produces
@@ -220,8 +232,9 @@ distinguish the two failures:
 | `NonFinite` | NaN, positive infinity or negative infinity |
 | `Overflow` | A finite value outside Decimal's range |
 
-`(double)decimalValue` and `(decimal)doubleValue` call the same conversions.
-A cast to Decimal terminates on nonfinite input or overflow. Use FromDouble
+`(float)decimalValue` and `(double)decimalValue` select the rounding precision
+from the destination type. Casting a Single or Double to Decimal terminates
+on nonfinite input or overflow. Use FromSingle or FromDouble
 when the caller needs to recover from either failure.
 
 The rounding follows [.NET 11's conversion rules](https://learn.microsoft.com/en-us/dotnet/core/compatibility/core-libraries/11/decimal-biginteger-floating-point-conversions).
@@ -235,7 +248,7 @@ Excess fractional precision is rounded; an unrepresentable magnitude is `Overflo
 
 `ToString()` is invariant. Format overloads use current or explicit culture and
 support G/G0 and F/N/C with precision 0–99. C is a lower-level convenience that uses the culture’s default currency. Custom patterns, exponential formatting,
-Single conversions and integral extraction conversions are outside this foundation.
+and integral extraction conversions are outside this foundation.
 Invalid format/scale, arithmetic overflow and division by zero use neoCLR's current
 terminal `System.Panic` contract, rather than recoverable CLR arithmetic exceptions.
 

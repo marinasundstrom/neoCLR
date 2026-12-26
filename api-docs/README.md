@@ -59,8 +59,8 @@ The selected namespace container and XML member entry include the new name; host
 and FaultCode retain their manual reference. Source callers must migrate from
 `System.Fault` and use the matching reference/compiler/runtime bundle.
 
-The native Decimal reference includes ToDouble, FromDouble and
-System.DecimalConversionError. Both conversion methods and both error cases
+The native Decimal reference includes ToSingle, FromSingle, ToDouble, FromDouble and
+System.DecimalConversionError. The conversion methods, casts and both error cases
 are described in [the numeric guide](text-numbers.md#decimal-development).
 
 ## Error diagnostics (development)

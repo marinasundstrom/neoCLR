@@ -140,3 +140,39 @@ func `explicit decimal and double casts use the numeric conversion methods`() ->
     _ = Assert.True(CastDouble(wide) == wide.ToDouble(), "Decimal parameter to Double")?
     return Assert.True((double)10000000000000.099609375m == wide.ToDouble(), "Decimal literal to Double")
 }
+
+func CastSingle(value: Decimal) -> float => (float)value
+func CastSingleToDecimal(value: float) -> Decimal => (decimal)value
+
+[Test]
+func `decimal to single rounds once on both sides of binary32 midpoints`() -> Result<unit, TestFailure> {
+    let midpoint = Decimal.Parse("1.000000059604644775390625")!
+    let delta = Decimal.Parse("0.0000000000000000000000000001")!
+    let above = midpoint + delta
+    let one = (float)1
+    let next = Single.Parse("1.00000011920928955078125")!
+    _ = Assert.True((float)above.ToDouble() == one, "Double first loses the increment above halfway")?
+    _ = Assert.True(above.ToSingle() == next && CastSingle(above) == next, "Direct rounding selects the upper Single")?
+    _ = Assert.True(midpoint.ToSingle() == one && (-above).ToSingle() == -next, "Even tie and sign symmetry")?
+    let upperMidpoint = Decimal.Parse("1.000000178813934326171875")!
+    let even = Single.Parse("1.0000002384185791015625")!
+    _ = Assert.True(upperMidpoint.ToSingle() == even, "Halfway with even upper neighbor")?
+    return Assert.True((upperMidpoint - delta).ToSingle() == next, "Just below halfway selects lower neighbor")
+}
+
+[Test]
+func `single to decimal uses the exact binary32 input and typed failures`() -> Result<unit, TestFailure> {
+    let value = Single.Parse("1.23")!
+    let expected = Decimal.Parse("1.230000019073486328125")!
+    _ = Assert.True(Decimal.FromSingle(value)! == expected && CastSingleToDecimal(value) == expected, "Preserve exact Single value")?
+    _ = Assert.True(Decimal.FromSingle(Single.NaN) is Failure(DecimalConversionError.NonFinite), "NaN")?
+    _ = Assert.True(Decimal.FromSingle(Single.NegativeInfinity) is Failure(DecimalConversionError.NonFinite), "Negative infinity")?
+    _ = Assert.True(Decimal.FromSingle(Single.PositiveInfinity) is Failure(DecimalConversionError.NonFinite), "Positive infinity")?
+    let limit = Decimal.MaxValue.ToSingle()
+    _ = Assert.True(Decimal.FromSingle(limit) is Failure(DecimalConversionError.Overflow), "2^96 overflows")?
+    _ = Assert.True(Decimal.FromSingle(-limit) is Failure(DecimalConversionError.Overflow), "Negative overflow")?
+    let tiny = Single.Parse("-1e-45")!
+    _ = Assert.Equal("0", Decimal.FromSingle(tiny)!.ToString())?
+    let zero = Decimal(0, 0, 0, true, (byte)3).ToSingle()
+    return Assert.True(Single.IsNegativeInfinity((float)1 / zero) && !Decimal.IsNegative(Decimal.FromSingle(zero)!), "Signed zero on output and canonical decimal zero on input")
+}

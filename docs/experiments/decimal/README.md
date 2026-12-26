@@ -46,7 +46,7 @@ recoverable CLR arithmetic exceptions. Exponents, floating conversions, integral
 extraction conversions, decimal constant-field metadata, custom patterns and broader
 serializer/database mappings are not implemented by this increment.
 
-The later Double conversion slice adds explicit value methods to the native
+The later Single and Double conversion slices add explicit value methods and casts to the native
 core. Its [API contract](../../../api-docs/text-numbers.md#decimal-development)
 and [regressions](../../../runtime/System.Runtime/test/DecimalTests/NeoClr/RuntimeTests/Tests.rvn)
 cover rounding in both directions, scale limits, signed zero, nonfinite
