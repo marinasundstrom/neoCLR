@@ -68,6 +68,17 @@ references both DLLs and compiles only `SampledReading` and the shared
 The three-assembly build passed on the interpreter and macOS ARM64 JIT with
 Raven main `d051acbc2` and bootstrap `d86cce7c2`.
 
+### Generic root across three assemblies
+
+The [root library](GenericRoot/BaseLibrary/Reading.rvn) declares
+`Reading<T>(Station: T)`. The [middle library](GenericRoot/MiddleLibrary/CalibratedReading.rvn)
+derives from `Reading<int>`, and the [app](GenericRoot/LeafApp/Main.rvn) owns
+the leaf. Both copy helpers accept and return `Reading<int>`. An empty `with`
+must return a fresh `SampledReading(3, 17, 41)`. Updating `Station` through the
+same constructed type must return `SampledReading(8, 17, 41)` and preserve both
+earlier instances. Both assertions passed on the neoCLR interpreter and macOS
+ARM64 JIT with Raven main `d051acbc2` and bootstrap `d86cce7c2`.
+
 ## Reproduce
 
 From this directory, set `NeoClrBundleRoot` to the matching development bundle and `RVNC` to the Raven compiler DLL. These commands use the macOS ARM64 JIT host and a code generator containing neoCLR fix `679b34afc`.
@@ -108,6 +119,13 @@ dotnet "$RVNC" neoclr --project LeafApp/LeafApp.rvnproj
 check_both_engines LeafApp/bin/neoclr/LeafApp.dll \
     --module BaseLibrary/bin/neoclr/BaseReadings.dll \
     --module MiddleLibrary/bin/neoclr/CalibratedReadings.dll
+
+dotnet "$RVNC" neoclr --project GenericRoot/BaseLibrary/BaseReadings.rvnproj
+dotnet "$RVNC" neoclr --project GenericRoot/MiddleLibrary/CalibratedReadings.rvnproj
+dotnet "$RVNC" neoclr --project GenericRoot/LeafApp/LeafApp.rvnproj
+check_both_engines GenericRoot/LeafApp/bin/neoclr/LeafApp.dll \
+    --module GenericRoot/BaseLibrary/bin/neoclr/BaseReadings.dll \
+    --module GenericRoot/MiddleLibrary/bin/neoclr/CalibratedReadings.dll
 ```
 
-The three-level fixture prints `Root-typed copies preserved all three record levels`. The two-level fixtures print `Record copies preserved subtype, inherited state and original values`.
+The generic-root fixture prints `Constructed root copies preserved all three record levels`. The non-generic three-level fixture prints `Root-typed copies preserved all three record levels`. The two-level fixtures print `Record copies preserved subtype, inherited state and original values`.

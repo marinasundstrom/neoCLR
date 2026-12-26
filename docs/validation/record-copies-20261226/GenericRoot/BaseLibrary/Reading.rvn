@@ -1,0 +1,1 @@
+public open record class Reading<T>(Station: T)

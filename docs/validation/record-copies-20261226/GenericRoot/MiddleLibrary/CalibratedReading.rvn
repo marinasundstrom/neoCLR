@@ -1,0 +1,1 @@
+public open record class CalibratedReading(Station: int, Offset: int) : Reading<int>(Station)
