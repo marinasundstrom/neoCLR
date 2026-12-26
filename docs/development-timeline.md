@@ -12,6 +12,8 @@ The author requested a string-returning Format method over the writer path and a
 
 The author selected MoneyFormatter next and highlighted the dollar’s symbol, ISO code and variable placement. The assistant used a formatter-level CurrencyDisplay choice so the same USD value and precision can be displayed with either token while the decimal renderer handles culture-specific placement and spacing. [Executable example](../samples/formatting/)
 
+The author clarified that a future name formatter should offer a standard international form and allow culture-specific native representations, with a way to derive a usable international form. The assistant proposed preserving the native name, honoring a supplied alternate spelling and treating transliteration as a separate policy. The [name formatter proposal](design/composable-formatting.md#person-names-proposal) leaves the interchange model and script requirements open.
+
 ## 2026-12-26 — TOML configuration direction
 
 The author requested TOML as the default Neo.Web file format and JSON through
