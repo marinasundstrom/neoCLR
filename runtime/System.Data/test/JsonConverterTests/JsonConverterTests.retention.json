@@ -166,6 +166,34 @@
       "retain": [
         "customAttributes"
       ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.ParameterizedConverter",
+      "retain": [
+        "constructors"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.RejectingFactoryAttribute",
+      "retain": [
+        "constructors"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.FactoryRejectedModel",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "NeoClr.JsonConverterTests.MissingConstructorModel",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
     }
   ]
 }

@@ -5,6 +5,7 @@ import System.Collections.*
 import System.Data.Json.*
 import System.Introspection.*
 import System.Result.*
+import System.Runtime.Reflection.*
 import System.Text.*
 import NeoClr.Testing.*
 import JsonConvertersDemo.*
@@ -81,15 +82,58 @@ class BoxConverter : JsonConverter<Box> {
     }
 }
 
+public class RejectingFactoryAttribute : JsonConverterAttribute {
+    init(): base() { }
+    override func CreateConverter(type: TypeInfo) -> Result<JsonConverter, JsonConverterFactoryError> {
+        return Failure(JsonConverterFactoryError.ConverterFailure(JsonError.InvalidIndex(73)))
+    }
+}
+
+[RejectingFactory]
+public class FactoryRejectedModel {
+    init() { }
+}
+
+public class ParameterizedConverter : AttributeCodeConverter {
+    init(name: string): base() { }
+}
+
+[JsonConverter(typeof(ParameterizedConverter))]
+public class MissingConstructorModel {
+    init() { }
+}
+
+[Test]
+func `Converter creation distinguishes invalid options from missing constructors`() -> Result<unit, TestFailure> {
+    let invalid = JsonConverterAttribute(typeof(string)).CreateConverter(typeof(AttributeCode))
+    _ = Assert.True(invalid is Failure(JsonConverterFactoryError.InvalidOptions(_)), "Require a converter type")?
+    let missing = JsonConverterAttribute(typeof(ParameterizedConverter)).CreateConverter(typeof(AttributeCode))
+    _ = Assert.True(missing is Failure(JsonConverterFactoryError.Reflection(ReflectionError.MissingConstructor)), "Keep constructor failure")?
+    let read = JsonSerializer.Deserialize<MissingConstructorModel>("{}")
+    _ = Assert.True(read is Failure(JsonReadMappingError err) && err is JsonReadMappingError.Reflection(ReflectionError.MissingConstructor), "Read reports reflection cause")?
+    let write = JsonSerializer.Serialize(MissingConstructorModel())
+    return Assert.True(write is Failure(JsonWriteMappingError.Reflection(ReflectionError.MissingConstructor)), "Write reports reflection cause")
+}
+
+[Test]
+func `Custom factory rejections preserve their case and payload in both directions`() -> Result<unit, TestFailure> {
+    let direct = RejectingFactoryAttribute().CreateConverter(typeof(FactoryRejectedModel))
+    _ = Assert.True(direct is Failure(JsonConverterFactoryError.ConverterFailure(JsonError.InvalidIndex(73))), "Direct factory cause")?
+    let read = JsonSerializer.Deserialize<FactoryRejectedModel>("{}")
+    _ = Assert.True(read is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterFailure(JsonError.InvalidIndex(73)), "Read factory cause")?
+    let write = JsonSerializer.Serialize(FactoryRejectedModel())
+    return Assert.True(write is Failure(JsonWriteMappingError.ConverterFailure(JsonError.InvalidIndex(73))), "Write factory cause")
+}
+
 public class AttributeCodeJsonAttribute : JsonConverterAttribute {
     init(): base() { }
-    override func CreateConverter(type: TypeInfo) -> Result<JsonConverter, JsonError> {
+    override func CreateConverter(type: TypeInfo) -> Result<JsonConverter, JsonConverterFactoryError> {
         return Ok(AttributeCodeConverter())
     }
 }
 public class PropertyCodeJsonAttribute : JsonConverterAttribute {
     init(): base() { }
-    override func CreateConverter(type: TypeInfo) -> Result<JsonConverter, JsonError> {
+    override func CreateConverter(type: TypeInfo) -> Result<JsonConverter, JsonConverterFactoryError> {
         return Ok(PropertyCodeConverter())
     }
 }
@@ -443,6 +487,8 @@ func Main(arguments: string[]) -> int {
     suite.Add("json.tokens.write-errors", "Token writes preserve the failure at the operation that detects it", `Token writes preserve the failure at the operation that detects it`)
     suite.Add("json.tokens.read", "Token reader owns data and preserves number text and cursor boundaries", `Token reader owns data and preserves number text and cursor boundaries`)
     suite.Add("json.tokens.write", "Token writer validates structure and never finishes partial output", `Token writer validates structure and never finishes partial output`)
+    suite.Add("json.factories.creation", "Converter creation distinguishes invalid options from missing constructors", `Converter creation distinguishes invalid options from missing constructors`)
+    suite.Add("json.factories.rejection", "Custom factory rejections preserve their case and payload in both directions", `Custom factory rejections preserve their case and payload in both directions`)
     suite.Add("json.converters.attributes", "Property attributes precede options and type attributes", `Property attributes precede options and type attributes`)
     suite.Add("json.converters.scalar", "Registered scalar converters override defaults and can consume null", `Registered scalar converters override defaults and can consume null`)
     suite.Add("json.converters.invalid-attribute", "Incompatible attribute converters fail before invoking conversion", `Incompatible attribute converters fail before invoking conversion`)

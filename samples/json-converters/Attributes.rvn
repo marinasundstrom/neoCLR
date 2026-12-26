@@ -7,14 +7,14 @@ import System.Result.*
 
 public class AnnotatedCodeJsonAttribute : JsonConverterAttribute {
     init(): base() { }
-    override func CreateConverter(type: TypeInfo) -> Result<JsonConverter, JsonError> {
+    override func CreateConverter(type: TypeInfo) -> Result<JsonConverter, JsonConverterFactoryError> {
         return Ok(AnnotatedCodeConverter())
     }
 }
 
 public class ProductCodeJsonAttribute : JsonConverterAttribute {
     init(): base() { }
-    override func CreateConverter(type: TypeInfo) -> Result<JsonConverter, JsonError> {
+    override func CreateConverter(type: TypeInfo) -> Result<JsonConverter, JsonConverterFactoryError> {
         return Ok(ProductCodeConverter())
     }
 }

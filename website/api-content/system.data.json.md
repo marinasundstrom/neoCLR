@@ -99,3 +99,7 @@ executing the attribute constructor during inspection.
 `JsonConverter<T>.Read` returns `JsonReadMappingError` on failure and `Write`
 returns `JsonWriteMappingError`. Use `FromReader` and `FromWriter` for token
 operations or nested mapping, and `ConverterFailure(cause)` for a custom cause.
+
+`JsonConverterAttribute.CreateConverter` returns `JsonConverterFactoryError` on
+failure. The read and write mappers preserve its `InvalidOptions`, `Reflection`
+and `ConverterFailure` cases and their payloads.

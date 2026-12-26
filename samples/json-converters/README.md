@@ -14,7 +14,9 @@ an explicit `ConverterFailure` carrying the converter's diagnostic.
 attribute without options registration using `[JsonConverter(typeof(MyConverter))]`.
 The retention manifest preserves model custom attributes, model properties and
 constructors, and converter constructors. Custom parameterless attributes may also
-derive from `JsonConverterAttribute` and override `CreateConverter`.
+derive from `JsonConverterAttribute` and override `CreateConverter`. The override returns
+`Result<JsonConverter, JsonConverterFactoryError>`. Use `ConverterFailure(cause)`
+for a custom rejection whose payload the caller should receive.
 
 Build using a matching development bundle containing the JSON slice and the native
 generic-base compiler fix and native type-valued attribute metadata:

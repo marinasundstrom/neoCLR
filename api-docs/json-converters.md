@@ -32,7 +32,7 @@ must be a closed `JsonConverter<T>` implementation with a retained public
 parameterless constructor. `ConverterType` exposes its optional type descriptor.
 Alternatively, derive a public parameterless attribute through the protected base
 constructor and override `CreateConverter(type: TypeInfo)
--> Result<JsonConverter, JsonError>`.
+-> Result<JsonConverter, JsonConverterFactoryError>`.
 
 The factory's result must support the declared type. Precedence is property attribute,
 options registration, type attribute, then built-ins. Attribute instances/converters
@@ -45,8 +45,16 @@ The [attribute parity checks](https://github.com/marinasundstrom/neoCLR/blob/mai
 cover converter precedence, closed generic converters and hierarchy policies. Generic attribute syntax is a
 separate follow-up; a future generic attribute can derive from this same base.
 
-Invalid, conflicting or incompatible attributes return `InvalidOptions`; failed
-construction preserves the reflection error in the read or write mapping error. Inherited attribute lookup, interface/field attributes,
+| Factory failure | Meaning |
+| --- | --- |
+| `InvalidOptions(message)` | An attribute setting or selected converter type is invalid. The resolver also reports incompatible registrations here. |
+| `Reflection(reason)` | Converter construction failed. A missing public parameterless constructor reports `ReflectionError.MissingConstructor`. |
+| `ConverterFailure(cause)` | A custom factory explicitly rejected creation and supplied its own `JsonError`. |
+
+On read or write, the mapper reports the corresponding case in its directional
+mapping error. The constructor failure or custom cause retains its original payload.
+
+Inherited attribute lookup, interface/field attributes,
 open generic factories and automatic hierarchy discovery are not implemented.
 Explicit class polymorphism is described below.
 
@@ -146,9 +154,8 @@ The mapper reports invalid cursor consumption, incompatible converter results
 and incomplete output as `ConverterContract(message)` in its directional error
 type. A callback can report a directional mapping error directly, or explicitly
 return `ConverterFailure(cause)` for a custom `JsonError`. The mapper forwards
-that error through nested calls with its original payload. Attribute factories
-still return `Result<JsonConverter, JsonError>`; the resolver wraps a factory
-failure once at selection. [Object-mapping errors](json.md#object-mapping-errors).
+that error through nested calls with its original payload. Custom factories use `JsonConverterFactoryError.ConverterFailure(cause)` to
+pass an application rejection through selection. [Object-mapping errors](json.md#object-mapping-errors).
 
 The writer and mapper retain the provisional 1024-byte, 32-value and four-container
 output limits; collections are bounded by existing mapper rules. Token input defaults

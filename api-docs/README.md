@@ -4084,3 +4084,6 @@ content, client and response extension signatures. [HTTP JSON contracts](json.md
 
 The converter reference includes the directional callback signatures, token error
 adapters and retained payloads. [JSON converters](json-converters.md).
+
+The reference includes `JsonConverterFactoryError` and the matching
+`CreateConverter` signature. [Factory failure cases](json-converters.md#registering-and-selecting-converters).

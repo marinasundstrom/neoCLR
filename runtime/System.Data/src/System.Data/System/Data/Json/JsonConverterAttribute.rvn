@@ -22,12 +22,12 @@ public open class JsonConverterAttribute : Attribute {
         _ => None
     }
     /// <summary>Creates the converter for a declared target. Custom attributes may override this method.</summary>
-    virtual func CreateConverter(type: TypeInfo) -> Result<JsonConverter, JsonError> {
+    virtual func CreateConverter(type: TypeInfo) -> Result<JsonConverter, JsonConverterFactoryError> {
         let Some(selected) = converterType else {
-            return Failure(JsonError.InvalidOptions("Converter attribute requires a type or factory"))
+            return Failure(JsonConverterFactoryError.InvalidOptions("Converter attribute requires a type or factory"))
         }
         if selected.ContainsGenericParameters || !selected.AssignableTo(typeof(JsonConverter)) {
-            return Failure(JsonError.InvalidOptions("Expected a closed JsonConverter type"))
+            return Failure(JsonConverterFactoryError.InvalidOptions("Expected a closed JsonConverter type"))
         }
         // ConstructorInfo supports retained closed generic owners; the convenience
         // CreateInstance API currently admits only nongeneric classes.
@@ -35,77 +35,81 @@ public open class JsonConverterAttribute : Attribute {
             if constructor.IsPublic && !constructor.IsStatic && constructor.GetParameters().Count == 0 {
                 let instance = match constructor.Invoke() {
                     Ok(let value) => value
-                    Failure(let error) => return Failure(JsonError.Reflection(error))
+                    Failure(let error) => return Failure(JsonConverterFactoryError.Reflection(error))
                 }
                 if instance is JsonConverter converter { return Ok(converter) }
-                return Failure(JsonError.InvalidOptions("Invalid converter instance"))
+                return Failure(JsonConverterFactoryError.InvalidOptions("Invalid converter instance"))
             }
         }
-        return Failure(JsonError.Reflection(ReflectionError.MissingConstructor))
+        return Failure(JsonConverterFactoryError.Reflection(ReflectionError.MissingConstructor))
     }
 }
 
-internal union JsonConverterResolutionError {
+/// Failures while selecting or creating an attributed converter.
+public union JsonConverterFactoryError {
+    /// The attribute or selected converter type is incompatible with the requested mapping.
     case InvalidOptions(message: string)
+    /// Inspecting or invoking a constructor failed.
     case Reflection(reason: ReflectionError)
-    case Callback(cause: JsonError)
-    func ForRead() -> JsonReadMappingError {
+    /// An application factory rejected creation with its own JSON error.
+    case ConverterFailure(cause: JsonError)
+    internal func ForRead() -> JsonReadMappingError {
         return self match {
             InvalidOptions(let message) => JsonReadMappingError.InvalidOptions(message)
             Reflection(let reason) => JsonReadMappingError.Reflection(reason)
-            Callback(let cause) => JsonReadMappingError.ConverterFailure(cause)
+            ConverterFailure(let cause) => JsonReadMappingError.ConverterFailure(cause)
         }
     }
-    func ForWrite() -> JsonWriteMappingError {
+    internal func ForWrite() -> JsonWriteMappingError {
         return self match {
             InvalidOptions(let message) => JsonWriteMappingError.InvalidOptions(message)
             Reflection(let reason) => JsonWriteMappingError.Reflection(reason)
-            Callback(let cause) => JsonWriteMappingError.ConverterFailure(cause)
+            ConverterFailure(let cause) => JsonWriteMappingError.ConverterFailure(cause)
         }
     }
 }
 
 internal class JsonConverterResolver {
     private init() { }
-    static func Attribute(attributes: Sequence<CustomAttributeData>, type: TypeInfo) -> Result<Optional<JsonConverter>, JsonConverterResolutionError> {
+    static func Attribute(attributes: Sequence<CustomAttributeData>, type: TypeInfo) -> Result<Optional<JsonConverter>, JsonConverterFactoryError> {
         var selected: Optional<JsonConverter> = None
         for attribute in attributes {
             if attribute.AttributeType.AssignableTo(typeof(JsonConverterAttribute)) {
-                if selected is Some(_) { return Failure(JsonConverterResolutionError.InvalidOptions("Multiple JSON converter attributes")) }
+                if selected is Some(_) { return Failure(JsonConverterFactoryError.InvalidOptions("Multiple JSON converter attributes")) }
                 if attribute.GetNamedArguments().Count != 0 {
-                    return Failure(JsonConverterResolutionError.InvalidOptions("Named converter attribute arguments are unsupported"))
+                    return Failure(JsonConverterFactoryError.InvalidOptions("Named converter attribute arguments are unsupported"))
                 }
                 let arguments = attribute.GetConstructorArguments()
                 var instance: Object = JsonConverterAttribute(typeof(JsonConverter))
                 if attribute.AttributeType.Equals(typeof(JsonConverterAttribute)) {
-                    if arguments.Count != 1 { return Failure(JsonConverterResolutionError.InvalidOptions("Converter attribute requires a type")) }
+                    if arguments.Count != 1 { return Failure(JsonConverterFactoryError.InvalidOptions("Converter attribute requires a type")) }
                     if arguments[0].Value is TypeInfo converterType {
                         instance = JsonConverterAttribute(converterType)
                     } else {
-                        return Failure(JsonConverterResolutionError.InvalidOptions("Converter attribute argument must be a type"))
+                        return Failure(JsonConverterFactoryError.InvalidOptions("Converter attribute argument must be a type"))
                     }
                 } else {
-                    if arguments.Count != 0 { return Failure(JsonConverterResolutionError.InvalidOptions("Custom converter attributes must be parameterless")) }
+                    if arguments.Count != 0 { return Failure(JsonConverterFactoryError.InvalidOptions("Custom converter attributes must be parameterless")) }
                     instance = match attribute.AttributeType.CreateInstance() {
                         Ok(let value) => value
-                        Failure(let reason) => return Failure(JsonConverterResolutionError.Reflection(reason))
+                        Failure(let reason) => return Failure(JsonConverterFactoryError.Reflection(reason))
                     }
                 }
                 if instance is JsonConverterAttribute factory {
-                    let converter = factory.CreateConverter(type).MapError(error => JsonConverterResolutionError.Callback(error))?
+                    let converter = factory.CreateConverter(type)?
                     if !converter.CanConvert(type) {
-                        return Failure(JsonConverterResolutionError.InvalidOptions("Attribute converter does not support the declared type"))
+                        return Failure(JsonConverterFactoryError.InvalidOptions("Attribute converter does not support the declared type"))
                     }
                     selected = Some(converter)
                 } else {
-                    return Failure(JsonConverterResolutionError.InvalidOptions("Invalid converter attribute"))
+                    return Failure(JsonConverterFactoryError.InvalidOptions("Invalid converter attribute"))
                 }
             }
         }
         return Ok(selected)
     }
 
-    static func Type(type: TypeInfo, options: JsonSerializerOptions) -> Result<Optional<JsonConverter>, JsonConverterResolutionError> {
+    static func Type(type: TypeInfo, options: JsonSerializerOptions) -> Result<Optional<JsonConverter>, JsonConverterFactoryError> {
         let registered = options.Find(type)
         if registered is Some(_) { return Ok(registered) }
         if type.Equals(typeof(string)) || type.Equals(typeof(int)) || type.Equals(typeof(bool)) ||
@@ -118,7 +122,7 @@ internal class JsonConverterResolver {
         return Ok(None)
     }
 
-    static func Property(property: PropertyInfo, options: JsonSerializerOptions) -> Result<Optional<JsonConverter>, JsonConverterResolutionError> {
+    static func Property(property: PropertyInfo, options: JsonSerializerOptions) -> Result<Optional<JsonConverter>, JsonConverterFactoryError> {
         let selected = Attribute(property.GetCustomAttributesData(), property.PropertyType)?
         if selected is Some(_) { return Ok(selected) }
         return Type(property.PropertyType, options)

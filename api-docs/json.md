@@ -34,7 +34,9 @@ duplicate output properties, getter failures and document limits.
 
 Converter callbacks use the same directional errors as object mapping. A converter
 can explicitly return `ConverterFailure(cause)` to retain its custom `JsonError`
-case and payload. The mapper also uses this case for attribute factory failures.
+case and payload. Custom attribute factories can report the same cause during converter selection.
+Invalid factory configuration and constructor failures use `InvalidOptions` and
+`Reflection`, respectively.
 Nested conversions preserve the original failure. `ConverterContract(message)`
 reports a callback that returned success with an incompatible value, incorrect
 cursor position or incomplete output. [Converter API](json-converters.md).
@@ -432,8 +434,8 @@ window directly. Other buffered byte sequences are copied once per read and
 report `SnapshotTooLarge(1024)` if they exceed the copy limit.
 
 Asynchronous reads report malformed UTF-8 consistently as `TextReadError.InvalidUtf8`
-for both buffered and streamed input. Cancellation is a task outcome. Converter
-and factory failures keep their original payload inside the directional mapping
+for both buffered and streamed input. Cancellation is a task outcome. Explicit converter
+and factory rejections keep their original payload inside the directional mapping
 error's `ConverterFailure(cause)` case.
 
 ## Error payload reference
