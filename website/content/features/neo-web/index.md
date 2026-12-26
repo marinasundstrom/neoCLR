@@ -116,7 +116,7 @@ as separate statements with postfix `?` to propagate registration failures.
 Development builds include [OutputCacheMiddleware](/docs/api/Neo/Web/OutputCacheMiddleware/).
 Apps opt public paths in and invalidate a path when its source changes. The
 [Markdown sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/html)
-serves an edited page while another stays cached. The middleware applies HTTP
+serves files from a directory. It checks previously served files once a second and on request. Editing one page leaves the others cached, and deleting it makes its URL return 404. The middleware applies HTTP
 eligibility rules and owns response bytes. Applications can also use the generic
 keyed cache independently of HTTP.
 

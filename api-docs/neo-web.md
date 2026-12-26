@@ -979,9 +979,9 @@ brackets or parentheses. Formatting such as emphasis, code blocks and lists
 is outside this first slice.
 
 The [Neo.Web sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/html)
-renders on every `GET /live`. For `GET /cached`, the shared sample middleware stores
-the first successful buffered HTML response and serves its bytes on the next
-eligible request. Both responses retain `text/html; charset=utf-8`.
+reads UTF-8 Markdown from a directory. `GET /live` renders `cached.md` directly.
+For `GET /cached`, the handler rechecks the file before output-cache lookup, so
+unchanged source can reuse the rendered HTML. Both responses retain `text/html; charset=utf-8`.
 
 ## Keyed storage and output caching (development)
 
@@ -1031,6 +1031,6 @@ app.Use((context, next) => cache.InvokeAsync(context, next))!
   misses can render independently.
 
 The [Markdown sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/html)
-edits one of two cached pages. The [ASP.NET Core output cache](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/output)
+returns 404 for a deleted file and refreshes an edited file while unrelated pages stay cached. The [ASP.NET Core output cache](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/output)
 also separates middleware policy from storage. This first neoCLR policy uses explicit
 paths and per-key invalidation. The optional diagnostic field follows [RFC 9211](https://www.rfc-editor.org/rfc/rfc9211.html).

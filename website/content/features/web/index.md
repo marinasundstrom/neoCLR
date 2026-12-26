@@ -9,7 +9,7 @@ and its [reference app](/cases/neo-web/). The HTTP APIs below remain independent
 Development builds include [System.Web.Html.HtmlWriter](/docs/api/System/Web/Html/HtmlWriter/).
 The [Markdown renderer](/docs/api/System/Web/Markdown/MarkdownRenderer/) writes headings, paragraphs and links through that writer.
 The [Markdown pages sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/html)
-serves the same page live and through output-cache middleware. Editing its Markdown invalidates just that page.
+serves a directory of Markdown files. The next request picks up an edit, reuses unchanged HTML, or returns 404 if the file was removed.
 
 Raven client and server applications exchange UTF-8 content through neoCLR TCP sockets,
 with DNS on the client. HttpClient, HttpServer, request/response types, content and

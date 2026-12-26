@@ -1,119 +1,150 @@
 module Examples.HtmlPages
 
 import System.*
-import System.IO.*
-import System.Result.*
+import System.Collections.*
+import System.Concurrency.*
 import System.Concurrency.Tasks.*
+import System.Time.*
+import System.IO.*
+import System.Optional.*
+import System.Result.*
+import System.Storage.*
+import System.Storage.FileText.*
 import System.Web.Html.*
-import System.Web.Markdown.*
 import System.Web.Http.*
+import System.Web.Markdown.*
 import Neo.DependencyInjection.*
 import Neo.Web.*
 import Neo.Web.HttpContext
-import System.Collections.*
 
 func Snapshot(stream: MemoryStream) -> byte[] {
     let length = (int)stream.GetLength()!
     let bytes = System.Array<byte>.Create(length)
-    _ = stream.Seek(0)!
+    stream.Seek(0)!
     let input: SyncInputStream = stream
     if input.Read(bytes)! != length { Panic("Incomplete memory stream") }
     return bytes
 }
 
-class Pages {
+class Pages : Disposable {
+    private val directory: string
     private val sources = HashMap<string, string>(StringComparer.Ordinal)
-    private val cache: OutputCacheMiddleware
-    var CachedExecutions = 0
-    private val mediaType: MediaType = MediaType.Parse("text/html; charset=utf-8")!
+    private val cache = OutputCacheMiddleware(4096, true)
+    private val mediaType = MediaType.Parse("text/html; charset=utf-8")!
 
-    init(cache: OutputCacheMiddleware) {
-        self.cache = cache
-        AddPage("/cached", "# Café & 茶\n\nRead [the <guide>](/read?q=茶&page=1)\non this page.")
-        AddPage("/about", "# About")
+    private val refresh: Timer
+
+    init(directory: string) {
+        self.directory = directory
+        refresh = Timer(RefreshKnown)
+        let interval = Duration.FromTicks(10000000L)
+        refresh.Start(interval, interval)
     }
 
-    private func AddPage(path: string, markdown: string) {
-        sources.Set(path, markdown)
-        cache.Include(path, mediaType)
+    func Dispose() { refresh.Dispose() }
+
+    private func RefreshKnown() {
+        // Keys is a snapshot, so a deleted page can be removed during this pass.
+        for name in sources.Keys {
+            _ = ReadPage(name)
+        }
     }
 
-    func Edit(path: string, markdown: string) {
-        let previous = sources[path]
-        if StringComparer.Ordinal.Equals(previous, markdown) { return }
-        sources.Set(path, markdown)
-        cache.Invalidate(path)
+    private func ReadPage(name: string) -> Result<string, FileReadError> {
+        let route = "/" + name
+        let result = ReadAllTextSync(Path.Combine(directory, name + ".md"), 65536)
+        if let Ok(markdown) = result {
+            if let Some(previous) = sources.Find(name) {
+                if StringComparer.Ordinal.Equals(previous, markdown) { return result }
+                cache.Invalidate(route)
+            } else {
+                cache.Include(route, mediaType)
+            }
+            sources.Set(name, markdown)
+        } else if sources.Remove(name) {
+            cache.Invalidate(route)
+            Console.WriteLine("Removed cached page " + route)
+        }
+        return result
     }
 
-    func Live(context: HttpContext) -> Task<Result<unit, WebError>> {
+    private static func ValidName(name: string) -> bool {
+        let bytes = name.Utf8Bytes
+        if bytes.Length == 0 || bytes.Length > 80 { return false }
+        for i in 0..bytes.Length {
+            let b = bytes[i]
+            if !(b >= 97 && b <= 122) && !(b >= 48 && b <= 57) && b != 45 { return false }
+        }
+        return true
+    }
+
+    private func Render(context: HttpContext, markdown: string, live: bool) -> Task<Result<unit, WebError>> {
         let body = MemoryStream()
-        MarkdownRenderer.Render(sources["/cached"], HtmlWriter(body))!
-        let length = (int)body.GetLength()!
-        _ = body.Seek(0)!
-        let content = HttpStreamContent.Create(body, length, false, mediaType)!
-        context.Response.Respond(HttpStatusCode.OK, content)
+        MarkdownRenderer.Render(markdown, HtmlWriter(body))!
+        if live {
+            let length = (int)body.GetLength()!
+            body.Seek(0)!
+            context.Response.Respond(HttpStatusCode.OK, HttpStreamContent.Create(body, length, false, mediaType)!)
+        } else {
+            let bytes: ReadOnlyMemory<byte> = Snapshot(body)
+            body.Close()
+            context.Response.Respond(HttpStatusCode.OK, HttpMemoryContent(bytes, mediaType))
+            context.Response.SetHeader("Vary", "Accept")!
+        }
         return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
     }
 
-    func Cached(context: HttpContext) -> Task<Result<unit, WebError>> {
-        CachedExecutions += 1
-        let buffer = MemoryStream()
-        MarkdownRenderer.Render(sources[context.Request.Target], HtmlWriter(buffer))!
-        let memory: ReadOnlyMemory<byte> = Snapshot(buffer)
-        buffer.Close()
-        context.Response.Respond(HttpStatusCode.OK, HttpMemoryContent(memory, mediaType))
-        context.Response.SetHeader("Vary", "Accept")!
-        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    func Serve(context: HttpContext) -> Task<Result<unit, WebError>> {
+        let page = context.RouteValues.Get("page")!
+        if !ValidName(page) {
+            context.Respond(404)
+            return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+        }
+        let live = page == "live"
+        let name = if live { "cached" } else { page }
+        let markdown = match ReadPage(name) {
+            Ok(let text) => text
+            Failure(let error) => {
+                if error is FileReadError.NotFound || error is FileReadError.NotRegularFile {
+                    context.Respond(404)
+                } else {
+                    context.Respond(500)
+                }
+                return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+            }
+        }
+        if live { return Render(context, markdown, true) }
+        return cache.InvokeAsync(context, current => Render(current, markdown, false))
     }
 }
 
-async func Verify(client: HttpClient, url: string, expectedHtml: string, cacheState: string) -> Task<()> {
-    use response = (await client.Get(url))!
-    if (int)response.StatusCode != 200 { Panic("Expected a successful page response") }
-    let headers = response.GetHeaderValues("Content-Type")
-    if headers.Count != 1 || headers[0] != "text/html; charset=utf-8" { Panic("Expected HTML in UTF-8") }
-    let states = response.GetHeaderValues("Cache-Status")
-    if cacheState == "" {
-        if states.Count != 0 { Panic("Unexpected cached response") }
-    } else if states.Count != 1 || states[0] != cacheState { Panic("Unexpected cache state") }
-    let body = MemoryStream()
-    (await response.Content.CopyTo(body))!
-    let actual = Snapshot(body)
-    body.Close()
-    let expected = expectedHtml.Utf8Bytes
-    if actual.Length != expected.Length { Panic("Unexpected HTML length") }
-    for i in 0..actual.Length {
-        if actual[i] != expected[i] { Panic("Unexpected HTML byte") }
+async func Main(args: string[]) -> Task<int> {
+    if args.Length > 2 {
+        Console.WriteLine("Usage: HtmlPages [pages-directory] [port]")
+        return 1
     }
-}
-
-async func Main() -> Task<()> {
-    let cache = OutputCacheMiddleware(4096, true)
-    let pages = Pages(cache)
+    let directory = if args.Length > 0 { args[0] } else { "pages" }
+    if FileSystem(directory).GetDirectory(Path.Parse(".")!) is Failure(_) {
+        Console.WriteLine("Cannot open the Markdown pages directory")
+        return 1
+    }
+    use pages = Pages(directory)
     use builder = WebApplication.CreateBuilder()
-    builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
+    if args.Length == 2 {
+        let Ok(port) = Int32.Parse(args[1]) else { return 1 }
+        if port < 0 || port > 65535 { return 1 }
+        builder.Services.ConfigureWebServer(options => { options.Port = port })!
+    } else {
+        builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
+    }
     use app = builder.Build()!
-    app.Use((context, next) => cache.InvokeAsync(context, next))!
-    _ = app.MapContext("GET", "/live", pages.Live)!
-    _ = app.MapContext("GET", "/cached", pages.Cached)!
-    _ = app.MapContext("GET", "/about", pages.Cached)!
+    app.MapContext("GET", "/{page}", pages.Serve)!
     let lifetime = app.RunAsync()
-    let origin = "http://127.0.0.1:" + app.GetLocalPort()!.ToString()
-    use client = HttpClient()
-    let original = "<h1>Café &amp; 茶</h1><p>Read <a href=\"/read?q=茶&amp;page=1\">the &lt;guide&gt;</a> on this page.</p>"
-    let miss = "NeoWeb; fwd=uri-miss; stored"
-    let hit = "NeoWeb; hit"
-    await Verify(client, origin + "/live", original, "")
-    await Verify(client, origin + "/cached", original, miss)
-    await Verify(client, origin + "/cached", original, hit)
-    await Verify(client, origin + "/about", "<h1>About</h1>", miss)
-
-    pages.Edit("/cached", "# Updated & published")
-    await Verify(client, origin + "/about", "<h1>About</h1>", hit)
-    await Verify(client, origin + "/cached", "<h1>Updated &amp; published</h1>", miss)
-    await Verify(client, origin + "/cached", "<h1>Updated &amp; published</h1>", hit)
-    if pages.CachedExecutions != 3 { Panic("Unexpected number of Markdown renders") }
-    app.Stop()
-    (await lifetime)!
-    Console.WriteLine("Editing one Markdown page refreshes its HTML and preserves the other cached page")
+    let Ok(bound) = app.GetLocalPort() else {
+        _ = await lifetime
+        return 1
+    }
+    Console.WriteLine("LISTENING http://127.0.0.1:" + bound.ToString())
+    let outcome = await lifetime
+    return if outcome is Ok(_) { 0 } else { 1 }
 }
