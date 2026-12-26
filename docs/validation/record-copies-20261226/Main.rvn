@@ -1,0 +1,30 @@
+import System.*
+
+public open record class Reading(Station: int)
+public record class Measured(Station: int, Value: int) : Reading(Station)
+
+func Move(reading: Reading, station: int) -> Reading =>
+    reading with { Station = station }
+
+func Main() {
+    let original = Measured(3, 17)
+    let moved = Move(original, 8)
+    if Object.ReferenceEquals(original, moved) {
+        Panic("Updating the base property reused the original instance")
+    }
+    let copy: Measured = moved else {
+        Panic("Updating through Reading lost the Measured subtype")
+    }
+    if copy.Station != 8 || copy.Value != 17 {
+        Panic("Updating Station must preserve Value")
+    }
+
+    let adjusted = copy with { Value = 29 }
+    if Object.ReferenceEquals(copy, adjusted) || adjusted.Station != 8 || adjusted.Value != 29 {
+        Panic("Updating Value must preserve the copied Station")
+    }
+    if original.Station != 3 || original.Value != 17 || copy.Station != 8 || copy.Value != 17 {
+        Panic("A with update changed an earlier instance")
+    }
+    Console.WriteLine("Record copies preserved subtype, inherited state and original values")
+}
