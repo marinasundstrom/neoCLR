@@ -6,8 +6,8 @@ import System.Globalization.*
 import System.Result.*
 import System.Text.*
 
-// Check input size before UTF-8 materialization. Egyptian Arabic clocks also
-// accept two-byte Arabic-Indic digits; calendar fields remain ASCII.
+// Check input size before UTF-8 materialization. Egyptian Arabic dates and clocks
+// independently accept two-byte Arabic-Indic digits or single-byte ASCII digits.
 internal class CivilParser {
     private static func Digits(text: Sequence<byte>, start: int, count: int) -> int {
         var value = 0
@@ -24,10 +24,13 @@ internal class CivilParser {
         return value
     }
 
-    private static func DatePart(text: Sequence<byte>, culture: Culture) -> Result<Date, DateTimeParseError> {
+    private static func DigitWidth(text: Sequence<byte>, start: int, culture: Culture) -> int =>
+        if text[start] == 217 && culture.Name == "ar-EG" { 2 } else { 1 }
+
+    private static func DatePart(text: Sequence<byte>, culture: Culture, digitWidth: int) -> Result<Date, DateTimeParseError> {
         var yearStart = 0
-        var monthStart = 5
-        var dayStart = 8
+        var monthStart = 4 * digitWidth + 1
+        var dayStart = monthStart + 2 * digitWidth + 1
         if culture.Name.Equals("he-IL") {
             if text[2] != 46 || text[5] != 46 {
                 return Failure(DateTimeParseError.InvalidFormat)
@@ -35,12 +38,12 @@ internal class CivilParser {
             yearStart = 6
             monthStart = 3
             dayStart = 0
-        } else if text[4] != 45 || text[7] != 45 {
+        } else if text[monthStart - 1] != 45 || text[dayStart - 1] != 45 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
-        let year = Digits(text, yearStart, 4)
-        let month = Digits(text, monthStart, 2)
-        let day = Digits(text, dayStart, 2)
+        let year = CivilDigits(text, yearStart, 4, digitWidth)
+        let month = CivilDigits(text, monthStart, 2, digitWidth)
+        let day = CivilDigits(text, dayStart, 2, digitWidth)
         if year < 0 || month < 0 || day < 0 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
@@ -50,7 +53,7 @@ internal class CivilParser {
         return Ok(value)
     }
 
-    private static func ClockDigits(text: Sequence<byte>, start: int, count: int, digitWidth: int) -> int {
+    private static func CivilDigits(text: Sequence<byte>, start: int, count: int, digitWidth: int) -> int {
         if digitWidth == 1 { return Digits(text, start, count) }
         var value = 0
         for index in 0..count {
@@ -67,7 +70,7 @@ internal class CivilParser {
         if length < 8 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
-        let digitWidth = if text[start] == 217 && culture.Name == "ar-EG" { 2 } else { 1 }
+        let digitWidth = DigitWidth(text, start, culture)
         let pairWidth = 2 * digitWidth
         let firstColon = start + pairWidth
         let secondColon = firstColon + 1 + pairWidth
@@ -75,9 +78,9 @@ internal class CivilParser {
         if clockEnd > text.Count || text[firstColon] != 58 || text[secondColon] != 58 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
-        let hour = ClockDigits(text, start, 2, digitWidth)
-        let minute = ClockDigits(text, firstColon + 1, 2, digitWidth)
-        let second = ClockDigits(text, secondColon + 1, 2, digitWidth)
+        let hour = CivilDigits(text, start, 2, digitWidth)
+        let minute = CivilDigits(text, firstColon + 1, 2, digitWidth)
+        let second = CivilDigits(text, secondColon + 1, 2, digitWidth)
         var fraction = 0
         if text.Count > clockEnd {
             let separator = NumberFormat.DecimalSeparator(culture).Utf8Bytes
@@ -96,7 +99,7 @@ internal class CivilParser {
             if fractionBytes % digitWidth != 0 { return Failure(DateTimeParseError.InvalidFormat) }
             let count = fractionBytes / digitWidth
             if count < 1 || count > 7 { return Failure(DateTimeParseError.InvalidFormat) }
-            fraction = ClockDigits(text, digitsStart, count, digitWidth)
+            fraction = CivilDigits(text, digitsStart, count, digitWidth)
             if fraction < 0 {
                 return Failure(DateTimeParseError.InvalidFormat)
             }
@@ -114,14 +117,16 @@ internal class CivilParser {
     }
 
     static func ParseDate(value: string, culture: Culture) -> Result<Date, DateTimeParseError> {
-        if value.GetUtf8ByteCount() != 10 {
+        let length = value.GetUtf8ByteCount()
+        if length != 10 && length != 18 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
         let text = Utf8.Encode(value)
-        if text.Count != 10 {
+        let digitWidth = DigitWidth(text, 0, culture)
+        if text.Count != 8 * digitWidth + 2 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
-        return DatePart(text, culture)
+        return DatePart(text, culture, digitWidth)
     }
 
     static func ParseTime(value: string, culture: Culture) -> Result<TimeOfDay, DateTimeParseError> {
@@ -144,21 +149,23 @@ internal class CivilParser {
         if length < 19 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
-        if length > 41 {
+        if length > 49 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
         let text = Utf8.Encode(value)
         if text.Count != length {
             return Failure(DateTimeParseError.InvalidFormat)
         }
-        let joiner = text[10]
+        let digitWidth = DigitWidth(text, 0, culture)
+        let dateEnd = 8 * digitWidth + 2
+        let joiner = text[dateEnd]
         let accepted = if joiner == 32 { !culture.Name.IsEmpty }
             else { joiner == 84 && culture.DateTimeFormat.DateTimeSeparator == "T" }
         if !accepted {
             return Failure(DateTimeParseError.InvalidFormat)
         }
-        let date = DatePart(text, culture)?
-        let time = TimePart(text, 11, culture)?
+        let date = DatePart(text, culture, digitWidth)?
+        let time = TimePart(text, dateEnd + 1, culture)?
         return Ok(LocalDateTime.Create(date, time))
     }
 

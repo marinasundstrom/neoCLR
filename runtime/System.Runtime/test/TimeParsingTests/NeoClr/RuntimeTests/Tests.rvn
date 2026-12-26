@@ -105,6 +105,33 @@ func `Localized clock fractions count digits independently of separator bytes`()
 }
 
 [Test]
+func `Egyptian Arabic dates round trip with localized and ASCII clocks`() -> Result<unit, TestFailure> {
+    let culture = Culture.ArabicEgypt
+    let leap = Date.Create(2024, 2, 29)!
+    let dates = DateFormatter()
+    for format in ["", "G", "d"] {
+        _ = Assert.Equal("٢٠٢٤-٠٢-٢٩", dates.Format(leap, format, culture))?
+    }
+    _ = Assert.Equal("2024-02-29", dates.Format(leap, "O", culture))?
+    for text in ["٠٠٠١-٠١-٠١", "٢٠٢٤-٠٢-٢٩", "٩٩٩٩-١٢-٣١"] {
+        let date = Date.Parse(text, culture)!
+        _ = Assert.Equal(text, date.ToString(culture))?
+    }
+    let clock = TimeOfDay.Create(13, 4, 5, 1)!
+    let expected = LocalDateTime.Create(leap, clock)
+    for text in ["٢٠٢٤-٠٢-٢٩T١٣:٠٤:٠٥٫٠٠٠٠٠٠١", "2024-02-29T13:04:05.0000001",
+        "2024-02-29T١٣:٠٤:٠٥٫٠٠٠٠٠٠١", "٢٠٢٤-٠٢-٢٩ 13:04:05.0000001"] {
+        let parsed = LocalDateTime.Parse(text, culture)!
+        _ = Assert.True(parsed.Equals(expected), text)?
+    }
+    for text in ["٢٠٢٤-02-٢٩", "٢٠٢٤/٠٢/٢٩", "۲۰۲۴-۰۲-۲۹", "٢٠٢٤-٠٢-٢"] {
+        _ = Assert.True(Date.Parse(text, culture) is Failure(DateTimeParseError.InvalidFormat), text)?
+    }
+    _ = Assert.True(Date.Parse("٢٠٢٣-٠٢-٢٩", culture) is Failure(DateTimeParseError.OutOfRange), "Non-leap year")?
+    return Assert.True(Date.Parse("٢٠٢٤-٠٢-٢٩", Culture.Invariant) is Failure(DateTimeParseError.InvalidFormat), "Invariant digits")
+}
+
+[Test]
 func `Egyptian Arabic clocks accept either digit set and preserve fractional ticks`() -> Result<unit, TestFailure> {
     let culture = Culture.ArabicEgypt
     let time = TimeOfDay.Create(23, 58, 49, 1234567)!
@@ -199,7 +226,7 @@ func `Local date time formatting preserves cultural date order clock and fractio
     _ = CheckLocalFormat(local, "G", Culture.HebrewIsrael, "29.02.2024 13:04:05.0000001")?
     _ = CheckLocalFormat(local, "G", Culture.EnglishUnitedKingdom, "29/02/2024 13:04:05.0000001")?
     _ = CheckLocalFormat(local, "", Culture.EnglishUnitedStates, "2/29/2024 1:04:05.0000001 PM")?
-    _ = CheckLocalFormat(local, "G", Culture.ArabicEgypt, "2024-02-29T١٣:٠٤:٠٥٫٠٠٠٠٠٠١")?
+    _ = CheckLocalFormat(local, "G", Culture.ArabicEgypt, "٢٠٢٤-٠٢-٢٩T١٣:٠٤:٠٥٫٠٠٠٠٠٠١")?
     let midnight = LocalDateTime.Create(local.Date, TimeOfDay.FromTicks(0L)!)
     return CheckLocalFormat(midnight, "", Culture.EnglishUnitedStates, "2/29/2024 12:00:00.0000000 AM")
 }

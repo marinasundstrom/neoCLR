@@ -70,6 +70,10 @@ func Main() {
     Console.WriteLine(civil.Format(appointment, "G", Culture.SwedishSweden))
     Console.WriteLine(civil.Format(appointment, "O", Culture.SwedishSweden))
 
+    let egyptianDate = DateFormatter().Format(appointment.Date, "d", egypt)
+    let parsedDate = Date.Parse(egyptianDate, egypt)!
+    if !parsedDate.Equals(appointment.Date) { Panic("Egyptian Arabic date lost its day") }
+    Console.WriteLine(egyptianDate)
     for culture in [swiss, egypt] {
         let text = civil.Format(appointment, "G", culture)
         let parsed = LocalDateTime.Parse(text, culture)!

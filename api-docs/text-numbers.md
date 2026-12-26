@@ -334,6 +334,13 @@ Use `System.Globalization.PersonName` as the default application name value. Sup
 
 For an explicit calendar, obtain a `DateTimeFormat` with `WithCalendar(calendar)`. Its `TryWriteDate(date: Date, format: string, writer: FormatWriter) -> Result<bool, InvalidDateError>` returns `Ok(true)` on success, `Ok(false)` when the entire date cannot fit, or a typed failure for a date outside the selected calendar’s range. Both failure paths preserve the committed prefix. The invariant formats work across the full Gregorian range.
 
+Egyptian Arabic general and short date formats use Arabic-Indic digits in
+`yyyy-MM-dd` order, for example `٢٠٢٤-٠٢-٢٩`. `Date.Parse` also accepts
+`2024-02-29` with that culture. Each date must use one digit set throughout.
+`LocalDateTime.Parse` selects the digit set independently for the date and clock,
+so both the fully localized `٢٠٢٤-٠٢-٢٩T١٣:٠٤:٠٥٫٠٠٠٠٠٠١` and the earlier
+ASCII-date spelling round-trip at the same tick.
+
 ## TimeOfDayFormatter (development after Preview 20)
 
 `System.Globalization.TimeOfDayFormatter` implements `Formatter<System.Time.TimeOfDay, string>`. Use `Format(value, options, culture)` to return a string or `TryFormat(value, options, culture, writer)` to append to a UTF-8 destination. Both share the clock renderer used by `TimeOfDay.ToString()`, which uses the current culture. A short destination returns false and preserves the committed prefix. Unsupported specifiers fault.
@@ -346,7 +353,7 @@ For an explicit calendar, obtain a `DateTimeFormat` with `WithCalendar(calendar)
 
 `TimeOfDay.Parse` and `LocalDateTime.Parse` read one to seven fraction digits.
 For Swiss French, `13:04:05,0000001` is one tick after 13:04:05. Egyptian Arabic
-renders the same tick as `١٣:٠٤:٠٥٫٠٠٠٠٠٠١`. Its general, short and long clock formats use Arabic-Indic digits (U+0660–U+0669), with U+066B before a fraction. The Egyptian Arabic parser accepts either Arabic-Indic or ASCII digits throughout a clock. Mixing digit sets yields `InvalidFormat`. Gregorian date fields, UTC offsets and invariant round-trip output retain ASCII digits. Both parsers also accept
+renders the same tick as `١٣:٠٤:٠٥٫٠٠٠٠٠٠١`. Its general, short and long clock formats use Arabic-Indic digits (U+0660–U+0669), with U+066B before a fraction. The Egyptian Arabic parser accepts either Arabic-Indic or ASCII digits throughout a clock. Mixing digit sets yields `InvalidFormat`. UTC offsets and invariant round-trip output retain ASCII digits. Both parsers also accept
 the previously supported period for these cultures. In local timestamps, both
 profiles accept the formatter’s `T` joiner and the previously supported space.
 

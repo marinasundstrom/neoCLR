@@ -14,7 +14,7 @@ public struct Date : ComparableTo<Date>, EquatableTo<Date>, Formattable {
 
     /// <summary>Parses a supported numeric Gregorian value with an explicit culture.</summary>
     /// <param name="value">The complete culture-specific numeric representation.</param>
-    /// <param name="culture">Invariant, SwedishSweden or HebrewIsrael conventions; no ambient culture is read.</param>
+    /// <param name="culture">Selects the numeric date convention. Egyptian Arabic accepts yyyy-MM-dd using either Arabic-Indic or ASCII digits.</param>
     /// <returns>A value or InvalidFormat/OutOfRange; no partial parse or rounding occurs.</returns>
     static func Parse(value: string, culture: System.Globalization.Culture) -> Result<Date, DateTimeParseError> {
         return CivilParser.ParseDate(value, culture)
