@@ -21795,3 +21795,7 @@ The compiler applies the assignments to the returned instance. Rebuild both
 the record declarations and the consumer to use the new method slot.
 The [inherited record fixture](validation/record-copies-20261226/) exercises
 successive base and derived property updates on the interpreter and JIT.
+The fixture also places only the base record in a library. A consumer-defined
+record must override the imported clone slot and pass the original object to
+the protected base copy constructor. Rebuild older Raven libraries that emitted
+an internal constructor before deriving a record in another assembly.

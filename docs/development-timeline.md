@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-26 — Record inheritance across assembly boundaries
+
+The author asked to move the derived record into the consuming app. Both native compiler tracks rejected its copy constructor. The author requested fixes on both tracks and specified C# copying semantics. The [fixture](validation/record-copies-20261226/) checks subtype, inherited and derived state, and the original object after two updates.
+
 ## 2026-12-26 — Return to formatting, globalization and localization
 
 After several measurements of interpreter interpolation costs, the author directed attention back to the formatting and localization features. The assistant selected the existing Neo.Web request localization sample to connect three public contracts: language negotiation, JSON catalogue lookup and culture-aware composite formatting. The [English and French resources](../samples/web/localization/resources/) place the same typed duration in different positions in the sentence.
