@@ -3,6 +3,11 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
-    <AssemblyName>ParsableProbe</AssemblyName>
+    <AssemblyName>ParsableApp</AssemblyName>
   </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="ConfigurationReader">
+      <HintPath>../library/bin/neoclr/ConfigurationReader.dll</HintPath>
+    </Reference>
+  </ItemGroup>
 </Project>

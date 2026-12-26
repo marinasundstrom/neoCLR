@@ -25,7 +25,7 @@ public sealed class MethodInfo
         IsStatic = definition.IsStatic; IsAbstract = (definition.Attributes & 0x400) != 0; IsVirtual = (definition.Attributes & 0x40) != 0; IsFinal = (definition.Attributes & 0x20) != 0; IsNewSlot = (definition.Attributes & 0x100) != 0;
         GenericParameterNames = Array.AsReadOnly(signature!.GenericParameterNames.ToArray());
         genericArguments = Array.AsReadOnly(arguments ?? GenericParameterNames.Select((_, i) => (TypeInfo)new MethodGenericParameterTypeInfo(context, this, i)).ToArray());
-        var typeArguments = owner switch { NominalTypeInfo nominal => nominal.GetGenericArguments(), ConstructedTypeInfo constructed => constructed.TypeArguments, _ => Array.Empty<TypeInfo>() };
+        var typeArguments = DeclaringTypeArguments;
         functionType = new(() =>
         {
             var resolved = context.ResolveMemberSignature(signature.FunctionType, typeArguments, genericArguments, owner, methodSignature: true);
@@ -89,6 +89,13 @@ public sealed class MethodInfo
     public IReadOnlyList<string> GenericParameterNames { get; }
     /// <summary>Gets stable method-scoped parameters on a definition, or supplied arguments on a construction.</summary>
     public IReadOnlyList<TypeInfo> GetGenericArguments() => genericArguments;
+
+    internal IReadOnlyList<TypeInfo> DeclaringTypeArguments => DeclaringType switch
+    {
+        NominalTypeInfo nominal => nominal.GetGenericArguments(),
+        ConstructedTypeInfo constructed => constructed.TypeArguments,
+        _ => Array.Empty<TypeInfo>()
+    };
     /// <summary>Gets whether this view is generic and has no supplied method arguments.</summary>
     public bool IsGenericMethodDefinition => GenericParameterNames.Count != 0 && genericDefinition is null;
     /// <summary>Gets declared return-value attributes without executing constructors.</summary>
@@ -182,7 +189,7 @@ public sealed class MethodGenericParameterTypeInfo : TypeInfo
     /// <remarks>Returns context-owned type views. Argument admission and open structural bounds are not provided by this query.</remarks>
     /// <exception cref="InvalidDataException">Constraints or dependencies cannot be resolved.</exception>
     public IReadOnlyList<TypeInfo> GetTypeConstraints() => Array.AsReadOnly(DeclaringMethod.Definition.TypeConstraints
-        .Where(c => c.ParameterIndex == Position).Select(c => Context.ResolveSignature(c.Bound)).ToArray());
+        .Where(c => c.ParameterIndex == Position).Select(c => Context.ResolveSignature(c.Bound, DeclaringMethod.DeclaringTypeArguments, DeclaringMethod.GetGenericArguments())).ToArray());
 
     private NominalTypeInfo ResolveInterfaceBound(TypeReference reference)
     {
