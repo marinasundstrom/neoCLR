@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
-- The [Parsable experiment](docs/experiments/parsable/) carries the inferred error type through native metadata and constrained static calls. Its Date implementation is confined to a scratch core.
+- The [Parsable experiment](docs/experiments/parsable/) carries the inferred error type through native metadata and constrained static calls. Its Date implementation is confined to a scratch core. The reader can live in a separate native library. Its consumer resolves the imported interface bound in the declaring method’s generic scope and infers the concrete error from the fallback.
 
 - TimeOfDay.Parse and LocalDateTime.Parse now round-trip Swiss French and Egyptian Arabic numeric clocks with their localized fractional separator. Egyptian Arabic dates and clocks render Arabic-Indic digits. Date.Parse and LocalDateTime.Parse accept Arabic-Indic or ASCII dates, independently of the clock digits, preserving the full civil timestamp at tick precision. Both profiles still accept a period, and named cultures using the invariant date/time display accept its `T` joiner alongside a space.
 

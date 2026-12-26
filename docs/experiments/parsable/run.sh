@@ -28,10 +28,13 @@ cp -R "$NeoClrBundleRoot" "$scratch/bundle"
 export NeoClrBundleRoot="$scratch/bundle"
 lib="$NeoClrBundleRoot/lib"
 cp "$core/bin/neoclr/System.Runtime.dll" "$lib/"
-mkdir "$scratch/reader"
-cp "$here/constraint/"{Main.rvn,ParsableProbe.rvnproj} "$scratch/reader/"
-dotnet "$RVNC" neoclr --project "$scratch/reader/ParsableProbe.rvnproj"
-args=(run "$scratch/reader/bin/neoclr/ParsableProbe.dll" --system "$lib/System.runtime.neox" --object-root "$lib/System.Runtime.dll" --module "$lib/System.Runtime.dll")
+mkdir "$scratch/library" "$scratch/app"
+cp "$here/library/"{Reader.rvn,ConfigurationReader.rvnproj} "$scratch/library/"
+cp "$here/app/"{Main.rvn,ParsableApp.rvnproj} "$scratch/app/"
+dotnet "$RVNC" neoclr --project "$scratch/library/ConfigurationReader.rvnproj"
+dotnet "$RVNC" neoclr --project "$scratch/app/ParsableApp.rvnproj"
+reader="$scratch/library/bin/neoclr/ConfigurationReader.dll"
+args=(run "$scratch/app/bin/neoclr/ParsableApp.dll" --system "$lib/System.runtime.neox" --object-root "$lib/System.Runtime.dll" --module "$lib/System.Runtime.dll" --module "$reader")
 runtime=${NEOCLR:-"$root/target/release/neoclr"}
 "$runtime" "${args[@]}" --execution interpreter --instructions 200000000
 "$runtime" "${args[@]}" --execution jit --jit-host "$JIT_HOST" --jit-compiler "${JIT_COMPILER:-$root/target/release/neoclr-codegen}"

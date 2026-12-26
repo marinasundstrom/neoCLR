@@ -1,0 +1,12 @@
+module Experiments.Configuration
+
+import System.*
+import System.Globalization.*
+import System.Result.*
+import System.Collections.*
+import System.Optional.*
+
+public func Read<T, E>(settings: Map<string, string>, key: string, fallback: T, culture: Culture) -> Result<T, E> where T: Parsable<E> {
+    if settings.Find(key) is Some(let text) { return T.Parse(text, culture) }
+    return Ok(fallback)
+}

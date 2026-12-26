@@ -10,7 +10,12 @@ the reader probe. A parser callback supplied the type information. The
 [experiment](experiments/parsable/) records the native compiler diagnostics
 and the distinction between an error bound and error variance. The author then
 asked to try direct generic dispatch and to keep the design experimental.
-The compiler and metadata changes live on experiment branches.
+The compiler and metadata changes live on experiment branches. The author then
+asked to split the reader from its consumer and described the exercise as a
+stress test of native Self and generic parameters. The split exposed a metadata
+reader that resolved constraints without their method scope. The assistant
+supplied that scope and added a consumer that establishes the result type
+after inference.
 
 ## 2026-12-26 — Record inheritance across assembly boundaries
 

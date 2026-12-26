@@ -18,9 +18,12 @@ calls `T.Parse(text, culture)`. Ambiguous implementations leave the call
 unresolved. Values already inferred from ordinary arguments still have to
 satisfy the declared constraint.
 
-The [reader regression](constraint/Main.rvn) checks a leap day, an absent
-key, Egyptian Arabic digits, the ambient overload and a typed out-of-range
-failure. The [callback reader](reader/Main.rvn) provides the comparison
+The [library](library/Reader.rvn) owns the generic reader. The
+[consuming app](app/Main.rvn) references its compiled DLL and calls the reader
+with a Date fallback and no explicit type arguments. For malformed calendar
+data, the app first binds the result to an unannotated local, then assigns it
+to `Result<Date, DateTimeParseError>` and matches `OutOfRange`. It also checks
+a leap day, a missing key, Egyptian Arabic digits and the ambient overload. The [callback reader](reader/Main.rvn) provides the comparison
 without constraint inference. The [variance probe](variance/Main.rvn)
 continues to fail native metadata encoding because variant interfaces cannot
 use Self.
@@ -28,7 +31,8 @@ use Self.
 Use [run.sh](run.sh) with RVNC pointing at the experiment compiler,
 NeoClrBundleRoot at a matching development bundle and JIT_HOST at its host
 library. The script rebuilds a scratch core with the experimental interface
-and runs the same native app on the interpreter and JIT. NEOCLR and
+and compiles the library before the app in separate driver invocations. Both
+engines load the reader as a separate module. NEOCLR and
 JIT_COMPILER can override the default release tools. Only the scratch Date
 declares the new capability.
 
@@ -37,8 +41,10 @@ Supplying both arguments reached native emission, which rejected the
 declaration. The experiment retains the dependent interface bound in native
 metadata. The native regression test checks that a mismatched error type is
 rejected and that the method-parameter ordinal survives a metadata round trip.
-Cross-assembly calls to a *generic reader* and general-purpose inference from
-nested, variant or multiple-argument bounds remain outside this experiment.
+When reading the library, the metadata importer resolves `Parsable<E>` using
+the declaring method’s generic arguments. The consumer sees the very same
+`E` that appears in the return type. Inference from nested, variant or
+multiple-argument bounds remains outside this experiment.
 
 Keep the error parameter invariant and unconstrained for now. A diagnostic
 consumer can require System.Error separately when it needs Message or Cause.
