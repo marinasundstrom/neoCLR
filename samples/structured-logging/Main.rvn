@@ -6,11 +6,17 @@ import System.Text.*
 import Neo.Logging.*
 
 class RequestSink : Logger {
+    var Writes: int = 0
     func IsEnabled(level: LogLevel) -> bool => level == LogLevel.Information
     func BeginScope<TState>(state: TState) -> Disposable? => null
 
     func Log<TState>(level: LogLevel, eventId: EventId, state: TState, error: Error?, formatter: (TState, Error?) -> string) {
-        if !IsEnabled(level) { return }
+        Writes += 1
+        if !IsEnabled(level) { Panic("Disabled call reached the sink") }
+        if eventId.Id == 8 {
+            if formatter(state, error) != "1/2" { Panic("Expected ordered holes") }
+            return
+        }
         let boxed: object? = state
         if boxed is InterpolatedText message {
             if eventId.Id != 42 || message.Parts.Count != 3 { Panic("Unexpected event") }
@@ -34,14 +40,43 @@ class Counter {
         return self
     }
 
+    func Step(expected: int) -> int {
+        Evaluations += 1
+        if Evaluations != expected { Panic("Hole evaluated out of order") }
+        return Evaluations
+    }
+
     override func ToString() -> string {
         Displays += 1
         return Displays.ToString()
     }
 }
 
+class CallInputs {
+    var Trace: string = ""
+
+    func Receiver(logger: Logger) -> Logger {
+        Trace += "R"
+        return logger
+    }
+    func Level() -> LogLevel {
+        Trace += "L"
+        return LogLevel.Debug
+    }
+    func Event() -> EventId {
+        Trace += "E"
+        return EventId(7)
+    }
+    func Existing(message: InterpolatedText) -> InterpolatedText {
+        Trace += "M"
+        return message
+    }
+}
+
 func Main() {
-    let logger: Logger = RequestSink()
+    CheckOverloads()
+    let sink = RequestSink()
+    let logger: Logger = sink
     let status = 7
     logger.LogStructured(LogLevel.Information, EventId(42, "RequestCompleted"), "Status [${status,4:D2}]")
 
@@ -53,6 +88,13 @@ func Main() {
     if combined.Render(Culture.Invariant) != "[1/2]" || combined.Render(Culture.Invariant) != "[3/4]" {
         Panic("Expected each render to display the retained references in order")
     }
-    logger.LogStructured(LogLevel.Debug, EventId(7), "Ignored ${counter.Next()}")
-    if counter.Evaluations != 3 || counter.Displays != 4 { Panic("Disabled sink rendered a field") }
+    let inputs = CallInputs()
+    inputs.Receiver(logger).LogStructured(inputs.Level(), inputs.Event(), "Ignored ${counter.Next()}")
+    if inputs.Trace != "RLE" { Panic("Expected receiver, level and event once in order") }
+    logger.LogStructured(LogLevel.Debug, EventId(7), inputs.Existing(prefix))
+    if inputs.Trace != "RLEM" { Panic("Expected an ordinary message argument to be evaluated") }
+    if counter.Evaluations != 2 || counter.Displays != 4 || sink.Writes != 1 { Panic("Disabled call evaluated a hole or wrote an event") }
+    let order = Counter()
+    logger.LogStructured(LogLevel.Information, EventId(8), "${order.Step(1)}/${order.Step(2)}")
+    if order.Evaluations != 2 || sink.Writes != 2 { Panic("Expected one enabled event") }
 }

@@ -397,3 +397,15 @@ followed by `AppendText(text)`, `AppendHole(name, value)` or
 `AppendFormattedHole(name, value, format, alignment)`. Each returns the builder.
 Alignment outside −65536 through 65536 faults. `Finish() -> InterpolatedText`
 takes a shallow snapshot. Further builder appends leave its membership intact.
+
+A direct interpolation containing holes prefers the capture overload when both
+`string` and `InterpolatedText` are otherwise equally good. Plain string
+literals and variables select the string overload.
+
+`System.Runtime.CompilerServices.InterpolationGuardAttribute(methodName: string,
+argumentName: string)` names a public instance Boolean predicate on the
+extension receiver and a preceding by-value argument to pass to it. Its
+`MethodName` and `ArgumentName` properties expose those names. The supported
+call shape is a unit-returning extension with by-value parameters ending in
+InterpolatedText. The compiler tests the predicate before capturing an inline
+interpolation. Other message expressions evaluate normally before the check.

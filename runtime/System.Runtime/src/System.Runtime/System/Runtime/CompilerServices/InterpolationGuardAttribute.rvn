@@ -1,0 +1,15 @@
+module System.Runtime.CompilerServices
+
+/// Guards a unit-returning extension call whose last argument is a captured interpolation.
+/// The receiver supplies a public Boolean method taking the named argument by value.
+[System.AttributeUsage(System.AttributeTargets.Method)]
+public class InterpolationGuardAttribute : System.Attribute {
+    /// Names the receiver predicate and the extension parameter it receives.
+    init(methodName: string, argumentName: string) {
+        MethodName = methodName
+        ArgumentName = argumentName
+    }
+
+    val MethodName: string
+    val ArgumentName: string
+}

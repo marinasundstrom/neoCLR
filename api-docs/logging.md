@@ -41,7 +41,7 @@ disabled for a severity. Null handles mean unsupported scopes. The aggregate
 handle disposes every returned handle once, in registration order. The default
 console provider does not render scopes. There is no ambient async scope flow.
 
-In development, `Logger.LogStructured(level: LogLevel, eventId: EventId, message: System.Text.InterpolatedText)` passes the capture as the ordinary generic logger state, with no error. Text sinks can invoke the supplied invariant formatter. Structured sinks can inspect the parts directly. [Capture contract](text-numbers.md#captured-interpolation-development)
+In development, `Logger.LogStructured(level: LogLevel, eventId: EventId, message: System.Text.InterpolatedText)` passes the capture as the ordinary generic logger state, with no error. Text sinks can invoke the supplied invariant formatter. Structured sinks can inspect the parts directly. With the matching development compiler, a direct call checks `IsEnabled(level)` before evaluating any interpolation holes. Receiver, level and event identity evaluate once. Existing binaries need recompilation to acquire the guard. [Capture contract](text-numbers.md#captured-interpolation-development)
 
 `LoggerExtensions` provides literal Log overloads and LogTrace, LogDebug,
 LogInformation, LogWarning, LogError and LogCritical. Braces are literal text;

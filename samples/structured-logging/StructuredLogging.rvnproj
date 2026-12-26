@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Main.rvn" />
+    <Compile Include="OverloadChecks.rvn" />
   </ItemGroup>
 </Project>

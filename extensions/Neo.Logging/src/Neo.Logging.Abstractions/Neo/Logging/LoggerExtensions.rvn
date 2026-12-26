@@ -7,6 +7,7 @@ import System.Result.*
 /// Literal-message conveniences. Strings are not parsed as message templates.
 public extension LoggerExtensions for Logger {
     /// Passes captured interpolation parts to providers. Text providers render using invariant culture.
+    [System.Runtime.CompilerServices.InterpolationGuard("IsEnabled", "level")]
     func LogStructured(level: LogLevel, eventId: EventId, message: System.Text.InterpolatedText) {
         self.Log<System.Text.InterpolatedText>(level, eventId, message, null,
             (state, error) => state.Render(System.Globalization.Culture.Invariant))

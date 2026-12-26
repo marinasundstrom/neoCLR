@@ -134,5 +134,15 @@ A sink can read the integer and its metadata directly or call the supplied
 invariant text formatter. A caller can also render the same capture under an
 explicit culture, or concatenate captures before rendering. Capturing boxes
 value types and retains references, so later renders can observe mutations.
-A disabled logger can skip rendering. Guard the call with `IsEnabled` when
-argument evaluation itself is expensive. [Executable sample](../../samples/structured-logging/Main.rvn)
+A direct `LogStructured` call asks the receiver whether the level is enabled before
+it constructs the capture. Disabled calls skip every hole. A capture constructed
+earlier retains the values evaluated at its own creation.
+
+If equally good overloads accept `string` and `InterpolatedText`, a direct
+interpolation with holes selects capture. A plain literal or string variable
+selects string. Other arguments still determine which overloads are applicable.
+Adding a capture overload can change the selected method when callers recompile.
+C# gives custom interpolated-string handlers a comparable preference. Its
+handler constructor can use an output Boolean to skip the append operations.
+[Microsoft’s handler example](https://learn.microsoft.com/en-us/dotnet/csharp/advanced-topics/performance/interpolated-string-handler)
+and [Raven checks](../../samples/structured-logging/OverloadChecks.rvn).

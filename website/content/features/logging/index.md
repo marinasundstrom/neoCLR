@@ -67,6 +67,5 @@ as well as the [tested web sample](https://github.com/marinasundstrom/neoCLR/tre
 In development after Preview 20, a Raven interpolation passed to
 `LogStructured` carries the original field values into the sink. For
 `"Status [${status,4:D2}]"`, the sink can record the integer status or
-ask the text formatter for aligned, zero-padded output. Capturing a field
-evaluates its expression once. The sink controls when to render it.
+ask the text formatter for aligned, zero-padded output. Direct structured log calls skip all holes at disabled levels and evaluate enabled holes once in source order. The sink controls when to render it.
 [Structured logging sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/structured-logging)
