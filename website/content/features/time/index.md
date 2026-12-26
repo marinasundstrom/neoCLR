@@ -170,3 +170,7 @@ DurationFormatter writes the same c, g and G text as Duration.ToString into a ca
 ## Formatting a fixed UTC offset
 
 Development after Preview 20 adds TimeOffsetFormatter. Zero displays as `Z`, a whole-minute offset as `+05:30`, and an offset with seconds as `-00:00:01`. TimeOffset.ToString uses the same spelling. [Formatter API](/docs/text-numbers.html#timeoffsetformatter-development-after-preview-20)
+
+## Formatting a UTC instant
+
+Development after Preview 20 adds InstantFormatter. Instant.ToString returns the same invariant UTC timestamp. Seven fractional digits preserve 100 ns ticks. Expanded years allow the full signed tick range to round-trip through Instant.Parse. [Formatter API](/docs/text-numbers.html#instantformatter-development-after-preview-20)

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Added InstantFormatter and UTC Instant.ToString output with seven fractional digits. Instant.Parse accepts signed six-digit UTC years outside the civil range so every signed Unix tick value round-trips.
+
 - Added TimeOffsetFormatter and canonical TimeOffset.ToString output for the full whole-second range. Zero renders as Z and signed offsets include seconds when needed.
 
 - Added opt-in Neo.Web request localization with independent formatting culture and UI language selection from Accept-Language, application defaults, and Vary preservation. The loopback sample exercises mixed language and formatting preferences.

@@ -120,30 +120,19 @@ public struct Duration : ComparableTo<Duration>, EquatableTo<Duration>, Formatta
             cursor += 1
         }
         if dayWidth > 0 {
-            cursor = WriteDigits(buffer, cursor, days, dayWidth)
+            cursor = FormatWriter.WriteDigits(buffer, cursor, days, dayWidth)
             buffer[cursor] = if compact || full { (byte)58 } else { (byte)46 }
             cursor += 1
         }
-        cursor = WriteDigits(buffer, cursor, hours, hourWidth)
+        cursor = FormatWriter.WriteDigits(buffer, cursor, hours, hourWidth)
         buffer[cursor] = (byte)58
-        cursor = WriteDigits(buffer, cursor + 1, minutes, 2)
+        cursor = FormatWriter.WriteDigits(buffer, cursor + 1, minutes, 2)
         buffer[cursor] = (byte)58
-        cursor = WriteDigits(buffer, cursor + 1, seconds, 2)
+        cursor = FormatWriter.WriteDigits(buffer, cursor + 1, seconds, 2)
         if fractionWidth > 0 {
             cursor = neoCLR.Runtime.TryCopyUtf8(point, buffer, cursor)
-            _ = WriteDigits(buffer, cursor, fraction, fractionWidth)
+            _ = FormatWriter.WriteDigits(buffer, cursor, fraction, fractionWidth)
         }
         return true
-    }
-
-    private static func WriteDigits(buffer: byte[], start: int, value: int, width: int) -> int {
-        var index = start + width
-        var digits = value
-        while index > start {
-            index -= 1
-            buffer[index] = (byte)(48 + digits % 10)
-            digits /= 10
-        }
-        return start + width
     }
 }

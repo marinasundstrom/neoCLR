@@ -3,6 +3,7 @@ module NeoClr.RuntimeTests
 import System.*
 import System.Result.*
 import System.Time.*
+import System.Globalization.*
 import NeoClr.Testing.*
 
 [Test]
@@ -77,4 +78,49 @@ func `Parsed instants project back through their explicit fixed offset`() -> Res
     _ = Assert.Equal(58, local.Time.Second)?
     _ = Assert.Equal(1234567, local.Time.FractionTicks)?
     return Assert.True(offset.ToInstant(local).Equals(instant), "Fixed-offset round trip")
+}
+
+[Test]
+func `UTC formatting preserves signed tick limits and Gregorian cycle boundaries`() -> Result<unit, TestFailure> {
+    let ticks = [-9223372036854775807L - 1L, -621356616000000000L, -621355968000000000L, -1L, 0L, 1L,
+        2534023007999999999L, 2534023655999999999L, 9223372036854775807L]
+    let expected = ["-027258-04-19T21:11:54.5224192Z", "+000000-12-31T06:00:00.0000000Z",
+        "0001-01-01T00:00:00.0000000Z", "1969-12-31T23:59:59.9999999Z", "1970-01-01T00:00:00.0000000Z",
+        "1970-01-01T00:00:00.0000001Z", "9999-12-31T23:59:59.9999999Z", "+010000-01-01T17:59:59.9999999Z",
+        "+031197-09-14T02:48:05.4775807Z"]
+    let formatter = InstantFormatter()
+    let culture = Culture.ArabicEgypt
+    for index in 0..ticks.Length {
+        let instant = Instant.FromUnixTimeTicks(ticks[index])
+        let text = instant.ToString()
+        _ = Assert.Equal(expected[index], text)?
+        _ = Assert.Equal(text, formatter.Format(instant, culture))?
+        _ = Assert.True(Instant.Parse(text)!.Equals(instant), "Round trip")?
+        let width = text.Utf8Bytes.Length
+        let exact = System.Array<byte>.Create(width + 1)
+        let writer = FormatWriter(exact)
+        _ = Assert.True(writer.TryWrite(">"), "Prefix")?
+        _ = Assert.True(writer.TryFormat(instant, (), culture, formatter), "Exact remaining capacity")?
+        _ = Assert.Equal(">" + text, System.Text.Encodings.Utf8.Decode(exact)!)?
+        let shortWriter = FormatWriter(System.Array<byte>.Create(width))
+        _ = Assert.True(shortWriter.TryWrite(">"), "Short prefix")?
+        _ = Assert.True(!formatter.TryFormat(instant, (), culture, shortWriter), "One byte short")?
+        _ = Assert.Equal(1, shortWriter.BytesWritten)?
+    }
+    let leap = Instant.Parse("2000-02-29T23:59:59.12-00:00:01")!
+    return Assert.Equal("2000-03-01T00:00:00.1200000Z", leap.ToString())
+}
+
+[Test]
+func `Expanded UTC years validate calendar fields syntax and tick overflow`() -> Result<unit, TestFailure> {
+    for text in ["-027258-04-19T21:11:54.5224191Z", "+031197-09-14T02:48:05.4775808Z",
+        "+999999-01-01T00:00:00Z", "-000100-02-29T00:00:00Z"] {
+        _ = Assert.True(Instant.Parse(text) is Failure(DateTimeParseError.OutOfRange), text)?
+    }
+    for text in ["-000000-01-01T00:00:00Z", "+000001-01-01T00:00:00Z", "+10000-01-01T00:00:00Z",
+        "+010000-01-01T00:00:00+00:00", "+010000-01-01T00:00:00.Z"] {
+        _ = Assert.True(Instant.Parse(text) is Failure(DateTimeParseError.InvalidFormat), text)?
+    }
+    let leap = Instant.Parse("+000000-02-29T01:02:03.4Z")!
+    return Assert.Equal("+000000-02-29T01:02:03.4000000Z", leap.ToString())
 }

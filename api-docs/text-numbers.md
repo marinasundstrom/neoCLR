@@ -303,3 +303,9 @@ Use `System.Globalization.PersonName` as the default application name value. Sup
 `System.Globalization.TimeOffsetFormatter` implements `Formatter<System.Time.TimeOffset, unit>`. Its `Format(value: TimeOffset, culture: Culture) -> string` convenience method and `TimeOffset.ToString() -> string` use the same ASCII representation. Zero becomes `Z`. Other offsets include a sign, two hour digits and two minute digits separated by a colon. A nonzero seconds field adds another colon and two digits. All outputs round-trip through `TimeOffset.Parse`, including both 18-hour limits.
 
 `TryFormat(value: TimeOffset, options: unit, culture: Culture, writer: FormatWriter) -> bool` appends one, six or nine bytes. It returns false when the complete representation cannot fit and preserves the committed prefix. Culture is explicit for formatter composition. The offset spelling is invariant.
+
+## InstantFormatter (development after Preview 20)
+
+`System.Globalization.InstantFormatter` implements `Formatter<System.Time.Instant, unit>`. Both `Format(value: Instant, culture: Culture) -> string` and `Instant.ToString() -> string` return Gregorian UTC in ASCII, with seven fractional digits followed by Z. Culture is explicit for composition. The year uses four digits for 0001 through 9999. Other years use a sign and six digits, including `+000000` for the year before 0001.
+
+`TryFormat(value: Instant, options: unit, culture: Culture, writer: FormatWriter) -> bool` appends the same 28 or 31 bytes. Insufficient capacity leaves the committed prefix intact. Every output round-trips through `Instant.Parse` at 100 ns precision, including both signed Unix tick limits. Expanded years require Z and a valid Gregorian date. The ordinary four-digit parser continues to accept explicit offsets and optional fractions of one through seven digits.

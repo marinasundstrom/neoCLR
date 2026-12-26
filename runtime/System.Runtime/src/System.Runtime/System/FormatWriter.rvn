@@ -50,6 +50,17 @@ public class FormatWriter {
         return true
     }
 
+    internal static func WriteDigits(buffer: byte[], start: int, value: int, width: int) -> int {
+        var index = start + width
+        var digits = value
+        while index > start {
+            index -= 1
+            buffer[index] = (byte)(48 + digits % 10)
+            digits /= 10
+        }
+        return start + width
+    }
+
     /// Appends the entire string. Returns false without writing if it does not fit.
     func TryWrite(text: string) -> bool {
         var end = neoCLR.Runtime.TryCopyUtf8(text, buffer, written)

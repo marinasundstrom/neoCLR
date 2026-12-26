@@ -1,0 +1,15 @@
+module System.Globalization
+
+import System.*
+import System.Time.*
+
+/// Formats signed Unix ticks as a Gregorian UTC timestamp with 100 ns precision.
+public class InstantFormatter : Formatter<Instant, unit> {
+    /// Returns the canonical spelling accepted by Instant.Parse, independently of culture.
+    func Format(value: Instant, culture: Culture) -> string => value.ToString()
+
+    /// Writes a complete UTC timestamp. Insufficient capacity leaves the committed prefix intact.
+    func TryFormat(value: Instant, options: unit, culture: Culture, writer: FormatWriter) -> bool {
+        return value.TryWriteUtc(writer)
+    }
+}

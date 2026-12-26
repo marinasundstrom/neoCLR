@@ -35,6 +35,9 @@ func Main() {
     Console.WriteLine(durations.Format(elapsed, "g", Culture.SwedishSweden))
     Console.WriteLine(durations.Format(elapsed, "G", Culture.SwedishSweden))
 
+    let instant = Instant.Parse("2024-02-29T23:59:58.1234567-05:30:15")!
+    Console.WriteLine(InstantFormatter().Format(instant, egypt))
+
     let offsets = TimeOffsetFormatter()
     Console.WriteLine(offsets.Format(TimeOffset.FromSeconds(19800)!, egypt))
     Console.WriteLine(offsets.Format(TimeOffset.FromSeconds(-1)!, egypt))

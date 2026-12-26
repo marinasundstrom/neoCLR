@@ -19,3 +19,5 @@ For the common name template, PersonNameFormatter prints `Ana María García Ló
 For one day, two hours, three minutes, four seconds and 120 milliseconds, DurationFormatter prints `1.02:03:04.1200000` with c, `1:2:03:04,12` with Swedish g, and `1:02:03:04,1200000` with Swedish G.
 
 The UTC offset example formats 19,800 seconds as `+05:30` and minus one second as `-00:00:01`. The output uses ASCII even with the Egyptian Arabic culture and round-trips through TimeOffset.Parse.
+
+InstantFormatter converts `2024-02-29T23:59:58.1234567-05:30:15` to `2024-03-01T05:30:13.1234567Z`. The output retains all seven fractional digits across the day boundary.

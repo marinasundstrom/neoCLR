@@ -123,6 +123,8 @@ ZONED_TIME_PARSING_NAMES = [
 ]
 
 INSTANT_PARSING_NAMES = [
+    'NeoClr.RuntimeTests.UTC formatting preserves signed tick limits and Gregorian cycle boundaries',
+    'NeoClr.RuntimeTests.Expanded UTC years validate calendar fields syntax and tick overflow',
     'NeoClr.RuntimeTests.Instant parsing normalizes explicit offsets to the same epoch',
     'NeoClr.RuntimeTests.Instant parsing preserves fractional ticks before and after the epoch',
     'NeoClr.RuntimeTests.Instant parsing preserves the wider tick domain at civil boundaries',

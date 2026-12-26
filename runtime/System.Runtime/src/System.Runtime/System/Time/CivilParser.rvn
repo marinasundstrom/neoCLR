@@ -237,6 +237,49 @@ internal class CivilParser {
     }
 
     static func ParseInstant(value: string) -> Result<Instant, DateTimeParseError> {
+        let bytes = value.Utf8Bytes
+        if bytes.Length > 0 && (bytes[0] == 43 || bytes[0] == 45) {
+            return ParseExpandedUtc(value)
+        }
+        return ParseCivilInstant(value)
+    }
+
+    private static func ParseExpandedUtc(value: string) -> Result<Instant, DateTimeParseError> {
+        let bytes = value.Utf8Bytes
+        if bytes.Length < 23 || bytes.Length > 31 { return Failure(DateTimeParseError.InvalidFormat) }
+        let text = Utf8.Encode(value)
+        if text[7] != 45 || text[10] != 45 || text[13] != 84 || text[text.Count - 1] != 90 {
+            return Failure(DateTimeParseError.InvalidFormat)
+        }
+        let magnitude = Digits(text, 1, 6)
+        let month = Digits(text, 8, 2)
+        let day = Digits(text, 11, 2)
+        if magnitude < 0 || month < 0 || day < 0 { return Failure(DateTimeParseError.InvalidFormat) }
+        let year = if text[0] == 45 { -magnitude } else { magnitude }
+        if (year >= 1 && year <= 9999) || (year == 0 && text[0] == 45) {
+            return Failure(DateTimeParseError.InvalidFormat)
+        }
+        var cycleYear = (year - 1) % 400
+        if cycleYear < 0 { cycleYear += 400 }
+        let era = (year - 1 - cycleYear) / 400
+        let Ok(date) = Date.Create(cycleYear + 1, month, day) else { return Failure(DateTimeParseError.OutOfRange) }
+        let time = ParseTime(value.SliceUtf8(14, text.Count - 15)!, Culture.Invariant)?
+        let days = (long)era * 146097L + date.DayNumber - 719162L
+        // Int64.MinValue and MaxValue split at UTC midnight, using a nonnegative time of day.
+        if days < -10675200L || days > 10675199L ||
+            (days == -10675200L && time.Ticks < 763145224192L) ||
+            (days == 10675199L && time.Ticks > 100854775807L) {
+            return Failure(DateTimeParseError.OutOfRange)
+        }
+        let ticks = if days < 0L {
+            (days + 1L) * 864000000000L + (time.Ticks - 864000000000L)
+        } else {
+            days * 864000000000L + time.Ticks
+        }
+        return Ok(Instant.FromUnixTimeTicks(ticks))
+    }
+
+    private static func ParseCivilInstant(value: string) -> Result<Instant, DateTimeParseError> {
         let length = value.GetUtf8ByteCount()
         if length < 20 {
             return Failure(DateTimeParseError.InvalidFormat)
@@ -272,7 +315,7 @@ internal class CivilParser {
     }
 
     static func ParseZoned(value: string, zone: TimeZone) -> Result<ZonedDateTime, DateTimeParseError> {
-        let instant = ParseInstant(value)?
+        let instant = ParseCivilInstant(value)?
         let text = Utf8.Encode(value)
         let start = TimestampOffsetStart(text)
         let Ok(offsetText) = value.SliceUtf8(start, text.Count - start) else {
