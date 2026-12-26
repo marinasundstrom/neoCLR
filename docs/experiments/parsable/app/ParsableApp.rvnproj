@@ -9,5 +9,8 @@
     <Reference Include="ConfigurationReader">
       <HintPath>../library/bin/neoclr/ConfigurationReader.dll</HintPath>
     </Reference>
+    <Reference Include="LoggingValues">
+      <HintPath>../logging/bin/neoclr/LoggingValues.dll</HintPath>
+    </Reference>
   </ItemGroup>
 </Project>

@@ -28,13 +28,15 @@ cp -R "$NeoClrBundleRoot" "$scratch/bundle"
 export NeoClrBundleRoot="$scratch/bundle"
 lib="$NeoClrBundleRoot/lib"
 cp "$core/bin/neoclr/System.Runtime.dll" "$lib/"
-mkdir "$scratch/library" "$scratch/app"
+mkdir "$scratch/library" "$scratch/logging" "$scratch/app"
 cp "$here/library/"{Reader.rvn,ConfigurationReader.rvnproj} "$scratch/library/"
+cp "$here/logging/"{LogVerbosity.rvn,LoggingValues.rvnproj} "$scratch/logging/"
 cp "$here/app/"*.rvn "$here/app/ParsableApp.rvnproj" "$scratch/app/"
 dotnet "$RVNC" neoclr --project "$scratch/library/ConfigurationReader.rvnproj"
+dotnet "$RVNC" neoclr --project "$scratch/logging/LoggingValues.rvnproj"
 dotnet "$RVNC" neoclr --project "$scratch/app/ParsableApp.rvnproj"
 reader="$scratch/library/bin/neoclr/ConfigurationReader.dll"
-args=(run "$scratch/app/bin/neoclr/ParsableApp.dll" --system "$lib/System.runtime.neox" --object-root "$lib/System.Runtime.dll" --module "$lib/System.Runtime.dll" --module "$reader")
+args=(run "$scratch/app/bin/neoclr/ParsableApp.dll" --system "$lib/System.runtime.neox" --object-root "$lib/System.Runtime.dll" --module "$lib/System.Runtime.dll" --module "$reader" --module "$scratch/logging/bin/neoclr/LoggingValues.dll")
 runtime=${NEOCLR:-"$root/target/release/neoclr"}
 "$runtime" "${args[@]}" --execution interpreter --instructions 200000000
 "$runtime" "${args[@]}" --execution jit --jit-host "$JIT_HOST" --jit-compiler "${JIT_COMPILER:-$root/target/release/neoclr-codegen}"

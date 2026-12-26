@@ -17,6 +17,11 @@ reader that resolved constraints without their method scope. The assistant
 supplied that scope and added a consumer that establishes the result type
 after inference.
 
+The author asked to move the application’s parser and its error union to a
+third assembly. They intend to consolidate the experimental branches into
+their respective parent branches later. This fixture stays on the two
+experiment branches pending that decision.
+
 ## 2026-12-26 — Record inheritance across assembly boundaries
 
 The author asked to move the derived record into the consuming app. Both native compiler tracks rejected its copy constructor. The author requested fixes on both tracks and specified C# copying semantics. The [fixture](validation/record-copies-20261226/) checks subtype, inherited and derived state, and the original object after two updates.

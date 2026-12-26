@@ -28,7 +28,9 @@ without constraint inference. The [variance probe](variance/Main.rvn)
 continues to fail native metadata encoding because variant interfaces cannot
 use Self.
 
-The same app also defines [LogVerbosity and VerbosityParseError](app/LogVerbosity.rvn).
+A second library, LoggingValues, defines [LogVerbosity and VerbosityParseError](logging/LogVerbosity.rvn).
+It and ConfigurationReader compile independently. The [app](app/CheckVerbosity.rvn)
+references both DLLs and supplies the imported value type to the imported reader.
 Passing `LogVerbosity.Normal` as the fallback fixes the value type. The reader
 calls its static parser for present settings, while the app infers the full
 result before checking it against `Result<LogVerbosity, VerbosityParseError>`.
@@ -39,10 +41,9 @@ fallback. Both this call and the Date call use the same compiled reader DLL.
 Use [run.sh](run.sh) with RVNC pointing at the experiment compiler,
 NeoClrBundleRoot at a matching development bundle and JIT_HOST at its host
 library. The script rebuilds a scratch core with the experimental interface
-and compiles the library before the app in separate driver invocations. Both
-engines load the reader as a separate module. NEOCLR and
-JIT_COMPILER can override the default release tools. Only the scratch Date
-declares the new capability.
+and compiles each library and the app in separate driver invocations. Both
+engines load the same app with ConfigurationReader and LoggingValues as separate modules. NEOCLR and
+JIT_COMPILER can override the default release tools. Date’s conformance lives in the scratch core.
 
 Raven main d051acbc2 initially returned RAV1501 for the inferred call.
 Supplying both arguments reached native emission, which rejected the
