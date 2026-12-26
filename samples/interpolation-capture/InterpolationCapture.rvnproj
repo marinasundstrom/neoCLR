@@ -9,5 +9,6 @@
   <ItemGroup>
     <Compile Include="Main.rvn" />
     <Compile Include="WriterChecks.rvn" />
+    <Compile Include="TaggedTemplate.rvn" />
   </ItemGroup>
 </Project>

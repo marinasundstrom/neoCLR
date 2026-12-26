@@ -120,6 +120,22 @@ The shared syntax follows the expression, optional width and optional format of
 supported cultures and grapheme counts. Format availability follows the value’s
 type on each target.
 
+### Tagged-template consumers
+
+The author’s motivating case is a consumer that receives the literal segments and
+evaluated substitutions and chooses its own return type. In Raven an ordinary
+function can take an `InterpolatedText` argument and inspect `Parts`. For example,
+the [sample consumer](../../samples/interpolation-capture/TaggedTemplate.rvn)
+returns separate frozen lists of literal text and typed values. It inserts an
+empty segment between adjacent holes. A field with `N2` still supplies the
+original number to the consumer.
+
+JavaScript also exposes the raw source spelling of literals and reuses a stable
+literal array at each tagged call site. The Raven sample receives decoded text
+and creates its segment list per call. Dedicated tag syntax, raw literals and
+call-site identity remain open language-design questions.
+[JavaScript tagged templates](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals#tagged_templates)
+
 ### Rendering one capture on .NET and neoCLR
 
 | Operation | .NET | neoCLR |

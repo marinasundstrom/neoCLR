@@ -1,0 +1,40 @@
+import System.*
+import System.Collections.*
+import System.Linq.*
+import System.Text.*
+
+// A consumer can choose its own result type and interpretation of the holes.
+record class TemplateArguments(val Segments: FrozenList<string>, val Values: FrozenList<object?>)
+
+func SplitTemplate(template: InterpolatedText) -> TemplateArguments {
+    let segments = ArrayList<string>()
+    let values = ArrayList<object?>()
+    var literal = ""
+    for part in template.Parts {
+        match part {
+            InterpolationPart.Literal(let text) => { literal += text }
+            InterpolationPart.Field(_, let value, _, _) => {
+                segments.Add(literal)
+                values.Add(value)
+                literal = ""
+            }
+        }
+    }
+    segments.Add(literal)
+    return TemplateArguments(segments.ToFrozenList(), values.ToFrozenList())
+}
+
+func CheckTemplate() {
+    let reading = 42
+    let unit = "kPa"
+    let template = SplitTemplate("${reading}${unit} = ${reading:N2}")
+    if template.Segments.Count != 4 || template.Segments[0] != "" ||
+        template.Segments[1] != "" || template.Segments[2] != " = " || template.Segments[3] != "" {
+        Panic("Unexpected literal segments")
+    }
+    if template.Values.Count != 3 || !(template.Values[0] is int first && first == reading) ||
+        !(template.Values[1] is string symbol && symbol == unit) ||
+        !(template.Values[2] is int last && last == reading) {
+        Panic("Unexpected template substitutions")
+    }
+}

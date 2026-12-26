@@ -41,3 +41,11 @@ at every capacity from a one-byte prefix to an exact fit. The capture combines
 a multibyte label, left and right alignment, a localized number and a null
 field. A successful write leaves the UTF-8 bytes ready to consume. A failed
 write preserves the prefix. [Writer checks](WriterChecks.rvn)
+
+## Consume a template as data
+
+`SplitTemplate("${reading}${unit} = ${reading:N2}")` returns the literal segments
+`["", "", " = ", ""]` and the values `[42, "kPa", 42]`. The consumer reads the
+original integer even on the field carrying `N2`. This is an ordinary Raven
+function with an `InterpolatedText` parameter and an application-defined return
+type. [Tagged-template sample](TaggedTemplate.rvn)

@@ -8,6 +8,12 @@ The author then proposed passing an interpolation directly to a localization met
 
 The author asked to skip hole evaluation at disabled log levels and settle overload resolution. The assistant compiled a declaration-order probe: both overload orders previously chose string. After comparing C# handlers and FormattableString, the author selected capture for direct interpolations with holes when the overloads are otherwise equally good. Plain strings keep their existing behavior. The [sample](../samples/structured-logging/) checks the guard independently from overload selection.
 
+The author clarified that JavaScript tagged templates motivated the original
+capture idea. The assistant used an ordinary Raven function taking
+`InterpolatedText` to demonstrate the distinction. It returns literal segments
+and typed substitutions and never invokes the text renderer. Raw source text
+and call-site identity remain open. [Design and sample](design/composable-formatting.md#tagged-template-consumers)
+
 ## 2026-12-26 — Formatting into one UTF-8 destination
 
 The author shared a formatting proposal, then asked for a Raven prototype using an application-defined length and a numeric formatter. The author also asked whether stressing the string model would justify larger changes. The assistant compared direct writes with materializing the same number, and repeated byte appends with concatenation for equal-length ASCII and Unicode inputs. The [experiment](experiments/composable-formatters/) records the engine-specific measurements and limits of the comparison.
