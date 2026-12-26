@@ -1,0 +1,101 @@
+module System.Web.Markdown
+
+import System.*
+import System.IO.*
+import System.Result.*
+import System.Text.*
+import System.Web.Html.*
+
+/// Renders a small Markdown subset as escaped HTML fragments.
+public static class MarkdownRenderer {
+    private static func Space(value: byte) -> bool => value == 32 || value == 9
+
+    private static func AllowedDestination(bytes: ReadOnlySpan<byte>, start: int, end: int) -> bool {
+        if start == end { return false }
+        if end - start >= 2 && bytes[start] == 47 && bytes[start + 1] == 47 { return false }
+        var firstPart = true
+        for i in start..end {
+            let b = bytes[i]
+            if b <= 32 || b == 127 || b == 92 { return false }
+            if firstPart && b == 58 {
+                let scheme = Encodings.Utf8.Decode(bytes.Slice(start, i - start))!.ToLowerInvariant()
+                if scheme != "https" && scheme != "http" { return false }
+                firstPart = false
+            }
+            if b == 47 || b == 63 || b == 35 { firstPart = false }
+        }
+        return true
+    }
+
+    private static func Inline(bytes: ReadOnlySpan<byte>, start: int, end: int, html: HtmlWriter) -> Result<unit, StreamError> {
+        var pending = start
+        var i = start
+        while i < end {
+            if bytes[i] != 91 {
+                i += 1
+                continue
+            }
+            let opening = i
+            i += 1
+            let label = i
+            while i < end && bytes[i] != 93 && bytes[i] != 91 { i += 1 }
+            if i + 1 >= end || bytes[i] != 93 || bytes[i + 1] != 40 { continue }
+            let labelEnd = i
+            i += 2
+            let destination = i
+            while i < end && bytes[i] != 41 && bytes[i] != 91 && bytes[i] != 40 { i += 1 }
+            if i == end || bytes[i] != 41 { continue }
+            if AllowedDestination(bytes, destination, i) {
+                if opening > pending { html.WriteText(Encodings.Utf8.Decode(bytes.Slice(pending, opening - pending))!)? }
+                html.StartElement("a")?
+                html.WriteAttribute("href", Encodings.Utf8.Decode(bytes.Slice(destination, i - destination))!)?
+                html.WriteText(Encodings.Utf8.Decode(bytes.Slice(label, labelEnd - label))!)?
+                html.EndElement()?
+                pending = i + 1
+            }
+            i += 1
+        }
+        if pending < end { return html.WriteText(Encodings.Utf8.Decode(bytes.Slice(pending, end - pending))!) }
+        return Ok(())
+    }
+
+    /// Writes headings, paragraphs and inline links into the caller's writer. Propagates destination failures.
+    static func Render(source: string, html: HtmlWriter) -> Result<unit, StreamError> {
+        let bytes = source.Utf8Bytes
+        var next = 0
+        var paragraph = false
+        while next < bytes.Length {
+            var start = next
+            while next < bytes.Length && bytes[next] != 10 && bytes[next] != 13 { next += 1 }
+            var end = next
+            if next < bytes.Length && bytes[next] == 13 { next += 1 }
+            if next < bytes.Length && bytes[next] == 10 { next += 1 }
+            while start < end && Space(bytes[start]) { start += 1 }
+            var content = start
+            while content < end && bytes[content] == 35 { content += 1 }
+            let level = content - start
+            let heading = level >= 1 && level <= 6 && (content == end || Space(bytes[content]))
+            while end > start && Space(bytes[end - 1]) { end -= 1 }
+            if paragraph && (start == end || heading) {
+                html.EndElement()?
+                paragraph = false
+            }
+            if start == end { continue }
+            if heading {
+                while content < end && Space(bytes[content]) { content += 1 }
+                html.StartElement("h" + level.ToString())?
+                Inline(bytes, content, end, html)?
+                html.EndElement()?
+            } else {
+                if paragraph { html.WriteText(" ")? }
+                else {
+                    html.StartElement("p")?
+                    paragraph = true
+                }
+                Inline(bytes, start, end, html)?
+            }
+        }
+        if paragraph { return html.EndElement() }
+        return Ok(())
+    }
+}

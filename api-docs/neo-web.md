@@ -950,3 +950,35 @@ The .NET comparison is ASP.NET Core's writer-based HTML content contract.
 neoCLR takes a byte destination because its strings already expose UTF-8. Void
 elements follow HTML syntax. [IHtmlContent.WriteTo](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.html.ihtmlcontent.writeto)
 and [HTML syntax](https://html.spec.whatwg.org/multipage/syntax.html#void-elements).
+
+## Rendering Markdown (development)
+
+`System.Web.Markdown.MarkdownRenderer.Render(source: string, html: HtmlWriter) -> Result<unit, StreamError>`
+writes a fragment into an existing writer. The caller can open an enclosing element
+before rendering and continue writing after success. A stream failure can leave a
+partial fragment. Publish a cache entry only after the complete render succeeds.
+
+```raven
+func Render(output: SyncOutputStream) -> Result<unit, StreamError> {
+    let page = "# Café & 茶\n\nRead [the <guide>](/read?q=茶&page=1)\non this page."
+    return MarkdownRenderer.Render(page, HtmlWriter(output))
+}
+```
+
+One to six leading hashes followed by a space, tab or end of line introduce a
+heading. Blank lines separate paragraphs. Adjacent paragraph lines join with one
+space. LF, CRLF and CR are accepted. Leading and trailing spaces and tabs are
+trimmed per line. A single-line `[label](destination)` can appear in either a
+heading or a paragraph. HtmlWriter escapes both the label and the attribute value.
+
+Link destinations may be relative references (including fragments) or use HTTP
+or HTTPS. Empty destinations, scheme-relative URLs, backslashes, ASCII spaces
+and control characters, and other schemes are rendered as text. Raw HTML is
+escaped. The grammar covers plain link labels and destinations without nested
+brackets or parentheses. Formatting such as emphasis, code blocks and lists
+is outside this first slice.
+
+The [Neo.Web sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/html)
+renders on every `GET /live`. For `GET /cached`, the shared sample middleware stores
+the first successful buffered HTML response and serves its bytes on the next
+eligible request. Both responses retain `text/html; charset=utf-8`.

@@ -295,13 +295,13 @@ Optional parameters, arrays and nullable DTO values remain gaps.
 ### Response caching example
 
 `DemoResponseCacheMiddleware` caches only `GET /cached`, whose computation is
-immutable and public. A singleton `DemoResponseCache` retains one UTF-8 string of
+immutable and public. A singleton `DemoResponseCache` owns one response body of
 at most 4096 bytes; each hit creates fresh response content. `/uncached` runs the
 same computation without caching. `/cache-stats` reports hits, misses and handler
 executions; `X-Demo-Cache` identifies hits/misses on cacheable responses.
 
-Authorization, Cookie, Cache-Control or Pragma request headers bypass the cache.
-Only successful buffered text responses containing solely Content-Type are stored.
+Authorization, Cookie, Cache-Control, Pragma or Accept request headers bypass the cache.
+Only successful buffered responses with the configured Content-Type and exactly `Vary: Accept` are stored.
 Other paths, queries, methods, errors and responses with additional headers bypass
 storage. There is no expiration, eviction policy or concurrent-miss coalescing:
 the known immutable response lives until Clear or application disposal. This is
@@ -405,7 +405,9 @@ The text-only demo cache bypasses requests carrying Accept, allowing negotiation
 and refusal to run normally. Its default-text cache entries retain Vary: Accept;
 it remains an application example, not a general representation-aware cache.
 
-[HTML pages](html/Main.rvn) uses one forward-only renderer for two endpoints.
+[Markdown pages](html/Main.rvn) renders headings, paragraphs and links through HtmlWriter.
 `/live` renders into the request's response-content stream and rewinds it for
-the transport. `/cached` serves bytes rendered once at startup. The sample
-requests both over loopback and checks their content type and every UTF-8 byte.
+the transport. The first eligible request to `/cached` renders the page and fills
+the response cache. The second gets the stored HTML. The loopback check verifies
+the miss and hit headers, content type, exact UTF-8 bytes and a single execution
+of the cached handler.

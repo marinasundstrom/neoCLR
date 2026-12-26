@@ -1,0 +1,37 @@
+import System.*
+import System.IO.*
+import System.Result.*
+import System.Text.*
+import System.Web.Html.*
+import System.Web.Markdown.*
+
+func Check(source: string, expected: string) {
+    let buffer = MemoryStream()
+    let html = HtmlWriter(buffer)
+    html.StartElement("article")!
+    MarkdownRenderer.Render(source, html)!
+    html.EndElement()!
+    let size = (int)buffer.GetLength()!
+    let bytes = System.Array<byte>.Create(size)
+    buffer.Seek(0)!
+    let input: SyncInputStream = buffer
+    if input.Read(bytes)! != size { Panic("Incomplete rendering") }
+    buffer.Close()
+    let text = Encodings.Utf8.Decode(bytes[..])!
+    if text != "<article>" + expected + "</article>" { Panic("Unexpected Markdown output: " + text) }
+}
+
+func Main() {
+    Check(" \t\r\n", "")
+    Check("#\n## two\n### three\n#### four\n##### five\n###### six", "<h1></h1><h2>two</h2><h3>three</h3><h4>four</h4><h5>five</h5><h6>six</h6>")
+    Check("one\r\ntwo\r \t\rthree\n#four\n####### five\n# six", "<p>one two</p><p>three #four ####### five</p><h1>six</h1>")
+    Check("## [茶](HTTPS://example.org) & [日](#day)", "<h2><a href=\"HTTPS://example.org\">茶</a> &amp; <a href=\"#day\">日</a></h2>")
+    Check("[<x>](/q?a=\"b\"&c=1)", "<p><a href=\"/q?a=&quot;b&quot;&amp;c=1\">&lt;x&gt;</a></p>")
+    Check("<br> [x](JaVaScRiPt:noop) [x](//host) [broken](", "<p>&lt;br&gt; [x](JaVaScRiPt:noop) [x](//host) [broken](</p>")
+    let closed = MemoryStream()
+    closed.Close()
+    if MarkdownRenderer.Render("hello", HtmlWriter(closed)) is not Failure(StreamError.Closed) {
+        Panic("Expected closed destination")
+    }
+    Console.WriteLine("Markdown renderer checks passed")
+}

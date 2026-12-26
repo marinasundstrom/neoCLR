@@ -1,5 +1,19 @@
 # Development conversation record
 
+## 2026-12-26 — Rendering and caching Markdown pages
+
+The author asked for a first Markdown renderer over HtmlWriter and clarified
+that the Neo.Web sample should exercise response caching. The sample now
+shares the web demo's cache middleware. Its loopback check requests the page
+twice and verifies that the second request reuses the rendered UTF-8 bytes
+without executing the handler again. [Sample](../samples/web/html/Main.rvn)
+
+The author also raised the possibility of a cache abstraction. The assistant
+proposed separating keyed storage and invalidation from HTTP request eligibility
+and response replay. A shared cache API remains open. ASP.NET Core's separation
+of output-cache middleware and its store provides a comparison for that design.
+[Output caching in ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/output)
+
 ## 2026-12-26 — Unused results at call sites
 
 The author questioned repeated discard assignments on fallible HTML writes,
