@@ -26517,3 +26517,11 @@ records capture timing and slot binding as open questions for a template API.
 The author asked for shared syntax across .NET and neoCLR. Both targets accept
 constant alignment expressions and format clauses. Each target renders the
 value with its own formatting library.
+
+### 2026-12-26 — One Never type with target-specific signatures
+
+The author requested `!` on both targets and initially selected a uniform
+metadata type. After discussing how C# consumes a non-returning method, the
+author chose a canonical neoCLR type, a .NET direct-return annotation, and a
+Raven.Core marker in generic arguments. The [native sample](../samples/never/Main.rvn)
+uses both forms in one API.

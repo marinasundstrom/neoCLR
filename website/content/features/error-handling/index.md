@@ -182,3 +182,9 @@ a stored trace never captures another stack.
 [Error and context API, including conditional startup](../../docs/error-context.html) ·
 [StackTrace API](../../docs/stack-trace.html) ·
 [Outcome operators and propagation](../outcomes/)
+
+### Non-returning functions (development)
+
+A Raven function declared `-> !` can terminate its caller through `Panic`.
+A returning function can instead use `Result<T, !>` to express that its error
+payload is impossible. Both signatures carry `System.Never` on neoCLR.

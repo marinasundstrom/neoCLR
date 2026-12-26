@@ -1,0 +1,11 @@
+module System
+
+/// Represents a computation that cannot return a value.
+public sealed class Never {
+    private init() { }
+
+    /// Eliminates an impossible value in a context that expects T.
+    public static func Absurd<T>(value: Never) -> T {
+        Panic("A computation returned a Never value")
+    }
+}

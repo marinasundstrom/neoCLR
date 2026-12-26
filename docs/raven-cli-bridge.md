@@ -21777,3 +21777,12 @@ static field, using existing native metadata and runtime initialization semantic
 The holder retains decoded segments and their raw source spelling. Equal views can share one frozen list. Arguments run at each evaluation in source
 order. Matching compiler and core revisions are required. The .NET target
 keeps its existing binding. [Sample and validation contract](../samples/interpolation-capture/)
+
+### Never in method and generic signatures
+
+The native image carries `System.Never` from System.Runtime in both positions.
+The marker has a private constructor. A native conversion from an impossible
+value to a required type can call `Never.Absurd<T>`, which terminates if reached.
+The .NET projection emits a direct method return as `[DoesNotReturn] void` and
+uses `Raven.Never` in generic arguments. Both targets retain their existing
+terminal mechanisms.

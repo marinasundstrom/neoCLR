@@ -173,3 +173,10 @@ IndexOutOfRange. Negative lengths retain RuntimeError, null array access retains
 NullReference, and insufficient invocation storage retains NativeMemoryLimitExceeded.
 All use shared standard messages and managed instruction locations. These bounds
 are experimental admission/resource policy, not a new platform-wide array limit.
+
+## System.Never
+
+`System.Never` is the canonical neoCLR type for Raven's `!`. Its constructor is
+private. `Never.Absurd<T>(value: Never) -> T` eliminates an impossible value and
+raises a terminal fault if invoked. The compiler can use this method when a caller
+expects a value of another type. See the [Never sample](../samples/never/Main.rvn).
