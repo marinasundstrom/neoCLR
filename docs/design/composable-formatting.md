@@ -32,9 +32,22 @@ System.Globalization.DecimalFormatter shares a sized decimal representation with
 
 The Format extension creates an owned growing writer, invokes TryFormat once with the explicit culture and decodes the committed prefix. Formatter resolution remains open.
 
+MoneyFormatter now passes the stored currency token and display precision to the same decimal layout as Money.Format. The default uses the localized symbol. CurrencyDisplay.Code supplies the ISO code while retaining the culture’s sign, spacing, placement and direction marks. Tests cover exact and short UTF-8 destinations.
+
 ## Existing value objects to consider
 
 Future formatter adapters can live alongside the class-library types that own their display rules. Keep each type’s existing string entry points and share their rendering logic with its writer-based formatter. This work can proceed independently of a future Units library.
 
-- **Money.** Pass the value’s stored Currency and Amount to the decimal currency renderer. Culture selects punctuation, symbol placement and direction marks. A Swedish display of USD must still show US dollars. Keep the existing default currency precision, explicit precision option and parameterless record display.
 - **Duration.** Extract the existing tick decomposition into a shared writer path. Preserve the invariant constant form, the culture-sensitive separator in g/G, seven-digit precision and the full signed tick range. Compare both paths at zero and Int64.MinValue, and with Swedish fractional seconds.
+
+## Qualifying additional locales
+
+Keep currency identity on Money. Treat a pinned CLDR release as the source for locale defaults and keep explicit display choices, such as ISO code and fractional precision, at the call site. Before adding a profile, verify exact UTF-8 output and an undersized destination on both engines. Three examples from CLDR 48 expose different limits of the current five-profile renderer. [Unicode number formatting](https://unicode.org/reports/tr35/tr35-numbers.html)
+
+| Locale | Convention | What the renderer would need |
+| --- | --- | --- |
+| Hindi (India) | 12345678 groups as `1,23,45,678`. | Distinct primary and secondary group sizes in both sizing and emission. [Hindi data](https://github.com/unicode-org/cldr-json/blob/48.0.0/cldr-json/cldr-numbers-full/main/hi/numbers.json) · [.NET CurrencyGroupSizes](https://learn.microsoft.com/en-us/dotnet/api/system.globalization.numberformatinfo.currencygroupsizes) |
+| Arabic (Egypt) | The default numbering system uses Arabic-Indic digits, Arabic separators and directional marks. | Size and emit the selected digit set, sign and marks as UTF-8. [Egyptian Arabic data](https://github.com/unicode-org/cldr-json/blob/48.0.0/cldr-json/cldr-numbers-full/main/ar-EG/numbers.json) |
+| French (Switzerland) | The ordinary decimal separator is a comma, the currency decimal separator a period, and the grouping separator a narrow no-break space. | Select monetary separators during layout and test the actual space code point. [Swiss French data](https://github.com/unicode-org/cldr-json/blob/48.0.0/cldr-json/cldr-numbers-full/main/fr-CH/numbers.json) |
+
+Person names are another future formatter use case. Start from supplied name parts and retain the person’s preferred order when available. Formatting a Japanese name for an English audience raises two distinct inputs, the name locale and the display locale. Test mononyms, multiword surnames and two surnames before settling a public name model. [Unicode person name formatting](https://unicode.org/reports/tr35/tr35-personNames.html)

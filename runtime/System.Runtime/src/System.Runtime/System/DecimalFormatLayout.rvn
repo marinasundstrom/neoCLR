@@ -20,7 +20,7 @@ internal struct DecimalFormatLayout {
     private val after: bool
     private val length: int
 
-    init(magnitude: DecimalMagnitude, scale: int, negative: bool, code: int, precision: int, culture: Culture, currency: Currency) {
+    init(magnitude: DecimalMagnitude, scale: int, negative: bool, code: int, precision: int, culture: Culture, token: string) {
         self.magnitude = magnitude
         self.scale = scale
         fraction = if code == 71 { scale } else { precision }
@@ -40,7 +40,7 @@ internal struct DecimalFormatLayout {
         let monetary = code == 67
         after = monetary && CurrencyFormatting.SymbolAfter(culture)
         direction = if monetary { CurrencyFormatting.DirectionMark(culture) } else { "" }
-        symbol = if monetary { currency.GetSymbol(culture) } else { "" }
+        symbol = token
         let minus = if monetary { CurrencyFormatting.NegativeSign(culture) } else { "-" }
         sign = if negative && !magnitude.IsZero { minus } else { "" }
         space = if after { " " } else if monetary { CurrencyFormatting.PrefixSpace(symbol) } else { "" }

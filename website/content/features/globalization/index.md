@@ -98,3 +98,5 @@ supported languages default to left-to-right. It does not perform bidi layout.
 ## Composable UTF-8 formatting (development)
 
 An application can supply a typed formatter for a domain value and pass its culture to a nested numeric formatter. The Length sample calls `formatter.Format(value, options, culture)` to produce the string `2,40 km`. Both formatters write into the same UTF-8 buffer. If the suffix cannot fit, FormatWriter restores the cursor to the start of the length. [Formatting contracts and sample](/docs/text-numbers.html#composable-utf-8-formatting-development)
+
+MoneyFormatter writes a Money value to the same destination. A USD price of 1234.5 displays as `$1,234.50` in en-US and `1 234,50 US$` in sv-SE. Select `CurrencyDisplay.Code` for `USD 1,234.50` and `1 234,50 USD` respectively.

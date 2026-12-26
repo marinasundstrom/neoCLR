@@ -497,7 +497,7 @@ public struct Decimal : Number, EquatableTo<Decimal>, Formattable {
         if code != 71 && precision < 0 {
             precision = if code == 67 { currency.DecimalDigits } else { Globalization.NumberFormat.DefaultDecimalDigits }
         }
-        return Layout(code, precision, culture, currency)
+        return Layout(code, precision, culture, if code == 67 { currency.GetSymbol(culture) } else { "" })
     }
 
     private static func ParseFormat(format: string, out precision: int) -> int {
@@ -534,15 +534,17 @@ public struct Decimal : Number, EquatableTo<Decimal>, Formattable {
         return code
     }
 
-    internal func FormatCurrency(currency: Globalization.Currency, precision: int, culture: Globalization.Culture) -> string {
+    internal func FormatCurrency(currency: Globalization.Currency, precision: int, culture: Globalization.Culture) -> string => CurrencyLayout(currency.GetSymbol(culture), precision, culture).ToText()
+
+    internal func CurrencyLayout(token: string, precision: int, culture: Globalization.Culture) -> DecimalFormatLayout {
         if precision < 0 || precision > 99 {
             Panic("Unsupported Decimal currency precision")
         }
-        return Layout(67, precision, culture, currency).ToText()
+        return Layout(67, precision, culture, token)
     }
 
-    private func Layout(code: int, precision: int, culture: Globalization.Culture, currency: Globalization.Currency) -> DecimalFormatLayout {
+    private func Layout(code: int, precision: int, culture: Globalization.Culture, token: string) -> DecimalFormatLayout {
         let rounded = if code != 71 && precision < (int)Scale { Round(self, precision) } else { self }
-        return DecimalFormatLayout(rounded.Magnitude, (int)rounded.Scale, rounded.Negative, code, precision, culture, currency)
+        return DecimalFormatLayout(rounded.Magnitude, (int)rounded.Scale, rounded.Negative, code, precision, culture, token)
     }
 }

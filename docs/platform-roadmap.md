@@ -1,6 +1,6 @@
 # neoCLR platform roadmap
 
-**Formatting experiment (2026-12-26).** At the author’s request, an application-defined Length formatter delegates to a numeric formatter on one UTF-8 destination. The [bulk-copy follow-up](experiments/composable-formatters/#checked-bulk-utf-8-copy) measures a checked write into caller-owned storage on both engines. The [public formatter contract](design/composable-formatting.md) supports explicit culture, nested rollback and direct decimal output.
+**Formatting experiment (2026-12-26).** At the author’s request, an application-defined Length formatter delegates to a numeric formatter on one UTF-8 destination. The [bulk-copy follow-up](experiments/composable-formatters/#checked-bulk-utf-8-copy) measures a checked write into caller-owned storage on both engines. The [public formatter contract](design/composable-formatting.md) supports explicit culture, nested rollback and direct decimal output. MoneyFormatter applies the same writer to stored currencies with localized symbols or ISO codes.
 
 **Application settings (2026-12-26).** The author selected TOML for Neo.Web’s
 default file providers and retained JSON by explicit registration. The

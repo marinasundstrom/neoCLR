@@ -27,16 +27,18 @@ public record struct Money(val Amount: Decimal, val Currency: Currency) : Format
 
     /// Formats empty or C/c with optional precision 0–99, always using the stored currency.
     /// Other specifiers fault. Parameterless ToString retains the generated record representation.
-    func ToString(format: string, culture: Culture) -> string {
+    func ToString(format: string, culture: Culture) -> string => Format(DisplayPrecision(format), culture)
+
+    internal func DisplayPrecision(format: string) -> int {
         let bytes = format.Utf8Bytes
         if bytes.Length == 0 {
-            return Format(culture)
+            return Currency.DecimalDigits
         }
         if bytes.Length > 3 || (bytes[0] != (byte)67 && bytes[0] != (byte)99) {
             Panic("Unsupported Money format")
         }
         if bytes.Length == 1 {
-            return Format(culture)
+            return Currency.DecimalDigits
         }
         var precision = 0
         var index = 1
@@ -48,6 +50,6 @@ public record struct Money(val Amount: Decimal, val Currency: Currency) : Format
             precision = precision * 10 + digit
             index += 1
         }
-        return Format(precision, culture)
+        return precision
     }
 }

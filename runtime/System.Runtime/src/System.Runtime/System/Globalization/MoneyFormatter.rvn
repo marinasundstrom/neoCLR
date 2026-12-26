@@ -1,0 +1,28 @@
+module System.Globalization
+
+/// Selects how a formatted Money value identifies its stored currency.
+public enum CurrencyDisplay {
+    /// Uses the culture's symbol for the stored currency.
+    Symbol = 0
+    /// Uses the stored currency's three-letter ISO code.
+    Code = 1
+}
+
+/// Writes Money using the stored currency, an explicit culture and decimal display rounding.
+public class MoneyFormatter : System.Formatter<Money, string> {
+    private val display: CurrencyDisplay
+
+    /// Uses the culture's symbol for the stored currency.
+    init() { display = CurrencyDisplay.Symbol }
+
+    /// Uses the selected currency token with culture-specific placement and spacing.
+    init(display: CurrencyDisplay) { self.display = display }
+
+    /// Accepts an empty format or C/c with optional precision 0–99. Invalid formats fault.
+    /// Returns false without advancing the writer when the complete amount cannot fit.
+    func TryFormat(value: Money, options: string, culture: Culture, writer: System.FormatWriter) -> bool {
+        let precision = value.DisplayPrecision(options)
+        let token = if display == CurrencyDisplay.Code { value.Currency.Code } else { value.Currency.GetSymbol(culture) }
+        return value.Amount.CurrencyLayout(token, precision, culture).TryWrite(writer)
+    }
+}

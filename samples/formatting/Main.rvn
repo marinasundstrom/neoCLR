@@ -4,4 +4,12 @@ import System.Globalization.*
 func Main() {
     let formatter = LengthFormatter(DecimalFormatter())
     Console.WriteLine(formatter.Format(Length(2400), LengthUnit.Kilometers, Culture.SwedishSweden))
+
+    let price = Money(1234.5m, Currency.USD)
+    let symbol = MoneyFormatter()
+    let code = MoneyFormatter(CurrencyDisplay.Code)
+    Console.WriteLine(symbol.Format(price, "C", Culture.EnglishUnitedStates))
+    Console.WriteLine(symbol.Format(price, "C", Culture.SwedishSweden))
+    Console.WriteLine(code.Format(price, "C", Culture.EnglishUnitedStates))
+    Console.WriteLine(code.Format(price, "C", Culture.SwedishSweden))
 }

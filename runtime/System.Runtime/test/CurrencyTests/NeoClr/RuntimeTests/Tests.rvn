@@ -94,3 +94,40 @@ func `Money records preserve identity precision and deconstruction`() -> Result<
     _ = Assert.Equal("Money { Amount = 1234.500, Currency = USD }", money.ToString())?
     return Assert.Equal("1234.500", money.Amount.ToString())
 }
+
+[Test]
+func `MoneyFormatter preserves dollar identity across representations and placements`() -> Result<unit, TestFailure> {
+    let money = Money(1234.500m, Currency.USD)
+    let symbol = MoneyFormatter()
+    let code = MoneyFormatter(CurrencyDisplay.Code)
+    _ = Assert.Equal("$1,234.50", symbol.Format(money, "", Culture.EnglishUnitedStates))?
+    _ = Assert.Equal("US$1,234.50", symbol.Format(money, "c", Culture.EnglishUnitedKingdom))?
+    _ = Assert.Equal("1 234,50 US$", symbol.Format(money, "C", Culture.SwedishSweden))?
+    _ = Assert.Equal("USD 1,234.50", code.Format(money, "", Culture.EnglishUnitedStates))?
+    _ = Assert.Equal("1 234,50 USD", code.Format(money, "", Culture.SwedishSweden))?
+    let negative = Money(-1234.5m, Currency.USD)
+    _ = Assert.Equal("‏‎-1,234.50 ‏USD", code.Format(negative, "C", Culture.HebrewIsrael))?
+    let yen = Money(money.Amount, Currency.JPY)
+    _ = Assert.Equal("¥1,234", symbol.Format(yen, "", Culture.Invariant))?
+    _ = Assert.Equal("JP¥1,234.500", symbol.Format(yen, "c3", Culture.EnglishUnitedKingdom))?
+    _ = Assert.Equal(yen.ToString("C99", Culture.Invariant), symbol.Format(yen, "C99", Culture.Invariant))?
+    return Assert.Equal("1234.500", money.Amount.ToString())
+}
+
+[Test]
+func `MoneyFormatter appends a complete UTF-8 amount or preserves the prefix`() -> Result<unit, TestFailure> {
+    let expected = ">1 234,50 US$"
+    let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length)
+    let writer = FormatWriter(bytes)
+    let money = Money(1234.5m, Currency.USD)
+    let formatter = MoneyFormatter()
+    _ = Assert.True(writer.TryWrite(">"), "Prefix fits")?
+    _ = Assert.True(writer.TryFormat(money, "", Culture.SwedishSweden, formatter), "Exact fit")?
+    _ = Assert.True(writer.BytesWritten == bytes.Length, "Committed complete UTF-8 amount")?
+    _ = Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    let shortBytes = System.Array<byte>.Create(bytes.Length - 1)
+    let shortWriter = FormatWriter(shortBytes)
+    _ = Assert.True(shortWriter.TryWrite(">"), "Short buffer prefix")?
+    _ = Assert.True(!formatter.TryFormat(money, "", Culture.SwedishSweden, shortWriter), "One byte short")?
+    return Assert.True(shortWriter.BytesWritten == 1 && shortBytes[0] == (byte)62, "Prefix retained")
+}

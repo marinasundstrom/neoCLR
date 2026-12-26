@@ -10,6 +10,8 @@ The author then asked for direct decimal output and an investigation of the Leng
 
 The author requested a string-returning Format method over the writer path and asked that existing unit-like value objects be considered separately from a future Units library. The [formatting design](design/composable-formatting.md#existing-value-objects-to-consider) records Money and Duration as future candidates with their existing culture and representation rules.
 
+The author selected MoneyFormatter next and highlighted the dollar’s symbol, ISO code and variable placement. The assistant used a formatter-level CurrencyDisplay choice so the same USD value and precision can be displayed with either token while the decimal renderer handles culture-specific placement and spacing. [Executable example](../samples/formatting/)
+
 ## 2026-12-26 — TOML configuration direction
 
 The author requested TOML as the default Neo.Web file format and JSON through

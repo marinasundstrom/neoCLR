@@ -258,4 +258,6 @@ Implement System.Formatter<T, TOptions> to supply a representation for an applic
 
 System.Globalization.DecimalFormatter accepts Decimal and a Decimal format string. It shares specifier validation, ties-to-even rounding, grouping and currency placement with Decimal.ToString. It checks the complete UTF-8 byte length and writes directly into the caller’s storage. A short destination returns false before any decimal bytes are written.
 
+System.Globalization.MoneyFormatter implements Formatter<Money, string>. Construct MoneyFormatter() for the localized currency symbol or MoneyFormatter(CurrencyDisplay.Code) for the stored three-letter code. Both TryFormat and the Format convenience method accept an empty string or C/c for the currency’s default precision, or C/c followed by one or two digits for 0–99 decimal places. Invalid formats fault. Culture determines separators, sign, token placement and spacing. For example, USD appears as `USD 1,234.50` in en-US and `1 234,50 USD` in sv-SE. Display rounding preserves the stored amount and currency. A short destination returns false and retains the committed prefix.
+
 The [Length sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting) composes a numeric formatter with application-defined metre and kilometre units. Its nested call receives the same culture and writer as its caller.
