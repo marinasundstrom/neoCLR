@@ -21796,3 +21796,12 @@ and the interpreter and JIT loaded that same image as their object root.
 Both printed `42`. Changing the call to `Read(false)` terminated with
 `UserFault: Gate is closed` on both engines. Bounded and open-ended string
 ranges selected the expected graphemes from `"a😀z"` on both engines.
+
+### Record copies through a base-typed receiver
+
+Raven main `a45376f6a` emits the runtime record class's clone through ordinary
+virtual dispatch. Each override calls the copy constructor for its own record.
+The compiler applies the assignments to the returned instance. Rebuild both
+the record declarations and the consumer to use the new method slot.
+The [inherited record fixture](validation/record-copies-20261226/) exercises
+successive base and derived property updates on the interpreter and JIT.
