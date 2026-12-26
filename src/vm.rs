@@ -327,6 +327,15 @@ pub(crate) fn resolve_constructor_body(
     target: &FunctionRef,
 ) -> Result<crate::metadata::Function, Fault> {
     let function = resolve(module, target)?;
+    check_constructor_body(module, target, &function)?;
+    Ok(function)
+}
+
+fn check_constructor_body(
+    module: &Module,
+    target: &FunctionRef,
+    function: &crate::metadata::Function,
+) -> Result<(), Fault> {
     let owner = target
         .owner
         .as_ref()
@@ -353,7 +362,7 @@ pub(crate) fn resolve_constructor_body(
             "newobj constructor requires an instance IL .ctor returning Void on a record or runtime String",
         ));
     }
-    Ok(function)
+    Ok(())
 }
 
 pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
@@ -2592,12 +2601,13 @@ enum RuntimeAsyncObservation {
 // Direct targets and their closed type operands depend only on this execution's
 // immutable module. Keep caller access checks and receiver checks at each call.
 #[derive(Default)]
-struct DirectCalls {
+struct CallTargets {
+    constructors: std::collections::HashMap<FunctionRef, std::rc::Rc<crate::metadata::Function>>,
     checked: std::collections::HashMap<FunctionRef, std::rc::Rc<crate::metadata::Function>>,
     instructions: usize,
 }
 
-impl DirectCalls {
+impl CallTargets {
     fn resolve(
         &self,
         module: &Module,
@@ -2607,6 +2617,44 @@ impl DirectCalls {
             return Ok(function.clone());
         }
         resolve(module, target).map(std::rc::Rc::new)
+    }
+
+    // Type initialization precedes newobj validation. On a cold target, perform
+    // ordinary resolution here so an invalid constructor faults in the same order.
+    fn construction_owner_target(
+        &self,
+        module: &Module,
+        target: &FunctionRef,
+    ) -> Result<std::rc::Rc<crate::metadata::Function>, Fault> {
+        if let Some(function) = self.constructors.get(target) {
+            return Ok(function.clone());
+        }
+        resolve(module, target).map(std::rc::Rc::new)
+    }
+
+    fn constructor(
+        &mut self,
+        module: &Module,
+        target: &FunctionRef,
+    ) -> Result<std::rc::Rc<crate::metadata::Function>, Fault> {
+        if let Some(function) = self.constructors.get(target) {
+            return Ok(function.clone());
+        }
+        let function = std::rc::Rc::new(resolve_constructor(module, target)?);
+        // Generic substitution may retain tuple labels that do not participate
+        // in FunctionRef equality. Cache only bodies fixed by their declaration.
+        if matches!(target.owner, Some(Type::Named(_) | Type::String))
+            && target.generic_arguments.is_empty()
+            && self.can_retain(function.body.len())
+        {
+            self.instructions += function.body.len();
+            self.constructors.insert(target.clone(), function.clone());
+        }
+        Ok(function)
+    }
+
+    fn can_retain(&self, body_len: usize) -> bool {
+        self.checked.len() + self.constructors.len() < 1024 && body_len <= 65536 - self.instructions
     }
 
     fn validate(
@@ -2637,7 +2685,7 @@ impl DirectCalls {
         })?;
         // A program can manufacture many closed generic targets. Bound both
         // retained signatures and total instructions across their bodies.
-        if self.checked.len() < 1024 && callee.body.len() <= 65536 - self.instructions {
+        if self.can_retain(callee.body.len()) {
             self.instructions += callee.body.len();
             self.checked.insert(target.clone(), callee.clone());
         }
@@ -2682,7 +2730,7 @@ impl FieldLayouts {
 /// State that survives an instruction-boundary suspension. File handles, interning
 /// budgets, scheduler and native memory share invocation ownership.
 struct InstructionState {
-    direct_calls: DirectCalls,
+    call_targets: CallTargets,
     field_layouts: FieldLayouts,
     foreign_depth: usize,
     collection_threshold: usize,
@@ -2713,7 +2761,7 @@ impl InstructionState {
         let limits = invocation.limits;
         let budget = invocation.budget.clone();
         Self {
-            direct_calls: DirectCalls::default(),
+            call_targets: CallTargets::default(),
             field_layouts: FieldLayouts::default(),
             foreign_depth: 0,
             collection_threshold: limits.heap_objects.min(64),
@@ -2969,7 +3017,7 @@ fn interpret_instructions_with_dispatch(
     }
     let limits = options.limits;
     let InstructionState {
-        direct_calls,
+        call_targets,
         field_layouts,
         foreign_depth,
         collection_threshold,
@@ -3419,10 +3467,14 @@ fn interpret_instructions_with_dispatch(
             // declaring type still has to initialize before the call executes.
             let call_owner = match op {
                 Op::Call(target) => {
-                    let callee = direct_calls.resolve(module, target)?;
+                    let callee = call_targets.resolve(module, target)?;
                     crate::type_initialization::entry_owner(module, &callee).cloned()
                 }
-                Op::CallVirtual(target) | Op::Construct(target) => {
+                Op::Construct(target) => {
+                    let callee = call_targets.construction_owner_target(module, target)?;
+                    crate::type_initialization::entry_owner(module, &callee).cloned()
+                }
+                Op::CallVirtual(target) => {
                     let callee = resolve(module, target)?;
                     crate::type_initialization::entry_owner(module, &callee).cloned()
                 }
@@ -4574,7 +4626,7 @@ fn interpret_instructions_with_dispatch(
                     }
                 }
                 Op::Construct(target) => {
-                    let callee = resolve_constructor(module, target)?;
+                    let callee = call_targets.constructor(module, target)?;
                     crate::access::check_call(module, Some(&function), &callee)?;
                     let owner = callee
                         .owner
@@ -4707,16 +4759,16 @@ fn interpret_instructions_with_dispatch(
                     frame.stack.push(value);
                 }
                 Op::Call(target) => {
-                    let callee = direct_calls.resolve(module, target)?;
+                    let callee = call_targets.resolve(module, target)?;
                     if crate::interfaces::is_contract(module, &callee)
                         && !crate::interfaces::is_helper(&callee)
                     {
                         return Err(Fault::new("interface declarations require callvirt"));
                     }
                     crate::access::check_call(module, Some(&function), &callee)?;
-                    direct_calls.validate(module, target, &callee)?;
+                    call_targets.validate(module, target, &callee)?;
                     if callee.receiver_byref && callee.name.ends_with("..ctor") {
-                        resolve_constructor_body(module, target)?;
+                        check_constructor_body(module, target, &callee)?;
                         let current = frame.construction_receiver.clone().ok_or_else(|| {
                             Fault::new("constructor call requires an active constructor receiver")
                         })?;

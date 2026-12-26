@@ -253,3 +253,36 @@ The interpreter's host-byte gap fell from 573,544 to 521,774 bytes per render
 `record_fields` at about 71,000 bytes per render. Method resolution and frame
 storage still contribute to the remaining difference. The display-order fixture
 passed on both engines, including a value with distinct ordinary and formatted displays.
+
+### Constructor resolution in plain interpolation
+
+At `4112b0738`, the allocation stack sample attributed about **73,900 host bytes
+per plain render** to `resolve_constructor`, versus **14,600** for concatenation.
+The difference of about 59,200 bytes was 11% of the 521,774-byte gap. These
+inclusive estimates cover the constructor resolver and the work it calls.
+They exclude the separate lookup performed when checking whether a declaring
+type needs initialization. The counter measures all allocations in a separate run.
+
+The interpreter now reuses a successfully resolved constructor for a non-generic
+nominal owner or runtime String. The key includes the overload signature and
+definition identity. Each construction still checks access, initializes the
+declaring type when required, creates a receiver and executes the body. Constructor
+chaining checks the already resolved method against the constructor contract.
+Direct calls and constructors share one execution's retention limits of 1,024
+targets and 65,536 body instructions. Generic construction still resolves its
+substituted signature, preserving descriptive tuple labels.
+
+| Per warmed render | Plain before | Plain after | Concat before | Concat after |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter host bytes requested | 871,018 | 809,808 | 349,244 | 349,244 |
+| Interpreter host allocation calls | 4,401 | 4,243 | 2,043 | 2,043 |
+| Interpreter tracked guest objects | 4 | 4 | 2 | 2 |
+| JIT guest objects | 15 | 15 | 22 | 22 |
+| JIT guest payload bytes | 322 | 322 | 430 | 430 |
+
+The warmed counter measured 61,210 fewer host bytes per plain render, reducing
+the interpreter gap by 11.7%. In the repeated stack sample, allocations under
+the constructor resolver fell to about 40,200 bytes per plain render, versus
+16,100 for concatenation. Stack sampling and total allocation counting are
+independent measurements. Both engines passed the interpolation display-order
+fixture using the same compiled guest and runtime bundle.

@@ -14,12 +14,23 @@ const MAIN: &str = "ldc.i4 42\nnewobj instance Cell::.ctor(Int32)\nret";
 #[test]
 fn overloads_bind_by_signature_and_reachability_follows_constructor_bodies() {
     let src = source(INIT, MAIN).replace("\n.end\n.end\n.function Main", "\n.end\n.method instance .ctor(String text) -> Void\nldarg text\ncall System.Console::WriteLine(String)\npop\nldc.i4 17\nnewobj Cell\nstarg this\nldvoid\nret\n.end\n.end\n.function Main");
-    let src = src.replace(MAIN, "ldc.i4 42\nnewobj instance Cell::.ctor(Int32)\npop\nldstr \"string overload\"\nnewobj instance Cell::.ctor(String)\nret");
+    let src = src.replace(
+        MAIN,
+        r#"ldstr "first"
+newobj instance Cell::.ctor(String)
+pop
+ldc.i4 42
+newobj instance Cell::.ctor(Int32)
+pop
+ldstr "second"
+newobj instance Cell::.ctor(String)
+ret"#,
+    );
     let module = assemble(&src).unwrap();
     let program = LoadedProgram::new(&module).unwrap();
     program.verify().unwrap();
     let result = program.run(Limits::default()).unwrap();
-    assert_eq!(result.output, ["string overload"]);
+    assert_eq!(result.output, ["first", "second"]);
     let Value::Object { fields, .. } = result.value else {
         panic!("expected Cell")
     };
