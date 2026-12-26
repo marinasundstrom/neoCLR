@@ -14,7 +14,7 @@ public struct TimeOfDay : ComparableTo<TimeOfDay>, EquatableTo<TimeOfDay>, Forma
 
     /// <summary>Parses a supported numeric Gregorian value with an explicit culture.</summary>
     /// <param name="value">The complete culture-specific numeric representation.</param>
-    /// <param name="culture">Invariant, SwedishSweden or HebrewIsrael conventions; no ambient culture is read.</param>
+    /// <param name="culture">Selects numeric clock conventions, including the fractional separator. Swiss French accepts a comma and Egyptian Arabic accepts U+066B. Both also accept a period.</param>
     /// <returns>A value or InvalidFormat/OutOfRange; no partial parse or rounding occurs.</returns>
     static func Parse(value: string, culture: System.Globalization.Culture) -> Result<TimeOfDay, DateTimeParseError> {
         return CivilParser.ParseTime(value, culture)

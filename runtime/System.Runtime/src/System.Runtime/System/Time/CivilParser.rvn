@@ -6,8 +6,8 @@ import System.Globalization.*
 import System.Result.*
 import System.Text.*
 
-// Parse only bounded ASCII numeric forms. Byte-count checks precede UTF-8
-// materialization; numeric fields accept only ASCII bytes.
+// Check input size before UTF-8 materialization. Numeric fields use ASCII digits;
+// the culture-specific fractional separator can span multiple UTF-8 bytes.
 internal class CivilParser {
     private static func Digits(text: Sequence<byte>, start: int, count: int) -> int {
         var value = 0
@@ -55,7 +55,7 @@ internal class CivilParser {
         if length < 8 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
-        if length > 16 || length == 9 {
+        if length > 17 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
         if text[start + 2] != 58 || text[start + 5] != 58 {
@@ -66,18 +66,25 @@ internal class CivilParser {
         let second = Digits(text, start + 6, 2)
         var fraction = 0
         if length > 8 {
-            var separator = 46
-            if culture.Name.Equals("sv-SE") {
-                separator = 44
+            let separator = NumberFormat.DecimalSeparator(culture).Utf8Bytes
+            var digitsStart = start + 8
+            // Preserve the period accepted by the original numeric parser outside Swedish.
+            if text[digitsStart] == 46 && culture.Name != "sv-SE" {
+                digitsStart += 1
+            } else {
+                if text.Count - digitsStart < separator.Length { return Failure(DateTimeParseError.InvalidFormat) }
+                for index in 0..separator.Length {
+                    if text[digitsStart + index] != separator[index] { return Failure(DateTimeParseError.InvalidFormat) }
+                }
+                digitsStart += separator.Length
             }
-            if (int)text[start + 8] != separator {
-                return Failure(DateTimeParseError.InvalidFormat)
-            }
-            fraction = Digits(text, start + 9, length - 9)
+            let count = text.Count - digitsStart
+            if count < 1 || count > 7 { return Failure(DateTimeParseError.InvalidFormat) }
+            fraction = Digits(text, digitsStart, count)
             if fraction < 0 {
                 return Failure(DateTimeParseError.InvalidFormat)
             }
-            for index in length - 9..7 {
+            for index in count..7 {
                 fraction *= 10
             }
         }
@@ -106,7 +113,7 @@ internal class CivilParser {
         if length < 8 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
-        if length > 16 {
+        if length > 17 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
         let text = Utf8.Encode(value)
@@ -121,18 +128,17 @@ internal class CivilParser {
         if length < 19 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
-        if length > 27 {
+        if length > 28 {
             return Failure(DateTimeParseError.InvalidFormat)
         }
         let text = Utf8.Encode(value)
         if text.Count != length {
             return Failure(DateTimeParseError.InvalidFormat)
         }
-        var separator = 32
-        if culture.Name.IsEmpty {
-            separator = 84
-        }
-        if (int)text[10] != separator {
+        let joiner = text[10]
+        let accepted = if joiner == 32 { !culture.Name.IsEmpty }
+            else { joiner == 84 && culture.DateTimeFormat.DateTimeSeparator == "T" }
+        if !accepted {
             return Failure(DateTimeParseError.InvalidFormat)
         }
         let date = DatePart(text, culture)?
