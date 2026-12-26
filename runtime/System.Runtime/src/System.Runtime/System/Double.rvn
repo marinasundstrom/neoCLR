@@ -4,7 +4,7 @@ import System.*
 
 import System.Result.*
 
-public struct Double : Number, EquatableTo<double>, Formattable {
+public struct Double : Number, Parsable<NumberParseError>, EquatableTo<double>, Formattable {
     // The runtime supplies intrinsic primitive storage.
     #pragma warning disable-next-line RAV9032
     private field m_value: double

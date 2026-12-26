@@ -21819,4 +21819,4 @@ The existing interpreter conformance check and the JIT specialization check
 use the closed interface. The metadata test exercises a matching argument,
 a mismatched argument and a binary round trip (`--authored-method-bounds`).
 This uses the native image under the existing Runtime Contract configuration.
-The public Parsable interface and built-in conformances are still experimental.
+The development core uses this bound for [typed numeric parsing](raven-parsing-api.md).

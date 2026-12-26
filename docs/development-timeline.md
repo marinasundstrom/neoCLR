@@ -6,7 +6,7 @@ The author asked to integrate the metadata and runtime support first, then
 qualify Raven inference with competing overloads on both targets and retire
 the experiment branches. The first slice brings the constructed interface
 bound and its method-scoped parameter into native metadata and JIT validation.
-Public parser adoption remains a separate decision.
+The author subsequently selected the eight fixed-width integers, Single, Double and Decimal for the first public conformances, retaining NumberParseError. The [sample](../samples/parsable/Main.rvn) exercises the resulting contract.
 
 ## 2026-12-26 — Record inheritance across assembly boundaries
 

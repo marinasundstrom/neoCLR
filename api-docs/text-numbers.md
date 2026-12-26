@@ -52,8 +52,29 @@ The executable report consumer is maintained in
 `+`, `-`, `*`, `/` operators, and inherited `CompareTo`. Implementers are SByte,
 Byte, Int16, UInt16, Int32, UInt32, Int64, UInt64, Single and Double, plus the
 development native Decimal value type described below. Boolean and
-Character are not numbers. There is no Parsable interface; numeric-specific parsing
-remains a future design question.
+Character are not numbers. The eleven numeric types listed above implement
+`System.Parsable<NumberParseError>` in development builds after Preview 20.
+
+<a id="parsable"></a>
+
+### Parsable&lt;TError&gt;
+
+The two static members return the implementing type through native `Self`:
+
+```raven
+static func Parse(text: string) -> Result<Self, TError>
+static func Parse(text: string, culture: Globalization.Culture) -> Result<Self, TError>
+```
+
+The first overload uses the type's default grammar. For these numbers that
+grammar is invariant. The second overload uses the supplied culture's numeric
+conventions. Invalid input and overflow retain their distinct NumberParseError
+cases. The error parameter is invariant and unconstrained. A generic method
+can call either overload through `T` with `where T: Parsable<E>`. A typed
+fallback determines `T`, and its interface implementation determines `E`.
+See the [configuration reader sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/parsable/Main.rvn).
+
+### Numeric operations
 
 Integer addition/subtraction/multiplication wrap at the destination width. Integer
 division truncates toward zero; zero division and signed Int32/Int64 minimum divided

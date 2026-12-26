@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Typed parsing (2026-12-26).** The development core exposes `Parsable<TError>` for eleven numeric types. The [configuration reader](../samples/parsable/Main.rvn) uses a typed fallback and preserves NumberParseError through generic dispatch.
+
 **Author-directed language integration (2026-12-26).** Native `!` signatures use
 System.Never, including generic arguments. The [Never sample](../samples/never/Main.rvn)
 exercises the native contract alongside Raven’s .NET projection.
