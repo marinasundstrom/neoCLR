@@ -143,6 +143,8 @@ func `generic parsing dispatches to every supported numeric type`() -> Result<un
     _ = Assert.True(ParseOr(text, default(float))!.Equals((float)42), "float default grammar")?
     _ = Assert.True(ParseOr(text, default(double))!.Equals((double)42), "double default grammar")?
     _ = Assert.True(ParseOr(text, 0m)!.Equals(42m), "Decimal default grammar")?
+    _ = Assert.True(ParseOr(text, default(nint))!.Equals((nint)42), "nint default grammar")?
+    _ = Assert.True(ParseOr(text, default(nuint))!.Equals((nuint)42), "nuint default grammar")?
     return Ok(())
 }
 
@@ -155,4 +157,34 @@ func `generic parsing preserves explicit culture and typed failures`() -> Result
     let overflow = ParseOr(Optional<string>.Some("256"), (byte)0, culture)
     let typed: Result<byte, NumberParseError> = overflow
     return Assert.True(typed is Failure(NumberParseError.Overflow), "Byte error survives generic dispatch")
+}
+
+[Test]
+func `native integer parsing keeps signedness culture and typed failures through generic calls`() -> Result<unit, TestFailure> {
+    let culture = System.Globalization.Culture.EnglishUnitedStates
+    let signed = ParseOr(Optional<string>.Some("-1,234"), default(nint), culture)!
+    _ = Assert.True(signed.Equals((nint)-1234), "Signed grouped value")?
+    let unsigned = ParseOr(Optional<string>.Some("4,000,000,000"), default(nuint), culture)!
+    _ = Assert.True(unsigned.Equals((nuint)4000000000L), "Unsigned grouped value")?
+
+    let malformed = Optional<string>.Some("12x")
+    _ = Assert.True(ParseOr(malformed, default(nint)) is Failure(NumberParseError.InvalidFormat), "Malformed signed integer")?
+    _ = Assert.True(ParseOr(malformed, default(nuint)) is Failure(NumberParseError.InvalidFormat), "Malformed unsigned integer")?
+    let tooLarge = ParseOr(Optional<string>.Some("9223372036854775808"), default(nint))
+    let signedError: Result<nint, NumberParseError> = tooLarge
+    _ = Assert.True(signedError is Failure(NumberParseError.Overflow), "Signed overflow")?
+    let negative = ParseOr(Optional<string>.Some("-1"), default(nuint))
+    let unsignedError: Result<nuint, NumberParseError> = negative
+    return Assert.True(unsignedError is Failure(NumberParseError.Overflow), "Unsigned overflow")
+}
+
+[Test]
+func `generic parsing preserves native width at the unsigned 64-bit boundary`() -> Result<unit, TestFailure> {
+    let digits = "18446744073709551615"
+    let parsed = ParseOr(Optional<string>.Some(digits), default(nuint))
+    return UIntPtr.Parse(digits) match {
+        Ok(let maximum) => Assert.True(parsed is Ok(let value) && value.Equals(maximum), "Full native-width value")
+        Failure(NumberParseError.Overflow) => Assert.True(parsed is Failure(NumberParseError.Overflow), "Narrow native-width overflow")
+        Failure(NumberParseError.InvalidFormat) => Assert.True(false, "Expected valid unsigned decimal digits")
+    }
 }

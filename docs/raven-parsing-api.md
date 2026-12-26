@@ -1,8 +1,8 @@
 # Raven numeric parsing
 
 Development numeric `Parse(string)` methods return `Result<T, NumberParseError>`
-for SByte, Byte, Int16, UInt16, Int32, UInt32, Int64, UInt64, Single, Double
-and Decimal. All eleven implement `Parsable<NumberParseError>`. A reader with
+for SByte, Byte, Int16, UInt16, Int32, UInt32, Int64, UInt64, IntPtr, UIntPtr,
+Single, Double and Decimal. All thirteen implement `Parsable<NumberParseError>`. A reader with
 `where T: Parsable<E>` can call `T.Parse(text)` or `T.Parse(text, culture)`
 and propagate `Result<T, E>`. The [sample](../samples/parsable/Main.rvn) lets
 Raven infer both arguments from a fallback. Boolean retains its separate
