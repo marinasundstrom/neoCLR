@@ -1,0 +1,74 @@
+module System.Globalization
+
+import System.*
+import System.Result.*
+
+// ar-EG uses the CLDR arab numbering system. Its ten digits are consecutive
+// two-byte UTF-8 sequences D9 A0 through D9 A9. U+061C qualifies each sign.
+internal static class ArabicNumerals {
+    static val Plus: string => "؜+"
+    static val Minus: string => "؜-"
+
+    static func WriteDigit(buffer: byte[], offset: int, digit: int) -> int {
+        buffer[offset] = (byte)217
+        buffer[offset + 1] = (byte)(160 + digit)
+        return offset + 2
+    }
+
+    // The primitive renderer has already rounded and grouped this invariant number.
+    static func Encode(text: string) -> string {
+        if text == "NaN" { return "ليس رقمًا" }
+        if text == "Infinity" { return "∞" }
+        if text == "-Infinity" { return "؜-∞" }
+        let bytes = text.Utf8Bytes
+        var length = 0
+        for i in 0..bytes.Length {
+            let code = (int)bytes[i]
+            length += if code == 69 || code == 101 { 4 } else if code == 43 || code == 45 { 3 } else { 2 }
+        }
+        let buffer = System.Array<byte>.Create(length)
+        var cursor = 0
+        for i in 0..bytes.Length {
+            let code = (int)bytes[i]
+            if code >= 48 && code <= 57 {
+                cursor = WriteDigit(buffer, cursor, code - 48)
+            } else {
+                let token = if code == 46 { "٫" } else if code == 44 { "٬" } else if code == 45 { Minus } else if code == 43 { Plus } else { "أس" }
+                cursor = neoCLR.Runtime.TryCopyUtf8(token, buffer, cursor)
+            }
+        }
+        return System.Text.Utf8.Decode(buffer)!
+    }
+
+    // Return invariant tokens only for complete localized tokens. The caller
+    // validates their positions and grouping using the normal numeric grammar.
+    static func Decode(bytes: ReadOnlySpan<byte>) -> Result<string, NumberParseError> {
+        let buffer = System.Array<byte>.Create(bytes.Length / 2)
+        var index = 0
+        var cursor = 0
+        while index < bytes.Length {
+            if bytes.Length - index < 2 { return Failure(NumberParseError.InvalidFormat()) }
+            let first = (int)bytes[index]
+            let second = (int)bytes[index + 1]
+            index += 2
+            if first == 217 && second >= 160 && second <= 169 {
+                buffer[cursor] = (byte)(48 + second - 160)
+            } else if first == 217 && second == 171 {
+                buffer[cursor] = (byte)46
+            } else if first == 217 && second == 172 {
+                buffer[cursor] = (byte)44
+            } else if first == 216 && second == 156 && index < bytes.Length && (bytes[index] == (byte)43 || bytes[index] == (byte)45) {
+                buffer[cursor] = bytes[index]
+                index += 1
+            } else if first == 216 && second == 163 && bytes.Length - index >= 2 && bytes[index] == (byte)216 && bytes[index + 1] == (byte)179 {
+                buffer[cursor] = (byte)69
+                index += 2
+            } else {
+                return Failure(NumberParseError.InvalidFormat())
+            }
+            cursor += 1
+        }
+        let ascii: ReadOnlySpan<byte> = buffer
+        return Ok(System.Text.Utf8.Decode(ascii.Slice(0, cursor))!)
+    }
+}

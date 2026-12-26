@@ -75,7 +75,8 @@ public struct Single : Number, EquatableTo<float>, Formattable {
             let fixedText = neoCLR.Runtime.FormatSingle(m_value, 70, precision, false)
             return Globalization.FloatingFormatting.GroupFixed(fixedText, culture)
         }
-        return neoCLR.Runtime.FormatSingle(m_value, code, precision, culture.Name == "sv-SE")
+        let text = neoCLR.Runtime.FormatSingle(m_value, code, precision, culture.Name == "sv-SE")
+        return if culture.Name == "ar-EG" { Globalization.ArabicNumerals.Encode(text) } else { text }
     }
 
     func CompareTo(other: float) -> int {

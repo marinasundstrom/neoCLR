@@ -17,6 +17,9 @@ internal static class IntegerFormatting {
     }
 
     private static func FormatMagnitude(value: ulong, negative: bool, format: string, culture: Culture) -> string {
+        if culture.Name == "ar-EG" {
+            return ArabicNumerals.Encode(FormatMagnitude(value, negative, format, Culture.Invariant))
+        }
         let spec = format.Utf8Bytes
         var code = 71
         var precision = -1

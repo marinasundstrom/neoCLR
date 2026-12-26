@@ -7,3 +7,5 @@ Build LengthDemo.rvnproj against a matching development bundle. The [formatting 
 The same sample formats a USD price of 1234.5. In en-US it prints `$1,234.50` with the default MoneyFormatter and `USD 1,234.50` with CurrencyDisplay.Code. In sv-SE those become `1 234,50 US$` and `1 234,50 USD`. The spaces in the Swedish output and after the US currency code are nonbreaking.
 
 The Hindi (India) example prints `1,23,45,678.90` and `₹1,23,45,678.90`. Count from the right of the integer part: the first group contains three digits and each preceding full group contains two.
+
+The Egyptian Arabic example formats a debit of 1234.50 as `؜-١٬٢٣٤٫٥٠`. The two currency lines end with the Egyptian pound symbol and the ISO code respectively. Both contain an Arabic Letter Mark before the minus and a Right-to-Left Mark before the first digit. The local symbol includes its own trailing Right-to-Left Mark.

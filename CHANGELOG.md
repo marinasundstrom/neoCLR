@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Added Egyptian Arabic numeric and currency formatting and parsing, including Arabic-Indic digits, localized signs and separators, and the Egyptian pound.
+
 - Added Hindi (India) numeric and currency formatting with INR and primary/secondary group sizes. Grouped parsing validates the same positions.
 
 - Added a Raven experiment that composes application and numeric formatters on one UTF-8 destination and measures the cost of intermediate strings on both execution engines. The formatter now prototypes a checked bulk copy and compares it with bytewise append and String.Join on ASCII and Unicode. System.FormatWriter and Formatter<T, TOptions> now support explicit culture and nested rollback. System.Globalization.DecimalFormatter writes rounded, culture-aware digits directly into the destination. The Length sample uses an exact decimal scale for kilometres. Formatter.Format(value, options, culture) returns a string through the same writer path. MoneyFormatter shares the decimal writer and preserves the stored currency with either a localized symbol or its ISO code.

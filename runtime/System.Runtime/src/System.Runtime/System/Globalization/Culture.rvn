@@ -22,6 +22,9 @@ public class Culture {
     /// Hindi (India) numeric and currency conventions. Date and time use invariant rules.
     static val HindiIndia: Culture => Culture(5)
 
+    /// Arabic (Egypt) numeric and currency conventions.
+    static val ArabicEgypt: Culture => Culture(6)
+
     val Name: string {
         get {
             if kind == 1 {
@@ -37,6 +40,7 @@ public class Culture {
                 return "en-US"
             }
             if kind == 5 { return "hi-IN" }
+            if kind == 6 { return "ar-EG" }
             return ""
         }
     }
@@ -52,6 +56,7 @@ public class Culture {
                 return System.Globalization.Language.English
             }
             if kind == 5 { return System.Globalization.Language.Hindi }
+            if kind == 6 { return System.Globalization.Language.Arabic }
             return System.Globalization.Language.Undetermined
         }
     }

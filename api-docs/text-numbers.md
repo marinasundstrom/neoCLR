@@ -230,7 +230,7 @@ rates or cash rounding are supplied.
 
 `Currency` is an immutable identity with `Code`, `DecimalDigits`, `GetSymbol(culture)`,
 typed/boxed equality, hash and code `ToString`. The bounded catalog is SEK, ILS,
-GBP, USD, EUR, JPY, INR and Unspecified/XXX. `Currency.Parse(code)` requires exact uppercase
+GBP, USD, EUR, JPY, INR, EGP and Unspecified/XXX. `Currency.Parse(code)` requires exact uppercase
 codes and returns `Result<Currency, CurrencyError>` (`UnsupportedCode` otherwise).
 JPY defaults to zero fractional display digits, others to two. Lower-level
 `Currency.Format(decimal, culture)` and its explicit precision overload remain
@@ -265,3 +265,9 @@ The [Length sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/
 ### Hindi (India) numeric profile
 
 `Culture.HindiIndia` selects `hi-IN` and `Language.Hindi`. Both `NumberGroupSizes` and `CurrencyGroupSizes` return a fresh array containing 3 and 2, in order from the units digit. Other built-in profiles return a single repeating size of 3. Numeric N formatting and decimal C formatting apply grouping after rounding. F formatting remains ungrouped. Culture-aware parsing accepts ungrouped input or correctly placed separators. Money retains its stored currency. INR uses the rupee sign in hi-IN and defaults to two decimal places. The profile uses Latin digits and invariant date/time rules.
+
+### Arabic (Egypt) numeric profile
+
+`Culture.ArabicEgypt` uses `Language.Arabic`, the digits ٠١٢٣٤٥٦٧٨٩, decimal separator ٫ (U+066B), and thousands separator ٬ (U+066C). Numeric signs start with U+061C ARABIC LETTER MARK. Group sizes are [3]. Floating scientific notation uses أس for the exponent. The local infinity and NaN tokens are ∞ and ليس رقمًا. The culture-aware parsers validate the localized tokens and the positions of group separators. Parameterless numeric conversion and one-argument parsing retain their existing invariant contracts.
+
+`Currency.EGP` has two default fractional digits. Egyptian currency output puts the sign first when present, then U+200F RIGHT-TO-LEFT MARK, the amount, a nonbreaking space and the token. The EGP symbol ج.م. includes a final U+200F. ISO codes and US$ carry no trailing mark. Formatted text retains these characters even when a terminal displays them invisibly. This profile covers numeric and monetary presentation.

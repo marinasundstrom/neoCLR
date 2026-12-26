@@ -187,3 +187,60 @@ func `Hindi India currency formatting preserves identity and exact UTF-8 sizing`
     let shortWriter = FormatWriter(System.Array<byte>.Create(bytes.Length - 1))
     return Assert.True(!formatter.TryFormat(money, "", culture, shortWriter) && shortWriter.BytesWritten == 0, "One byte short")
 }
+
+[Test]
+func `Egyptian Arabic numbers round trip with their exact digits signs and separators`() -> Result<unit, TestFailure> {
+    let culture = Culture.ArabicEgypt
+    _ = Assert.Equal("ar-EG", SystemCultureProvider.FromPreference("ar_EG.UTF-8").Current.Name)?
+    _ = Assert.True(culture.Language.IsRightToLeft && culture.Language.Code == "ar", "Arabic language and direction")?
+    _ = Assert.Equal("٫", culture.NumberFormat.NumberDecimalSeparator)?
+    _ = Assert.Equal("٬", culture.NumberFormat.NumberGroupSeparator)?
+    let integer = -1234567890
+    _ = Assert.Equal("؜-١٬٢٣٤٬٥٦٧٬٨٩٠", integer.ToString("N0", culture))?
+    let padded = 42
+    _ = Assert.Equal("٠٠٤٢", padded.ToString("D4", culture))?
+    _ = Assert.True(Int32.Parse("؜+٤٢", culture) is Ok(42), "Marked positive sign")?
+    _ = Assert.True(Int32.Parse(integer.ToString("N0", culture), culture) is Ok(let value) && value == integer, "Signed grouped integer")?
+    let amount = -12345.670m
+    _ = Assert.Equal("؜-١٢٣٤٥٫٦٧٠", amount.ToString("G", culture))?
+    _ = Assert.True(Decimal.Parse(amount.ToString("N3", culture), culture) is Ok(let parsed) && parsed == amount, "Decimal round trip")?
+    let single = 1234.5f
+    _ = Assert.Equal("١٬٢٣٤٫٥٠", single.ToString("N", culture))?
+    let negative = -125.0
+    let scientific = negative.ToString("E2", culture)
+    _ = Assert.Equal("؜-١٫٢٥أس؜+٠٠٢", scientific)?
+    _ = Assert.True(Double.Parse(scientific, culture) is Ok(let number) && number == negative, "Scientific round trip")?
+    let infinity = Double.NegativeInfinity
+    _ = Assert.Equal("؜-∞", infinity.ToString("R", culture))?
+    _ = Assert.True(Double.Parse("؜-∞", culture) is Ok(let inf) && Double.IsNegativeInfinity(inf), "Negative infinity")?
+    let nan = Single.NaN
+    _ = Assert.Equal("ليس رقمًا", nan.ToString("G", culture))?
+    _ = Assert.True(Single.Parse("ليس رقمًا", culture) is Ok(let special) && Single.IsNaN(special), "Localized NaN")?
+    _ = Assert.True(Int32.Parse("١٬٢٣", culture) is Failure(_), "Short group")?
+    _ = Assert.True(Int32.Parse("-١", culture) is Failure(_), "Missing sign mark")?
+    return Assert.True(Decimal.Parse("١2٫٥", culture) is Failure(_), "Mixed digit sets")
+}
+
+[Test]
+func `Egyptian pounds and foreign currency preserve CLDR token order and exact byte capacity`() -> Result<unit, TestFailure> {
+    let culture = Culture.ArabicEgypt
+    let amount = -1234.50m
+    let money = Money(amount, Currency.EGP)
+    let symbol = MoneyFormatter()
+    let expected = "؜-‏١٬٢٣٤٫٥٠ ج.م.‏"
+    _ = Assert.Equal(expected, amount.ToString("C", culture))?
+    _ = Assert.Equal(expected, symbol.Format(money, "", culture))?
+    let code = MoneyFormatter(CurrencyDisplay.Code)
+    _ = Assert.Equal("؜-‏١٬٢٣٤٫٥٠ EGP", code.Format(money, "", culture))?
+    let dollars = Money(1234.50m, Currency.USD)
+    _ = Assert.Equal("‏١٬٢٣٤٫٥٠ US$", symbol.Format(dollars, "", culture))?
+    _ = Assert.True(Money.Parse(expected, Currency.EGP, culture) is Ok(let parsed) && parsed == money, "Symbol round trip")?
+    _ = Assert.True(Money.Parse(code.Format(money, "", culture), Currency.EGP, culture) is Ok(let coded) && coded == money, "Code round trip")?
+    _ = Assert.True(Money.Parse("؜-١٬٢٣٤٫٥٠ EGP", Currency.EGP, culture) is Failure(_), "Missing RLM")?
+    let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length)
+    let writer = FormatWriter(bytes)
+    _ = Assert.True(writer.TryFormat(money, "", culture, symbol) && writer.BytesWritten == bytes.Length, "Exact UTF-8 byte count")?
+    _ = Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    let shortWriter = FormatWriter(System.Array<byte>.Create(bytes.Length - 1))
+    return Assert.True(!symbol.TryFormat(money, "", culture, shortWriter) && shortWriter.BytesWritten == 0, "One byte short")
+}

@@ -6,6 +6,15 @@ import System.Result.*
 // Validate culture punctuation before calling the shared strict invariant parser.
 internal static class NumericParsing {
     static func Normalize(text: string, culture: Culture, floating: bool) -> Result<string, NumberParseError> {
+        if culture.Name == "ar-EG" {
+            if floating {
+                if text == "∞" { return Ok("Infinity") }
+                if text == "؜-∞" { return Ok("-Infinity") }
+                if text == "ليس رقمًا" { return Ok("NaN") }
+            }
+            let ascii = ArabicNumerals.Decode(text.Utf8Bytes)?
+            return Normalize(ascii, Culture.Invariant, floating)
+        }
         let bytes = text.Utf8Bytes
         let swedish = culture.Name == "sv-SE"
         var index = 0

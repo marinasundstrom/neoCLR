@@ -38,14 +38,14 @@ DateTimeFormat.WithCalendar returns a formatter with the requested calendar.
 
 CultureProvider allows injection. FixedCultureProvider supplies a chosen culture;
 SystemCultureProvider snapshots the host's preferred locale. PreferredCultureName
-preserves the reported name. Current resolves Swedish, Hebrew, Hindi and the supported English regions, with invariant fallback. IsFallback reports an approximation or fallback.
+preserves the reported name. Current resolves Swedish, Hebrew, Hindi, Egyptian Arabic and the supported English regions, with invariant fallback. IsFallback reports an approximation or fallback.
 Culture.Current reads the system preference afresh, without mutable thread-local state.
 
 ## Contracts and limits
 
 Like .NET, calendar rules are separate from cultural presentation. This smaller API
 uses Date and Result for invalid calendar operations, with immutable formatting
-selection. The built-in culture catalog contains six profiles.
+selection. The built-in culture catalog contains seven profiles.
 
 Hebrew supports complete years 5344–5999, civil month numbering with Tishri first,
 and fixed calculated calendar rules. It does not determine religious sunset boundaries.
@@ -85,12 +85,12 @@ hashing include both components. Construction preserves precision, and changing
 the formatting culture never changes the currency. Display rounding leaves the
 stored amount untouched. Decimal C formatting remains a lower-level convenience.
 
-The bounded catalog covers SEK, ILS, GBP, USD, EUR, JPY and INR, with XXX for unspecified
-currency. Exact expected-currency parsing and culture formatting cover the six
+The bounded catalog covers SEK, ILS, GBP, USD, EUR, JPY, INR and EGP, with XXX for unspecified
+currency. Exact expected-currency parsing and culture formatting cover the seven
 built-in profiles. Exchange rates, cash rounding and full locale data are outside
 this foundation. See the [monetary API reference](/docs/text-numbers.html).
 
-`Language.IsRightToLeft` exposes Hebrew's default writing direction; the other
+`Language.IsRightToLeft` exposes the default writing direction of Hebrew and Arabic; the other
 supported languages default to left-to-right. It does not perform bidi layout.
 
 ## Composable UTF-8 formatting (development)
@@ -100,3 +100,5 @@ An application can supply a typed formatter for a domain value and pass its cult
 MoneyFormatter writes a Money value to the same destination. A USD price of 1234.5 displays as `$1,234.50` in en-US and `1 234,50 US$` in sv-SE. Select `CurrencyDisplay.Code` for `USD 1,234.50` and `1 234,50 USD` respectively.
 
 Hindi (India) groups the units end of a number in threes and the remaining digits in pairs. With `Culture.HindiIndia`, 12345678.90 formats as `1,23,45,678.90` with N2 and `₹1,23,45,678.90` with C. This profile covers numeric and currency conventions. Dates and times use invariant rules.
+
+Arabic (Egypt) uses Arabic-Indic digits and separators. With `Culture.ArabicEgypt`, N2 renders a debit of 1234.50 as `؜-١٬٢٣٤٫٥٠`. Currency formatting puts the symbol or code after the amount. The sample includes both representations and preserves the direction marks in each. [Numeric formatting reference](/docs/text-numbers.html)

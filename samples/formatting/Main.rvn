@@ -17,4 +17,10 @@ func Main() {
     let amount = 12345678.90m
     Console.WriteLine(amount.ToString("N2", india))
     Console.WriteLine(symbol.Format(Money(amount, Currency.INR), "C", india))
+
+    let egypt = Culture.ArabicEgypt
+    let debit = -1234.50m
+    Console.WriteLine(debit.ToString("N2", egypt))
+    Console.WriteLine(symbol.Format(Money(debit, Currency.EGP), "C", egypt))
+    Console.WriteLine(code.Format(Money(debit, Currency.EGP), "C", egypt))
 }

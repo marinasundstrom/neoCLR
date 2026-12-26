@@ -7,6 +7,13 @@ import System.Result.*
 internal static class CurrencyFormatting {
     static func Symbol(currency: Currency, culture: Culture) -> string {
         let code = currency.Code
+        if culture.Name == "ar-EG" {
+            if code == "EGP" { return "ج.م.‏" }
+            if code == "USD" { return "US$" }
+            if code == "GBP" { return "UK£" }
+            if code == "JPY" { return "JP¥" }
+            if code == "INR" { return "₹" }
+        }
         if code == "INR" { return if culture.Name == "hi-IN" { "₹" } else { "INR" } }
         if code == "XXX" {
             return "¤"
@@ -32,8 +39,8 @@ internal static class CurrencyFormatting {
         return code
     }
 
-    static func SymbolAfter(culture: Culture) -> bool => culture.Name == "sv-SE" || culture.Name == "he-IL"
-    static func DirectionMark(culture: Culture) -> string => if culture.Name == "he-IL" { "‏" } else { "" }
+    static func SymbolAfter(culture: Culture) -> bool => culture.Name == "sv-SE" || culture.Name == "he-IL" || culture.Name == "ar-EG"
+    static func DirectionMark(culture: Culture) -> string => if culture.Name == "he-IL" || culture.Name == "ar-EG" { "‏" } else { "" }
     static func NegativeSign(culture: Culture) -> string {
         if culture.Name == "sv-SE" {
             return "−"
@@ -41,6 +48,7 @@ internal static class CurrencyFormatting {
         if culture.Name == "he-IL" {
             return "‎-"
         }
+        if culture.Name == "ar-EG" { return ArabicNumerals.Minus }
         return "-"
     }
 
@@ -73,17 +81,23 @@ internal static class CurrencyFormatting {
         let direction = DirectionMark(culture)
         var start = 0
         var end = bytes.Length
-        if !Matches(bytes, start, direction) {
+        let egypt = culture.Name == "ar-EG"
+        if !egypt && !Matches(bytes, start, direction) {
             return Failure(NumberParseError.InvalidFormat())
         }
-        start += direction.Utf8Bytes.Length
+        if !egypt { start += direction.Utf8Bytes.Length }
         let minus = NegativeSign(culture)
         var negative = false
+        let plus = if egypt { ArabicNumerals.Plus } else { "+" }
         if Matches(bytes, start, minus) {
             negative = true
             start += minus.Utf8Bytes.Length
-        } else if Matches(bytes, start, "+") {
-            start += 1
+        } else if Matches(bytes, start, plus) {
+            start += plus.Utf8Bytes.Length
+        }
+        if egypt {
+            if !Matches(bytes, start, direction) { return Failure(NumberParseError.InvalidFormat()) }
+            start += direction.Utf8Bytes.Length
         }
         let symbol = Symbol(currency, culture)
         var token = symbol
@@ -95,9 +109,9 @@ internal static class CurrencyFormatting {
                 }
             }
             end -= token.Utf8Bytes.Length
-            end -= direction.Utf8Bytes.Length
-            if !Matches(bytes, end, direction) {
-                return Failure(NumberParseError.InvalidFormat())
+            if !egypt {
+                end -= direction.Utf8Bytes.Length
+                if !Matches(bytes, end, direction) { return Failure(NumberParseError.InvalidFormat()) }
             }
             end -= 2
             if !Matches(bytes, end, " ") {
@@ -119,6 +133,10 @@ internal static class CurrencyFormatting {
         }
         if start >= end {
             return Failure(NumberParseError.InvalidFormat())
+        }
+        if egypt {
+            let digits = ArabicNumerals.Decode(bytes[start..end])?
+            return Decimal.ParseCurrencyDigits(digits.Utf8Bytes, Culture.Invariant, negative)
         }
         return Decimal.ParseCurrencyDigits(bytes[start..end], culture, negative)
     }

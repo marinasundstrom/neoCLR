@@ -75,7 +75,8 @@ public struct Double : Number, EquatableTo<double>, Formattable {
             let fixedText = neoCLR.Runtime.FormatDouble(m_value, 70, precision, false)
             return Globalization.FloatingFormatting.GroupFixed(fixedText, culture)
         }
-        return neoCLR.Runtime.FormatDouble(m_value, code, precision, culture.Name == "sv-SE")
+        let text = neoCLR.Runtime.FormatDouble(m_value, code, precision, culture.Name == "sv-SE")
+        return if culture.Name == "ar-EG" { Globalization.ArabicNumerals.Encode(text) } else { text }
     }
 
     func CompareTo(other: double) -> int {

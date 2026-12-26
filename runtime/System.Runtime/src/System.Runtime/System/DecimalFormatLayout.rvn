@@ -11,6 +11,7 @@ internal struct DecimalFormatLayout {
     private val fraction: int
     private val integerDigits: int
     private val grouping: NumberGrouping
+    private val arabic: bool
     private val grouped: bool
     private val separator: string
     private val group: string
@@ -36,6 +37,7 @@ internal struct DecimalFormatLayout {
         }
         integerDigits = if digits > scale { digits - scale } else { 1 }
         grouping = NumberGrouping.ForCulture(culture)
+        arabic = culture.Name == "ar-EG"
         grouped = code == 78 || code == 67
         separator = NumberFormat.DecimalSeparator(culture)
         group = NumberFormat.GroupSeparator(culture)
@@ -43,14 +45,14 @@ internal struct DecimalFormatLayout {
         after = monetary && CurrencyFormatting.SymbolAfter(culture)
         direction = if monetary { CurrencyFormatting.DirectionMark(culture) } else { "" }
         symbol = token
-        let minus = if monetary { CurrencyFormatting.NegativeSign(culture) } else { "-" }
+        let minus = if monetary { CurrencyFormatting.NegativeSign(culture) } else if arabic { ArabicNumerals.Minus } else { "-" }
         sign = if negative && !magnitude.IsZero { minus } else { "" }
         space = if after { " " } else if monetary { CurrencyFormatting.PrefixSpace(symbol) } else { "" }
         let groups = if grouped { grouping.Count(integerDigits) } else { 0 }
         let decimalPoint = if fraction > 0 { separator.Utf8Bytes.Length } else { 0 }
-        let marks = if after { 2 } else { 1 }
+        let marks = if after && !arabic { 2 } else { 1 }
         length = sign.Utf8Bytes.Length + symbol.Utf8Bytes.Length + space.Utf8Bytes.Length + marks * direction.Utf8Bytes.Length +
-            integerDigits + groups * group.Utf8Bytes.Length + decimalPoint + fraction
+            (integerDigits + fraction) * (if arabic { 2 } else { 1 }) + groups * group.Utf8Bytes.Length + decimalPoint
     }
 
     func ToText() -> string {
@@ -69,8 +71,9 @@ internal struct DecimalFormatLayout {
 
     private func Write(buffer: byte[], start: int) {
         var cursor = start
-        if direction != "" { cursor = neoCLR.Runtime.TryCopyUtf8(direction, buffer, cursor) }
+        if !arabic && direction != "" { cursor = neoCLR.Runtime.TryCopyUtf8(direction, buffer, cursor) }
         if sign != "" { cursor = neoCLR.Runtime.TryCopyUtf8(sign, buffer, cursor) }
+        if arabic && direction != "" { cursor = neoCLR.Runtime.TryCopyUtf8(direction, buffer, cursor) }
         if !after && symbol != "" {
             cursor = neoCLR.Runtime.TryCopyUtf8(symbol, buffer, cursor)
             cursor = neoCLR.Runtime.TryCopyUtf8(space, buffer, cursor)
@@ -87,8 +90,12 @@ internal struct DecimalFormatLayout {
                 cursor = neoCLR.Runtime.TryCopyUtf8(group, buffer, cursor)
             }
             let digit = if exponent < 0 { (ulong)0 } else { limb / divisor % (ulong)10 }
-            buffer[cursor] = (byte)((ulong)48 + digit)
-            cursor += 1
+            if arabic {
+                cursor = ArabicNumerals.WriteDigit(buffer, cursor, (int)digit)
+            } else {
+                buffer[cursor] = (byte)((ulong)48 + digit)
+                cursor += 1
+            }
             exponent -= 1
             if divisor > (ulong)1 { divisor /= (ulong)10 }
             else if exponent >= 0 {
@@ -98,7 +105,7 @@ internal struct DecimalFormatLayout {
         }
         if after {
             cursor = neoCLR.Runtime.TryCopyUtf8(space, buffer, cursor)
-            cursor = neoCLR.Runtime.TryCopyUtf8(direction, buffer, cursor)
+            if !arabic { cursor = neoCLR.Runtime.TryCopyUtf8(direction, buffer, cursor) }
             _ = neoCLR.Runtime.TryCopyUtf8(symbol, buffer, cursor)
         }
     }

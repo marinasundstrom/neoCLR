@@ -3,17 +3,15 @@ module System.Globalization
 /// Immutable numeric conventions for the bounded built-in cultures.
 /// This describes formatting data; primitive numeric format specifiers remain separate APIs.
 public class NumberFormat {
-    private var swedish: bool
     private val culture: Culture
 
     private init(culture: Culture) {
         self.culture = culture
-        swedish = culture.Name == "sv-SE"
     }
 
-    internal static func DecimalSeparator(culture: Culture) -> string => if culture.Name == "sv-SE" { "," } else { "." }
+    internal static func DecimalSeparator(culture: Culture) -> string => if culture.Name == "sv-SE" { "," } else if culture.Name == "ar-EG" { "٫" } else { "." }
 
-    internal static func GroupSeparator(culture: Culture) -> string => if culture.Name == "sv-SE" { " " } else { "," }
+    internal static func GroupSeparator(culture: Culture) -> string => if culture.Name == "sv-SE" { " " } else if culture.Name == "ar-EG" { "٬" } else { "," }
     internal static val DefaultDecimalDigits: int => 2
 
     /// Selects the built-in numeric conventions without resolving ambient preferences.
@@ -21,17 +19,17 @@ public class NumberFormat {
     /// Returns invariant numeric conventions.
     static val Invariant: NumberFormat => NumberFormat(Culture.Invariant)
     /// Decimal separator for ordinary numbers and culture-sensitive durations.
-    val NumberDecimalSeparator: string => if swedish { "," } else { "." }
+    val NumberDecimalSeparator: string => DecimalSeparator(culture)
     /// Thousands separator; Swedish uses U+00A0, not an ASCII space.
-    val NumberGroupSeparator: string => if swedish { " " } else { "," }
+    val NumberGroupSeparator: string => GroupSeparator(culture)
     /// A fresh array of grouping sizes, from the least significant group.
     val NumberGroupSizes: int[] => NumberGrouping.ForCulture(culture).Sizes()
     /// Default fractional precision for fixed-point numeric formatting.
     val NumberDecimalDigits: int => DefaultDecimalDigits
     /// Positive sign used by the bounded numeric conventions.
-    val PositiveSign: string => "+"
-    /// Negative sign used by the bounded numeric conventions; no bidi marks are inserted.
-    val NegativeSign: string => "-"
+    val PositiveSign: string => if culture.Name == "ar-EG" { ArabicNumerals.Plus } else { "+" }
+    /// Negative sign used by the bounded numeric conventions; Egyptian Arabic includes the Arabic Letter Mark.
+    val NegativeSign: string => if culture.Name == "ar-EG" { ArabicNumerals.Minus } else { "-" }
 
     /// Currency used by the culture's C-format convenience operation; invariant uses XXX.
     val Currency: System.Globalization.Currency => System.Globalization.Currency.ForCulture(culture)
@@ -53,7 +51,7 @@ public class NumberFormat {
     val CurrencyNegativePattern: int => if CurrencyFormatting.SymbolAfter(culture) { 8 } else { 1 }
     /// Currency minus token, including the Hebrew left-to-right mark where required.
     val CurrencyNegativeSign: string => CurrencyFormatting.NegativeSign(culture)
-    /// Hebrew right-to-left mark placed before the amount and currency symbol; otherwise empty.
+    /// Right-to-left mark used in the Hebrew and Egyptian Arabic currency patterns.
     val CurrencyDirectionMark: string => CurrencyFormatting.DirectionMark(culture)
 
 }
