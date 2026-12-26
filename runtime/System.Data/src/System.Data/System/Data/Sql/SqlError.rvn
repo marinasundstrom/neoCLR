@@ -6,30 +6,27 @@ import System.*
 public union SqlError {
     case InvalidInput(message: string)
     case InvalidState(message: string)
-    case Transport(message: string)
+    case Transport(cause: Error)
     case Protocol(message: string)
     case Unsupported(message: string)
     case LimitExceeded(message: string)
     case Server(sqlState: string, message: string)
-    case Mapping(message: string)
-    case RowText(cause: SqlRequiredTextError)
-    case RowInteger(cause: SqlIntegerError)
-    case RowBoolean(cause: SqlBooleanError)
+    case Mapping(cause: SqlMappingError)
+
+    /// Describes a mapping rule for which there is no underlying operation failure.
+    static func InvalidMapping(message: string) -> SqlError => Mapping(SqlMappingMessage(message))
 
     /// Diagnostic category and detail; server messages may contain application data.
     override func ToString() -> string {
         return match self {
             InvalidInput(let message) => "InvalidInput: " + message
             InvalidState(let message) => "InvalidState: " + message
-            Transport(let message) => "Transport: " + message
+            Transport(let cause) => "Transport: " + cause.Message
             Protocol(let message) => "Protocol: " + message
             Unsupported(let message) => "Unsupported: " + message
             LimitExceeded(let message) => "LimitExceeded: " + message
             Server(let state, let message) => "Server " + state + ": " + message
-            RowText(let error) => error.ToString()
-            RowInteger(let error) => error.ToString()
-            RowBoolean(let error) => error.ToString()
-            Mapping(let message) => "Mapping: " + message
+            Mapping(let cause) => "Mapping: " + cause.Message
         }
     }
 }

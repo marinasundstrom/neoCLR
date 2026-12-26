@@ -48,12 +48,12 @@ internal class PostgresNamedParameters {
         var value = SqlValue.Null
         for index in 0..statement.ParameterCount {
             if statement.ParameterName(index) is Some(let candidate) && candidate == name {
-                if found { return Failure(SqlError.Mapping("Ambiguous SQL parameter: " + name)) }
+                if found { return Failure(SqlError.InvalidMapping("Ambiguous SQL parameter: " + name)) }
                 value = statement.Parameter(index)
                 found = true
             }
         }
-        if !found { return Failure(SqlError.Mapping("Missing readable parameter: " + name)) }
+        if !found { return Failure(SqlError.InvalidMapping("Missing readable parameter: " + name)) }
         names.Add(name)
         values.Add(value)
         return Ok(names.Count)

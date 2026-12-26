@@ -41,18 +41,18 @@ internal class PostgresConnection : SqlConnection {
         var offset = 0
         while offset < bytes.Length {
             let sent = await socket.SendUntil(bytes.Slice(offset), deadline.Value, CancellationToken.None)
-            if let Failure(error) = sent { return Failure(SqlError.Transport(error.ToString())) }
+            if let Failure(error) = sent { return Failure(SqlError.Transport(PostgresTransportError.Send(error))) }
             let Ok(count) = sent else { Panic("Expected send count") }
-            if count <= 0 { return Failure(SqlError.Transport("Connection closed while sending")) }
+            if count <= 0 { return Failure(SqlError.Transport(PostgresTransportError.ClosedWhileSending)) }
             offset += count
         }
         return Ok(())
     }
     private async func Fill(deadline: Budget) -> Task<Result<unit, SqlError>> {
         let incoming = await socket.ReceiveUntil(receiveBuffer, deadline.Value, CancellationToken.None)
-        if let Failure(error) = incoming { return Failure(SqlError.Transport(error.ToString())) }
+        if let Failure(error) = incoming { return Failure(SqlError.Transport(PostgresTransportError.Receive(error))) }
         let Ok(length) = incoming else { Panic("Expected receive count") }
-        if length <= 0 { return Failure(SqlError.Transport("Unexpected PostgreSQL EOF")) }
+        if length <= 0 { return Failure(SqlError.Transport(PostgresTransportError.UnexpectedEndOfStream)) }
         receiveOffset = 0
         receiveCount = length
         return Ok(())
@@ -122,7 +122,7 @@ internal class PostgresConnection : SqlConnection {
         var authenticated = false
         while true {
             if deadline.Value.IsExpired {
-                return Failure(SqlError.Transport("PostgreSQL operation timed out"))
+                return Failure(SqlError.Transport(PostgresTransportError.TimedOut))
             }
             let packetResult = Next()
             if let Failure(error) = packetResult { return Failure(error) }
@@ -247,7 +247,7 @@ internal class PostgresConnection : SqlConnection {
         var hasRows = false
         while true {
             if deadline.Value.IsExpired {
-                return Failure(SqlError.Transport("PostgreSQL operation timed out"))
+                return Failure(SqlError.Transport(PostgresTransportError.TimedOut))
             }
             let packetResult = Next()
             if let Failure(error) = packetResult { return Failure(error) }

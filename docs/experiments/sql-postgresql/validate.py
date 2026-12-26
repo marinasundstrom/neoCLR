@@ -178,8 +178,10 @@ try:
     run('metadata', [a.runtime.resolve(), 'disassemble', out / 'Main.dll', disassembly])
     listing = disassembly.read_text()
     module, _ = json.JSONDecoder().raw_decode(listing[listing.index('{'):])
-    people = [index for index, type in enumerate(module['types']) if type['name'].endswith(('.T__506572736F6E', '.T__57696465506172616D6574657273'))]
-    assert len(people) == 2, 'Expected Person and WideParameters metadata definitions'
+    retained_names = {'Person', 'NeedsArgument', 'WideParameters'}
+    people = [index for index, row in enumerate(module['types'])
+              if row.get('origin', {}).get('name') in retained_names]
+    assert len(people) == len(retained_names), 'Expected retained SQL mapper fixture types'
     (out / 'reflection.json').write_text(json.dumps(dict(schemaVersion=2, types=[dict(
         definition=dict(module=module['name'], revision=module['revision'], index=index),
         construct=True, properties=True, getters=True, setters=True) for index in people]), indent=2))
@@ -206,6 +208,14 @@ try:
         run('postgres-aot', [out / 'app', str(a.postgres_port)], 'PASS SQL PostgreSQL\n')
         report['cases'].append('real PostgreSQL: aot (shared native host)')
     cases = () if a.queries_only else ('authentication', 'startup', 'timeout', 'oversized', 'copy', 'length', 'utf8', 'columns', 'rows', 'fragmented')
+    if cases:
+        # Keep the port reserved without listening so no other process can claim it.
+        with socket.socket() as refused:
+            refused.bind(('127.0.0.1', 0))
+            arguments = [str(refused.getsockname()[1]), 'refused']
+            for engine in (['jit'] if a.skip_interpreter else ['interpreter', 'jit']):
+                run('refused-' + engine, command('Failures', engine, arguments), 'PASS SQL refused\n')
+                report['cases'].append('connection refusal: ' + engine)
     # One compiled native consumer drives all peers, avoiding repeated JIT compilation.
     with ExitStack() as stack:
         peers = []

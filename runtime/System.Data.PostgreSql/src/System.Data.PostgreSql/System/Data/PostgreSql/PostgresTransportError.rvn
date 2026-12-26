@@ -1,0 +1,26 @@
+module System.Data.PostgreSql
+
+import System.*
+import System.Networking.Sockets.*
+
+/// Transport failure observed by the PostgreSQL provider.
+public union PostgresTransportError : Error {
+    case Connect(cause: SocketError)
+    case Send(cause: SocketError)
+    case Receive(cause: SocketError)
+    case ClosedWhileSending
+    case UnexpectedEndOfStream
+    case TimedOut
+
+    val Message: string => match self {
+        Connect(let error) => "Connect: " + error.ToString()
+        Send(let error) => "Send: " + error.ToString()
+        Receive(let error) => "Receive: " + error.ToString()
+        ClosedWhileSending => "Connection closed while sending"
+        UnexpectedEndOfStream => "Unexpected PostgreSQL EOF"
+        TimedOut => "PostgreSQL operation timed out"
+    }
+
+    val Cause: Optional<Error> => Optional<Error>.None
+    val StackTrace: Optional<System.Diagnostics.StackTrace> => Optional<System.Diagnostics.StackTrace>.None
+}

@@ -58,7 +58,7 @@ returns `None` for SQL NULL and `Some("")` for an empty string.
 the numeric cause distinguishes invalid format and overflow. `Boolean` reports
 `SqlBooleanError.Text(cause)` or `InvalidBoolean(name)` and accepts only `t`,
 `f`, `true` and `false`. At the query boundary, use
-`row.Int64("id").MapError(error => SqlError.RowInteger(error))` to preserve the cause.
+`row.Int64("id").MapError(error => SqlError.Mapping(error))` to preserve the cause.
 These conversions inspect text, not database type identifiers. Result type metadata
 and provider-specific codecs remain gaps.
 
@@ -72,7 +72,7 @@ DDL. Rows remain usable after connection disposal.
 column names to public writable, non-indexed instance properties. T must be a
 nongeneric reference class with a public parameterless constructor; supported
 property types are string, int and bool. Extra result columns are ignored.
-Cell reads preserve their typed cause in RowText, RowInteger or RowBoolean. Unsupported properties, construction and setter failures return Mapping. Empty results still validate property shape but perform no
+Cell reads preserve their typed cause in `SqlError.Mapping`. Unsupported properties produce a `SqlMappingMessage`. Construction and assignment produce a `SqlReflectionError` with the target type or property name and the original `ReflectionError`. Empty results still validate property shape but perform no
 construction. Constructors/setters may have application side effects; mapping errors
 do not roll back those effects or executed SQL. Native JIT/AOT callers must retain
 reflection construction/setters through an explicit reflection manifest.
@@ -100,7 +100,7 @@ readable non-indexed instance properties supply `@name` parameters. Names are AS
 letters/underscore followed by letters/digits/underscore and match property names
 exactly. The mapper reads every public readable instance property once, including
 unused properties, before execution; avoid side-effecting getters. Indexed/ambiguous
-properties and unsupported values return Mapping. PostgreSQL resolves referenced
+properties and unsupported values return Mapping. `SqlReflectionError.ParameterGetter` retains a failing getter’s name and reflection cause. PostgreSQL resolves referenced
 names from this snapshot and reports missing names as Mapping. Arrays and generic
 parameter objects are outside this first reflection contract. Retain parameter getters
 as well as result constructors/setters in native reflection manifests.
@@ -121,9 +121,14 @@ for callers who already have prepared statement values.
 
 ## Errors and limits
 
-`SqlError` cases: `InvalidInput(message)`, `InvalidState(message)`, `Transport(message)`,
+`SqlError` cases: `InvalidInput(message)`, `InvalidState(message)`, `Transport(cause: Error)`,
 `Protocol(message)`, `Unsupported(message)`, `LimitExceeded(message)`,
-`Server(sqlState, message)`, `Mapping(message)`, `RowText(cause)`, `RowInteger(cause)` and `RowBoolean(cause)`.
+`Server(sqlState, message)` and `Mapping(cause: SqlMappingError)`.
+The Mapping case accepts the original required-text, integer, Boolean or reflection error.
+Use `SqlError.InvalidMapping(message)` for a mapping rule that has no underlying operation failure.
+Recompile SQL consumers and providers against the updated library.
+
+The PostgreSQL transport cause is PostgresTransportError. Connect, Send and Receive retain SocketError. A zero-byte transfer and an expired provider deadline have distinct cases.
 Server errors preserve SQLSTATE and are drained through ReadyForQuery. Other wire/I/O
 failures close the connection. Error messages can contain server-provided SQL details;
 applications decide what to log or disclose.

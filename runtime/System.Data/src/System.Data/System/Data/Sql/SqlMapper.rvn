@@ -59,7 +59,7 @@ public class SqlMapper {
     static func Map<T>(result: SqlResult) -> Result<Sequence<T>, SqlError> {
         let type = typeof(T)
         if type.IsValueType || type.IsInterface || type.IsArray || type.IsOpen || type.GenericArgumentCount != 0 {
-            return Failure(SqlError.Mapping("Expected a nongeneric reference class"))
+            return Failure(SqlError.InvalidMapping("Expected a nongeneric reference class"))
         }
         let properties = ArrayList<PropertyInfo>()
         for property in type.GetProperties() {
@@ -68,25 +68,25 @@ public class SqlMapper {
                 if property.GetIndexParameters().Count != 0 ||
                    !(target.Equals(typeof(string)) || target.Equals(typeof(int)) ||
                      target.Equals(typeof(bool))) {
-                    return Failure(SqlError.Mapping("Unsupported property: " + property.Name))
+                    return Failure(SqlError.InvalidMapping("Unsupported property: " + property.Name))
                 }
                 properties.Add(property)
             }
         }
         if properties.Count == 0 {
-            return Failure(SqlError.Mapping("No writable scalar properties"))
+            return Failure(SqlError.InvalidMapping("No writable scalar properties"))
         }
         let output = ArrayList<T>()
         for index in 0..result.Count {
             let row = result.Row(index)
             let instance = match type.CreateInstance() {
                 Ok(let created) => created
-                Failure(_) => return Failure(SqlError.Mapping("Public parameterless constructor required"))
+                Failure(let error) => return Failure(SqlError.Mapping(SqlReflectionError.Constructor(type, error)))
             }
             for property in properties {
                 let value = Read(row, property.Name, property.PropertyType)?
-                if property.SetValue(instance, value) is Failure(_) {
-                    return Failure(SqlError.Mapping("Cannot assign property: " + property.Name))
+                if property.SetValue(instance, value) is Failure(let error) {
+                    return Failure(SqlError.Mapping(SqlReflectionError.PropertySetter(property.Name, error)))
                 }
             }
             output.Add((T)instance)
@@ -96,14 +96,14 @@ public class SqlMapper {
 
     private static func Read(row: SqlRow, name: string, type: TypeInfo) -> Result<Object, SqlError> {
         if type.Equals(typeof(int)) {
-            let value = row.Int32(name).MapError(error => SqlError.RowInteger(error))?
+            let value = row.Int32(name).MapError(error => SqlError.Mapping(error))?
             return Ok(value)
         }
         if type.Equals(typeof(bool)) {
-            let value = row.Boolean(name).MapError(error => SqlError.RowBoolean(error))?
+            let value = row.Boolean(name).MapError(error => SqlError.Mapping(error))?
             return Ok(value)
         }
-        let text = row.RequiredText(name).MapError(error => SqlError.RowText(error))?
+        let text = row.RequiredText(name).MapError(error => SqlError.Mapping(error))?
         return Ok(text)
     }
 }

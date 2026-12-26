@@ -12,19 +12,25 @@ public union SqlColumnNameError {
 }
 
 /// A required cell must exist and contain a non-null value.
-public union SqlRequiredTextError {
+public union SqlRequiredTextError : SqlMappingError {
+    val Message: string => ToString()
+
     case Column(cause: SqlColumnNameError)
     case Null(name: string)
 }
 
 /// A required integer cell may also fail numeric conversion.
-public union SqlIntegerError {
+public union SqlIntegerError : SqlMappingError {
+    val Message: string => ToString()
+
     case Text(cause: SqlRequiredTextError)
     case Number(name: string, cause: NumberParseError)
 }
 
 /// A required Boolean cell accepts t, true, f or false.
-public union SqlBooleanError {
+public union SqlBooleanError : SqlMappingError {
+    val Message: string => ToString()
+
     case Text(cause: SqlRequiredTextError)
     case InvalidBoolean(name: string)
 }

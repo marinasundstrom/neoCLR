@@ -1,6 +1,8 @@
 import System.*
+import System.Collections.*
 import System.Data.Sql.*
 import System.Data.PostgreSql.*
+import System.Networking.Sockets.*
 import System.Optional.*
 import System.Result.*
 import System.Concurrency.Tasks.*
@@ -17,7 +19,21 @@ async func CheckCase(port: int, mode: string) -> Task<()> {
     } else if mode == "startup" {
         Check(opening is Failure(SqlError.Protocol(_)), "Malformed startup frame must fail")
     } else if mode == "timeout" {
-        Check(opening is Failure(SqlError.Transport(_)), "Opening must time out")
+        let Failure(SqlError.Transport(cause)) = opening else { Panic("Expected transport timeout") }
+        let provider = (PostgresTransportError)cause
+        Check(provider is PostgresTransportError.TimedOut ||
+              provider is PostgresTransportError.Receive(SocketError.TimedOut) ||
+              provider is PostgresTransportError.Connect(SocketError.TimedOut) ||
+              provider is PostgresTransportError.Send(SocketError.TimedOut), cause.Message)
+    } else if mode == "refused" {
+        let Failure(SqlError.Transport(cause)) = opening else { Panic("Expected transport failure") }
+        let provider = (PostgresTransportError)cause
+        let PostgresTransportError.Connect(actual) = provider else { Panic(cause.Message) }
+        let addresses = ArrayList<string>()
+        addresses.Add("127.0.0.1")
+        let direct = await Socket.Connect(addresses, port)
+        let Failure(expected) = direct else { Panic("Reserved port unexpectedly accepted a connection") }
+        Check(actual.ToString() == expected.ToString(), "Provider preserves the socket connect cause")
     } else {
         if let Failure(error) = opening { Panic(error.ToString()) }
         let Ok(openedConnection) = opening else { Panic("Expected connection") }

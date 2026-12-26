@@ -1,0 +1,26 @@
+module System.Data.Sql
+
+import System.*
+import System.Introspection.*
+import System.Runtime.Reflection.*
+
+/// A row, parameter or object mapping failure retained by the SQL operation.
+public interface SqlMappingError {
+    val Message: string { get }
+}
+
+/// A mapping rule rejected a property, parameter or value shape.
+public record class SqlMappingMessage(val Message: string) : SqlMappingError
+
+/// Reflection failed while reading a parameter or populating a result object.
+public union SqlReflectionError : SqlMappingError {
+    case ParameterGetter(member: string, cause: ReflectionError)
+    case Constructor(target: TypeInfo, cause: ReflectionError)
+    case PropertySetter(member: string, cause: ReflectionError)
+
+    val Message: string => match self {
+        ParameterGetter(let member, let cause) => member + ": " + cause.ToString()
+        Constructor(let target, let cause) => target.DisplayName + ": " + cause.ToString()
+        PropertySetter(let member, let cause) => member + ": " + cause.ToString()
+    }
+}
