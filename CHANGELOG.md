@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
-- HttpClient.MaxRetries opts bodyless GET and HEAD requests into bounded backoff on 429 and 503. Retry-After, cancellation, the shared client timeout and response ownership apply across attempts.
+- HttpClient.MaxRetries opts bodyless GET and HEAD requests into bounded backoff on 429 and 503. Retry-After, cancellation, the shared client timeout and response ownership apply across attempts. A paired Neo.Web and HttpClient sample demonstrates a 503 with Retry-After followed by a successful GET over loopback.
 
 - HttpServer.Serve keeps listening after an abandoned peer and backs off on temporary accept resource pressure. Shutdown interrupts the delay. One-shot accepts expose SocketError.ResourcePressure. Timer.TryStart reports a full scheduler without faulting. Use matching runtime, libraries and JIT host.
 

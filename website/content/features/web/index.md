@@ -22,6 +22,10 @@ On a 429 or 503, the client waits between attempts and honors Retry-After within
 its budget. The [client retry reference](/docs/http-messages.html#httpclient-retries-development-after-preview-20)
 covers cancellation and the final response.
 
+In the [paired Neo.Web and HttpClient sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/retries),
+the first GET to `/report` returns 503 with `Retry-After: 1`. The client waits
+one second and sends a second GET. The endpoint returns 200 with the report.
+
 ## HttpServer: serve concurrent requests
 
 Use `HttpServer.Serve(handler)` as the main API for HTTP web applications. After

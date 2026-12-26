@@ -1,0 +1,54 @@
+module Examples.WebRetries
+
+import System.*
+import System.Concurrency.Tasks.*
+import System.Networking.*
+import System.Result.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.HttpContext
+
+// A report that is unavailable on the first read and ready on the next.
+class Report {
+    var Reads: int = 0
+    private var readyAt: NetworkDeadline = NetworkDeadline.Expired
+
+    func Read(context: HttpContext) -> Task<Result<unit, WebError>> {
+        Reads += 1
+        if Reads == 1 {
+            readyAt = NetworkDeadline.AfterMilliseconds(1000)
+            _ = context.Response.SetHeader("Retry-After", "1")!
+            context.Response.Respond(HttpStatusCode.ServiceUnavailable)
+            Console.WriteLine("Server GET /report -> 503 (Retry-After: 1)")
+        } else {
+            if !readyAt.IsExpired { Panic("Client retried before Retry-After elapsed") }
+            context.Response.Respond(HttpStatusCode.OK, HttpStringContent("Report ready"))
+            Console.WriteLine("Server GET /report -> 200")
+        }
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    }
+}
+
+async func Main() -> Task<()> {
+    let report = Report()
+    use builder = WebApplication.CreateBuilder()
+    _ = builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
+    use app = builder.Build()!
+    _ = app.MapContext("GET", "/report", report.Read)!
+    let lifetime = app.RunAsync()
+    let url = "http://127.0.0.1:" + app.GetLocalPort()!.ToString() + "/report"
+
+    use client = HttpClient()
+    client.MaxRetries = 1
+    let received = await client.Get(url)
+    app.Stop()
+    _ = (await lifetime)!
+
+    use response = received!
+    let body = (await HttpStringContent.Read(response.Content))!
+    if (int)response.StatusCode != 200 || body != "Report ready" || report.Reads != 2 {
+        Panic("Expected one retry followed by the report")
+    }
+    Console.WriteLine("Client received 200: " + body)
+}

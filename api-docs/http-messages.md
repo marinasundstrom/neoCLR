@@ -122,3 +122,7 @@ For application-defined policies, pass a `DelegatingHandler` to the HttpClient
 constructor and forward the cancellation token to the inner handler. With built-in
 retries enabled, the pipeline runs once per attempt. Leave `MaxRetries` at zero
 when the handler owns retries so there is one attempt budget.
+
+The [paired retry sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/retries)
+runs a Neo.Web endpoint and an HttpClient over loopback. It verifies the requested
+delay and shows both responses produced by one call to `client.Get`.

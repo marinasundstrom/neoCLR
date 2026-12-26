@@ -16,6 +16,9 @@ and cache route/service bindings. The greeting handler receives `name: string` a
 `Results<Neo.Web.Http.Ok<string>, BadRequest, NotFound>` and returns concrete outcomes directly. Result unions support two through six
 alternatives and transparent type/deconstruction patterns.
 
+The standalone [retry sample](retries/) pairs a Neo.Web endpoint that returns
+503 and Retry-After with an HttpClient that waits and reads the report on its next attempt.
+
 ## Build and run
 
 Use a matching development bundle containing Neo.Web. From this repository:
