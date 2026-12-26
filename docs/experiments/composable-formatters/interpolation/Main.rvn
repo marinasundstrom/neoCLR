@@ -1,0 +1,31 @@
+import System.*
+import System.Globalization.*
+import System.Optional.*
+
+func Render(mode: string, a: string, b: string, number: int) -> string {
+    if mode == "plain" { return "[$a/$b/$number/$a/$b]" }
+    if mode == "concat" {
+        return "[" + a + "/" + b + "/" + number + "/" + a + "/" + b + "]"
+    }
+    if mode == "formatted" { return "[${a,-3}/${number,5:D3}]" }
+    return String.Format("[{0,-3}/{1,5:D3}]", a, number)
+}
+
+func Main(args: string[]) {
+    let count = Int32.Parse(args[1])!
+    let mode = args[0]
+    let expected = if mode == "plain" || mode == "concat" { "[👩‍💻/é/7/👩‍💻/é]" } else { "[👩‍💻  /  007]" }
+    var last = Render(mode, "👩‍💻", "é", 7)
+    if last != expected { Panic("Warmup output") }
+    Console.WriteLine("ready")
+    while true {
+        let Some(command) = Console.ReadLine()! else { break }
+        if command == "quit" { break }
+        if command == "run" {
+            for i in 0..count {
+                last = Render(mode, "👩‍💻", "é", 7)
+            }
+        } else if command != "check" || last != expected { Panic("Unexpected composite output") }
+        Console.WriteLine("ok")
+    }
+}

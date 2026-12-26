@@ -366,3 +366,16 @@ System.Globalization supplies `SByteFormatter`, `ByteFormatter`, `Int16Formatter
 ## Floating-point formatters (development after Preview 20)
 
 `System.Globalization.SingleFormatter` and `DoubleFormatter` implement `Formatter<float, string>` and `Formatter<double, string>`. Use `Format(value, options, culture)` for a string or `TryFormat(value, options, culture, writer)` to append directly to UTF-8 storage. G, R, F, N and E follow the corresponding primitive’s precision, case and rounding rules, including special values and localized scientific notation. Empty selects G. A short destination returns false and retains its prefix. Unsupported formats fault.
+
+### InterpolationWriter (development)
+
+Raven targets `System.Runtime.CompilerServices.InterpolationWriter` for eager
+UTF-8 interpolation. `Begin() -> InterpolationWriter` creates an independent
+growable destination. The append methods return the same writer. `AppendText(text:
+string)` appends text and `AppendValue(value: object?)` uses ordinary display,
+with null contributing no bytes. `AppendFormatted(value: object?, format: string,
+alignment: int)` selects the current culture at the first formattable field
+and reuses it thereafter. Alignment from −65,536 through 65,536 counts graphemes.
+Invalid alignment and unsupported type-specific formats fault. `Finish() -> string`
+returns a snapshot of the accumulated text. Interpolation can grow beyond the
+65,536-byte limit of a composite template.

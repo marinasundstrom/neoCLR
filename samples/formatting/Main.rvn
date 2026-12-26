@@ -17,6 +17,9 @@ func Main() {
     let india = Culture.HindiIndia
     Console.WriteLine(Int32Formatter().Format(-1234567, "N2", india))
     Console.WriteLine(String.Format(india, "[{0,-3}] {1:N2}", "👩‍💻", -1234567))
+    let label = "👩‍💻"
+    let item = 7
+    Console.WriteLine("[${label,-3}] item=${item:D3}")
     let amount = 12345678.90m
     Console.WriteLine(amount.ToString("N2", india))
     Console.WriteLine(symbol.Format(Money(amount, Currency.INR), "C", india))

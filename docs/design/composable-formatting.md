@@ -98,18 +98,23 @@ Primitive integer and floating-point formatters accept the same format string an
 
 ## String interpolation and composite formatting
 
-Raven binds ordinary and multiline interpolation with `String.Concat`. Each
-hole is an expression. In the composite fixture, a custom value whose ordinary
-display is `display` and whose default formatted display is `default` produces
-`item=display` with `"item=$custom"` and `item=default` with
-`String.Format("item={0}", custom)`. An explicit culture and a format such as N2
-can already be supplied to `String.Format`.
+Raven preserves interpolation as an ordered sequence of literal segments and
+expression holes. Each hole retains its expression and optional format and
+alignment. Alignment can be a constant Int32 expression on either target.
+On neoCLR, executable string interpolation writes those parts to one
+growable UTF-8 destination. A plain hole uses ordinary display. A formatted hole
+shares the composite renderer and counts graphemes for alignment. The renderer
+finishes each hole before evaluating the next expression.
 
-A future compiler slice could append literals and evaluated holes directly to a
-UTF-8 destination. Preserve left-to-right evaluation, evaluate each expression
-once, and preserve existing display and size behavior for plain interpolation.
-If Raven adds formatted holes, share the composite field renderer for explicit
-culture, format and grapheme alignment. Passing interpolation through a generated
-composite template would add parsing and impose the composite output limit.
-The compiler and runtime would need a versioned contract and target-specific
-qualification before selecting a writer during lowering.
+A future target-typed template could expose those parts without rendering the
+string. Capturing the values of expressions at creation time (as in JavaScript
+tagged templates) and supplying new values on each application are distinct
+contracts. A reusable unbound template would need a way to identify its slots and
+validate replacement values. The current slice provides compiler structure and
+eager string rendering. Template construction, binding and public APIs remain open.
+
+The shared syntax follows the expression, optional width and optional format of
+[C# interpolation](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/tokens/interpolated).
+.NET uses its own format providers and width units. The neoCLR renderer uses its
+supported cultures and grapheme counts. Format availability follows the value’s
+type on each target.

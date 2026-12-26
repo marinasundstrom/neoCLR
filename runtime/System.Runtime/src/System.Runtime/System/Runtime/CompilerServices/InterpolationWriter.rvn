@@ -1,0 +1,34 @@
+module System.Runtime.CompilerServices
+
+import System.*
+
+/// Compiler support for rendering a Raven interpolated string into one UTF-8 destination.
+public class InterpolationWriter {
+    private val writer = FormatWriter()
+    private var culture: System.Globalization.Culture? = null
+
+    /// Starts an independent interpolation with an empty, growable destination.
+    static func Begin() -> InterpolationWriter => InterpolationWriter()
+
+    /// Appends literal text or a string-valued hole.
+    func AppendText(text: string) -> InterpolationWriter {
+        _ = writer.TryWrite(text)
+        return self
+    }
+
+    /// Appends ordinary object display. Null contributes no bytes.
+    func AppendValue(value: object?) -> InterpolationWriter {
+        if value is object present { _ = writer.TryWrite(present.ToString()) }
+        return self
+    }
+
+    /// Appends one composite field. Signed alignment counts graphemes and accepts -65536 through 65536.
+    func AppendFormatted(value: object?, format: string, alignment: int) -> InterpolationWriter {
+        if alignment < -65536 || alignment > 65536 { Panic("Invalid interpolation alignment") }
+        culture = System.Text.CompositeFormatting.AppendField(writer, value, format, alignment, culture)
+        return self
+    }
+
+    /// Returns the text accumulated so far.
+    func Finish() -> string => writer.GetText()
+}

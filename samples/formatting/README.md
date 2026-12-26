@@ -35,3 +35,8 @@ DateTimeFormatter accepts both the civil appointment and the two Stockholm occur
 The primitive examples use GuidFormatter for the compact 32-digit form and Int32Formatter and DoubleFormatter for Indian grouping. With Hindi (India) N2, the integer prints `-12,34,567.00` and the double prints `-12,34,567.50`.
 
 The composite example prints `[👩‍💻  ] -12,34,567.00`. The emoji occupies one grapheme in a three-grapheme field, and the number uses Hindi (India) grouping.
+
+With a matching development Raven compiler, the interpolated example prints
+`[👩‍💻  ] item=007`. Use a plain hole for ordinary display, a colon for a format,
+and a comma for alignment. Use culture-first String.Format when a caller must
+choose the culture explicitly.

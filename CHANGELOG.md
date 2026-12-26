@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Added the compiler-supported InterpolationWriter. Raven can render plain and formatted interpolation into one UTF-8 destination, sharing composite field formatting and grapheme alignment.
+
 - String.Format and the composite Console overloads now render built-in formatted fields into one UTF-8 FormatWriter. Alignment counts graphemes within each field, and custom Formattable implementations receive the selected culture as before.
 
 - Added SingleFormatter and DoubleFormatter with checked UTF-8 writes on both engines. They reuse the native numeric conversion kernel and retain the existing string-returning fast paths.

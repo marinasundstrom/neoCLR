@@ -103,22 +103,31 @@ internal static class CompositeFormatting {
             } else {
                 argument = arg2
             }
-            let fieldStart = writer.BytesWritten
-            if argument is Formattable formattable {
-                if selectedCulture is not Globalization.Culture {
-                    selectedCulture = Globalization.Culture.Current
-                }
-                if selectedCulture is Globalization.Culture selected {
-                    RequireSpace(WriteField(formattable, itemFormat, selected, writer))
-                }
-            } else if argument is object present {
-                RequireSpace(writer.TryWrite(present.ToString()))
-            }
-            if width > 0 { Align(writer, fieldStart, width, left) }
+            selectedCulture = AppendField(writer, argument, itemFormat, if left { -width } else { width }, selectedCulture)
             literal = position
         }
         AppendLiteral(writer, bytes, literal, position - literal)
         return writer.GetText()
+    }
+
+    internal static func AppendField(writer: FormatWriter, argument: object?, itemFormat: string, alignment: int, culture: Globalization.Culture?) -> Globalization.Culture? {
+        var selectedCulture = culture
+        let fieldStart = writer.BytesWritten
+        if argument is Formattable formattable {
+            if selectedCulture is not Globalization.Culture {
+                selectedCulture = Globalization.Culture.Current
+            }
+            if selectedCulture is Globalization.Culture selected {
+                RequireSpace(WriteField(formattable, itemFormat, selected, writer))
+            }
+        } else if argument is object present {
+            RequireSpace(writer.TryWrite(present.ToString()))
+        }
+        if alignment != 0 {
+            let left = alignment < 0
+            Align(writer, fieldStart, if left { -alignment } else { alignment }, left)
+        }
+        return selectedCulture
     }
 
     private static func WriteField(argument: Formattable, format: string, culture: Globalization.Culture, writer: FormatWriter) -> bool {

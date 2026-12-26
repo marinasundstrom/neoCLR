@@ -21739,3 +21739,11 @@ layout with native array length and element loads. Captures can themselves be
 matched as arrays.
 The CLI bridge uses existing interface calls and locals. Native metadata and
 code generation can use the same lookup and indexing contracts.
+
+## Interpolation writer (2026-12-26)
+
+Raven selects InterpolationWriter from the configured Object assembly on neoCLR.
+The bridge encodes ordinary calls and typed constants. An ordinary string result
+retains no template metadata. An older compiler can consume the runtime and keep
+its Concat lowering. A future direct native emitter can consume the same literal
+and hole sequence. [Formatter and template design](design/composable-formatting.md#string-interpolation-and-composite-formatting)

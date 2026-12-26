@@ -26472,3 +26472,13 @@ lowering and added an executable comparison using a value with distinct ordinary
 and formatted displays. Both engines preserved that distinction. The proposed
 writer-based lowering for interpolation remains a separate compiler decision.
 [Formatting design](design/composable-formatting.md#string-interpolation-and-composite-formatting)
+
+The author then requested writer-based Raven interpolation and raised a future
+template type that could retain the positions of holes for later application.
+The compiler now exposes separate literal and expression operations, with optional
+alignment and format on each hole. The runtime renders eager strings. The
+[design note](design/composable-formatting.md#string-interpolation-and-composite-formatting)
+records capture timing and slot binding as open questions for a template API.
+The author asked for shared syntax across .NET and neoCLR. Both targets accept
+constant alignment expressions and format clauses. Each target renders the
+value with its own formatting library.

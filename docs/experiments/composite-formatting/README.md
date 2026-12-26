@@ -123,3 +123,11 @@ For example, the same emoji takes one position after an opening bracket and in
 isolation. Right alignment moves the rendered bytes once the padding is known.
 Custom formattables are called once per occurrence with the selected culture.
 See the [allocation probe](../composable-formatters/README.md) for measurements.
+
+## Raven interpolation
+
+The same fixture checks that a plain interpolation calls ordinary display and
+that explicit alignment or format switches to composite field display.
+A tracing value records expression evaluation and rendering in source order.
+The fixture also exercises a multiline formatted hole, a constant alignment
+expression, null padding and a joined emoji. Use a matching development compiler.

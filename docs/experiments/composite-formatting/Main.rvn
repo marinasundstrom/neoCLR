@@ -28,6 +28,22 @@ struct FormattedPayload : Formattable {
     func ToString(format: string, culture: System.Globalization.Culture) -> string => text + format
 }
 
+class InterpolationTrace : Formattable {
+    var Trace: string = ""
+    func Next() -> InterpolationTrace {
+        Trace += "E"
+        return self
+    }
+    override func ToString() -> string {
+        Trace += "P"
+        return "plain"
+    }
+    func ToString(format: string, culture: System.Globalization.Culture) -> string {
+        Trace += "F"
+        return format
+    }
+}
+
 func Check(actual: string, expected: string) -> Result<unit, TestFailure> {
     return Assert.True(String.CompareOrdinal(actual, expected) == 0, "Expected '" + expected + "', actual '" + actual + "'")
 }
@@ -54,6 +70,21 @@ func `Composite formatting preserves text dispatch retained values and console o
     _ = Check(String.Format("{0:token}", FormattedValue()), "value:token")?
     let custom = CustomFormat()
     _ = Check("item=$custom", "item=display")?
+    let trace = InterpolationTrace()
+    _ = Check("${trace.Next()}|${trace.Next(),4:tag}|${trace.Next()}", "plain| tag|plain")?
+    _ = Check(trace.Trace, "EPEFEP")?
+    let emoji = "👩‍💻"
+    let nothing: object? = null
+    _ = Check("[${emoji,-3}]|${nothing,2}", "[👩‍💻  ]|  ")?
+    let number = 7
+    _ = Check("[${number,2 + 3:D2}]", "[   07]")?
+    const fieldWidth = 5
+    _ = Check("[${number,-fieldWidth:D2}]", "[07   ]")?
+
+    _ = Check("""
+        id=${number:D3}
+        """, "id=007")?
+
     _ = Check(String.Format("item={0}", custom), "item=default")?
     _ = Check(String.Format("[{0,3}][{1,-2}]", "\r\n", "🇸🇪"), "[  \r\n][🇸🇪 ]")?
     _ = Check(String.Format("a{0,2}", "́"), "a ́")?

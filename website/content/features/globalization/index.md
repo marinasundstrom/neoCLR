@@ -122,3 +122,7 @@ SingleFormatter and DoubleFormatter use the same rounding kernel as Single.ToStr
 Composite formatting shares the UTF-8 destination across built-in fields. For example,
 `String.Format(Culture.HindiIndia, "[{0,-3}] {1:N2}", "👩‍💻", -1234567)` produces
 `[👩‍💻  ] -12,34,567.00`. [Composite formatting](/docs/objects.html#composite-formatting-development).
+
+Braced Raven interpolation can format a hole directly. For example, with integer
+`item = 7`, `"item=${item:D3}"` produces `item=007`. The current culture supplies the
+formatting conventions. [Interpolation writer](/docs/text-numbers.html#interpolationwriter-development).

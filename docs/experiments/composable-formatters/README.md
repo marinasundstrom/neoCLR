@@ -156,3 +156,25 @@ was `844495135`.
 The host counter includes VM bookkeeping and string storage. The plain case
 requested about 1.2% more host bytes even though both guest counters fell.
 These measurements describe allocation traffic for the two templates.
+
+## Raven string interpolation
+
+Build `interpolation/InterpolationProbe.rvnproj` with the matching development
+compiler and run `measure.py --suite interpolation`. The two plain cases produce
+`[👩‍💻/é/7/👩‍💻/é]` with either the former concatenation chain or eager writer
+interpolation. The other two cases produce `[👩‍💻  /  007]` with String.Format or
+aligned, formatted interpolation. Each run checks the exact text. Measurements
+use three warmed batches of 32 renders and subtract a zero-iteration control.
+
+| Allocations per render | Concat chain | Plain interpolation | String.Format | Formatted interpolation |
+| --- | ---: | ---: | ---: | ---: |
+| JIT guest objects | 22 | 15 | 83 | 84 |
+| JIT guest payload bytes | 430 | 322 | 1,065 | 1,049 |
+| Interpreter tracked guest objects | 2 | 4 | 7 | 7 |
+| Interpreter host allocation traffic (MB) | 0.85 | 2.67 | 14.61 | 10.27 |
+
+In these macOS ARM64 workloads, the writer saves JIT allocations on the plain
+string and reduces interpreter host allocation traffic on the formatted string.
+For the short plain string, interpreter host traffic increases. Host traffic
+includes VM bookkeeping and string storage. The JIT figures count managed guest
+allocations. The probe measures allocation, and elapsed time depends on host load.
