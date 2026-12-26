@@ -73,3 +73,20 @@ For example, a record might supply `山田花子` as its native display and `Han
 An application supports Swedish formatting and English messages. A client sends `Accept-Language: sv-SE, en;q=0.8`. A useful end-to-end test would select an English resource and pass the Swedish culture to the duration formatter, producing “Elapsed time: 0:00:01,5”. This exercises independent choices for the resource language and formatting culture within one request.
 
 Evaluate ASP.NET Core’s configurable request-culture provider order (query, cookie, then header by default), supported cultures and application default. The Neo.Web design should specify how explicit preferences interact with weighted header values, when to emit `Content-Language`, and when a cacheable response needs `Vary: Accept-Language`. [ASP.NET Core request localization](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/localization/select-language-culture?view=aspnetcore-10.0)
+
+### Where selection fits
+
+Neo.Web already creates an HttpContext and service scope for each request. A localization stage could select two values before invoking downstream middleware: a Culture for formatting and a supported UI language for resource lookup. Formatters can consume the former directly. Today JsonLocalizerFactory captures a single culture and keeps an invocation-owned cache, while AddLocalization registers the supplied factory as a singleton. A request-aware factory would need to obtain the selection from the request scope and keep any shared catalogues immutable. Per-key fallback also means the selected UI language alone cannot tell an endpoint which catalogue supplied an individual message. [Existing factory](../../extensions/Neo.Localization/src/Neo.Localization/Neo/Localization/JsonLocalizerFactory.rvn)
+
+Start qualification with two formatting cultures (`sv-SE`, `en-US`), one UI language (`en`), and an application default of `en-US` / `en`. The English fallback text and the two duration representations are exercised by the [localization fixture](../../extensions/Neo.Localization/test/Neo.Localization.Tests/NeoClr/RuntimeTests/Tests.rvn). HTTP selection in this table is proposed behavior.
+
+| Request | Proposed result |
+| --- | --- |
+| `Accept-Language: en-US;q=0.4, sv-SE;q=0.9` | English message with Swedish duration `0:00:01,5`. |
+| `Accept-Language: sv-SE;q=0, en-US` | English message with US duration `0:00:01.5`. |
+| Header absent or only an unsupported language | Use the configured defaults and return the representation. |
+| Swedish and US requests overlap | Each handler retains its selected culture across an await. |
+
+For a header-dependent cacheable representation, merge `Accept-Language` into `Vary`, including on the default response when the header is absent. Preserve existing variance such as `Accept`. An endpoint can specify `Content-Language: en` when its response is intended for English readers. A formatting region alone gives insufficient information to infer the intended audience. Endpoints serving language-independent data can leave language selection out entirely. [HTTP language metadata](https://www.rfc-editor.org/rfc/rfc9110.html#section-8.5) and [cache variance](https://www.rfc-editor.org/rfc/rfc9110.html#section-12.5.5)
+
+A first HTTP implementation could use the header and configured defaults. Query and cookie overrides can follow as ordered providers. Specify parent-tag lookup, wildcard handling, ties, and parsing limits before exposing the selection API. Keep application-supported format cultures and resource languages explicit, so a client-supplied tag can only select configured entries. [Language tag lookup](https://www.rfc-editor.org/rfc/rfc4647.html#section-3.4)

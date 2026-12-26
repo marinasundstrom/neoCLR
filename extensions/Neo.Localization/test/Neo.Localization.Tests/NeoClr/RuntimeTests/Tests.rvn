@@ -8,6 +8,7 @@ import System.Data.Json.*
 import System.IO.*
 import System.Storage.*
 import System.Globalization.*
+import System.Time.*
 import Neo.DependencyInjection.*
 import Neo.Localization.*
 import System.Optional.*
@@ -204,6 +205,17 @@ func `Localizer resolves templates before formatting arguments`() -> Result<unit
     _ = Assert.Equal("missing {0}", reporting["missing {0}", 12])?
     _ = Assert.True(reporting.Find("missing {0}", 12) is None, "Quiet formatted lookup")?
     return Assert.Equal(1, missing.Count)
+}
+
+[Test]
+func `Fallback text retains each caller's duration formatting culture`() -> Result<unit, TestFailure> {
+    let provider = JsonLocalizerProvider("resources")
+    let swedish = provider.Load(Culture.SwedishSweden)!
+    let english = provider.Load(Culture.EnglishUnitedStates)!
+    let elapsed = Duration.FromTicks(15000000L)
+    let formatter = DurationFormatter()
+    _ = Assert.Equal("Elapsed time: 0:00:01,5", swedish["elapsed", formatter.Format(elapsed, "g", swedish.Culture)])?
+    return Assert.Equal("Elapsed time: 0:00:01.5", english["elapsed", formatter.Format(elapsed, "g", english.Culture)])
 }
 
 public class LocalizedGreeting {

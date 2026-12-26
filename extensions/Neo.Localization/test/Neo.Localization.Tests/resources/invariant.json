@@ -1,1 +1,1 @@
-{"base": "invariant", "shared": "base", "empty": "base", "number": "{0:N2}"}
+{"base": "invariant", "shared": "base", "empty": "base", "number": "{0:N2}", "elapsed": "Elapsed time: {0}"}

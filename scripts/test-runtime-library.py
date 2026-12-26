@@ -416,6 +416,7 @@ LOGGING_NAMES = [
 ]
 
 LOCALIZATION_NAMES = [
+    "NeoClr.RuntimeTests.Fallback text retains each caller's duration formatting culture",
     'NeoClr.RuntimeTests.Localizer preserves strings and distinguishes missing from empty',
     'NeoClr.RuntimeTests.Localizer uses ordinal keys and decodes JSON escapes',
     'NeoClr.RuntimeTests.Localizer rejects malformed and non-string catalogues',
