@@ -1,13 +1,7 @@
 import System.*
 import System.Globalization.*
-import System.Text.*
 
 func Main() {
-    let buffer = System.Array<byte>.Create(32)
-    let writer = FormatWriter(buffer)
     let formatter = LengthFormatter(DecimalFormatter())
-    if writer.TryFormat(Length(2400), LengthUnit.Kilometers, Culture.SwedishSweden, formatter) {
-        let bytes: ReadOnlySpan<byte> = buffer
-        Console.WriteLine(Encodings.Utf8.Decode(bytes.Slice(0, writer.BytesWritten))!)
-    }
+    Console.WriteLine(formatter.Format(Length(2400), LengthUnit.Kilometers, Culture.SwedishSweden))
 }

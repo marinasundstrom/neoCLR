@@ -30,4 +30,11 @@ Keep the existing System.Formattable.ToString(format, culture) entry point for c
 
 System.Globalization.DecimalFormatter shares a sized decimal representation with Decimal.ToString and writes directly into the caller’s buffer. The qualification fixture compares direct writes, a formatter issuing the same writes, and the complete Length formatter including decimal formatting. Keep options typed and validated before the hot path. The current capacity-only contract needs a Boolean. A future format-string parser can expose its own recoverable errors.
 
-Convenience string production and formatter resolution remain potential follow-up slices. The explicit Culture already supplies the context needed by the first consumer.
+The Format extension creates an owned growing writer, invokes TryFormat once with the explicit culture and decodes the committed prefix. Formatter resolution remains open.
+
+## Existing value objects to consider
+
+Future formatter adapters can live alongside the class-library types that own their display rules. Keep each type’s existing string entry points and share their rendering logic with its writer-based formatter. This work can proceed independently of a future Units library.
+
+- **Money.** Pass the value’s stored Currency and Amount to the decimal currency renderer. Culture selects punctuation, symbol placement and direction marks. A Swedish display of USD must still show US dollars. Keep the existing default currency precision, explicit precision option and parameterless record display.
+- **Duration.** Extract the existing tick decomposition into a shared writer path. Preserve the invariant constant form, the culture-sensitive separator in g/G, seven-digit precision and the full signed tick range. Compare both paths at zero and Int64.MinValue, and with Swedish fractional seconds.

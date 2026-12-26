@@ -1,0 +1,48 @@
+import System.*
+import System.Globalization.*
+
+class RepeatFormatter : Formatter<string, int> {
+    var Calls: int = 0
+
+    func TryFormat(value: string, count: int, culture: Culture, writer: FormatWriter) -> bool {
+        Calls += 1
+        for i in 0..count {
+            if !writer.TryWrite(value) { return false }
+        }
+        return true
+    }
+}
+
+class LongAmount : Formatter<Decimal, string> {
+    private val number = DecimalFormatter()
+
+    func TryFormat(value: Decimal, options: string, culture: Culture, writer: FormatWriter) -> bool {
+        for i in 0..65 {
+            if !writer.TryWriteAscii((byte)65) { return false }
+        }
+        return writer.TryFormat(value, options, culture, number)
+    }
+}
+
+func VerifyStrings() {
+    let repeated = RepeatFormatter()
+    let typed: Formatter<string, int> = repeated
+    let invariant = Culture.Invariant
+    if typed.Format("unused", 0, invariant) != "" { Panic("Empty output") }
+    let fragment = "éé👩‍💻"
+    var expected = ""
+    for i in 0..40 { expected = expected + fragment }
+    let text = typed.Format(fragment, 40, invariant)
+    if String.CompareOrdinal(text, expected) != 0 || repeated.Calls != 2 { Panic("Growth replayed or lost output") }
+
+    let culture = Culture.SwedishSweden
+    let longAmount = LongAmount()
+    let large = longAmount.Format(2.4m, "F99", culture)
+    let storage = System.Array<byte>.Create(256)
+    let writer = FormatWriter(storage)
+    if !writer.TryFormat(2.4m, "F99", culture, longAmount) || String.CompareOrdinal(large, Text(storage, writer)) != 0 { Panic("Nested output") }
+
+    let length = LengthFormatter(DecimalFormatter())
+    if length.Format(Length(2400), LengthUnit.Kilometers, invariant) != "2.40 km" ||
+        length.Format(Length(2400), LengthUnit.Kilometers, culture) != "2,40 km" { Panic("Explicit culture") }
+}

@@ -250,6 +250,8 @@ Undetermined. This is default writing direction, not a Unicode bidi layout engin
 
 ## Composable UTF-8 formatting (development)
 
+Import `System.*` and call `formatter.Format(value, options, culture)` to return a string. This extension invokes the formatter once, grows its owned UTF-8 destination as needed, and decodes the committed bytes. Empty output returns an empty string. Allocation limits and a formatter returning false on this growing writer cause terminal failure.
+
 Construct a System.FormatWriter over a caller-owned byte array and read BytesWritten to locate the committed prefix. A writer has one synchronous owner. TryWrite appends an entire string, including an empty string at capacity. TryWriteAscii writes one byte in the range 0–127. An out-of-range byte faults, including when the buffer is full. Both operations return false for insufficient capacity.
 
 Implement System.Formatter<T, TOptions> to supply a representation for an application or framework type. Pass the formatter and an explicit Culture to the writer’s TryFormat method. Each invocation saves the current cursor. A formatter that cannot fit its output returns false, and the writer restores that cursor. Earlier committed bytes remain available. Treat bytes beyond BytesWritten as scratch. Retry with a larger destination or use a shorter representation. Calling the implementation hook directly bypasses the writer’s rollback boundary.

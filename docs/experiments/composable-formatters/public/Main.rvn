@@ -96,6 +96,12 @@ class Workload {
 }
 
 func Main(args: string[]) {
+    if args[0] == "verify-strings" {
+        VerifyStrings()
+        Verify()
+        Console.WriteLine("String and bounded writer checks passed")
+        return
+    }
     if args[0] == "verify-decimals" {
         VerifyDecimals()
         Console.WriteLine("Decimal checks passed")

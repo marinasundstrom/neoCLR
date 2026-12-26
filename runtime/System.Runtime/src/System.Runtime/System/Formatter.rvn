@@ -6,3 +6,14 @@ public interface Formatter<T, TOptions> {
     /// Invoke nested formatters through writer.TryFormat to give them a rollback boundary.
     func TryFormat(value: T, options: TOptions, culture: Globalization.Culture, writer: FormatWriter) -> bool
 }
+
+/// String-producing operations for typed formatters.
+public extension FormatterExtensions<T, TOptions> for Formatter<T, TOptions> {
+    /// Formats into an owned growing UTF-8 destination and returns its committed text.
+    /// Invokes the formatter once with the supplied culture. Allocation failures are terminal.
+    func Format(value: T, options: TOptions, culture: Globalization.Culture) -> string {
+        let writer = FormatWriter()
+        if !writer.TryFormat(value, options, culture, self) { Panic("Formatter could not produce text") }
+        return writer.GetText()
+    }
+}

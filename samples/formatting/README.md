@@ -1,5 +1,5 @@
 # Formatting a length into UTF-8
 
-LengthDemo formats 2,400 metres as `2,40 km` using an explicit Swedish culture. The sample converts integral metres to decimal kilometres by setting the decimal scale and removing trailing zeros, preserving the exact value across the full signed Int32 range. The application’s LengthFormatter selects the unit and delegates the number to System.Globalization.DecimalFormatter. Both formatters append to the caller’s FormatWriter. Decode the committed bytes when a string is needed.
+LengthDemo formats 2,400 metres as `2,40 km` using an explicit Swedish culture. The sample converts integral metres to decimal kilometres by setting the decimal scale and removing trailing zeros, preserving the exact value across the full signed Int32 range. The application’s LengthFormatter selects the unit and delegates the number to System.Globalization.DecimalFormatter. Call `formatter.Format(Length(2400), LengthUnit.Kilometers, Culture.SwedishSweden)` to return a string. Both formatters append to the same writer.
 
 Build LengthDemo.rvnproj against a matching development bundle. The [formatting contract](../../api-docs/text-numbers.md#composable-utf-8-formatting-development) describes capacity failures and nested rollback.

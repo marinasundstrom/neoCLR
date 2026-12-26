@@ -8,6 +8,8 @@ The author asked to move on to the formatting API once the copy experiment yield
 
 The author then asked for direct decimal output and an investigation of the Length sample’s interpreter allocation traffic. The isolated division workload accounted for about 87% of the original traffic. Using an exact decimal scale in the sample and emitting digits into the writer reduced cumulative host requests to about 4.08 MB per render. [Before/after qualification](experiments/composable-formatters/#direct-decimal-output-and-the-cost-of-metre-conversion).
 
+The author requested a string-returning Format method over the writer path and asked that existing unit-like value objects be considered separately from a future Units library. The [formatting design](design/composable-formatting.md#existing-value-objects-to-consider) records Money and Duration as future candidates with their existing culture and representation rules.
+
 ## 2026-12-26 — TOML configuration direction
 
 The author requested TOML as the default Neo.Web file format and JSON through

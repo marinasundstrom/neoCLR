@@ -2,11 +2,40 @@ module System
 
 /// Synchronously appends UTF-8 to a caller-owned byte array. Use one writer per destination.
 public class FormatWriter {
-    private val buffer: byte[]
+    private var buffer: byte[]
+    private val growable: bool
     private var written = 0
 
     /// Starts an empty committed prefix in the supplied storage.
-    init(buffer: byte[]) { self.buffer = buffer }
+    init(buffer: byte[]) {
+        self.buffer = buffer
+        growable = false
+    }
+
+    internal init() {
+        buffer = System.Array<byte>.Create(64)
+        growable = true
+    }
+
+    internal func GetText() -> string {
+        let bytes: ReadOnlySpan<byte> = buffer
+        return Text.Utf8.Decode(bytes.Slice(0, written))!
+    }
+
+    private func EnsureSpace(count: int) -> bool {
+        if count <= buffer.Length - written { return true }
+        if !growable { return false }
+        if count > 2147483647 - written { Panic("Formatted text is too large") }
+        let required = written + count
+        var capacity = required
+        if buffer.Length <= 1073741823 && buffer.Length * 2 > required {
+            capacity = buffer.Length * 2
+        }
+        let next = System.Array<byte>.Create(capacity)
+        for i in 0..written { next[i] = buffer[i] }
+        buffer = next
+        return true
+    }
 
     /// Length in bytes of the committed prefix of the caller's array.
     val BytesWritten: int => written
@@ -16,15 +45,18 @@ public class FormatWriter {
 
     internal func TryReserve(count: int, out offset: int) -> bool {
         offset = written
-        if count < 0 || count > buffer.Length - written { return false }
+        if count < 0 || !EnsureSpace(count) { return false }
         written += count
         return true
     }
 
     /// Appends the entire string. Returns false without writing if it does not fit.
     func TryWrite(text: string) -> bool {
-        let end = neoCLR.Runtime.TryCopyUtf8(text, buffer, written)
-        if end < 0 { return false }
+        var end = neoCLR.Runtime.TryCopyUtf8(text, buffer, written)
+        if end < 0 {
+            if !growable || !EnsureSpace(text.Utf8Bytes.Length) { return false }
+            end = neoCLR.Runtime.TryCopyUtf8(text, buffer, written)
+        }
         written = end
         return true
     }
@@ -32,7 +64,7 @@ public class FormatWriter {
     /// Appends one ASCII byte. Values above 127 fault. Returns false if the buffer is full.
     func TryWriteAscii(value: byte) -> bool {
         if value > 127 { Panic("Expected an ASCII byte") }
-        if written == buffer.Length { return false }
+        if written == buffer.Length && !EnsureSpace(1) { return false }
         buffer[written] = value
         written += 1
         return true
