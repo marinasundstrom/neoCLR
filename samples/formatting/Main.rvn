@@ -35,6 +35,10 @@ func Main() {
     Console.WriteLine(durations.Format(elapsed, "g", Culture.SwedishSweden))
     Console.WriteLine(durations.Format(elapsed, "G", Culture.SwedishSweden))
 
+    let offsets = TimeOffsetFormatter()
+    Console.WriteLine(offsets.Format(TimeOffset.FromSeconds(19800)!, egypt))
+    Console.WriteLine(offsets.Format(TimeOffset.FromSeconds(-1)!, egypt))
+
     let commonNames = PersonNameFormatter()
     let audience = Culture.EnglishUnitedStates
     let guest = PersonName("Ana", "García López", MiddleName: "María")

@@ -17,3 +17,5 @@ The name example prints `山田花子` for native display and the supplied `Hana
 For the common name template, PersonNameFormatter prints `Ana María García López` and the mononym `Ayu`. The Japanese-to-PersonName projection retains the original given and family fields and the supplied international spelling, so the common formatter prints `Hanako Yamada`.
 
 For one day, two hours, three minutes, four seconds and 120 milliseconds, DurationFormatter prints `1.02:03:04.1200000` with c, `1:2:03:04,12` with Swedish g, and `1:02:03:04,1200000` with Swedish G.
+
+The UTC offset example formats 19,800 seconds as `+05:30` and minus one second as `-00:00:01`. The output uses ASCII even with the Egyptian Arabic culture and round-trips through TimeOffset.Parse.

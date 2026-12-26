@@ -297,3 +297,9 @@ Use `System.Globalization.PersonName` as the default application name value. Sup
 `System.Globalization.JapaneseName(FamilyName: string, GivenName: string, PreferredInternationalSpelling: string? = null)` is an immutable record. The first two properties hold the parts exactly as supplied. The third is an optional complete display spelling, including any chosen order, spaces or diacritics.
 
 `JapaneseNameFormatter` implements `Formatter<JapaneseName, NameDisplay>`. Use `NameDisplay.Native` to write the family name followed immediately by the given name. Use `NameDisplay.International` to write the preferred spelling verbatim. Omitting it or supplying null selects the native fallback. The choice is explicit for every display culture. For a string, call `formatter.Format(name, display, culture)`. With a bounded destination, `writer.TryFormat(name, display, culture, formatter)` returns false and restores the committed prefix if the full name cannot fit. [Executable example](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
+
+## TimeOffsetFormatter (development after Preview 20)
+
+`System.Globalization.TimeOffsetFormatter` implements `Formatter<System.Time.TimeOffset, unit>`. Its `Format(value: TimeOffset, culture: Culture) -> string` convenience method and `TimeOffset.ToString() -> string` use the same ASCII representation. Zero becomes `Z`. Other offsets include a sign, two hour digits and two minute digits separated by a colon. A nonzero seconds field adds another colon and two digits. All outputs round-trip through `TimeOffset.Parse`, including both 18-hour limits.
+
+`TryFormat(value: TimeOffset, options: unit, culture: Culture, writer: FormatWriter) -> bool` appends one, six or nine bytes. It returns false when the complete representation cannot fit and preserves the committed prefix. Culture is explicit for formatter composition. The offset spelling is invariant.

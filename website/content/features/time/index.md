@@ -166,3 +166,7 @@ custom providers or the full .NET globalization catalog.
 ## Duration formatting into UTF-8 (development)
 
 DurationFormatter writes the same c, g and G text as Duration.ToString into a caller-owned FormatWriter. In Swedish, a duration of one day and 02:03:04.120 displays as `1:2:03:04,12` with g or `1:02:03:04,1200000` with G. The constant form is `1.02:03:04.1200000`. [Formatter API](/docs/text-numbers.html#duration-formatting)
+
+## Formatting a fixed UTC offset
+
+Development after Preview 20 adds TimeOffsetFormatter. Zero displays as `Z`, a whole-minute offset as `+05:30`, and an offset with seconds as `-00:00:01`. TimeOffset.ToString uses the same spelling. [Formatter API](/docs/text-numbers.html#timeoffsetformatter-development-after-preview-20)

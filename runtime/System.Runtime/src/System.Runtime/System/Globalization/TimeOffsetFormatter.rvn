@@ -1,0 +1,15 @@
+module System.Globalization
+
+import System.*
+import System.Time.*
+
+/// Writes the invariant, whole-second offset accepted by TimeOffset.Parse.
+public class TimeOffsetFormatter : Formatter<TimeOffset, unit> {
+    /// Returns the canonical offset string. The spelling is independent of culture.
+    func Format(value: TimeOffset, culture: Culture) -> string => value.ToString()
+
+    /// Appends Z or signed HH:mm[:ss]. A short destination leaves the prefix intact.
+    func TryFormat(value: TimeOffset, options: unit, culture: Culture, writer: FormatWriter) -> bool {
+        return value.TryWriteOffset(writer)
+    }
+}

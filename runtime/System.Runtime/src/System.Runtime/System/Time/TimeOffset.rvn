@@ -34,6 +34,37 @@ public struct TimeOffset : EquatableTo<TimeOffset>, ComparableTo<TimeOffset> {
 
     val Seconds: int => StoredSeconds
 
+    /// Returns the canonical ASCII offset: Z for zero, otherwise signed HH:mm with :ss for nonzero seconds.
+    override func ToString() -> string {
+        let writer = FormatWriter()
+        _ = TryWriteOffset(writer)
+        return writer.GetText()
+    }
+
+    internal func TryWriteOffset(writer: FormatWriter) -> bool {
+        if StoredSeconds == 0 { return writer.TryWriteAscii((byte)90) }
+        let magnitude = if StoredSeconds < 0 { -StoredSeconds } else { StoredSeconds }
+        let seconds = magnitude % 60
+        let width = if seconds == 0 { 6 } else { 9 }
+        var start = 0
+        if !writer.TryReserve(width, out start) { return false }
+        let bytes = writer.Storage
+        bytes[start] = if StoredSeconds < 0 { (byte)45 } else { (byte)43 }
+        WritePair(bytes, start + 1, magnitude / 3600)
+        bytes[start + 3] = (byte)58
+        WritePair(bytes, start + 4, magnitude / 60 % 60)
+        if seconds != 0 {
+            bytes[start + 6] = (byte)58
+            WritePair(bytes, start + 7, seconds)
+        }
+        return true
+    }
+
+    private static func WritePair(bytes: byte[], start: int, value: int) {
+        bytes[start] = (byte)(48 + value / 10)
+        bytes[start + 1] = (byte)(48 + value % 10)
+    }
+
     /// Projects to the civil range 0001-01-01 through 9999-12-31.
     func AtInstant(instant: Instant) -> Result<LocalDateTime, InvalidDateError> {
         let ticks = instant.UnixTimeTicks

@@ -38,6 +38,10 @@ MoneyFormatter now passes the stored currency token and display precision to the
 
 DurationFormatter and Duration.ToString use a shared UTF-8 renderer. It divides signed ticks into days and a remainder before taking their magnitudes, computes the exact output length and writes directly into one reserved window. The writer accounts for the byte length of the culture’s fractional separator. [Allocation fixture](../experiments/composable-formatters/#duration-formatting)
 
+## Fixed UTC offsets
+
+TimeOffsetFormatter pairs the existing whole-second parser with a canonical writer. The .NET custom date/time specifier `zzz` displays an offset in hours and minutes. neoCLR also has to represent values such as minus one second, so it includes seconds when needed. It writes zero as `Z`, which the existing parser accepts. This gives every supported offset a round trip, although consumers limited to minute precision require their own policy. [.NET offset format specifiers](https://learn.microsoft.com/en-us/dotnet/standard/base-types/custom-date-and-time-format-strings#the-zzz-custom-format-specifier)
+
 ## Qualifying additional locales
 
 Keep currency identity on Money. Treat a pinned CLDR release as the source for locale defaults and keep explicit display choices, such as ISO code and fractional precision, at the call site. Before adding a profile, verify exact UTF-8 output and an undersized destination on both engines. Three examples from CLDR 48 expose different limits of the initial five-profile renderer. [Unicode number formatting](https://unicode.org/reports/tr35/tr35-numbers.html)

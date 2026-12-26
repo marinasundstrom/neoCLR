@@ -137,3 +137,31 @@ func `Duration formatter checks complete UTF-8 capacity before appending`() -> R
     _ = Assert.True(!formatter.TryFormat(value, "G", Culture.ArabicEgypt, shortWriter), "One byte short")?
     return Assert.True(shortWriter.BytesWritten == 1 && shortBytes[0] == (byte)62, "Original committed prefix")
 }
+
+[Test]
+func `Time offsets format canonically and round trip at whole-second precision`() -> Result<unit, TestFailure> {
+    let inputs = ["-18:00", "-01:02:03", "-00:00:01", "-00:00", "+00:00:00", "+00:00:01", "+05:30:00", "+18:00"]
+    let expected = ["-18:00", "-01:02:03", "-00:00:01", "Z", "Z", "+00:00:01", "+05:30", "+18:00"]
+    let formatter = TimeOffsetFormatter()
+    let culture = Culture.ArabicEgypt
+    for index in 0..inputs.Length {
+        let offset = TimeOffset.Parse(inputs[index])!
+        let text = formatter.Format(offset, culture)
+        _ = Assert.Equal(expected[index], text)?
+        _ = Assert.Equal(text, offset.ToString())?
+        _ = Assert.True(offset.Equals(TimeOffset.Parse(text)!), "Round trip")?
+
+        let width = text.Utf8Bytes.Length
+        let exact = System.Array<byte>.Create(width + 1)
+        let writer = FormatWriter(exact)
+        _ = Assert.True(writer.TryWrite(">"), "Prefix")?
+        _ = Assert.True(writer.TryFormat(offset, (), culture, formatter), "Exact remaining capacity")?
+        _ = Assert.Equal(">" + text, System.Text.Encodings.Utf8.Decode(exact)!)?
+
+        let shortWriter = FormatWriter(System.Array<byte>.Create(width))
+        _ = Assert.True(shortWriter.TryWrite(">"), "Short destination prefix")?
+        _ = Assert.True(!formatter.TryFormat(offset, (), culture, shortWriter), "One byte short")?
+        _ = Assert.Equal(1, shortWriter.BytesWritten)?
+    }
+    return Ok(())
+}

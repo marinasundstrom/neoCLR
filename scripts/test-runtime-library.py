@@ -132,6 +132,9 @@ INSTANT_PARSING_NAMES = [
 ]
 
 DURATION_OFFSET_PARSING_NAMES = [
+    'NeoClr.RuntimeTests.Time offsets format canonically and round trip at whole-second precision',
+    'NeoClr.RuntimeTests.Duration formatter preserves aliases signed limits and fractional precision',
+    'NeoClr.RuntimeTests.Duration formatter checks complete UTF-8 capacity before appending',
     'NeoClr.RuntimeTests.Duration parsing preserves signed tick boundaries',
     'NeoClr.RuntimeTests.Duration parsing rejects overflow and invalid clock fields',
     'NeoClr.RuntimeTests.Duration parsing rejects unsupported numeric grammar',
