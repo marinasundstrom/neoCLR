@@ -20,15 +20,15 @@ public class SyncStreamReader : SyncTextReader {
     }
 
     /// <summary>Creates a UTF-8 wrapper with explicit ownership of the underlying stream.</summary>
-    static func Create(input: SyncInputStream, leaveOpen: bool = false) -> Result<SyncStreamReader, TextReadError> {
+    static func Create(input: SyncInputStream, leaveOpen: bool = false) -> SyncStreamReader {
         return Create(input, Encodings.Utf8, leaveOpen)
     }
 
     /// <summary>Creates a wrapper with the supplied encoding and ownership policy.</summary>
     /// <remarks>Current initialization is infallible for valid providers; decoding and I/O errors occur during operations.
     /// No input is read or output written. Use one buffering wrapper per stream direction.</remarks>
-    static func Create(input: SyncInputStream, encoding: Encoding, leaveOpen: bool = false) -> Result<SyncStreamReader, TextReadError> {
-        return Ok(SyncStreamReader(input, encoding, leaveOpen))
+    static func Create(input: SyncInputStream, encoding: Encoding, leaveOpen: bool = false) -> SyncStreamReader {
+        return SyncStreamReader(input, encoding, leaveOpen)
     }
 
     private var lineDelimiter: TextLineDelimiter?

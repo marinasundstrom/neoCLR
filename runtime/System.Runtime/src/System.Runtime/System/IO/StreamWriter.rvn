@@ -19,15 +19,15 @@ public class StreamWriter : TextWriter {
     }
 
     /// <summary>Creates a UTF-8 wrapper with explicit ownership of the underlying stream.</summary>
-    static func Create(output: OutputStream, leaveOpen: bool = false) -> Result<StreamWriter, StreamError> {
+    static func Create(output: OutputStream, leaveOpen: bool = false) -> StreamWriter {
         return Create(output, Encodings.Utf8, leaveOpen)
     }
 
     /// <summary>Creates a wrapper with the supplied encoding and ownership policy.</summary>
     /// <remarks>Current initialization is infallible for valid providers; decoding and I/O errors occur during operations.
     /// No input is read or output written. Use one buffering wrapper per stream direction.</remarks>
-    static func Create(output: OutputStream, encoding: Encoding, leaveOpen: bool = false) -> Result<StreamWriter, StreamError> {
-        return Ok(StreamWriter(output, encoding, leaveOpen))
+    static func Create(output: OutputStream, encoding: Encoding, leaveOpen: bool = false) -> StreamWriter {
+        return StreamWriter(output, encoding, leaveOpen)
     }
 
     private val output: OutputStream

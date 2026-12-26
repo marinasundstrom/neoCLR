@@ -198,24 +198,16 @@ func `Omitted interface tokens are non cancellable while explicit tokens still c
 [Test]
 func `Text and gzip factory defaults retain ownership and explicit encoding choices`() -> Result<(), TestFailure> {
     let owned = MemoryStream()
-    let Ok(writer) = StreamWriter.Create(owned, Encodings.Utf8) else {
-        return Assert.True(false, "Create encoded writer with omitted ownership")
-    }
+    let writer = StreamWriter.Create(owned, Encodings.Utf8)
     writer.Close()
     _ = Assert.True(owned.GetLength() is Failure(StreamError.Closed), "Default writer owns its output")?
     let borrowed = MemoryStream()
-    let Ok(reader) = StreamReader.Create(borrowed, leaveOpen: true) else {
-        return Assert.True(false, "Create reader with explicit ownership")
-    }
+    let reader = StreamReader.Create(borrowed, leaveOpen: true)
     reader.Close()
     _ = Assert.True(borrowed.GetLength() is Ok(0L), "Explicit leaveOpen is retained")?
-    let Ok(syncReader) = SyncStreamReader.Create(borrowed, Encodings.Ascii, leaveOpen: true) else {
-        return Assert.True(false, "Create explicit synchronous decoder")
-    }
+    let syncReader = SyncStreamReader.Create(borrowed, Encodings.Ascii, leaveOpen: true)
     syncReader.Close()
-    let Ok(syncWriter) = SyncStreamWriter.Create(borrowed) else {
-        return Assert.True(false, "Create synchronous writer with defaults")
-    }
+    let syncWriter = SyncStreamWriter.Create(borrowed)
     syncWriter.Close()
     _ = Assert.True(borrowed.GetLength() is Failure(StreamError.Closed), "Default synchronous writer owns output")?
     let compressed = MemoryStream()

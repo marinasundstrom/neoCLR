@@ -61,9 +61,7 @@ func End(result: Result<Optional<System.Character>, TextReadError>) -> Result<un
 func `Synchronous text wrappers preserve cursor delimiters limits and ownership`() -> Result<unit, TestFailure> {
     for chunk in [1, 2, 7, 256] {
         let input = FragmentedInput("é👩‍💻🇸🇪\r\nnext\nlast", chunk)
-        let Ok(reader) = SyncStreamReader.Create(input) else {
-            return Assert.True(false, "Unable to create text wrapper")
-        }
+        let reader = SyncStreamReader.Create(input)
         _ = Character(reader.PeekChar(), "é")?
         let reads = input.Reads
         _ = Character(reader.PeekChar(), "é")?
@@ -92,9 +90,7 @@ func `Synchronous text wrappers preserve cursor delimiters limits and ownership`
     }
 
     let limitedInput = FragmentedInput("éx", 256)
-    let Ok(limited) = SyncStreamReader.Create(limitedInput) else {
-        return Assert.True(false, "Unable to create text wrapper")
-    }
+    let limited = SyncStreamReader.Create(limitedInput)
     _ = Text(limited.Read(0, 0), "")?
     _ = Assert.True(limitedInput.Reads == 0, "Zero read consumed input")?
     _ = Assert.True(limited.Read(-1) is Failure(TextReadError.InvalidRange), "Invalid count")?
@@ -106,9 +102,7 @@ func `Synchronous text wrappers preserve cursor delimiters limits and ownership`
 
     for ending in ["\n", "\r\n", "\r", "END", "abab", "💥"] {
         let input = FragmentedInput("a" + ending + "b" + ending, 1)
-        let Ok(lines) = SyncStreamReader.Create(input) else {
-            return Assert.True(false, "Delimiter reader")
-        }
+        let lines = SyncStreamReader.Create(input)
         let textReader: SyncTextReader = lines
         textReader.NewLine = ending
         _ = Assert.True(textReader.NewLine == ending, "Interface newline property")?
@@ -117,17 +111,13 @@ func `Synchronous text wrappers preserve cursor delimiters limits and ownership`
         _ = Assert.True(lines.ReadLine(0) is Ok(None), "Delimiter EOF")?
     }
     let exactInput = FragmentedInput("xéyéz", 1)
-    let Ok(exact) = SyncStreamReader.Create(exactInput) else {
-        return Assert.True(false, "Exact delimiter reader")
-    }
+    let exact = SyncStreamReader.Create(exactInput)
     exact.NewLine = "é"
     _ = Assert.True(exact.ReadLine(4) is Ok(Some("xéy")), "Delimiter must compare UTF-8 ordinally")?
     _ = Assert.True(exact.ReadLine(1) is Ok(Some("z")), "Delimiter tail")?
 
     let invalidInput = FragmentedInput("aaabtail", 1)
-    let Ok(overlap) = SyncStreamReader.Create(invalidInput) else {
-        return Assert.True(false, "Overlap reader")
-    }
+    let overlap = SyncStreamReader.Create(invalidInput)
     overlap.NewLine = ""
     _ = Assert.True(overlap.ReadLine(8) is Failure(TextReadError.InvalidRange), "Empty delimiter")?
     _ = Assert.True(invalidInput.Reads == 0, "Invalid delimiter consumed input")?
@@ -136,20 +126,14 @@ func `Synchronous text wrappers preserve cursor delimiters limits and ownership`
     overlap.NewLine = "il"
     _ = Assert.True(overlap.ReadLine(2) is Ok(Some("ta")), "Changed delimiter")?
 
-    let Ok(prefixReader) = SyncStreamReader.Create(FragmentedInput("xEN", 1)) else {
-        return Assert.True(false, "Partial delimiter reader")
-    }
+    let prefixReader = SyncStreamReader.Create(FragmentedInput("xEN", 1))
     prefixReader.NewLine = "END"
     _ = Assert.True(prefixReader.ReadLine(3) is Ok(Some("xEN")), "Partial delimiter at EOF")?
-    let Ok(lfReader) = SyncStreamReader.Create(FragmentedInput("x\r\n", 1)) else {
-        return Assert.True(false, "LF reader")
-    }
+    let lfReader = SyncStreamReader.Create(FragmentedInput("x\r\n", 1))
     _ = Assert.True(lfReader.ReadLine(2) is Ok(Some("x\r")), "LF must preserve CR")?
 
     let newlineOutput = MemoryStream()
-    let Ok(createdWriter) = SyncStreamWriter.Create(newlineOutput, true) else {
-        return Assert.True(false, "Newline writer")
-    }
+    let createdWriter = SyncStreamWriter.Create(newlineOutput, true)
     let textWriter: SyncTextWriter = createdWriter
     textWriter.NewLine = "\r\n"
     _ = Assert.True(textWriter.WriteLine("x") is Ok(3), "CRLF writer bytes")?
@@ -160,15 +144,11 @@ func `Synchronous text wrappers preserve cursor delimiters limits and ownership`
     _ = Assert.True(textWriter.Finish() is Ok(0), "Newline finish")?
     textWriter.Close()
     _ = Assert.True(newlineOutput.Seek(0) is Ok(0), "Newline seek")?
-    let Ok(newlineReader) = SyncStreamReader.Create(newlineOutput) else {
-        return Assert.True(false, "Newline output reader")
-    }
+    let newlineReader = SyncStreamReader.Create(newlineOutput)
     _ = Text(newlineReader.ReadToEnd(20), "x\r\n💥y")?
 
     let memory = MemoryStream()
-    let Ok(writer) = SyncStreamWriter.Create(memory, true) else {
-        return Assert.True(false, "Writer creation")
-    }
+    let writer = SyncStreamWriter.Create(memory, true)
     _ = Assert.True(writer.Write("é") is Ok(2), "UTF-8 write count")?
     _ = Assert.True(writer.WriteLine("x") is Ok(2), "WriteLine count")?
     _ = Assert.True(writer.Flush() is Ok(_), "Flush")?
@@ -179,17 +159,13 @@ func `Synchronous text wrappers preserve cursor delimiters limits and ownership`
     writer.Close()
     _ = Assert.True(writer.Flush() is Failure(StreamError.Closed), "Closed writer")?
     _ = Assert.True(memory.Seek(0) is Ok(0), "leaveOpen")?
-    let Ok(roundtrip) = SyncStreamReader.Create(memory) else {
-        return Assert.True(false, "Roundtrip reader creation")
-    }
+    let roundtrip = SyncStreamReader.Create(memory)
     _ = Text(roundtrip.ReadToEnd(100), "éx\ntail")?
     roundtrip.Close()
     _ = Assert.True(memory.GetLength() is Failure(StreamError.Closed), "Reader owns input")?
 
     let ascii = MemoryStream()
-    let Ok(asciiWriter) = SyncStreamWriter.Create(ascii, Encodings.Ascii) else {
-        return Assert.True(false, "ASCII writer creation")
-    }
+    let asciiWriter = SyncStreamWriter.Create(ascii, Encodings.Ascii)
     _ = Assert.True(ascii.GetLength() is Ok(0), "Creation wrote bytes")?
     _ = Assert.True(asciiWriter.Write("é") is Failure(StreamError.InvalidEncoding), "ASCII rejection")?
     asciiWriter.Close()

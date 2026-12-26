@@ -58,7 +58,7 @@ public class JsonSerializer {
     }
 
     private async static func ReadText(input: InputStream) -> Task<Result<string, TextReadError>> {
-        let reader = StreamReader.Create(input, true)?
+        let reader = StreamReader.Create(input, true)
         var text = ""
         var complete = false
         while !complete {

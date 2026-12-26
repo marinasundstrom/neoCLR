@@ -33,9 +33,7 @@ func StoragePath(text: string) -> Result<System.Storage.Path, string> {
 func ReadReport(file: System.Storage.File) -> Result<string, string> {
     return match file.OpenRead() {
         Ok(let input) => {
-            let System.Result.Ok(reader) = System.IO.StreamReader.Create(input) else {
-                Panic("Unable to create reader")
-            }
+            let reader = System.IO.StreamReader.Create(input)
             let result = reader.ReadToEnd(128)
             reader.Close()
             return match result {

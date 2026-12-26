@@ -103,9 +103,7 @@ func End(result: Result<Optional<char>, TextReadError>) {
 async func Main() -> Task<unit> {
     for ending in ["\n", "\r\n", "\r", "END", "abab", "💥"] {
         let input = FragmentedInput("a" + ending + "b" + ending, 1)
-        let Ok(lines) = StreamReader.Create(input) else {
-            Panic("Delimiter reader")
-        }
+        let lines = StreamReader.Create(input)
         let textReader: TextReader = lines
         textReader.NewLine = ending
         Check(textReader.NewLine == ending, "Interface newline property")
@@ -114,9 +112,7 @@ async func Main() -> Task<unit> {
         Check(await lines.ReadLine(0) is Ok(None), "Delimiter EOF")
     }
     let pendingInput = PendingInput()
-    let Ok(pendingReader) = StreamReader.Create(pendingInput) else {
-        Panic("Pending delimiter reader")
-    }
+    let pendingReader = StreamReader.Create(pendingInput)
     pendingReader.NewLine = "END"
     let pendingLine = pendingReader.ReadLine(0)
     Check(!pendingLine.IsCompleted, "Line read did not suspend")
@@ -126,17 +122,13 @@ async func Main() -> Task<unit> {
     Check(await pendingReader.ReadLine(0) is Failure(TextReadError.InvalidRange), "Next delimiter configuration")
 
     let exactInput = FragmentedInput("xéyéz", 1)
-    let Ok(exact) = StreamReader.Create(exactInput) else {
-        Panic("Exact delimiter reader")
-    }
+    let exact = StreamReader.Create(exactInput)
     exact.NewLine = "é"
     Check(await exact.ReadLine(4) is Ok(Some("xéy")), "Delimiter must compare UTF-8 ordinally")
     Check(await exact.ReadLine(1) is Ok(Some("z")), "Delimiter tail")
 
     let invalidInput = FragmentedInput("aaabtail", 1)
-    let Ok(overlap) = StreamReader.Create(invalidInput) else {
-        Panic("Overlap reader")
-    }
+    let overlap = StreamReader.Create(invalidInput)
     overlap.NewLine = ""
     Check(await overlap.ReadLine(8) is Failure(TextReadError.InvalidRange), "Empty delimiter")
     Check(invalidInput.Reads == 0, "Invalid delimiter consumed input")
@@ -145,20 +137,14 @@ async func Main() -> Task<unit> {
     overlap.NewLine = "il"
     Check(await overlap.ReadLine(2) is Ok(Some("ta")), "Changed delimiter")
 
-    let Ok(prefixReader) = StreamReader.Create(FragmentedInput("xEN", 1)) else {
-        Panic("Partial delimiter reader")
-    }
+    let prefixReader = StreamReader.Create(FragmentedInput("xEN", 1))
     prefixReader.NewLine = "END"
     Check(await prefixReader.ReadLine(3) is Ok(Some("xEN")), "Partial delimiter at EOF")
-    let Ok(lfReader) = StreamReader.Create(FragmentedInput("x\r\n", 1)) else {
-        Panic("LF reader")
-    }
+    let lfReader = StreamReader.Create(FragmentedInput("x\r\n", 1))
     Check(await lfReader.ReadLine(2) is Ok(Some("x\r")), "LF must preserve CR")
 
     let newlineOutput = MemoryStream()
-    let Ok(createdWriter) = StreamWriter.Create(newlineOutput, true) else {
-        Panic("Newline writer")
-    }
+    let createdWriter = StreamWriter.Create(newlineOutput, true)
     let textWriter: TextWriter = createdWriter
     textWriter.NewLine = "\r\n"
     Check(await textWriter.WriteLine("x") is Ok(3), "CRLF writer bytes")
@@ -169,9 +155,7 @@ async func Main() -> Task<unit> {
     Check(await textWriter.Finish() is Ok(0), "Newline finish")
     textWriter.Close()
     Check(newlineOutput.Seek(0) is Ok(0), "Newline seek")
-    let Ok(newlineReader) = StreamReader.Create(newlineOutput) else {
-        Panic("Newline output reader")
-    }
+    let newlineReader = StreamReader.Create(newlineOutput)
     Text(await newlineReader.ReadToEnd(20), "x\r\n💥y")
 
     Console.Write("PASS line endings\n")

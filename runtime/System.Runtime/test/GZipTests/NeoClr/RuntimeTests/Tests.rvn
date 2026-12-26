@@ -198,13 +198,9 @@ func `Gzip handles pending fragmented input and preserves text-reader errors`() 
     TaskQueue.Default.Drain()
     _ = Assert.True(cancelled.IsCancelled, "Input cancellation propagates")?
     _ = Assert.True(CompletedValue(cancelledReader.Read(buffer, 0, 1)) is Failure(StreamError.IoFailure), "Interrupted source cannot replay")?
-    let Ok(validText) = StreamReader.Create(Reader(Fixed())) else {
-        Panic("Unable to create text wrapper")
-    }
+    let validText = StreamReader.Create(Reader(Fixed()))
     _ = Assert.True(CompletedValue(validText.ReadToEnd(32)) is Ok("abcabcabcabc"), "Compose gzip and text decoding")?
-    let Ok(text) = StreamReader.Create(Reader(Trailing())) else {
-        Panic("Unable to create text wrapper")
-    }
+    let text = StreamReader.Create(Reader(Trailing()))
     return Assert.True(CompletedValue(text.ReadToEnd(32)) is Failure(TextReadError.InvalidData), "Preserve binary corruption through text decoding")
 }
 

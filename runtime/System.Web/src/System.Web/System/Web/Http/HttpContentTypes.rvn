@@ -116,9 +116,7 @@ public class HttpStringContent : HttpContent {
             return Failure(HttpError.Content(StreamError.IoFailure))
         }
         let input = HttpContentTextInput(content, stream)
-        let Ok(reader) = StreamReader.Create(input, true) else {
-            return Failure(HttpError.Content(StreamError.InvalidEncoding))
-        }
+        let reader = StreamReader.Create(input, true)
         let result = await reader.ReadToEnd(65536)
         reader.Close()
         if let Some(error) = input.Failure {

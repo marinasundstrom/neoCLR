@@ -221,26 +221,20 @@ public static class Console {
             if inputReader is SyncTextReader reader {
                 return reader
             }
-            let Ok(created) = SyncStreamReader.Create(OpenStandardInput(), true) else {
-                Panic("Unable to create text wrapper")
-            }
+            let created = SyncStreamReader.Create(OpenStandardInput(), true)
             inputReader = created
             return created
         }
     }
     static val Out: SyncTextWriter {
         get {
-            let Ok(writer) = SyncStreamWriter.Create(OpenStandardOutput()) else {
-                Panic("Unable to create console writer")
-            }
+            let writer = SyncStreamWriter.Create(OpenStandardOutput())
             return writer
         }
     }
     static val Error: SyncTextWriter {
         get {
-            let Ok(writer) = SyncStreamWriter.Create(OpenStandardError()) else {
-                Panic("Unable to create console writer")
-            }
+            let writer = SyncStreamWriter.Create(OpenStandardError())
             return writer
         }
     }

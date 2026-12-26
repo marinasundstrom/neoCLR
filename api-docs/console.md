@@ -247,12 +247,9 @@ reference snapshots are unchanged by this host-only foundation.
 
 All four expose static `Create(stream, leaveOpen: bool = false)` and
 `Create(stream, encoding, leaveOpen: bool = false)`. Both ownership arguments
-may be omitted; the encoding-selection overload remains distinct. The result is
-Result of the concrete wrapper and TextReadError (readers) or StreamError (writers).
-Constructors are private. UTF-8 and leaveOpen=false are defaults. Creation performs
-no reads, writes or asynchronous work; valid providers currently initialize
-successfully. Codec and transfer errors are reported by subsequent operations.
-A failed creation does not transfer stream ownership.
+may be omitted; the encoding-selection overload remains distinct. Each overload returns the concrete wrapper directly.
+UTF-8 and `leaveOpen=false` are the defaults. Construction performs no stream I/O.
+Reads, writes and finalization report codec and transfer errors.
 
 Both reader interfaces expose PeekChar, ReadChar, Read(count),
 Read(count, maxUtf8Bytes), ReadLine(maxUtf8Bytes), ReadToEnd(maxUtf8Bytes), and Close.
@@ -266,7 +263,7 @@ constructor. The capability supplied to Create determines the contract staticall
 This differs deliberately from .NET's unified sync/async reader/writer classes:
 more types make unsupported execution modes unrepresentable at the wrapper boundary.
 
-Migration: replace constructor calls with Create and handle the Result. Remove
+Migration: replace constructor calls with Create and use the returned wrapper directly. Remove
 await from Console reads, Write and calls through Console.In/Out/Error. Raw console
 reads/writes take borrowed Span/ReadOnlySpan windows, not array/offset/count.
 Async console host integration is not implemented by this change.

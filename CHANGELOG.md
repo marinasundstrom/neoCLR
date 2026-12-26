@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- StreamReader, StreamWriter and their synchronous counterparts now return the concrete wrapper from Create. Remove the unwrap at construction; reads, writes and finalization retain their operation errors.
+
 - DI registration methods now return `InvalidServiceRegistrationError` with the
   requested `ServiceType`. `CreateScope()` reports `ServiceProviderDisposedError`
   when the provider or its root has been disposed. `ServiceCollection.Build()`

@@ -67,7 +67,7 @@ public class JsonLocalizerProvider {
     /// Reads a UTF-8 catalogue from the current stream position through EOF; leaves the stream open.
     /// Loading buffers at most 65536 UTF-8 bytes. The resulting catalogue does not retain the stream.
     async static func Read(input: InputStream) -> Task<Result<Localizer, TextReadError | JsonStringMapError>> {
-        let reader = StreamReader.Create(input, true)?
+        let reader = StreamReader.Create(input, true)
         let result = await reader.ReadToEnd(65536)
         reader.Close()
         let text = result?

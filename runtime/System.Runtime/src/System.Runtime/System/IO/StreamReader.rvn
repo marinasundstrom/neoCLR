@@ -21,15 +21,15 @@ public class StreamReader : TextReader {
     }
 
     /// <summary>Creates a UTF-8 wrapper with explicit ownership of the underlying stream.</summary>
-    static func Create(input: InputStream, leaveOpen: bool = false) -> Result<StreamReader, TextReadError> {
+    static func Create(input: InputStream, leaveOpen: bool = false) -> StreamReader {
         return Create(input, Encodings.Utf8, leaveOpen)
     }
 
     /// <summary>Creates a wrapper with the supplied encoding and ownership policy.</summary>
     /// <remarks>Current initialization is infallible for valid providers; decoding and I/O errors occur during operations.
     /// No input is read or output written. Use one buffering wrapper per stream direction.</remarks>
-    static func Create(input: InputStream, encoding: Encoding, leaveOpen: bool = false) -> Result<StreamReader, TextReadError> {
-        return Ok(StreamReader(input, encoding, leaveOpen))
+    static func Create(input: InputStream, encoding: Encoding, leaveOpen: bool = false) -> StreamReader {
+        return StreamReader(input, encoding, leaveOpen)
     }
 
     private var lineDelimiter: TextLineDelimiter?

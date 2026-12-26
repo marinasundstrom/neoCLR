@@ -18,15 +18,15 @@ public class SyncStreamWriter : SyncTextWriter {
     }
 
     /// <summary>Creates a UTF-8 wrapper with explicit ownership of the underlying stream.</summary>
-    static func Create(output: SyncOutputStream, leaveOpen: bool = false) -> Result<SyncStreamWriter, StreamError> {
+    static func Create(output: SyncOutputStream, leaveOpen: bool = false) -> SyncStreamWriter {
         return Create(output, Encodings.Utf8, leaveOpen)
     }
 
     /// <summary>Creates a wrapper with the supplied encoding and ownership policy.</summary>
     /// <remarks>Current initialization is infallible for valid providers; decoding and I/O errors occur during operations.
     /// No input is read or output written. Use one buffering wrapper per stream direction.</remarks>
-    static func Create(output: SyncOutputStream, encoding: Encoding, leaveOpen: bool = false) -> Result<SyncStreamWriter, StreamError> {
-        return Ok(SyncStreamWriter(output, encoding, leaveOpen))
+    static func Create(output: SyncOutputStream, encoding: Encoding, leaveOpen: bool = false) -> SyncStreamWriter {
+        return SyncStreamWriter(output, encoding, leaveOpen)
     }
 
     /// <summary>Encodes and writes text; returns the number of encoded bytes.</summary>

@@ -26,9 +26,7 @@ func Content(bytes: Sequence<byte>, expected: string) -> Result<unit, TestFailur
 [Test]
 func `StreamWriter completes short writes and preserves cross-input graphemes`() -> Result<unit, TestFailure> {
     let sink = ProbeSink(-1)
-    let Ok(writer) = StreamWriter.Create(sink, Encodings.Utf8, true) else {
-        Panic("Unable to create text wrapper")
-    }
+    let writer = StreamWriter.Create(sink, Encodings.Utf8, true)
     _ = Wrote(CompletedValue(writer.Write("é😀")), 6)?
     _ = Wrote(CompletedValue(writer.Write("e")), 1)?
     _ = Wrote(CompletedValue(writer.Write("́")), 2)?
@@ -42,9 +40,7 @@ func `StreamWriter completes short writes and preserves cross-input graphemes`()
 [Test]
 func `ASCII StreamWriter rejects complete lines before output and remains reusable`() -> Result<unit, TestFailure> {
     let sink = ProbeSink(-1)
-    let Ok(writer) = StreamWriter.Create(sink, Encodings.Ascii) else {
-        Panic("Unable to create text wrapper")
-    }
+    let writer = StreamWriter.Create(sink, Encodings.Ascii)
     _ = Assert.True(CompletedValue(writer.Write("prefix é")) is Failure(StreamError.InvalidEncoding), "Strict write")?
     _ = Assert.Equal(0, sink.Bytes.Count)?
     _ = Wrote(CompletedValue(writer.Write("ok")), 2)?
@@ -59,9 +55,7 @@ func `ASCII StreamWriter rejects complete lines before output and remains reusab
 [Test]
 func `Custom encoder trailers require explicit Finish and are emitted once`() -> Result<unit, TestFailure> {
     let sink = ProbeSink(-1)
-    let Ok(writer) = StreamWriter.Create(sink, TrailerEncoding(), true) else {
-        Panic("Unable to create text wrapper")
-    }
+    let writer = StreamWriter.Create(sink, TrailerEncoding(), true)
     _ = Wrote(CompletedValue(writer.Write("A")), 1)?
     _ = Assert.True(CompletedValue(writer.Flush()) is Ok(_), "Flush succeeds")?
     _ = Assert.Equal(1, sink.Flushes)?
@@ -75,9 +69,7 @@ func `Custom encoder trailers require explicit Finish and are emitted once`() ->
 [Test]
 func `Closing a writer manages ownership without implicit encoder finalization`() -> Result<unit, TestFailure> {
     let sink = ProbeSink(-1)
-    let Ok(writer) = StreamWriter.Create(sink, TrailerEncoding()) else {
-        Panic("Unable to create text wrapper")
-    }
+    let writer = StreamWriter.Create(sink, TrailerEncoding())
     _ = Wrote(CompletedValue(writer.Write("A")), 1)?
     writer.Close()
     _ = Assert.True(sink.Closed, "Owned sink closes")?
@@ -88,17 +80,13 @@ func `Closing a writer manages ownership without implicit encoder finalization`(
 [Test]
 func `Partial write and final-output failures are observable without replay`() -> Result<unit, TestFailure> {
     let sink = ProbeSink(1)
-    let Ok(writer) = StreamWriter.Create(sink, Encodings.Utf8, true) else {
-        Panic("Unable to create text wrapper")
-    }
+    let writer = StreamWriter.Create(sink, Encodings.Utf8, true)
     _ = Assert.True(CompletedValue(writer.Write("AB")) is Failure(StreamError.AccessDenied), "Preserve first output error")?
     _ = Content(sink.Bytes, "A")?
     _ = Assert.True(CompletedValue(writer.Write("C")) is Failure(StreamError.InvalidEncoding), "Failed writer cannot replay")?
     _ = Assert.True(CompletedValue(writer.Finish()) is Failure(StreamError.InvalidEncoding), "Failed writer cannot finalize")?
     let finalSink = ProbeSink(2)
-    let Ok(finalWriter) = StreamWriter.Create(finalSink, TrailerEncoding(), true) else {
-        Panic("Unable to create text wrapper")
-    }
+    let finalWriter = StreamWriter.Create(finalSink, TrailerEncoding(), true)
     _ = Wrote(CompletedValue(finalWriter.Write("A")), 1)?
     _ = Assert.True(CompletedValue(finalWriter.Finish()) is Failure(StreamError.AccessDenied), "Final trailer failure")?
     _ = Content(finalSink.Bytes, "A<")?
@@ -128,9 +116,7 @@ func `Selected ASCII reader recognizes CRLF and preserves borrowed ownership`() 
     let bytes: byte[] = [(byte)65, (byte)13, (byte)10, (byte)66]
     _ = Assert.True(CompletedValue(source.Write(bytes, 0, 4)) is Ok(_), "Complete byte write")?
     _ = Assert.True(source.Seek(0L) is Ok(_), "Rewind input")?
-    let Ok(reader) = StreamReader.Create(source, Encodings.Ascii, true) else {
-        Panic("Unable to create text wrapper")
-    }
+    let reader = StreamReader.Create(source, Encodings.Ascii, true)
     reader.NewLine = "\r\n"
     let Ok(Some(line)) = CompletedValue(reader.ReadLine(1)) else {
         return Failure(TestFailure("ASCII line", "Some", "Error or None"))
@@ -150,17 +136,13 @@ func `Selected readers reject malformed bytes and enforce decoded text limits`()
     let bytes: byte[] = [(byte)65, (byte)128]
     _ = Assert.True(CompletedValue(source.Write(bytes, 0, 2)) is Ok(_), "Complete byte write")?
     _ = Assert.True(source.Seek(0L) is Ok(_), "Rewind invalid input")?
-    let Ok(reader) = StreamReader.Create(source, Encodings.Ascii) else {
-        Panic("Unable to create text wrapper")
-    }
+    let reader = StreamReader.Create(source, Encodings.Ascii)
     _ = Assert.True(CompletedValue(reader.ReadToEnd(8)) is Failure(TextReadError.InvalidEncoding), "Strict reader conversion")?
     let valid = MemoryStream()
     let plain: byte[] = [(byte)65, (byte)66, (byte)67]
     _ = Assert.True(CompletedValue(valid.Write(plain, 0, 3)) is Ok(_), "Complete byte write")?
     _ = Assert.True(valid.Seek(0L) is Ok(_), "Rewind limited input")?
-    let Ok(validReader) = StreamReader.Create(valid, Encodings.Ascii) else {
-        Panic("Unable to create reader")
-    }
+    let validReader = StreamReader.Create(valid, Encodings.Ascii)
     return Assert.True(CompletedValue(validReader.ReadToEnd(2)) is Failure(TextReadError.LimitExceeded), "Decoded text limit")
 }
 
@@ -176,9 +158,7 @@ func CompletedValue<T>(operation: System.Concurrency.Tasks.Task<T>) -> T {
 [Test]
 func `StreamReader waits for pending input before decoding and completing`() -> Result<unit, TestFailure> {
     let source = PendingInput()
-    let Ok(reader) = StreamReader.Create(source) else {
-        Panic("Unable to create text wrapper")
-    }
+    let reader = StreamReader.Create(source)
     let operation = reader.ReadToEnd(16)
     _ = Assert.True(!operation.IsCompleted, "Reader remains pending")?
     source.Complete()
@@ -189,9 +169,7 @@ func `StreamReader waits for pending input before decoding and completing`() -> 
 [Test]
 func `StreamWriter waits for pending output before reporting the byte count`() -> Result<unit, TestFailure> {
     let sink = PendingOutput()
-    let Ok(writer) = StreamWriter.Create(sink) else {
-        Panic("Unable to create text wrapper")
-    }
+    let writer = StreamWriter.Create(sink)
     let operation = writer.Write("é")
     _ = Assert.True(!operation.IsCompleted && sink.Received == 2, "Writer retains pending output")?
     sink.Complete()
@@ -202,9 +180,7 @@ func `StreamWriter waits for pending output before reporting the byte count`() -
 [Test]
 func `Cancelled input cancels the pending reader operation`() -> Result<unit, TestFailure> {
     let source = PendingInput()
-    let Ok(reader) = StreamReader.Create(source) else {
-        Panic("Unable to create text wrapper")
-    }
+    let reader = StreamReader.Create(source)
     let operation = reader.ReadToEnd(16)
     _ = Assert.True(!operation.IsCompleted, "Reader starts pending")?
     source.Cancel()

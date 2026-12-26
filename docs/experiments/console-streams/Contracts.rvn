@@ -133,17 +133,13 @@ func ReadExpectedSync(reader: SyncTextReader, bound: int, expected: string) -> R
 }
 
 func Main() {
-    let Ok(stopped) = StreamWriter.Create(ZeroOutput()) else {
-        Panic("Unable to create text wrapper")
-    }
+    let stopped = StreamWriter.Create(ZeroOutput())
     match CompletedValue(stopped.Write("x")) {
         Failure(let error) => Check((error is System.IO.StreamError.IoFailure))
         Ok(_) => Panic("Zero-progress output was accepted")
     }
     let destination = ShortOutput()
-    let Ok(writer) = StreamWriter.Create(destination, true) else {
-        Panic("Unable to create text wrapper")
-    }
+    let writer = StreamWriter.Create(destination, true)
     match CompletedValue(writer.WriteLine("å")) {
         Ok(let count) => Check(count == 3)
         Failure(_) => Panic("Short writes were not handled")
@@ -156,25 +152,19 @@ func Main() {
         Failure(let error) => Check((error is System.IO.StreamError.Closed))
         Ok(_) => Panic("Closed writer accepted text")
     }
-    let Ok(owned) = StreamWriter.Create(destination) else {
-        Panic("Unable to create text wrapper")
-    }
+    let owned = StreamWriter.Create(destination)
     owned.Close()
     Check(destination.Closed)
 
     let input = Console.OpenStandardInput()
-    let Ok(reader) = SyncStreamReader.Create(input, true) else {
-        Panic("Unable to create text wrapper")
-    }
+    let reader = SyncStreamReader.Create(input, true)
     reader.NewLine = "\r\n"
     Check(ReadExpectedSync(reader, 2, "å") is Ok(_))
     reader.NewLine = "\n"
     Check(ReadExpectedSync(reader, 0, "") is Ok(_))
     reader.Close()
     // Closing the reader leaves this stream open, at the next unread byte.
-    let Ok(next) = SyncStreamReader.Create(input) else {
-        Panic("Unable to create text wrapper")
-    }
+    let next = SyncStreamReader.Create(input)
     Check(ReadExpectedSync(next, 4, "tail") is Ok(_))
     let Ok(end) = next.ReadLine(0) else {
         Panic("Could not read EOF")

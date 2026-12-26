@@ -103,9 +103,7 @@ func End(result: Result<Optional<char>, TextReadError>) {
 async func Main() -> Task<unit> {
     for chunk in [1, 2, 7, 256] {
         let input = FragmentedInput("é👩‍💻🇸🇪\r\nnext\nlast", chunk)
-        let Ok(reader) = StreamReader.Create(input) else {
-            Panic("Unable to create text wrapper")
-        }
+        let reader = StreamReader.Create(input)
         Character(await reader.PeekChar(), "é")
         let reads = input.Reads
         Character(await reader.PeekChar(), "é")
@@ -137,9 +135,7 @@ async func Main() -> Task<unit> {
     }
 
     let limitedInput = FragmentedInput("éx", 256)
-    let Ok(limited) = StreamReader.Create(limitedInput) else {
-        Panic("Unable to create text wrapper")
-    }
+    let limited = StreamReader.Create(limitedInput)
     Text(await limited.Read(0, 0), "")
     Check(limitedInput.Reads == 0, "Zero read consumed input")
     match await limited.Read(-1) {
@@ -156,9 +152,7 @@ async func Main() -> Task<unit> {
     Text(await limited.ReadToEnd(2), "x")
 
     let pendingInput = PendingInput()
-    let Ok(pendingReader) = StreamReader.Create(pendingInput) else {
-        Panic("Unable to create text wrapper")
-    }
+    let pendingReader = StreamReader.Create(pendingInput)
     let first = pendingReader.PeekChar()
     Check(!first.IsCompleted, "Peek did not suspend")
     match await pendingReader.ReadChar() {
@@ -169,9 +163,7 @@ async func Main() -> Task<unit> {
     End(await first)
 
     let cancelledInput = PendingInput()
-    let Ok(cancelledReader) = StreamReader.Create(cancelledInput) else {
-        Panic("Cancelled reader creation")
-    }
+    let cancelledReader = StreamReader.Create(cancelledInput)
     let cancelledRead = cancelledReader.ReadChar()
     let readObserved = ObserveRead(cancelledRead)
     _ = cancelledInput.Source.Cancel()
@@ -183,9 +175,7 @@ async func Main() -> Task<unit> {
     Check(retryRead.IsCancelled, "Cancelled reader retained Busy")
 
     let pendingOutput = PendingOutput()
-    let Ok(pendingWriter) = StreamWriter.Create(pendingOutput) else {
-        Panic("Pending writer creation")
-    }
+    let pendingWriter = StreamWriter.Create(pendingOutput)
     let pendingWrite = pendingWriter.Write("abc")
     Check(!pendingWrite.IsCompleted, "Write did not suspend")
     Check(await pendingWriter.Write("overlap") is Failure(StreamError.Busy), "Overlapping write")
