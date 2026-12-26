@@ -1,0 +1,32 @@
+import System.*
+import System.Collections.*
+import System.Globalization.*
+import System.Result.*
+import Experiments.Configuration.*
+import Experiments.Logging.*
+
+func CheckLogSwitch() {
+    let settings = HashMap<string, string>(StringComparer.Ordinal)
+    settings.Set("enabled", "on")
+    settings.Set("disabled", "off")
+    settings.Set("empty", "")
+    settings.Set("invalid", "automatic")
+
+    let numbers = LogSwitch<int>(false)
+    let text = LogSwitch<string>(true)
+    let enabled = Read(settings, "enabled", numbers, Culture.Invariant)!
+    let disabled = Read(settings, "disabled", text, Culture.Invariant)!
+    if !enabled.Enabled || disabled.Enabled { Panic("Wrong parsed switch state") }
+    let missing = Read(settings, "missing", text, Culture.Invariant)!
+    if !missing.Enabled { Panic("Lost fallback") }
+
+    let empty = Read(settings, "empty", numbers, Culture.Invariant)
+    let numberResult: Result<LogSwitch<int>, LogSwitchError<int>> = empty
+    if numberResult is not Failure(LogSwitchError<int>.Empty) { Panic("Expected empty token") }
+    let invalid = Read(settings, "invalid", text, Culture.Invariant)
+    let textResult: Result<LogSwitch<string>, LogSwitchError<string>> = invalid
+    if textResult is Failure(LogSwitchError<string>.UnknownToken(let token)) {
+        if token == "automatic" { return }
+    }
+    Panic("Lost invalid token")
+}

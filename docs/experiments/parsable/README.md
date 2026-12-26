@@ -38,6 +38,17 @@ An empty setting produces `Empty`, an unrecognized token produces
 `UnknownName(name)` with the original input, and a missing key returns the
 fallback. Both this call and the Date call use the same compiled reader DLL.
 
+LoggingValues also defines a [per-source logging switch](logging/LogSwitch.rvn).
+Its declaration implements `Parsable<LogSwitchError<TSource>>`. For a
+`LogSwitch<string>` fallback the implemented interface supplies
+`LogSwitchError<string>` as the reader’s error type. The [consumer](app/CheckLogSwitch.rvn)
+calls the same reader with integer and string source types, checks the parsed
+switch state and a missing-key fallback, and matches each closed error union.
+The invalid-token case retains the original setting text. A separate negative
+compile check pairing `LogSwitch<string>` with `LogSwitchError<int>` produced
+RAV0320. Both compiler tracks passed the positive calls on the interpreter
+and JIT using their previously compiled reader DLLs.
+
 Use [run.sh](run.sh) with RVNC pointing at the experiment compiler,
 NeoClrBundleRoot at a matching development bundle and JIT_HOST at its host
 library. The script rebuilds a scratch core with the experimental interface
@@ -52,8 +63,10 @@ metadata. The native regression test checks that a mismatched error type is
 rejected and that the method-parameter ordinal survives a metadata round trip.
 When reading the library, the metadata importer resolves `Parsable<E>` using
 the declaring method’s generic arguments. The consumer sees the very same
-`E` that appears in the return type. Inference from nested, variant or
-multiple-argument bounds remains outside this experiment.
+`E` that appears in the return type. The reader’s bound is still the simple `Parsable<E>` even when
+the supplied `E` is a constructed type. Inferring a parameter nested inside
+the reader’s constraint pattern, or inferring from variant or multiple-argument
+interfaces, remains outside this experiment.
 
 Keep the error parameter invariant and unconstrained for now. A diagnostic
 consumer can require System.Error separately when it needs Message or Cause.
