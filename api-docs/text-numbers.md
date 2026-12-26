@@ -344,6 +344,12 @@ For an explicit calendar, obtain a `DateTimeFormat` with `WithCalendar(calendar)
 | `t` or `T` | The culture’s short or long clock, e.g. `1:04 PM` or `1:04:05 PM` in US English. |
 | `O` or `o` | Invariant `13:04:05.0000001`. Parse with `TimeOfDay.Parse(text, Culture.Invariant)` to recover every tick. |
 
+`TimeOfDay.Parse` and `LocalDateTime.Parse` read one to seven ASCII fraction digits.
+For Swiss French, `13:04:05,0000001` is one tick after 13:04:05. Egyptian Arabic
+renders the same tick as `13:04:05٫0000001` (U+066B). Both parsers also accept
+the previously supported period for these cultures. In local timestamps, both
+profiles accept the formatter’s `T` joiner and the previously supported space.
+
 ## DateTimeFormatter (development after Preview 20)
 
 `System.Globalization.DateTimeFormatter` implements `Formatter<System.Time.DateTime, string>` for APIs that accept either a civil or a resolved zoned time. Use `Format(value, options, culture)` to return a string or `TryFormat(value, options, culture, writer)` to append UTF-8. Both paths preserve all seven fractional digits.

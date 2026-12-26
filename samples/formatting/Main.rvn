@@ -62,6 +62,13 @@ func Main() {
     Console.WriteLine(civil.Format(appointment, "G", Culture.SwedishSweden))
     Console.WriteLine(civil.Format(appointment, "O", Culture.SwedishSweden))
 
+    for culture in [swiss, egypt] {
+        let text = civil.Format(appointment, "G", culture)
+        let parsed = LocalDateTime.Parse(text, culture)!
+        if !parsed.Equals(appointment) { Panic("Localized civil time lost precision") }
+        Console.WriteLine(text)
+    }
+
     let instant = Instant.Parse("2024-02-29T23:59:58.1234567-05:30:15")!
     Console.WriteLine(InstantFormatter().Format(instant, egypt))
 

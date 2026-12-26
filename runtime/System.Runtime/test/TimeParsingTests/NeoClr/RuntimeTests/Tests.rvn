@@ -65,7 +65,7 @@ func `Civil parsers round trip all supported numeric culture conventions`() -> R
         return Failure(TestFailure("Fixture time", "Ok", "Error"))
     }
     let local = LocalDateTime.Create(date, time)
-    for culture in [Culture.Invariant, Culture.SwedishSweden, Culture.HebrewIsrael] {
+    for culture in [Culture.Invariant, Culture.SwedishSweden, Culture.HebrewIsrael, Culture.FrenchSwitzerland, Culture.ArabicEgypt, Culture.HindiIndia] {
         let Ok(parsedDate) = Date.Parse(date.ToString(culture), culture) else {
             return Failure(TestFailure("Culture date parse", "Ok", culture.Name))
         }
@@ -83,6 +83,25 @@ func `Civil parsers round trip all supported numeric culture conventions`() -> R
         _ = Assert.True(date.Equals(parsedLocal.Date) && time.Equals(parsedLocal.Time), "Culture local round trip")?
     }
     return Assert.True(true, "Supported cultures completed")
+}
+
+[Test]
+func `Localized clock fractions count digits independently of separator bytes`() -> Result<unit, TestFailure> {
+    for culture in [Culture.FrenchSwitzerland, Culture.ArabicEgypt] {
+        let separator = culture.DateTimeFormat.FractionalSecondSeparator
+        let prefix = "12:34:56" + separator
+        let tenth = TimeOfDay.Parse(prefix + "1", culture)!
+        let tick = TimeOfDay.Parse(prefix + "0000001", culture)!
+        _ = Assert.Equal(1000000, tenth.FractionTicks)?
+        _ = Assert.Equal(1, tick.FractionTicks)?
+        for malformed in [prefix, prefix + "00000001", prefix + separator + "1", prefix + "١"] {
+            _ = Assert.True(TimeOfDay.Parse(malformed, culture) is Failure(DateTimeParseError.InvalidFormat), malformed)?
+        }
+        let legacy = LocalDateTime.Parse("2024-02-29 12:34:56.1", culture)!
+        let clock = legacy.Time
+        _ = Assert.Equal(1000000, clock.FractionTicks)?
+    }
+    return Assert.True(TimeOfDay.Parse("12:34:56٫1", Culture.FrenchSwitzerland) is Failure(DateTimeParseError.InvalidFormat), "French separator")
 }
 
 [Test]
