@@ -36,8 +36,8 @@ Both directions report `ConverterFailure(cause)` when a selected converter or
 its attribute factory returns a failure. The original `JsonError` case and
 payload are preserved, including at a nested property or collection element.
 `ConverterContract(message)` diagnoses a callback that returns success with an
-incompatible value, incorrect cursor position, or incomplete output. HTTP
-helpers and converter overrides that expose `JsonError` can adapt these results
+incompatible value, incorrect cursor position, or incomplete output.
+Converter overrides that expose `JsonError` can adapt these results
 explicitly with `JsonError.FromMappingRead` and `FromMappingWrite`.
 
 ## JSON number conversion
@@ -157,7 +157,7 @@ whose `Message` explains the invalid setting.
 effective limit. For streams, malformed UTF-8 is `TextReadError.InvalidUtf8`;
 other read failures preserve the text reader's cause. Parsing leaves the
 caller's stream open. Typed object reads preserve parsing failures as `JsonParseError`. Converter
-and HTTP boundaries can adapt them with `JsonError.FromParse`.
+boundaries can adapt them with `JsonError.FromParse`.
 
 For byte input, `result is Failure(InvalidUtf8Error)` matches the encoding
 error directly. The pattern evaluates to false for malformed JSON in valid
@@ -310,8 +310,9 @@ Complete JSON syntax is validated first. Mapped values are converted once, then
 the containing model is constructed and assigned. Earlier nested conversions can
 execute before a later mapping failure. Side effects are not rolled back.
 The Reflection error case retains ReflectionError. UnsupportedMapping identifies
-unsupported shapes through diagnostic text; ordinary syntax, missing-field,
-type-mismatch, number and stream causes retain their existing JsonError cases.
+unsupported shapes through diagnostic text. Syntax failures retain `JsonParseError`.
+Missing properties, type mismatches and integer conversion failures use mapping
+errors. Stream failures retain their I/O cause.
 Terminal Faults from user accessors/constructors are not wrapped.
 
 <a id="typed-arrays--development"></a>
@@ -413,32 +414,28 @@ boundaries, including escaped strings and surrogate pairs.
 ## HTTP content conversion
 
 [JsonContent](xref:System.Web.Http.Json.JsonContent) in `System.Web.Http.Json`
-shares these operations between client requests, server requests, server responses
-and client responses:
+provides synchronous conversion of buffered request and response bodies.
+`Create` and `CreateNode` produce `application/json; charset=utf-8`.
 
-```text
-Create(value: Object) -> Result<HttpContent, JsonError>
-CreateNode(value: JsonValue) -> Result<HttpContent, JsonWriteLimitError>
-Read<T>(content: HttpContent) -> Result<T, JsonError>
-Read(content: HttpContent, type: TypeInfo) -> Result<Object, JsonError>
-ReadNode(content: HttpContent) -> Result<JsonValue, JsonError>
-```
+| Operation | Recoverable failures |
+| --- | --- |
+| `Create(model)`, `context.RespondJson(model)` | `JsonWriteMappingError` |
+| `CreateNode(node)` | `JsonWriteLimitError` |
+| `ReadNode(content)` | `JsonParseError`, `InvalidUtf8Error`, `JsonContentBufferError` |
+| `Read<T>(content)`, `Read(content, type)` | The buffered node failures plus `JsonReadMappingError` |
+| `await content.ReadJsonNode()` | `JsonParseError`, `TextReadError`, `JsonContentBufferError` |
+| `await content.ReadFromJson<T>()`, `await content.ReadFromJson(type)` | The asynchronous node failures plus `JsonReadMappingError` |
 
-Creation sets `application/json; charset=utf-8`. Reads interpret buffered bytes as
-UTF-8 JSON; the caller selects header and status policy. All operations are
-synchronous, preserve the serializer's errors and limits, and leave content reusable.
-Invalid UTF-8 is `JsonError.Read(TextReadError.InvalidUtf8)`. Empty bytes fail JSON
-syntax validation; a `null` document is a JsonNull node, while model mapping
-continues rejecting it. The byte limit is checked before UTF-8 validation. Array-backed content is borrowed
-directly; other Sequence implementations retain one contiguous snapshot per read.
-No whole-document string is created. Existing sequence alias behavior is preserved
-between calls. Unbuffered content returns Read(IoFailure) without reading or closing
-its stream.
+`JsonContentBufferError.Unavailable` means a synchronous read needs buffered
+content, or an asynchronous read cannot acquire a one-shot body. Synchronous
+reads leave the stream untouched. Memory-backed content lends its selected
+window directly. Other buffered byte sequences are copied once per read and
+report `SnapshotTooLarge(1024)` if they exceed the copy limit.
 
-These methods do not send a request, complete/close a context or add cancellation.
-The [mapped HTTP sample](/cases/http-server/) uses the same helpers on both peers.
-Generic HttpClient verbs are described below; automatic endpoint binding remains
-future work.
+Asynchronous reads report malformed UTF-8 consistently as `TextReadError.InvalidUtf8`
+for both buffered and streamed input. Cancellation is a task outcome. Converter
+and factory failures keep their original payload inside the directional mapping
+error's `ConverterFailure(cause)` case.
 
 ## Error payload reference
 
@@ -458,13 +455,12 @@ model before sending and returns `HttpClientResponse`, preserving non-success st
 and content for the application to inspect. Both accept string or Uri addresses,
 with a final `cancellationToken: CancellationToken = default`, and honor BaseUri and DefaultRequestHeaders.
 
-Development failures return `HttpError | JsonError` directly: HttpError retains
-HTTP/transport/status errors; JsonError retains mapping, syntax, UTF-8 and limit
-failures. This replaces the previous HttpJsonError return signature; rebuild
-consumers and use typed patterns after extracting Error. The nominal
-[HttpJsonError](xref:System.Web.Http.Json.HttpJsonError) remains available for
-explicit application contracts. Cancellation remains task cancellation. No per-call headers,
-serializer options, streaming codec or asynchronous serialization are introduced.
+`GetFromJson<T>` composes `HttpError` with the buffered model-read errors in the
+table above. An unsuccessful status returns `HttpError.UnsuccessfulStatus` before
+decoding the body. `PostAsJson<T>` returns `HttpError | JsonWriteMappingError`.
+Serialization completes before the HTTP handler runs. A successful POST returns
+the response for the caller to inspect, including non-success statuses.
+Cancellation is a task outcome for both verbs.
 
 The managed report sample gets a typed report, posts it back, then reads the
 acknowledgement from the response. The application explicitly adapts the two client error alternatives into its

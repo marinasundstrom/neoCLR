@@ -6,29 +6,30 @@ import System.Concurrency.*
 import System.Data.Json.*
 import System.Introspection.*
 import System.Result.*
+import System.Text.*
 import System.Concurrency.Tasks.*
 import System.Web.Http.*
 
 internal class JsonClientOperations {
     init() { }
 
-    static func Convert<T>(result: Result<Object, HttpError | JsonError>) -> Result<T, HttpError | JsonError> {
+    static func Convert<T>(result: Result<Object, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError>) -> Result<T, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError> {
         let value = result?
         return Ok((T)value)
     }
 
-    private static func Adapt(result: Result<HttpClientResponse, HttpError>) -> Result<HttpClientResponse, HttpError | JsonError> {
+    private static func Adapt(result: Result<HttpClientResponse, HttpError>) -> Result<HttpClientResponse, HttpError | JsonWriteMappingError> {
         let response = result?
         return Ok(response)
     }
 
-    static func Get(client: HttpClient, url: string, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, token: CancellationToken) -> Task<Result<Object, HttpError | JsonError>> {
+    static func Get(client: HttpClient, url: string, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, token: CancellationToken) -> Task<Result<Object, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError>> {
         return client.Get(url, token).Map(JsonClientRead(type).Decode)
     }
 
-    static func Post(client: HttpClient, url: string, value: Object, token: CancellationToken) -> Task<Result<HttpClientResponse, HttpError | JsonError>> {
+    static func Post(client: HttpClient, url: string, value: Object, token: CancellationToken) -> Task<Result<HttpClientResponse, HttpError | JsonWriteMappingError>> {
         if token.IsCancellationRequested {
-            let cancelled = Promise<Result<HttpClientResponse, HttpError | JsonError>>()
+            let cancelled = Promise<Result<HttpClientResponse, HttpError | JsonWriteMappingError>>()
             _ = cancelled.Cancel()
             return cancelled.Task
         }
@@ -36,20 +37,20 @@ internal class JsonClientOperations {
         if let Ok(content) = created {
             return client.Post(url, content, token).Map(Adapt)
         } else if let Failure(error) = created {
-            let failed = Promise<Result<HttpClientResponse, HttpError | JsonError>>()
+            let failed = Promise<Result<HttpClientResponse, HttpError | JsonWriteMappingError>>()
             _ = failed.Complete(Failure(error))
             return failed.Task
         }
         Panic("JSON creation returned no outcome")
     }
 
-    static func Get(client: HttpClient, url: Uri, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, token: CancellationToken) -> Task<Result<Object, HttpError | JsonError>> {
+    static func Get(client: HttpClient, url: Uri, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, token: CancellationToken) -> Task<Result<Object, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError>> {
         return client.Get(url, token).Map(JsonClientRead(type).Decode)
     }
 
-    static func Post(client: HttpClient, url: Uri, value: Object, token: CancellationToken) -> Task<Result<HttpClientResponse, HttpError | JsonError>> {
+    static func Post(client: HttpClient, url: Uri, value: Object, token: CancellationToken) -> Task<Result<HttpClientResponse, HttpError | JsonWriteMappingError>> {
         if token.IsCancellationRequested {
-            let cancelled = Promise<Result<HttpClientResponse, HttpError | JsonError>>()
+            let cancelled = Promise<Result<HttpClientResponse, HttpError | JsonWriteMappingError>>()
             _ = cancelled.Cancel()
             return cancelled.Task
         }
@@ -57,7 +58,7 @@ internal class JsonClientOperations {
         if let Ok(content) = created {
             return client.Post(url, content, token).Map(Adapt)
         } else if let Failure(error) = created {
-            let failed = Promise<Result<HttpClientResponse, HttpError | JsonError>>()
+            let failed = Promise<Result<HttpClientResponse, HttpError | JsonWriteMappingError>>()
             _ = failed.Complete(Failure(error))
             return failed.Task
         }
@@ -72,7 +73,7 @@ internal class JsonClientRead {
         self.type = type
     }
 
-    func Decode(result: Result<HttpClientResponse, HttpError>) -> Result<Object, HttpError | JsonError> {
+    func Decode(result: Result<HttpClientResponse, HttpError>) -> Result<Object, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError> {
         let response = result?
         if !response.IsSuccessStatusCode {
             return Failure(HttpError.UnsuccessfulStatus(response.StatusCode))

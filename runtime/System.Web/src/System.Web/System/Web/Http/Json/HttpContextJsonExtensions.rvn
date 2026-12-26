@@ -9,13 +9,13 @@ import System.Web.Http.*
 public extension HttpContextJsonExtensions for HttpContext {
     /// Serializes a supported model or DOM and configures status 200 with JSON content.
     /// Serialization failure leaves Response unchanged. Call Complete to send.
-    func RespondJson(value: Object) -> Result<unit, JsonError> {
+    func RespondJson(value: Object) -> Result<unit, JsonWriteMappingError> {
         return self.RespondJson(HttpStatusCode.OK, value)
     }
 
     /// Configures the status and application/json; charset=utf-8 content atomically.
     /// Does not send or close the exchange; Complete still validates status/body rules.
-    func RespondJson(statusCode: HttpStatusCode, value: Object) -> Result<unit, JsonError> {
+    func RespondJson(statusCode: HttpStatusCode, value: Object) -> Result<unit, JsonWriteMappingError> {
         let content = JsonContent.Create(value)?
         self.Respond(statusCode, content)
         return Ok(())

@@ -1,18 +1,10 @@
 # Generic HTTP JSON client checkpoint
 
-Development native `GetFromJson<T>` returns `Task<Result<T, HttpError | JsonError>>`;
-`PostAsJson<T>` returns `Task<Result<HttpResponse, HttpError | JsonError>>`.
-These helpers compose independent transport and serialization error sources, so an
-ad-hoc union preserves both causes without an aggregation-only wrapper or converters.
-GET requires successful HTTP status before decoding. POST preserves the response,
-including non-2xx status. String/Uri and cancellation overloads retain client settings.
-Cancellation remains task cancellation, not an error alternative.
-
-This replaces the previous HttpJsonError return signatures. Rebuild consumers and
-replace Http/Json wrapper patterns: extract `Error(let error)`, narrow to HttpError
-or JsonError, then match that type's nominal cases. The nominal HttpJsonError type
-remains available for explicitly declared contracts. HttpError and JsonError retain
-their own domain cases; this migration does not flatten them.
+GET composes `HttpError` with the buffered model-read failures. It checks the
+response status before decoding. POST reports `HttpError | JsonWriteMappingError`
+and returns the response, including a non-2xx status. Cancellation is a task
+outcome on both verbs. The report application matches the typed causes at its
+domain boundary. [HTTP JSON error contracts](../../../api-docs/json.md#http-content-conversion).
 
 ## Native validation (2026-10-13)
 

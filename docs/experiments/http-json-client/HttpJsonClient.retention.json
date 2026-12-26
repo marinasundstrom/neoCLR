@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "types": [
+    {
+      "name": "Report",
+      "retain": ["constructors", "properties", "customAttributes"]
+    }
+  ]
+}

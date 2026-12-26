@@ -110,7 +110,7 @@ class UploadCase {
 
     func Run() -> Task<unit> {
         Check(!content.IsBuffered)
-        Check(JsonContent.ReadNode(content) is Failure(JsonError.Read(TextReadError.IoFailure)))
+        Check(JsonContent.ReadNode(content) is Failure(JsonContentBufferError buffer) && buffer is JsonContentBufferError.Unavailable)
         if mode == "precancel" {
             cancellation.Cancel()
         }

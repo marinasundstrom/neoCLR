@@ -90,9 +90,9 @@ preferable for many public APIs: they give errors a domain name and meaningful
 cases, and keep the contract independent of lower-level implementation choices.
 Use a converter when it performs that intentional domain mapping.
 
-HTTP JSON client helpers return `HttpError | JsonError`, composing transport and
-serialization errors directly. Match the typed alternatives after extracting Failure;
-HttpError and JsonError retain their nominal cases. See [HTTP JSON APIs](../../docs/json.html).
+HTTP JSON helpers compose failures at the operation boundary. For example,
+`PostAsJson<T>` returns `HttpError | JsonWriteMappingError`, while GET also
+has to decode and map the response body. [HTTP JSON APIs](../../docs/json.html).
 
 Native structural unions support value and reference alternatives. Supported
 native layouts retain references and store scalar payloads inline without a nominal

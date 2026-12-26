@@ -10,12 +10,21 @@ import System.Result.*
 import System.Text.*
 import System.Web.Http.*
 
+/// A JSON reader could not access the HTTP body or snapshot its buffered sequence.
+public union JsonContentBufferError {
+    /// A synchronous read needs buffered content, or a one-shot body is already consumed or disposed.
+    case Unavailable
+    /// The non-memory byte sequence exceeds the maximum snapshot size.
+    case SnapshotTooLarge(maximumBytes: int)
+}
+
 // Shared buffered conversion for requests and responses, independent of transport.
 public class JsonContent {
     private init() { }
 
-    static func Create(value: Object) -> Result<HttpContent, JsonError> {
-        let bytes = JsonSerializer.SerializeToUtf8Bytes(value).MapError(error => JsonError.FromMappingWrite(error))?
+    /// Serializes a model to buffered UTF-8 content, preserving converter failures.
+    static func Create(value: Object) -> Result<HttpContent, JsonWriteMappingError> {
+        let bytes = JsonSerializer.SerializeToUtf8Bytes(value)?
         return Ok(HttpMemoryContent(bytes, "application/json; charset=utf-8"))
     }
 
@@ -25,49 +34,37 @@ public class JsonContent {
         return Ok(HttpMemoryContent(bytes, "application/json; charset=utf-8"))
     }
 
-    internal async static func ReadStream<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(input: InputStream) -> Task<Result<T, JsonError>> {
-        let result = await JsonSerializer.Deserialize<T>(input)
-        return result.MapError(error => JsonError.FromMappingRead(error))
+    /// Parses a buffered UTF-8 body, borrowing a memory window or snapshotting a byte sequence.
+    static func ReadNode(content: HttpContent) -> Result<JsonValue, JsonParseError | InvalidUtf8Error | JsonContentBufferError> {
+        let bytes = BufferedMemory(content)?
+        let node = JsonSerializer.DeserializeNode(bytes)?
+        return Ok(node)
     }
 
-    internal async static func ReadStream(input: InputStream, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Task<Result<Object, JsonError>> {
-        let result = await JsonSerializer.Deserialize(input, type)
-        return result.MapError(error => JsonError.FromMappingRead(error))
+    /// Maps a buffered body to the supplied type and retains converter failure payloads.
+    static func Read(content: HttpContent, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError> {
+        let bytes = BufferedMemory(content)?
+        let instance = JsonSerializer.Deserialize(bytes, type)?
+        return Ok(instance)
     }
 
-    internal async static func ReadStreamNode(input: InputStream) -> Task<Result<JsonValue, JsonError>> {
-        let parsed = await JsonSerializer.DeserializeNode(input)
-        return parsed.MapError(error => JsonError.FromParse(error))
-    }
-
-    static func ReadNode(content: HttpContent) -> Result<JsonValue, JsonError> {
-        if content is HttpMemoryContent buffered {
-            return JsonSerializer.DeserializeNode(buffered.Memory).MapError(error => JsonError.FromParse(error))
-        }
-        let bytes = BufferedBytes(content)?
-        return JsonSerializer.DeserializeNode(bytes).MapError(error => JsonError.FromParse(error))
-    }
-
-    static func Read(content: HttpContent, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonError> {
-        if content is HttpMemoryContent buffered {
-            return JsonSerializer.Deserialize(buffered.Memory, type).MapError(error => JsonError.FromMappingRead(error))
-        }
-        let bytes = BufferedBytes(content)?
-        return JsonSerializer.Deserialize(bytes, type).MapError(error => JsonError.FromMappingRead(error))
-    }
-
-    static func Read<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(content: HttpContent) -> Result<T, JsonError> {
+    /// Reads a buffered model without consuming or closing a one-shot body.
+    static func Read<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(content: HttpContent) -> Result<T, JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError> {
         let instance = Read(content, typeof(T))?
         return Ok((T)instance)
     }
 
-    private static func BufferedBytes(content: HttpContent) -> Result<byte[], JsonError> {
+    private static func BufferedMemory(content: HttpContent) -> Result<ReadOnlyMemory<byte>, JsonContentBufferError> {
+        if content is HttpMemoryContent buffered {
+            return Ok(buffered.Memory)
+        }
         if !content.IsBuffered {
-            return Failure(JsonError.Read(TextReadError.IoFailure))
+            return Failure(JsonContentBufferError.Unavailable)
         }
         if content.Bytes.Count > 1024 {
-            return Failure(JsonError.LimitExceeded("Document exceeds 1024 UTF-8 bytes"))
+            return Failure(JsonContentBufferError.SnapshotTooLarge(1024))
         }
-        return Ok(HttpText.Snapshot(content.Bytes))
+        let snapshot: ReadOnlyMemory<byte> = HttpText.Snapshot(content.Bytes)
+        return Ok(snapshot)
     }
 }

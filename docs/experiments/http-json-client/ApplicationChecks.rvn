@@ -2,6 +2,8 @@ import System.*
 import System.Result.*
 import System.Data.Json.*
 import System.Web.Http.*
+import System.Web.Http.Json.*
+import System.Text.*
 
 func Check(condition: bool) {
     if !condition {
@@ -10,14 +12,14 @@ func Check(condition: bool) {
 }
 
 func Main() {
-    let http: Result<ReportPayload, HttpError | JsonError> = Failure(HttpError.TimedOut)
-    let json: Result<ReportPayload, HttpError | JsonError> = Failure(JsonError.Syntax("invalid"))
+    let http: Result<ReportPayload, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError> = Failure(HttpError.TimedOut)
+    let json: Result<ReportPayload, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError> = Failure(JsonParseError.Syntax("invalid"))
     Check(AdaptClientResult(http) is Failure(AppError.Http(HttpError.TimedOut)))
     Check(AdaptClientResult(json) is Failure(AppError.Json(JsonError.Syntax("invalid"))))
     let Ok(payload) = CreateReport() else {
         Panic("Report creation failed")
     }
-    let valid: Result<ReportPayload, HttpError | JsonError> = Ok(payload)
+    let valid: Result<ReportPayload, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError> = Ok(payload)
     let Ok(actual) = AdaptClientResult(valid) else {
         Panic("Successful payload lost")
     }

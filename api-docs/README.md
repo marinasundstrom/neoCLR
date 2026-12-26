@@ -4078,3 +4078,6 @@ and `JsonConverterCollection.Add` signatures, including `JsonOptionsReadOnlyErro
 
 The native reference includes the directional mapping unions and the composed
 serializer overloads. [Object-mapping errors](json.md#object-mapping-errors).
+
+The HTTP JSON reference includes `JsonContentBufferError` and the directional
+content, client and response extension signatures. [HTTP JSON contracts](json.md#http-content-conversion).

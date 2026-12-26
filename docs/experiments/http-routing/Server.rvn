@@ -36,7 +36,7 @@ class ReportServer {
                     return Ok(())
                 }
                 let report = CreateReport()?
-                let content = JsonContent.Create(report)?
+                let content = JsonContent.Create(report).MapError(error => error.ToJsonError())?
                 context.Respond(HttpStatusCode.OK, content)
             }
             StationRoute.SubmitReport(let id) => {
@@ -46,7 +46,7 @@ class ReportServer {
                 }
                 let acknowledged = await Acknowledge(request.Content)
                 if let Ok(reply) = acknowledged {
-                    let content = JsonContent.Create(reply)?
+                    let content = JsonContent.Create(reply).MapError(error => error.ToJsonError())?
                     context.Respond(HttpStatusCode.Created, content)
                 } else {
                     context.Respond(HttpStatusCode.BadRequest, ErrorContent("{\"error\":\"Invalid report\"}"))

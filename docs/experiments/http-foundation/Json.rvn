@@ -28,7 +28,7 @@ func CreateContent() -> HttpContent {
     return content
 }
 
-func ValidateMessage(result: Result<Message, JsonError>) {
+func ValidateMessage(result: Result<Message, JsonReadMappingError | JsonParseError | TextReadError | JsonContentBufferError>) {
     let Ok(message) = result else {
         Panic("JSON model read failed")
     }
@@ -48,7 +48,7 @@ func CheckImmediate(content: HttpContent) {
     Check(HttpStringContent("{").ReadJsonNode().GetResult() is Failure(_))
     Check(HttpStringContent("").ReadFromJson<Message>().GetResult() is Failure(_))
     let invalid: byte[] = [(byte)255]
-    Check(HttpMemoryContent(invalid).ReadJsonNode().GetResult() is Failure(JsonError.Read(TextReadError.InvalidUtf8)))
+    Check(HttpMemoryContent(invalid).ReadJsonNode().GetResult() is Failure(TextReadError read) && read is TextReadError.InvalidUtf8)
     let source = CancellationTokenSource()
     source.Cancel()
     Check(HttpStringContent("{").ReadFromJson<Message>(source.Token).IsCancelled)
@@ -78,7 +78,7 @@ func CheckImmediate(content: HttpContent) {
     let Ok(stream) = HttpStreamContent.Create(input, 0, true) else {
         Panic("Stream creation failed")
     }
-    Check(stream.ReadFromJson<Message>().GetResult() is Failure(JsonError.Read(TextReadError.IoFailure)))
+    Check(stream.ReadFromJson<Message>().GetResult() is Failure(JsonParseError parse) && parse is JsonParseError.Syntax(_))
     Check(input.GetPosition() is Ok(0L))
     stream.Dispose()
     input.Close()

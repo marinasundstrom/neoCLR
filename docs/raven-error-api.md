@@ -46,9 +46,9 @@ also improve existing APIs despite the preference for many nominal public error
 contracts. Evaluate each API's meaning and compatibility rather than categorically
 reserving ad-hoc unions for private code.
 
-The first migration is the development HTTP JSON client surface: all GetFromJson
-and PostAsJson overloads now return `Result<..., HttpError | JsonError>` inside
-Task. HttpJsonError merely labeled those existing types and forwarded ToString;
+The first migration composed `HttpError | JsonError` in the HTTP JSON client.
+The [current helpers](../api-docs/json.md#generic-http-client-helpers) further
+narrow the JSON alternatives by operation. HttpJsonError merely labeled those existing types and forwarded ToString;
 its extra layer added no distinct failure meaning. GET now propagates transport
 and decode errors with `?`; POST preserves the original serialization/HTTP error.
 Cancellation remains task cancellation and GET status rejection still precedes

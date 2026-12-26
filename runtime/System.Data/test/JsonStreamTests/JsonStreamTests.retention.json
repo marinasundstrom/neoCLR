@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "types": [
+    {
+      "name": "NeoClr.RuntimeTests.RejectedBody",
+      "retain": [
+        "constructors",
+        "properties",
+        "customAttributes"
+      ]
+    },
+    {
+      "name": "NeoClr.RuntimeTests.RejectedBodyConverter",
+      "retain": [
+        "constructors"
+      ]
+    }
+  ]
+}

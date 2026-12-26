@@ -14,61 +14,99 @@ import System.Web.Http.*
 
 /// Asynchronous JSON reads for buffered or streaming request and response content.
 public extension HttpContentJsonExtensions for HttpContent {
-    /// Pre-cancellation skips conversion and returns a cancelled task.
-    /// Buffered conversion is synchronous and cannot be interrupted once started.
-    func ReadFromJson<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(cancellationToken: CancellationToken = default) -> Task<Result<T, JsonError>> {
-        if !cancellationToken.IsCancellationRequested && !self.IsBuffered {
-            if self.IsDisposed || self.BeginUpload() is Failure(_) {
-                return Task.FromResult<Result<T, JsonError>>(Result<T, JsonError>.Failure(JsonError.Read(TextReadError.IoFailure)))
-            }
-            if let Some(stream) = self.TryGetStream() {
-                return JsonContent.ReadStream<T>(HttpContentTextInput(self, stream, cancellationToken))
-            }
-        }
-        let source = Promise<Result<T, JsonError>>()
+    /// Reads the declared model, preserving mapping, parse and body-access failures.
+    func ReadFromJson<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(cancellationToken: CancellationToken = default) -> Task<Result<T, JsonReadMappingError | JsonParseError | TextReadError | JsonContentBufferError>> {
+        let source = Promise<Result<T, JsonReadMappingError | JsonParseError | TextReadError | JsonContentBufferError>>()
         if cancellationToken.IsCancellationRequested {
             _ = source.Cancel()
+        } else if let Some(stream) = self.TryGetStream() {
+            if self.IsDisposed || self.BeginUpload() is Failure(_) {
+                _ = source.Complete(Failure(JsonContentBufferError.Unavailable))
+            } else {
+                return JsonContentReads.ReadStream<T>(HttpContentTextInput(self, stream, cancellationToken))
+            }
         } else {
-            _ = source.Complete(JsonContent.Read<T>(self))
+            _ = source.Complete(JsonContentReads.Convert<T>(JsonContentReads.ReadBuffered(self, typeof(T))))
         }
         return source.Task
     }
 
-    /// Reads JSON using a runtime type; cancellation applies to asynchronous stream reads.
-    func ReadFromJson([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, cancellationToken: CancellationToken = default) -> Task<Result<Object, JsonError>> {
-        if !cancellationToken.IsCancellationRequested && !self.IsBuffered {
-            if self.IsDisposed || self.BeginUpload() is Failure(_) {
-                return Task.FromResult<Result<Object, JsonError>>(Result<Object, JsonError>.Failure(JsonError.Read(TextReadError.IoFailure)))
-            }
-            if let Some(stream) = self.TryGetStream() {
-                return JsonContent.ReadStream(HttpContentTextInput(self, stream, cancellationToken), type)
-            }
-        }
-        let source = Promise<Result<Object, JsonError>>()
+    /// Reads a runtime type. Cancellation is a task outcome. Buffered reads complete synchronously.
+    func ReadFromJson([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, cancellationToken: CancellationToken = default) -> Task<Result<Object, JsonReadMappingError | JsonParseError | TextReadError | JsonContentBufferError>> {
+        let source = Promise<Result<Object, JsonReadMappingError | JsonParseError | TextReadError | JsonContentBufferError>>()
         if cancellationToken.IsCancellationRequested {
             _ = source.Cancel()
+        } else if let Some(stream) = self.TryGetStream() {
+            if self.IsDisposed || self.BeginUpload() is Failure(_) {
+                _ = source.Complete(Failure(JsonContentBufferError.Unavailable))
+            } else {
+                return JsonContentReads.ReadStream(HttpContentTextInput(self, stream, cancellationToken), type)
+            }
         } else {
-            _ = source.Complete(JsonContent.Read(self, type))
+            _ = source.Complete(JsonContentReads.ReadBuffered(self, type))
         }
         return source.Task
     }
 
-    /// Parses a JSON DOM; cancellation applies to asynchronous stream reads.
-    func ReadJsonNode(cancellationToken: CancellationToken = default) -> Task<Result<JsonValue, JsonError>> {
-        if !cancellationToken.IsCancellationRequested && !self.IsBuffered {
-            if self.IsDisposed || self.BeginUpload() is Failure(_) {
-                return Task.FromResult<Result<JsonValue, JsonError>>(Result<JsonValue, JsonError>.Failure(JsonError.Read(TextReadError.IoFailure)))
-            }
-            if let Some(stream) = self.TryGetStream() {
-                return JsonContent.ReadStreamNode(HttpContentTextInput(self, stream, cancellationToken))
-            }
-        }
-        let source = Promise<Result<JsonValue, JsonError>>()
+    /// Parses the DOM without mapping an object. A streaming body is consumed once and left open.
+    func ReadJsonNode(cancellationToken: CancellationToken = default) -> Task<Result<JsonValue, JsonParseError | TextReadError | JsonContentBufferError>> {
+        let source = Promise<Result<JsonValue, JsonParseError | TextReadError | JsonContentBufferError>>()
         if cancellationToken.IsCancellationRequested {
             _ = source.Cancel()
+        } else if let Some(stream) = self.TryGetStream() {
+            if self.IsDisposed || self.BeginUpload() is Failure(_) {
+                _ = source.Complete(Failure(JsonContentBufferError.Unavailable))
+            } else {
+                return JsonContentReads.ReadStreamNode(HttpContentTextInput(self, stream, cancellationToken))
+            }
         } else {
-            _ = source.Complete(JsonContent.ReadNode(self))
+            _ = source.Complete(JsonContentReads.ReadBufferedNode(self))
         }
         return source.Task
+    }
+}
+
+internal class JsonContentReads {
+    static func Convert<T>(result: Result<Object, JsonReadMappingError | JsonParseError | TextReadError | JsonContentBufferError>) -> Result<T, JsonReadMappingError | JsonParseError | TextReadError | JsonContentBufferError> {
+        let value = result?
+        return Ok((T)value)
+    }
+
+    static async func ReadStream<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(input: InputStream) -> Task<Result<T, JsonReadMappingError | JsonParseError | TextReadError | JsonContentBufferError>> {
+        let value = (await JsonSerializer.Deserialize<T>(input))?
+        return Ok(value)
+    }
+
+    static async func ReadStream(input: InputStream, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Task<Result<Object, JsonReadMappingError | JsonParseError | TextReadError | JsonContentBufferError>> {
+        let value = (await JsonSerializer.Deserialize(input, type))?
+        return Ok(value)
+    }
+
+    static async func ReadStreamNode(input: InputStream) -> Task<Result<JsonValue, JsonParseError | TextReadError | JsonContentBufferError>> {
+        let value = (await JsonSerializer.DeserializeNode(input))?
+        return Ok(value)
+    }
+
+    static func ReadBuffered(content: HttpContent, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, JsonReadMappingError | JsonParseError | TextReadError | JsonContentBufferError> {
+        let result = JsonContent.Read(content, type)
+        if let Ok(value) = result { return Ok(value) }
+        let Failure(error) = result else { Panic("Missing JSON read outcome") }
+        return error match {
+            InvalidUtf8Error => Failure(TextReadError.InvalidUtf8)
+            JsonParseError parse => Failure(parse)
+            JsonReadMappingError mapping => Failure(mapping)
+            JsonContentBufferError buffer => Failure(buffer)
+        }
+    }
+
+    static func ReadBufferedNode(content: HttpContent) -> Result<JsonValue, JsonParseError | TextReadError | JsonContentBufferError> {
+        let result = JsonContent.ReadNode(content)
+        if let Ok(value) = result { return Ok(value) }
+        let Failure(error) = result else { Panic("Missing JSON read outcome") }
+        return error match {
+            InvalidUtf8Error => Failure(TextReadError.InvalidUtf8)
+            JsonParseError parse => Failure(parse)
+            JsonContentBufferError buffer => Failure(buffer)
+        }
     }
 }

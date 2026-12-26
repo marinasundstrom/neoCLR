@@ -2,6 +2,8 @@ import System.*
 import System.Concurrency.Tasks.*
 import System.Data.Json.*
 import System.Result.*
+import System.Text.*
+import System.IO.*
 import System.Web.Http.*
 import System.Web.Http.Json.*
 
@@ -53,7 +55,7 @@ func CreateReport() -> Result<ReportPayload, JsonError> {
     return Ok(report)
 }
 
-async func Acknowledge(content: HttpContent) -> Task<Result<Acknowledgement, JsonError>> {
+async func Acknowledge(content: HttpContent) -> Task<Result<Acknowledgement, JsonReadMappingError | JsonParseError | TextReadError | JsonContentBufferError>> {
     _ = await content.ReadFromJson<ReportPayload>()?
     let reply = Acknowledgement()
     reply.accepted = true
@@ -62,27 +64,36 @@ async func Acknowledge(content: HttpContent) -> Task<Result<Acknowledgement, Jso
 
 func PrepareReport() -> Result<HttpContent, AppError> {
     let report = CreateReport()?
-    let content = JsonContent.Create(report)?
+    let content = JsonContent.Create(report).MapError(error => error.ToJsonError())?
     return Ok(content)
 }
 
 // The application owns this domain mapping; the client library preserves causes.
-func AdaptClientResult<T>(result: Result<T, HttpError | JsonError>) -> Result<T, AppError> {
-    return match result {
-        Ok(let value) => Ok(value)
-        Failure(let error) => match error {
-            HttpError reason => Failure(AppError.Http(reason))
-            JsonError reason => Failure(AppError.Json(reason))
-        }
-    }
+func AdaptClientResult<T>(result: Result<T, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError>) -> Result<T, AppError> {
+    return result.MapError(error => match error {
+        HttpError http => AppError.Http(http)
+        JsonContentBufferError => AppError.Body("Response body unavailable or too large to snapshot")
+        InvalidUtf8Error => AppError.Json(JsonError.Read(TextReadError.InvalidUtf8))
+        JsonParseError parse => AppError.Json(JsonError.FromParse(parse))
+        JsonReadMappingError mapping => AppError.Json(mapping.ToJsonError())
+    })
 }
 
-func ReadReply(result: Result<HttpClientResponse, HttpError | JsonError>) -> Result<string, AppError> {
-    let response = AdaptClientResult(result)?
+func ReadReply(result: Result<HttpClientResponse, HttpError | JsonWriteMappingError>) -> Result<string, AppError> {
+    let response = result.MapError(error => match error {
+        HttpError http => AppError.Http(http)
+        JsonWriteMappingError mapping => AppError.Json(mapping.ToJsonError())
+    })?
     if response.StatusCode != HttpStatusCode.Created {
         return Failure(AppError.Http(HttpError.UnsuccessfulStatus(response.StatusCode)))
     }
-    let reply = JsonContent.Read<Acknowledgement>(response.Content)?
+    let read = JsonContent.Read<Acknowledgement>(response.Content)
+    let reply = read.MapError(error => match error {
+        JsonContentBufferError => AppError.Body("Acknowledgement body unavailable or too large to snapshot")
+        InvalidUtf8Error => AppError.Json(JsonError.Read(TextReadError.InvalidUtf8))
+        JsonParseError parse => AppError.Json(JsonError.FromParse(parse))
+        JsonReadMappingError mapping => AppError.Json(mapping.ToJsonError())
+    })?
     if reply.accepted {
         let output = JsonSerializer.Serialize(reply).MapError(error => JsonError.FromMappingWrite(error))?
         return Ok(output)

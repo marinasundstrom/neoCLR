@@ -6,40 +6,41 @@ import System.Concurrency.*
 import System.Data.Json.*
 import System.Introspection.*
 import System.Result.*
+import System.Text.*
 import System.Concurrency.Tasks.*
 import System.Web.Http.*
 
 /// Buffered JSON client conveniences using the configured HTTP handler.
 public extension HttpClientJsonExtensions for HttpClient {
     /// Sends GET and decodes a successful response as a supported flat model.
-    func GetFromJson<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(url: string, cancellationToken: CancellationToken = default) -> Task<Result<T, HttpError | JsonError>> {
+    func GetFromJson<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(url: string, cancellationToken: CancellationToken = default) -> Task<Result<T, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError>> {
         if cancellationToken.IsCancellationRequested {
-            let cancelled = Promise<Result<T, HttpError | JsonError>>()
+            let cancelled = Promise<Result<T, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError>>()
             _ = cancelled.Cancel()
             return cancelled.Task
         }
-        let transform: (Result<Object, HttpError | JsonError>) -> Result<T, HttpError | JsonError> = JsonClientOperations.Convert<T>
+        let transform: (Result<Object, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError>) -> Result<T, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError> = JsonClientOperations.Convert<T>
         return JsonClientOperations.Get(self, url, typeof(T), cancellationToken).Map(transform)
     }
 
     /// Sends GET and decodes a successful response as a supported flat model.
-    func GetFromJson<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(url: Uri, cancellationToken: CancellationToken = default) -> Task<Result<T, HttpError | JsonError>> {
+    func GetFromJson<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(url: Uri, cancellationToken: CancellationToken = default) -> Task<Result<T, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError>> {
         if cancellationToken.IsCancellationRequested {
-            let cancelled = Promise<Result<T, HttpError | JsonError>>()
+            let cancelled = Promise<Result<T, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError>>()
             _ = cancelled.Cancel()
             return cancelled.Task
         }
-        let transform: (Result<Object, HttpError | JsonError>) -> Result<T, HttpError | JsonError> = JsonClientOperations.Convert<T>
+        let transform: (Result<Object, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError>) -> Result<T, HttpError | JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError> = JsonClientOperations.Convert<T>
         return JsonClientOperations.Get(self, url, typeof(T), cancellationToken).Map(transform)
     }
 
     /// Serializes a supported flat model and returns the HTTP response, including non-success status.
-    func PostAsJson<T>(url: string, value: T, cancellationToken: CancellationToken = default) -> Task<Result<HttpClientResponse, HttpError | JsonError>> {
+    func PostAsJson<T>(url: string, value: T, cancellationToken: CancellationToken = default) -> Task<Result<HttpClientResponse, HttpError | JsonWriteMappingError>> {
         return JsonClientOperations.Post(self, url, value, cancellationToken)
     }
 
     /// Serializes a supported flat model and returns the HTTP response, including non-success status.
-    func PostAsJson<T>(url: Uri, value: T, cancellationToken: CancellationToken = default) -> Task<Result<HttpClientResponse, HttpError | JsonError>> {
+    func PostAsJson<T>(url: Uri, value: T, cancellationToken: CancellationToken = default) -> Task<Result<HttpClientResponse, HttpError | JsonWriteMappingError>> {
         return JsonClientOperations.Post(self, url, value, cancellationToken)
     }
 

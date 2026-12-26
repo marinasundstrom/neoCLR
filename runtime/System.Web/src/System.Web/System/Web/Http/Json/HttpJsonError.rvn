@@ -4,7 +4,7 @@ import System.Data.Json.*
 import System.Web.Http.*
 
 /// Legacy nominal HTTP/JSON wrapper retained for explicitly declared contracts.
-/// Current JSON client helpers return HttpError | JsonError directly.
+/// Current JSON client helpers compose HTTP errors with the failures of the selected JSON operation.
 public union HttpJsonError {
     case Http(reason: HttpError)
     case Json(reason: JsonError)

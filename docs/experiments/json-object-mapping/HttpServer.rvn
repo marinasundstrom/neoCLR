@@ -16,7 +16,7 @@ class ReportServer {
         let request = context.Request
         if request.Method.Method == "GET" && request.Target == "/report" {
             let report = CreateReport()?
-            let content = JsonContent.Create(report)?
+            let content = JsonContent.Create(report).MapError(error => error.ToJsonError())?
             context.Respond(HttpStatusCode.OK, content)
         } else if request.Method.Method == "POST" && request.Target == "/reports" {
             // Invalid input becomes an HTTP response at this application boundary.
@@ -26,7 +26,7 @@ class ReportServer {
                     context.Respond(HttpStatusCode.Created, content)
                     return Ok(())
                 }
-            } else if acknowledged is Failure(JsonError.Reflection(_)) || acknowledged is Failure(JsonError.UnsupportedMapping(_)) {
+            } else if acknowledged is Failure(JsonReadMappingError mapping) && (mapping is JsonReadMappingError.Reflection(_) || mapping is JsonReadMappingError.UnsupportedMapping(_)) {
                 context.Respond(HttpStatusCode.InternalServerError, ErrorContent("{\"error\":\"Report mapping failed\"}"))
                 return Ok(())
             }

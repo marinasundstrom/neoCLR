@@ -6,6 +6,7 @@ import System.Optional.*
 import System.Data.Json.*
 import System.Collections.*
 import System.IO.*
+import System.Introspection.*
 import System.Result.*
 import System.Text.*
 import System.Web.Http.*
@@ -446,7 +447,7 @@ func `JSON HTTP byte input preserves memory windows and aliases and rejects unbu
     let Ok(streamed) = System.Web.Http.HttpStreamContent.Create(input, 1, true) else {
         return Assert.True(false, "Create stream content")
     }
-    _ = Assert.True(System.Web.Http.Json.JsonContent.ReadNode(streamed) is Failure(JsonError.Read(TextReadError.IoFailure)), "Reject unbuffered content")?
+    _ = Assert.True(System.Web.Http.Json.JsonContent.ReadNode(streamed) is Failure(JsonContentBufferError buffer) && buffer is JsonContentBufferError.Unavailable, "Reject unbuffered content")?
     _ = Assert.Equal(0, input.Position)?
     return Assert.True(!input.Closed, "Do not consume or close stream content")
 }
@@ -469,7 +470,7 @@ func `HTTP JSON async reads consume streams once preserve ownership and honor ca
     _ = Assert.True(CompletedValue(content.ReadFromJson<int>()) is Ok(1), "Read streamed integer")?
     _ = Assert.Equal(1, input.Position)?
     _ = Assert.True(!input.Closed, "Borrow stream ownership")?
-    _ = Assert.True(CompletedValue(content.ReadJsonNode()) is Failure(JsonError.Read(TextReadError.IoFailure)), "Reject second consumption")?
+    _ = Assert.True(CompletedValue(content.ReadJsonNode()) is Failure(JsonContentBufferError buffer) && buffer is JsonContentBufferError.Unavailable, "Reject second consumption")?
     let secondInput = ShortInput([(byte)50], -1)
     let Ok(second) = HttpStreamContent.Create(secondInput, 1, true) else {
         return Assert.True(false, "Create second content")
@@ -485,6 +486,48 @@ func `HTTP JSON async reads consume streams once preserve ownership and honor ca
     let Ok(bad) = HttpStreamContent.Create(badInput, 1, true) else {
         return Assert.True(false, "Create invalid content")
     }
-    _ = Assert.True(CompletedValue(bad.ReadJsonNode()) is Failure(JsonError.Read(TextReadError.InvalidUtf8)), "Reject invalid streamed UTF-8")?
+    _ = Assert.True(CompletedValue(bad.ReadJsonNode()) is Failure(TextReadError read) && read is TextReadError.InvalidUtf8, "Reject invalid streamed UTF-8")?
     return Assert.True(!badInput.Closed, "Failed JSON read preserves ownership")
+}
+
+[JsonConverter(typeof(RejectedBodyConverter))]
+public class RejectedBody {
+    init() { }
+}
+
+public class RejectedBodyConverter : JsonConverter<RejectedBody> {
+    init(): base() { }
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<RejectedBody, JsonError> {
+        return Failure(JsonError.InvalidIndex(73))
+    }
+    override func Write(writer: Utf8JsonWriter, value: RejectedBody, options: JsonSerializerOptions) -> Result<unit, JsonError> {
+        return Failure(JsonError.MissingField("external code"))
+    }
+}
+
+[Test]
+func `HTTP JSON preserves converter failures on buffered and streamed reads and on writes`() -> Result<unit, TestFailure> {
+    let written = JsonContent.Create(RejectedBody())
+    _ = Assert.True(written is Failure(JsonWriteMappingError.ConverterFailure(JsonError.MissingField("external code"))), "Write callback cause")?
+    let buffered = HttpStringContent("1")
+    let read = JsonContent.Read<RejectedBody>(buffered)
+    _ = Assert.True(read is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterFailure(JsonError.InvalidIndex(73)), "Buffered callback cause")?
+    let input = ShortInput([(byte)49], -1)
+    let streamed = HttpStreamContent.Create(input, 1, true)!
+    let result = CompletedValue(streamed.ReadFromJson(typeof(RejectedBody)))
+    return Assert.True(result is Failure(JsonReadMappingError err) && err is JsonReadMappingError.ConverterFailure(JsonError.InvalidIndex(73)), "Stream callback cause")
+}
+
+[Test]
+func `HTTP JSON distinguishes snapshot limits from invalid UTF-8 and JSON syntax`() -> Result<unit, TestFailure> {
+    let invalid = HttpMemoryContent([(byte)255])
+    _ = Assert.True(JsonContent.ReadNode(invalid) is Failure(InvalidUtf8Error), "Buffered encoding failure")?
+    let syntax = JsonContent.ReadNode(HttpStringContent("{"))
+    _ = Assert.True(syntax is Failure(JsonParseError parse) && parse is JsonParseError.Syntax(_), "Malformed JSON")?
+    var text = ""
+    for index in 0..1025 { text += " " }
+    let limited = JsonContent.ReadNode(HttpStringContent(text))
+    _ = Assert.True(limited is Failure(JsonContentBufferError buffer) && buffer is JsonContentBufferError.SnapshotTooLarge(1024), "Sequence snapshot limit")?
+    let memory = HttpMemoryContent((text + "1").Utf8Bytes.ToArray())
+    return Assert.True(JsonContent.Read<int>(memory) is Ok(1), "Retained memory avoids the snapshot limit")
 }

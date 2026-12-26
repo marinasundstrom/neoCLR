@@ -110,8 +110,8 @@ func JsonVerbs() {
     let Failure(parseError) = malformed.GetResult() else {
         Panic("JSON error missing")
     }
-    if parseError is JsonError jsonError {
-        Check(jsonError is JsonError.Syntax(_))
+    if parseError is JsonParseError jsonError {
+        Check(jsonError is JsonParseError.Syntax(_))
     } else {
         Panic("JSON alternative missing")
     }
@@ -142,8 +142,8 @@ func JsonVerbs() {
     let Failure(mappingError) = badModel.GetResult() else {
         Panic("Mapping error missing")
     }
-    if mappingError is JsonError jsonError {
-        Check(jsonError is JsonError.UnsupportedMapping(_))
+    if mappingError is JsonWriteMappingError jsonError {
+        Check(jsonError is JsonWriteMappingError.UnsupportedMapping(_))
     } else {
         Panic("Mapping alternative missing")
     }

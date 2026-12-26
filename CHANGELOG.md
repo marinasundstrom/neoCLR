@@ -11,7 +11,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 - JSON object-mapping overloads now report directional read or write errors,
   composing parsing, encoding, cursor and stream failures only where applicable.
   Custom converter and attribute factory failures retain their original
-  `JsonError` payload. Update matches or adapt at converter and HTTP boundaries.
+  `JsonError` payload. HTTP JSON helpers now expose the applicable mapping,
+  decoding and transport failures. Match `JsonContentBufferError` for one-shot
+  body access or an exceeded sequence snapshot limit.
 - Structural-signature verification scales its bounded closed-call graph budget
   with the size of the linked module, up to 4,096 calls.
 

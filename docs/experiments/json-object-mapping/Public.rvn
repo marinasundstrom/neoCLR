@@ -103,6 +103,18 @@ public class LockedParent {
     var Child: LockedReading? { get; set; } = null
 }
 
+func BufferedJsonError(error: JsonReadMappingError | JsonParseError | InvalidUtf8Error | JsonContentBufferError) -> JsonError {
+    return error match {
+        JsonReadMappingError mapping => mapping.ToJsonError()
+        JsonParseError parse => JsonError.FromParse(parse)
+        InvalidUtf8Error => JsonError.Read(TextReadError.InvalidUtf8)
+        JsonContentBufferError buffer => match buffer {
+            JsonContentBufferError.Unavailable => JsonError.Read(TextReadError.IoFailure)
+            JsonContentBufferError.SnapshotTooLarge(_) => JsonError.LimitExceeded("HTTP body exceeds the snapshot limit")
+        }
+    }
+}
+
 func Check(condition: bool) {
     if !condition {
         Panic("Public JSON mapping check failed")
@@ -123,26 +135,25 @@ async func RoundTrip() -> Task<Result<unit, JsonError>> {
     let typed = JsonSerializer.Deserialize<Reading>(text).MapError(error => JsonError.FromMappingRead(error))?
     Check(typed.Station == "Café" && typed.Count == 42 && typed.Active)
     Check(typed.GetAssignments() == 1)
-    let content = JsonContent.Create(instance)?
-    let contentCopy = JsonContent.Read<Reading>(content)?
+    let content = JsonContent.Create(instance).MapError(error => error.ToJsonError())?
+    let contentCopy = JsonContent.Read<Reading>(content).MapError(error => BufferedJsonError(error))?
     Check(contentCopy.Station == "Café" && contentCopy.Count == 42)
-    let node = JsonContent.ReadNode(content)?
+    let node = JsonContent.ReadNode(content).MapError(error => BufferedJsonError(error))?
     let nodeContent = JsonContent.CreateNode(node).MapError(error => JsonError.LimitExceeded(error.Message))?
-    let contentCopyAgain = JsonContent.Read(nodeContent, typeof(Reading))?
+    let contentCopyAgain = JsonContent.Read(nodeContent, typeof(Reading)).MapError(error => BufferedJsonError(error))?
     Check(contentCopyAgain is Reading)
     // Buffered content remains readable; its media type does not choose parsing policy.
     Check(JsonContent.ReadNode(content) is Ok(_))
     Check(JsonContent.ReadNode(HttpStringContent("null", "text/plain")) is Ok(JsonNull))
-    Check(JsonContent.ReadNode(HttpStringContent("")) is Failure(JsonError.Syntax(_)))
-    Check(JsonContent.ReadNode(HttpStringContent("{")) is Failure(JsonError.Syntax(_)))
-    Check(JsonContent.ReadNode(HttpMemoryContent([(byte)255])) is Failure(JsonError.Read(TextReadError.InvalidUtf8)))
+    Check(JsonContent.ReadNode(HttpStringContent("")) is Failure(JsonParseError parse) && parse is JsonParseError.Syntax(_))
+    Check(JsonContent.ReadNode(HttpStringContent("{")) is Failure(JsonParseError parse) && parse is JsonParseError.Syntax(_))
+    Check(JsonContent.ReadNode(HttpMemoryContent([(byte)255])) is Failure(InvalidUtf8Error))
     var largeText = ""
     for index in 0..1025 {
         largeText += "x"
     }
-    let oversized = largeText.Utf8Bytes.ToArray()
-    Check(JsonContent.ReadNode(HttpMemoryContent(oversized)) is Failure(JsonError.LimitExceeded(_)))
-    Check(JsonContent.Create(UnsupportedReading()) is Failure(JsonError.UnsupportedMapping(_)))
+    Check(JsonContent.ReadNode(HttpStringContent(largeText)) is Failure(JsonContentBufferError buffer) && buffer is JsonContentBufferError.SnapshotTooLarge(1024))
+    Check(JsonContent.Create(UnsupportedReading()) is Failure(JsonWriteMappingError.UnsupportedMapping(_)))
     let serialized = JsonSerializer.Serialize(instance).MapError(error => JsonError.FromMappingWrite(error))?
     let dom = JsonSerializer.DeserializeNode(serialized).MapError(error => JsonError.FromParse(error))?
     if dom is JsonObject document {
@@ -201,8 +212,8 @@ async func NestedRoundTrip() -> Task<Result<unit, JsonError>> {
     Check(contact.Name == "Ada" && contact.Address.City == "Café")
     let contactText = JsonSerializer.Serialize(contact).MapError(error => JsonError.FromMappingWrite(error))?
     Check(contactText == text)
-    let content = JsonContent.Create(contact)?
-    let response = JsonContent.Read<Contact>(content)?
+    let content = JsonContent.Create(contact).MapError(error => error.ToJsonError())?
+    let response = JsonContent.Read<Contact>(content).MapError(error => BufferedJsonError(error))?
     Check(response.Address.City == "Café")
     let stream = MemoryStream()
     _ = (await JsonSerializer.Serialize(stream, response)).MapError(error => JsonError.FromMappingWrite(error))?
@@ -220,12 +231,12 @@ async func NestedRoundTrip() -> Task<Result<unit, JsonError>> {
     contact.Name += "a"
     let exact = JsonSerializer.Serialize(contact).MapError(error => JsonError.FromMappingWrite(error))?
     Check(exact.GetUtf8ByteCount() == 1024)
-    let exactContent = JsonContent.Create(contact)?
-    let exactCopy = JsonContent.Read<Contact>(exactContent)?
+    let exactContent = JsonContent.Create(contact).MapError(error => error.ToJsonError())?
+    let exactCopy = JsonContent.Read<Contact>(exactContent).MapError(error => BufferedJsonError(error))?
     Check(exactCopy.Name == contact.Name)
     Check(JsonContent.ReadNode(exactContent) is Ok(_))
     contact.Name += "a"
-    Check(JsonContent.Create(contact) is Failure(JsonError.LimitExceeded(_)))
+    Check(JsonContent.Create(contact) is Failure(JsonWriteMappingError.LimitExceeded(_)))
     let rejected = MemoryStream()
     Check((await JsonSerializer.Serialize(rejected, contact)).MapError(error => JsonError.FromMappingWrite(error)) is Failure(JsonError.LimitExceeded(_)))
     let Ok(rejectedLength) = rejected.GetLength() else {
@@ -301,8 +312,8 @@ async func CollectionRoundTrip() -> Task<Result<unit, JsonError>> {
     Check(empty.Length == 0 && emptyText == "[]")
     let batch = JsonSerializer.Deserialize<ReadingBatch>("{\"Values\":[21,22],\"Stations\":[{\"City\":\"Café\"}]}").MapError(error => JsonError.FromMappingRead(error))?
     Check(batch.Values[1] == 22 && batch.Stations[0].City == "Café")
-    let content = JsonContent.Create(batch)?
-    let restored = JsonContent.Read<ReadingBatch>(content)?
+    let content = JsonContent.Create(batch).MapError(error => error.ToJsonError())?
+    let restored = JsonContent.Read<ReadingBatch>(content).MapError(error => BufferedJsonError(error))?
     Check(restored.Stations[0].City == "Café")
     let stream = MemoryStream()
     _ = (await JsonSerializer.Serialize(stream, batch.Stations)).MapError(error => JsonError.FromMappingWrite(error))?

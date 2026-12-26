@@ -1381,7 +1381,7 @@ retains its existing Object-handle representation cost. Value boxing still copie
 
 ### HTTP JSON ad-hoc error migration — 2026-10-13
 
-Current native GetFromJson/PostAsJson helpers return HttpError | JsonError in Result,
+At this checkpoint GetFromJson/PostAsJson returned HttpError | JsonError in Result,
 replacing their HttpJsonError return signatures. Rebuild development consumers and
 match the original typed alternatives. The report examples retain AppError and
 explicitly adapt those alternatives at their application boundary. The old nominal

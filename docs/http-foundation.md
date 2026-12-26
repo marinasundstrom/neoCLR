@@ -56,28 +56,23 @@ let configured = context.RespondJson(message)
 ```
 
 [Compiled consumers](experiments/http-foundation/) cover the actual API spellings.
-`ReadFromJson<T>` and `ReadFromJson(TypeInfo)` return `Task<Result<..., JsonError>>`.
-`ReadJsonNode` returns `Task<Result<JsonValue, JsonError>>`. Each has a token overload.
-They work on request or response content, keep bytes available for repeated reads,
-and preserve serializer errors. Pre-cancellation skips conversion. Conversion is
-synchronous over an already buffered body, so it cannot be interrupted mid-parse.
-A stream-backed upload returns `Read(IoFailure)` without reading or closing its
-source. Explicit JSON reads do not impose status or media-type policy.
+`ReadJsonNode` reports `JsonParseError | TextReadError | JsonContentBufferError`.
+`ReadFromJson<T>` and `ReadFromJson(TypeInfo)` also report `JsonReadMappingError`.
+Each accepts a cancellation token. Buffered conversion completes synchronously;
+streaming conversion borrows the one-shot body. Cancellation is a task outcome.
+[HTTP JSON contracts](../api-docs/json.md#http-content-conversion).
 
 `RespondJson(value)` configures status 200; `RespondJson(statusCode, value)` uses
-that status. Both return `Result<unit, JsonError>` and set
+that status. Both return `Result<unit, JsonWriteMappingError>` and set
 `application/json; charset=utf-8`. They serialize before changing the response,
 so a failure preserves its status/content. Neither sends; call `Complete`, whose
 existing status/body validation remains in force. `JsonContent.Create` continues
 to support explicit request construction and model/DOM serialization.
 
-The serializer's 1,024-byte document bound, depth/value limits and supported type
-mapping remain separate gaps. The larger transport limit does not increase JSON
-capacity. The parallel JSON workstream confirmed that its options/converter APIs are not yet
-qualified for HTTP integration. Options overloads remain a coordinated follow-up;
-content negotiation, lazy JSON streams and asynchronous body readers are also open. These helpers add no compiler or Runtime Contract mode.
-Their execution is qualified through native System.Web metadata, not a new legacy
-CLI bridge-emitter implementation; the aggregate reference carries their signatures.
+Serialization retains its output limits. Buffered and streamed inputs follow
+their respective [JSON read limits](../api-docs/json.md#http-content-conversion).
+Model reads and writes honor attributed converters and preserve their errors.
+These helpers use the default serializer options.
 
 ## Research and alternatives
 
