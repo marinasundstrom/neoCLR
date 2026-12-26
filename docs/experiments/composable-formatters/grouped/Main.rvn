@@ -1,0 +1,25 @@
+import System.*
+import System.Globalization.*
+import System.Optional.*
+
+func Main(args: string[]) {
+    let count = Int32.Parse(args[1])!
+    let single = args[0] == "single-swiss"
+    let culture = if single { Culture.FrenchSwitzerland } else { Culture.HindiIndia }
+    let expected = if single { "-1 234 567,50" } else { "-12,34,567.50" }
+    let small = -1234567.5f
+    let large = -1234567.5
+    var last = if single { small.ToString("N2", culture) } else { large.ToString("N2", culture) }
+    if last != expected { Panic("Warmup output") }
+    Console.WriteLine("ready")
+    while true {
+        let Some(command) = Console.ReadLine()! else { break }
+        if command == "quit" { break }
+        if command == "run" {
+            for i in 0..count {
+                last = if single { small.ToString("N2", culture) } else { large.ToString("N2", culture) }
+            }
+        } else if command != "check" || last != expected { Panic("Grouped floating output") }
+        Console.WriteLine("ok")
+    }
+}

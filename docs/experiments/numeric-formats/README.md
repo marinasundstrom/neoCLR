@@ -119,3 +119,7 @@ metadata module-count check. The [fourteen-case .NET comparison](dotnet-comparis
 also passes. API snapshot validation passes four checks, the source type inventory
 matches, and the website build checks 5032 pages. Website publication and replacement
 release qualification remain separate. Raven integration notes: commit 6bd12a225.
+
+## Grouped floating-point rendering
+
+Single and Double dispatch N/n to private grouped format bindings with the fractional precision, repeating group size and a punctuation selector. The shared Rust kernel rounds at the original floating precision into stack storage, then groups the resulting integral digits and emits the locale's UTF-8 tokens. The interpreter constructs a StringValue from that output. The JIT host copies the bytes into one exactly sized managed string. Non-grouped formats continue to use the existing bindings. Deploy the updated class library together with its matching runtime, code generator and native host. [Allocation fixture and results](../composable-formatters/#grouped-single-and-double)

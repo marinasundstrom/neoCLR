@@ -104,3 +104,5 @@ Hindi (India) groups the units end of a number in threes and the remaining digit
 Arabic (Egypt) uses Arabic-Indic digits and separators. With `Culture.ArabicEgypt`, N2 renders a debit of 1234.50 as `؜-١٬٢٣٤٫٥٠`. Currency formatting puts the symbol or code after the amount. The sample includes both representations and preserves the direction marks in each. [Numeric formatting reference](/docs/text-numbers.html)
 
 French (Switzerland) uses distinct decimal separators for ordinary and monetary values. In `Culture.FrenchSwitzerland`, 1234.5 displays as `1 234,50` with N2 and `1 234.50 CHF` with C. The space within the number is narrower than the space before the currency.
+
+For Single and Double, the N format applies grouping after rounding and allocates the result string once. This includes Indian grouping, Swiss narrow spaces and Arabic-Indic digits.

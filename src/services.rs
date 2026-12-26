@@ -224,6 +224,7 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
             crate::native::Binding::NativeIntegerTo64 => return Ok(vec![]),
             crate::native::Binding::Int32ToString => RuntimeService::FormatInt32,
             crate::native::Binding::FloatingFormat(_)
+            | crate::native::Binding::GroupedFloatingFormat(_)
             | crate::native::Binding::IntegerToString
             | crate::native::Binding::StringCasing(_) => RuntimeService::StringOperations,
             crate::native::Binding::WriteLine

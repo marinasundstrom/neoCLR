@@ -161,3 +161,18 @@ func `Culture parsing rejects malformed groups mixed separators and overflow`() 
     _ = Assert.True(Single.Parse("1,0e99", swedish) is Failure(NumberParseError.Overflow), "Single rejects 1,0e99")?
     return Assert.True(Double.Parse("1,5") is Failure(NumberParseError.InvalidFormat), "Invariant overload remains unchanged")
 }
+
+[Test]
+func `Grouped floating formats round before grouping and preserve localized signs`() -> Result<unit, TestFailure> {
+    let midpoint = 99999.5f
+    _ = Assert.Equal("1,00,000", midpoint.ToString("n0", Culture.HindiIndia))?
+    let even = 99998.5
+    _ = Assert.Equal("99 998", even.ToString("N0", Culture.FrenchSwitzerland))?
+    let zero = -0.0
+    _ = Assert.Equal("؜-٠٫٠٠", zero.ToString("N", Culture.ArabicEgypt))?
+    let nonfinite = Single.NegativeInfinity
+    _ = Assert.Equal("؜-∞", nonfinite.ToString("N99", Culture.ArabicEgypt))?
+    let huge = -1.7976931348623157E+308
+    let text = huge.ToString("N99", Culture.ArabicEgypt)
+    return Assert.True(text.Utf8Bytes.Length == 1025 && text.StartsWith("؜-١٧٩٬") && text.EndsWith("٠٠٠"), "Complete 309-digit magnitude and 99 fractional digits")
+}

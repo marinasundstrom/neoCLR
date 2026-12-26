@@ -103,6 +103,7 @@ pub(crate) enum Binding {
     Int32ToString,
     IntegerToString,
     FloatingFormat(bool),
+    GroupedFloatingFormat(bool),
     NativeIntegerTo64,
     NativeAllocate,
     NativeFree,
@@ -693,6 +694,14 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
             "neoCLR.Runtime.FormatDouble",
             [Type::Double, Type::Int32, Type::Int32, Type::Boolean],
         ) => (Binding::FloatingFormat(false), Type::String),
+        (
+            "neoCLR.Runtime.FormatGroupedSingle",
+            [Type::Single, Type::Int32, Type::Int32, Type::Int32],
+        ) => (Binding::GroupedFloatingFormat(true), Type::String),
+        (
+            "neoCLR.Runtime.FormatGroupedDouble",
+            [Type::Double, Type::Int32, Type::Int32, Type::Int32],
+        ) => (Binding::GroupedFloatingFormat(false), Type::String),
         ("neoCLR.Runtime.NativeAllocate", [Type::UIntPtr]) => {
             (Binding::NativeAllocate, Type::Ptr(Box::new(Type::Void)))
         }
@@ -1874,6 +1883,34 @@ impl Binding {
                     std::str::from_utf8(&buffer.bytes[..buffer.len])
                         .unwrap()
                         .to_owned()
+                        .into(),
+                ))
+            }
+            (
+                Self::GroupedFloatingFormat(single),
+                [
+                    value,
+                    Value::Int32(precision),
+                    Value::Int32(secondary),
+                    Value::Int32(punctuation),
+                ],
+            ) => {
+                let value = match value {
+                    Value::Single(v) => *v as f64,
+                    Value::Double(v) => *v,
+                    _ => return Err(Fault::new("invalid grouped floating format")),
+                };
+                let buffer = crate::numeric_format_core::format_grouped(
+                    value,
+                    *single,
+                    *precision,
+                    *secondary,
+                    *punctuation,
+                )
+                .map_err(|_| Fault::new("invalid grouped floating format"))?;
+                Ok(Value::String(
+                    std::str::from_utf8(&buffer.bytes[..buffer.len])
+                        .unwrap()
                         .into(),
                 ))
             }

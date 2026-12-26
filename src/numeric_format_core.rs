@@ -1,13 +1,15 @@
 //! Shared bounded floating formatting; no temporary heap allocation.
 use core::fmt::{self, Write};
+// A finite f64 has at most 309 integral digits, plus up to 99 fractional
+// digits. Even two-byte digits with 153 two-byte separators fit in 1200 bytes.
 pub(crate) struct Buffer {
-    pub bytes: [u8; 1024],
+    pub bytes: [u8; 1200],
     pub len: usize,
 }
 impl Buffer {
     fn new() -> Self {
         Self {
-            bytes: [0; 1024],
+            bytes: [0; 1200],
             len: 0,
         }
     }
@@ -41,12 +43,81 @@ pub(crate) fn format(
     precision: i32,
     swedish: bool,
 ) -> Result<Buffer, fmt::Error> {
+    render(
+        value,
+        single,
+        code,
+        precision,
+        3,
+        if swedish {
+            Punctuation::Swedish
+        } else {
+            Punctuation::Ascii
+        },
+    )
+}
+
+// Private ABI values match Culture.FloatingPunctuation. The caller supplies
+// the repeating group size independently. The least significant group has three digits.
+#[derive(Clone, Copy, PartialEq)]
+enum Punctuation {
+    Ascii,
+    Swedish,
+    SwissFrench,
+    ArabicIndic,
+}
+
+pub(crate) fn format_grouped(
+    value: f64,
+    single: bool,
+    precision: i32,
+    secondary: i32,
+    punctuation: i32,
+) -> Result<Buffer, fmt::Error> {
+    let punctuation = match punctuation {
+        0 => Punctuation::Ascii,
+        1 => Punctuation::Swedish,
+        2 => Punctuation::SwissFrench,
+        3 => Punctuation::ArabicIndic,
+        _ => return Err(fmt::Error),
+    };
+    if !matches!(secondary, 2 | 3) {
+        return Err(fmt::Error);
+    }
+    render(
+        value,
+        single,
+        b'N',
+        precision,
+        secondary as usize,
+        punctuation,
+    )
+}
+
+fn render(
+    value: f64,
+    single: bool,
+    code: u8,
+    precision: i32,
+    secondary: usize,
+    punctuation: Punctuation,
+) -> Result<Buffer, fmt::Error> {
     let upper = code.to_ascii_uppercase();
     if !matches!(upper, b'G' | b'R' | b'F' | b'N' | b'E') || !(-1..=99).contains(&precision) {
         return Err(fmt::Error);
     }
     let mut raw = Buffer::new();
     if !value.is_finite() {
+        if punctuation == Punctuation::ArabicIndic {
+            raw.write_str(if value.is_nan() {
+                "ليس رقمًا"
+            } else if value.is_sign_negative() {
+                "؜-∞"
+            } else {
+                "∞"
+            })?;
+            return Ok(raw);
+        }
         raw.write_str(if value.is_nan() {
             "NaN"
         } else if value.is_sign_negative() {
@@ -148,7 +219,7 @@ pub(crate) fn format(
             }
         }
     }
-    if !swedish && upper != b'N' {
+    if punctuation == Punctuation::Ascii && upper != b'N' {
         return Ok(raw);
     }
     let mut output = Buffer::new();
@@ -157,11 +228,25 @@ pub(crate) fn format(
         .iter()
         .position(|b| !b.is_ascii_digit() && *b != b'-')
         .unwrap_or(raw.len);
+    let (group, decimal) = match punctuation {
+        Punctuation::Ascii => (",", "."),
+        Punctuation::Swedish => (" ", ","),
+        Punctuation::SwissFrench => (" ", ","),
+        Punctuation::ArabicIndic => ("٬", "٫"),
+    };
     for (i, &b) in raw.bytes[..raw.len].iter().enumerate() {
-        if upper == b'N' && i > start && i < end && (end - i) % 3 == 0 {
-            output.write_str(if swedish { "\u{a0}" } else { "," })?;
+        if upper == b'N' && i > start && i < end && end - i >= 3 && (end - i - 3) % secondary == 0 {
+            output.write_str(group)?;
         }
-        output.byte(if swedish && b == b'.' { b',' } else { b })?;
+        match b {
+            b'.' => output.write_str(decimal)?,
+            b'-' if punctuation == Punctuation::ArabicIndic => output.write_str("؜-")?,
+            b'0'..=b'9' if punctuation == Punctuation::ArabicIndic => {
+                output.byte(0xd9)?;
+                output.byte(0xa0 + (b - b'0'))?;
+            }
+            _ => output.byte(b)?,
+        }
     }
     Ok(output)
 }
@@ -173,6 +258,29 @@ mod tests {
         let b = format(v, s, c, p, sv).unwrap();
         b.text().into()
     }
+    #[test]
+    fn grouped_output_rounds_before_localizing() {
+        for single in [false, true] {
+            for (precision, value, secondary, style, expected) in [
+                (0, 99999.5, 2, 0, "1,00,000"),
+                (2, -1234.5, 3, 2, "-1 234,50"),
+                (2, -0.0, 3, 3, "؜-٠٫٠٠"),
+                (0, 999.5, 3, 3, "١٬٠٠٠"),
+                (2, f64::NEG_INFINITY, 3, 3, "؜-∞"),
+                (2, f64::NAN, 3, 3, "ليس رقمًا"),
+            ] {
+                assert_eq!(
+                    format_grouped(value, single, precision, secondary, style)
+                        .unwrap()
+                        .text(),
+                    expected
+                );
+            }
+        }
+        let max = format_grouped(-f64::MAX, false, 99, 3, 3).unwrap();
+        assert_eq!(max.len, 3 + 309 * 2 + 102 * 2 + 2 + 99 * 2);
+    }
+
     #[test]
     fn deterministic_finite_roundtrips() {
         let mut bits = 0x123456789abcdef0u64;

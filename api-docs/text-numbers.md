@@ -262,6 +262,8 @@ System.Globalization.MoneyFormatter implements Formatter<Money, string>. Constru
 
 The [Length sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting) composes a numeric formatter with application-defined metre and kilometre units. Its nested call receives the same culture and writer as its caller.
 
+Single and Double N/n formatting rounds to the requested fixed precision before grouping. It renders localized UTF-8 in bounded native storage and creates the returned string once, including for Hindi, Swiss French and Egyptian Arabic.
+
 ### Hindi (India) numeric profile
 
 `Culture.HindiIndia` selects `hi-IN` and `Language.Hindi`. Both `NumberGroupSizes` and `CurrencyGroupSizes` return a fresh array containing 3 and 2, in order from the units digit. Other built-in profiles return a single repeating size of 3. Numeric N formatting and decimal C formatting apply grouping after rounding. F formatting remains ungrouped. Culture-aware parsing accepts ungrouped input or correctly placed separators. Money retains its stored currency. INR uses the rupee sign in hi-IN and defaults to two decimal places. The profile uses Latin digits and invariant date/time rules.

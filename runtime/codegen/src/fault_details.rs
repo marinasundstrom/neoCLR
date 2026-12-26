@@ -151,6 +151,7 @@ pub struct Options {
     pub char_is_single_grapheme: Vec<usize>,
     pub char_from_string: Vec<usize>,
     pub char_text: Vec<usize>,
+    pub grouped_float_format: Vec<usize>,
     pub single_format: Vec<usize>,
     pub double_format: Vec<usize>,
     pub int64_to_string: Vec<usize>,
@@ -1486,18 +1487,31 @@ impl Options {
                 .filter(|r| r["implementation"] == "char-text-v1")
                 .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
                 .collect(),
+            grouped_float_format: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| matches!(r["implementation"].as_str(), Some("single-grouped-format-v1" | "double-grouped-format-v1")))
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
             single_format: report
                 .and_then(|r| r["nativeBindings"].as_array())
                 .into_iter()
                 .flatten()
-                .filter(|r| r["implementation"] == "single-format-v1")
+                .filter(|r| {
+                    r["implementation"] == "single-format-v1"
+                        || r["implementation"] == "single-grouped-format-v1"
+                })
                 .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
                 .collect(),
             double_format: report
                 .and_then(|r| r["nativeBindings"].as_array())
                 .into_iter()
                 .flatten()
-                .filter(|r| r["implementation"] == "double-format-v1")
+                .filter(|r| {
+                    r["implementation"] == "double-format-v1"
+                        || r["implementation"] == "double-grouped-format-v1"
+                })
                 .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
                 .collect(),
             int64_to_string: report

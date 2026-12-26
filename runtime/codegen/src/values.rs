@@ -2134,8 +2134,18 @@ fn compile_with_driver<M: Module>(
                 .map(AbiParam::new),
             );
             sig.returns.push(AbiParam::new(types::I32));
-            let service = module.declare_function(symbol, Linkage::Import, &sig)?;
             for index in indices {
+                let symbol = if d.grouped_float_format.contains(index) {
+                    match (ty == types::F32, d.native_gc) {
+                        (true, true) => "neoclr_single_grouped_format_rooted_v1",
+                        (true, false) => "neoclr_single_grouped_format_v1",
+                        (false, true) => "neoclr_double_grouped_format_rooted_v1",
+                        (false, false) => "neoclr_double_grouped_format_v1",
+                    }
+                } else {
+                    symbol
+                };
+                let service = module.declare_function(symbol, Linkage::Import, &sig)?;
                 float_format_services.insert(*index, service);
             }
         }
@@ -4552,12 +4562,11 @@ fn compile_with_driver<M: Module>(
                     );
                     let arena = b.ins().iadd_imm(fault_context.unwrap(), 1048);
                     let args = if float_format_services.contains_key(&i) {
-                        let swedish = parameters[3];
                         vec![
                             parameters[0],
                             parameters[1],
                             parameters[2],
-                            swedish,
+                            parameters[3],
                             arena,
                             output,
                         ]

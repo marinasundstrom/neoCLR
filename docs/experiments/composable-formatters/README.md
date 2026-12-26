@@ -105,3 +105,14 @@ The sample now constructs decimal kilometres directly from the signed metre coef
 Use `--suite decimal` with the public writer fixture and the same measurement commands above. Both revisions use eight renders per batch and three warmed batches. The before run uses the baseline runtime and its original Length source. The divide-only workload continues to exercise general division in both revisions. Timing is sensitive to host load. [All before/after measurements](public/decimal-measurements.csv).
 
 Run the guest with `verify-decimals` for direct writer, string, culture, capacity and conversion checks. The `invalid-decimal-format` invocation must fault before an empty destination can mask an invalid format. The existing DecimalTests and CurrencyTests also passed on both engines.
+
+## Grouped Single and Double
+
+The same compiled guest formatted -1234567.5 with N2 before and after the grouped renderer change. On macOS ARM64, each run warmed the formatter, checked the exact localized text, and measured three batches of 32 renders against an empty-loop control. The baseline was `f7d71e3e2`. Build `grouped/GroupedFloat.rvnproj` and use `measure.py --suite grouped` with the engine and allocation probes described above.
+
+| Value and culture | JIT allocations per render | JIT payload bytes per render | Interpreter host bytes requested per render |
+| --- | ---: | ---: | ---: |
+| Single, fr-CH | 3 → 1 | 77 → 25 | 4,992,472 → 877,386 |
+| Double, hi-IN | 3 → 1 | 69 → 21 | 5,115,161 → 875,945 |
+
+The remaining JIT allocation holds the result string. Interpreter tracked guest objects fell from one to zero in both cases. Interpreter string storage sits outside that counter. The separate host counter includes string storage and VM bookkeeping and measures cumulative allocation requests. [Allocation results](grouped/allocations.csv)

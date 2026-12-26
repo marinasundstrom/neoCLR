@@ -28,6 +28,9 @@ public class Culture {
     /// French (Switzerland) numeric and currency conventions.
     static val FrenchSwitzerland: Culture => Culture(7)
 
+    // Private grouped-float binding: ASCII, Swedish NBSP, Swiss French NNBSP, Arabic-Indic.
+    internal val FloatingPunctuation: int => if kind == 1 { 1 } else if kind == 7 { 2 } else if kind == 6 { 3 } else { 0 }
+
     val Name: string {
         get {
             if kind == 1 {

@@ -1,0 +1,9 @@
+revision,engine,case,batch_size,tracked_objects_per_render,native_payload_bytes_per_render,host_calls_per_render,host_requested_bytes_per_render
+before,interpreter,single-swiss,32,1.00,,27516.66,4992471.81
+before,interpreter,double-hindi,32,1.00,,26757.88,5115160.75
+before,jit,single-swiss,32,3.00,77.00,,
+before,jit,double-hindi,32,3.00,69.00,,
+after,interpreter,single-swiss,32,0.00,,4036.05,877385.65
+after,interpreter,double-hindi,32,0.00,,4024.90,875945.15
+after,jit,single-swiss,32,1.00,25.00,,
+after,jit,double-hindi,32,1.00,21.00,,

@@ -71,11 +71,11 @@ public struct Double : Number, EquatableTo<double>, Formattable {
     func ToString(format: string, culture: Globalization.Culture) -> string {
         let code = Globalization.FloatingFormatting.FormatCode(format)
         let precision = Globalization.FloatingFormatting.Precision(format)
-        let commaDecimal = Globalization.NumberFormat.DecimalSeparator(culture) == ","
-        if (code == 78 || code == 110) && (culture.Name == "hi-IN" || culture.Name == "fr-CH") {
-            let fixedText = neoCLR.Runtime.FormatDouble(m_value, 70, precision, commaDecimal)
-            return Globalization.FloatingFormatting.GroupFixed(fixedText, culture)
+        if code == 78 || code == 110 {
+            let sizes = Globalization.NumberGrouping.ForCulture(culture)
+            return neoCLR.Runtime.FormatGroupedDouble(m_value, precision, sizes.Secondary, culture.FloatingPunctuation)
         }
+        let commaDecimal = Globalization.NumberFormat.DecimalSeparator(culture) == ","
         let text = neoCLR.Runtime.FormatDouble(m_value, code, precision, commaDecimal)
         return if culture.Name == "ar-EG" { Globalization.ArabicNumerals.Encode(text) } else { text }
     }
