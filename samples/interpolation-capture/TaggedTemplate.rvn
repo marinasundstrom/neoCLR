@@ -4,7 +4,15 @@ import System.Linq.*
 import System.Text.*
 
 // A consumer can choose its own result type and interpretation of the holes.
-record class TemplateArguments(val Segments: FrozenList<string>, val Values: FrozenList<object?>)
+class TemplateArguments {
+    val Segments: FrozenList<string>
+    val Values: FrozenList<object?>
+
+    init(segments: FrozenList<string>, values: FrozenList<object?>) {
+        Segments = segments
+        Values = values
+    }
+}
 
 func SplitTemplate(template: InterpolatedText) -> TemplateArguments {
     let segments = ArrayList<string>()
