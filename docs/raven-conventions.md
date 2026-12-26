@@ -611,6 +611,47 @@ attribute-description contract fixtures are retained. See the
 [migration inventory and focused checks](validation/descriptive-test-names-20261029/README.md). See [testing](../api-docs/testing.md) and
 [benchmarking](../api-docs/benchmarking.md) for the development-only contract.
 
+## Unused results and explicit discards
+
+Decide what needs handling from the type of the **whole expression**. Apply
+this rule after `await`, propagation (`?`) or unwrap-or-fail (`!`).
+
+- A statement producing `unit` needs no discard. Write `html.WriteText(text)?`
+  for a fallible write in a function that propagates the stream error.
+- Handle a bare `Result` or `Optional`, including `Result<unit, E>`. Returning
+  the carrier passes responsibility to the caller. Propagation handles one
+  layer: `Result<Optional<Page>, E>` still yields an `Optional<Page>` to handle.
+  Await or return
+  tasks and handle the resulting value. An explicit discard is a deliberate
+  decision to give up that information. For example, `_ = html.WriteText(text)`
+  explicitly accepts losing a stream failure, while `html.WriteText(text)?`
+  propagates it. Prefer propagation in renderers.
+- When a successful operation also yields a meaningful value, use it or mark the
+  intentional discard. For example, `_ = stream.Seek(0)!` ignores the new
+  position after checking success.
+- Treat the tail position separately. When its value supplies the implicit
+  return, check it against the function's return contract. A final `unit`
+  expression in a `unit` function needs no discard. An explicit `return` can
+  clarify which value the author intended to return.
+- Prefer quiet ordinary statement positions for incidental success results.
+  Reserve an unused-result warning for a clear obligation, such as a failure,
+  an unawaited task or a computed value the caller would otherwise lose.
+- For analyzer design, distinguish an in-place operation whose return value is
+  optional from one that computes a replacement. For example, discarding
+  `ImmutableList.Append` loses the new list. A return type matching the receiver
+  by itself is insufficient evidence that a result is optional.
+
+A candidate for Raven is to let libraries declare which return values must be
+used and which are incidental to an operation. Kotlin's default checker uses
+API markings, supports a broader project mode, and carries those contracts to
+downstream consumers. In Raven any permission to ignore a successful value
+would still need to preserve the obligation to handle an enclosing `Result`.
+See [Kotlin's unused return value checker](https://kotlinlang.org/docs/unused-return-value-checker.html).
+
+These are call-site conventions. Diagnostic coverage varies by compiler entry
+point. A build passing alone does not establish that its unused-result analyzer
+was active.
+
 ## Recoverable failures versus terminal failure (2026-10-30)
 
 Author direction: choose Result when the API should signal a recoverable failure

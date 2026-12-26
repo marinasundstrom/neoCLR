@@ -39,6 +39,7 @@ Media type structure, typed presets and Content-Type parsing are available in th
 | Logging | [Structured state, factories and providers](logging.md) · Neo.Logging / Neo.Logging.Abstractions |
 | Localization | [Catalogue loading and fallback](localization.md) · Neo.Localization / Neo.Localization.Abstractions |
 | Dates and globalization | [System.Time](xref:System.Time) · [System.Globalization](xref:System.Globalization) |
+| HTML output | [Forward-only UTF-8 HTML rendering](neo-web.md#writing-html-fragments-development) |
 | HTTP message roles | [Client/server contracts and migration](http-messages.md) |
 | HTTP header views | [Header collection, names and safe lookup](http-headers.md) |
 | Experimental web hosting | [Neo.Web hosting, typed HTTP results and lifetime](neo-web.md) |

@@ -404,3 +404,8 @@ selection is independent. Custom results can write preformatted content directly
 The text-only demo cache bypasses requests carrying Accept, allowing negotiation
 and refusal to run normally. Its default-text cache entries retain Vary: Accept;
 it remains an application example, not a general representation-aware cache.
+
+[HTML pages](html/Main.rvn) uses one forward-only renderer for two endpoints.
+`/live` renders into the request's response-content stream and rewinds it for
+the transport. `/cached` serves bytes rendered once at startup. The sample
+requests both over loopback and checks their content type and every UTF-8 byte.

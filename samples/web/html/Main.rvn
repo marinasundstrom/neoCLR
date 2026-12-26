@@ -1,0 +1,96 @@
+module Examples.HtmlPages
+
+import System.*
+import System.IO.*
+import System.Result.*
+import System.Concurrency.Tasks.*
+import System.Web.Html.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.HttpContext
+
+func Render(output: SyncOutputStream) -> Result<unit, StreamError> {
+    let html = HtmlWriter(output)
+    html.StartElement("h1")?
+    html.WriteText("Café & 茶")?
+    html.EndElement()?
+    html.StartElement("p")?
+    html.StartElement("a")?
+    html.WriteAttribute("href", "/read?q=\"茶\"&page=1")?
+    html.WriteText("Read <more> \"now\"")?
+    html.EndElement()?
+    html.StartElement("br")?
+    html.EndElement()?
+    return html.EndElement()
+}
+
+func Snapshot(stream: MemoryStream) -> byte[] {
+    let length = (int)stream.GetLength()!
+    let bytes = System.Array<byte>.Create(length)
+    _ = stream.Seek(0)!
+    let input: SyncInputStream = stream
+    if input.Read(bytes)! != length { Panic("Incomplete memory stream") }
+    return bytes
+}
+
+class Pages {
+    private val cache: byte[]
+    private val mediaType: MediaType = MediaType.Parse("text/html; charset=utf-8")!
+
+    init() {
+        let buffer = MemoryStream()
+        Render(buffer)!
+        cache = Snapshot(buffer)
+        buffer.Close()
+    }
+
+    func Live(context: HttpContext) -> Task<Result<unit, WebError>> {
+        let body = MemoryStream()
+        Render(body)!
+        let length = (int)body.GetLength()!
+        _ = body.Seek(0)!
+        let content = HttpStreamContent.Create(body, length, false, mediaType)!
+        context.Response.Respond(HttpStatusCode.OK, content)
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    }
+
+    func Cached(context: HttpContext) -> Task<Result<unit, WebError>> {
+        let memory: ReadOnlyMemory<byte> = cache
+        context.Response.Respond(HttpStatusCode.OK, HttpMemoryContent(memory, mediaType))
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    }
+}
+
+async func Verify(client: HttpClient, url: string) -> Task<()> {
+    use response = (await client.Get(url))!
+    if (int)response.StatusCode != 200 { Panic("Expected a successful page response") }
+    let headers = response.GetHeaderValues("Content-Type")
+    if headers.Count != 1 || headers[0] != "text/html; charset=utf-8" { Panic("Expected HTML in UTF-8") }
+    let body = MemoryStream()
+    (await response.Content.CopyTo(body))!
+    let actual = Snapshot(body)
+    body.Close()
+    let expected = "<h1>Café &amp; 茶</h1><p><a href=\"/read?q=&quot;茶&quot;&amp;page=1\">Read &lt;more&gt; \"now\"</a><br></p>".Utf8Bytes
+    if actual.Length != expected.Length { Panic("Unexpected HTML length") }
+    for i in 0..actual.Length {
+        if actual[i] != expected[i] { Panic("Unexpected HTML byte") }
+    }
+}
+
+async func Main() -> Task<()> {
+    let pages = Pages()
+    use builder = WebApplication.CreateBuilder()
+    builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
+    use app = builder.Build()!
+    _ = app.MapContext("GET", "/live", pages.Live)!
+    _ = app.MapContext("GET", "/cached", pages.Cached)!
+    let lifetime = app.RunAsync()
+    let origin = "http://127.0.0.1:" + app.GetLocalPort()!.ToString()
+    use client = HttpClient()
+    await Verify(client, origin + "/live")
+    await Verify(client, origin + "/cached")
+    app.Stop()
+    (await lifetime)!
+    Console.WriteLine("Live and cached HTML match the expected UTF-8 bytes")
+}

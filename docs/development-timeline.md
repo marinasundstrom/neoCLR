@@ -1,5 +1,18 @@
 # Development conversation record
 
+## 2026-12-26 — Separating HTML production from Markdown
+
+The author proposed a small Neo.Web CMS that serves cached pages from Markdown.
+The assistant proposed starting with a forward-only HTML writer that can render to
+different UTF-8 destinations. The author chose `System.Web.Html` and suggested
+`System.Web.Markdown` as a future sibling, grouping both with web document
+formats. The [first sample](../samples/web/html/Main.rvn) exercises the writer
+through two HTTP endpoints. Markdown parsing and the CMS remain proposals.
+The author also described a future HTML node tree for transformations and a
+view engine that could generate writer calls. Both could share this output API.
+The writer keeps open element names proportional to nesting depth. The sample's
+response and cache destinations separately retain their output bytes.
+
 ## 2026-12-26 — Decimal and binary floating-point conversions
 
 The author asked how neoCLR handles Decimal and Double after the .NET rounding
