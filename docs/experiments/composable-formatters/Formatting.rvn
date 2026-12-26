@@ -1,0 +1,120 @@
+import System.*
+import System.Globalization.*
+import System.Result.*
+import System.Text.*
+
+// False means the destination is full. Only bytes before Written are committed.
+class Utf8Destination {
+    private val buffer: byte[]
+    var Written: int = 0
+
+    init(buffer: byte[]) { self.buffer = buffer }
+
+    func Byte(value: byte) -> bool {
+        if Written == buffer.Length { return false }
+        buffer[Written] = value
+        Written += 1
+        return true
+    }
+
+    func Append(text: string) -> bool {
+        let bytes = text.Utf8Bytes
+        if bytes.Length > buffer.Length - Written { return false }
+        for i in 0..bytes.Length { buffer[Written + i] = bytes[i] }
+        Written += bytes.Length
+        return true
+    }
+
+    func Text() -> string {
+        let bytes: ReadOnlySpan<byte> = buffer
+        return Encodings.Utf8.Decode(bytes.Slice(0, Written))!
+    }
+}
+
+record struct Length(val Meters: int)
+
+enum LengthUnit { Meters, Kilometers }
+
+class LengthStyle {
+    val Unit: LengthUnit
+    val FractionDigits: int
+    val Numbers: NumberFormat
+    init(unit: LengthUnit, digits: int, culture: Culture) {
+        if digits < 0 || digits > 3 { Panic("Expected zero to three decimal places") }
+        Unit = unit
+        FractionDigits = digits
+        Numbers = culture.NumberFormat
+    }
+}
+
+// coefficient / divisor is an exact fixed-point input. The caller owns rollback.
+interface NumericFormatter {
+    func Write(coefficient: int, divisor: int, digits: int, numbers: NumberFormat, output: Utf8Destination) -> bool
+}
+
+class DecimalFormatter : NumericFormatter {
+    private val grouped: bool
+    init(grouped: bool) { self.grouped = grouped }
+
+    func Write(coefficient: int, divisor: int, digits: int, numbers: NumberFormat, output: Utf8Destination) -> bool {
+        var magnitude: long = coefficient
+        if magnitude < 0L {
+            if !output.Append(numbers.NegativeSign) { return false }
+            magnitude = -magnitude
+        }
+        var scale = 1L
+        for i in 0..digits { scale *= 10L }
+        let scaled = magnitude * scale
+        var rounded = scaled / divisor
+        let twiceRemainder = (scaled % divisor) * 2L
+        if twiceRemainder > divisor || (twiceRemainder == divisor && rounded % 2L != 0L) {
+            rounded += 1L
+        }
+
+        let whole = rounded / scale
+        var place = 1L
+        while place <= whole / 10L { place *= 10L }
+        while place > 0L {
+            if !output.Byte((byte)(48L + whole / place % 10L)) { return false }
+            if grouped && (place == 1000L || place == 1000000L || place == 1000000000L) {
+                if !output.Append(numbers.NumberGroupSeparator) { return false }
+            }
+            place /= 10L
+        }
+        if digits > 0 && !output.Append(numbers.NumberDecimalSeparator) { return false }
+        place = scale / 10L
+        while place > 0L {
+            if !output.Byte((byte)(48L + rounded / place % 10L)) { return false }
+            place /= 10L
+        }
+        return true
+    }
+}
+
+// Comparison path: identical numeric algorithm, but materialize its string before appending.
+class MaterializedNumber : NumericFormatter {
+    private val inner: NumericFormatter
+    private val scratch = Utf8Destination(System.Array<byte>.Create(64))
+    init(inner: NumericFormatter) { self.inner = inner }
+    func Write(coefficient: int, divisor: int, digits: int, numbers: NumberFormat, output: Utf8Destination) -> bool {
+        scratch.Written = 0
+        if !inner.Write(coefficient, divisor, digits, numbers, scratch) { Panic("Numeric scratch bound") }
+        return output.Append(scratch.Text())
+    }
+}
+
+class LengthFormatter {
+    private val numeric: NumericFormatter
+    init(numeric: NumericFormatter) { self.numeric = numeric }
+    func Write(length: Length, style: LengthStyle, output: Utf8Destination) -> bool {
+        let start = output.Written
+        let kilometers = style.Unit == LengthUnit.Kilometers
+        let divisor = if kilometers { 1000 } else { 1 }
+        let suffix = if kilometers { " km" } else { " m" }
+        if numeric.Write(length.Meters, divisor, style.FractionDigits, style.Numbers, output) && output.Append(suffix) {
+            return true
+        }
+        output.Written = start
+        return false
+    }
+}

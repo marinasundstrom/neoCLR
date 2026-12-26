@@ -1,0 +1,100 @@
+import System.*
+import System.Globalization.*
+import System.Optional.*
+import System.Result.*
+
+func Expect(actual: string, expected: string) {
+    if String.CompareOrdinal(actual, expected) != 0 { Panic("Unexpected UTF-8 output: " + actual) }
+}
+
+func Check(formatter: LengthFormatter, meters: int, style: LengthStyle, expected: string) {
+    let output = Utf8Destination(System.Array<byte>.Create(expected.Utf8Bytes.Length))
+    if !formatter.Write(Length(meters), style, output) { Panic("Expected an exact fit") }
+    Expect(output.Text(), expected)
+}
+
+func Verify() {
+    let plain = LengthFormatter(DecimalFormatter(false))
+    let grouped = DecimalFormatter(true)
+    let swedish = LengthStyle(LengthUnit.Kilometers, 2, Culture.SwedishSweden)
+    Check(plain, 2400, swedish, "2,40 km")
+    Check(plain, 1234567, swedish, "1234,57 km")
+    Check(LengthFormatter(grouped), 1234567, swedish, "1 234,57 km")
+    Check(LengthFormatter(MaterializedNumber(grouped)), 1234567, swedish, "1 234,57 km")
+    let invariant = LengthStyle(LengthUnit.Kilometers, 2, Culture.Invariant)
+    Check(plain, 2405, invariant, "2.40 km")
+    Check(plain, 2415, invariant, "2.42 km")
+    Check(plain, -9995, invariant, "-10.00 km")
+    Check(plain, 0, LengthStyle(LengthUnit.Meters, 0, Culture.Invariant), "0 m")
+    Check(plain, -2147483647 - 1, LengthStyle(LengthUnit.Meters, 3, Culture.Invariant), "-2147483648.000 m")
+
+    // Fail during digits, within the multibyte separator, and on the unit suffix.
+    for size in 1..13 {
+        let small = Utf8Destination(System.Array<byte>.Create(size))
+        _ = small.Append("!")
+        if LengthFormatter(grouped).Write(Length(1234567), swedish, small) { Panic("Unexpected fit") }
+        Expect(small.Text(), "!")
+    }
+}
+
+class Workload {
+    private val mode: string
+    private val parts: int
+    private val fragment: string
+    private val fragments: string[]
+    private val output = Utf8Destination(System.Array<byte>.Create(4096))
+    private val style = LengthStyle(LengthUnit.Kilometers, 2, Culture.SwedishSweden)
+    private val formatter: LengthFormatter
+    private var expected = ""
+
+    init(mode: string, parts: int, fragment: string) {
+        self.mode = mode
+        self.parts = parts
+        self.fragment = fragment
+        fragments = System.Array<string>.Create(parts)
+        for i in 0..parts { fragments[i] = fragment }
+        let grouped = DecimalFormatter(true)
+        var numeric: NumericFormatter = grouped
+        if mode == "materialized" { numeric = MaterializedNumber(grouped) }
+        formatter = LengthFormatter(numeric)
+        if mode == "direct" || mode == "materialized" { expected = "1 234,57 km" }
+        else {
+            for i in 0..parts { expected = expected + fragment }
+        }
+    }
+
+    func Batch(count: int) {
+        for i in 0..count {
+            output.Written = 0
+            if mode == "direct" || mode == "materialized" {
+                if !formatter.Write(Length(1234567), style, output) { Panic("Destination full") }
+            } else if mode == "append" {
+                for part in 0..parts {
+                    if !output.Append(fragment) { Panic("Destination full") }
+                }
+            } else if mode == "join" {
+                if !output.Append(String.Join("", fragments)) { Panic("Destination full") }
+            } else if mode == "concat" {
+                var text = ""
+                for part in 0..parts { text = text + fragment }
+                if !output.Append(text) { Panic("Destination full") }
+            } else { Panic("Unknown mode") }
+        }
+        Expect(output.Text(), expected)
+    }
+}
+
+func Main(args: string[]) {
+    Verify()
+    let repeats = Int32.Parse(args[1])!
+    let workload = Workload(args[0], Int32.Parse(args[2])!, args[3])
+    workload.Batch(2)
+    Console.WriteLine("ready")
+    while true {
+        let Some(command) = Console.ReadLine()! else { break }
+        if command == "quit" { break }
+        if command != "run" { Panic("Unknown command") }
+        workload.Batch(repeats)
+        Console.WriteLine("ok")
+    }
+}

@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Formatting experiment (2026-12-26).** At the author’s request, an application-defined Length formatter delegates to a numeric formatter on one UTF-8 destination. The [prototype and measurements](experiments/composable-formatters/) inform future string and formatting work.
+
 **Application settings (2026-12-26).** The author selected TOML for Neo.Web’s
 default file providers and retained JSON by explicit registration. The
 [TOML 1.1 reader](../api-docs/toml.md) and [file provider](../api-docs/configuration.md#toml-file-configuration-development-after-preview-20)

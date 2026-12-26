@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-26 — Formatting into one UTF-8 destination
+
+The author shared a formatting proposal, then asked for a Raven prototype using an application-defined length and a numeric formatter. The author also asked whether stressing the string model would justify larger changes. The assistant compared direct writes with materializing the same number, and repeated byte appends with concatenation for equal-length ASCII and Unicode inputs. The [experiment](experiments/composable-formatters/) records the engine-specific measurements and limits of the comparison.
+
 ## 2026-12-26 — TOML configuration direction
 
 The author requested TOML as the default Neo.Web file format and JSON through

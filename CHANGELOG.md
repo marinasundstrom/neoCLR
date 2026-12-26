@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Added a Raven experiment that composes application and numeric formatters on one UTF-8 destination and measures the cost of intermediate strings on both execution engines.
+
 - Neo.Configuration adds AddTomlFile for file-backed snapshots and explicit reload. Neo.Web now loads optional appsettings.toml and appsettings.{Environment}.toml before environment variables. Register existing JSON settings explicitly with AddJsonFile.
 
 - System.Data.Toml reads TOML 1.1 documents, preserving ordinal keys, ordered arrays and each scalar kind, including offset and local dates and times. Parse errors carry the UTF-8 byte offset.
