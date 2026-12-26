@@ -6,6 +6,7 @@ import System.Storage.StorageItem
 
 import System.*
 import System.Storage.Path
+import System.Storage.InvalidPathError
 import System.Collections.*
 import System.IO.*
 import System.Text.*
@@ -61,9 +62,9 @@ class ProviderDirectory : Directory {
     val Path: Path => path
     val Name: string => System.Storage.Path.GetFileName(path.Text)
 
-    private func Resolve(relativePath: Path) -> Result<Path, StorageLookupError> {
+    private func Resolve(relativePath: Path) -> Result<Path, InvalidPathError> {
         if relativePath.IsAbsolute {
-            return Failure<StorageLookupError>(StorageLookupError.InvalidPath)
+            return Failure(InvalidPathError())
         }
         if relativePath.Text == "." {
             return Ok(path)
@@ -77,28 +78,28 @@ class ProviderDirectory : Directory {
         }
         return match System.Storage.Path.Parse(resolved) {
             Ok(let child) => Ok(child)
-            Failure(_) => Failure<StorageLookupError>(StorageLookupError.InvalidPath)
+            Failure(_) => Failure(InvalidPathError())
         }
     }
 
     func GetItem(relativePath: Path) -> Result<StorageItem, StorageLookupError> {
         return match Resolve(relativePath) {
             Ok(let child) => provider.GetItem(child)
-            Failure(let error) => Failure(error)
+            Failure(_) => Failure(StorageLookupError.InvalidPath())
         }
     }
 
     func GetDirectory(relativePath: Path) -> Result<Directory, StorageLookupError> {
         return match Resolve(relativePath) {
             Ok(let child) => provider.GetDirectory(child)
-            Failure(let error) => Failure(error)
+            Failure(_) => Failure(StorageLookupError.InvalidPath())
         }
     }
 
     func GetDirectory(name: string) -> Result<Directory, StorageLookupError> {
         return match FileAt(name) {
             Ok(let child) => provider.GetDirectory(child.Path)
-            Failure(let error) => Failure(error)
+            Failure(_) => Failure(StorageLookupError.InvalidPath())
         }
     }
 
@@ -107,9 +108,9 @@ class ProviderDirectory : Directory {
     }
 
     // This resolves a direct child address; it does not query existence.
-    func FileAt(name: string) -> Result<File, StorageLookupError> {
+    func FileAt(name: string) -> Result<File, InvalidPathError> {
         if name.IsEmpty || name == "." || name == ".." || name.ContainsOrdinal("/") {
-            return Failure<StorageLookupError>(StorageLookupError.InvalidPath)
+            return Failure(InvalidPathError())
         }
         var childText = path.Text + "/" + name
         if path.Text == "." {
@@ -123,7 +124,7 @@ class ProviderDirectory : Directory {
                 let file: File = ProviderFile(provider, child)
                 Ok(file)
             }
-            Failure(_) => Failure<StorageLookupError>(StorageLookupError.InvalidPath)
+            Failure(_) => Failure(InvalidPathError())
         }
     }
 

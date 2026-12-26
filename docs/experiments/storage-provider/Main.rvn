@@ -74,11 +74,7 @@ func RoundTrip(directory: Directory, provider: StorageProvider) {
 
 func RejectChild(directory: Directory, name: string) {
     match directory.FileAt(name) {
-        Failure(let error) => {
-            if !(error is System.Storage.StorageLookupError.InvalidPath) {
-                Panic("Wrong child-name error")
-            }
-        }
+        Failure(_) => { }
         Ok(_) => Panic("Invalid child name accepted")
     }
 }

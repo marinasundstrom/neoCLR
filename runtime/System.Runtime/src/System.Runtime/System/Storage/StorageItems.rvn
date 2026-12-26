@@ -19,7 +19,8 @@ public interface Directory : StorageItem {
     func GetItem(relativePath: Path) -> Result<StorageItem, StorageLookupError>
     func GetDirectory(name: string) -> Result<Directory, StorageLookupError>
     func GetDirectory(relativePath: Path) -> Result<Directory, StorageLookupError>
-    func FileAt(name: string) -> Result<File, StorageLookupError>
+    /// Constructs a direct child address without accessing storage.
+    func FileAt(name: string) -> Result<File, InvalidPathError>
     func GetFile(name: string) -> Result<File, StorageLookupError>
     func GetFile(relativePath: Path) -> Result<File, StorageLookupError>
 }

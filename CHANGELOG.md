@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Directory.FileAt returns InvalidPathError for invalid child addresses. Storage lookups and enumeration retain their provider failures. The Unix JIT entry point enables the existing lexical path bindings.
+
 - StreamReader, StreamWriter and their synchronous counterparts now return the concrete wrapper from Create. Remove the unwrap at construction; reads, writes and finalization retain their operation errors.
 
 - DI registration methods now return `InvalidServiceRegistrationError` with the

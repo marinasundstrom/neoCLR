@@ -85,7 +85,7 @@ The sample ProviderDirectory implements the platform Directory interface. Constr
 | `Path: Path` | Return the validated logical path without querying storage. |
 | `GetFile(relativePath: Path) -> Result<File, StorageLookupError>` | Resolve a relative logical path against this directory and query through its retained provider. Nested segments are accepted. Absolute values return InvalidPath without querying; `.` queries this directory address as a file and normally returns WrongKind. |
 | `GetFile(name: string) -> Result<File, StorageLookupError>` | Validate a direct child name, then query the provider. Invalid names return InvalidPath; provider lookup errors are preserved. |
-| `FileAt(name: string) -> Result<File, StorageLookupError>` | Validate a direct child name, parse the combined logical path, then construct a File descriptor retaining the same provider. Empty names, `.`, `..` and names containing separators, colon or NUL are rejected with InvalidPath. |
+| `FileAt(name: string) -> Result<File, InvalidPathError>` | Validate a direct child name, parse the combined logical path, then construct a File descriptor retaining the same provider. Empty names, `.`, `..` and names containing separators, colon or NUL are rejected with InvalidPath. |
 
 FileAt constructs an address without I/O and can describe a file to create later.
 GetFile queries its current kind/existence. Validation is not a security

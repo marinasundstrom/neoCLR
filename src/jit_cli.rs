@@ -155,6 +155,9 @@ pub(crate) fn run(
         "--bind-socket-client",
     ]);
     command.args(["--bind-runtime-async", "--bind-file-watch"]);
+    if !windows {
+        command.arg("--bind-paths");
+    }
     command.arg("--bind-file-input");
     command.arg("--bind-file-output");
     if let Some(collector) = garbage_collector {

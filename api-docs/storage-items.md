@@ -29,7 +29,7 @@ not enforce this compiler metadata; closure is not a native runtime security bou
 | `Directory.GetItems(maxItems)` | Return a bounded snapshot of direct child StorageItem interfaces or an error; never silently truncate. |
 | `Directory.GetItem(relativePath)` | Look up either child kind, retaining directory context. |
 | `Directory.GetDirectory(name or relativePath)` | Look up a child directory; string accepts one name, Path accepts relative segments. |
-| `Directory.FileAt(name)` | POC operation constructing a child File address without I/O; invalid names return StorageLookupError.InvalidPath. |
+| `Directory.FileAt(name)` | POC operation constructing a child File address without I/O; invalid names return InvalidPathError. |
 | `Directory.GetFile(name)` | Resolve one child name and explicitly look up its file. |
 | `Directory.GetFile(relativePath)` | Resolve a relative Path, including nested segments; reject absolute inputs. |
 
@@ -169,3 +169,7 @@ not a public socket dependency. Native builds need the file-output binding and a
 GC/owner completion host (the HTTP build profile supplies these). The stable public
 contract does not expose worker threads, native handles or callback adapters.
 See [implementation and qualification](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/async-file-append-20261114/README.md).
+
+On the macOS ARM64 JIT, lexical child address construction uses the Unix path
+bindings. Host directory enumeration uses the separate StorageList service,
+currently supported by the interpreter.

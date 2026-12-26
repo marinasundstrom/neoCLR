@@ -10,6 +10,14 @@ import System.Storage.StorageLookupError
 func Main() {
     let provider: System.Storage.StorageProvider = System.Storage.FileSystem("listing")
     let root = RequireDirectory(provider, RequirePath("/"))
+    for name in ["", ".", "..", "a/b"] {
+        let address: Result<File, System.Storage.InvalidPathError> = root.FileAt(name)
+        if address is Ok(_) { Panic("Invalid direct child accepted") }
+    }
+    let absent = root.FileAt("absent-child")!
+    if absent.Name != "absent-child" || root.GetFile("absent-child") is not Failure(StorageLookupError.NotFound) {
+        Panic("Address construction must succeed independently of existence")
+    }
     match root.GetItems(2) {
         Ok(let items) => {
             if items.Count != 2 || items[0].Name != "a-dir" || items[1].Name != "z.txt" {

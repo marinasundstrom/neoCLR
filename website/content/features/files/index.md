@@ -29,7 +29,7 @@ Equality and hashing use that spelling, not filesystem identity, case folding or
 Unicode normalization. Providers decide how a valid Path resolves. Other APIs can
 accept text without requiring callers to adopt Path universally.
 
-Directory.FileAt describes an address; GetFile explicitly checks it. A successful
+`Directory.FileAt` describes an address and reports `InvalidPathError` for invalid child names. `GetFile` checks existence and reports lookup failures. A successful
 lookup cannot guarantee that a later open succeeds. Relative paths resolve within
 a directory; absolute paths belong to provider-level lookup. The directory string
 overload accepts one child name. GetItems produces a bounded synchronous snapshot.
