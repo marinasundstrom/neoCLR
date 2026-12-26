@@ -112,8 +112,8 @@ The writer extension owns one rollback
 boundary across literals, formatted fields and grapheme alignment.
 
 A captured interpolation retains the values evaluated at its creation.
-A reusable unbound template that accepts replacement values would need a way
-to identify its slots and validate their types. That remains a separate design.
+The sample below explores a reusable shape with positional slots. A consumer
+can require particular types when it interprets those slots.
 
 The shared syntax follows the expression, optional width and optional format of
 [C# interpolation](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/tokens/interpolated).
@@ -132,9 +132,16 @@ empty segment between adjacent holes. A field with `N2` still supplies the
 original number to the consumer.
 
 JavaScript also exposes the raw source spelling of literals and reuses a stable
-literal array at each tagged call site. The Raven sample receives decoded text
-and creates its segment list per call. Dedicated tag syntax, raw literals and
-call-site identity remain open language-design questions.
+literal array at each tagged call site. The Raven prototype models that lifetime
+explicitly. A `ReadingTemplate` instance owns one `TemplateShape` with a frozen
+list of decoded segments. Each `Evaluate` runs the hole expressions in order
+and binds their values to that shape. Binding checks the slot count and retains
+a shallow snapshot. The application can inspect an earlier evaluation after
+later calls. Format strings, alignment and field names remain available on
+`InterpolatedText`; the sample shape uses positional values and literal text.
+
+The application owns the site lifetime. Automatic per-source-site hoisting,
+dedicated tag syntax and raw source literals remain open compiler questions.
 [JavaScript tagged templates](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals#tagged_templates)
 
 ### Rendering one capture on .NET and neoCLR

@@ -4,14 +4,44 @@ import System.Linq.*
 import System.Text.InterpolatedText
 import System.Text.InterpolationPart
 
-// A consumer can choose its own result type and interpretation of the holes.
-class TemplateArguments {
+// A shape contains decoded literal text only. Each gap is one positional slot.
+class TemplateShape {
     val Segments: FrozenList<string>
+
+    init(segments: Iterable<string>) {
+        Segments = segments.ToFrozenList()
+        if Segments.Count == 0 { Panic("A template needs at least one literal segment") }
+    }
+
+    func Bind(values: Iterable<object?>) -> TemplateArguments {
+        let captured = values.ToFrozenList()
+        if captured.Count != Segments.Count - 1 { Panic("Wrong number of template substitutions") }
+        return TemplateArguments(self, captured)
+    }
+}
+
+class TemplateArguments {
+    val Shape: TemplateShape
     val Values: FrozenList<object?>
 
-    init(segments: FrozenList<string>, values: FrozenList<object?>) {
-        Segments = segments
+    internal init(shape: TemplateShape, values: FrozenList<object?>) {
+        Shape = shape
         Values = values
+    }
+}
+
+// Model what a compiler could hoist at this particular template site.
+class ReadingTemplate {
+    private val shape: TemplateShape
+
+    init() {
+        let literals: string[] = ["", "", " = ", ""]
+        shape = TemplateShape(literals)
+    }
+
+    func Evaluate(meter: Meter, unit: string) -> TemplateArguments {
+        let values: object?[] = [meter.Next(), unit, meter.Next()]
+        return shape.Bind(values)
     }
 }
 
@@ -30,20 +60,49 @@ func SplitTemplate(template: InterpolatedText) -> TemplateArguments {
         }
     }
     segments.Add(literal)
-    return TemplateArguments(segments.ToFrozenList(), values.ToFrozenList())
+    return TemplateShape(segments).Bind(values)
 }
 
 func CheckTemplate() {
     let reading = 42
     let unit = "kPa"
     let template = SplitTemplate("${reading}${unit} = ${reading:N2}")
-    if template.Segments.Count != 4 || template.Segments[0] != "" ||
-        template.Segments[1] != "" || template.Segments[2] != " = " || template.Segments[3] != "" {
-        Panic("Unexpected literal segments")
-    }
+    CheckSegments(template.Shape.Segments)
     if template.Values.Count != 3 || !(template.Values[0] is int first && first == reading) ||
         !(template.Values[1] is string symbol && symbol == unit) ||
         !(template.Values[2] is int last && last == reading) {
         Panic("Unexpected template substitutions")
+    }
+}
+
+func CheckReusableTemplate() {
+    let site = ReadingTemplate()
+    let meter = Meter()
+    let first = site.Evaluate(meter, "kPa")
+    let second = site.Evaluate(meter, "Pa")
+    if !Object.ReferenceEquals(first.Shape, second.Shape) ||
+        !Object.ReferenceEquals(first.Shape.Segments, second.Shape.Segments) {
+        Panic("Repeat evaluations must share literal segments")
+    }
+    if Object.ReferenceEquals(first.Values, second.Values) || meter.Reads != 4 {
+        Panic("Each evaluation must capture fresh substitutions")
+    }
+    CheckSegments(first.Shape.Segments)
+    CheckReadings(first, 1, "kPa", 2)
+    CheckReadings(second, 3, "Pa", 4)
+}
+
+func CheckSegments(segments: FrozenList<string>) {
+    if segments.Count != 4 || segments[0] != "" || segments[1] != "" ||
+        segments[2] != " = " || segments[3] != "" {
+        Panic("Unexpected literal segments")
+    }
+}
+
+func CheckReadings(call: TemplateArguments, expectedFirst: int, expectedUnit: string, expectedLast: int) {
+    if !(call.Values[0] is int first && first == expectedFirst) ||
+        !(call.Values[1] is string unit && unit == expectedUnit) ||
+        !(call.Values[2] is int last && last == expectedLast) {
+        Panic("Lost the type, value or evaluation order of a substitution")
     }
 }

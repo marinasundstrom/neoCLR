@@ -51,3 +51,22 @@ write preserves the prefix. [Writer checks](WriterChecks.rvn)
 original integer even on the field carrying `N2`. This is an ordinary Raven
 function with an `InterpolatedText` parameter and an application-defined return
 type. [Tagged-template sample](TaggedTemplate.rvn)
+
+### Reuse the literal segments
+
+```raven
+let site = ReadingTemplate()
+let meter = Meter()
+let first = site.Evaluate(meter, "kPa")
+let second = site.Evaluate(meter, "Pa")
+```
+
+Both results reference the same `Shape.Segments` list, including the empty
+segments around adjacent and boundary holes. The first call retains
+`[1, "kPa", 2]` and the second retains `[3, "Pa", 4]`. The sample checks
+reference identity, runtime types, and the meter's read count.
+
+`ReadingTemplate` declares its literal segments once and evaluates the three
+substitutions on each call. This models compiler hoisting in ordinary Raven.
+`SplitTemplate` shows how a consumer of an existing interpolation can derive
+the same shape from `Parts`. These types belong to the sample.

@@ -15,6 +15,12 @@ and typed substitutions and never invokes the text renderer. Raw source text
 and call-site identity remain open. The author then chose to keep capture on
 `InterpolatedText` and move rendering to extensions while preserving fluent calls. [Design and sample](design/composable-formatting.md#tagged-template-consumers)
 
+The author next requested a prototype that shares literal segments across
+calls and captures new values each time. The assistant modeled the site as an
+application-owned object. Its [sample](../samples/interpolation-capture/TaggedTemplate.rvn)
+checks shared segment identity and the independent results of two evaluations.
+Automatic compiler hoisting remains open.
+
 ## 2026-12-26 — Formatting into one UTF-8 destination
 
 The author shared a formatting proposal, then asked for a Raven prototype using an application-defined length and a numeric formatter. The author also asked whether stressing the string model would justify larger changes. The assistant compared direct writes with materializing the same number, and repeated byte appends with concatenation for equal-length ASCII and Unicode inputs. The [experiment](experiments/composable-formatters/) records the engine-specific measurements and limits of the comparison.
