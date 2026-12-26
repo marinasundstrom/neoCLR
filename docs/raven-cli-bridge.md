@@ -21786,3 +21786,12 @@ value to a required type can call `Never.Absurd<T>`, which terminates if reached
 The .NET projection emits a direct method return as `[DoesNotReturn] void` and
 uses `Raven.Never` in generic arguments. Both targets retain their existing
 terminal mechanisms.
+
+### Record copies through a base-typed receiver
+
+Raven main `a45376f6a` emits the runtime record class's clone through ordinary
+virtual dispatch. Each override calls the copy constructor for its own record.
+The compiler applies the assignments to the returned instance. Rebuild both
+the record declarations and the consumer to use the new method slot.
+The [inherited record fixture](validation/record-copies-20261226/) exercises
+successive base and derived property updates on the interpreter and JIT.

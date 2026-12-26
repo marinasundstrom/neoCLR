@@ -7,9 +7,10 @@ The first `with` updates `Station` through a `Reading` parameter. The test requi
 | Raven compiler | neoCLR interpreter | neoCLR JIT |
 | --- | --- | --- |
 | Bootstrap `6f03c05c6` | Passed | Passed |
-| Main `1e1d3c9a4` | Lost subtype on first copy | Lost subtype on first copy |
+| Main `1e1d3c9a4` (baseline) | Lost subtype on first copy | Lost subtype on first copy |
+| Main [`a45376f6a`](https://github.com/marinasundstrom/raven/commit/a45376f6a) | Passed | Passed |
 
-The bootstrap image calls `Reading.<Clone>$` virtually before setting `Station`. The main image directly constructs `Reading` with its copy constructor. The same subtype assertion detects that difference on either engine.
+Both passing images call `Reading.<Clone>$` virtually before setting `Station`. The earlier main image directly constructed `Reading` with its copy constructor. The same subtype assertion detects that difference on either engine.
 
 ## Reproduce
 

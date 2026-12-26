@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
-- Fixed JIT compilation of Raven record copies when a derived constructor saves an incoming field value in a local before calling its base constructor. The uninitialized receiver still cannot be stored there. The [inherited record-copy fixture](docs/validation/record-copies-20261226/) passes on the interpreter and JIT with Raven bootstrap. Raven main currently constructs the base type when updating through a base-typed parameter.
+- Fixed JIT compilation of Raven record copies when a derived constructor saves an incoming field value in a local before calling its base constructor. The uninitialized receiver still cannot be stored there. The [inherited record-copy fixture](docs/validation/record-copies-20261226/) passes on the interpreter and JIT with Raven bootstrap and with Raven main `a45376f6a`, which now emits a virtual clone call when updating through a base-typed parameter.
 
 - Added System.Never for the Raven `!` type in native method signatures and generic arguments. The [Never sample](samples/never/Main.rvn) shows a terminating branch and a Result with an impossible error payload.
 
