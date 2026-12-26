@@ -116,6 +116,23 @@ The shared syntax follows the expression, optional width and optional format of
 supported cultures and grapheme counts. Format availability follows the value’s
 type on each target.
 
+### Rendering one capture on .NET and neoCLR
+
+| Operation | .NET | neoCLR |
+| --- | --- | --- |
+| Capture type | `System.FormattableString` | `System.Text.InterpolatedText` |
+| Render with invariant culture | `message.ToString(CultureInfo.InvariantCulture)` | `message.Render(Culture.Invariant)` |
+| Render in Swedish | `message.ToString(CultureInfo.GetCultureInfo("sv-SE"))` | `message.Render(Culture.SwedishSweden)` |
+
+Both samples capture `"Readings ${meter.Next():N2} / ${meter.Next():N2}"`.
+The two calls to `Next()` run left to right at capture time and return 1 and 2.
+Each render applies `N2` to those same values using the supplied culture.
+
+The invariant render produces `Readings 1.00 / 2.00` and the Swedish render produces
+`Readings 1,00 / 2,00`. The read count stays at two after both renders.
+
+[.NET sample](https://github.com/marinasundstrom/raven/blob/main/samples/strings/string-interpolation-capture.rav) · [neoCLR sample and expected output](../../samples/interpolation-capture/README.md)
+
 ### Target-typed interpolation for structured logging (development)
 
 When the expected type is `System.Text.InterpolatedText`, Raven on neoCLR

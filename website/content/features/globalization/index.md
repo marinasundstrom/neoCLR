@@ -29,6 +29,13 @@ This tested example outputs:
 
 [Download the complete Raven example →](../../samples/library-date-formatting.rvn)
 
+## Render a captured reading in two cultures (development)
+
+Raven on neoCLR can capture an interpolated reading as `InterpolatedText`.
+Rendering the same capture with invariant and Swedish cultures displays
+`1.00` and `1,00` without reading the meter again. Raven on .NET supports the
+same workflow with `FormattableString`. [Compare the runnable samples](https://github.com/marinasundstrom/neoCLR/tree/main/samples/interpolation-capture).
+
 ## Explicit preferences or system discovery
 
 Culture.Invariant, Culture.SwedishSweden and Culture.HebrewIsrael are immutable
