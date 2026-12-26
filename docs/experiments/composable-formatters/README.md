@@ -286,3 +286,25 @@ the constructor resolver fell to about 40,200 bytes per plain render, versus
 16,100 for concatenation. Stack sampling and total allocation counting are
 independent measurements. Both engines passed the interpolation display-order
 fixture using the same compiled guest and runtime bundle.
+
+### Method names in interpreter dispatch
+
+At `b7529dd8f`, the interpreter cloned the executing method's name before every
+instruction. A writer runs several instructions for each append. The frame
+already retains the method while the instruction executes, so the interpreter
+can copy its name when it reports a fault or prepares a host call that can
+outlive the instruction. Faults retain the same method and instruction offset.
+
+The same interpolation guest and bundle produced these per-render counts in
+three warmed batches of 32 renders with a zero-iteration control.
+
+| Render | Host allocation calls before | After | Host bytes before | After | JIT guest objects | JIT guest payload bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| concat | 2,043 | 1,885 | 349,244 | 337,710 | 22 | 430 |
+| plain | 4,243 | 3,680 | 809,808 | 730,181 | 15 | 322 |
+| composite | 19,805 | 15,619 | 3,562,096 | 2,977,469 | 83 | 1,065 |
+| formatted | 13,713 | 11,060 | 2,623,697 | 2,226,172 | 84 | 1,049 |
+
+Plain interpolation requested 79,627 fewer host bytes per render (9.8%).
+Concatenation saved 11,534 bytes, narrowing the gap from 460,564 to 392,471
+bytes. Guest allocation counts on both engines matched the previous run.

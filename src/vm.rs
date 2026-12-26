@@ -3519,7 +3519,6 @@ fn interpret_instructions_with_dispatch(
             _ => None,
         };
         frame.pc += 1;
-        let context = function.name.clone();
         // Collect only between instructions, before allocation operands leave roots.
         if (matches!(
             op,
@@ -3935,7 +3934,7 @@ fn interpret_instructions_with_dispatch(
                                 call.clone(),
                                 args,
                                 executing_assembly.clone(),
-                                context.clone(),
+                                function.name.clone(),
                                 pc,
                             ));
                             return Ok(None);
@@ -4915,7 +4914,7 @@ fn interpret_instructions_with_dispatch(
                             (*callee).clone(),
                             args,
                             executing_assembly.clone(),
-                            context.clone(),
+                            function.name.clone(),
                             pc,
                         )?);
                         return Ok(None);
@@ -4936,7 +4935,7 @@ fn interpret_instructions_with_dispatch(
                                 (*callee).clone(),
                                 args,
                                 executing_assembly.clone(),
-                                context.clone(),
+                                function.name.clone(),
                                 pc,
                             )?);
                             return Ok(None);
@@ -6501,7 +6500,7 @@ fn interpret_instructions_with_dispatch(
                 continue;
             }
             Err(mut fault) => {
-                fault.function = Some(context);
+                fault.function = Some(function.name.clone());
                 fault.instruction = Some(pc);
                 return Err(fault);
             }
