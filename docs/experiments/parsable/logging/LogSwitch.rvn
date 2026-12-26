@@ -1,0 +1,27 @@
+module Experiments.Logging
+
+import System.*
+import System.Globalization.*
+import System.Result.*
+
+/// TSource identifies the source whose logging policy failed to parse.
+public union LogSwitchError<TSource> {
+    case Empty
+    case UnknownToken(token: string)
+}
+
+public struct LogSwitch<TSource> : Parsable<LogSwitchError<TSource>> {
+    val Enabled: bool
+    init(enabled: bool) { Enabled = enabled }
+
+    static func Parse(value: string) -> Result<LogSwitch<TSource>, LogSwitchError<TSource>> {
+        return Parse(value, Culture.Current)
+    }
+
+    static func Parse(value: string, culture: Culture) -> Result<LogSwitch<TSource>, LogSwitchError<TSource>> {
+        if value == "on" { return Ok(LogSwitch<TSource>(true)) }
+        if value == "off" { return Ok(LogSwitch<TSource>(false)) }
+        if value.IsEmpty { return Failure(LogSwitchError<TSource>.Empty) }
+        return Failure(LogSwitchError<TSource>.UnknownToken(value))
+    }
+}
