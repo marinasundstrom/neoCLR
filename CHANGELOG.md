@@ -10,8 +10,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - DI registration methods now return `InvalidServiceRegistrationError` with the
   requested `ServiceType`. `CreateScope()` reports `ServiceProviderDisposedError`
-  when the provider or its root has been disposed. Factory callbacks, provider
-  construction and service resolution continue to use `ServiceError`.
+  when the provider or its root has been disposed. `ServiceCollection.Build()`
+  returns `ServiceBuildError` with the registered `ServiceType` and a typed
+  `Cause` for a missing or ambiguous constructor. Factory callbacks and service
+  resolution continue to use `ServiceError`.
 
 - Replace `TimeZoneError` with operation-specific errors. `TimeZone.Find` returns
   the rejected ID in `UnknownTimeZoneError.Id`. `GetSystem` also reports

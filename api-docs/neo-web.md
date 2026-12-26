@@ -84,7 +84,7 @@ adapter resolves `Options<WebServerOptions>`, validates and captures its three p
 integers, overflow, empty/NUL addresses, a port outside 0–65535 or nonpositive backlog.
 A malformed configured integer is rejected even if a subsequent callback assigns
 that field. Callback terminal faults retain their existing contract. Resolution
-failures become `WebError.Services`; owned resources are released on failure.
+failures become `WebError.Services`. A DI build failure retains its service type and constructor-selection reason in `ServiceError.Activation`; owned resources are released on failure.
 Other address/listener failures are reported by RunAsync. HttpServer's other transport
 settings remain at their current defaults.
 

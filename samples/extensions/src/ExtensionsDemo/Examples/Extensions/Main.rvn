@@ -11,7 +11,7 @@ import Neo.Localization.*
 import Neo.Logging.*
 import Neo.Configuration.*
 
-async func Main(args: string[]) -> Task<Result<(), InvalidServiceRegistrationError | ServiceProviderDisposedError | ServiceError>> {
+async func Main(args: string[]) -> Task<Result<(), InvalidServiceRegistrationError | ServiceBuildError | ServiceProviderDisposedError | ServiceError>> {
     let watch = args.Length > 0 && args[0] == "--watch"
     let builder: ConfigurationBuilder = DefaultConfigurationBuilder()
     _ = builder.AddJsonFile("appsettings.json", reloadOnChange: watch)

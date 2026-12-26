@@ -109,7 +109,7 @@ public class WebApplicationBuilder : Disposable {
         }
         root.Dispose()
         logging.Dispose()
-        if let Failure(buildError) = result { return Failure(WebError.Services(buildError)) }
+        if let Failure(buildError) = result { return Failure(WebError.Services(buildError.ToServiceError())) }
         return Failure(WebError.InvalidOptions("LoggerFactory resolution failed"))
     }
 

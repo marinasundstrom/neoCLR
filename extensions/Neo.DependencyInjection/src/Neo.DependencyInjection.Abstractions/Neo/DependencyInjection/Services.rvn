@@ -22,6 +22,28 @@ public record class ServiceProviderDisposedError() {
     func Equals(other: ServiceProviderDisposedError) -> bool => !Object.ReferenceEquals(other, null)
 }
 
+/// Why no single public constructor could be selected for a registered implementation.
+public enum ConstructorSelectionError {
+    MissingConstructor,
+    AmbiguousConstructor
+}
+
+/// Identifies the registered service and the reason its constructor plan could not be prepared.
+public record class ServiceBuildError(val ServiceType: TypeInfo, val Cause: ConstructorSelectionError) {
+    func Equals(other: ServiceBuildError) -> bool =>
+        !Object.ReferenceEquals(other, null) && ServiceType.Equals(other.ServiceType) && Cause == other.Cause
+
+    /// Adapts the selection failure at a boundary that reports service activation errors.
+    func ToServiceError() -> ServiceError {
+        let reason = if Cause == ConstructorSelectionError.MissingConstructor {
+            ActivationError.MissingConstructor
+        } else {
+            ActivationError.AmbiguousConstructor
+        }
+        return ServiceError.Activation(ServiceType, reason)
+    }
+}
+
 /// A missing registration, invalid contract, activation failure or provider lifecycle error.
 public union ServiceError {
     case Missing(type: TypeInfo)
@@ -75,7 +97,7 @@ public interface ServiceCollection {
     /// Registers an assignable caller-owned instance; provider disposal never disposes this registration.
     func AddInstance(service: TypeInfo, instance: Object) -> Result<unit, InvalidServiceRegistrationError>
     /// Creates an independent snapshot, validating public constructors without invoking factories.
-    func Build() -> Result<ServiceProvider, ServiceError>
+    func Build() -> Result<ServiceProvider, ServiceBuildError>
 }
 
 /// Describes caller-owned storage, an explicit factory, or automatic constructor activation.

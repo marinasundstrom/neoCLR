@@ -62,7 +62,12 @@ register the type as its own implementation. Factory overloads accept
 `(ServiceProvider) -> Result<TService, ServiceError>`; `AddSingleton(instance)`
 retains a caller-owned instance. Registration returns `Result<unit, InvalidServiceRegistrationError>`.
 
-`Build()` returns `Result<ServiceProvider, ServiceError>`. It snapshots the
+`Build()` returns `Result<ServiceProvider, ServiceBuildError>`. On failure,
+`ServiceType: TypeInfo` identifies the registered service contract.
+`Cause: ConstructorSelectionError` is `MissingConstructor` when no public
+constructor has all its dependencies available, or `AmbiguousConstructor`
+when eligible constructors require competing sets of dependencies. Use
+`ToServiceError()` at a boundary that reports `ServiceError.Activation`. Build snapshots the
 registrations, so later additions do not affect an existing provider. Constructor
 plans select the public constructor with the most available dependencies. Another
 applicable constructor is ambiguous when it requires a type absent from that

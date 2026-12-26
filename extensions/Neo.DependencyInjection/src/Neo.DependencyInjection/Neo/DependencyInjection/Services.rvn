@@ -101,14 +101,14 @@ public class DefaultServiceCollection : ServiceCollection {
     }
 
     /// Creates an independent snapshot, validating public constructors without invoking factories.
-    func Build() -> Result<ServiceProvider, ServiceError> {
+    func Build() -> Result<ServiceProvider, ServiceBuildError> {
         let snapshot = ArrayList<ServiceEntry>(registrations.Count)
         for registration in registrations {
             var plan: Optional<ConstructorPlan> = None
             if !registration.Service.IsGenericTypeDefinition && registration.Source is ServiceSource.Constructor(let implementation) {
                 match ConstructorPlan.Prepare(implementation, type => Available(type)) {
                     Ok(let prepared) => { plan = Some(prepared) }
-                    Failure(let error) => { return Failure(ServiceError.Activation(registration.Service, error)) }
+                    Failure(let error) => { return Failure(ServiceBuildError(registration.Service, error)) }
                 }
             }
             snapshot.Add(ServiceEntry(registration, plan))
@@ -265,9 +265,12 @@ internal class DefaultServiceProvider : ServiceProvider {
             return Failure(ServiceError.InvalidRegistration(service))
         }
         if !implementation.AssignableTo(service) { return Failure(ServiceError.InvalidRegistration(service)) }
+        if implementation.IsAbstract || implementation.IsInterface || implementation.ContainsGenericParameters || implementation.IsValueType {
+            return Failure(ServiceError.Activation(service, ActivationError.UnsupportedType))
+        }
         let plan = match ConstructorPlan.Prepare(implementation, type => Available(type)) {
             Ok(let value) => value
-            Failure(let error) => return Failure(ServiceError.Activation(service, error))
+            Failure(let error) => return Failure(ServiceBuildError(service, error).ToServiceError())
         }
         let descriptor = ServiceDescriptor(service, registration.ServiceKey, ServiceSource.Constructor(implementation), registration.Lifetime)
         let created = ClosedServiceSlot(index, service, ServiceEntry(descriptor, Some(plan)))

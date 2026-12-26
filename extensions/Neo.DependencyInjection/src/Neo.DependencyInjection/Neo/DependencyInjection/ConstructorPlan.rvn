@@ -20,10 +20,7 @@ internal class ConstructorPlan {
     internal val ParameterCount: int => storedParameters.Count
 
     // Availability is metadata-only: never resolve services while choosing a constructor.
-    internal static func Prepare([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] type: TypeInfo, available: (TypeInfo) -> bool) -> Result<ConstructorPlan, ActivationError> {
-        if type.IsAbstract || type.IsInterface || type.ContainsGenericParameters || type.IsValueType {
-            return Failure(ActivationError.UnsupportedType)
-        }
+    internal static func Prepare([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] type: TypeInfo, available: (TypeInfo) -> bool) -> Result<ConstructorPlan, ConstructorSelectionError> {
         let constructors = type.GetConstructors()
         var selected: Optional<ConstructorInfo> = None
         var count = -1
@@ -44,7 +41,7 @@ internal class ConstructorPlan {
             }
         }
         let Some(best) = selected else {
-            return Failure(ActivationError.MissingConstructor)
+            return Failure(ConstructorSelectionError.MissingConstructor)
         }
         let bestParameters = best.GetParameters()
         // Like the default .NET container, another applicable constructor is
@@ -71,7 +68,7 @@ internal class ConstructorPlan {
                 }
             }
             if usable && !subset {
-                return Failure(ActivationError.AmbiguousConstructor)
+                return Failure(ConstructorSelectionError.AmbiguousConstructor)
             }
         }
         return Ok(ConstructorPlan(best))

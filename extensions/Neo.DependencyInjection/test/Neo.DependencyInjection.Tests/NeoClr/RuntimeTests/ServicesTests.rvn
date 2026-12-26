@@ -486,6 +486,13 @@ func `DI closes open generic registrations and isolates scoped caches by type`()
     _ = Assert.True(scope.GetRequiredService<GenericCycle<int>>() is Failure(ServiceError.Cycle(_)), "Closed cycle state resets")?
     _ = Assert.True(scope.GetRequiredService<GenericOwned<int>>() is Ok(_), "Owned integer instance")?
     _ = Assert.True(scope.GetRequiredService<GenericOwned<string>>() is Ok(_), "Owned string instance")?
+    let deferred: ServiceCollection = DefaultServiceCollection()
+    _ = deferred.Add(typeof(GenericConsumer<>), typeof(GenericConsumer<>), ServiceLifetime.Transient)!
+    use incomplete = deferred.Build()!
+    let Failure(ServiceError.Activation(service, ActivationError.MissingConstructor)) = incomplete.GetRequiredService<GenericConsumer<int>>() else {
+        return Assert.True(false, "Open constructor selection is deferred to resolution")
+    }
+    _ = Assert.True(service.Equals(typeof(GenericConsumer<int>)), "Activation identifies the closed service")?
     scope.Dispose()
     scope.Dispose()
     return Assert.Equal("DD", log.Text)

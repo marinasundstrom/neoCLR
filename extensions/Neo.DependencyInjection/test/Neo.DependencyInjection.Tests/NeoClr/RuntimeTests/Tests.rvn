@@ -27,7 +27,8 @@ public class Ambiguous {
 public class Missing {
     init(feature: Feature) { }
 }
-public class PrivateOnly {
+public interface PrivateService { }
+public class PrivateOnly : PrivateService {
     private init() { }
 }
 
@@ -67,13 +68,18 @@ func `DI rejects ambiguous missing and inaccessible constructors`() -> Result<un
     _ = ambiguous.AddSingleton<Localizer<Feature>>(Strings())
     _ = ambiguous.AddTransient<Feature>()
     _ = ambiguous.AddTransient<Ambiguous>()
-    _ = Assert.True(ambiguous.Build() is Failure(ServiceError.Activation(_, ActivationError.AmbiguousConstructor)), "Ambiguous")?
+    _ = Assert.True(ambiguous.Build() is Failure(ServiceBuildError(_, ConstructorSelectionError.AmbiguousConstructor)), "Ambiguous")?
     let missing: ServiceCollection = DefaultServiceCollection()
     _ = missing.AddTransient<Missing>()
-    _ = Assert.True(missing.Build() is Failure(ServiceError.Activation(_, ActivationError.MissingConstructor)), "Missing")?
+    _ = Assert.True(missing.Build() is Failure(ServiceBuildError(_, ConstructorSelectionError.MissingConstructor)), "Missing")?
+    _ = missing.AddTransient<Feature>()!
+    let Ok(repaired) = missing.Build() else { return Assert.True(false, "Adding the dependency repairs the next build") }
+    repaired.Dispose()
     let inaccessible: ServiceCollection = DefaultServiceCollection()
-    _ = inaccessible.AddTransient<PrivateOnly>()
-    _ = Assert.True(inaccessible.Build() is Failure(ServiceError.Activation(_, ActivationError.MissingConstructor)), "Private")?
+    _ = inaccessible.AddTransient<PrivateService, PrivateOnly>()
+    let Failure(error) = inaccessible.Build() else { return Assert.True(false, "Private constructor accepted") }
+    _ = Assert.True(error.ServiceType.Equals(typeof(PrivateService)), "Error identifies the service contract")?
+    _ = Assert.True(error.Cause == ConstructorSelectionError.MissingConstructor, "Private constructor is ineligible")?
     return Assert.True(inaccessible.AddTransient<Localizer>() is Failure(InvalidServiceRegistrationError), "Interface")
 }
 

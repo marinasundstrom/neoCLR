@@ -62,7 +62,7 @@ python3 scripts/validate-result-entrypoints.py --bundle /path/to/bundle \
   --runtime /path/to/neoclr --aot /path/to/neoclr-codegen --output target/entry-check
 ```
 
-The integrated extensions sample now returns Task<Result<(), InvalidServiceRegistrationError | ServiceProviderDisposedError | ServiceError>> from Main
+The integrated extensions sample now returns Task<Result<(), InvalidServiceRegistrationError | ServiceBuildError | ServiceProviderDisposedError | ServiceError>> from Main
 and exercises real suspension through timer-driven configuration observations.
 See [the dated receipt](validation/result-entrypoints-20261030/README.md) for exact
 compiler/runtime evidence and platform scope.

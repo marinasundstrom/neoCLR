@@ -105,7 +105,7 @@ func Main(args: string[]) -> Result<(), string> {
 ```
 
 The [integrated configuration sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/src/ExtensionsDemo/Examples/Extensions/Main.rvn)
-uses `async func Main(args: string[]) -> Task<Result<(), InvalidServiceRegistrationError | ServiceProviderDisposedError | ServiceError>>`. It uses `?`
+uses `async func Main(args: string[]) -> Task<Result<(), InvalidServiceRegistrationError | ServiceBuildError | ServiceProviderDisposedError | ServiceError>>`. It uses `?`
 when composing DI services, then awaits configuration observations in `--watch` mode.
 The native entry adapter drives the existing task queue and host operations before
 observing completion; application code should use `await`. A function returning a
