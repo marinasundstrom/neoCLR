@@ -6,6 +6,8 @@ The author shared a formatting proposal, then asked for a Raven prototype using 
 
 The author asked to move on to the formatting API once the copy experiment yielded an acceptable result. Bulk append improved throughput on both engines and used zero additional JIT guest allocations. The assistant recorded a [proposed writer and formatter contract](design/composable-formatting.md) with an explicit rollback boundary. The author then requested implementation. The [public Length consumer](../samples/formatting/) and [allocation fixture](experiments/composable-formatters/public/) qualified explicit culture and nested rollback on the interpreter and JIT.
 
+The author then asked for direct decimal output and an investigation of the Length sample’s interpreter allocation traffic. The isolated division workload accounted for about 87% of the original traffic. Using an exact decimal scale in the sample and emitting digits into the writer reduced cumulative host requests to about 4.08 MB per render. [Before/after qualification](experiments/composable-formatters/#direct-decimal-output-and-the-cost-of-metre-conversion).
+
 ## 2026-12-26 — TOML configuration direction
 
 The author requested TOML as the default Neo.Web file format and JSON through

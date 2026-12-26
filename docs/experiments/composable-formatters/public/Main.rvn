@@ -50,6 +50,9 @@ class Workload {
     private val writer: FormatWriter
     private val formatter = LengthFormatter(DecimalFormatter())
     private val small = Partial()
+    private val numbers = DecimalFormatter()
+    private val amount = Decimal(24, 0, 0, false, (byte)1)
+    private var quotient = Decimal.Zero
     private val culture = Culture.SwedishSweden
     private val length = Length(2400)
     private val mode: string
@@ -64,6 +67,11 @@ class Workload {
         for i in 0..count {
             let success = if mode == "length" {
                 writer.TryFormat(length, LengthUnit.Kilometers, culture, formatter)
+            } else if mode == "number" {
+                writer.TryFormat(amount, "F2", culture, numbers)
+            } else if mode == "divide" {
+                quotient = Decimal(length.Meters) / Decimal(1000)
+                true
             } else if mode == "dispatch" {
                 writer.TryFormat(0, 0, culture, small)
             } else {
@@ -75,7 +83,11 @@ class Workload {
     }
 
     func Check() {
-        let fragment = if mode == "length" { "2,40 km" } else { "Aé" }
+        if mode == "divide" {
+            if quotient != amount { Panic("Conversion") }
+            return
+        }
+        let fragment = if mode == "length" { "2,40 km" } else if mode == "number" { "2,40" } else { "Aé" }
         let size = fragment.Utf8Bytes.Length
         if writer.BytesWritten != size * iterations { Panic("Byte count") }
         let bytes: ReadOnlySpan<byte> = buffer
@@ -84,6 +96,16 @@ class Workload {
 }
 
 func Main(args: string[]) {
+    if args[0] == "verify-decimals" {
+        VerifyDecimals()
+        Console.WriteLine("Decimal checks passed")
+        return
+    }
+    if args[0] == "invalid-decimal-format" {
+        let writer = FormatWriter(System.Array<byte>.Create(0))
+        _ = writer.TryFormat(Decimal.Zero, "G2", Culture.Invariant, DecimalFormatter())
+        return
+    }
     if args[0] == "invalid-ascii" {
         let writer = FormatWriter(System.Array<byte>.Create(0))
         _ = writer.TryWriteAscii((byte)128)

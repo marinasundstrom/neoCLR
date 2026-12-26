@@ -3,6 +3,18 @@ import System.Globalization.*
 
 record struct Length(val Meters: int)
 
+// One metre is exactly one thousandth of a kilometre.
+func Kilometers(length: Length) -> Decimal {
+    let signed: long = length.Meters
+    var magnitude = if signed < 0L { -signed } else { signed }
+    var scale = 3
+    while scale > 0 && magnitude % 10L == 0L {
+        magnitude /= 10L
+        scale -= 1
+    }
+    return Decimal(unchecked((int)magnitude), 0, 0, signed < 0L, (byte)scale)
+}
+
 enum LengthUnit { Meters, Kilometers }
 
 class LengthFormatter : Formatter<Length, LengthUnit> {
@@ -12,7 +24,7 @@ class LengthFormatter : Formatter<Length, LengthUnit> {
 
     func TryFormat(value: Length, options: LengthUnit, culture: Culture, writer: FormatWriter) -> bool {
         let kilometers = options == LengthUnit.Kilometers
-        let amount = if kilometers { Decimal(value.Meters) / Decimal(1000) } else { Decimal(value.Meters) }
+        let amount = if kilometers { Kilometers(value) } else { Decimal(value.Meters) }
         let digits = if kilometers { "F2" } else { "F0" }
         if !writer.TryFormat(amount, digits, culture, numbers) { return false }
         return writer.TryWrite(if kilometers { " km" } else { " m" })

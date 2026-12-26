@@ -481,9 +481,29 @@ public struct Decimal : Number, EquatableTo<Decimal>, Formattable {
     func ToString(format: string) -> string => ToString(format, Globalization.Culture.Current)
     /// Formats G/G0, F, N or C with an explicit culture; unsupported formats fault.
     func ToString(format: string, culture: Globalization.Culture) -> string {
+        let layout = CreateFormatLayout(format, culture)
+        return layout.ToText()
+    }
+
+    internal func TryFormatUtf8(format: string, culture: Globalization.Culture, writer: FormatWriter) -> bool {
+        let layout = CreateFormatLayout(format, culture)
+        return layout.TryWrite(writer)
+    }
+
+    private func CreateFormatLayout(format: string, culture: Globalization.Culture) -> DecimalFormatLayout {
+        var precision = -1
+        let code = ParseFormat(format, out precision)
+        let currency = if code == 67 { Globalization.Currency.ForCulture(culture) } else { default(Globalization.Currency) }
+        if code != 71 && precision < 0 {
+            precision = if code == 67 { currency.DecimalDigits } else { Globalization.NumberFormat.DefaultDecimalDigits }
+        }
+        return Layout(code, precision, culture, currency)
+    }
+
+    private static func ParseFormat(format: string, out precision: int) -> int {
         let spec = format.Utf8Bytes
         var code = 71
-        var precision = -1
+        precision = -1
         if spec.Length > 0 {
             code = (int)spec[0]
             if code >= 97 && code <= 122 {
@@ -511,105 +531,18 @@ public struct Decimal : Number, EquatableTo<Decimal>, Formattable {
         if code == 71 && precision > 0 {
             Panic("Unsupported Decimal general precision")
         }
-        let currency = Globalization.Currency.ForCulture(culture)
-        if code != 71 && precision < 0 {
-            precision = if code == 67 { currency.DecimalDigits } else { Globalization.NumberFormat.DefaultDecimalDigits }
-        }
-        return FormatCore(code, precision, culture, currency)
+        return code
     }
 
     internal func FormatCurrency(currency: Globalization.Currency, precision: int, culture: Globalization.Culture) -> string {
         if precision < 0 || precision > 99 {
             Panic("Unsupported Decimal currency precision")
         }
-        return FormatCore(67, precision, culture, currency)
+        return Layout(67, precision, culture, currency).ToText()
     }
 
-    private func FormatCore(code: int, precision: int, culture: Globalization.Culture, currency: Globalization.Currency) -> string {
+    private func Layout(code: int, precision: int, culture: Globalization.Culture, currency: Globalization.Currency) -> DecimalFormatLayout {
         let rounded = if code != 71 && precision < (int)Scale { Round(self, precision) } else { self }
-        var magnitude = rounded.Magnitude
-        var probe = magnitude
-        var digits = 1
-        while probe.CompareTo(DecimalMagnitude.FromUInt64((ulong)10)) >= 0 {
-            _ = probe.DivideSmall((ulong)10)
-            digits += 1
-        }
-        let storedScale = (int)rounded.Scale
-        let fraction = if code == 71 { storedScale } else { precision }
-        let integerDigits = if digits > storedScale { digits - storedScale } else { 1 }
-        let negative = rounded.Negative && !magnitude.IsZero
-        let separator = Globalization.NumberFormat.DecimalSeparator(culture).Utf8Bytes
-        let group = Globalization.NumberFormat.GroupSeparator(culture).Utf8Bytes
-        let grouped = code == 78 || code == 67
-        let groups = if grouped { (integerDigits - 1) / 3 } else { 0 }
-        let symbol = if code == 67 { currency.GetSymbol(culture) } else { "" }
-        let after = code == 67 && Globalization.CurrencyFormatting.SymbolAfter(culture)
-        let direction = if code == 67 { Globalization.CurrencyFormatting.DirectionMark(culture) } else { "" }
-        let negativeToken = if code == 67 { Globalization.CurrencyFormatting.NegativeSign(culture) } else { "-" }
-        let sign = if negative { negativeToken } else { "" }
-        let prefixSymbol = if after { "" } else { symbol }
-        let prefixSpace = if code == 67 && !after { Globalization.CurrencyFormatting.PrefixSpace(symbol) } else { "" }
-        let suffixSpace = if after { " " } else { "" }
-        let suffixDirection = if after { direction } else { "" }
-        let suffixSymbol = if after { symbol } else { "" }
-        let prefixLength = direction.Utf8Bytes.Length + sign.Utf8Bytes.Length + prefixSymbol.Utf8Bytes.Length + prefixSpace.Utf8Bytes.Length
-        let suffixLength = suffixSpace.Utf8Bytes.Length + suffixDirection.Utf8Bytes.Length + suffixSymbol.Utf8Bytes.Length
-        let fractionBytes = if fraction > 0 { separator.Length + fraction } else { 0 }
-        let bodyLength = integerDigits + groups * group.Length + fractionBytes
-        let length = prefixLength + bodyLength + suffixLength
-        let buffer = System.Array<byte>.Create(length)
-        var prefixCursor = CopyText(buffer[..], 0, direction)
-        prefixCursor = CopyText(buffer[..], prefixCursor, sign)
-        prefixCursor = CopyText(buffer[..], prefixCursor, prefixSymbol)
-        _ = CopyText(buffer[..], prefixCursor, prefixSpace)
-        var suffixCursor = CopyText(buffer[..], prefixLength + bodyLength, suffixSpace)
-        suffixCursor = CopyText(buffer[..], suffixCursor, suffixDirection)
-        _ = CopyText(buffer[..], suffixCursor, suffixSymbol)
-        var cursor = prefixLength + bodyLength
-        var index = fraction
-        while index > 0 {
-            cursor -= 1
-            buffer[cursor] = if index > storedScale { (byte)48 } else { (byte)(48 + (int)magnitude.DivideSmall((ulong)10)) }
-            index -= 1
-        }
-        if fraction > 0 {
-            index = separator.Length
-            while index > 0 {
-                index -= 1
-                cursor -= 1
-                buffer[cursor] = separator[index]
-            }
-        }
-        index = 0
-        while index < integerDigits {
-            cursor -= 1
-            buffer[cursor] = (byte)(48 + (int)magnitude.DivideSmall((ulong)10))
-            index += 1
-            if grouped && index < integerDigits && index % 3 == 0 {
-                var part = group.Length
-                while part > 0 {
-                    part -= 1
-                    cursor -= 1
-                    buffer[cursor] = group[part]
-                }
-            }
-        }
-        let bytes: ReadOnlySpan<byte> = buffer
-        let Ok(text) = Text.Utf8.Decode(bytes) else {
-            Panic("Invalid Decimal formatting buffer")
-            return ""
-        }
-        return text
+        return DecimalFormatLayout(rounded.Magnitude, (int)rounded.Scale, rounded.Negative, code, precision, culture, currency)
     }
-
-    private static func CopyText(destination: Span<byte>, offset: int, text: string) -> int {
-        let bytes = text.Utf8Bytes
-        var index = 0
-        while index < bytes.Length {
-            destination[offset + index] = bytes[index]
-            index += 1
-        }
-        return offset + bytes.Length
-    }
-
 }

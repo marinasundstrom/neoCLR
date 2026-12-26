@@ -1,0 +1,103 @@
+module System
+
+import System.Globalization.*
+import System.Result.*
+
+// Sizes one rounded representation and emits it into either caller-owned storage
+// or an exactly sized buffer for Decimal.ToString and Money formatting.
+internal struct DecimalFormatLayout {
+    private val magnitude: DecimalMagnitude
+    private val scale: int
+    private val fraction: int
+    private val integerDigits: int
+    private val grouped: bool
+    private val separator: string
+    private val group: string
+    private val sign: string
+    private val symbol: string
+    private val space: string
+    private val direction: string
+    private val after: bool
+    private val length: int
+
+    init(magnitude: DecimalMagnitude, scale: int, negative: bool, code: int, precision: int, culture: Culture, currency: Currency) {
+        self.magnitude = magnitude
+        self.scale = scale
+        fraction = if code == 71 { scale } else { precision }
+        // A 96-bit coefficient fits in four base-10^9 limbs.
+        var top = 3
+        while top > 0 && magnitude.Get(top) == (ulong)0 { top -= 1 }
+        var leading = magnitude.Get(top)
+        var digits = top * 9 + 1
+        while leading >= (ulong)10 {
+            digits += 1
+            leading /= (ulong)10
+        }
+        integerDigits = if digits > scale { digits - scale } else { 1 }
+        grouped = code == 78 || code == 67
+        separator = NumberFormat.DecimalSeparator(culture)
+        group = NumberFormat.GroupSeparator(culture)
+        let monetary = code == 67
+        after = monetary && CurrencyFormatting.SymbolAfter(culture)
+        direction = if monetary { CurrencyFormatting.DirectionMark(culture) } else { "" }
+        symbol = if monetary { currency.GetSymbol(culture) } else { "" }
+        let minus = if monetary { CurrencyFormatting.NegativeSign(culture) } else { "-" }
+        sign = if negative && !magnitude.IsZero { minus } else { "" }
+        space = if after { " " } else if monetary { CurrencyFormatting.PrefixSpace(symbol) } else { "" }
+        let groups = if grouped { (integerDigits - 1) / 3 } else { 0 }
+        let decimalPoint = if fraction > 0 { separator.Utf8Bytes.Length } else { 0 }
+        let marks = if after { 2 } else { 1 }
+        length = sign.Utf8Bytes.Length + symbol.Utf8Bytes.Length + space.Utf8Bytes.Length + marks * direction.Utf8Bytes.Length +
+            integerDigits + groups * group.Utf8Bytes.Length + decimalPoint + fraction
+    }
+
+    func ToText() -> string {
+        let buffer = System.Array<byte>.Create(length)
+        Write(buffer, 0)
+        let bytes: ReadOnlySpan<byte> = buffer
+        return Text.Utf8.Decode(bytes)!
+    }
+
+    func TryWrite(writer: FormatWriter) -> bool {
+        var offset = 0
+        if !writer.TryReserve(length, out offset) { return false }
+        Write(writer.Storage, offset)
+        return true
+    }
+
+    private func Write(buffer: byte[], start: int) {
+        var cursor = start
+        if direction != "" { cursor = neoCLR.Runtime.TryCopyUtf8(direction, buffer, cursor) }
+        if sign != "" { cursor = neoCLR.Runtime.TryCopyUtf8(sign, buffer, cursor) }
+        if !after && symbol != "" {
+            cursor = neoCLR.Runtime.TryCopyUtf8(symbol, buffer, cursor)
+            cursor = neoCLR.Runtime.TryCopyUtf8(space, buffer, cursor)
+        }
+        // Read each base-10^9 limb once. Exponents outside the coefficient
+        // supply the leading zero or the trailing zeros requested by precision.
+        var exponent = integerDigits + scale - 1
+        var divisor = (ulong)1
+        for i in 0..(exponent % 9) { divisor *= (ulong)10 }
+        var limb = magnitude.Get(exponent / 9)
+        for index in 0..(integerDigits + fraction) {
+            if index == integerDigits { cursor = neoCLR.Runtime.TryCopyUtf8(separator, buffer, cursor) }
+            else if grouped && index > 0 && index < integerDigits && (integerDigits - index) % 3 == 0 {
+                cursor = neoCLR.Runtime.TryCopyUtf8(group, buffer, cursor)
+            }
+            let digit = if exponent < 0 { (ulong)0 } else { limb / divisor % (ulong)10 }
+            buffer[cursor] = (byte)((ulong)48 + digit)
+            cursor += 1
+            exponent -= 1
+            if divisor > (ulong)1 { divisor /= (ulong)10 }
+            else if exponent >= 0 {
+                divisor = (ulong)100000000
+                limb = magnitude.Get(exponent / 9)
+            }
+        }
+        if after {
+            cursor = neoCLR.Runtime.TryCopyUtf8(space, buffer, cursor)
+            cursor = neoCLR.Runtime.TryCopyUtf8(direction, buffer, cursor)
+            _ = neoCLR.Runtime.TryCopyUtf8(symbol, buffer, cursor)
+        }
+    }
+}

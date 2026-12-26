@@ -1,0 +1,13 @@
+revision,engine,case,parts,batch_size,median_us_per_render,tracked_objects_per_render,native_payload_bytes_per_render,host_calls_per_render,host_requested_bytes_per_render
+before,interpreter,divide,1,8,41883.95,0.00,,239241.75,161918091.50
+before,interpreter,number,1,8,25937.04,1.00,,91824.92,24512559.75
+before,interpreter,length,1,8,81455.16,1.00,,332240.21,186511080.33
+before,jit,divide,1,8,2372.96,0.00,0.00,,
+before,jit,number,1,8,941.82,2.00,32.00,,
+before,jit,length,1,8,2629.20,2.00,32.00,,
+after,interpreter,divide,1,8,68220.56,0.00,,220787.25,149864242.50
+after,interpreter,number,1,8,4919.38,0.00,,13280.38,3658031.25
+after,interpreter,length,1,8,10681.09,0.00,,14873.67,4077211.83
+after,jit,divide,1,8,1295.30,0.00,0.00,,
+after,jit,number,1,8,155.03,0.00,0.00,,
+after,jit,length,1,8,182.27,0.00,0.00,,

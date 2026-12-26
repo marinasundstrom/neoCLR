@@ -11,6 +11,16 @@ public class FormatWriter {
     /// Length in bytes of the committed prefix of the caller's array.
     val BytesWritten: int => written
 
+    // A sized synchronous renderer writes exactly count bytes after preflight.
+    internal val Storage: byte[] => buffer
+
+    internal func TryReserve(count: int, out offset: int) -> bool {
+        offset = written
+        if count < 0 || count > buffer.Length - written { return false }
+        written += count
+        return true
+    }
+
     /// Appends the entire string. Returns false without writing if it does not fit.
     func TryWrite(text: string) -> bool {
         let end = neoCLR.Runtime.TryCopyUtf8(text, buffer, written)

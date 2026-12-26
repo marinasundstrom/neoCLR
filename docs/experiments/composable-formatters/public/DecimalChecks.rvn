@@ -1,0 +1,37 @@
+import System.*
+import System.Globalization.*
+
+func CheckDecimal(value: Decimal, format: string, culture: Culture, expected: string) {
+    if String.CompareOrdinal(value.ToString(format, culture), expected) != 0 { Panic("Decimal string: " + expected) }
+    let formatter = DecimalFormatter()
+    let buffer = System.Array<byte>.Create(1 + expected.Utf8Bytes.Length)
+    let writer = FormatWriter(buffer)
+    if !writer.TryWrite("!") || !writer.TryFormat(value, format, culture, formatter) { Panic("Exact decimal fit") }
+    if String.CompareOrdinal(Text(buffer, writer), "!" + expected) != 0 { Panic("Decimal writer: " + expected) }
+    let smallBuffer = System.Array<byte>.Create(expected.Utf8Bytes.Length)
+    let limited = FormatWriter(smallBuffer)
+    if !limited.TryWrite("!") || limited.TryFormat(value, format, culture, formatter) || Text(smallBuffer, limited) != "!" { Panic("Decimal rollback") }
+}
+
+func VerifyDecimals() {
+    let invariant = Culture.Invariant
+    CheckDecimal(1.005m, "F2", invariant, "1.00")
+    CheckDecimal(-1.015m, "f2", invariant, "-1.02")
+    CheckDecimal(999.995m, "n2", invariant, "1,000.00")
+    CheckDecimal(Decimal(0, 0, 0, true, (byte)3), "G0", invariant, "0.000")
+    CheckDecimal(Decimal(1, 0, 0, true, (byte)28), "", invariant, "-0.0000000000000000000000000001")
+    CheckDecimal(Decimal.MaxValue, "G", invariant, "79228162514264337593543950335")
+    CheckDecimal(Decimal.MinValue, "N0", Culture.SwedishSweden, "-79 228 162 514 264 337 593 543 950 335")
+    CheckDecimal(-1234.5m, "C", Culture.HebrewIsrael, "‏‎-1,234.50 ‏₪")
+    CheckDecimal(-1234.5m, "c1", Culture.SwedishSweden, "−1 234,5 kr")
+    CheckDecimal(1234.5m, "C", Culture.EnglishUnitedStates, "$1,234.50")
+    CheckDecimal(1234.5m, "C", Culture.EnglishUnitedKingdom, "£1,234.50")
+    var zeros = ""
+    for i in 0..99 { zeros = zeros + "0" }
+    CheckDecimal(Decimal.One, "F99", invariant, "1." + zeros)
+    if Kilometers(Length(-2147483647 - 1)).ToString() != "-2147483.648" ||
+        Kilometers(Length(2147483647)).ToString() != "2147483.647" ||
+        Kilometers(Length(0)).ToString() != "0" || Kilometers(Length(-2400)).ToString() != "-2.4" {
+        Panic("Exact signed metre conversion")
+    }
+}

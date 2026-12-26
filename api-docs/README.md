@@ -4106,4 +4106,4 @@ The native System.Time reference replaces TimeZoneError with UnknownTimeZoneErro
 SystemTimeZoneUnavailableError and TimeZoneRangeError. The archived CLI probe retains
 its original calendar inputs. [Named zone contracts](time-zone-mappings.md#named-zone-errors-development).
 
-The development native reference includes System.FormatWriter, System.Formatter<T, TOptions> and System.Globalization.DecimalFormatter. The [formatting guide](text-numbers.md#composable-utf-8-formatting-development) documents cursor ownership, nested rollback, culture and decimal string materialization.
+The development native reference includes System.FormatWriter, System.Formatter<T, TOptions> and System.Globalization.DecimalFormatter. The [formatting guide](text-numbers.md#composable-utf-8-formatting-development) documents cursor ownership, nested rollback, culture and direct decimal output.

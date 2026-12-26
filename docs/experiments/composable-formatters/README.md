@@ -85,3 +85,23 @@ The [public API fixture](public/Main.rvn) compiles against development System.Ru
 Build `public/PublicWriter.rvnproj` and add `--suite writer` to the measurement commands above. On the Apple M1, direct writes of `Aé` and the same writes through the generic formatter both used zero tracked interpreter objects and zero JIT guest allocations per render. The full Length case converts metres to decimal kilometres, formats with F2 and appends the suffix. It used one tracked interpreter object and two JIT allocations requesting 32 payload bytes per render.
 
 Formatter objects, culture, writer and storage are created before measurement. Interpreter allocator traffic includes VM bookkeeping, decimal arithmetic and formatting. The complete Length case requested approximately 187 MB of cumulative host allocations per render on this build. This measures allocation traffic, not retained memory. [All six measurements](public/measurements.csv)
+
+## Direct decimal output and the cost of metre conversion
+
+On the Apple M1, the baseline at `766d6c9f0` reproduced 186.51 MB of cumulative interpreter host allocator requests per Length render. Isolating general decimal division of 2,400 by 1,000 accounted for 161.92 MB, about 87%. Formatting a precomputed decimal 2.4 as Swedish F2 accounted for 24.51 MB in a separate workload. The full sample includes the nested calls and the unit suffix. The scenarios measure stages independently and their totals are approximate.
+
+Decimal division uses base-ten long division on seven-limb value structs, with repeated comparisons, subtractions and scaling. These guest value operations consume interpreter bookkeeping and host storage. The divide-only case recorded zero guest heap objects. The allocator probe measures the entire interpreter process and does not attribute bytes to individual host functions.
+
+The sample now constructs decimal kilometres directly from the signed metre coefficient and a scale of up to three. Removing trailing zeros preserves the previous representation, including for zero and both Int32 extremes. The framework formatter sizes the rounded output once and emits digits from base-10⁹ limbs into the checked destination window. Decimal.ToString and explicit-currency formatting use the same emission code with their own exact-size buffer.
+
+| Full Length render | Before | After |
+| --- | ---: | ---: |
+| Interpreter host bytes requested | 186,511,080 | 4,077,212 |
+| Interpreter tracked guest objects | 1 | 0 |
+| Interpreter median milliseconds | 81.46 | 10.68 |
+| JIT guest allocations / payload bytes | 2 / 32 | 0 / 0 |
+| JIT median milliseconds | 2.63 | 0.18 |
+
+Use `--suite decimal` with the public writer fixture and the same measurement commands above. Both revisions use eight renders per batch and three warmed batches. The before run uses the baseline runtime and its original Length source. The divide-only workload continues to exercise general division in both revisions. Timing is sensitive to host load. [All before/after measurements](public/decimal-measurements.csv).
+
+Run the guest with `verify-decimals` for direct writer, string, culture, capacity and conversion checks. The `invalid-decimal-format` invocation must fault before an empty destination can mask an invalid format. The existing DecimalTests and CurrencyTests also passed on both engines.

@@ -26,6 +26,7 @@ internal struct DecimalMagnitude {
     }
 
     static func FromWords(low: uint, middle: uint, high: uint) -> DecimalMagnitude {
+        if high == (uint)0 { return FromUInt64(((ulong)middle << 32) | (ulong)low) }
         var result = FromUInt64((ulong)high)
         result.MultiplySmall((ulong)4294967296L)
         result.AddSmall((ulong)middle)
