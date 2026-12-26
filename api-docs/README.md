@@ -4095,3 +4095,6 @@ and the [localization provider](localization.md#json-provider).
 
 XML factory, tree and serializer signatures include the scoped validation, quota,
 unsupported content and mapping errors. [XML recovery contracts](xml.md#errors).
+
+The localization provider reference includes input-specific loader signatures and
+`InvalidLocalizationScopeError.Message`. [Loader recovery contracts](localization.md#json-provider).

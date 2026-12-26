@@ -20,8 +20,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   failures reach readers and writers directly, while explicit custom rejections
   retain their original `JsonError` payload. `JsonArray.Create` now returns
   `JsonUnsupportedArrayItemError` with the first unsupported index. Match
-  `JsonStringMapError` for in-memory localization catalogues and inside
-  `LocalizationError.Json`. `JsonConfigurationError.Json` now carries `JsonParseError`.
+  `JsonStringMapError` directly for localization catalogue failures. Stream reads
+  also expose `TextReadError`, file loads expose `FileReadError`, and scoped
+  loads add `InvalidLocalizationScopeError`. These replace `LocalizationError`.
+  `JsonConfigurationError.Json` now carries `JsonParseError`.
 - XML factories and tree edits now report validation failures directly. Nested
   element construction identifies unsupported content by index. Remove the Result
   unwrap from empty element creation and child creation with a validated XmlName.

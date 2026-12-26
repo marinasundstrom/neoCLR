@@ -43,13 +43,20 @@ See the [assembly boundary and migration](https://github.com/marinasundstrom/neo
 Both `Create` overloads return `Result<Localizer, JsonStringMapError>`. Match
 `Syntax(message)` for malformed input, `TypeMismatch(expected)` for an unexpected
 shape, `DuplicateProperty(name)` for a repeated decoded name, or `LimitExceeded(message)`
-for a catalogue quota. Stream and file loaders retain that cause in `LocalizationError.Json`.
+for a catalogue quota. The loaders preserve the same `JsonStringMapError` and
+its payload. Match the cause directly when migrating from `LocalizationError`.
+
+| Operation | Recoverable errors |
+| --- | --- |
+| `Read(input)` | `TextReadError` or `JsonStringMapError`. The caller retains the stream on success and failure. |
+| `Load(path)` | `FileReadError` or `JsonStringMapError`. An absent explicit file returns `FileReadError.NotFound`. |
+| `Load(culture)` | `FileReadError` or `JsonStringMapError`. Fallback skips absent files. |
+| `Load(culture, scope)`, `Load(culture, resourceType)`, `Load<T>(culture)` | The culture loader's two causes plus `InvalidLocalizationScopeError`. Its `Message` describes the rejected scope or type. |
 
 Construct `JsonLocalizerProvider(directory)` to enable invariant fallback, or
 `JsonLocalizerProvider(directory, fallbackToInvariant: false)` to disable it.
 Construction performs no I/O. `Load(culture)` loads unscoped resources;
-`Load(culture, scope)` selects an explicit scope. `Load<T>(culture)` returns
-`Result<Localizer<T>, LocalizationError>` and uses T's nominal simple name as scope.
+`Load(culture, scope)` selects an explicit scope. `Load<T>(culture)` returns a typed localizer on success and uses T's nominal simple name as scope.
 Structural types are rejected. Types with identical simple names share a scope;
 use an explicit scope for collision avoidance or stability across renames.
 
@@ -135,8 +142,8 @@ factory contract. `DefaultLocalizer<T>(factory: LocalizerFactory)` implements
 `JsonLocalizerFactory(provider: JsonLocalizerProvider, culture: Culture)` fixes
 resource configuration and culture without I/O. Create caches a lazy localizer
 per exact resource type. First lookup synchronously loads the fallback chain;
-invalid resources fault. Use `provider.Load(culture, resourceType)` for a
-recoverable `Result<Localizer, LocalizationError>` instead. Find reports a missing
+invalid resources fault. Use `provider.Load(culture, resourceType)` to
+handle file, catalogue and scope failures directly. Find reports a missing
 key, not loading or formatting errors. Instances are for serialized guest access.
 
 `ServiceCollection.AddLocalization(factory: LocalizerFactory)` returns

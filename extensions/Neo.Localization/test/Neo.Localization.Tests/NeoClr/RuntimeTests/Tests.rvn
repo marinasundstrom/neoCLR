@@ -6,6 +6,7 @@ import System.Concurrency.Tasks.*
 import System.Concurrency.Tasks.TaskOutcome.*
 import System.Data.Json.*
 import System.IO.*
+import System.Storage.*
 import System.Globalization.*
 import Neo.DependencyInjection.*
 import Neo.Localization.*
@@ -87,14 +88,20 @@ func `Localizer reads borrowed streams and explicit files`() -> Result<unit, Tes
     }
     _ = Assert.Equal("Hej", strings["hello"])?
     _ = Assert.True(memory.GetPosition() is Ok(_), "Borrowed stream remains open")?
+    let bad = MemoryStream()
+    _ = Assert.True(CompletedValue(JsonSerializer.SerializeNode(bad, JsonArray())) is Ok(_), "Write non-object catalogue")?
+    _ = bad.Seek(0)!
+    _ = Assert.True(CompletedValue(JsonLocalizerProvider.Read(bad)) is Failure(JsonStringMapError shape) && shape is JsonStringMapError.TypeMismatch("JSON object of strings"), "Preserve stream catalogue error")?
+    _ = Assert.True(bad.GetPosition() is Ok(_), "Catalogue failure leaves borrowed stream open")?
+    bad.Close()
     memory.Close()
-    _ = Assert.True(CompletedValue(JsonLocalizerProvider.Read(memory)) is Failure(LocalizationError.Read(_)), "Closed stream")?
+    _ = Assert.True(CompletedValue(JsonLocalizerProvider.Read(memory)) is Failure(TextReadError read) && read is TextReadError.Closed, "Closed stream")?
     let Ok(fileStrings) = JsonLocalizerProvider.Load("catalogue.json") else {
         return Assert.True(false, "Load explicit file")
     }
     _ = Assert.Equal("Hej världen", fileStrings["hello"])?
-    _ = Assert.True(JsonLocalizerProvider.Load("invalid.json") is Failure(LocalizationError.Json(JsonStringMapError.TypeMismatch("JSON string"))), "Bad file content")?
-    return Assert.True(JsonLocalizerProvider.Load("absent-localization-file.json") is Failure(LocalizationError.File(_)), "Missing file")
+    _ = Assert.True(JsonLocalizerProvider.Load("invalid.json") is Failure(JsonStringMapError invalid) && invalid is JsonStringMapError.TypeMismatch("JSON string"), "Bad file content")?
+    return Assert.True(JsonLocalizerProvider.Load("absent-localization-file.json") is Failure(FileReadError missing) && missing is FileReadError.NotFound, "Missing file")
 }
 
 class MissingKeys {
@@ -142,13 +149,14 @@ func `Localizer scopes and cultures fall back per key`() -> Result<unit, TestFai
     _ = Assert.Equal("scoped sv-SE", scopedStrings["regional"])?
     _ = Assert.Equal("scoped sv", scopedStrings["neutral"])?
     _ = Assert.Equal("scoped invariant", scopedStrings["base"])?
-    _ = Assert.True(provider.Load(Culture.SwedishSweden, "../bad") is Failure(LocalizationError.InvalidScope), "Scope is not a path")?
-    return Assert.True(provider.Load(Culture.SwedishSweden, "Broken") is Failure(LocalizationError.Json(_)), "Malformed fallback is not silently ignored")
+    _ = Assert.True(provider.Load(Culture.SwedishSweden, "../bad") is Failure(InvalidLocalizationScopeError), "Scope is not a path")?
+    return Assert.True(provider.Load(Culture.SwedishSweden, "Broken") is Failure(JsonStringMapError broken) && broken is JsonStringMapError.TypeMismatch("JSON string"), "Malformed fallback is not silently ignored")
 }
 
 [Test]
 func `Localizer invariant fallback is configurable and typed scope is explicit`() -> Result<unit, TestFailure> {
     let provider = JsonLocalizerProvider("resources", fallbackToInvariant: false)
+    _ = Assert.True(provider.Load(Culture.Invariant, typeof(int[])) is Failure(InvalidLocalizationScopeError invalid) && invalid.Message == "Expected a nominal resource type", "Structural type has no resource scope")?
     let Ok(strings) = provider.Load<FeatureX>(Culture.SwedishSweden) else {
         return Assert.True(false, "Typed load")
     }

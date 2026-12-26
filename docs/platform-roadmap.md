@@ -39,7 +39,8 @@ failures and retains callback errors. [HTTP JSON helpers](../api-docs/json.md#ht
 errors and preserve custom causes across nested calls. Attribute factories now report invalid configuration,
 reflection failures and explicit custom rejections through `JsonConverterFactoryError`.
 Array construction now identifies the first unsupported item. Localization catalogues
-expose string-map errors and configuration preserves DOM parse errors. The remaining
+expose string-map errors. Localization loaders combine those with stream or file
+errors and report invalid scopes only for scoped overloads. Configuration preserves DOM parse errors. The remaining
 `JsonError` uses support explicit adaptation and caller-supplied failure payloads.
 
 [XML construction, mutation and document I/O](../api-docs/xml.md#errors) now

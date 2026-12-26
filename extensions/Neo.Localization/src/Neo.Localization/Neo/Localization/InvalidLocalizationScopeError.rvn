@@ -1,0 +1,4 @@
+module Neo.Localization
+
+/// A resource scope is unsuitable as a filename component or its type has no nominal name.
+public record class InvalidLocalizationScopeError(val Message: string)

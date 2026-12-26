@@ -66,50 +66,50 @@ public class JsonLocalizerProvider {
 
     /// Reads a UTF-8 catalogue from the current stream position through EOF; leaves the stream open.
     /// Loading buffers at most 65536 UTF-8 bytes. The resulting catalogue does not retain the stream.
-    async static func Read(input: InputStream) -> Task<Result<Localizer, LocalizationError>> {
-        let reader = match StreamReader.Create(input, true) {
-            Ok(let value) => value
-            Failure(let error) => return Failure(LocalizationError.Read(error))
-        }
+    async static func Read(input: InputStream) -> Task<Result<Localizer, TextReadError | JsonStringMapError>> {
+        let reader = StreamReader.Create(input, true)?
         let result = await reader.ReadToEnd(65536)
         reader.Close()
-        return match result {
-            Ok(let text) => Create(text).MapError(error => LocalizationError.Json(error))
-            Failure(let error) => Failure(LocalizationError.Read(error))
-        }
+        let text = result?
+        let catalogue = Create(text)?
+        return Ok(catalogue)
     }
 
     /// Reads one explicit UTF-8 file synchronously using the bounded blocking storage provider.
     /// The provider closes the file before returning. No ambient culture, path inference or caching is applied.
     /// Use Read with an InputStream for asynchronous input.
-    static func Load(path: string) -> Result<Localizer, LocalizationError> {
-        return match ReadAllTextSync(path, 65536) {
-            Ok(let text) => Create(text).MapError(error => LocalizationError.Json(error))
-            Failure(let error) => Failure(LocalizationError.File(error))
-        }
+    static func Load(path: string) -> Result<Localizer, FileReadError | JsonStringMapError> {
+        let text = ReadAllTextSync(path, 65536)?
+        let catalogue = Create(text)?
+        return Ok(catalogue)
     }
 
     /// Loads unscoped culture, language and invariant catalogues from an explicit directory.
     /// Fallback is per key. Missing files are skipped; all other failures are returned.
-    func Load(culture: Culture) -> Result<Localizer, LocalizationError> {
-        return Load(culture, "")
+    func Load(culture: Culture) -> Result<Localizer, FileReadError | JsonStringMapError> {
+        return LoadLayers(culture, "")
     }
 
     /// Loads scope.culture.json, scope.language.json and scope.json, with per-key fallback.
     /// An empty scope uses culture.json, language.json and invariant.json instead.
     /// Invariant selects only the invariant file. Scope must be a filename component, not a path.
     /// Missing files yield an empty catalogue if no files exist. Each file has the documented byte and entry limits.
-    func Load(culture: Culture, scope: string) -> Result<Localizer, LocalizationError> {
+    func Load(culture: Culture, scope: string) -> Result<Localizer, FileReadError | JsonStringMapError | InvalidLocalizationScopeError> {
         if scope == "." || scope == ".." {
-            return Failure(LocalizationError.InvalidScope)
+            return Failure(InvalidLocalizationScopeError("Invalid resource scope: " + scope))
         }
         let scopeBytes = scope.Utf8Bytes
         for index in 0..scopeBytes.Length {
             let value = scopeBytes[index]
             if value == 0 || value == 47 || value == 92 || value == 58 {
-                return Failure(LocalizationError.InvalidScope)
+                return Failure(InvalidLocalizationScopeError("Invalid resource scope: " + scope))
             }
         }
+        let catalogue = LoadLayers(culture, scope)?
+        return Ok(catalogue)
+    }
+
+    private func LoadLayers(culture: Culture, scope: string) -> Result<Localizer, FileReadError | JsonStringMapError> {
         var prefix = directory
         if directory != "" { prefix += "/" }
         var invariant = "invariant.json"
@@ -133,16 +133,16 @@ public class JsonLocalizerProvider {
 
     /// Loads using T's simple type name as the optional resource scope, retaining typed catalogue identity.
     /// Types with the same simple name share a scope; use explicit scope loading to avoid collisions.
-    func Load<T>(culture: Culture) -> Result<Localizer<T>, LocalizationError> {
+    func Load<T>(culture: Culture) -> Result<Localizer<T>, FileReadError | JsonStringMapError | InvalidLocalizationScopeError> {
         let catalogue = Load(culture, typeof(T))?
         let typed: Localizer<T> = TypedLocalizer<T>(catalogue)
         return Ok(typed)
     }
 
     /// Loads resources for a nominal runtime type using the same simple-name scope as the generic Load overload.
-    func Load(culture: Culture, resourceType: TypeInfo) -> Result<Localizer, LocalizationError> {
+    func Load(culture: Culture, resourceType: TypeInfo) -> Result<Localizer, FileReadError | JsonStringMapError | InvalidLocalizationScopeError> {
         if !(resourceType is NominalTypeInfo) {
-            return Failure(LocalizationError.InvalidScope)
+            return Failure(InvalidLocalizationScopeError("Expected a nominal resource type"))
         }
         // Native nominal names currently retain their namespace/nesting path.
         // Resource scope is deliberately the final nominal name component.
@@ -154,21 +154,21 @@ public class JsonLocalizerProvider {
                 start = index + 1
             }
         }
-        let scope = match name.SliceUtf8(start, bytes.Length - start) {
-            Ok(let value) => value
-            Failure(_) => return Failure(LocalizationError.InvalidScope)
-        }
+        // A separator is one ASCII byte, so this slice starts on a UTF-8 boundary.
+        let scope = name.SliceUtf8(start, bytes.Length - start)!
         return Load(culture, scope)
     }
 
-    private static func Layer(path: string, fallback: Localizer) -> Result<Localizer, LocalizationError> {
+    private static func Layer(path: string, fallback: Localizer) -> Result<Localizer, FileReadError | JsonStringMapError> {
         return match Load(path) {
             Ok(let value) => {
                 let combined: Localizer = FallbackLocalizer(value, fallback)
                 Ok(combined)
             }
-            Failure(LocalizationError.File(FileReadError.NotFound)) => Ok(fallback)
-            Failure(let error) => Failure(error)
+            Failure(let error) => {
+                if error is FileReadError file && file is FileReadError.NotFound { return Ok(fallback) }
+                Failure(error)
+            }
         }
     }
 

@@ -43,7 +43,8 @@ text retains its Unicode content. Empty translations count as present.
 `JsonLocalizerProvider(directory)` configures loading without performing I/O.
 `Load(culture)` selects unscoped resources. `Load(culture, scope)` selects a feature,
 and `Load<T>(culture)` uses the type's simple name as its scope.
-Loading returns a `Result`, making file or catalogue errors explicit.
+Loading returns the original file or catalogue error. Scoped overloads also report
+`InvalidLocalizationScopeError` when the selected scope cannot name a resource.
 
 For Swedish resources, each key is resolved in this order:
 
