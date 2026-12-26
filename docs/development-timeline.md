@@ -4,6 +4,8 @@
 
 The author shared a formatting proposal, then asked for a Raven prototype using an application-defined length and a numeric formatter. The author also asked whether stressing the string model would justify larger changes. The assistant compared direct writes with materializing the same number, and repeated byte appends with concatenation for equal-length ASCII and Unicode inputs. The [experiment](experiments/composable-formatters/) records the engine-specific measurements and limits of the comparison.
 
+The author asked to move on to the formatting API once the copy experiment yielded an acceptable result. Bulk append improved throughput on both engines and used zero additional JIT guest allocations. The assistant recorded a [proposed writer and formatter contract](design/composable-formatting.md) with an explicit rollback boundary. Public API implementation and qualification remain open.
+
 ## 2026-12-26 — TOML configuration direction
 
 The author requested TOML as the default Neo.Web file format and JSON through

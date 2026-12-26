@@ -1,6 +1,6 @@
 # neoCLR platform roadmap
 
-**Formatting experiment (2026-12-26).** At the author’s request, an application-defined Length formatter delegates to a numeric formatter on one UTF-8 destination. The [bulk-copy follow-up](experiments/composable-formatters/#checked-bulk-utf-8-copy) measures a checked write into caller-owned storage on both engines.
+**Formatting experiment (2026-12-26).** At the author’s request, an application-defined Length formatter delegates to a numeric formatter on one UTF-8 destination. The [bulk-copy follow-up](experiments/composable-formatters/#checked-bulk-utf-8-copy) measures a checked write into caller-owned storage on both engines. The [first public formatting API slice](design/composable-formatting.md) is proposed for qualification with explicit formatter composition.
 
 **Application settings (2026-12-26).** The author selected TOML for Neo.Web’s
 default file providers and retained JSON by explicit registration. The
