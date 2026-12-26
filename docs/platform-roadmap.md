@@ -2581,7 +2581,7 @@ remains pending.
 The December 26 formatter slice moves supported composite fields and matching
 Raven string interpolation onto FormatWriter. Raven retains literal segments,
 expressions, constant alignment and format text for tooling and future template
-design. [Runtime sample and allocation probe](experiments/composable-formatters/README.md#raven-string-interpolation).
+design. The interpreter now reuses checked direct-call targets across appends. [Runtime sample and allocation probe](experiments/composable-formatters/README.md#raven-string-interpolation).
 
 **Author-directed follow-up (2026-10-19):** after the HTTP content integration,
 update website coverage of Slice/Memory design and the experimental concurrent GC,

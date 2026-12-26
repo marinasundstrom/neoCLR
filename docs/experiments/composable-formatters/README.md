@@ -178,3 +178,35 @@ string and reduces interpreter host allocation traffic on the formatted string.
 For the short plain string, interpreter host traffic increases. Host traffic
 includes VM bookkeeping and string storage. The JIT figures count managed guest
 allocations. The probe measures allocation, and elapsed time depends on host load.
+
+### Interpreter direct-call allocation follow-up
+
+A plain append enters `InterpolationWriter.AppendText`, then
+`FormatWriter.TryWrite` and the checked UTF-8 copy. Resolving a direct call
+instantiated the method signature and body, and validating its type operands
+copied the body again. Repeating those steps for every fragment charged host
+allocations even when the writer's initial 64-byte buffer fit the whole result.
+
+The interpreter now shares a resolved method body across frames after its
+first successful operand check. The cache uses the complete function reference,
+including its owner, generic arguments and definition identity. It lives with
+one execution and retains up to 1,024 targets and 65,536 body instructions.
+Each call still checks caller access and the actual receiver. The compiler,
+formatter and JIT use the same paths as before.
+
+The same compiled guest and bundle produced these warmed macOS ARM64 measurements.
+Host bytes count allocation traffic across a render, including reclaimed storage.
+
+| Per render | Concat chain before | Concat chain after | Plain interpolation before | Plain interpolation after |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter host allocation calls | 4,455 | 2,043 | 11,891 | 4,718 |
+| Interpreter host bytes requested | 848,722 | 349,244 | 2,673,859 | 922,788 |
+| Interpreter tracked guest objects | 2 | 2 | 4 | 4 |
+| JIT guest objects | 22 | 22 | 15 | 15 |
+| JIT guest payload bytes | 430 | 430 | 322 | 322 |
+
+Reusing method metadata removed 65.5% of plain interpolation's host allocation
+traffic. This short writer path still allocates its writer and buffer and executes
+more helper calls than the concat chain. The composite fixture separately checks
+that each hole evaluates and displays before the next, including different plain
+and formatted displays on the same object.

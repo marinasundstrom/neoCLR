@@ -460,13 +460,17 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
         if def.name.is_empty() || !names.insert((&def.name, def.generic_parameters.len())) {
             return Err(Fault::new(format!(
                 "empty or duplicate type name: {} (arity {}, identity {:?})",
-                def.name, def.generic_parameters.len(), def.definition
+                def.name,
+                def.generic_parameters.len(),
+                def.definition
             )));
         }
         if def.is_reference_type
             && def.name == "System.Array"
             && def.generic_parameters.len() == 1
-            && !module.array_backing().is_some_and(|backing| std::ptr::eq(backing, def))
+            && !module
+                .array_backing()
+                .is_some_and(|backing| std::ptr::eq(backing, def))
             && (!def.fields.is_empty()
                 || def.base.is_some()
                 || def.is_abstract
@@ -1932,7 +1936,11 @@ impl std::ops::DerefMut for EvaluationStack {
 }
 
 impl Frame {
-    fn new(function: crate::metadata::Function, mut args: Vec<Value>) -> Result<Self, Fault> {
+    fn new(
+        function: impl Into<std::rc::Rc<crate::metadata::Function>>,
+        mut args: Vec<Value>,
+    ) -> Result<Self, Fault> {
+        let function = function.into();
         if function.is_abstract {
             return Err(Fault::new("cannot invoke an abstract method body"));
         }
@@ -1989,7 +1997,7 @@ impl Frame {
         Ok(Self {
             initializing_type: None,
             return_view: None,
-            function: std::rc::Rc::new(function),
+            function,
             pc: 0,
             trace_pc: 0,
             args: args
@@ -2581,9 +2589,66 @@ enum RuntimeAsyncObservation {
     Completion,
 }
 
+// Direct targets and their closed type operands depend only on this execution's
+// immutable module. Keep caller access checks and receiver checks at each call.
+#[derive(Default)]
+struct DirectCalls {
+    checked: std::collections::HashMap<FunctionRef, std::rc::Rc<crate::metadata::Function>>,
+    instructions: usize,
+}
+
+impl DirectCalls {
+    fn resolve(
+        &self,
+        module: &Module,
+        target: &FunctionRef,
+    ) -> Result<std::rc::Rc<crate::metadata::Function>, Fault> {
+        if let Some(function) = self.checked.get(target) {
+            return Ok(function.clone());
+        }
+        resolve(module, target).map(std::rc::Rc::new)
+    }
+
+    fn validate(
+        &mut self,
+        module: &Module,
+        target: &FunctionRef,
+        callee: &std::rc::Rc<crate::metadata::Function>,
+    ) -> Result<(), Fault> {
+        if self.checked.contains_key(target) {
+            return Ok(());
+        }
+        callee.map_type_uses(|ty, is_token| {
+            if is_token {
+                crate::type_identity::describe_token(module, ty)?;
+                return Ok(ty.clone());
+            }
+            check_type_context(
+                ty,
+                module,
+                SignatureContext {
+                    types: 0,
+                    methods: 0,
+                    allow_self: true,
+                },
+                0,
+            )?;
+            Ok(ty.clone())
+        })?;
+        // A program can manufacture many closed generic targets. Bound both
+        // retained signatures and total instructions across their bodies.
+        if self.checked.len() < 1024 && callee.body.len() <= 65536 - self.instructions {
+            self.instructions += callee.body.len();
+            self.checked.insert(target.clone(), callee.clone());
+        }
+        Ok(())
+    }
+}
+
 /// State that survives an instruction-boundary suspension. File handles, interning
 /// budgets, scheduler and native memory share invocation ownership.
 struct InstructionState {
+    direct_calls: DirectCalls,
     foreign_depth: usize,
     collection_threshold: usize,
     arrays_used: bool,
@@ -2613,6 +2678,7 @@ impl InstructionState {
         let limits = invocation.limits;
         let budget = invocation.budget.clone();
         Self {
+            direct_calls: DirectCalls::default(),
             foreign_depth: 0,
             collection_threshold: limits.heap_objects.min(64),
             arrays_used: false,
@@ -2867,6 +2933,7 @@ fn interpret_instructions_with_dispatch(
     }
     let limits = options.limits;
     let InstructionState {
+        direct_calls,
         foreign_depth,
         collection_threshold,
         arrays_used,
@@ -3314,7 +3381,11 @@ fn interpret_instructions_with_dispatch(
             // Native/PInvoke bodies do not push an interpreter frame, but their strict
             // declaring type still has to initialize before the call executes.
             let call_owner = match op {
-                Op::Call(target) | Op::CallVirtual(target) | Op::Construct(target) => {
+                Op::Call(target) => {
+                    let callee = direct_calls.resolve(module, target)?;
+                    crate::type_initialization::entry_owner(module, &callee).cloned()
+                }
+                Op::CallVirtual(target) | Op::Construct(target) => {
                     let callee = resolve(module, target)?;
                     crate::type_initialization::entry_owner(module, &callee).cloned()
                 }
@@ -4599,30 +4670,14 @@ fn interpret_instructions_with_dispatch(
                     frame.stack.push(value);
                 }
                 Op::Call(target) => {
-                    let callee = resolve(module, target)?;
+                    let callee = direct_calls.resolve(module, target)?;
                     if crate::interfaces::is_contract(module, &callee)
                         && !crate::interfaces::is_helper(&callee)
                     {
                         return Err(Fault::new("interface declarations require callvirt"));
                     }
                     crate::access::check_call(module, Some(&function), &callee)?;
-                    callee.map_type_uses(|ty, is_token| {
-                        if is_token {
-                            crate::type_identity::describe_token(module, ty)?;
-                            return Ok(ty.clone());
-                        }
-                        check_type_context(
-                            ty,
-                            module,
-                            SignatureContext {
-                                types: 0,
-                                methods: 0,
-                                allow_self: true,
-                            },
-                            0,
-                        )?;
-                        Ok(ty.clone())
-                    })?;
+                    direct_calls.validate(module, target, &callee)?;
                     if callee.receiver_byref && callee.name.ends_with("..ctor") {
                         resolve_constructor_body(module, target)?;
                         let current = frame.construction_receiver.clone().ok_or_else(|| {
@@ -4768,7 +4823,7 @@ fn interpret_instructions_with_dispatch(
                     restrict_reference_arguments(&callee, &mut args)?;
                     if callee.pinvoke.is_some() {
                         host_call = Some(HostCall::new(
-                            callee,
+                            (*callee).clone(),
                             args,
                             executing_assembly.clone(),
                             context.clone(),
@@ -4789,7 +4844,7 @@ fn interpret_instructions_with_dispatch(
                         );
                         if HostCall::supports(&binding) {
                             host_call = Some(HostCall::new(
-                                callee,
+                                (*callee).clone(),
                                 args,
                                 executing_assembly.clone(),
                                 context.clone(),
