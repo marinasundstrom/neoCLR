@@ -25,8 +25,9 @@ fn deferred_nondefaultable_field_can_be_assigned_after_construction() {
 
 #[test]
 fn deferred_read_before_assignment_faults_and_ordinary_constructor_rule_remains() {
+    // RuntimeTypeHandle storage has no readable default. Value defaults to erased Void.
     let m = app(
-        "newobj instance Cell<Value>::.ctor()\nldfld Cell<Value>::Pending\nvalue.unpack Int32\nret",
+        "newobj instance Cell<RuntimeTypeHandle>::.ctor()\nldfld Cell<RuntimeTypeHandle>::Pending\npop\nldc.i4 0\nret",
         "",
     );
     assert!(

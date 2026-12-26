@@ -2645,10 +2645,45 @@ impl DirectCalls {
     }
 }
 
+// Closed layouts are immutable for this execution. Only retain successful
+// resolutions. Field visibility, receiver and write checks depend on the caller.
+#[derive(Default)]
+struct FieldLayouts {
+    by_name: std::collections::HashMap<String, Vec<crate::metadata::Field>>,
+    field_count: usize,
+}
+
+impl FieldLayouts {
+    fn get(
+        &mut self,
+        module: &Module,
+        owner: &Type,
+    ) -> Result<std::borrow::Cow<'_, [crate::metadata::Field]>, Fault> {
+        use std::borrow::Cow;
+        // Tuple labels can differ on equal structural types, including inside
+        // generic arguments. Retain only layouts fixed by a nominal name.
+        let Type::Named(name) = owner else {
+            return Ok(Cow::Owned(module.instantiated_fields(owner)?));
+        };
+        if self.by_name.contains_key(name) {
+            return Ok(Cow::Borrowed(&self.by_name[name]));
+        }
+        let fields = module.instantiated_fields(owner)?;
+        if self.by_name.len() >= 1024 || fields.len() > 4096 - self.field_count {
+            return Ok(Cow::Owned(fields));
+        }
+        self.field_count += fields.len();
+        Ok(Cow::Borrowed(
+            self.by_name.entry(name.clone()).or_insert(fields),
+        ))
+    }
+}
+
 /// State that survives an instruction-boundary suspension. File handles, interning
 /// budgets, scheduler and native memory share invocation ownership.
 struct InstructionState {
     direct_calls: DirectCalls,
+    field_layouts: FieldLayouts,
     foreign_depth: usize,
     collection_threshold: usize,
     arrays_used: bool,
@@ -2679,6 +2714,7 @@ impl InstructionState {
         let budget = invocation.budget.clone();
         Self {
             direct_calls: DirectCalls::default(),
+            field_layouts: FieldLayouts::default(),
             foreign_depth: 0,
             collection_threshold: limits.heap_objects.min(64),
             arrays_used: false,
@@ -2934,6 +2970,7 @@ fn interpret_instructions_with_dispatch(
     let limits = options.limits;
     let InstructionState {
         direct_calls,
+        field_layouts,
         foreign_depth,
         collection_threshold,
         arrays_used,
@@ -4553,9 +4590,9 @@ fn interpret_instructions_with_dispatch(
                     }
                     let byref = callee.receiver_byref;
                     let definitions = if owner == Type::String {
-                        vec![]
+                        std::borrow::Cow::Borrowed(&[][..])
                     } else {
-                        module.instantiated_fields(&owner)?
+                        field_layouts.get(module, &owner)?
                     };
                     let mut child = Frame::new(callee, args)?;
                     if owner == Type::String {
@@ -5651,10 +5688,13 @@ fn interpret_instructions_with_dispatch(
                                 .iter()
                                 .any(|field| matches!(field, Value::Uninitialized(_)))
                             {
-                                let definitions = module.instantiated_fields(&ty)?;
-                                if fields.iter().zip(&definitions).any(|(field, definition)| {
-                                    !definition.deferred && matches!(field, Value::Uninitialized(_))
-                                }) {
+                                let definitions = field_layouts.get(module, &ty)?;
+                                if fields.iter().zip(definitions.iter()).any(
+                                    |(field, definition)| {
+                                        !definition.deferred
+                                            && matches!(field, Value::Uninitialized(_))
+                                    },
+                                ) {
                                     return Err(Fault::new(
                                         "constructor returned with an uninitialized field",
                                     ));
@@ -5863,7 +5903,7 @@ fn interpret_instructions_with_dispatch(
                         ));
                     }
                     crate::access::check_construction(module, &function, ty)?;
-                    let definitions = module.instantiated_fields(ty)?;
+                    let definitions = field_layouts.get(module, ty)?;
                     let types: Vec<_> = definitions.iter().map(|f| f.ty.clone()).collect();
                     let fields = frame.args(module, &types)?;
                     for field in &fields {
@@ -5974,7 +6014,7 @@ fn interpret_instructions_with_dispatch(
                     }
                     if let Value::ObjectReference(object) = receiver {
                         crate::access::check_field_store(module, &function, object.target(), *i)?;
-                        let fields = module.instantiated_fields(object.target())?;
+                        let fields = field_layouts.get(module, object.target())?;
                         let target = fields
                             .get(*i)
                             .ok_or_else(|| Fault::new("field index out of range"))?
@@ -5991,7 +6031,7 @@ fn interpret_instructions_with_dispatch(
                             reference.target(),
                             *i,
                         )?;
-                        let fields = module.instantiated_fields(reference.target())?;
+                        let fields = field_layouts.get(module, reference.target())?;
                         let target = fields
                             .get(*i)
                             .ok_or_else(|| Fault::new("field index out of range"))?
@@ -6098,7 +6138,7 @@ fn interpret_instructions_with_dispatch(
                     }
                     if let Some(Value::ObjectReference(object)) = frame.stack.last() {
                         crate::access::check_field(module, &function, object.target(), *index)?;
-                        let fields = module.instantiated_fields(object.target())?;
+                        let fields = field_layouts.get(module, object.target())?;
                         let target = fields
                             .get(*index)
                             .ok_or_else(|| Fault::new("field index out of range"))?
@@ -6122,7 +6162,7 @@ fn interpret_instructions_with_dispatch(
                     }
                     if let Some(Value::SlotReference(reference)) = frame.stack.last() {
                         crate::access::check_field(module, &function, reference.target(), *index)?;
-                        let fields = module.instantiated_fields(reference.target())?;
+                        let fields = field_layouts.get(module, reference.target())?;
                         let target = fields
                             .get(*index)
                             .ok_or_else(|| Fault::new("field index out of range"))?

@@ -210,3 +210,46 @@ traffic. This short writer path still allocates its writer and buffer and execut
 more helper calls than the concat chain. The composite fixture separately checks
 that each hole evaluates and displays before the next, including different plain
 and formatted displays on the same object.
+
+### Profiling the remaining plain-hole gap
+
+On macOS ARM64 at `33c93e30d`, the warmed byte counter reported 573,544 more
+host bytes per plain writer render than per concat render. In a separate pass,
+a malloc/calloc/realloc interposer sampled one allocation request in 13 and
+captured its native stack. Recording began after the guest's ready signal and
+ended after a batch of 128 renders. The following figures are estimated
+**inclusive** bytes per render for plain interpolation minus concatenation.
+A single allocation can appear under more than one function.
+
+| Stack contained | Additional host bytes per render, approximately |
+| --- | ---: |
+| `vm::record_fields`, including type substitution and validation | 121,000 |
+| `vm::resolve`, including constructor resolution | 100,000 |
+| `Slot::cell`, for frame and managed storage | 87,000 |
+| `EvaluationStack::push` | 55,000 |
+
+Updating a writer's byte count could rebuild every field of its type just to
+obtain the storage type of one field. The interpreter now shares successful
+field layouts for non-generic nominal types within an execution. Generic and
+structural owners keep their original field signatures, including tuple labels.
+The cache retains up
+to 1,024 types and 4,096 fields in total. Constructors, stores and field-address
+instructions can reuse a layout. Access, initialization and readonly checks still
+use the caller and receiver at the instruction.
+
+With the same guest image, bundle and three warmed batches of 32 renders, the
+separate allocation counter measured the following per render.
+
+| Measure | Concat before | Concat after | Plain interpolation before | Plain interpolation after |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter host bytes requested | 349,244 | 349,244 | 922,788 | 871,018 |
+| Interpreter host allocation calls | 2,043 | 2,043 | 4,718 | 4,401 |
+| Interpreter tracked guest objects | 2 | 2 | 4 | 4 |
+| JIT guest objects | 22 | 22 | 15 | 15 |
+| JIT guest payload bytes | 430 | 430 | 322 | 322 |
+
+The interpreter's host-byte gap fell from 573,544 to 521,774 bytes per render
+(9.0%). Repeating the stack sample put the contribution through
+`record_fields` at about 71,000 bytes per render. Method resolution and frame
+storage still contribute to the remaining difference. The display-order fixture
+passed on both engines, including a value with distinct ordinary and formatted displays.
