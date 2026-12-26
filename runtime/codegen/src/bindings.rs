@@ -1146,6 +1146,16 @@ pub fn utf8_text(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<Va
                 "string-ends-with-ordinal-v1",
                 "neoclr_string_ends_with_ordinal_v1",
             ),
+            "neoCLR.Runtime.TryCopyUtf8" => (
+                vec![
+                    Type::String,
+                    Type::ArrayRef(Box::new(Type::Byte)),
+                    Type::Int32,
+                ],
+                Type::Int32,
+                "try-copy-utf8-v1",
+                "neoclr_try_copy_utf8_v1",
+            ),
             "neoCLR.Runtime.StringJoinParts" => (
                 vec![
                     Type::ArrayRef(Box::new(Type::String)),

@@ -18,6 +18,13 @@ class Utf8Destination {
     }
 
     func Append(text: string) -> bool {
+        let end = neoCLR.Runtime.TryCopyUtf8(text, buffer, Written)
+        if end < 0 { return false }
+        Written = end
+        return true
+    }
+
+    func AppendBytewise(text: string) -> bool {
         let bytes = text.Utf8Bytes
         if bytes.Length > buffer.Length - Written { return false }
         for i in 0..bytes.Length { buffer[Written + i] = bytes[i] }

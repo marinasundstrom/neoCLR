@@ -1664,6 +1664,11 @@ fn compile_with_driver<M: Module>(
                 vec![types::I64, types::I64, types::I64],
             ),
             (
+                &d.try_copy_utf8,
+                "neoclr_try_copy_utf8_v1",
+                vec![types::I64, types::I64, types::I64, types::I32, types::I64],
+            ),
+            (
                 &d.string_contains_ordinal,
                 "neoclr_string_contains_ordinal_v1",
                 vec![types::I64, types::I64, types::I64],
@@ -4348,7 +4353,15 @@ fn compile_with_driver<M: Module>(
                         output
                     };
                     let service = module.declare_func_in_func(*service, b.func);
-                    let args = if details.unwrap().utf8_decode_slice.contains(&i) {
+                    let args = if details.unwrap().try_copy_utf8.contains(&i) {
+                        vec![
+                            fault_context.unwrap(),
+                            parameters[0],
+                            parameters[1],
+                            parameters[2],
+                            output,
+                        ]
+                    } else if details.unwrap().utf8_decode_slice.contains(&i) {
                         vec![
                             fault_context.unwrap(),
                             parameters[0],

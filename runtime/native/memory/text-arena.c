@@ -1126,6 +1126,25 @@ int32_t neoclr_byte_view_copy_v1(neoclr_aot_context *context,
     return 0;
 }
 
+/* Formatter prototype. Admit both owners through the checked byte-view kernel.
+ * The only recoverable failure is an invalid cursor or insufficient capacity. */
+int32_t neoclr_try_copy_utf8_v1(neoclr_aot_context *context, const neoclr_aot_text *text,
+    void *array, int32_t offset, int32_t *end) {
+    if (!array || !end) return NEOCLR_AOT_FAULT_RUNTIME_ERROR;
+    neoclr_byte_view source;
+    int32_t status = neoclr_byte_view_utf8_v1(context, text, &source);
+    if (status) return status;
+    if (offset < 0 || source.length > (uint32_t)(INT32_MAX - offset)) {
+        *end = -1;
+        return 0;
+    }
+    neoclr_byte_view destination = {array, (uint32_t)offset, source.length, NEOCLR_VIEW_SLICE};
+    status = neoclr_byte_view_copy_v1(context, &source, &destination);
+    if (status == NEOCLR_AOT_FAULT_INDEX_OUT_OF_RANGE) { *end = -1; return 0; }
+    if (!status) *end = offset + (int32_t)source.length;
+    return status;
+}
+
 int32_t neoclr_byte_view_access_v1(neoclr_aot_context *context,
     const neoclr_byte_view *view, int32_t writable, neoclr_byte_access *output) {
     if (!output || (writable != 0 && writable != 1)) return NEOCLR_AOT_FAULT_RUNTIME_ERROR;

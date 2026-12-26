@@ -117,6 +117,7 @@ pub(crate) enum Binding {
     StringConcat,
     StringReplaceOrdinal,
     StringReplaceLineEndings,
+    TryCopyUtf8,
     StringJoinParts,
     StringIntern,
     StringFromChars,
@@ -859,6 +860,11 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         }
         ("neoCLR.Runtime.StringReplaceOrdinal", [Type::String, Type::String, Type::String]) => {
             (Binding::StringReplaceOrdinal, Type::String)
+        }
+        ("neoCLR.Runtime.TryCopyUtf8", [Type::String, Type::ArrayRef(element), Type::Int32])
+            if **element == Type::Byte =>
+        {
+            (Binding::TryCopyUtf8, Type::Int32)
         }
         ("neoCLR.Runtime.StringConcat", [Type::String, Type::String]) => {
             (Binding::StringConcat, Type::String)
@@ -2156,6 +2162,19 @@ impl Binding {
                 }
                 result.push_str(&text[start..]);
                 Ok(Value::String(result.into()))
+            }
+            (
+                Self::TryCopyUtf8,
+                [
+                    Value::String(text),
+                    Value::ObjectReference(destination),
+                    Value::Int32(offset),
+                ],
+            ) => {
+                let end = destination
+                    .reference
+                    .try_copy_utf8(*offset, text.as_bytes())?;
+                Ok(Value::Int32(end))
             }
             (Self::StringConcat, [Value::String(left), Value::String(right)]) => {
                 let length = left

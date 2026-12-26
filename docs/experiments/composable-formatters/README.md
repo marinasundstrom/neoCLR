@@ -13,11 +13,11 @@ if formatter.Write(Length(1234567), style, output) {
 
 [Formatting.rvn](Formatting.rvn) implements an exact fixed-point conversion and rounds ties to even. Style construction resolves the number format once. As with .NET’s UTF-8 TryFormat pattern, the caller supplies bounded storage. This experiment passes a shared cursor through external formatters so the application can append a suffix or roll back the committed length on failure. Bytes beyond that length are scratch. Decoding the written prefix into a string is an explicit step. [.NET UTF-8 formatting contract](https://learn.microsoft.com/en-us/dotnet/api/system.iutf8spanformattable.tryformat?view=net-10.0)
 
-[Main.rvn](Main.rvn) checks rounding in both directions, a carry, signed Int32 minimum, optional grouping, culture separators, exact fits and restoration of a pre-existing prefix on short writes. The comparison formatter uses the same algorithm with reusable scratch storage and materializes its numeric result before appending. The text workloads assemble equal byte lengths from ASCII or from a fragment containing a precomposed accent, a combining accent and a joined emoji. Each text case uses direct append, repeated concatenation, or String.Join on a prebuilt array. Every batch checks the result with ordinal equality.
+[Main.rvn](Main.rvn) checks rounding in both directions, a carry, signed Int32 minimum, optional grouping, culture separators, exact fits and restoration of a pre-existing prefix on short writes. The comparison formatter uses the same algorithm with reusable scratch storage and materializes its numeric result before appending. The text workloads assemble equal byte lengths from ASCII or from a fragment containing a precomposed accent, a combining accent and a joined emoji. The bulk-copy comparison uses the original byte loop, a checked bulk append, and String.Join on a prebuilt array followed by one bulk append. Every batch checks the result with ordinal equality.
 
 ## Reproduce
 
-From the repository root, set `NeoClrBundleRoot` to a matching development bundle and `RVNC` to the stable Raven compiler DLL. Build once, then use the same guest image on both engines.
+From the repository root, set `NeoClrBundleRoot` to a matching development bundle and `RVNC` to the stable Raven compiler DLL. Rebuild the interpreter, code generator and native host with the private copy binding from this checkout. Build the guest once, then use the same image on both engines.
 
 ```sh
 probe=docs/experiments/composable-formatters
@@ -29,9 +29,9 @@ python3 "$probe/measure.py" --runtime "$NEOCLR" --bundle "$NeoClrBundleRoot" --e
 
 For native allocation columns on macOS, build the JIT host using its normal compiler command with the additional inputs `-DNEOCLR_GC_PROFILE docs/experiments/composable-formatters/profile.c`. The helper prints the calling thread’s cumulative native GC allocation count and requested payload bytes when the host unloads. An ordinary JIT host can run the same checks and timing workloads.
 
-## Measurement
+## Original formatter experiment
 
-Apple M1, macOS ARM64, Raven main at `f614afb2f` and neoCLR main at `8c6939d43`. Each process runs the correctness checks and warms up twice. The driver times three batches, excluding process startup and JIT compilation. It subtracts the median for a matching zero-iteration control that performs the same batch validation and I/O. Allocation columns subtract whole-process control counts and divide by the number of measured renders. Times are indicative of this host and batch size. Interpreter counters cover tracked guest objects and exclude host-owned string storage. The JIT byte counter excludes heap headers, padding and host allocations.
+Apple M1, macOS ARM64, Raven main at `f614afb2f` and neoCLR main at `8c6939d43`. Each process runs the correctness checks and warms up twice. The original driver timed three batches, excluding process startup and JIT compilation. It subtracted the median for a matching zero-iteration control that performs the same batch validation and I/O. Allocation columns subtract whole-process control counts and divide by the number of measured renders. Times are indicative of this host and batch size. Interpreter counters cover tracked guest objects and exclude host-owned string storage. The JIT byte counter excludes heap headers, padding and host allocations.
 
 | JIT workload | Guest allocations per render | Requested payload bytes per render |
 | --- | ---: | ---: |
@@ -43,6 +43,37 @@ Apple M1, macOS ARM64, Raven main at `f614afb2f` and neoCLR main at `8c6939d43`.
 
 The final text is 1,024 UTF-8 bytes for either 64-fragment input. Repeated concatenation creates successively longer prefixes whose text totals 33,280 bytes. String.Join computes the final size first. A caller that already has the fragments and needs a string can use that existing path. A formatter with a reusable destination can avoid materializing even the final string.
 
-The byte-at-a-time Raven append loop also does indexing and bounds work for every byte. The JIT timings for the 64-fragment ASCII workload show that eliminating allocations alone does not ensure the fastest copy. The next comparison worth making is a checked bulk copy from a borrowed UTF-8 span into caller-owned storage. This experiment provides evidence for that targeted change. A string representation redesign would need evidence from other operations such as indexing, slicing and long-lived storage.
+The byte-at-a-time Raven append loop also does indexing and bounds work for every byte. The JIT timings for the 64-fragment ASCII workload show that eliminating allocations alone does not ensure the fastest copy. This observation motivated the bulk-copy comparison below. A string representation redesign would need evidence from other operations such as indexing, slicing and long-lived storage.
 
-[Measurements for every workload on both engines](measurements.csv)
+[Original measurements and workloads at 51923a0a3](measurements.csv)
+
+## Checked bulk UTF-8 copy
+
+The prototype specializes the source to a complete string and the destination to a managed byte array plus its current offset. A successful append advances the cursor by the UTF-8 byte length. An invalid offset or insufficient capacity leaves the cursor and every byte untouched. An empty string fits at the end of the buffer. This is a private experiment in the guest and its matching development runtime.
+
+The JIT uses the existing checked byte-view copy kernel. The interpreter stores each managed byte as a Value and writes the range under one slot lock, updating assignment tracking for precisely those elements. Both paths accept the string’s existing bytes, including combining sequences and emoji.
+
+The comparison uses identical 16-byte fragments, a preallocated destination, and an ordinal check of the committed output. The join case pays for producing one string and copying it to the same destination. The input array is built before timing. Each render produces 128 or 1,024 bytes. After two warmup renders, the driver reports the median of three eight-render batches. The guest acknowledges each batch before a separate command verifies its output. Timing includes one command round trip per batch. Only allocation counts use a zero-iteration control. Use `--suite all` to include numeric formatting and concatenation workloads.
+
+For additional interpreter allocator measurements on macOS, compile the process-local counter and pass it to the driver:
+
+```sh
+clang -O2 -dynamiclib "$probe/profile-allocator.c" -o /tmp/format-probe-allocator.dylib
+python3 "$probe/measure.py" --runtime "$NEOCLR" --bundle "$NeoClrBundleRoot" --engine interpreter \
+    --allocator-probe /tmp/format-probe-allocator.dylib
+```
+
+The counter records successful malloc, calloc and realloc requests in separate untimed processes. These figures include interpreter execution and bookkeeping. They measure requested sizes, including the full size of each reallocation. The guest object and native GC columns retain their original definitions.
+
+Median milliseconds per 1,024-byte render on the Apple M1:
+
+| Engine | Input | Bytewise | Bulk | Join and bulk copy |
+| --- | --- | ---: | ---: | ---: |
+| interpreter | ASCII | 77.561 | 5.520 | 4.239 |
+| interpreter | UNICODE | 40.707 | 20.787 | 5.293 |
+| jit | ASCII | 4.075 | 0.613 | 0.241 |
+| jit | UNICODE | 3.638 | 0.415 | 0.431 |
+
+Both append paths used zero additional guest allocations per render on the JIT. Join used one, requesting 1,032 bytes. The interpreter reported zero additional tracked objects for all three paths. Its measured host allocator traffic for the ASCII workload fell from about 73.1 MB per render with bytewise writes to 6.8 MB with bulk writes. Join requested about 1.9 MB. These totals include VM overhead.
+
+Use bulk append for incremental formatting. String.Join remains competitive when all fragments already exist. These results support proceeding with the shared UTF-8 destination in the formatting API. [All 24 measurements](bulk-measurements.csv)

@@ -1,0 +1,7 @@
+import System.Runtime.CompilerServices.*
+
+module neoCLR.Runtime
+
+// Returns the new cursor or -1 if the entire string does not fit.
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func TryCopyUtf8(text: string, destination: byte[], offset: int) -> int;

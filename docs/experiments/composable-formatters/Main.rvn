@@ -14,6 +14,14 @@ func Check(formatter: LengthFormatter, meters: int, style: LengthStyle, expected
 }
 
 func Verify() {
+    let storage = System.Array<byte>.Create(5)
+    let target = Utf8Destination(storage)
+    if !target.Append("!") { Panic("Prefix") }
+    storage[1] = (byte)42
+    if target.Append("👩x") || target.Written != 1 || storage[1] != 42 { Panic("Partial copy") }
+    if !target.Append("👩") || !target.Append("") || target.Written != 5 { Panic("Exact fit") }
+    Expect(target.Text(), "!👩")
+    if neoCLR.Runtime.TryCopyUtf8("", storage, -1) != -1 || neoCLR.Runtime.TryCopyUtf8("", storage, 6) != -1 { Panic("Invalid cursor") }
     let plain = LengthFormatter(DecimalFormatter(false))
     let grouped = DecimalFormatter(true)
     let swedish = LengthStyle(LengthUnit.Kilometers, 2, Culture.SwedishSweden)
@@ -70,6 +78,10 @@ class Workload {
                 if !formatter.Write(Length(1234567), style, output) { Panic("Destination full") }
             } else if mode == "append" {
                 for part in 0..parts {
+                    if !output.AppendBytewise(fragment) { Panic("Destination full") }
+                }
+            } else if mode == "bulk" {
+                for part in 0..parts {
                     if !output.Append(fragment) { Panic("Destination full") }
                 }
             } else if mode == "join" {
@@ -80,6 +92,9 @@ class Workload {
                 if !output.Append(text) { Panic("Destination full") }
             } else { Panic("Unknown mode") }
         }
+    }
+
+    func VerifyOutput() {
         Expect(output.Text(), expected)
     }
 }
@@ -89,12 +104,16 @@ func Main(args: string[]) {
     let repeats = Int32.Parse(args[1])!
     let workload = Workload(args[0], Int32.Parse(args[2])!, args[3])
     workload.Batch(2)
+    workload.VerifyOutput()
     Console.WriteLine("ready")
     while true {
         let Some(command) = Console.ReadLine()! else { break }
         if command == "quit" { break }
-        if command != "run" { Panic("Unknown command") }
-        workload.Batch(repeats)
+        if command == "run" {
+            workload.Batch(repeats)
+        } else if command == "check" {
+            workload.VerifyOutput()
+        } else { Panic("Unknown command") }
         Console.WriteLine("ok")
     }
 }

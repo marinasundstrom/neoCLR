@@ -379,6 +379,55 @@ impl SlotReference {
         }
         Ok(result)
     }
+    /// One checked write into a managed byte-array owner. Byte leaves have fixed
+    /// size. Preserve output-reference assignment epochs for the written range.
+    pub(crate) fn try_copy_utf8(&self, offset: i32, bytes: &[u8]) -> Result<i32, Fault> {
+        self.require_writable()?;
+        self.assigned()?;
+        if !self.path.is_empty() || self.allocation_id().is_none() {
+            return Err(Fault::new("UTF-8 copy requires a managed array owner"));
+        }
+        let cell = self.cell()?;
+        let mut slot = cell.borrow_mut();
+        let Slot {
+            value,
+            writes,
+            replacements,
+            ..
+        } = &mut *slot;
+        let Some(Value::Array {
+            element: Type::Byte,
+            elements,
+        }) = value
+        else {
+            return Err(Fault::new("UTF-8 copy requires a byte array"));
+        };
+        let Some(end) = i32::try_from(bytes.len())
+            .ok()
+            .and_then(|n| offset.checked_add(n))
+        else {
+            return Ok(-1);
+        };
+        if offset < 0 || end as usize > elements.len() {
+            return Ok(-1);
+        }
+        if !bytes.is_empty() {
+            let epoch = writes
+                .checked_add(1)
+                .ok_or_else(|| Fault::new("slot write counter exhausted"))?;
+            for (index, &byte) in (offset as usize..end as usize).zip(bytes) {
+                elements[index] = Value::Byte(byte);
+                if let Some(write) = replacements.get_mut([index].as_slice()) {
+                    *write = epoch;
+                } else {
+                    replacements.insert(vec![index], epoch);
+                }
+            }
+            *writes = epoch;
+        }
+        Ok(end)
+    }
+
     pub(crate) fn array_length(&self) -> Result<usize, Fault> {
         self.assigned()?;
         let cell = self.cell()?;
@@ -779,6 +828,28 @@ mod tests {
         budget(&cell, 1, size + 5).unwrap();
         field.write(text_array("z")).unwrap();
         budget(&cell, 1, size + 1).unwrap();
+    }
+
+    #[test]
+    fn bulk_byte_write_assigns_only_the_copied_elements() {
+        let cell = Slot::cell(
+            Type::Array(Box::new(Type::Byte)),
+            Some(Value::Array {
+                element: Type::Byte,
+                elements: vec![Value::Uninitialized(Type::Byte); 4],
+            }),
+        );
+        let root = SlotReference::heap(&cell, 1);
+        let first = root.element(1, &Type::Byte).unwrap().output().unwrap();
+        let last = root.element(3, &Type::Byte).unwrap().output().unwrap();
+        assert_eq!(root.try_copy_utf8(3, b"ab").unwrap(), -1);
+        assert!(last.assigned().is_err());
+        assert_eq!(root.try_copy_utf8(1, b"ab").unwrap(), 3);
+        assert_eq!(first.read().unwrap(), Value::Byte(b'a'));
+        assert!(last.assigned().is_err());
+        assert_eq!(root.try_copy_utf8(4, b"").unwrap(), 4);
+        assert_eq!(root.try_copy_utf8(i32::MAX, b"x").unwrap(), -1);
+        assert!(root.element(0, &Type::Byte).unwrap().read().is_err());
     }
 
     #[test]

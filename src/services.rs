@@ -233,6 +233,7 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
             crate::native::Binding::Utf8Encode
             | crate::native::Binding::Utf8DecodeSlice
             | crate::native::Binding::Utf8Decode
+            | crate::native::Binding::TryCopyUtf8
             | crate::native::Binding::StringJoinParts
             | crate::native::Binding::StringFromChars
             | crate::native::Binding::StringSliceGraphemes
@@ -344,6 +345,7 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
                 | crate::native::Binding::Utf8Encode
                 | crate::native::Binding::Utf8DecodeSlice
                 | crate::native::Binding::Utf8Decode
+                | crate::native::Binding::TryCopyUtf8
                 | crate::native::Binding::StringJoinParts
                 | crate::native::Binding::StringFromChars
         ) {

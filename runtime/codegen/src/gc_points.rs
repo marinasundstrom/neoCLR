@@ -109,6 +109,7 @@ pub(super) fn native_body(
                 &d.string_ends_with_ordinal,
                 &d.string_concat,
                 &d.string_replace_ordinal,
+                &d.try_copy_utf8,
                 &d.string_join_parts,
                 &d.string_grapheme_count,
                 &d.string_grapheme_at,

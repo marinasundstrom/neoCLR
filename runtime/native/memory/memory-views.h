@@ -57,6 +57,9 @@ int32_t neoclr_byte_view_set_v1(neoclr_aot_context *, const neoclr_byte_view *,
  */
 int32_t neoclr_byte_view_copy_v1(neoclr_aot_context *, const neoclr_byte_view *,
     const neoclr_byte_view *);
+/* Private formatter experiment. Return the new cursor or -1 on a size mismatch. */
+int32_t neoclr_try_copy_utf8_v1(neoclr_aot_context *, const neoclr_aot_text *,
+    void *, int32_t offset, int32_t *end);
 /* Private synchronous provider access. The checked pointers are valid only until
  * the caller returns, with no collection, suspension, callback or retention.
  * Read access checks every initialization bit in this window. Write access

@@ -272,6 +272,8 @@ are rejected, including empty copies. A short destination returns the private
 kernel's bounds fault (8), not .NET's ArgumentException; mapping to a future guest
 copy API remains open and this helper does not establish that API's error contract.
 
+The [formatter prototype](experiments/composable-formatters/#checked-bulk-utf-8-copy) exercises this kernel from Raven on the JIT with a whole UTF-8 string source and an offset into a managed byte array. Its private binding reports short writes to the caller before any bytes change.
+
 neoCLR reserved storage additionally requires validating every source
 initialization bit before moving any bytes. Otherwise an overlapping write could
 initialize a later unread source slot, or leave a partial copy on failure. Only
