@@ -23,7 +23,7 @@ public class DefaultServiceCollection : ServiceCollection {
     private val registrations = ArrayList<ServiceDescriptor>()
 
     /// Preserves the first matching registration regardless of lifetime or activation source.
-    func TryAdd(descriptor: ServiceDescriptor) -> Result<bool, ServiceError> {
+    func TryAdd(descriptor: ServiceDescriptor) -> Result<bool, InvalidServiceRegistrationError> {
         for registration in registrations {
             if DescriptorMatching.Matches(registration, descriptor.Service, descriptor.ServiceKey) { return Ok(false) }
         }
@@ -32,28 +32,28 @@ public class DefaultServiceCollection : ServiceCollection {
     }
 
     /// Validates and retains an immutable descriptor without activating it.
-    func Add(descriptor: ServiceDescriptor) -> Result<unit, ServiceError> {
+    func Add(descriptor: ServiceDescriptor) -> Result<unit, InvalidServiceRegistrationError> {
         let service = descriptor.Service
         if !ValidLifetime(descriptor.Lifetime) || (!service.IsGenericTypeDefinition && !ValidService(service)) {
-            return Failure(ServiceError.InvalidRegistration(service))
+            return Failure(InvalidServiceRegistrationError(service))
         }
         if service.IsGenericTypeDefinition {
             let ServiceSource.Constructor(implementation) = descriptor.Source else {
-                return Failure(ServiceError.InvalidRegistration(service))
+                return Failure(InvalidServiceRegistrationError(service))
             }
             if !implementation.IsGenericTypeDefinition || implementation.GenericArgumentCount != service.GenericArgumentCount || implementation.IsAbstract || implementation.IsInterface || implementation.IsValueType || service.IsValueType {
-                return Failure(ServiceError.InvalidRegistration(service))
+                return Failure(InvalidServiceRegistrationError(service))
             }
         } else if descriptor.Source is ServiceSource.Constructor(let implementation) {
             if !implementation.AssignableTo(service) || implementation.IsAbstract || implementation.IsInterface || implementation.ContainsGenericParameters || implementation.IsValueType || implementation.IsFunctionType {
-                return Failure(ServiceError.InvalidRegistration(service))
+                return Failure(InvalidServiceRegistrationError(service))
             }
         } else if descriptor.Source is ServiceSource.Instance(let instance) {
             if descriptor.Lifetime != ServiceLifetime.Singleton || !service.IsInstanceOfType(instance) {
-                return Failure(ServiceError.InvalidRegistration(service))
+                return Failure(InvalidServiceRegistrationError(service))
             }
         } else if !(descriptor.Source is ServiceSource.Factory(_)) {
-            return Failure(ServiceError.InvalidRegistration(service))
+            return Failure(InvalidServiceRegistrationError(service))
         }
         registrations.Add(descriptor)
         return Ok(())
@@ -68,27 +68,27 @@ public class DefaultServiceCollection : ServiceCollection {
     }
 
     /// Registers an unkeyed implementation.
-    func Add(service: TypeInfo, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] implementation: TypeInfo, lifetime: ServiceLifetime) -> Result<unit, ServiceError> {
+    func Add(service: TypeInfo, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] implementation: TypeInfo, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError> {
         return Add(ServiceDescriptor(service, ServiceSource.Constructor(implementation), lifetime))
     }
     /// Registers a keyed implementation.
-    func AddKeyed(service: TypeInfo, key: Object?, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] implementation: TypeInfo, lifetime: ServiceLifetime) -> Result<unit, ServiceError> {
+    func AddKeyed(service: TypeInfo, key: Object?, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] implementation: TypeInfo, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError> {
         return Add(ServiceDescriptor(service, key, ServiceSource.Constructor(implementation), lifetime))
     }
     /// Registers an unkeyed factory whose result becomes provider-owned.
-    func AddFactory(service: TypeInfo, factory: (ServiceProvider) -> Result<Object, ServiceError>, lifetime: ServiceLifetime) -> Result<unit, ServiceError> {
+    func AddFactory(service: TypeInfo, factory: (ServiceProvider) -> Result<Object, ServiceError>, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError> {
         return Add(ServiceDescriptor(service, ServiceSource.Factory(factory), lifetime))
     }
     /// Registers a factory receiving its key; the result becomes provider-owned.
-    func AddKeyedFactory(service: TypeInfo, key: Object?, factory: (ServiceProvider, Object?) -> Result<Object, ServiceError>, lifetime: ServiceLifetime) -> Result<unit, ServiceError> {
+    func AddKeyedFactory(service: TypeInfo, key: Object?, factory: (ServiceProvider, Object?) -> Result<Object, ServiceError>, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError> {
         return Add(ServiceDescriptor(service, key, ServiceSource.Factory(provider => factory(provider, key)), lifetime))
     }
     /// Registers a caller-owned unkeyed instance.
-    func AddInstance(service: TypeInfo, instance: Object) -> Result<unit, ServiceError> {
+    func AddInstance(service: TypeInfo, instance: Object) -> Result<unit, InvalidServiceRegistrationError> {
         return Add(ServiceDescriptor(service, ServiceSource.Instance(instance), ServiceLifetime.Singleton))
     }
     /// Registers a caller-owned keyed instance.
-    func AddKeyedInstance(service: TypeInfo, key: Object?, instance: Object) -> Result<unit, ServiceError> {
+    func AddKeyedInstance(service: TypeInfo, key: Object?, instance: Object) -> Result<unit, InvalidServiceRegistrationError> {
         return Add(ServiceDescriptor(service, key, ServiceSource.Instance(instance), ServiceLifetime.Singleton))
     }
 
@@ -159,8 +159,8 @@ internal class DefaultServiceProvider : ServiceProvider {
     }
 
     /// Creates an independently disposable scope sharing the root singleton cache.
-    func CreateScope() -> Result<ServiceProvider, ServiceError> {
-        if IsDisposed { return Failure(ServiceError.Disposed) }
+    func CreateScope() -> Result<ServiceProvider, ServiceProviderDisposedError> {
+        if IsDisposed { return Failure(ServiceProviderDisposedError()) }
         if root is Some(let owner) {
             return Ok(DefaultServiceProvider(registrations, Some(owner)))
         }

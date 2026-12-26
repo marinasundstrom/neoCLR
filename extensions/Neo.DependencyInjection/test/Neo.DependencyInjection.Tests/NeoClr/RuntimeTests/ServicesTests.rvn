@@ -118,7 +118,7 @@ func `DI disposes owned services in reverse order and leaves instances caller ow
     scope.Dispose()
     _ = Assert.Equal("CD", log.Text)?
     _ = Assert.True(scope.GetRequiredService<OwnedConsumer>() is Failure(ServiceError.Disposed), "Disposed scope")?
-    _ = Assert.True(scope.CreateScope() is Failure(ServiceError.Disposed), "Cannot create scope after disposal")?
+    _ = Assert.True(scope.CreateScope() is Failure(ServiceProviderDisposedError), "Cannot create scope after disposal")?
     root.Dispose()
     return Assert.Equal(0, external.Count)
 }
@@ -126,8 +126,11 @@ func `DI disposes owned services in reverse order and leaves instances caller ow
 [Test]
 func `DI validates factories and registrations and resets failed singleton factories`() -> Result<unit, TestFailure> {
     let services = DefaultServiceCollection()
-    _ = Assert.True(services.Add(typeof(Localizer), typeof(Feature), ServiceLifetime.Singleton) is Failure(ServiceError.InvalidRegistration(_)), "Invalid implementation")?
-    _ = Assert.True(services.AddInstance(typeof(Localizer), Feature()) is Failure(ServiceError.InvalidRegistration(_)), "Invalid instance")?
+    let Failure(invalid) = services.Add(typeof(Localizer), typeof(Feature), ServiceLifetime.Singleton) else {
+        return Assert.True(false, "Invalid implementation accepted")
+    }
+    _ = Assert.True(invalid.ServiceType.Equals(typeof(Localizer)), "Registration identifies the requested contract")?
+    _ = Assert.True(services.AddInstance(typeof(Localizer), Feature()) is Failure(InvalidServiceRegistrationError), "Invalid instance")?
     _ = services.AddFactory(typeof(Feature), provider => Ok<Object>(Strings()), ServiceLifetime.Singleton)
     let Ok(bad) = services.Build() else { return Assert.True(false, "Build factory") }
     _ = Assert.True(bad.GetRequiredService<Feature>() is Failure(ServiceError.InvalidFactoryResult(_)), "Wrong result")?
@@ -152,6 +155,7 @@ func `DI injects the current provider and root disposal invalidates live scopes`
     _ = Assert.True(Object.ReferenceEquals(scope, consumer.Provider), "Current provider")?
     root.Dispose()
     _ = Assert.True(scope.GetRequiredService<ProviderConsumer>() is Failure(ServiceError.Disposed), "Root invalidates scope")?
+    _ = Assert.True(scope.CreateScope() is Failure(ServiceProviderDisposedError), "Disposed root prevents nested scope creation")?
     scope.Dispose()
     return Ok(())
 }
@@ -337,7 +341,7 @@ func `DI TryAdd preserves existing type and key registrations without activating
     _ = Assert.True(services.TryAddKeyedSingleton<(int) -> int>("function", increment) is Ok(true), "Function registration")?
     _ = Assert.True(services.TryAddKeyedSingleton<(int) -> int>("function", doubleValue) is Ok(false), "Preserve original function")?
     _ = Assert.True(services.TryAddKeyedSingleton<(int) -> int>("other", doubleValue) is Ok(true), "Different key")?
-    _ = Assert.True(services.TryAddSingleton<int>(1) is Failure(ServiceError.InvalidRegistration(_)), "Reject invalid new service")?
+    _ = Assert.True(services.TryAddSingleton<int>(1) is Failure(InvalidServiceRegistrationError), "Reject invalid new service")?
     let Ok(provider) = services.Build() else { return Assert.True(false, "Build TryAdd registrations") }
     let Ok(first) = provider.GetRequiredService<SingletonService>() else { return Assert.True(false, "Preserved singleton") }
     let Ok(second) = provider.GetRequiredService<SingletonService>() else { return Assert.True(false, "Cached singleton") }

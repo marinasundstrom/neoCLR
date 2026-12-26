@@ -17,7 +17,7 @@ public class HttpJsonOptions {
 /// Configures the default HTTP JSON formatter using the application's options services.
 public extension HttpJsonOptionsExtensions for ServiceCollection {
     /// Registers an ordered callback before Build. Runs when default options are first requested.
-    func ConfigureHttpJsonOptions(configure: (HttpJsonOptions) -> Void) -> Result<unit, ServiceError> {
+    func ConfigureHttpJsonOptions(configure: (HttpJsonOptions) -> Void) -> Result<unit, InvalidServiceRegistrationError> {
         let options = self.AddOptions<HttpJsonOptions>(() => HttpJsonOptions())?
         return options.Configure(configure)
     }

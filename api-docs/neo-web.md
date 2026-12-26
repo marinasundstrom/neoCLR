@@ -69,7 +69,7 @@ precedence. Defaults are `Address: string = "127.0.0.1"`, `Port: int = 5000`, an
 ```
 
 `ServiceCollection.ConfigureWebServer(configure: (WebServerOptions) -> Void)` returns
-`Result<unit, ServiceError>` and appends an options callback. Call it through the
+`Result<unit, InvalidServiceRegistrationError>` and appends an options callback. Call it through the
 existing builder's Services before Build. Callbacks run in registration order after
 configuration binding, so code can override settings. This is the same options/DI
 mechanism as application features, with no separate web-host or startup abstraction.
@@ -524,7 +524,7 @@ use app = builder.Build()!
 _ = app.MapOpenApi()!
 ```
 
-- `OpenApiServiceCollectionExtensions.AddOpenApi(title: string = "API", version: string = "v1") -> Result<unit, ServiceError>`
+- `OpenApiServiceCollectionExtensions.AddOpenApi(title: string = "API", version: string = "v1") -> Result<unit, InvalidServiceRegistrationError>`
   stores application metadata. Service registration errors propagate to the caller.
   The version labels the document independently of the route and API version groups.
 - `app.MapOpenApi()` registers `GET /openapi/v1.json`. Pass a pattern such as
@@ -889,7 +889,7 @@ _ = builder.Services.ConfigureHttpJsonOptions(options => {
 settings. Use `options.SerializerOptions.Converters.Add(converter)` to register a
 converter and handle its Result. The first matching converter wins.
 
-`HttpJsonOptionsExtensions.ConfigureHttpJsonOptions(configure: (HttpJsonOptions) -> Void) -> Result<unit, ServiceError>`
+`HttpJsonOptionsExtensions.ConfigureHttpJsonOptions(configure: (HttpJsonOptions) -> Void) -> Result<unit, InvalidServiceRegistrationError>`
 appends a configuration callback to ServiceCollection. Registration errors return
 ServiceError. Build captures the service registrations. Callbacks run in order on
 first access to `Options<HttpJsonOptions>.Value`. Avoid resolving the same options

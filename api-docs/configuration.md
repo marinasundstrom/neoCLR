@@ -24,7 +24,7 @@ Neither assembly depends on the default DI container.
 | MemoryConfigurationExtensions | `ConfigurationBuilder.AddInMemoryCollection(initialData)` snapshots input and appends a source; returns the builder. |
 | ConfigurationExtensions | `Configuration.GetConnectionString(name): string?` reads `ConnectionStrings:name`. |
 | ConfigurationSectionExtensions | Exists() means non-null Value or at least one child. Empty strings exist; a null-only leaf does not. |
-| ConfigurationServices | `ServiceCollection.AddConfiguration(configuration): Result<unit, ServiceError>` preserves an existing Configuration registration. The supplied instance remains caller-owned. |
+| ConfigurationServices | `ServiceCollection.AddConfiguration(configuration): Result<unit, InvalidServiceRegistrationError>` preserves an existing Configuration registration. The supplied instance remains caller-owned. |
 
 Paths use `:`; numeric Int32 child segments sort before text. Values and children
 are independent. Child sequences are snapshots, while sections reflect current

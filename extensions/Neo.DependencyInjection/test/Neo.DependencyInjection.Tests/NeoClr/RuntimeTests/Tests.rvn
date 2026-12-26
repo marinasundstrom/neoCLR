@@ -74,7 +74,7 @@ func `DI rejects ambiguous missing and inaccessible constructors`() -> Result<un
     let inaccessible: ServiceCollection = DefaultServiceCollection()
     _ = inaccessible.AddTransient<PrivateOnly>()
     _ = Assert.True(inaccessible.Build() is Failure(ServiceError.Activation(_, ActivationError.MissingConstructor)), "Private")?
-    return Assert.True(inaccessible.AddTransient<Localizer>() is Failure(ServiceError.InvalidRegistration(_)), "Interface")
+    return Assert.True(inaccessible.AddTransient<Localizer>() is Failure(InvalidServiceRegistrationError), "Interface")
 }
 
 [Test]

@@ -21,7 +21,7 @@ public extension OptionsConfigurationExtensions<T: class> for OptionsBuilder<T> 
     /// Appends a binding step and a reload source for this name. bind reads current configuration
     /// whenever a fresh settings instance is created. Caller owns configuration beyond provider disposal.
     /// Bind once per configuration source/name to avoid duplicate monitor notifications.
-    func Bind(configuration: Configuration, bind: (Configuration, T) -> Void) -> Result<unit, ServiceError> {
+    func Bind(configuration: Configuration, bind: (Configuration, T) -> Void) -> Result<unit, InvalidServiceRegistrationError> {
         _ = self.Configure(value => bind(configuration, value))?
         let source: OptionsChangeSource<T> = ConfigurationOptionsChangeSource<T>(configuration, self.Name)
         return self.Services.AddSingleton<OptionsChangeSource<T>>(source)
@@ -31,7 +31,7 @@ public extension OptionsConfigurationExtensions<T: class> for OptionsBuilder<T> 
     /// Resolution is deferred until options are resolved, so hosts may register Configuration later.
     /// Missing or invalid-lifetime Configuration registrations propagate ServiceError on resolution.
     /// The supplied binding callback reads each fresh value; configuration remains externally owned.
-    func BindConfiguration(sectionPath: string, bind: (Configuration, T) -> Void) -> Result<unit, ServiceError> {
+    func BindConfiguration(sectionPath: string, bind: (Configuration, T) -> Void) -> Result<unit, InvalidServiceRegistrationError> {
         let name = self.Name
         _ = self.Services.AddTransient<ConfigureOptions<T>>(provider => {
             let configuration = provider.GetRequiredService<Configuration>()?

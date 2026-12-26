@@ -14,12 +14,12 @@ public class OptionsBuilder<T: class> {
         Name = name
     }
     /// Appends a configuration step for this name; steps execute in registration order.
-    func Configure(configure: (T) -> Void) -> Result<unit, ServiceError> {
+    func Configure(configure: (T) -> Void) -> Result<unit, InvalidServiceRegistrationError> {
         let step: ConfigureOptions<T> = NamedConfigureOptions<T>(Name, configure)
         return Services.AddSingleton<ConfigureOptions<T>>(step)
     }
     /// Appends a configuration step applying to every name.
-    func ConfigureAll(configure: (T) -> Void) -> Result<unit, ServiceError> {
+    func ConfigureAll(configure: (T) -> Void) -> Result<unit, InvalidServiceRegistrationError> {
         let step: ConfigureOptions<T> = NamedConfigureOptions<T>(null, configure)
         return Services.AddSingleton<ConfigureOptions<T>>(step)
     }
@@ -29,7 +29,7 @@ public class OptionsBuilder<T: class> {
 public extension OptionsServiceCollectionExtensions for ServiceCollection {
     /// Preserves existing services. The first default factory registration wins; create must return
     /// a fresh reference object each time. No reflection constructor activation is required.
-    func AddOptions<T: class>(create: () -> T, name: string = "") -> Result<OptionsBuilder<T>, ServiceError> {
+    func AddOptions<T: class>(create: () -> T, name: string = "") -> Result<OptionsBuilder<T>, InvalidServiceRegistrationError> {
         _ = self.TryAddTransient<OptionsFactory<T>>(provider => {
             let steps = provider.GetServices<ConfigureOptions<T>>()?
             let factory: OptionsFactory<T> = DefaultOptionsFactory<T>(create, steps)

@@ -72,7 +72,7 @@ func Main() -> int {
 `ServiceCollection.AddLogging()` registers a container-owned singleton
 DefaultLoggerFactory and singleton open-generic `Logger<> -> DefaultLogger<>`.
 `AddLogging(factory)` registers a caller-owned factory instead. Both return
-`Result<unit, ServiceError>`, preserve existing registrations, and can be repeated.
+`Result<unit, InvalidServiceRegistrationError>`, preserve existing registrations, and can be repeated.
 Resolve LoggerFactory to add providers during startup. Explicit typed logger
 registrations take precedence over the open-generic fallback.
 

@@ -10,7 +10,7 @@ import Neo.Options.*
 public extension WebServerOptionsExtensions for ServiceCollection {
     /// Appends a callback after the builder's Server configuration binding. Build captures the result.
     /// Call before WebApplicationBuilder.Build; callbacks must not recursively resolve these options.
-    func ConfigureWebServer(configure: (WebServerOptions) -> Void) -> Result<unit, ServiceError> {
+    func ConfigureWebServer(configure: (WebServerOptions) -> Void) -> Result<unit, InvalidServiceRegistrationError> {
         let options = self.AddOptions<WebServerOptions>(() => WebServerOptions())?
         return options.Configure(configure)
     }

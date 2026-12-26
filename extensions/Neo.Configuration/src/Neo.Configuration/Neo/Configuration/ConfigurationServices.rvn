@@ -7,7 +7,7 @@ import System.Result.*
 /// Registers configuration through DI without transferring ownership to the container.
 public extension ConfigurationServices for ServiceCollection {
     /// Preserves an existing Configuration registration. The caller must dispose its root after DI.
-    func AddConfiguration(configuration: Configuration) -> Result<unit, ServiceError> {
+    func AddConfiguration(configuration: Configuration) -> Result<unit, InvalidServiceRegistrationError> {
         _ = self.TryAddSingleton<Configuration>(configuration)?
         return Ok(())
     }

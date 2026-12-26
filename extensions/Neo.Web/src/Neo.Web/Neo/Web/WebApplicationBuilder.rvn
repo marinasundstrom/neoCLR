@@ -63,12 +63,12 @@ public class WebApplicationBuilder : Disposable {
         if let Failure(error) = services.AddConfiguration(root) {
             root.Dispose()
             logging.Dispose()
-            return Failure(WebError.Services(error))
+            return Failure(WebError.Services(ServiceError.InvalidRegistration(error.ServiceType)))
         }
         if let Failure(loggingError) = services.TryAdd(ServiceDescriptor(typeof(LoggerFactory), ServiceSource.Instance(logging), ServiceLifetime.Singleton)) {
             root.Dispose()
             logging.Dispose()
-            return Failure(WebError.Services(loggingError))
+            return Failure(WebError.Services(ServiceError.InvalidRegistration(loggingError.ServiceType)))
         }
         // Register the default only after application registrations; a custom server preserves its own options.
         _ = services.TryAddSingleton<WebServer>(HttpWebServerFactory.Create)!

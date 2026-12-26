@@ -75,7 +75,7 @@ public class Greeter {
 }
 
 // A scope can represent one command, request or other bounded unit of work.
-public func CreateGreeting(name: string) -> Result<string, ServiceError> {
+public func CreateGreeting(name: string) -> Result<string, InvalidServiceRegistrationError | ServiceProviderDisposedError | ServiceError> {
     let services: ServiceCollection = DefaultServiceCollection()
     _ = services.AddSingleton<GreetingSettings>(GreetingSettings("Hello"))?
     _ = services.AddScoped<Greeter>()?
@@ -90,6 +90,12 @@ public func CreateGreeting(name: string) -> Result<string, ServiceError> {
 compiled into the built-in DI tests, alongside the larger graph and disposal cases.
 The [complete runnable project](https://github.com/marinasundstrom/neoCLR/tree/main/docs/experiments/dependency-injection/sample)
 includes its entry point and build instructions.
+
+Registration can reject a descriptor before a factory is called.
+`InvalidServiceRegistrationError.ServiceType` identifies the rejected service.
+Creating a scope can report `ServiceProviderDisposedError` when its provider or
+root has been disposed. The greeting function composes both errors with the
+`ServiceError` from building the provider and resolving the greeter.
 
 ## Lookups distinguish absence from failure
 

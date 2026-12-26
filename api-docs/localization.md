@@ -147,7 +147,7 @@ handle file, catalogue and scope failures directly. Find reports a missing
 key, not loading or formatting errors. Instances are for serialized guest access.
 
 `ServiceCollection.AddLocalization(factory: LocalizerFactory)` returns
-`Result<unit, ServiceError>`. It conditionally registers the caller-owned singleton
+`Result<unit, InvalidServiceRegistrationError>`. It conditionally registers the caller-owned singleton
 factory and open transient `Localizer<> -> DefaultLocalizer<>` mapping. Existing
 explicit registrations win. Different resource types need no separate registration.
 Each resolution creates a small typed adapter; the JSON factory reuses catalogues.

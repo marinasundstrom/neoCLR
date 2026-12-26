@@ -45,6 +45,9 @@ report disposal, and watcher startup errors reach the caller of `TryLoad`. The r
 `JsonError` uses support explicit adaptation and caller-supplied failure payloads.
 [Named-zone operations](../api-docs/time-zone-mappings.md#named-zone-errors-development)
 now distinguish lookup, host discovery and range failures.
+[DI registration and scope creation](../api-docs/dependency-injection.md#registration-and-activation)
+also expose their single reachable failure. Provider build and resolution remain
+separate review candidates.
 
 [XML construction, mutation and document I/O](../api-docs/xml.md#errors) now
 expose validation, unsupported content or quotas at the operations that report them.

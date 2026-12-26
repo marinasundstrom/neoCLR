@@ -48,7 +48,10 @@ selects `Constructor(TypeInfo)`, `Factory((ServiceProvider) -> Result<Object,
 ServiceError>)` or `Instance(Object)`. A collection accepts descriptors through
 `Add`, or uses `Add(service, implementation, lifetime)`, `AddFactory` and
 `AddInstance`. Invalid types, assignability, lifetimes and instance identities
-return `InvalidRegistration`. Instance descriptors require singleton lifetime.
+return `InvalidServiceRegistrationError`. Its read-only `ServiceType: TypeInfo`
+identifies the requested contract, including for keyed registrations. Code that
+matched `ServiceError.InvalidRegistration(type)` on registration can now read
+`error.ServiceType` directly. Instance descriptors require singleton lifetime.
 Service instances are reference types with fully bound identities. Open generic
 service/implementation definitions are supported for constructor registrations;
 value-type services are not supported.
@@ -57,7 +60,7 @@ value-type services are not supported.
 `AddSingleton<...>()` register implementations. Their single-type overloads
 register the type as its own implementation. Factory overloads accept
 `(ServiceProvider) -> Result<TService, ServiceError>`; `AddSingleton(instance)`
-retains a caller-owned instance. Registration returns `Result<unit, ServiceError>`.
+retains a caller-owned instance. Registration returns `Result<unit, InvalidServiceRegistrationError>`.
 
 `Build()` returns `Result<ServiceProvider, ServiceError>`. It snapshots the
 registrations, so later additions do not affect an existing provider. Constructor
@@ -94,7 +97,7 @@ explicitly registered and is not included in plural lookup.
 
 Transient registrations create a value on each resolution. Scoped registrations
 cache within one scope. Singletons cache within the root provider and are shared
-by all its scopes. `CreateScope()` returns an independently disposable provider;
+by all its scopes. `CreateScope() -> Result<ServiceProvider, ServiceProviderDisposedError>` returns an independently disposable provider;
 a scope created from another scope shares the same root, not the parent's cache.
 Root resolution of scoped services always returns ScopeRequired. This deliberate
 always-on validation prevents captive scoped dependencies in singleton activation;
@@ -106,8 +109,8 @@ are deduplicated. Explicit instances remain caller-owned. A factory transfers
 ownership of its result: avoid returning caller-owned disposable objects through
 a factory or aliasing ownership across providers. Prefer instance registration
 for external ownership. Root disposal invalidates live scopes but does not dispose
-their owned services. Disposal is idempotent. Resolution and scope creation after
-disposal return Disposed. A factory that disposes its provider cannot publish a
+their owned services. Disposal is idempotent. After disposal, resolution reports `ServiceError.Disposed` and
+`CreateScope()` reports the payload-free `ServiceProviderDisposedError`. A factory that disposes its provider cannot publish a
 new result; the result is released if necessary.
 
 Resolution is synchronous and invocation-owned, consistent with serialized guest
@@ -172,7 +175,7 @@ subset of constructor/retention support.
 
 ## Conditional defaults
 
-`ServiceCollection.TryAdd(ServiceDescriptor)` returns `Result<bool, ServiceError>`:
+`ServiceCollection.TryAdd(ServiceDescriptor)` returns `Result<bool, InvalidServiceRegistrationError>`:
 true when added, false when the exact service type/key already exists, or an error
 when a new descriptor is invalid. Existing registrations win regardless of lifetime
 or activation source. A duplicate is skipped before validating its replacement.
@@ -209,7 +212,7 @@ includes matching closed and open registrations in registration order.
 
 Caches and cycle detection are per registration and closed service identity;
 keys and lifetimes retain their existing rules. Invalid closure returns
-InvalidRegistration; constructor-plan failures return Activation. Native programs
+`ServiceError.InvalidRegistration`; constructor-plan failures return `ServiceError.Activation`. Native programs
 must retain the generic implementation constructors and the required closed
 service shapes. Unretained construction is an explicit failure, not dynamic code
 generation. Collection injection and keyed constructor annotations remain gaps.

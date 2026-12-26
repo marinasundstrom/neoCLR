@@ -21,14 +21,14 @@ Objects are not cloned, deeply immutable, or disposed by their options wrappers.
 ## Registration and binding
 
 `ServiceCollection.AddOptions<T>(create, name = "")` returns
-`Result<OptionsBuilder<T>, ServiceError>`. Supply a fresh reference-type instance
+`Result<OptionsBuilder<T>, InvalidServiceRegistrationError>`. Supply a fresh reference-type instance
 factory. Existing registrations are preserved; the first default factory wins.
 `OptionsBuilder.Services` and `Name` expose the registration target. `Configure`
 adds a step for that name; `ConfigureAll` adds a step for every name. Both return
-`Result<unit, ServiceError>`. Steps execute in registration order.
+`Result<unit, InvalidServiceRegistrationError>`. Steps execute in registration order.
 
 `OptionsBuilder<T>.Bind(configuration, bind)` adds a configuration step and recurring
-reload source for the builder's name, returning `Result<unit, ServiceError>`.
+reload source for the builder's name, returning `Result<unit, InvalidServiceRegistrationError>`.
 The explicit typed delegate reads keys and chooses conversion/default/error policy.
 No automatic reflection binder or constructor activation is implied. Bind once per
 configuration source/name to avoid duplicate notifications. The supplied section or
@@ -54,7 +54,7 @@ locate its own dependencies:
 
 ```raven
 internal extension GreetingServiceCollectionExtensions for ServiceCollection {
-    func AddGreeting(configure: (AppSettings) -> Void) -> Result<unit, ServiceError> {
+    func AddGreeting(configure: (AppSettings) -> Void) -> Result<unit, InvalidServiceRegistrationError> {
         let options = self.AddOptions<AppSettings>(() => AppSettings())?
         _ = options.BindConfiguration("App", (section, value) => {
             value.Greeting = section["Greeting"] ?? "Hello"

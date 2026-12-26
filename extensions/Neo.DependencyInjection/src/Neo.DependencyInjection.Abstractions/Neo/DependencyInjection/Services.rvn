@@ -11,6 +11,17 @@ import System.Runtime.CompilerServices.*
 /// Controls whether a registration creates values per resolution, per scope or per root provider.
 public enum ServiceLifetime { Transient, Scoped, Singleton }
 
+/// The service descriptor was rejected. ServiceType is the requested service contract.
+public record class InvalidServiceRegistrationError(val ServiceType: TypeInfo) {
+    func Equals(other: InvalidServiceRegistrationError) -> bool =>
+        !Object.ReferenceEquals(other, null) && ServiceType.Equals(other.ServiceType)
+}
+
+/// The provider or its owning root was disposed before a scope could be created.
+public record class ServiceProviderDisposedError() {
+    func Equals(other: ServiceProviderDisposedError) -> bool => !Object.ReferenceEquals(other, null)
+}
+
 /// A missing registration, invalid contract, activation failure or provider lifecycle error.
 public union ServiceError {
     case Missing(type: TypeInfo)
@@ -39,7 +50,7 @@ public interface ServiceProvider : Disposable {
     /// Resolves every explicit registration in registration order; an absent type yields an empty sequence.
     func GetServices(type: TypeInfo) -> Result<Sequence<Object>, ServiceError>
     /// Creates an independently disposable scope sharing the root singleton cache.
-    func CreateScope() -> Result<ServiceProvider, ServiceError>
+    func CreateScope() -> Result<ServiceProvider, ServiceProviderDisposedError>
     /// Reports an unkeyed closed service registration without activating it or requiring a scope.
     /// Catalog availability survives disposal; activation may still fail. Open definitions return false.
     func IsService(type: TypeInfo) -> bool
@@ -48,21 +59,21 @@ public interface ServiceProvider : Disposable {
 /// Collects registrations and builds independent provider snapshots.
 public interface ServiceCollection {
     /// Adds only if the exact service type/key is absent; never invokes factories.
-    func TryAdd(descriptor: ServiceDescriptor) -> Result<bool, ServiceError>
+    func TryAdd(descriptor: ServiceDescriptor) -> Result<bool, InvalidServiceRegistrationError>
     /// Registers an implementation for an exact type/key pair; null is the unkeyed identity.
-    func AddKeyed(service: TypeInfo, key: Object?, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] implementation: TypeInfo, lifetime: ServiceLifetime) -> Result<unit, ServiceError>
+    func AddKeyed(service: TypeInfo, key: Object?, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] implementation: TypeInfo, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError>
     /// Registers a factory receiving the current provider and the registration key.
-    func AddKeyedFactory(service: TypeInfo, key: Object?, factory: (ServiceProvider, Object?) -> Result<Object, ServiceError>, lifetime: ServiceLifetime) -> Result<unit, ServiceError>
+    func AddKeyedFactory(service: TypeInfo, key: Object?, factory: (ServiceProvider, Object?) -> Result<Object, ServiceError>, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError>
     /// Registers a caller-owned instance for an exact type/key pair.
-    func AddKeyedInstance(service: TypeInfo, key: Object?, instance: Object) -> Result<unit, ServiceError>
+    func AddKeyedInstance(service: TypeInfo, key: Object?, instance: Object) -> Result<unit, InvalidServiceRegistrationError>
     /// Adds a checked immutable descriptor; instance descriptors must have singleton lifetime.
-    func Add(descriptor: ServiceDescriptor) -> Result<unit, ServiceError>
+    func Add(descriptor: ServiceDescriptor) -> Result<unit, InvalidServiceRegistrationError>
     /// Registers a concrete reference implementation assignable to the requested service.
-    func Add(service: TypeInfo, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] implementation: TypeInfo, lifetime: ServiceLifetime) -> Result<unit, ServiceError>
+    func Add(service: TypeInfo, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] implementation: TypeInfo, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError>
     /// Registers a factory whose non-null result is validated and owned by its resolving provider.
-    func AddFactory(service: TypeInfo, factory: (ServiceProvider) -> Result<Object, ServiceError>, lifetime: ServiceLifetime) -> Result<unit, ServiceError>
+    func AddFactory(service: TypeInfo, factory: (ServiceProvider) -> Result<Object, ServiceError>, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError>
     /// Registers an assignable caller-owned instance; provider disposal never disposes this registration.
-    func AddInstance(service: TypeInfo, instance: Object) -> Result<unit, ServiceError>
+    func AddInstance(service: TypeInfo, instance: Object) -> Result<unit, InvalidServiceRegistrationError>
     /// Creates an independent snapshot, validating public constructors without invoking factories.
     func Build() -> Result<ServiceProvider, ServiceError>
 }

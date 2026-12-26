@@ -71,7 +71,7 @@ internal class LazyJsonLocalizer : Localizer {
 /// Registers the factory and the ordinary open generic typed adapter.
 public extension LocalizationServices for ServiceCollection {
     /// Preserves explicit overrides. The supplied factory remains caller-owned.
-    func AddLocalization(factory: LocalizerFactory) -> Result<unit, ServiceError> {
+    func AddLocalization(factory: LocalizerFactory) -> Result<unit, InvalidServiceRegistrationError> {
         _ = self.TryAdd(ServiceDescriptor(typeof(LocalizerFactory), ServiceSource.Instance(factory), ServiceLifetime.Singleton))?
         _ = self.TryAdd(ServiceDescriptor(typeof(Localizer<>), ServiceSource.Constructor(typeof(DefaultLocalizer<>)), ServiceLifetime.Transient))?
         return Ok(())

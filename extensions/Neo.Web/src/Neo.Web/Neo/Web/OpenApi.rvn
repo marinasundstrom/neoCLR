@@ -11,7 +11,7 @@ import Neo.Web.HttpContext
 public extension OpenApiServiceCollectionExtensions for ServiceCollection {
     /// Call before Build. Title and version describe the API, independent of the endpoint URL.
     /// Returns service registration errors. MapOpenApi rejects blank metadata.
-    func AddOpenApi(title: string = "API", version: string = "v1") -> Result<unit, ServiceError> {
+    func AddOpenApi(title: string = "API", version: string = "v1") -> Result<unit, InvalidServiceRegistrationError> {
         return self.AddSingleton<OpenApiOptions>(OpenApiOptions(title, version))
     }
 }

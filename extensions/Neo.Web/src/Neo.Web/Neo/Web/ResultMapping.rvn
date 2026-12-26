@@ -165,7 +165,7 @@ public class ResultMappingMiddleware : Middleware {
 }
 
 internal static class ResultMappingDefaults {
-    static func Register(services: ServiceCollection) -> Result<unit, ServiceError> {
+    static func Register(services: ServiceCollection) -> Result<unit, InvalidServiceRegistrationError> {
         let fallback = DefaultHttpResultMapper()
         _ = services.TryAddSingleton<HttpResultMapper>(fallback)?
         let perMethod = MethodDefaultHttpResultMapper()
@@ -174,7 +174,7 @@ internal static class ResultMappingDefaults {
         for method in methods {
             _ = services.TryAddKeyedSingleton<HttpResultMapper>(method, perMethod)?
         }
-        return Result<unit, ServiceError>.Ok(())
+        return Result<unit, InvalidServiceRegistrationError>.Ok(())
     }
 }
 

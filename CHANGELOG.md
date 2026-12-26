@@ -8,6 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- DI registration methods now return `InvalidServiceRegistrationError` with the
+  requested `ServiceType`. `CreateScope()` reports `ServiceProviderDisposedError`
+  when the provider or its root has been disposed. Factory callbacks, provider
+  construction and service resolution continue to use `ServiceError`.
+
 - Replace `TimeZoneError` with operation-specific errors. `TimeZone.Find` returns
   the rejected ID in `UnknownTimeZoneError.Id`. `GetSystem` also reports
   `SystemTimeZoneUnavailableError` when discovery yields no name. Zone conversion
