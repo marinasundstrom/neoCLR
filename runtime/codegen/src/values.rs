@@ -667,6 +667,7 @@ fn compile_with_driver<M: Module>(
                         || d.console_write_line.contains(&i)
                         || d.utf8_encode.contains(&i)
                         || d.utf8_decode.contains(&i)
+                        || d.utf8_grapheme_count.contains(&i)
                         || d.utf8_decode_slice.contains(&i)
                         || d.string_concat.contains(&i)
                         || d.string_byte_count.contains(&i)
@@ -1707,6 +1708,11 @@ fn compile_with_driver<M: Module>(
                     "neoclr_utf8_encode_v1"
                 },
                 vec![types::I64, types::I64, types::I64],
+            ),
+            (
+                &d.utf8_grapheme_count,
+                "neoclr_utf8_grapheme_count_v1",
+                vec![types::I64, types::I64, types::I32, types::I32, types::I64],
             ),
             (
                 &d.utf8_decode_slice,
@@ -4382,7 +4388,9 @@ fn compile_with_driver<M: Module>(
                             parameters[2],
                             output,
                         ]
-                    } else if details.unwrap().utf8_decode_slice.contains(&i) {
+                    } else if details.unwrap().utf8_decode_slice.contains(&i)
+                        || details.unwrap().utf8_grapheme_count.contains(&i)
+                    {
                         vec![
                             fault_context.unwrap(),
                             parameters[0],

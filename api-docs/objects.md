@@ -547,18 +547,22 @@ ownership solution before that contract can avoid copying.
 `String.Format(format: string, arg0: object?) -> string`, corresponding two/three
 argument overloads, and `Format(format: string, params arguments: object?[])` share
 `{index[,alignment][:format]}` parsing. Double opening or closing braces escape literal braces. Null arguments
-produce empty text; `System.Formattable.ToString(format: string) -> string` receives
-the exact specifier (empty for default); other objects use parameterless ToString.
-Alignment counts graphemes, not terminal columns. Invalid syntax/indexes or formatted
-output above 65536 UTF-8 bytes fault. Literal-only input is reused. Culture-provider
-support remains a gap. Existing primitives do not automatically acquire numeric
-specifier support by defining the interface.
+produce empty text. The culture-first overloads pass the supplied culture to each
+formatted item. Otherwise the first formattable item selects the current culture
+for the whole call. A custom `Formattable.ToString(format, culture)` receives the
+exact specifier, or an empty string for the default. Other objects use their
+parameterless `ToString()`.
 
-`Console.Write` and `WriteLine` expose the same four format overloads. Write returns
-`Task<unit>` and flushes; WriteLine is synchronous. Both format before output, so a
-format failure writes no prefix. Fixed arities avoid an argument array, but values
-may box and formatting allocates fragments/results. See the
-[contract and tested sample](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/composite-formatting/README.md).
+Alignment counts graphemes within each formatted field. A flag, a combining
+sequence or a joined emoji can each occupy one position. Invalid syntax, missing
+argument indexes and formatted output above 65,536 UTF-8 bytes fault. Brace-free
+input is returned directly.
+
+`String.Format` and the synchronous composite `Console.Write` and `WriteLine`
+overloads build the complete result before writing any output. Built-in numeric,
+GUID, money and civil-time fields share the UTF-8 destination. Boxing, nonempty
+format specifiers, custom string-returning formatters and the final string can
+still allocate. [Tested composite formats](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/composite-formatting/README.md).
 
 The [integral Object qualification](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/integer-object/README.md) extends the shared scalar path to SByte, Byte, Int16, UInt16, UInt32, UInt64, IntPtr and UIntPtr. Typed payload reads preserve sign/zero extension. Direct inherited calls and boxed/composite formatting pass interpreter/JIT/AOT on macOS ARM64; existing scalar box allocations remain.
 

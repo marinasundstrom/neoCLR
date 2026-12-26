@@ -233,6 +233,7 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
             crate::native::Binding::CharCategory => RuntimeService::CharacterClassification,
             crate::native::Binding::Utf8Encode
             | crate::native::Binding::Utf8DecodeSlice
+            | crate::native::Binding::Utf8GraphemeCount
             | crate::native::Binding::Utf8Decode
             | crate::native::Binding::TryWriteFloating
             | crate::native::Binding::TryCopyUtf8
@@ -346,6 +347,7 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
                 | crate::native::Binding::EnvironmentArguments
                 | crate::native::Binding::Utf8Encode
                 | crate::native::Binding::Utf8DecodeSlice
+                | crate::native::Binding::Utf8GraphemeCount
                 | crate::native::Binding::Utf8Decode
                 | crate::native::Binding::TryWriteFloating
                 | crate::native::Binding::TryCopyUtf8

@@ -9,6 +9,8 @@ class Label {
 }
 
 class CustomFormat : Formattable {
+    override func ToString() -> string => "display"
+
     func ToString(format: string, culture: System.Globalization.Culture) -> string {
         return if format.IsEmpty { "default" } else { "custom:" + format }
     }
@@ -50,6 +52,17 @@ func `Composite formatting preserves text dispatch retained values and console o
     _ = Check(String.Format("a\u0000{0}z", "é"), "a\u0000éz")?
     _ = Check(String.Format("{0}|{0:é}|{0,12:tag}", CustomFormat()), "default|custom:é|  custom:tag")?
     _ = Check(String.Format("{0:token}", FormattedValue()), "value:token")?
+    let custom = CustomFormat()
+    _ = Check("item=$custom", "item=display")?
+    _ = Check(String.Format("item={0}", custom), "item=default")?
+    _ = Check(String.Format("[{0,3}][{1,-2}]", "\r\n", "🇸🇪"), "[  \r\n][🇸🇪 ]")?
+    _ = Check(String.Format("a{0,2}", "́"), "a ́")?
+    _ = Check(String.Format("{0,5}|{1,-3}", null, ""), "     |   ")?
+    let arabic = System.Globalization.Culture.ArabicEgypt
+    _ = Check(String.Format(arabic, "[{0,8:N1}]", -12), "[  ؜-١٢٫٠]")?
+    let id = Guid.Parse("00112233-4455-6677-8899-aabbccddeeff")!
+    _ = Check(String.Format("[{0,34:N}]", id), "[  00112233445566778899aabbccddeeff]")?
+    _ = Check(String.Format("{0,80}", "👩‍💻").Length.ToString(), "80")?
     let payload: object = FormattedPayload(String.Concat("retained", ":"))
     let unrelated = String.Concat("other", " allocation")
     _ = Check(unrelated, "other allocation")?

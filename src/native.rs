@@ -115,6 +115,7 @@ pub(crate) enum Binding {
     Utf8Encode,
     Utf8Decode,
     Utf8DecodeSlice,
+    Utf8GraphemeCount,
     StringConcat,
     StringReplaceOrdinal,
     StringReplaceLineEndings,
@@ -835,6 +836,11 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         }
         ("neoCLR.Runtime.Utf8Encode", [Type::String]) => {
             (Binding::Utf8Encode, Type::Array(Box::new(Type::Byte)))
+        }
+        ("neoCLR.Runtime.Utf8GraphemeCount", [input])
+            if *input == crate::cryptography::view_type(true) =>
+        {
+            (Binding::Utf8GraphemeCount, Type::Int32)
         }
         ("neoCLR.Runtime.Utf8DecodeSlice", [input])
             if *input == crate::cryptography::view_type(true) =>
@@ -1958,7 +1964,7 @@ impl Binding {
             (Self::Utf8Encode, [Value::String(text)]) => {
                 crate::reflection::array("Byte", text.bytes().map(|b| Ok(Value::Byte(b))), limits)
             }
-            (Self::Utf8DecodeSlice, [Value::MemoryView(view)]) => {
+            (Self::Utf8DecodeSlice | Self::Utf8GraphemeCount, [Value::MemoryView(view)]) => {
                 if view.ty() != crate::cryptography::view_type(true) {
                     return Err(Fault::new("UTF-8 decoding requires a readonly byte slice"));
                 }
@@ -1974,6 +1980,13 @@ impl Binding {
                         return Err(Fault::new("UTF-8 decoding requires initialized bytes"));
                     };
                     buffer.push(byte);
+                }
+                if matches!(self, Self::Utf8GraphemeCount) {
+                    let text = std::str::from_utf8(&buffer)
+                        .map_err(|_| Fault::new("invalid UTF-8 in formatted field"))?;
+                    let count = i32::try_from(text.graphemes(true).count())
+                        .map_err(|_| Fault::new("formatted field exceeds Int32 range"))?;
+                    return Ok(Value::Int32(count));
                 }
                 let payload = match String::from_utf8(buffer) {
                     Ok(text) => Value::String(text.into()),

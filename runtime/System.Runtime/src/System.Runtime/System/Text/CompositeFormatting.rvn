@@ -8,21 +8,24 @@ internal static class CompositeFormatting {
     static func Format(format: string, count: int, arg0: object?, arg1: object?, arg2: object?, arguments: object?[]?, culture: Globalization.Culture?) -> string {
         var selectedCulture = culture
         let bytes = format.Utf8Bytes
-        let builder = StringBuilder()
+        // Keep brace-free literals on the identity path, including long literals.
         var position = 0
+        while position < bytes.Length && bytes[position] != 123 && bytes[position] != 125 {
+            position += 1
+        }
+        if position == bytes.Length { return format }
+        let writer = FormatWriter(65536)
         var literal = 0
-        var changed = false
         while position < bytes.Length {
             let current = bytes[position]
             if current != 123 && current != 125 {
                 position += 1
                 continue
             }
-            changed = true
-            AppendLiteral(builder, format, literal, position - literal)
+            AppendLiteral(writer, bytes, literal, position - literal)
             position += 1
             if position < bytes.Length && bytes[position] == current {
-                builder.Append(if current == 123 { "{" } else { "}" })
+                RequireSpace(writer.TryWriteAscii(current))
                 position += 1
                 literal = position
                 continue
@@ -100,55 +103,116 @@ internal static class CompositeFormatting {
             } else {
                 argument = arg2
             }
-            var text = ""
+            let fieldStart = writer.BytesWritten
             if argument is Formattable formattable {
                 if selectedCulture is not Globalization.Culture {
                     selectedCulture = Globalization.Culture.Current
                 }
                 if selectedCulture is Globalization.Culture selected {
-                    text = formattable.ToString(itemFormat, selected)
+                    RequireSpace(WriteField(formattable, itemFormat, selected, writer))
                 }
             } else if argument is object present {
-                // Match composite formatting fallback for types without Formattable.
-                text = present.ToString()
+                RequireSpace(writer.TryWrite(present.ToString()))
             }
-            var padding = 0
-            if width > 0 {
-                padding = width - text.Length
-            }
-            if !left {
-                AppendPadding(builder, padding)
-            }
-            builder.Append(text)
-            if left {
-                AppendPadding(builder, padding)
-            }
+            if width > 0 { Align(writer, fieldStart, width, left) }
             literal = position
         }
-        if !changed {
-            return format
-        }
-        AppendLiteral(builder, format, literal, position - literal)
-        return builder.ToString()
+        AppendLiteral(writer, bytes, literal, position - literal)
+        return writer.GetText()
     }
 
-    private static func AppendLiteral(builder: StringBuilder, format: string, start: int, length: int) {
-        if length > 0 {
-            // ASCII syntax boundaries are always valid UTF-8 boundaries.
-            let payload = neoCLR.Runtime.StringSliceUtf8(format, start, length)
-            builder.Append(neoCLR.Runtime.UnpackValue<string>(payload))
+    private static func WriteField(argument: Formattable, format: string, culture: Globalization.Culture, writer: FormatWriter) -> bool {
+        if argument is int value {
+            return Globalization.IntegerFormatting.TryWrite((long)value, format, culture, writer)
         }
+        if argument is double value {
+            return writer.TryWriteFloating(value, 0, format, culture)
+        }
+        if argument is decimal value {
+            return value.TryFormatUtf8(format, culture, writer)
+        }
+        if argument is float value {
+            return writer.TryWriteFloating((double)value, 1, format, culture)
+        }
+        if argument is Guid value {
+            return value.TryWriteGuid(format, writer)
+        }
+        if argument is Time.Duration value {
+            return value.TryWriteDuration(format, Globalization.NumberFormat.DecimalSeparator(culture), writer)
+        }
+        if argument is Time.Date value {
+            return culture.DateTimeFormat.TryWriteDate(value, format, writer)!
+        }
+        if argument is Time.LocalDateTime value {
+            return culture.DateTimeFormat.TryWriteLocalDateTime(value, format, writer)!
+        }
+        if argument is Time.TimeOfDay value {
+            return culture.DateTimeFormat.TryWriteTime(value, format, writer)
+        }
+        if argument is Time.DateTime value {
+            return Globalization.DateTimeFormatter().TryFormat(value, format, culture, writer)
+        }
+        if argument is Globalization.Money value {
+            return value.Amount.CurrencyLayout(value.Currency.GetSymbol(culture), value.DisplayPrecision(format), culture).TryWrite(writer)
+        }
+        if argument is long value {
+            return Globalization.IntegerFormatting.TryWrite((long)value, format, culture, writer)
+        }
+        if argument is short value {
+            return Globalization.IntegerFormatting.TryWrite((long)value, format, culture, writer)
+        }
+        if argument is sbyte value {
+            return Globalization.IntegerFormatting.TryWrite((long)value, format, culture, writer)
+        }
+        if argument is byte value {
+            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, culture, writer)
+        }
+        if argument is uint value {
+            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, culture, writer)
+        }
+        if argument is ulong value {
+            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, culture, writer)
+        }
+        if argument is ushort value {
+            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, culture, writer)
+        }
+        if argument is IntPtr value {
+            return Globalization.IntegerFormatting.TryWrite(neoCLR.Runtime.IntPtrToInt64(value), format, culture, writer)
+        }
+        if argument is UIntPtr value {
+            return Globalization.IntegerFormatting.TryWriteUnsigned(neoCLR.Runtime.UIntPtrToUInt64(value), format, culture, writer)
+        }
+        return writer.TryWrite(argument.ToString(format, culture))
     }
 
-    private static func AppendPadding(builder: StringBuilder, count: int) {
-        var remaining = count
-        while remaining >= 32 {
-            builder.Append("                                ")
-            remaining -= 32
+    private static func RequireSpace(success: bool) {
+        if !success { Panic("Composite format UTF-8 byte limit exceeded") }
+    }
+
+    private static func AppendLiteral(writer: FormatWriter, bytes: ReadOnlySpan<byte>, start: int, length: int) {
+        if length == 0 { return }
+        var offset = 0
+        RequireSpace(writer.TryReserve(length, out offset))
+        let destination = writer.Storage
+        for i in 0..length { destination[offset + i] = bytes[start + i] }
+    }
+
+    private static func Align(writer: FormatWriter, start: int, width: int, left: bool) {
+        let end = writer.BytesWritten
+        let bytes: ReadOnlySpan<byte> = writer.Storage
+        let padding = width - neoCLR.Runtime.Utf8GraphemeCount(bytes.Slice(start, end - start))
+        if padding <= 0 { return }
+        var gap = 0
+        RequireSpace(writer.TryReserve(padding, out gap))
+        let destination = writer.Storage
+        if !left {
+            var i = end
+            while i > start {
+                i -= 1
+                destination[i + padding] = destination[i]
+            }
+            gap = start
         }
-        while remaining > 0 {
-            builder.Append(" ")
-            remaining -= 1
-        }
+        for i in 0..padding { destination[gap + i] = (byte)32 }
     }
 }

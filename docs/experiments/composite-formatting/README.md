@@ -114,3 +114,12 @@ interpreter/JIT/AOT. An isolated wrong-payload expectation produces one named fa
 and exit one. See [migration evidence](../../validation/testing-migration-20261101/README.md#composite-formatting-behavior).
 Allocation.rvn/measure.py and historical evidence remain unchanged; this migration
 makes no new performance claim or automatic-discovery claim.
+
+## Shared UTF-8 destination — 2026-12-26
+
+`String.Format` copies literals and writes supported built-in fields into a bounded
+`FormatWriter`. Alignment segments only the bytes written for the current field.
+For example, the same emoji takes one position after an opening bracket and in
+isolation. Right alignment moves the rendered bytes once the padding is known.
+Custom formattables are called once per occurrence with the selected culture.
+See the [allocation probe](../composable-formatters/README.md) for measurements.

@@ -26463,3 +26463,12 @@ identified numeric conversion and converter registration as remaining public
 operations with smaller failure sets. Converter dispatch currently propagates
 errors chosen by application callbacks. The [roadmap](platform-roadmap.md)
 records the callback contract itself for review alongside mapping and HTTP.
+
+## 2026-12-26 — Composite formatting and interpolation
+
+The author asked to move composite formatting onto FormatWriter and raised string
+interpolation during implementation. The assistant checked Raven's Concat
+lowering and added an executable comparison using a value with distinct ordinary
+and formatted displays. Both engines preserved that distinction. The proposed
+writer-based lowering for interpolation remains a separate compiler decision.
+[Formatting design](design/composable-formatting.md#string-interpolation-and-composite-formatting)

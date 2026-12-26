@@ -1,0 +1,26 @@
+import System.*
+import System.Globalization.*
+import System.Optional.*
+
+func Main(args: string[]) {
+    let count = Int32.Parse(args[1])!
+    let aligned = args[0] == "aligned"
+    let template = if aligned { "{0,15:N2}|{1,-4}|{2:F1}" } else { "{0:N2}|{1}|{2:F1}" }
+    let expected = if aligned { "  -12,34,567.00|👩‍💻   |12.5" } else { "-12,34,567.00|👩‍💻|12.5" }
+    let culture = Culture.HindiIndia
+    let integer: object = -1234567
+    let number: object = 12.5
+    var last = String.Format(culture, template, integer, "👩‍💻", number)
+    if last != expected { Panic("Warmup output") }
+    Console.WriteLine("ready")
+    while true {
+        let Some(command) = Console.ReadLine()! else { break }
+        if command == "quit" { break }
+        if command == "run" {
+            for i in 0..count {
+                last = String.Format(culture, template, integer, "👩‍💻", number)
+            }
+        } else if command != "check" || last != expected { Panic("Unexpected composite output") }
+        Console.WriteLine("ok")
+    }
+}

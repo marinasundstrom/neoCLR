@@ -118,3 +118,7 @@ A JapaneseName holds a family name, a given name and an optional preferred inter
 Development after Preview 20 also supports composing GUIDs and integer values into the same UTF-8 destination. Integer output follows the selected culture’s grouping, signs and digit shapes. [Integer formatters](/docs/text-numbers.html#integer-formatters-development-after-preview-20) · [GuidFormatter](/docs/text-numbers.html#guidformatter-development-after-preview-20)
 
 SingleFormatter and DoubleFormatter use the same rounding kernel as Single.ToString and Double.ToString. Both can append to a bounded UTF-8 destination, including for grouped numbers and Arabic scientific notation. [Floating-point formatters](/docs/text-numbers.html#floating-point-formatters-development-after-preview-20)
+
+Composite formatting shares the UTF-8 destination across built-in fields. For example,
+`String.Format(Culture.HindiIndia, "[{0,-3}] {1:N2}", "👩‍💻", -1234567)` produces
+`[👩‍💻  ] -12,34,567.00`. [Composite formatting](/docs/objects.html#composite-formatting-development).

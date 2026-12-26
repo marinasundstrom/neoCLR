@@ -95,3 +95,21 @@ ASP.NET Core provides ordered query, cookie and header providers, supported cult
 Ordered query and cookie overrides and request-aware catalogue injection remain future work. JsonLocalizerFactory captures one culture and has an invocation-owned cache. A request-aware factory would need the selection from the request scope. Per-key fallback means a UI language alone cannot identify the catalogue that supplied a message. [Existing factory](../../extensions/Neo.Localization/src/Neo.Localization/Neo/Localization/JsonLocalizerFactory.rvn)
 
 Primitive integer and floating-point formatters accept the same format string and culture as the corresponding primitive. Integer formatting sizes the UTF-8 output before reserving it. Floating-point formatting shares the bounded native rounding kernel with the string APIs. The destination adapter renders into stack storage, validates the byte-array window, then copies the complete result and marks the written bytes initialized. An undersized caller-owned buffer is unchanged. The growable string convenience can retry with the required capacity. The private destination binding requires matching interpreter, code generator and native host revisions. [Measurements](../experiments/composable-formatters/#numeric-writer-measurements)
+
+## String interpolation and composite formatting
+
+Raven binds ordinary and multiline interpolation with `String.Concat`. Each
+hole is an expression. In the composite fixture, a custom value whose ordinary
+display is `display` and whose default formatted display is `default` produces
+`item=display` with `"item=$custom"` and `item=default` with
+`String.Format("item={0}", custom)`. An explicit culture and a format such as N2
+can already be supplied to `String.Format`.
+
+A future compiler slice could append literals and evaluated holes directly to a
+UTF-8 destination. Preserve left-to-right evaluation, evaluate each expression
+once, and preserve existing display and size behavior for plain interpolation.
+If Raven adds formatted holes, share the composite field renderer for explicit
+culture, format and grapheme alignment. Passing interpolation through a generated
+composite template would add parsing and impose the composite output limit.
+The compiler and runtime would need a versioned contract and target-specific
+qualification before selecting a writer during lowering.

@@ -4,6 +4,7 @@ module System
 public class FormatWriter {
     private var buffer: byte[]
     private val growable: bool
+    private val limit: int = 2147483647
     private var written = 0
 
     /// Starts an empty committed prefix in the supplied storage.
@@ -17,19 +18,26 @@ public class FormatWriter {
         growable = true
     }
 
+    internal init(maxBytes: int) {
+        limit = maxBytes
+        buffer = System.Array<byte>.Create(if maxBytes < 64 { maxBytes } else { 64 })
+        growable = true
+    }
+
     internal func GetText() -> string {
         let bytes: ReadOnlySpan<byte> = buffer
         return Text.Utf8.Decode(bytes.Slice(0, written))!
     }
 
     private func EnsureSpace(count: int) -> bool {
+        if growable && count > 2147483647 - written { Panic("Formatted text is too large") }
+        if count > limit - written { return false }
         if count <= buffer.Length - written { return true }
         if !growable { return false }
-        if count > 2147483647 - written { Panic("Formatted text is too large") }
         let required = written + count
         var capacity = required
         if buffer.Length <= 1073741823 && buffer.Length * 2 > required {
-            capacity = buffer.Length * 2
+            capacity = if buffer.Length * 2 > limit { limit } else { buffer.Length * 2 }
         }
         let next = System.Array<byte>.Create(capacity)
         for i in 0..written { next[i] = buffer[i] }

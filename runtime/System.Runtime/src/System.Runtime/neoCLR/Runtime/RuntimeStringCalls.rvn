@@ -79,6 +79,9 @@ internal extern func Utf8Decode(arg0: byte[]) -> System.Runtime.Value;
 internal extern func Utf8DecodeSlice(bytes: System.ReadOnlySpan<byte>) -> System.Runtime.Value;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func Utf8GraphemeCount(bytes: System.ReadOnlySpan<byte>) -> int;
+
+[MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func StringGraphemes(text: string) -> Character[];
 
 [MethodImpl(MethodImplOptions.InternalCall)]

@@ -135,3 +135,24 @@ Build `numeric/NumericProbe.rvnproj` against the matching development bundle and
 In the macOS ARM64 development run (three batches of 32 renders), standalone integer formatting allocated 1 tracked object per render on the interpreter and 2 on the JIT. Copying into a writer measured 2 and 3.03 respectively. Writing directly measured 1 and 1.03. JIT tracked payload fell from 90.66 to 40.66 bytes per composed render. These counters cover allocations reported by each engine. Subtracting a zero-iteration run also leaves small harness effects.
 
 The same probe formats −1,234,567.5 as Double. On the JIT the standalone string measured 1 tracked object and 21 payload bytes per render. Copying that string into a writer measured 2.03 objects and 61.66 bytes; direct formatting measured 1.03 objects and 40.66 bytes. Both composed paths recorded 1 interpreter-tracked object. A separate interpreter malloc pass measured approximately 1.43 MB requested per render for copying and 1.35 MB for direct formatting, including interpreter execution overhead. Requested bytes measure allocation traffic, not retained memory.
+
+## Composite formatting
+
+The composite probe formats a preboxed integer and Double with Hindi (India)
+punctuation and a joined emoji between them. The aligned template pads the
+integer on the left and the emoji on the right. Build
+`composite/CompositeProbe.rvnproj` and run `measure.py --suite composite`.
+On macOS ARM64, both engines checked the exact text over three warmed batches of
+32 renders. Each allocation count subtracts a zero-iteration control. The baseline
+was `844495135`.
+
+| Per render, before → after | Plain fields | Aligned fields |
+| --- | ---: | ---: |
+| JIT guest allocations | 63 → 32 | 74 → 32 |
+| JIT guest payload bytes | 947 → 549 | 1,181 → 554 |
+| Interpreter tracked guest objects | 7 → 4 | 8 → 4 |
+| Interpreter host bytes requested | 12,610,296 → 12,766,172 | 15,267,950 → 15,048,377 |
+
+The host counter includes VM bookkeeping and string storage. The plain case
+requested about 1.2% more host bytes even though both guest counters fell.
+These measurements describe allocation traffic for the two templates.

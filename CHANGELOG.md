@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- String.Format and the composite Console overloads now render built-in formatted fields into one UTF-8 FormatWriter. Alignment counts graphemes within each field, and custom Formattable implementations receive the selected culture as before.
+
 - Added SingleFormatter and DoubleFormatter with checked UTF-8 writes on both engines. They reuse the native numeric conversion kernel and retain the existing string-returning fast paths.
 
 - Added typed integer formatters for the eight fixed-width and two native-width integers. They render G, D, F and N into caller-owned UTF-8 storage, including Arabic-Indic digits and Indian grouping.

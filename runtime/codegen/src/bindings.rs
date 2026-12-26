@@ -1203,7 +1203,7 @@ pub fn utf8_text(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<Va
                 "string-concat-v1",
                 "neoclr_string_concat_v1",
             ),
-            "neoCLR.Runtime.Utf8DecodeSlice" => {
+            "neoCLR.Runtime.Utf8DecodeSlice" | "neoCLR.Runtime.Utf8GraphemeCount" => {
                 let index = row["compiledIndex"]
                     .as_u64()
                     .ok_or("missing compiled index")? as usize;
@@ -1217,12 +1217,21 @@ pub fn utf8_text(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<Va
                 {
                     return Err("UTF-8 decoding requires exactly ReadOnlySpan<Byte>".into());
                 }
-                (
-                    parameters.clone(),
-                    Type::Value,
-                    "utf8-decode-slice-v1",
-                    "neoclr_utf8_decode_slice_v1",
-                )
+                if name == "neoCLR.Runtime.Utf8GraphemeCount" {
+                    (
+                        parameters.clone(),
+                        Type::Int32,
+                        "utf8-grapheme-count-v1",
+                        "neoclr_utf8_grapheme_count_v1",
+                    )
+                } else {
+                    (
+                        parameters.clone(),
+                        Type::Value,
+                        "utf8-decode-slice-v1",
+                        "neoclr_utf8_decode_slice_v1",
+                    )
+                }
             }
             "neoCLR.Runtime.Utf8Decode" => (
                 vec![Type::ArrayRef(Box::new(Type::Byte))],

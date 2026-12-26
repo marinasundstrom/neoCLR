@@ -1,6 +1,7 @@
 /* Private native String kernels. Unicode tables/segmentation come from the same
  * pinned Rust sources as the interpreter. Only explicitly rooted helpers collect; none reenter managed code. */
 #include "string-unicode.h"
+#include "memory-views.h"
 #ifdef NEOCLR_NATIVE_GC
 #include "native-gc.h"
 #endif
@@ -44,6 +45,19 @@ int32_t neoclr_string_grapheme_count_v1(const neoclr_aot_text *t, int32_t *outpu
     if (!t || !output) return 3;
     uint64_t count = 0;
     int32_t status = neoclr_unicode_visit_v1(t->bytes,t->length,0,count_part,&count);
+    if (!status) *output = (int32_t)count;
+    return status;
+}
+/* Count just the field, so adjacent literals cannot change its grapheme boundaries. */
+int32_t neoclr_utf8_grapheme_count_v1(neoclr_aot_context *context, void *owner,
+    int32_t offset, int32_t length, int32_t *output) {
+    if (!context || !output || length < 0) return NEOCLR_AOT_FAULT_RUNTIME_ERROR;
+    neoclr_byte_view view = {owner, (uint32_t)offset, (uint32_t)length, NEOCLR_VIEW_READONLY_SLICE};
+    neoclr_byte_access access;
+    int32_t status = neoclr_byte_view_access_v1(context, &view, 0, &access);
+    if (status) return status;
+    uint64_t count = 0;
+    if (access.count) status = neoclr_unicode_visit_v1(access.bytes, access.count, 0, count_part, &count);
     if (!status) *output = (int32_t)count;
     return status;
 }

@@ -33,3 +33,5 @@ TimeOfDayFormatter displays the appointment time as `1:04 PM` with the US short 
 DateTimeFormatter accepts both the civil appointment and the two Stockholm occurrences. With Swedish general formatting the repeated clock reads `2024-10-27 02:30:00,1234567 +02:00` and `2024-10-27 02:30:00,1234567 +01:00`. The civil appointment has no offset suffix.
 
 The primitive examples use GuidFormatter for the compact 32-digit form and Int32Formatter and DoubleFormatter for Indian grouping. With Hindi (India) N2, the integer prints `-12,34,567.00` and the double prints `-12,34,567.50`.
+
+The composite example prints `[👩‍💻  ] -12,34,567.00`. The emoji occupies one grapheme in a three-grapheme field, and the number uses Hindi (India) grouping.
