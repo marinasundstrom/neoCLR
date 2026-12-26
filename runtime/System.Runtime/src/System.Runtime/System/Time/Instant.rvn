@@ -70,32 +70,7 @@ public struct Instant : ComparableTo<Instant>, EquatableTo<Instant> {
             era -= 1
         }
         let date = Date.FromDayNumber(cycleDay)!
-        let year = era * 400 + date.Year
-        let expanded = year < 1 || year > 9999
-        var cursor = 0
-        if !writer.TryReserve(if expanded { 31 } else { 28 }, out cursor) { return false }
-        let bytes = writer.Storage
-        if expanded {
-            bytes[cursor] = if year < 0 { (byte)45 } else { (byte)43 }
-            cursor = FormatWriter.WriteDigits(bytes, cursor + 1, if year < 0 { -year } else { year }, 6)
-        } else {
-            cursor = FormatWriter.WriteDigits(bytes, cursor, year, 4)
-        }
-        bytes[cursor] = (byte)45
-        cursor = FormatWriter.WriteDigits(bytes, cursor + 1, date.Month, 2)
-        bytes[cursor] = (byte)45
-        cursor = FormatWriter.WriteDigits(bytes, cursor + 1, date.Day, 2)
-        bytes[cursor] = (byte)84
-        let seconds = (int)(clock / 10000000L)
-        cursor = FormatWriter.WriteDigits(bytes, cursor + 1, seconds / 3600, 2)
-        bytes[cursor] = (byte)58
-        cursor = FormatWriter.WriteDigits(bytes, cursor + 1, seconds / 60 % 60, 2)
-        bytes[cursor] = (byte)58
-        cursor = FormatWriter.WriteDigits(bytes, cursor + 1, seconds % 60, 2)
-        bytes[cursor] = (byte)46
-        cursor = FormatWriter.WriteDigits(bytes, cursor + 1, (int)(clock % 10000000L), 7)
-        bytes[cursor] = (byte)90
-        return true
+        return TimestampFormatting.TryWrite(era * 400 + date.Year, date, clock, TimeOffset.Zero, writer)
     }
 
     func Equals(other: Instant) -> bool {

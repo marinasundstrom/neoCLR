@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Added ZonedDateTimeFormatter and invariant ZonedDateTime.ToString output with seven fractional digits and the resolved UTC offset, including historical offset seconds. Parsing with the same zone recovers the original occurrence during a daylight-saving overlap.
+
 - Added InstantFormatter and UTC Instant.ToString output with seven fractional digits. Instant.Parse accepts signed six-digit UTC years outside the civil range so every signed Unix tick value round-trips.
 
 - Added TimeOffsetFormatter and canonical TimeOffset.ToString output for the full whole-second range. Zero renders as Z and signed offsets include seconds when needed.

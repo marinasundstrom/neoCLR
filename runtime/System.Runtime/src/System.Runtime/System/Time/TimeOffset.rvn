@@ -41,14 +41,23 @@ public struct TimeOffset : EquatableTo<TimeOffset>, ComparableTo<TimeOffset> {
         return writer.GetText()
     }
 
+    internal val FormattedLength: int => if StoredSeconds == 0 { 1 } else if StoredSeconds % 60 == 0 { 6 } else { 9 }
+
     internal func TryWriteOffset(writer: FormatWriter) -> bool {
-        if StoredSeconds == 0 { return writer.TryWriteAscii((byte)90) }
+        var start = 0
+        if !writer.TryReserve(FormattedLength, out start) { return false }
+        WriteReserved(writer.Storage, start)
+        return true
+    }
+
+    // The caller has reserved FormattedLength bytes at start.
+    internal func WriteReserved(bytes: byte[], start: int) {
+        if StoredSeconds == 0 {
+            bytes[start] = (byte)90
+            return
+        }
         let magnitude = if StoredSeconds < 0 { -StoredSeconds } else { StoredSeconds }
         let seconds = magnitude % 60
-        let width = if seconds == 0 { 6 } else { 9 }
-        var start = 0
-        if !writer.TryReserve(width, out start) { return false }
-        let bytes = writer.Storage
         bytes[start] = if StoredSeconds < 0 { (byte)45 } else { (byte)43 }
         WritePair(bytes, start + 1, magnitude / 3600)
         bytes[start + 3] = (byte)58
@@ -57,7 +66,6 @@ public struct TimeOffset : EquatableTo<TimeOffset>, ComparableTo<TimeOffset> {
             bytes[start + 6] = (byte)58
             WritePair(bytes, start + 7, seconds)
         }
-        return true
     }
 
     private static func WritePair(bytes: byte[], start: int, value: int) {

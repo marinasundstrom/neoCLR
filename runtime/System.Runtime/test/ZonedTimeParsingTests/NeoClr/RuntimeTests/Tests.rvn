@@ -3,6 +3,7 @@ module NeoClr.RuntimeTests
 import System.*
 import System.Result.*
 import System.Time.*
+import System.Globalization.*
 import NeoClr.Testing.*
 
 [Test]
@@ -141,4 +142,41 @@ func `System discovery distinguishes absent and unknown names and retains aliase
         return Failure(TestFailure("Known host alias", "Ok", "Failure"))
     }
     return Assert.Equal("Etc/UTC", zone.Id)
+}
+
+func CheckZonedFormat(id: string, utc: string, expected: string) -> Result<unit, TestFailure> {
+    let zone = TimeZone.Find(id)!
+    let instant = Instant.Parse(utc)!
+    let value = zone.AtInstant(instant)!
+    let formatter = ZonedDateTimeFormatter()
+    let culture = Culture.ArabicEgypt
+    _ = Assert.Equal(expected, value.ToString())?
+    _ = Assert.Equal(expected, formatter.Format(value, culture))?
+    let parsed = ZonedDateTime.Parse(expected, zone)!
+    _ = Assert.True(parsed.Equals(value) && parsed.Offset.Equals(value.Offset), "Same named zone, instant and actual offset")?
+
+    let width = expected.Utf8Bytes.Length
+    let bytes = System.Array<byte>.Create(width + 1)
+    let writer = FormatWriter(bytes)
+    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
+    _ = Assert.True(writer.TryFormat(value, (), culture, formatter), "Exact remaining capacity")?
+    _ = Assert.Equal(">" + expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    let shortBytes = System.Array<byte>.Create(width)
+    let shortWriter = FormatWriter(shortBytes)
+    _ = Assert.True(shortWriter.TryWrite(">"), "Short destination prefix")?
+    _ = Assert.True(!formatter.TryFormat(value, (), culture, shortWriter), "One byte short")?
+    return Assert.True(shortWriter.BytesWritten == 1 && shortBytes[0] == (byte)62, "Preserved prefix")
+}
+
+[Test]
+func `Zoned formatting distinguishes both occurrences of an overlapping local time`() -> Result<unit, TestFailure> {
+    _ = CheckZonedFormat("Europe/Stockholm", "2024-10-27T00:30:00.1234567Z", "2024-10-27T02:30:00.1234567+02:00")?
+    return CheckZonedFormat("Europe/Stockholm", "2024-10-27T01:30:00.1234567Z", "2024-10-27T02:30:00.1234567+01:00")
+}
+
+[Test]
+func `Zoned formatting preserves fractional ticks and whole-second offsets across midnight`() -> Result<unit, TestFailure> {
+    _ = CheckZonedFormat("Europe/Paris", "1900-01-01T23:50:39.0000001Z", "1900-01-02T00:00:00.0000001+00:09:21")?
+    _ = CheckZonedFormat("America/New_York", "2024-01-01T00:00:00Z", "2023-12-31T19:00:00.0000000-05:00")?
+    return CheckZonedFormat("Etc/UTC", "2099-12-31T23:59:59.9999999Z", "2099-12-31T23:59:59.9999999Z")
 }

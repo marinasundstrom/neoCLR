@@ -112,6 +112,8 @@ ENCODING_NAMES = [
 ]
 
 ZONED_TIME_PARSING_NAMES = [
+    'NeoClr.RuntimeTests.Zoned formatting distinguishes both occurrences of an overlapping local time',
+    'NeoClr.RuntimeTests.Zoned formatting preserves fractional ticks and whole-second offsets across midnight',
     'NeoClr.RuntimeTests.Zoned parsing preserves UTC and the pinned database version',
     'NeoClr.RuntimeTests.Zoned parsing validates winter and summer offsets',
     'NeoClr.RuntimeTests.Explicit offsets select both DST overlap candidates without losing ticks',
@@ -120,6 +122,8 @@ ZONED_TIME_PARSING_NAMES = [
     'NeoClr.RuntimeTests.Zoned parsing enforces rule bounds and historical second precision',
     'NeoClr.RuntimeTests.Zoned parsing preserves lexical and civil range errors',
     'NeoClr.RuntimeTests.Named zone lookup remains ordinal and accepts pinned aliases',
+    'NeoClr.RuntimeTests.Named zone conversion checks both UTC and local rule boundaries',
+    'NeoClr.RuntimeTests.System discovery distinguishes absent and unknown names and retains aliases',
 ]
 
 INSTANT_PARSING_NAMES = [

@@ -38,6 +38,15 @@ func Main() {
     let instant = Instant.Parse("2024-02-29T23:59:58.1234567-05:30:15")!
     Console.WriteLine(InstantFormatter().Format(instant, egypt))
 
+    let stockholm = TimeZone.Find("Europe/Stockholm")!
+    let zoned = ZonedDateTimeFormatter()
+    for utc in ["2024-10-27T00:30:00.1234567Z", "2024-10-27T01:30:00.1234567Z"] {
+        let occurrence = stockholm.AtInstant(Instant.Parse(utc)!)!
+        let text = zoned.Format(occurrence, egypt)
+        if !ZonedDateTime.Parse(text, stockholm)!.Equals(occurrence) { Panic("Zoned round trip") }
+        Console.WriteLine(text)
+    }
+
     let offsets = TimeOffsetFormatter()
     Console.WriteLine(offsets.Format(TimeOffset.FromSeconds(19800)!, egypt))
     Console.WriteLine(offsets.Format(TimeOffset.FromSeconds(-1)!, egypt))

@@ -19,7 +19,7 @@ public class ZonedDateTime : EquatableTo<ZonedDateTime> {
     }
 
     /// <summary>Parses an explicit-offset invariant timestamp and validates it against the supplied named zone.</summary>
-    /// <param name="value">The same complete numeric timestamp accepted by Instant.Parse.</param>
+    /// <param name="value">A complete four-digit civil timestamp with an explicit UTC offset.</param>
     /// <param name="zone">An explicitly resolved zone; the host zone is never inferred.</param>
     /// <returns>A zoned value, InvalidFormat, OutOfRange, or OffsetMismatch.</returns>
     /// <remarks>Both UTC and local years must lie in the zone's supported range.
@@ -36,6 +36,19 @@ public class ZonedDateTime : EquatableTo<ZonedDateTime> {
             return Failure(TimeZoneRangeError())
         }
         return Ok(ZonedDateTime(instant, zone, local, offset))
+    }
+
+    /// Returns invariant local time with seven fractional digits and the resolved UTC offset.
+    /// Pass the same zone to Parse to recover this zoned value.
+    override func ToString() -> string {
+        let writer = FormatWriter()
+        _ = TryWriteZoned(writer)
+        return writer.GetText()
+    }
+
+    internal func TryWriteZoned(writer: FormatWriter) -> bool {
+        let date = local.Date
+        return TimestampFormatting.TryWrite(date.Year, date, local.Time.Ticks, offset, writer)
     }
 
     /// Compares the same instant in the same named zone. Use Instant for timeline-only equality.

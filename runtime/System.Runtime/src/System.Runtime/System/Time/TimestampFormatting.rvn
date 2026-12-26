@@ -1,0 +1,35 @@
+module System.Time
+
+import System.*
+
+// Date supplies the month and day. Instant can project an expanded year into a civil cycle.
+internal static class TimestampFormatting {
+    internal static func TryWrite(year: int, date: Date, clock: long, offset: TimeOffset, writer: FormatWriter) -> bool {
+        let expanded = year < 1 || year > 9999
+        var cursor = 0
+        let length = (if expanded { 30 } else { 27 }) + offset.FormattedLength
+        if !writer.TryReserve(length, out cursor) { return false }
+        let bytes = writer.Storage
+        if expanded {
+            bytes[cursor] = if year < 0 { (byte)45 } else { (byte)43 }
+            cursor = FormatWriter.WriteDigits(bytes, cursor + 1, if year < 0 { -year } else { year }, 6)
+        } else {
+            cursor = FormatWriter.WriteDigits(bytes, cursor, year, 4)
+        }
+        bytes[cursor] = (byte)45
+        cursor = FormatWriter.WriteDigits(bytes, cursor + 1, date.Month, 2)
+        bytes[cursor] = (byte)45
+        cursor = FormatWriter.WriteDigits(bytes, cursor + 1, date.Day, 2)
+        bytes[cursor] = (byte)84
+        let seconds = (int)(clock / 10000000L)
+        cursor = FormatWriter.WriteDigits(bytes, cursor + 1, seconds / 3600, 2)
+        bytes[cursor] = (byte)58
+        cursor = FormatWriter.WriteDigits(bytes, cursor + 1, seconds / 60 % 60, 2)
+        bytes[cursor] = (byte)58
+        cursor = FormatWriter.WriteDigits(bytes, cursor + 1, seconds % 60, 2)
+        bytes[cursor] = (byte)46
+        cursor = FormatWriter.WriteDigits(bytes, cursor + 1, (int)(clock % 10000000L), 7)
+        offset.WriteReserved(bytes, cursor)
+        return true
+    }
+}

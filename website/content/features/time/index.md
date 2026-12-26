@@ -174,3 +174,7 @@ Development after Preview 20 adds TimeOffsetFormatter. Zero displays as `Z`, a w
 ## Formatting a UTC instant
 
 Development after Preview 20 adds InstantFormatter. Instant.ToString returns the same invariant UTC timestamp. Seven fractional digits preserve 100 ns ticks. Expanded years allow the full signed tick range to round-trip through Instant.Parse. [Formatter API](/docs/text-numbers.html#instantformatter-development-after-preview-20)
+
+## Formatting a zoned date and time
+
+Development after Preview 20 adds ZonedDateTimeFormatter. During Stockholm’s autumn overlap, the local clock reads 02:30 twice. ZonedDateTime.ToString appends the offset for the actual occurrence, first `+02:00` and then `+01:00`. Passing the same zone to ZonedDateTime.Parse recovers the occurrence with all seven fractional digits. [Formatter API](/docs/text-numbers.html#zoneddatetimeformatter-development-after-preview-20)

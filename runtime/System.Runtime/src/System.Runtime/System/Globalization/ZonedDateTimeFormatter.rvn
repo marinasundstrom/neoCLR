@@ -1,0 +1,16 @@
+module System.Globalization
+
+import System.*
+import System.Time.*
+
+/// Formats a resolved zoned value using its local fields and actual UTC offset.
+public class ZonedDateTimeFormatter : Formatter<ZonedDateTime, unit> {
+    /// Returns the invariant timestamp that ZonedDateTime.Parse accepts with the same zone.
+    func Format(value: ZonedDateTime, culture: Culture) -> string => value.ToString()
+
+    /// Writes seven fractional digits and an offset, including offset seconds when needed.
+    /// A short destination returns false and leaves the committed prefix intact.
+    func TryFormat(value: ZonedDateTime, options: unit, culture: Culture, writer: FormatWriter) -> bool {
+        return value.TryWriteZoned(writer)
+    }
+}
