@@ -45,6 +45,19 @@ both the standalone program and the library consumer pass on both engines.
 The compiler regression checks both file orders and verifies that `Reading`
 owns `Station` and `Measured` declares just one instance field.
 
+### Three levels in separate files
+
+[ThreeLevels](ThreeLevels/ThreeLevels.rvnproj) gives each record one value.
+`Reading` owns `Station`, `CalibratedReading` adds `Offset`, and `SampledReading`
+adds `Sample`. The [test](ThreeLevels/Main.rvn) copies `SampledReading(3, 17, 41)`
+through a `Reading` parameter using `with { }`, then uses a second root-typed
+`with` to change `Station` to 8. Both results must be fresh leaf instances.
+The test checks all three values on the updated leaf and on both earlier instances.
+
+The standalone fixture passed on the neoCLR interpreter and macOS ARM64 JIT with
+[Raven main](https://github.com/marinasundstrom/raven/commit/d051acbc2) and
+[Raven bootstrap](https://github.com/marinasundstrom/raven/commit/d86cce7c2).
+
 ## Reproduce
 
 From this directory, set `NeoClrBundleRoot` to the matching development bundle and `RVNC` to the Raven compiler DLL. These commands use the macOS ARM64 JIT host and a code generator containing neoCLR fix `679b34afc`.
@@ -69,6 +82,9 @@ check_both_engines() {
 dotnet "$RVNC" neoclr --project RecordCopies.rvnproj
 check_both_engines bin/neoclr/RecordCopies.dll
 
+dotnet "$RVNC" neoclr --project ThreeLevels/ThreeLevels.rvnproj
+check_both_engines ThreeLevels/bin/neoclr/ThreeLevels.dll
+
 dotnet "$RVNC" neoclr --project Library/Readings.rvnproj
 dotnet "$RVNC" neoclr --project Consumer/Consumer.rvnproj
 check_both_engines Consumer/bin/neoclr/Consumer.dll --module Library/bin/neoclr/Readings.dll
@@ -78,4 +94,4 @@ dotnet "$RVNC" neoclr --project DerivedApp/DerivedApp.rvnproj
 check_both_engines DerivedApp/bin/neoclr/DerivedApp.dll --module BaseLibrary/bin/neoclr/BaseReadings.dll
 ```
 
-A passing run prints `Record copies preserved subtype, inherited state and original values`.
+The three-level fixture prints `Root-typed copies preserved all three record levels`. The two-level fixtures print `Record copies preserved subtype, inherited state and original values`.
