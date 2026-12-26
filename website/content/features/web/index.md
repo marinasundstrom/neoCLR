@@ -354,3 +354,9 @@ This separation permits role-specific body storage and allocation work without
 requiring matching client/server APIs. Both currently retain `HttpContent`; a
 server-specific body API remains future work. The split alone is not a measured
 performance gain. See the [header contract](/docs/http-headers.html).
+
+## Client cookies (development after Preview 20)
+
+HttpClient keeps server-issued cookies between requests. Each default client has
+its own store. Configure HttpSocketHandler before use to disable automatic cookies
+or share a CookieContainer with another client. See the [cookie reference](/docs/http-messages.html#automatic-cookies-development-after-preview-20).

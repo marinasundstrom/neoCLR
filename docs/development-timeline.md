@@ -17,6 +17,12 @@ when the client sends each one. The author wanted room for a future resilience
 library. The fixture therefore also exercises the existing DelegatingHandler
 extension point on each attempt.
 
+The author requested a paired Neo.Web and HttpClient sample, followed by HTTP
+client cookies. Asked about the default, the author selected .NET semantics.
+The transport owns the cookie store and enables it by default. Applications can
+share one store across handlers or disable automatic cookies. The [cookie
+fixture](experiments/http-client/cookies/) exercises that ownership on the wire.
+
 ## 2026-12-26 — Error contracts beyond serialization
 
 The author chose to keep Neo.Web’s fluent API after the assistant verified that

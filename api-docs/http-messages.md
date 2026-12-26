@@ -126,3 +126,37 @@ when the handler owns retries so there is one attempt budget.
 The [paired retry sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/retries)
 runs a Neo.Web endpoint and an HttpClient over loopback. It verifies the requested
 delay and shows both responses produced by one call to `client.Get`.
+
+## Automatic cookies (development after Preview 20)
+
+A default `HttpClient()` retains server-issued cookies in memory for subsequent
+requests, including retries. Each default client owns its transport and cookie
+store. Set `HttpSocketHandler.UseCookies = false` before the first send to handle
+cookies manually. The handler then ignores Set-Cookie and sends only application
+headers. To share sessions across handlers, assign the same container before use.
+
+```raven
+let sessions = CookieContainer()
+let transport = HttpSocketHandler()
+transport.CookieContainer = sessions
+use client = HttpClient(transport)
+```
+
+The handler processes each Set-Cookie field when the final response headers
+arrive. Host-only cookies stay on the issuing host. An explicit Domain can
+include subdomains on DNS label boundaries. IP addresses require an exact match.
+Path matching excludes the query and respects segment boundaries. Longer matching
+paths precede shorter ones. Secure cookies require HTTPS. HttpOnly cookies are
+available to the HTTP transport. Explicit Cookie headers precede stored cookies
+in the outgoing field. The transport leaves the request's headers intact.
+
+Max-Age takes precedence over Expires. A zero or negative age deletes the matching
+name, domain and path. Expires accepts the three HTTP-date forms documented for
+Retry-After. The store accepts fields up to 4096 bytes and holds 20 cookies per
+domain and 300 overall, evicting the oldest stored entry at capacity. This first
+slice covers in-memory HTTP sessions. Browser SameSite context, a public-suffix
+list, persistence, legacy versioned cookies and a public cookie editing API
+remain outside its scope.
+
+[.NET handler defaults](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclienthandler.usecookies)
+and [cookie domain matching](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Net.Primitives/src/System/Net/Cookie.cs).

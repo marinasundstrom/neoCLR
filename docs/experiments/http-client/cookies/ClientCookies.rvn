@@ -1,0 +1,40 @@
+import System.*
+import System.Concurrency.Tasks.*
+import System.Result.*
+import System.Web.Http.*
+
+func Check(result: Result<HttpClientResponse, HttpError>) {
+    use response = result!
+    if (int)response.StatusCode != 200 { Panic("Peer rejected cookie header") }
+}
+
+async func Main(args: string[]) -> Task<()> {
+    let origin = args[0]
+    use client = HttpClient()
+    client.MaxRetries = 1
+    Check(await client.Get(origin + "/app/login"))
+    let request = HttpClientRequest.Get(origin + "/app/profile?tab=1")!.WithHeader("Cookie", "manual=yes")!
+    Check(await client.Send(request))
+    Check(await client.Get(origin + "/application"))
+    Check(await client.Get(origin + "/app/profile"))
+
+    use isolated = HttpClient()
+    Check(await isolated.Get(origin + "/app/isolated"))
+    let shared = CookieContainer()
+    let first = HttpSocketHandler()
+    first.CookieContainer = shared
+    let second = HttpSocketHandler()
+    second.CookieContainer = shared
+    use writer = HttpClient(first)
+    use reader = HttpClient(second)
+    Check(await writer.Get(origin + "/shared/login"))
+    Check(await reader.Get(origin + "/shared/read"))
+
+    let manual = HttpSocketHandler()
+    manual.CookieContainer = shared
+    manual.UseCookies = false
+    use disabled = HttpClient(manual)
+    Check(await disabled.Send(HttpClientRequest.Get(origin + "/shared/manual")!.WithHeader("Cookie", "manual=yes")!))
+    Check(await reader.Get(origin + "/shared/read"))
+    Console.WriteLine("Client cookies passed")
+}

@@ -48,7 +48,7 @@ internal static class HttpRetryAfter {
         return 0
     }
 
-    private static func DateTicks(text: string, bytes: Sequence<byte>, now: long) -> long {
+    internal static func DateTicks(text: string, bytes: Sequence<byte>, now: long) -> long {
         let shortNames: string[] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
         let fullNames: string[] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
         var weekday = -1

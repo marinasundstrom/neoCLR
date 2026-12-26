@@ -345,7 +345,7 @@ public class HttpClientRequest : Disposable {
             name == "content-encoding"
     }
 
-    internal func Encode() -> Result<Sequence<byte>, HttpError> {
+    internal func Encode(cookie: string = "") -> Result<Sequence<byte>, HttpError> {
         if (String.CompareOrdinalIgnoreCase(storedMethod.Method, "CONNECT") == 0) {
             return Failure(HttpError.Unsupported("CONNECT tunnelling is not supported"))
         }
@@ -375,6 +375,8 @@ public class HttpClientRequest : Disposable {
         if storedHeaders.Count > HttpWireLimits.HeaderCount - 3 {
             return Failure(HttpError.LimitExceeded("Request application header count exceeded"))
         }
+        var combinedCookie = ""
+        var cookieFields = 0
         var hasContentType = false
         for header in storedHeaders {
             let key = HeaderName(header.Name)?
@@ -391,8 +393,21 @@ public class HttpClientRequest : Disposable {
             if !HeaderValueValid(header.Value) || (key == "content-type" && header.Value.IsEmpty) {
                 return Failure(HttpError.InvalidRequest("Invalid request header value"))
             }
+            if !cookie.IsEmpty && key == "cookie" {
+                cookieFields += 1
+                if !combinedCookie.IsEmpty { combinedCookie = combinedCookie + "; " }
+                combinedCookie = combinedCookie + header.Value
+                continue
+            }
             wire = String.Concat(wire, String.Concat(header.Name, ": "))
             wire = String.Concat(wire, String.Concat(header.Value, "\r\n"))
+        }
+        if !cookie.IsEmpty {
+            if cookieFields == 0 && storedHeaders.Count == HttpWireLimits.HeaderCount - 3 {
+                return Failure(HttpError.LimitExceeded("Request application header count exceeded"))
+            }
+            if !combinedCookie.IsEmpty { combinedCookie = combinedCookie + "; " }
+            wire = wire + "Cookie: " + combinedCookie + cookie + "\r\n"
         }
         let encoded = HttpText.Encode(String.Concat(wire, "\r\n"))
         if encoded.Count > HttpWireLimits.HeaderBytes {

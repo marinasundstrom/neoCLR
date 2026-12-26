@@ -62,6 +62,14 @@ internal class HttpResponseDecoder {
     private var reasonEnd: int = 13
     private var failed: bool = false
 
+    internal func StoreCookies(request: HttpClientRequest, jar: CookieContainer) {
+        for index in 0..headers.Count {
+            if String.CompareOrdinalIgnoreCase(headers.NameAt(index), "Set-Cookie") == 0 {
+                jar.Store(request, headers.ValueAt(index))
+            }
+        }
+    }
+
     internal val HeadersComplete: bool => expected != -1 && !failed
     internal val BodyLength: int => expected
     internal val EmptyOnly: bool => statusCode == 205
@@ -1181,6 +1189,33 @@ public class HttpSocketHandler : HttpHandler {
     private val lifetime = CancellationTokenSource()
     private var disposed = false
 
+    private var started = false
+    private var useCookies = true
+    private var jar: CookieContainer? = null
+
+    /// Enables automatic cookie storage and replay. Configure before the first send.
+    var UseCookies: bool {
+        get => useCookies
+        set {
+            if started || disposed { Panic("Cookie settings are closed") }
+            useCookies = value
+        }
+    }
+
+    /// The handler's cookie store. Assign the same container to share HTTP sessions.
+    var CookieContainer: System.Web.Http.CookieContainer {
+        get {
+            if jar is System.Web.Http.CookieContainer existing { return existing }
+            let created = System.Web.Http.CookieContainer()
+            jar = created
+            return created
+        }
+        set {
+            if started || disposed { Panic("Cookie settings are closed") }
+            jar = value
+        }
+    }
+
     init() { }
 
     /// Uses explicit TLS trust for HTTPS. The caller owns these immutable options.
@@ -1207,7 +1242,10 @@ public class HttpSocketHandler : HttpHandler {
             return source.Task
         }
         let operation = HttpSendScope(request, cancellationToken, lifetime.Token)
-        let exchange = HttpExchange(request, operation.Token, sslOptions)
+        started = true
+        var cookies: System.Web.Http.CookieContainer? = null
+        if useCookies { cookies = CookieContainer }
+        let exchange = HttpExchange(request, operation.Token, sslOptions, cookies)
         return operation.Attach(exchange.Execute())
     }
 }
@@ -1231,7 +1269,9 @@ internal class HttpExchange {
 
     private val sslOptions: SslClientAuthenticationOptions?
     private var authentication: Task<Result<unit, HttpError>>? = null
-    internal init(request: HttpClientRequest, token: CancellationToken, sslOptions: SslClientAuthenticationOptions?) {
+    private var cookies: CookieContainer?
+    internal init(request: HttpClientRequest, token: CancellationToken, sslOptions: SslClientAuthenticationOptions?, cookies: CookieContainer?) {
+        self.cookies = cookies
         self.sslOptions = sslOptions
         self.token = token
         self.request = request
@@ -1252,7 +1292,9 @@ internal class HttpExchange {
             return source.Task
         }
         // Validate and snapshot before starting the network exchange budget.
-        let encoded = request.Encode()
+        var cookie = ""
+        if cookies is CookieContainer jar { cookie = jar.Header(request) }
+        let encoded = request.Encode(cookie)
         if let Ok(bytes) = encoded {
             outgoing = bytes
         } else if let Failure(reason) = encoded {
@@ -1454,6 +1496,10 @@ internal class HttpExchange {
                     if let Failure(message) = progress {
                         Finish(Failure(message))
                         return
+                    }
+                    if decoder.HeadersComplete && cookies is CookieContainer jar {
+                        decoder.StoreCookies(request, jar)
+                        cookies = null
                     }
                     index += 1
                 }

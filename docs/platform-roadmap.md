@@ -1,5 +1,11 @@
 # neoCLR platform roadmap
 
+**HTTP client sessions (2026-12-26).** Following the author's request for .NET
+cookie semantics, the default transport now retains cookies across requests and
+retries. Handlers can disable automatic cookies or share a container. See the
+[API and limitations](../api-docs/http-messages.md#automatic-cookies-development-after-preview-20)
+and [loopback checks](experiments/http-client/cookies/).
+
 **List hierarchy (2026-12-20)** separates covariant list reads and mutable structural edits.
 ToArrayList, ToImmutableList, ToFrozenList, ToFrozenSet, ToHashSet and ToHashMap materialize concrete collections.
 ImmutableList edits preserve prior versions. FrozenList captures a single version for repeated reads.

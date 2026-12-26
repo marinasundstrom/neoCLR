@@ -1,0 +1,172 @@
+module System.Web.Http
+
+import System.*
+import System.Collections.*
+import System.Networking.*
+import System.Result.*
+import System.Time.*
+
+internal record StoredCookie(Name: string, Value: string, Domain: string, HostOnly: bool, Created: long, Path: string, Secure: bool, Expires: long)
+
+/// In-memory HTTP cookie storage. Share an instance between handlers to share sessions.
+public class CookieContainer {
+    private val entries = ArrayList<StoredCookie>()
+
+    private var nextId = 0L
+
+    private static func Delimiter(text: string, start: int, delimiter: int) -> int {
+        let bytes = text.Utf8Bytes
+        var index = start
+        while index < bytes.Length && bytes[index] != delimiter { index += 1 }
+        return index
+    }
+
+    private static func RequestPath(request: HttpClientRequest) -> string {
+        let target = request.Target
+        return target.SliceUtf8(0, Delimiter(target, 0, 63))!
+    }
+
+    private static func DefaultPath(path: string) -> string {
+        var index = path.GetUtf8ByteCount() - 1
+        let bytes = path.Utf8Bytes
+        while index > 0 && bytes[index] != 47 { index -= 1 }
+        if index > 0 { return path.SliceUtf8(0, index)! }
+        return "/"
+    }
+
+    private static func MatchesDomain(host: string, domain: string, hostOnly: bool) -> bool {
+        if host == domain { return true }
+        if hostOnly || !domain.ContainsOrdinal(".") || !host.EndsWithOrdinal("." + domain) { return false }
+        return IPAddress.Parse(host) is Failure(_)
+    }
+
+    private static func MatchesPath(path: string, scope: string) -> bool {
+        if path == scope { return true }
+        if !path.StartsWithOrdinal(scope) { return false }
+        return scope.EndsWithOrdinal("/") || path.Utf8Bytes[scope.GetUtf8ByteCount()] == 47
+    }
+
+    // Return a civil timestamp, clamping unrepresentably large lifetimes.
+    private static func MaxAge(text: string, now: long) -> long {
+        let bytes = text.Utf8Bytes
+        if bytes.Length == 0 { return -1L }
+        let negative = bytes[0] == 45
+        var i = if negative { 1 } else { 0 }
+        if i == bytes.Length { return -1L }
+        var seconds = 0L
+        while i < bytes.Length {
+            let digit = (int)bytes[i] - 48
+            if digit < 0 || digit > 9 { return -1L }
+            if seconds < 300000000000L { seconds = seconds * 10L + (long)digit }
+            i += 1
+        }
+        if negative || seconds == 0L { return 0L }
+        if seconds > 250000000000L { return 3155378975999999999L }
+        return now + seconds * 10000000L
+    }
+
+    private func Purge(now: long) {
+        var index = entries.Count
+        while index > 0 {
+            index -= 1
+            if entries[index].Expires <= now { entries.RemoveAt(index) }
+        }
+    }
+
+    internal func Store(request: HttpClientRequest, header: string) {
+        let length = header.GetUtf8ByteCount()
+        if length == 0 || length > 4096 { return }
+        var end = Delimiter(header, 0, 59)
+        let equal = Delimiter(header, 0, 61)
+        if equal >= end { return }
+        let name = header.SliceUtf8(0, equal)!.Trim()
+        if let Failure(_) = HttpClientRequest.HeaderName(name) { return }
+        let value = header.SliceUtf8(equal + 1, end - equal - 1)!.Trim()
+        let bytes = value.Utf8Bytes
+        for index in 0..bytes.Length {
+            let b = bytes[index]
+            if b < 33 || b > 126 || b == 44 || b == 92 { return }
+        }
+        let host = request.Host.ToLowerInvariant()
+        var path = DefaultPath(RequestPath(request))
+        var domain = host
+        var hostOnly = true
+        var secure = false
+        let unix = SystemClock().Now.UnixTimeTicks
+        let now = unix + 621355968000000000L
+        var expires = 3155378975999999999L
+        var maxAge = -1L
+        while end < length {
+            let start = end + 1
+            end = Delimiter(header, start, 59)
+            let attribute = header.SliceUtf8(start, end - start)!.Trim()
+            let split = Delimiter(attribute, 0, 61)
+            let key = attribute.SliceUtf8(0, split)!.Trim().ToLowerInvariant()
+            let size = attribute.GetUtf8ByteCount()
+            var data = ""
+            if split < size { data = attribute.SliceUtf8(split + 1, size - split - 1)!.Trim() }
+            if key == "domain" {
+                if data.StartsWithOrdinal(".") { data = data.SliceUtf8(1, data.GetUtf8ByteCount() - 1)! }
+                domain = data.ToLowerInvariant()
+                hostOnly = false
+                if domain.IsEmpty || domain.StartsWithOrdinal(".") || domain.EndsWithOrdinal(".") || !MatchesDomain(host, domain, false) { return }
+            } else if key == "secure" { secure = true }
+            else if key == "path" && data.StartsWithOrdinal("/") { path = data }
+            else if key == "max-age" {
+                let age = MaxAge(data, now)
+                if age >= 0L { maxAge = age }
+            } else if key == "expires" {
+                let date = HttpRetryAfter.DateTicks(data, HttpText.Encode(data), unix)
+                if date >= 0L { expires = date }
+            }
+        }
+        if maxAge >= 0L { expires = maxAge }
+        Purge(now)
+        var created = nextId
+        var insertion = entries.Count
+        for index in 0..entries.Count {
+            let old = entries[index]
+            if old.Name == name && old.Domain == domain && old.Path == path {
+                created = old.Created
+                entries.RemoveAt(index)
+                insertion = index
+                break
+            }
+            if insertion == entries.Count && old.Path.GetUtf8ByteCount() < path.GetUtf8ByteCount() { insertion = index }
+        }
+        if expires <= now { return }
+        var domainCount = 0
+        var oldest = 0
+        var domainOldest = -1
+        for index in 0..entries.Count {
+            let item = entries[index]
+            if item.Created < entries[oldest].Created { oldest = index }
+            if item.Domain == domain {
+                domainCount += 1
+                if domainOldest < 0 || item.Created < entries[domainOldest].Created { domainOldest = index }
+            }
+        }
+        if domainCount >= 20 || entries.Count >= 300 {
+            let removed = if domainCount >= 20 { domainOldest } else { oldest }
+            entries.RemoveAt(removed)
+            if removed < insertion { insertion -= 1 }
+        }
+        nextId += 1L
+        entries.Insert(insertion, StoredCookie(name, value, domain, hostOnly, created, path, secure, expires))
+    }
+
+    internal func Header(request: HttpClientRequest) -> string {
+        if entries.Count == 0 { return "" }
+        Purge(SystemClock().Now.UnixTimeTicks + 621355968000000000L)
+        let path = RequestPath(request)
+        let host = request.Host.ToLowerInvariant()
+        var result = ""
+        for cookie in entries {
+            if MatchesDomain(host, cookie.Domain, cookie.HostOnly) && (!cookie.Secure || request.IsSecure) && MatchesPath(path, cookie.Path) {
+                if !result.IsEmpty { result = result + "; " }
+                result = result + cookie.Name + "=" + cookie.Value
+            }
+        }
+        return result
+    }
+}
