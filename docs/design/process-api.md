@@ -17,9 +17,9 @@ The [development API](../../api-docs/process.md) implements `Start(command)`,
 
 | Operation | Return type | Who owns the child? |
 | --- | --- | --- |
-| `Process.Run(command, cancellationToken = default)` | `Task<Result<ProcessExit, ProcessError>>` | The operation launches, waits and releases the child. Standard streams are inherited. |
-| `Process.Capture(command, maxBytesPerStream = 1048576, cancellationToken = default)` | `Task<Result<ProcessOutput, ProcessError>>` | The operation supplies EOF on stdin and drains stdout and stderr concurrently into separate byte arrays. |
-| `Process.Start(command, streams = default)` | `Result<Process, ProcessError>` | The caller receives a disposable handle as soon as the OS accepts the launch. All three streams default to inheritance. |
+| `Process.Run(command, cancellationToken = default)` | `Task<Result<ProcessExit, ProcessRunError>>` | The operation launches, waits and releases the child. Standard streams are inherited. |
+| `Process.Capture(command, maxBytesPerStream = 1048576, cancellationToken = default)` | `Task<Result<ProcessOutput, ProcessCaptureError>>` | The operation supplies EOF on stdin and drains stdout and stderr concurrently into separate byte arrays. |
+| `Process.Start(command, streams = default)` | `Result<Process, ProcessStartError>` | The caller receives a disposable handle as soon as the OS accepts the launch. All three streams default to inheritance. |
 
 For a build step that prints its own progress, the complete call is:
 
@@ -91,8 +91,8 @@ parent writer delivers EOF once buffered input has been consumed.
 
 | Live operation | Contract |
 | --- | --- |
-| `WaitForExit(cancellationToken = default) -> Task<Result<ProcessExit, ProcessError>>` | Multiple waiters share one observed exit result. Each token cancels only its own wait. |
-| `Kill() -> Result<unit, ProcessError>` | Request forced termination of the direct child. Calling this again or after observed exit succeeds. Await exit to confirm completion. |
+| `WaitForExit(cancellationToken = default) -> Task<Result<ProcessExit, ProcessControlError>>` | Multiple waiters share one observed exit result. Each token cancels only its own wait. |
+| `Kill() -> Result<unit, ProcessControlError>` | Request forced termination of the direct child. Calling this again or after observed exit succeeds. Await exit to confirm completion. |
 | `Dispose()` | Close owned pipe endpoints and release the caller's handle. A running child continues and the host retains responsibility for eventual reaping. Repeated disposal is harmless. |
 
 Waits registered before disposal can finish. New operations on a disposed handle
@@ -104,11 +104,10 @@ that redirect both channels must read them concurrently while the child runs.
 ## Failures, cancellation and limits
 
 A successful launch followed by exit code 1 yields `Ok(Exited(1))`. Failure to
-launch a missing executable yields `Failure(ExecutableNotFound(...))`.
-`ProcessError` should distinguish invalid command, missing executable, invalid
-working directory, access denied, unavailable runtime service, closed handle,
-capture limit exceeded, and OS failure. OS failures carry the operation and
-native error code. Pipe reads and writes on a live handle use the existing
+launch a missing executable yields `Failure(ProcessStartError.ExecutableNotFound)` from Start.
+Run wraps the launch or control cause. Closed handles are a control failure. OS
+failures retain the operation and native code. A future capture contract will
+also need a capture limit failure. Pipe reads and writes on a live handle use the existing
 `StreamError` contract.
 
 Cancellation uses the task's cancelled state. A pre-cancelled `Run` or

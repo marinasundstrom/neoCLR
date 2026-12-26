@@ -21,39 +21,39 @@ public class Process : Disposable {
     }
 
     /// Directly launch the executable and inherit all three host standard streams.
-    static func Start(command: ProcessCommand) -> Result<Process, ProcessError> {
-        if !command.IsValid { return Failure(ProcessError.InvalidCommand) }
+    static func Start(command: ProcessCommand) -> Result<Process, ProcessStartError> {
+        if !command.IsValid { return Failure(ProcessStartError.InvalidCommand) }
         let result = neoCLR.Runtime.ChildProcess(0, 0, command.Data)
-        if result < 0 { return Failure(Error("start", result)) }
+        if result < 0 { return Failure(StartError(result)) }
         return Ok(Process(result))
     }
 
     /// Launch, wait and release the child. Cancelling an owned run requests direct-child termination.
-    static func Run(command: ProcessCommand, cancellationToken: CancellationToken = default) -> Task<Result<ProcessExit, ProcessError>> {
+    static func Run(command: ProcessCommand, cancellationToken: CancellationToken = default) -> Task<Result<ProcessExit, ProcessRunError>> {
         if cancellationToken.IsCancellationRequested {
-            let completion = Promise<Result<ProcessExit, ProcessError>>()
+            let completion = Promise<Result<ProcessExit, ProcessRunError>>()
             completion.Cancel()
             return completion.Task
         }
         return match Start(command) {
-            Ok(let child) => child.BeginWait(cancellationToken, true)
-            Failure(let error) => Task.FromResult(Result<ProcessExit, ProcessError>.Failure(error))
+            Ok(let child) => child.BeginWait(cancellationToken, true).Map(outcome => outcome.MapError(error => ProcessRunError.Control(error)))
+            Failure(let error) => Task.FromResult(Result<ProcessExit, ProcessRunError>.Failure(ProcessRunError.Start(error)))
         }
     }
 
     /// Wait for exit. Cancelling this wait leaves the child and other waiters running.
-    func WaitForExit(cancellationToken: CancellationToken = default) -> Task<Result<ProcessExit, ProcessError>> =>
+    func WaitForExit(cancellationToken: CancellationToken = default) -> Task<Result<ProcessExit, ProcessControlError>> =>
         BeginWait(cancellationToken, false)
 
-    private func BeginWait(token: CancellationToken, owned: bool) -> Task<Result<ProcessExit, ProcessError>> {
-        if closed { return Task.FromResult(Result<ProcessExit, ProcessError>.Failure(ProcessError.Closed)) }
+    private func BeginWait(token: CancellationToken, owned: bool) -> Task<Result<ProcessExit, ProcessControlError>> {
+        if closed { return Task.FromResult(Result<ProcessExit, ProcessControlError>.Failure(ProcessControlError.Closed)) }
         waiters += 1
         return ProcessWait(self, token, owned).Start()
     }
 
     /// Request termination of this direct child. Wait for exit to observe its final status.
-    func Kill() -> Result<unit, ProcessError> {
-        if closed { return Failure(ProcessError.Closed) }
+    func Kill() -> Result<unit, ProcessControlError> {
+        if closed { return Failure(ProcessControlError.Closed) }
         let result = neoCLR.Runtime.ChildProcess(2, handle, "")
         if result < 0 { return Failure(Error("kill", result)) }
         return Ok(())
@@ -74,15 +74,23 @@ public class Process : Disposable {
         if closed && waiters == 0 { neoCLR.Runtime.ChildProcess(3, handle, "") }
     }
 
-    internal static func Error(operation: string, status: long) -> ProcessError {
+    private static func StartError(status: long) -> ProcessStartError {
         return match status {
-            -1L => ProcessError.InvalidCommand
-            -2L => ProcessError.ExecutableNotFound
-            -3L => ProcessError.InvalidWorkingDirectory
-            -4L => ProcessError.AccessDenied
-            -5L => ProcessError.Closed
-            -6L => ProcessError.Unavailable
-            _ => ProcessError.OsError(operation, (int)(-4294967296L - status))
+            -1L => ProcessStartError.InvalidCommand
+            -2L => ProcessStartError.ExecutableNotFound
+            -3L => ProcessStartError.InvalidWorkingDirectory
+            -4L => ProcessStartError.AccessDenied
+            -6L => ProcessStartError.Unavailable
+            _ => ProcessStartError.OsError("start", (int)(-4294967296L - status))
+        }
+    }
+
+    internal static func Error(operation: string, status: long) -> ProcessControlError {
+        return match status {
+            -4L => ProcessControlError.AccessDenied
+            -5L => ProcessControlError.Closed
+            -6L => ProcessControlError.Unavailable
+            _ => ProcessControlError.OsError(operation, (int)(-4294967296L - status))
         }
     }
 }
@@ -99,11 +107,11 @@ internal class ProcessWait {
         self.owned = owned
     }
 
-    private val completion = Promise<Result<ProcessExit, ProcessError>>()
+    private val completion = Promise<Result<ProcessExit, ProcessControlError>>()
     private var clock: Timer? = null
     private var stopping = false
 
-    func Start() -> Task<Result<ProcessExit, ProcessError>> {
+    func Start() -> Task<Result<ProcessExit, ProcessControlError>> {
         clock = Timer(Tick)
         Tick()
         return completion.Task

@@ -51,13 +51,26 @@ public union ProcessExit {
     case Signaled(signal: int)
 }
 
-/// A recoverable failure to start or control a child.
-public union ProcessError {
+/// A failure while preparing or launching a direct child.
+public union ProcessStartError {
     case InvalidCommand
     case ExecutableNotFound
     case InvalidWorkingDirectory
     case AccessDenied
-    case Closed
     case Unavailable
     case OsError(operation: string, nativeCode: int)
+}
+
+/// A failure while observing or signalling an existing child.
+public union ProcessControlError {
+    case Closed
+    case AccessDenied
+    case Unavailable
+    case OsError(operation: string, nativeCode: int)
+}
+
+/// The stage at which an owned run failed.
+public union ProcessRunError {
+    case Start(cause: ProcessStartError)
+    case Control(cause: ProcessControlError)
 }

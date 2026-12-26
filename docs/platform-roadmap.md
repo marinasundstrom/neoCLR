@@ -48,8 +48,10 @@ now distinguish lookup, host discovery and range failures.
 [DI registration and scope creation](../api-docs/dependency-injection.md#registration-and-activation)
 also expose their single reachable failure. Provider build now reports the service contract and
 constructor-selection cause. Required lookup distinguishes absence from resolution failure. Optional and plural lookups return resolution failures directly, and factory failures retain the callback cause.
-The [cross-library error contract review](design/error-contract-review.md) recommends stream wrapper
-construction, storage addresses, HTTP header mutation and SQL row access as bounded follow-ups.
+The [cross-library error contract review](design/error-contract-review.md) tracks direct stream-wrapper construction,
+storage address validation, HTTP header mutation, buffered SQL access and typed provider causes.
+Process launch and control now expose separate errors. The review records reflection status producers
+and the native coverage needed for a future signature migration.
 
 [XML construction, mutation and document I/O](../api-docs/xml.md#errors) now
 expose validation, unsupported content or quotas at the operations that report them.

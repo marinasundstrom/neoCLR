@@ -8,6 +8,8 @@ then selected named time zones for the next error-contract change. Lookup retain
 the rejected identifier, host discovery composes its two possible failures, and
 conversion reports only range failure. [Named zone contracts](../api-docs/time-zone-mappings.md#named-zone-errors-development).
 
+The author asked for a cross-library investigation and then directed the assistant to continue through the resulting slices with one commit per slice. The assistant reviewed each operation’s actual failure paths. Testing PostgreSQL exposed the cost of storing all mapping payloads inline in the SQL execution error. The implementation uses a mapping-error interface to retain the original typed cause. A separate reflection audit traced native status producers before proposing public signature changes. [Review and evidence](design/error-contract-review.md).
+
 ## 2026-12-21 — Move from XPath to JSONPath
 
 The author asked to record the remaining XPath gaps and move query work to the

@@ -17,7 +17,6 @@ const CLOSED: i64 = -5;
 pub const UNAVAILABLE: i64 = -6;
 fn os_error(e: io::Error) -> i64 {
     match e.kind() {
-        io::ErrorKind::NotFound => MISSING,
         io::ErrorKind::PermissionDenied => DENIED,
         _ => -(1i64 << 32) - i64::from(e.raw_os_error().unwrap_or(0) as u32),
     }
@@ -240,8 +239,8 @@ fn launch(mut data: &str) -> Result<Child, i64> {
             .spawn()
         {
             Ok(child) => return Ok(child),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => (),
             Err(e) => match os_error(e) {
-                MISSING => (),
                 DENIED => failure = DENIED,
                 code => return Err(code),
             },
@@ -253,6 +252,13 @@ fn launch(mut data: &str) -> Result<Child, i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn non_launch_io_errors_preserve_the_native_not_found_code() {
+        let missing = io::Error::from_raw_os_error(2);
+        assert_eq!(missing.kind(), io::ErrorKind::NotFound);
+        assert_eq!(os_error(missing), -(1i64 << 32) - 2);
+    }
 
     #[test]
     fn rejects_invalid_launch_fields() {

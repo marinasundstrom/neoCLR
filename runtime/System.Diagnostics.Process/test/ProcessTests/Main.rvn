@@ -32,10 +32,12 @@ async func Main(args: string[]) -> Task<int> {
     child.Dispose()
     if (await first) is not Ok(ProcessExit.Exited(23)) { return 2 }
     if (await second) is not Ok(ProcessExit.Exited(23)) { return 3 }
-    if (await child.WaitForExit()) is not Failure(ProcessError.Closed) { return 4 }
-    if Process.Start(ProcessCommand("", empty)) is not Failure(ProcessError.InvalidCommand) { return 5 }
-    if Process.Start(ProcessCommand("neo-process-missing-tool", empty).WithEmptyEnvironment()) is not Failure(ProcessError.ExecutableNotFound) { return 6 }
-    if Process.Start(command.WithWorkingDirectory(location + "/missing-child-dir")) is not Failure(ProcessError.InvalidWorkingDirectory) { return 7 }
+    if (await child.WaitForExit()) is not Failure(ProcessControlError.Closed) { return 4 }
+    if Process.Start(ProcessCommand("", empty)) is not Failure(ProcessStartError.InvalidCommand) { return 5 }
+    if Process.Start(ProcessCommand("neo-process-missing-tool", empty).WithEmptyEnvironment()) is not Failure(ProcessStartError.ExecutableNotFound) { return 6 }
+    if Process.Start(command.WithWorkingDirectory(location + "/missing-child-dir")) is not Failure(ProcessStartError.InvalidWorkingDirectory) { return 7 }
+    let failedRun = await Process.Run(ProcessCommand("", empty))
+    if failedRun is not Failure(ProcessRunError.Start(ProcessStartError.InvalidCommand)) { return 15 }
     let cancelled = CancellationTokenSource()
     cancelled.Cancel()
     let skipped = Process.Run(ProcessCommand("", empty), cancelled.Token)

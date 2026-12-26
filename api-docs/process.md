@@ -15,8 +15,7 @@ return match result {
 ```
 
 A nonzero exit is a successful observation of the child. Launch and wait failures
-use `ProcessError`. For example, a missing executable produces
-`Failure(ProcessError.ExecutableNotFound)`. On Unix, signal termination carries
+use `ProcessStartError` on Start and `ProcessControlError` on WaitForExit and Kill. Run wraps the corresponding cause in `ProcessRunError.Start` or `ProcessRunError.Control`. A missing executable produces `Failure(ProcessStartError.ExecutableNotFound)` from Start. On Unix, signal termination carries
 the signal number. Windows exit codes occupy the full 32-bit pattern of an `int`.
 
 Use `Process.Start(command)` to get an owned handle immediately. Its `Id`
