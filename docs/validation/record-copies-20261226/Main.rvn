@@ -1,8 +1,5 @@
 import System.*
 
-public open record class Reading(Station: int)
-public record class Measured(Station: int, Value: int) : Reading(Station)
-
 func Move(reading: Reading, station: int) -> Reading =>
     reading with { Station = station }
 
