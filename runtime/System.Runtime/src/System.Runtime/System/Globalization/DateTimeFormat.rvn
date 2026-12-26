@@ -104,6 +104,9 @@ public class DateTimeFormat {
             let year = calendar.GetYear(date)?
             let month = calendar.GetMonth(date)?
             let day = calendar.GetDay(date)?
+            if culture.Name == "ar-EG" {
+                return Ok(DateTimeFormatDigits.TryWrite(writer, year, 4, month, 2, day, 2, (byte)45, 2))
+            }
             return Ok(rules.TryWriteDate(writer, year, month, day))
         }
         Panic("Unsupported Date format")
@@ -132,19 +135,6 @@ public class DateTimeFormat {
         return false
     }
 
-    private static func WriteClockDigits(bytes: byte[], start: int, value: int, count: int, digitWidth: int) -> int {
-        if digitWidth == 1 { return FormatWriter.WriteDigits(bytes, start, value, count) }
-        let end = start + count * digitWidth
-        var cursor = end
-        var remaining = value
-        while cursor > start {
-            cursor -= digitWidth
-            _ = ArabicNumerals.WriteDigit(bytes, cursor, remaining % 10)
-            remaining /= 10
-        }
-        return end
-    }
-
     // Reserve the entire representation so a short destination retains its committed prefix.
     private func TryWriteClock(writer: FormatWriter, date: string, joiner: string, time: TimeOfDay, seconds: bool, fraction: bool, zoned: ZonedDateTime? = null) -> bool {
         let twelveHour = culture.Name == "en-US"
@@ -170,16 +160,16 @@ public class DateTimeFormat {
         let bytes = writer.Storage
         cursor = neoCLR.Runtime.TryCopyUtf8(date, bytes, cursor)
         cursor = neoCLR.Runtime.TryCopyUtf8(joiner, bytes, cursor)
-        cursor = WriteClockDigits(bytes, cursor, hour, hourWidth, digitWidth)
+        cursor = DateTimeFormatDigits.WriteDigits(bytes, cursor, hour, hourWidth, digitWidth)
         bytes[cursor] = (byte)58
-        cursor = WriteClockDigits(bytes, cursor + 1, time.Minute, 2, digitWidth)
+        cursor = DateTimeFormatDigits.WriteDigits(bytes, cursor + 1, time.Minute, 2, digitWidth)
         if seconds {
             bytes[cursor] = (byte)58
-            cursor = WriteClockDigits(bytes, cursor + 1, time.Second, 2, digitWidth)
+            cursor = DateTimeFormatDigits.WriteDigits(bytes, cursor + 1, time.Second, 2, digitWidth)
         }
         if fraction {
             cursor = neoCLR.Runtime.TryCopyUtf8(point, bytes, cursor)
-            cursor = WriteClockDigits(bytes, cursor, time.FractionTicks, 7, digitWidth)
+            cursor = DateTimeFormatDigits.WriteDigits(bytes, cursor, time.FractionTicks, 7, digitWidth)
         }
         if twelveHour {
             bytes[cursor] = (byte)32
