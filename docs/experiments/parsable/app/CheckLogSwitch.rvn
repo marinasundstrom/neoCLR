@@ -5,6 +5,11 @@ import System.Result.*
 import Experiments.Configuration.*
 import Experiments.Logging.*
 
+func ReadSwitch<TSource>(settings: Map<string, string>, key: string, fallback: LogSwitch<TSource>) -> Result<LogSwitch<TSource>, LogSwitchError<TSource>> {
+    let result = Read(settings, key, fallback, Culture.Invariant)
+    return result
+}
+
 func CheckLogSwitch() {
     let settings = HashMap<string, string>(StringComparer.Ordinal)
     settings.Set("enabled", "on")
@@ -14,16 +19,20 @@ func CheckLogSwitch() {
 
     let numbers = LogSwitch<int>(false)
     let text = LogSwitch<string>(true)
-    let enabled = Read(settings, "enabled", numbers, Culture.Invariant)!
-    let disabled = Read(settings, "disabled", text, Culture.Invariant)!
+    let directOn = Read(settings, "enabled", numbers, Culture.Invariant)!
+    let directOff = Read(settings, "disabled", text, Culture.Invariant)!
+    if !directOn.Enabled || directOff.Enabled { Panic("Wrong direct switch state") }
+
+    let enabled = ReadSwitch<int>(settings, "enabled", numbers)!
+    let disabled = ReadSwitch<string>(settings, "disabled", text)!
     if !enabled.Enabled || disabled.Enabled { Panic("Wrong parsed switch state") }
-    let missing = Read(settings, "missing", text, Culture.Invariant)!
+    let missing = ReadSwitch<string>(settings, "missing", text)!
     if !missing.Enabled { Panic("Lost fallback") }
 
-    let empty = Read(settings, "empty", numbers, Culture.Invariant)
+    let empty = ReadSwitch<int>(settings, "empty", numbers)
     let numberResult: Result<LogSwitch<int>, LogSwitchError<int>> = empty
     if numberResult is not Failure(LogSwitchError<int>.Empty) { Panic("Expected empty token") }
-    let invalid = Read(settings, "invalid", text, Culture.Invariant)
+    let invalid = ReadSwitch<string>(settings, "invalid", text)
     let textResult: Result<LogSwitch<string>, LogSwitchError<string>> = invalid
     if textResult is Failure(LogSwitchError<string>.UnknownToken(let token)) {
         if token == "automatic" { return }
