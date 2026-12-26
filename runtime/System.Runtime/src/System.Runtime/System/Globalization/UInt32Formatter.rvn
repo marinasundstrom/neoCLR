@@ -1,0 +1,11 @@
+module System.Globalization
+
+import System.*
+
+/// Writes UInt32 with the same G, D, F and N conventions as its formatted ToString.
+public class UInt32Formatter : Formatter<uint, string> {
+    /// Returns false without advancing a short destination. Unsupported formats fault.
+    func TryFormat(value: uint, options: string, culture: Culture, writer: FormatWriter) -> bool {
+        return IntegerFormatting.TryWriteUnsigned((ulong)value, options, culture, writer)
+    }
+}

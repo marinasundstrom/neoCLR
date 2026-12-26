@@ -1,0 +1,11 @@
+module System.Globalization
+
+import System.*
+
+/// Writes SByte with the same G, D, F and N conventions as its formatted ToString.
+public class SByteFormatter : Formatter<sbyte, string> {
+    /// Returns false without advancing a short destination. Unsupported formats fault.
+    func TryFormat(value: sbyte, options: string, culture: Culture, writer: FormatWriter) -> bool {
+        return IntegerFormatting.TryWrite((long)value, options, culture, writer)
+    }
+}

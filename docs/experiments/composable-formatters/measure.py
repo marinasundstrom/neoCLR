@@ -13,7 +13,7 @@ parser.add_argument("--bundle", type=Path, required=True)
 parser.add_argument("--engine", choices=("interpreter", "jit"), required=True)
 parser.add_argument("--jit-host", type=Path)
 parser.add_argument("--jit-compiler", type=Path)
-parser.add_argument("--suite", choices=("copy", "all", "writer", "decimal", "grouped", "duration"), default="copy")
+parser.add_argument("--suite", choices=("copy", "all", "writer", "decimal", "grouped", "duration", "numeric"), default="copy")
 parser.add_argument("--allocator-probe", type=Path, help="macOS interpreter malloc interposer for a separate counting pass")
 args = parser.parse_args()
 if args.allocator_probe and args.engine != "interpreter":
@@ -26,6 +26,8 @@ if args.suite == "grouped":
     guest = Path(__file__).parent / "grouped/bin/neoclr/GroupedFloat.dll"
 if args.suite == "duration":
     guest = Path(__file__).parent / "duration/bin/neoclr/DurationProbe.dll"
+if args.suite == "numeric":
+    guest = Path(__file__).parent / "numeric/bin/neoclr/NumericProbe.dll"
 command = [args.runtime, "run", guest, "--execution", args.engine, "--system", lib / "System.runtime.neox",
            "--object-root", lib / "System.Runtime.dll", "--module", lib / "System.Runtime.dll"]
 if args.engine == "jit":
@@ -92,6 +94,8 @@ if args.suite == "grouped":
     cases = [(mode, 1, "", mode) for mode in ("single-swiss", "double-hindi")]
 if args.suite == "duration":
     cases = [(mode, 1, "", mode) for mode in ("string", "bounded")]
+if args.suite == "numeric":
+    cases = [(mode, 1, "", mode) for mode in ("int-string", "int-copy", "int-direct")]
 for mode, parts, fragment, name in cases:
     count = 8 if parts > 1 or mode == "length" or args.suite == "decimal" else 32
     # Same validation, rounds, warmup and guest I/O, with an empty timed loop.

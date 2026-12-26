@@ -1,0 +1,11 @@
+module System.Globalization
+
+import System.*
+
+/// Writes IntPtr with the same G, D, F and N conventions as its formatted ToString.
+public class IntPtrFormatter : Formatter<nint, string> {
+    /// Returns false without advancing a short destination. Unsupported formats fault.
+    func TryFormat(value: nint, options: string, culture: Culture, writer: FormatWriter) -> bool {
+        return IntegerFormatting.TryWrite(neoCLR.Runtime.IntPtrToInt64(value), options, culture, writer)
+    }
+}

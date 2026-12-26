@@ -1,0 +1,11 @@
+module System.Globalization
+
+import System.*
+
+/// Writes Int64 with the same G, D, F and N conventions as its formatted ToString.
+public class Int64Formatter : Formatter<long, string> {
+    /// Returns false without advancing a short destination. Unsupported formats fault.
+    func TryFormat(value: long, options: string, culture: Culture, writer: FormatWriter) -> bool {
+        return IntegerFormatting.TryWrite(value, options, culture, writer)
+    }
+}

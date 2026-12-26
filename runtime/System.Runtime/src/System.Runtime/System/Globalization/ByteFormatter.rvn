@@ -1,0 +1,11 @@
+module System.Globalization
+
+import System.*
+
+/// Writes Byte with the same G, D, F and N conventions as its formatted ToString.
+public class ByteFormatter : Formatter<byte, string> {
+    /// Returns false without advancing a short destination. Unsupported formats fault.
+    func TryFormat(value: byte, options: string, culture: Culture, writer: FormatWriter) -> bool {
+        return IntegerFormatting.TryWriteUnsigned((ulong)value, options, culture, writer)
+    }
+}

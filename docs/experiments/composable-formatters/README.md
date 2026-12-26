@@ -127,3 +127,9 @@ The guest formats -937841200000 ticks as Swedish g and checks the exact text `-1
 | Append to an existing writer | 16 → 0 | 5 → 0 | 6,356,995 → 1,833,244 |
 
 Build `duration/DurationProbe.rvnproj` and pass `--suite duration` to the measurement commands above. To reproduce the baseline guest against the earlier library, omit the formatter construction and replace the two writer.TryFormat calls with writer.TryWrite of the formatted string. Host requests include VM bookkeeping and measure cumulative traffic. [Full allocation results](duration/allocations.csv)
+
+## Numeric writer measurements
+
+Build `numeric/NumericProbe.rvnproj` against the matching development bundle and run `measure.py --suite numeric` with the interpreter or JIT options above. The probe formats −1,234,567 with Hindi (India) N2, checks the UTF-8 output, and compares standalone ToString, copying that string into a writer, and direct formatting. Both composed cases construct one writer per render around an existing byte array.
+
+In the macOS ARM64 development run (three batches of 32 renders), standalone integer formatting allocated 1 tracked object per render on the interpreter and 2 on the JIT. Copying into a writer measured 2 and 3.03 respectively. Writing directly measured 1 and 1.03. JIT tracked payload fell from 90.66 to 40.66 bytes per composed render. These counters cover allocations reported by each engine. Subtracting a zero-iteration run also leaves small harness effects.

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Added typed integer formatters for the eight fixed-width and two native-width integers. They render G, D, F and N into caller-owned UTF-8 storage, including Arabic-Indic digits and Indian grouping.
+
 - Added GuidFormatter and shared its UTF-8 renderer with Guid.ToString for D, N, B and P.
 
 - DateTime.ToString now displays the active civil or zoned time in the current culture in place of generated diagnostic union text. DateTimeFormatter shares its writer, preserves seven fractional digits and includes the resolved offset for zoned values. O/o selects invariant output.

@@ -27,6 +27,19 @@ func `Integral formatting preserves widths culture and interface dispatch`() -> 
     _ = Assert.True(f.ToString("N2", swedish) == "18 446 744 073 709 551 615,00", "UInt64 grouping")?
     _ = Assert.True(Int64.MinValue.ToString("N0", invariant) == "-9,223,372,036,854,775,808", "Signed minimum regression")?
     _ = Assert.True(g.ToString("N0", invariant) == "-1,234" && h.ToString("F1", invariant) == "1234.0", "Native widths")?
+    let integer = Int64Formatter()
+    let arabic = Culture.ArabicEgypt
+    let expected = ">؜-١٬٢٣٤٫٠٠"
+    let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length)
+    let writer = FormatWriter(bytes)
+    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
+    _ = Assert.True(integer.TryFormat(-1234L, "N2", arabic, writer), "Exact remaining capacity")?
+    _ = Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    _ = Assert.True(!integer.TryFormat(0L, "G", invariant, writer), "Full destination")?
+    _ = Assert.Equal(bytes.Length, writer.BytesWritten)?
+    _ = Assert.Equal("-9223372036854775808", integer.Format(Int64.MinValue, "D", invariant))?
+    _ = Assert.Equal("18446744073709551615", UInt64Formatter().Format(f, "G", invariant))?
+    _ = Assert.Equal("-12,34,567.00", Int32Formatter().Format(-1234567, "N2", Culture.HindiIndia))?
     let fa: Formattable = a
     let fb: Formattable = b
     let fc: Formattable = c

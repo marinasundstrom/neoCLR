@@ -114,3 +114,5 @@ PersonName is the default structured name for applications. PersonNameFormatter 
 ## Japanese name display (development)
 
 A JapaneseName holds a family name, a given name and an optional preferred international spelling. With `JapaneseName("山田", "花子", "Hanako Yamada")`, JapaneseNameFormatter renders `山田花子` for native display and `Hanako Yamada` for international display. Without a preferred spelling, both display modes retain the native form. [Name formatting reference](/docs/text-numbers.html#japanese-names)
+
+Development after Preview 20 also supports composing GUIDs and integer values into the same UTF-8 destination. Integer output follows the selected culture’s grouping, signs and digit shapes. [Integer formatters](/docs/text-numbers.html#integer-formatters-development-after-preview-20) · [GuidFormatter](/docs/text-numbers.html#guidformatter-development-after-preview-20)

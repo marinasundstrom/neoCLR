@@ -358,3 +358,7 @@ For an explicit calendar, obtain a `DateTimeFormat` with `WithCalendar(calendar)
 ## GuidFormatter (development after Preview 20)
 
 `System.Globalization.GuidFormatter` implements `Formatter<Guid, string>`. Empty and D produce the 36-byte hyphenated representation. N produces 32 lowercase hexadecimal digits. B and P enclose the hyphenated form in braces or parentheses (38 bytes). Specifiers are case-insensitive. Culture does not affect output. `TryFormat(value, options, culture, writer)` preserves the committed prefix on insufficient space. Unsupported formats fault as in Guid.ToString.
+
+## Integer formatters (development after Preview 20)
+
+System.Globalization supplies `SByteFormatter`, `ByteFormatter`, `Int16Formatter`, `UInt16Formatter`, `Int32Formatter`, `UInt32Formatter`, `Int64Formatter`, `UInt64Formatter`, `IntPtrFormatter` and `UIntPtrFormatter`. Each implements `Formatter<T, string>` for its corresponding integer type. `Format(value, options, culture)` returns a string. `TryFormat(value, options, culture, writer)` appends the full representation or returns false with the prefix intact. G, D, F and N keep the precision, grouping and sign conventions of the corresponding ToString overload. Unsupported formats fault.

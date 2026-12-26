@@ -1,25 +1,50 @@
 module System.Globalization
 
 import System.*
-import System.Result.*
 
-// Shared integer formatter. One exactly sized byte buffer and final string;
-// no per-digit strings, argument boxes or formatting-policy objects.
-internal static class IntegerFormatting {
+// Signed and unsigned entry points share one culture-aware magnitude renderer.
+internal struct IntegerFormatting {
+    private val magnitude: ulong
+    private val digits: int
+    private val arabic: bool
+    private val grouped: bool
+    private val grouping: NumberGrouping
+    private val separator: string
+    private val group: string
+    private val sign: string
+    private val fractionalBytes: int
+    private val length: int
+
+    private static func Magnitude(value: long) -> ulong =>
+        if value < 0L { (ulong)(-(value + 1L)) + (ulong)1 } else { (ulong)value }
+
     static func Format(value: long, format: string, culture: Culture) -> string {
-        let negative = value < 0L
-        let magnitude = if negative { (ulong)(-(value + 1L)) + (ulong)1 } else { (ulong)value }
-        return FormatMagnitude(magnitude, negative, format, culture)
+        if FastGeneral(format, culture) { return neoCLR.Runtime.Int64ToString(value) }
+        let layout = IntegerFormatting(Magnitude(value), value < 0L, format, culture)
+        return layout.ToText()
     }
 
     static func FormatUnsigned(value: ulong, format: string, culture: Culture) -> string {
-        return FormatMagnitude(value, false, format, culture)
+        if FastGeneral(format, culture) { return neoCLR.Runtime.UInt64ToString(value) }
+        let layout = IntegerFormatting(value, false, format, culture)
+        return layout.ToText()
     }
 
-    private static func FormatMagnitude(value: ulong, negative: bool, format: string, culture: Culture) -> string {
-        if culture.Name == "ar-EG" {
-            return ArabicNumerals.Encode(FormatMagnitude(value, negative, format, Culture.Invariant))
-        }
+    private static func FastGeneral(format: string, culture: Culture) -> bool =>
+        culture.Name != "ar-EG" && (format == "" || format == "G" || format == "g" || format == "D" || format == "d")
+
+    static func TryWrite(value: long, format: string, culture: Culture, writer: FormatWriter) -> bool {
+        let layout = IntegerFormatting(Magnitude(value), value < 0L, format, culture)
+        return layout.WriteTo(writer)
+    }
+
+    static func TryWriteUnsigned(value: ulong, format: string, culture: Culture, writer: FormatWriter) -> bool {
+        let layout = IntegerFormatting(value, false, format, culture)
+        return layout.WriteTo(writer)
+    }
+
+    private init(value: ulong, negative: bool, format: string, culture: Culture) {
+        magnitude = value
         let spec = format.Utf8Bytes
         var code = 71
         var precision = -1
@@ -50,67 +75,82 @@ internal static class IntegerFormatting {
         if code == 71 && precision > 0 {
             Panic("Unsupported integer general precision")
         }
-        if code == 71 || (code == 68 && precision <= 1) {
-            return if negative { neoCLR.Runtime.Int64ToString(-((long)(value - (ulong)1)) - 1L) } else { neoCLR.Runtime.UInt64ToString(value) }
-        }
         let fixedPoint = code == 70 || code == 78
         if precision < 0 {
             precision = if fixedPoint { NumberFormat.DefaultDecimalDigits } else { 0 }
         }
         var remaining = value
-        var digits = 1
+        var width = 1
         while remaining >= (ulong)10 {
-            digits += 1
+            width += 1
             remaining /= (ulong)10
         }
-        if !fixedPoint && precision > digits {
-            digits = precision
+        if !fixedPoint && precision > width {
+            width = precision
         }
-        let separator = NumberFormat.DecimalSeparator(culture).Utf8Bytes
-        let group = NumberFormat.GroupSeparator(culture).Utf8Bytes
-        let grouping = NumberGrouping.ForCulture(culture)
-        let groups = if code == 78 { grouping.Count(digits) } else { 0 }
-        let fractionalBytes = if fixedPoint && precision > 0 { separator.Length + precision } else { 0 }
-        let length = digits + groups * group.Length + fractionalBytes + (if negative { 1 } else { 0 })
+        digits = width
+        separator = NumberFormat.DecimalSeparator(culture)
+        group = NumberFormat.GroupSeparator(culture)
+        grouping = NumberGrouping.ForCulture(culture)
+        grouped = code == 78
+        let groups = if grouped { grouping.Count(width) } else { 0 }
+        arabic = culture.Name == "ar-EG"
+        let digitSize = if arabic { 2 } else { 1 }
+        let minus = if arabic { ArabicNumerals.Minus } else { "-" }
+        sign = if negative { minus } else { "" }
+        fractionalBytes = if fixedPoint && precision > 0 { separator.Utf8Bytes.Length + precision * digitSize } else { 0 }
+        length = width * digitSize + groups * group.Utf8Bytes.Length + fractionalBytes + sign.Utf8Bytes.Length
+    }
+
+    private func ToText() -> string {
         let buffer = System.Array<byte>.Create(length)
-        var cursor = length - fractionalBytes
-        remaining = value
+        Write(buffer, 0)
+        let bytes: ReadOnlySpan<byte> = buffer
+        return System.Text.Utf8.Decode(bytes)!
+    }
+
+    private func WriteTo(writer: FormatWriter) -> bool {
+        var start = 0
+        if !writer.TryReserve(length, out start) { return false }
+        Write(writer.Storage, start)
+        return true
+    }
+
+    private func Write(buffer: byte[], start: int) {
+        let end = start + length
+        var cursor = end - fractionalBytes
+        var remaining = magnitude
+        let digitSize = if arabic { 2 } else { 1 }
         var written = 0
         while written < digits {
             let digit = (int)(remaining % (ulong)10)
             remaining /= (ulong)10
-            cursor -= 1
-            buffer[cursor] = (byte)(48 + digit)
+            cursor -= digitSize
+            if arabic {
+                _ = ArabicNumerals.WriteDigit(buffer, cursor, digit)
+            } else {
+                buffer[cursor] = (byte)(48 + digit)
+            }
             written += 1
-            if code == 78 && written < digits && grouping.IsBoundary(written) {
-                var part = group.Length
-                while part > 0 {
-                    part -= 1
-                    cursor -= 1
-                    buffer[cursor] = group[part]
+            if grouped && written < digits && grouping.IsBoundary(written) {
+                cursor -= group.Utf8Bytes.Length
+                _ = neoCLR.Runtime.TryCopyUtf8(group, buffer, cursor)
+            }
+        }
+        if sign != "" {
+            _ = neoCLR.Runtime.TryCopyUtf8(sign, buffer, start)
+        }
+        if fractionalBytes > 0 {
+            cursor = end - fractionalBytes
+            cursor = neoCLR.Runtime.TryCopyUtf8(separator, buffer, cursor)
+            while cursor < end {
+                if arabic {
+                    cursor = ArabicNumerals.WriteDigit(buffer, cursor, 0)
+                } else {
+                    buffer[cursor] = (byte)48
+                    cursor += 1
                 }
             }
         }
-        if negative {
-            buffer[0] = (byte)45
-        }
-        if fractionalBytes > 0 {
-            cursor = length - fractionalBytes
-            var part = 0
-            while part < separator.Length {
-                buffer[cursor] = separator[part]
-                cursor += 1
-                part += 1
-            }
-            while cursor < length {
-                buffer[cursor] = (byte)48
-                cursor += 1
-            }
-        }
-        let bytes: ReadOnlySpan<byte> = buffer
-        let Ok(text) = System.Text.Utf8.Decode(bytes) else {
-            Panic("Invalid integer formatting output")
-        }
-        return text
     }
 }
