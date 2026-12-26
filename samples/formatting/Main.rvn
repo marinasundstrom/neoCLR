@@ -27,4 +27,12 @@ func Main() {
     let swiss = Culture.FrenchSwitzerland
     Console.WriteLine(amount.ToString("N2", swiss))
     Console.WriteLine(symbol.Format(Money(amount, Currency.CHF), "C", swiss))
+
+    let names = JapaneseNameFormatter()
+    let name = JapaneseName("山田", "花子", "Hanako Yamada")
+    let audience = Culture.EnglishUnitedStates
+    Console.WriteLine(names.Format(name, NameDisplay.Native, audience))
+    Console.WriteLine(names.Format(name, NameDisplay.International, audience))
+    let nativeOnly = JapaneseName("佐藤", "明")
+    Console.WriteLine(names.Format(nativeOnly, NameDisplay.International, audience))
 }

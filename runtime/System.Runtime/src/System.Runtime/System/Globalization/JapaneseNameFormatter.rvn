@@ -1,0 +1,22 @@
+module System.Globalization
+
+/// Selects which representation of a person's name to display.
+public enum NameDisplay {
+    /// Displays the name according to its native naming convention.
+    Native = 0
+    /// Uses the preferred international spelling when supplied, with native fallback.
+    International = 1
+}
+
+/// Writes a Japanese name directly to a UTF-8 formatting destination.
+public class JapaneseNameFormatter : System.Formatter<JapaneseName, NameDisplay> {
+    /// Native display joins family and given names in that order. International display
+    /// uses the preferred spelling verbatim when present. Both work in any display culture.
+    /// Returns false for insufficient space. FormatWriter.TryFormat rolls back partial output.
+    func TryFormat(value: JapaneseName, options: NameDisplay, culture: Culture, writer: System.FormatWriter) -> bool {
+        if options == NameDisplay.International && value.PreferredInternationalSpelling is string spelling {
+            return writer.TryWrite(spelling)
+        }
+        return writer.TryWrite(value.FamilyName) && writer.TryWrite(value.GivenName)
+    }
+}

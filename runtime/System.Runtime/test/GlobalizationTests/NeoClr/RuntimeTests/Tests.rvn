@@ -99,3 +99,37 @@ func `UK and US clocks preserve midnight noon and invariant output`() -> Result<
     System.Runtime.GC.Collect()
     return Ok(())
 }
+
+[Test]
+func `Japanese name display preserves the native parts and preferred international spelling`() -> Result<unit, TestFailure> {
+    let name = JapaneseName("山田", "花子", "Hanako Yamada")
+    let formatter = JapaneseNameFormatter()
+    _ = Assert.Equal("山田", name.FamilyName)?
+    _ = Assert.Equal("花子", name.GivenName)?
+    _ = Assert.Equal("山田花子", formatter.Format(name, NameDisplay.Native, Culture.EnglishUnitedStates))?
+    _ = Assert.Equal("Hanako Yamada", formatter.Format(name, NameDisplay.International, Culture.ArabicEgypt))?
+    let familyFirst = JapaneseName("佐藤", "明", "Satō Akira")
+    _ = Assert.Equal("Satō Akira", formatter.Format(familyFirst, NameDisplay.International, Culture.Invariant))?
+    let nativeOnly = JapaneseName("佐藤", "明")
+    _ = Assert.True(nativeOnly.PreferredInternationalSpelling is null, "Omitted spelling")?
+    _ = Assert.Equal("佐藤明", formatter.Format(nativeOnly, NameDisplay.International, Culture.EnglishUnitedKingdom))?
+    return Assert.True(name.Equals(JapaneseName("山田", "花子", "Hanako Yamada")), "Record value equality")
+}
+
+[Test]
+func `Japanese name writer fits exact UTF-8 bytes and rolls back a partial name`() -> Result<unit, TestFailure> {
+    let name = JapaneseName("山田", "花子")
+    let formatter = JapaneseNameFormatter()
+    let expected = ">山田花子"
+    let bytes = System.Array<byte>.Create(expected.Utf8Bytes.Length)
+    let writer = FormatWriter(bytes)
+    _ = Assert.True(writer.TryWrite(">"), "Prefix")?
+    _ = Assert.True(writer.TryFormat(name, NameDisplay.Native, Culture.Invariant, formatter), "Exact fit")?
+    _ = Assert.True(writer.BytesWritten == bytes.Length, "Committed UTF-8 byte count")?
+    _ = Assert.Equal(expected, System.Text.Encodings.Utf8.Decode(bytes)!)?
+    let shortBytes = System.Array<byte>.Create(bytes.Length - 1)
+    let shortWriter = FormatWriter(shortBytes)
+    _ = Assert.True(shortWriter.TryWrite(">"), "Short destination prefix")?
+    _ = Assert.True(!shortWriter.TryFormat(name, NameDisplay.International, Culture.Invariant, formatter), "Fallback is one byte short")?
+    return Assert.True(shortWriter.BytesWritten == 1 && shortBytes[0] == (byte)62, "Original committed prefix")
+}

@@ -389,6 +389,8 @@
     "runtime/System.Runtime/src/System.Runtime/System/Globalization/HebrewDateTimeFormat.rvn": "0a1411452b293afa2ef5e0c7b7cbf19cd5091bed9365a3f6fc7a9e67ec74262f",
     "runtime/System.Runtime/src/System.Runtime/System/Globalization/IntegerFormatting.rvn": "8dd401c8eddead38d84d1c45cb0aac192a95b4e75c615575b834f7bf575c1987",
     "runtime/System.Runtime/src/System.Runtime/System/Globalization/InvariantDateTimeFormat.rvn": "eac4ac94abb3644e3820bd526e88a1fdf29dd92f4b2180af306409686f80b4b0",
+    "runtime/System.Runtime/src/System.Runtime/System/Globalization/JapaneseName.rvn": "4a60fdf2b238d06ef559e26a0445c074dda46e7b7020fac89cc55eba5d5f220f",
+    "runtime/System.Runtime/src/System.Runtime/System/Globalization/JapaneseNameFormatter.rvn": "8c346001f669df0b7b9d5dbf5bf60e9b44a3b5e9583f368e0ec3a9cc53d1b654",
     "runtime/System.Runtime/src/System.Runtime/System/Globalization/Language.rvn": "9b8eedc4695dcf3d1d48b5e31f419aa53df10d20055d17d8a38882ab111e76f7",
     "runtime/System.Runtime/src/System.Runtime/System/Globalization/Money.rvn": "ae42d48b5b6f2f055815a068437926668af7401f220d4f0faa3e872d8f870e8e",
     "runtime/System.Runtime/src/System.Runtime/System/Globalization/MoneyFormatter.rvn": "f2129a97be51b792f4717760c01bc5399af7f01c0cc346c00e98143de8d0adad",

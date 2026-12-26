@@ -14,6 +14,8 @@ The author selected MoneyFormatter next and highlighted the dollar’s symbol, I
 
 The author clarified that a future name formatter should offer a standard international form and allow culture-specific native representations, with a way to derive a usable international form. The assistant proposed preserving the native name, honoring a supplied alternate spelling and treating transliteration as a separate policy. The [name formatter proposal](design/composable-formatting.md#person-names-proposal) leaves the interchange model and script requirements open.
 
+The author then specified value objects for individual naming conventions and selected JapaneseName as the first. Its [formatter](design/composable-formatting.md#japanese-name-formatting) uses the supplied family and given names for native display and accepts a complete preferred spelling for international display.
+
 ## 2026-12-26 — TOML configuration direction
 
 The author requested TOML as the default Neo.Web file format and JSON through

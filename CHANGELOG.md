@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Added JapaneseName and JapaneseNameFormatter for native family-first display and a preferred international spelling with native fallback.
+
 - Documented a proposed international display fallback and culture-specific native representations for future person-name formatting.
 
 - Removed intermediate managed text and byte arrays from grouped Single and Double formatting. The interpreter and native code use the same fixed-point rounding and localized UTF-8 renderer. The updated class library requires matching runtime, code generator and native host bindings.

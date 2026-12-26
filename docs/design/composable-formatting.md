@@ -56,6 +56,10 @@ For Egyptian Arabic, the CLDR currency pattern begins with U+200F. A negative va
 
 .NET documents that NumberFormatInfo.NativeDigits has no effect on numeric formatting or parsing. neoCLR deliberately renders and reads the locale’s digit set for ar-EG. This gives applications localized text directly, and requires multibyte destination sizing and culture-aware input. Keep invariant formatting for machine-readable numeric fields. [.NET NativeDigits remarks](https://learn.microsoft.com/en-us/dotnet/api/system.globalization.numberformatinfo.nativedigits?view=net-10.0#remarks)
 
+## Japanese name formatting
+
+JapaneseName is the first convention-specific value object. The immutable record retains family and given names and a nullable complete international spelling. JapaneseNameFormatter writes the native form in family-first order with no inserted separator. International display uses the supplied spelling verbatim and falls back to native display when absent. Rendering the value for another audience preserves the caller’s spelling and ordering choices. The two display modes do not require a Japanese numeric or date profile. [Sample and output](../../samples/formatting/)
+
 ## Person names (proposal)
 
 Provide a default international display that can carry a complete name, including a mononym. Preserve the supplied native spelling, name locale, and any known parts or preferred order. Allow a culture-specific formatter to use those parts for local order, spacing and punctuation. A caller requesting an international form should also be able to supply a preferred alternate spelling or script.

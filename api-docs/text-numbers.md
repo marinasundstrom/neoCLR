@@ -277,3 +277,9 @@ Single and Double N/n formatting rounds to the requested fixed precision before 
 ### French (Switzerland) numeric profile
 
 `Culture.FrenchSwitzerland` selects `fr-CH` and `Language.French`. NumberFormat exposes a comma for NumberDecimalSeparator and a period for CurrencyDecimalSeparator. NumberGroupSeparator and CurrencyGroupSeparator both use U+202F NARROW NO-BREAK SPACE in groups of three. For 1234.5, N2 produces `1 234,50` and C produces `1 234.50 CHF`. The suffix begins with U+00A0 NO-BREAK SPACE. Numeric and monetary parsing check the separators for their respective formats. The default currency is `Currency.CHF` with two fractional digits. Money preserves its stored currency and supports localized symbols such as `$US` or explicit ISO codes.
+
+### Japanese names
+
+`System.Globalization.JapaneseName(FamilyName: string, GivenName: string, PreferredInternationalSpelling: string? = null)` is an immutable record. The first two properties hold the parts exactly as supplied. The third is an optional complete display spelling, including any chosen order, spaces or diacritics.
+
+`JapaneseNameFormatter` implements `Formatter<JapaneseName, NameDisplay>`. Use `NameDisplay.Native` to write the family name followed immediately by the given name. Use `NameDisplay.International` to write the preferred spelling verbatim. Omitting it or supplying null selects the native fallback. The choice is explicit for every display culture. For a string, call `formatter.Format(name, display, culture)`. With a bounded destination, `writer.TryFormat(name, display, culture, formatter)` returns false and restores the committed prefix if the full name cannot fit. [Executable example](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)

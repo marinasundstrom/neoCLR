@@ -106,3 +106,7 @@ Arabic (Egypt) uses Arabic-Indic digits and separators. With `Culture.ArabicEgyp
 French (Switzerland) uses distinct decimal separators for ordinary and monetary values. In `Culture.FrenchSwitzerland`, 1234.5 displays as `1 234,50` with N2 and `1 234.50 CHF` with C. The space within the number is narrower than the space before the currency.
 
 For Single and Double, the N format applies grouping after rounding and allocates the result string once. This includes Indian grouping, Swiss narrow spaces and Arabic-Indic digits.
+
+## Japanese name display (development)
+
+A JapaneseName holds a family name, a given name and an optional preferred international spelling. With `JapaneseName("山田", "花子", "Hanako Yamada")`, JapaneseNameFormatter renders `山田花子` for native display and `Hanako Yamada` for international display. Without a preferred spelling, both display modes retain the native form. [Name formatting reference](/docs/text-numbers.html#japanese-names)
