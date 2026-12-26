@@ -12,6 +12,9 @@ public union SqlError {
     case LimitExceeded(message: string)
     case Server(sqlState: string, message: string)
     case Mapping(message: string)
+    case RowText(cause: SqlRequiredTextError)
+    case RowInteger(cause: SqlIntegerError)
+    case RowBoolean(cause: SqlBooleanError)
 
     /// Diagnostic category and detail; server messages may contain application data.
     override func ToString() -> string {
@@ -23,6 +26,9 @@ public union SqlError {
             Unsupported(let message) => "Unsupported: " + message
             LimitExceeded(let message) => "LimitExceeded: " + message
             Server(let state, let message) => "Server " + state + ": " + message
+            RowText(let error) => error.ToString()
+            RowInteger(let error) => error.ToString()
+            RowBoolean(let error) => error.ToString()
             Mapping(let message) => "Mapping: " + message
         }
     }

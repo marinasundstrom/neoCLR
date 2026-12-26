@@ -96,14 +96,14 @@ public class SqlMapper {
 
     private static func Read(row: SqlRow, name: string, type: TypeInfo) -> Result<Object, SqlError> {
         if type.Equals(typeof(int)) {
-            let value = row.Int32(name)?
+            let value = row.Int32(name).MapError(error => SqlError.RowInteger(error))?
             return Ok(value)
         }
         if type.Equals(typeof(bool)) {
-            let value = row.Boolean(name)?
+            let value = row.Boolean(name).MapError(error => SqlError.RowBoolean(error))?
             return Ok(value)
         }
-        let text = row.RequiredText(name)?
+        let text = row.RequiredText(name).MapError(error => SqlError.RowText(error))?
         return Ok(text)
     }
 }

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Buffered SQL row access reports ordinal, name, null and conversion failures per accessor. Numeric failures retain the column and the original format or overflow cause.
+
 - Mutable HTTP header operations preserve the rejected name, distinguish malformed values from request capacity, and report only name failures from Remove. Response.SetHeader exposes field validation errors.
 
 - Directory.FileAt returns InvalidPathError for invalid child addresses. Storage lookups and enumeration retain their provider failures. The Unix JIT entry point enables the existing lexical path bindings.

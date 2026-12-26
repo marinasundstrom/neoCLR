@@ -1,0 +1,30 @@
+module System.Data.Sql
+
+import System.*
+
+/// The ordinal was outside the buffered row.
+public record class SqlColumnIndexError(val Index: int)
+
+/// Ordinal name lookup requires exactly one match.
+public union SqlColumnNameError {
+    case Missing(name: string)
+    case Ambiguous(name: string)
+}
+
+/// A required cell must exist and contain a non-null value.
+public union SqlRequiredTextError {
+    case Column(cause: SqlColumnNameError)
+    case Null(name: string)
+}
+
+/// A required integer cell may also fail numeric conversion.
+public union SqlIntegerError {
+    case Text(cause: SqlRequiredTextError)
+    case Number(name: string, cause: NumberParseError)
+}
+
+/// A required Boolean cell accepts t, true, f or false.
+public union SqlBooleanError {
+    case Text(cause: SqlRequiredTextError)
+    case InvalidBoolean(name: string)
+}

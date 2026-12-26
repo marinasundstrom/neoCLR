@@ -48,15 +48,17 @@ with an explicit SQL cast. Parameter values cannot stand for identifiers or SQL 
 
 `SqlRow(columns: Sequence<string>, cells: Sequence<Optional<string>>)` copies both
 sequences. Mismatched lengths are a programmer fault. `Count: int` is the column count.
-`Column(index: int) -> Result<string, SqlError>` returns an ordinal column name.
-`Text(index: int)` and `Text(name: string)` return `Result<Optional<string>, SqlError>`.
-None means SQL NULL; Some("") is empty text. Name access is ordinal, case-sensitive;
-missing names, duplicate names and bad indexes are Mapping errors.
+`Column(index)` and `Text(index)` report `SqlColumnIndexError(Index)` for a bad
+ordinal. `Text(name)` distinguishes `SqlColumnNameError.Missing(name)` from
+`Ambiguous(name)`. Lookup is ordinal and case-sensitive. Successful text lookup
+returns `None` for SQL NULL and `Some("")` for an empty string.
 
-`RequiredText(name) -> Result<string, SqlError>` rejects NULL.
-`Int32(name) -> Result<int, SqlError>`, `Int64(name) -> Result<long, SqlError>` and
-`Boolean(name) -> Result<bool, SqlError>` parse required text. Integer parsing uses the
-platform integer parser and checks range. Boolean accepts only `t`, `f`, `true`, `false`.
+`RequiredText(name)` reports `SqlRequiredTextError.Column(cause)` or `Null(name)`.
+`Int32` and `Int64` report `SqlIntegerError.Text(cause)` or `Number(name, cause)`;
+the numeric cause distinguishes invalid format and overflow. `Boolean` reports
+`SqlBooleanError.Text(cause)` or `InvalidBoolean(name)` and accepts only `t`,
+`f`, `true` and `false`. At the query boundary, use
+`row.Int64("id").MapError(error => SqlError.RowInteger(error))` to preserve the cause.
 These conversions inspect text, not database type identifiers. Result type metadata
 and provider-specific codecs remain gaps.
 
@@ -70,8 +72,7 @@ DDL. Rows remain usable after connection disposal.
 column names to public writable, non-indexed instance properties. T must be a
 nongeneric reference class with a public parameterless constructor; supported
 property types are string, int and bool. Extra result columns are ignored.
-Required missing/ambiguous/NULL values, unsupported properties, construction or setter
-failures return Mapping. Empty results still validate property shape but perform no
+Cell reads preserve their typed cause in RowText, RowInteger or RowBoolean. Unsupported properties, construction and setter failures return Mapping. Empty results still validate property shape but perform no
 construction. Constructors/setters may have application side effects; mapping errors
 do not roll back those effects or executed SQL. Native JIT/AOT callers must retain
 reflection construction/setters through an explicit reflection manifest.
@@ -122,7 +123,7 @@ for callers who already have prepared statement values.
 
 `SqlError` cases: `InvalidInput(message)`, `InvalidState(message)`, `Transport(message)`,
 `Protocol(message)`, `Unsupported(message)`, `LimitExceeded(message)`,
-`Server(sqlState, message)` and `Mapping(message)`. All payloads are strings.
+`Server(sqlState, message)`, `Mapping(message)`, `RowText(cause)`, `RowInteger(cause)` and `RowBoolean(cause)`.
 Server errors preserve SQLSTATE and are drained through ReadyForQuery. Other wire/I/O
 failures close the connection. Error messages can contain server-provided SQL details;
 applications decide what to log or disclose.
