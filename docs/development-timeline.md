@@ -22,6 +22,13 @@ third assembly. They intend to consolidate the experimental branches into
 their respective parent branches later. This fixture stays on the two
 experiment branches pending that decision.
 
+With the forwarding helper moved into a fourth assembly, the author explained
+why the error belongs on Parsable: callers should be able to discover a parser’s
+recoverable failures from its signature. The assistant noted that generic code
+can preserve the exact error across assembly boundaries without knowing the
+union’s cases. The [four-assembly fixture](experiments/parsable/) exercises
+that behavior on the interpreter and JIT.
+
 ## 2026-12-26 — Record inheritance across assembly boundaries
 
 The author asked to move the derived record into the consuming app. Both native compiler tracks rejected its copy constructor. The author requested fixes on both tracks and specified C# copying semantics. The [fixture](validation/record-copies-20261226/) checks subtype, inherited and derived state, and the original object after two updates.

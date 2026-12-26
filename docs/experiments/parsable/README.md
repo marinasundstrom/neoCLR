@@ -49,19 +49,25 @@ compile check pairing `LogSwitch<string>` with `LogSwitchError<int>` produced
 RAV0320. Both compiler tracks passed the positive calls on the interpreter
 and JIT using their previously compiled reader DLLs.
 
-The app’s `ReadSwitch<TSource>` also calls the compiled reader while
+A third library, LogSwitchReader, exposes [ReadSwitch<TSource>](switch-reader/ReadSwitch.rvn).
+It references ConfigurationReader for the generic operation and LoggingValues
+for the switch and its error union. It calls the compiled reader while
 `TSource` is still open. Inside the helper, the unannotated local
 `let result = Read(settings, key, fallback, Culture.Invariant)` infers
 `Result<LogSwitch<TSource>, LogSwitchError<TSource>>` from the fallback.
-The app closes the helper at `int` and `string` and checks the resulting
-values and typed failures. Forcing `LogSwitchError<int>` inside the open
-helper produced RAV0320 because that error type cannot satisfy every caller.
+The app imports the helper from its DLL, closes it at `int` and `string`,
+and checks the resulting values, missing-key fallback, and typed failures. Forcing `LogSwitchError<int>` inside the open
+helper produced RAV0320 because that error type cannot satisfy every caller. The
+four-assembly app passed on both engines with each experiment compiler. A
+consumer-side negative check assigning the result of `ReadSwitch<string>`
+to `Result<LogSwitch<string>, LogSwitchError<int>>` produced RAV1504.
 
 Use [run.sh](run.sh) with RVNC pointing at the experiment compiler,
 NeoClrBundleRoot at a matching development bundle and JIT_HOST at its host
 library. The script rebuilds a scratch core with the experimental interface
 and compiles each library and the app in separate driver invocations. Both
-engines load the same app with ConfigurationReader and LoggingValues as separate modules. NEOCLR and
+engines load the same app with ConfigurationReader, LoggingValues, and
+LogSwitchReader as separate modules. NEOCLR and
 JIT_COMPILER can override the default release tools. Date’s conformance lives in the scratch core.
 
 Raven main d051acbc2 initially returned RAV1501 for the inferred call.

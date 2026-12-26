@@ -1,0 +1,12 @@
+module Experiments.Logging.Configuration
+
+import System.*
+import System.Collections.*
+import System.Globalization.*
+import Experiments.Configuration.*
+import Experiments.Logging.*
+
+public func ReadSwitch<TSource>(settings: Map<string, string>, key: string, fallback: LogSwitch<TSource>) -> Result<LogSwitch<TSource>, LogSwitchError<TSource>> {
+    let result = Read(settings, key, fallback, Culture.Invariant)
+    return result
+}
