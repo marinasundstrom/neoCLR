@@ -1,0 +1,76 @@
+module System.Text
+
+import System.*
+import System.Collections.*
+import System.Globalization.*
+
+/// An ordered literal or a captured field. Simple identifiers supply a name; other expressions use an empty name.
+public union InterpolationPart {
+    case Literal(text: string)
+    case Field(name: string, value: object?, format: string?, alignment: int)
+}
+
+/// A shallow, reusable capture of a Raven interpolation. A null format denotes ordinary display.
+public class InterpolatedText {
+    /// Literal and field parts in source order. Values retain their original types.
+    val Parts: FrozenList<InterpolationPart>
+
+    internal init(parts: ArrayList<InterpolationPart>) {
+        Parts = FrozenList<InterpolationPart>(parts)
+    }
+
+    /// Starts capturing parts into a fresh builder.
+    static func Begin() -> InterpolatedTextBuilder => InterpolatedTextBuilder()
+
+    /// Combines the two sequences of parts without evaluating or rendering their fields.
+    func Concat(other: InterpolatedText) -> InterpolatedText {
+        let combined = ArrayList<InterpolationPart>(Parts)
+        for part in other.Parts { combined.Add(part) }
+        return InterpolatedText(combined)
+    }
+
+    /// Formats captured fields for the supplied culture. Plain holes use ordinary object display.
+    func Render(culture: Culture) -> string {
+        let writer = FormatWriter()
+        for part in Parts {
+            match part {
+                InterpolationPart.Literal(let text) => { _ = writer.TryWrite(text) }
+                InterpolationPart.Field(_, let value, let format, let alignment) => {
+                    if format is string specifier {
+                        _ = CompositeFormatting.AppendField(writer, value, specifier, alignment, culture)
+                    } else if value is object present {
+                        _ = writer.TryWrite(present.ToString())
+                    }
+                }
+            }
+        }
+        return writer.GetText()
+    }
+}
+
+/// Compiler construction protocol for InterpolatedText.
+public class InterpolatedTextBuilder {
+    private val parts = ArrayList<InterpolationPart>()
+
+    /// Captures literal text.
+    func AppendText(text: string) -> InterpolatedTextBuilder {
+        parts.Add(InterpolationPart.Literal(text))
+        return self
+    }
+
+    /// Captures an ordinary display field without rendering it.
+    func AppendHole(name: string, value: object?) -> InterpolatedTextBuilder {
+        parts.Add(InterpolationPart.Field(name, value, null, 0))
+        return self
+    }
+
+    /// Captures a composite field. Signed alignment is measured in graphemes.
+    func AppendFormattedHole(name: string, value: object?, format: string, alignment: int) -> InterpolatedTextBuilder {
+        if alignment < -65536 || alignment > 65536 { Panic("Invalid interpolation alignment") }
+        parts.Add(InterpolationPart.Field(name, value, format, alignment))
+        return self
+    }
+
+    /// Returns an independent shallow snapshot of the parts captured so far.
+    func Finish() -> InterpolatedText => InterpolatedText(parts)
+}

@@ -106,12 +106,9 @@ growable UTF-8 destination. A plain hole uses ordinary display. A formatted hole
 shares the composite renderer and counts graphemes for alignment. The renderer
 finishes each hole before evaluating the next expression.
 
-A future target-typed template could expose those parts without rendering the
-string. Capturing the values of expressions at creation time (as in JavaScript
-tagged templates) and supplying new values on each application are distinct
-contracts. A reusable unbound template would need a way to identify its slots and
-validate replacement values. The current slice provides compiler structure and
-eager string rendering. Template construction, binding and public APIs remain open.
+A captured interpolation retains the values evaluated at its creation.
+A reusable unbound template that accepts replacement values would need a way
+to identify its slots and validate their types. That remains a separate design.
 
 The shared syntax follows the expression, optional width and optional format of
 [C# interpolation](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/tokens/interpolated).
@@ -119,32 +116,23 @@ The shared syntax follows the expression, optional width and optional format of
 supported cultures and grapheme counts. Format availability follows the value’s
 type on each target.
 
-### Proposed target-typed interpolation
+### Target-typed interpolation for structured logging (development)
 
-An API could declare a parameter that captures an interpolated expression.
-In this illustrative Raven call the event identifier belongs to the logger,
-while the interpolation carries literal segments and a typed duration field.
+When the expected type is `System.Text.InterpolatedText`, Raven on neoCLR
+captures literals and holes in source order. Each hole evaluates once.
+`Parts` exposes a frozen sequence. A field retains its original value, its
+format and its signed alignment. Simple identifiers also supply a field
+name. Expressions without a simple identifier have an empty name and can be
+identified by position. Ordinary string interpolation keeps eager display.
 
 ```raven
-log.Write("RequestCompleted", "Completed in ${duration:g}")
+logger.LogStructured(LogLevel.Information, EventId(42, "RequestCompleted"),
+    "Status [${status,4:D2}]")
 ```
 
-Each hole would evaluate once in source order. The capture would retain its
-value, format and alignment until a consumer chooses how to use it. A console
-sink could write the segments and formatted duration directly to a UTF-8
-destination using its culture. A structured sink could read the duration as
-data. A sink that needs stable field names would need an explicit naming
-contract. An arbitrary Raven expression may have no meaningful field name.
-
-Composition is another use: a caller could append two captured messages to
-one writer without rendering either to a temporary string. A localization
-adapter could accept a separate resource key and apply a translated field
-order to the same captured arguments. Catalogue lookup, keys and missing-key
-policy would belong to that adapter. The working localization sample uses
-existing catalogue lookup and composite formatting.
-
-A prototype should compare typed capture with the existing composite path,
-including boxing, lifetime when a capture escapes the call, and the cost of
-retaining arguments for later rendering. A capture of a reference would
-retain the reference. Producing a snapshot of its display would be a separate
-decision. The surface syntax alone makes no allocation guarantee.
+A sink can read the integer and its metadata directly or call the supplied
+invariant text formatter. A caller can also render the same capture under an
+explicit culture, or concatenate captures before rendering. Capturing boxes
+value types and retains references, so later renders can observe mutations.
+A disabled logger can skip rendering. Guard the call with `IsEnabled` when
+argument evaluation itself is expensive. [Executable sample](../../samples/structured-logging/Main.rvn)

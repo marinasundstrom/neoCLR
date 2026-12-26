@@ -379,3 +379,21 @@ and reuses it thereafter. Alignment from −65,536 through 65,536 counts graphem
 Invalid alignment and unsupported type-specific formats fault. `Finish() -> string`
 returns a snapshot of the accumulated text. Interpolation can grow beyond the
 65,536-byte limit of a composite template.
+
+### Captured interpolation (development)
+
+`System.Text.InterpolatedText.Parts: FrozenList<InterpolationPart>` exposes
+ordered `Literal(text)` and `Field(name, value, format, alignment)` cases.
+A plain field has a null format. A field with alignment alone has an empty
+format. Identifier holes retain their name and other holes use an empty name.
+`Render(culture: Culture) -> string` displays the captured values.
+`Concat(other: InterpolatedText) -> InterpolatedText` copies parts into an
+independent snapshot. Neither operation reevaluates source expressions.
+References retain their identity and value types can box.
+
+Raven selects capture when the interpolation is expected to produce this type.
+Its construction protocol is `InterpolatedText.Begin() -> InterpolatedTextBuilder`,
+followed by `AppendText(text)`, `AppendHole(name, value)` or
+`AppendFormattedHole(name, value, format, alignment)`. Each returns the builder.
+Alignment outside −65536 through 65536 faults. `Finish() -> InterpolatedText`
+takes a shallow snapshot. Further builder appends leave its membership intact.

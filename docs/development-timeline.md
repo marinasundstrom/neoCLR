@@ -4,7 +4,7 @@
 
 After several measurements of interpreter interpolation costs, the author directed attention back to the formatting and localization features. The assistant selected the existing Neo.Web request localization sample to connect three public contracts: language negotiation, JSON catalogue lookup and culture-aware composite formatting. The [English and French resources](../samples/web/localization/resources/) place the same typed duration in different positions in the sentence.
 
-The author then proposed passing an interpolation directly to a localization method so it can resolve formatting from the expression's arguments. The assistant suggested carrying a separate resource key. The author clarified that localization was only one possible use. The [general capture proposal](design/composable-formatting.md#proposed-target-typed-interpolation) uses structured logging and composition into a shared destination as examples. Language and runtime implementation remain open.
+The author then proposed passing an interpolation directly to a localization method so it can resolve formatting from the expression's arguments. The assistant suggested carrying a separate resource key. The author clarified that localization was only one possible use. The [general capture design](design/composable-formatting.md#target-typed-interpolation-for-structured-logging-development) uses structured logging and composition into a shared destination as examples. The author then directed implementing the capture with structured logging first. The assistant added a neoCLR target conversion and passed the resulting object as logger state, with a deferred text formatter.
 
 ## 2026-12-26 — Formatting into one UTF-8 destination
 

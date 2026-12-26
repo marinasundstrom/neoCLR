@@ -6,6 +6,12 @@ import System.Result.*
 
 /// Literal-message conveniences. Strings are not parsed as message templates.
 public extension LoggerExtensions for Logger {
+    /// Passes captured interpolation parts to providers. Text providers render using invariant culture.
+    func LogStructured(level: LogLevel, eventId: EventId, message: System.Text.InterpolatedText) {
+        self.Log<System.Text.InterpolatedText>(level, eventId, message, null,
+            (state, error) => state.Render(System.Globalization.Culture.Invariant))
+    }
+
     /// Writes a literal message with default event identity and no error.
     func Log(level: LogLevel, message: string) {
         self.Log<string>(level, EventId(0), message, null, (state, error) => state)

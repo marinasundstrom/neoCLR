@@ -1,0 +1,58 @@
+module Examples.StructuredLogging
+
+import System.*
+import System.Globalization.*
+import System.Text.*
+import Neo.Logging.*
+
+class RequestSink : Logger {
+    func IsEnabled(level: LogLevel) -> bool => level == LogLevel.Information
+    func BeginScope<TState>(state: TState) -> Disposable? => null
+
+    func Log<TState>(level: LogLevel, eventId: EventId, state: TState, error: Error?, formatter: (TState, Error?) -> string) {
+        if !IsEnabled(level) { return }
+        let boxed: object? = state
+        if boxed is InterpolatedText message {
+            if eventId.Id != 42 || message.Parts.Count != 3 { Panic("Unexpected event") }
+            let InterpolationPart.Field(name, value, format, width) = message.Parts[1] else { Panic("Expected a field") }
+            if name != "status" || !(value is int code && code == 7) || format != "D2" || width != 4 {
+                Panic("Expected the original integer and its display metadata")
+            }
+            Console.WriteLine(formatter(state, error))
+        } else {
+            Panic("Expected captured interpolation")
+        }
+    }
+}
+
+class Counter {
+    var Evaluations: int = 0
+    var Displays: int = 0
+
+    func Next() -> Counter {
+        Evaluations += 1
+        return self
+    }
+
+    override func ToString() -> string {
+        Displays += 1
+        return Displays.ToString()
+    }
+}
+
+func Main() {
+    let logger: Logger = RequestSink()
+    let status = 7
+    logger.LogStructured(LogLevel.Information, EventId(42, "RequestCompleted"), "Status [${status,4:D2}]")
+
+    let counter = Counter()
+    let prefix: InterpolatedText = "[${counter.Next()}"
+    let suffix: InterpolatedText = "/${counter.Next()}]"
+    let combined = prefix.Concat(suffix)
+    if counter.Evaluations != 2 || counter.Displays != 0 { Panic("Capture rendered a field") }
+    if combined.Render(Culture.Invariant) != "[1/2]" || combined.Render(Culture.Invariant) != "[3/4]" {
+        Panic("Expected each render to display the retained references in order")
+    }
+    logger.LogStructured(LogLevel.Debug, EventId(7), "Ignored ${counter.Next()}")
+    if counter.Evaluations != 3 || counter.Displays != 4 { Panic("Disabled sink rendered a field") }
+}

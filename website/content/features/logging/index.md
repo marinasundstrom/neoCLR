@@ -61,3 +61,12 @@ guarantee is provided. See the
 [API contract](/docs/logging.html#configuration-and-file-output-development-2026-11-13)
 and the [standalone file sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/FileLoggingIntro),
 as well as the [tested web sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web).
+
+## Captured event fields
+
+In development after Preview 20, a Raven interpolation passed to
+`LogStructured` carries the original field values into the sink. For
+`"Status [${status,4:D2}]"`, the sink can record the integer status or
+ask the text formatter for aligned, zero-padded output. Capturing a field
+evaluates its expression once. The sink controls when to render it.
+[Structured logging sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/structured-logging)
