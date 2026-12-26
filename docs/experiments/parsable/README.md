@@ -49,6 +49,14 @@ compile check pairing `LogSwitch<string>` with `LogSwitchError<int>` produced
 RAV0320. Both compiler tracks passed the positive calls on the interpreter
 and JIT using their previously compiled reader DLLs.
 
+The app’s `ReadSwitch<TSource>` also calls the compiled reader while
+`TSource` is still open. Inside the helper, the unannotated local
+`let result = Read(settings, key, fallback, Culture.Invariant)` infers
+`Result<LogSwitch<TSource>, LogSwitchError<TSource>>` from the fallback.
+The app closes the helper at `int` and `string` and checks the resulting
+values and typed failures. Forcing `LogSwitchError<int>` inside the open
+helper produced RAV0320 because that error type cannot satisfy every caller.
+
 Use [run.sh](run.sh) with RVNC pointing at the experiment compiler,
 NeoClrBundleRoot at a matching development bundle and JIT_HOST at its host
 library. The script rebuilds a scratch core with the experimental interface
