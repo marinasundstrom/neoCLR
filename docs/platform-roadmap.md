@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Decimal and Double conversions (2026-12-26).** The development core exposes nearest-even conversions in both directions. Callers can use explicit casts or handle the two failure cases returned by FromDouble. See the [numeric reference](../api-docs/text-numbers.md#decimal-development).
+
 **Typed parsing (2026-12-26).** The development core exposes `Parsable<TError>` for thirteen numeric types, including both native-width integers. The [configuration reader](../samples/parsable/Main.rvn) uses a typed fallback and preserves NumberParseError through generic dispatch.
 
 **Author-directed language integration (2026-12-26).** Native `!` signatures use

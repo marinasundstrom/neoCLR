@@ -46,6 +46,12 @@ recoverable CLR arithmetic exceptions. Exponents, floating conversions, integral
 extraction conversions, decimal constant-field metadata, custom patterns and broader
 serializer/database mappings are not implemented by this increment.
 
+The later Double conversion slice adds explicit value methods to the native
+core. Its [API contract](../../../api-docs/text-numbers.md#decimal-development)
+and [regressions](../../../runtime/System.Runtime/test/DecimalTests/NeoClr/RuntimeTests/Tests.rvn)
+cover rounding in both directions, scale limits, signed zero, nonfinite
+values and overflow. The original qualification above predates these methods.
+
 GetBits(value, Span<int>) is interpreter-only because native/JIT slice lowering is
 currently byte-only. The array-returning overload works across the execution modes.
 The legacy CLI CoreProbe scaffold does not project Decimal; native RavenDoc supplies

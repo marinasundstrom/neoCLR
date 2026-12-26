@@ -1,5 +1,13 @@
 # Development conversation record
 
+## 2026-12-26 — Decimal and binary floating-point conversions
+
+The author asked how neoCLR handles Decimal and Double after the .NET rounding
+change. The assistant proposed rounding the exact input once and exposing
+nonfinite input and finite overflow as distinct failures. The author requested
+both methods and then explicit cast operators. The [Decimal tests](../runtime/System.Runtime/test/DecimalTests/NeoClr/RuntimeTests/Tests.rvn)
+exercise both .NET regression values and casts of literals and parameters.
+
 ## 2026-12-26 — Reintegrating generic parsing support
 
 The author asked to integrate the metadata and runtime support first, then

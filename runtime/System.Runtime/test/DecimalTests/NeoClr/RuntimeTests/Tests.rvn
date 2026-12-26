@@ -79,3 +79,64 @@ func `Decimal culture formatting and representation use existing contracts`() ->
 }
 
 func DecimalSum<T>(left: T, right: T) -> T where T: Number => left + right
+
+[Test]
+func `double to decimal rounds the exact binary value`() -> Result<unit, TestFailure> {
+    let source = Double.Parse("1.23")!
+    let converted = Decimal.FromDouble(source)!
+    _ = Assert.Equal("1.2299999999999999822364316060", converted.ToString())?
+    _ = Assert.True(Decimal.FromDouble(-source)! == -converted, "Symmetric rounding")?
+    return Assert.Equal("0.125", Decimal.FromDouble(0.125)!.ToString())
+}
+
+[Test]
+func `decimal to double preserves an exactly representable wide coefficient`() -> Result<unit, TestFailure> {
+    let value = Decimal.Parse("10000000000000.099609375")!
+    let expected = 10000000000000.0 + 51.0 / 512.0
+    _ = Assert.True(value.ToDouble() == expected, "Exact binary fraction at a large magnitude")?
+    return Assert.True((-value).ToDouble() == -expected, "Negative binary fraction")
+}
+
+[Test]
+func `decimal and double halfway conversions choose the even destination`() -> Result<unit, TestFailure> {
+    _ = Assert.True(Decimal(9007199254740993L).ToDouble() == 9007199254740992.0, "Even lower binary neighbor")?
+    _ = Assert.True(Decimal(9007199254740995L).ToDouble() == 9007199254740996.0, "Even upper binary neighbor")?
+    let midpoint = 1.0 / 536870912.0
+    _ = Assert.Equal("0.0000000018626451492309570312", Decimal.FromDouble(midpoint)!.ToString())?
+    return Assert.Equal("0.0000000055879354476928710938", Decimal.FromDouble(3.0 * midpoint)!.ToString())
+}
+
+[Test]
+func `decimal conversion distinguishes nonfinite input and finite overflow`() -> Result<unit, TestFailure> {
+    _ = Assert.True(Decimal.FromDouble(Double.NaN) is Failure(DecimalConversionError.NonFinite), "NaN")?
+    _ = Assert.True(Decimal.FromDouble(Double.PositiveInfinity) is Failure(DecimalConversionError.NonFinite), "Positive infinity")?
+    _ = Assert.True(Decimal.FromDouble(Double.NegativeInfinity) is Failure(DecimalConversionError.NonFinite), "Negative infinity")?
+    let limit = Double.Parse("79228162514264337593543950336")!
+    _ = Assert.True(Decimal.MaxValue.ToDouble() == limit, "Maximum rounds to 2^96")?
+    _ = Assert.True(Decimal.FromDouble(limit) is Failure(DecimalConversionError.Overflow), "Positive overflow")?
+    _ = Assert.True(Decimal.FromDouble(-limit) is Failure(DecimalConversionError.Overflow), "Negative overflow")?
+    return Assert.Equal("79228162514264328797450928128", Decimal.FromDouble(limit - 8796093022208.0)!.ToString())
+}
+
+[Test]
+func `decimal conversions preserve binary zero sign on output and canonicalize decimal underflow`() -> Result<unit, TestFailure> {
+    let negativeZero = Decimal(0, 0, 0, true, (byte)4)
+    _ = Assert.True(Double.IsNegativeInfinity(1.0 / negativeZero.ToDouble()), "Signed decimal zero")?
+    _ = Assert.True(!Decimal.IsNegative(Decimal.FromDouble(-0.0)!), "Canonical decimal zero")?
+    _ = Assert.Equal("0", Decimal.FromDouble(Double.Parse("-5e-29")!)!.ToString())?
+    return Assert.Equal("0.0000000000000000000000000001", Decimal.FromDouble(Double.Parse("5.0000000000000004e-29")!)!.ToString())
+}
+
+func CastDecimal(value: double) -> Decimal => (decimal)value
+func CastDouble(value: Decimal) -> double => (double)value
+
+[Test]
+func `explicit decimal and double casts use the numeric conversion methods`() -> Result<unit, TestFailure> {
+    let source = Double.Parse("1.23")!
+    let expected = Decimal.FromDouble(source)!
+    _ = Assert.True(CastDecimal(source) == expected, "Double parameter to Decimal")?
+    _ = Assert.True((decimal)1.23 == expected, "Double literal to Decimal")?
+    let wide = Decimal.Parse("10000000000000.099609375")!
+    _ = Assert.True(CastDouble(wide) == wide.ToDouble(), "Decimal parameter to Double")?
+    return Assert.True((double)10000000000000.099609375m == wide.ToDouble(), "Decimal literal to Double")
+}

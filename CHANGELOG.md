@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- Decimal.ToDouble, Decimal.FromDouble and explicit casts between Decimal and Double use .NET 11 nearest-even rounding directly from the source value. FromDouble returns DecimalConversionError.NonFinite for NaN and infinities and Overflow for finite values outside the decimal range.
+
 - Native metadata preserves constructed interface bounds on generic methods, including references to another method type parameter. The JIT checks the substituted interface before specializing the call. `System.Parsable<TError>` exposes default and explicit-culture Parse overloads. The eight fixed-width integers, IntPtr, UIntPtr, Single, Double and Decimal implement it with NumberParseError. The JIT now accepts native-width integers as closed generic method arguments.
 
 - TimeOfDay.Parse and LocalDateTime.Parse now round-trip Swiss French and Egyptian Arabic numeric clocks with their localized fractional separator. Egyptian Arabic dates and clocks render Arabic-Indic digits. Date.Parse and LocalDateTime.Parse accept Arabic-Indic or ASCII dates, independently of the clock digits, preserving the full civil timestamp at tick precision. Both profiles still accept a period, and named cultures using the invariant date/time display accept its `T` joiner alongside a space.

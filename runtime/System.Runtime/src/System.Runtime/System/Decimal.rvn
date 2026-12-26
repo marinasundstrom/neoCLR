@@ -83,6 +83,114 @@ public struct Decimal : Number, Parsable<NumberParseError>, EquatableTo<Decimal>
     /// Converts a UInt64 exactly.
     static func implicit(value: ulong) -> Decimal => Decimal(value)
 
+    /// Converts a Decimal to Double using the same rounding as ToDouble.
+    static func explicit(value: Decimal) -> double => value.ToDouble()
+
+    /// Converts a Double to Decimal. Nonfinite inputs and finite overflow cause terminal failure.
+    static func explicit(value: double) -> Decimal => FromDouble(value)!
+
+    /// Converts to the nearest Double, rounding halfway values to even and preserving signed zero.
+    func ToDouble() -> double {
+        var numerator = Magnitude
+        if numerator.IsZero {
+            return if Negative { -0.0 } else { 0.0 }
+        }
+        var denominator = DecimalMagnitude.FromUInt64((ulong)1)
+        denominator.ScaleUp((int)Scale)
+
+        // Normalize the exact ratio to [1, 2). The place of its leading bit
+        // is an exact power of two throughout Decimal's range.
+        var place = 1.0
+        while numerator.CompareTo(denominator) < 0 {
+            numerator.MultiplySmall((ulong)2)
+            place *= 0.5
+        }
+        var twice = denominator
+        twice.MultiplySmall((ulong)2)
+        while numerator.CompareTo(twice) >= 0 {
+            denominator = twice
+            twice.MultiplySmall((ulong)2)
+            place *= 2.0
+        }
+
+        var remainder = DecimalMagnitude.Subtract(numerator, denominator)
+        var result = place
+        var odd = true
+        var bits = 1
+        while bits < 53 && !remainder.IsZero {
+            place *= 0.5
+            remainder.MultiplySmall((ulong)2)
+            odd = remainder.CompareTo(denominator) >= 0
+            if odd {
+                remainder = DecimalMagnitude.Subtract(remainder, denominator)
+                result += place
+            }
+            bits += 1
+        }
+        remainder.MultiplySmall((ulong)2)
+        let halfway = remainder.CompareTo(denominator)
+        if halfway > 0 || (halfway == 0 && odd) {
+            result += place
+        }
+        return if Negative { -result } else { result }
+    }
+
+    /// Converts the exact binary value to Decimal with one nearest-even rounding.
+    /// <param name="value">The binary64 value to convert.</param>
+    /// <returns>The rounded Decimal, NonFinite for NaN or infinity, or Overflow for a finite value outside the decimal range.</returns>
+    static func FromDouble(value: double) -> Result<Decimal, DecimalConversionError> {
+        if !Double.IsFinite(value) { return Failure(DecimalConversionError.NonFinite()) }
+        if value == 0.0 { return Ok(Zero) }
+        let negative = value < 0.0
+        var fraction = if negative { -value } else { value }
+        var exponent = 0
+        while fraction >= 2.0 {
+            fraction *= 0.5
+            exponent += 1
+            if exponent == 96 { return Failure(DecimalConversionError.Overflow()) }
+        }
+        while fraction < 1.0 {
+            fraction *= 2.0
+            exponent -= 1
+            // Below 2^-95 the value is less than half of the smallest decimal increment.
+            if exponent < -95 { return Ok(Zero) }
+        }
+
+        // Extract the odd significand exactly. A binary64 has at most 53 bits.
+        var significand = (ulong)1
+        fraction -= 1.0
+        while fraction != 0.0 {
+            fraction *= 2.0
+            significand <<= 1
+            if fraction >= 1.0 {
+                significand += (ulong)1
+                fraction -= 1.0
+            }
+            exponent -= 1
+        }
+        var coefficient = DecimalMagnitude.FromUInt64(significand)
+        while exponent > 0 {
+            coefficient.MultiplySmall((ulong)2)
+            exponent -= 1
+        }
+        // Keep one decimal guard digit past scale 28. Any remaining binary
+        // division contributes a sticky bit for Fit's single rounding step.
+        var scale = 0
+        while exponent < 0 && scale < 29 {
+            coefficient.MultiplySmall((ulong)5)
+            scale += 1
+            exponent += 1
+        }
+        var sticky = false
+        while exponent < 0 {
+            let bit = coefficient.DivideSmall((ulong)2)
+            if bit != (ulong)0 { sticky = true }
+            exponent += 1
+        }
+        let rounded = Fit(coefficient, negative, scale, sticky)!
+        return if IsZero(rounded) { Ok(Zero) } else { Ok(rounded) }
+    }
+
     /// Tests the stored sign, including negative zero.
     static func IsNegative(value: Decimal) -> bool => value.Negative
     /// Tests numerical zero, independently of sign and scale.

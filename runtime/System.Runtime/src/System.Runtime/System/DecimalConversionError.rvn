@@ -1,0 +1,9 @@
+module System
+
+/// A binary floating-point value could not be represented as Decimal.
+public union DecimalConversionError {
+    /// The input was NaN or either infinity.
+    case NonFinite
+    /// The finite input was outside Decimal's range.
+    case Overflow
+}

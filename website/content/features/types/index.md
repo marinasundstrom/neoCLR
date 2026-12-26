@@ -157,7 +157,10 @@ Development `Decimal` adds finite base-ten arithmetic with a 96-bit coefficient
 and scale 0–28. It uses ordinary value-type semantics and the existing `Number`,
 `EquatableTo<Decimal>` and `Formattable` contracts. Equality and hashing ignore
 scale differences; general formatting preserves them. Arithmetic uses value-type
-scratch storage rather than temporary arrays. See the
+scratch storage rather than temporary arrays. In development builds,
+`Decimal.ToDouble()` and `Decimal.FromDouble(value)` round once to the
+destination precision. FromDouble returns a typed error for nonfinite input
+or finite overflow. See the
 [Decimal API and current limits](/docs/text-numbers.html#decimal-development).
 
 ## Generic capabilities
