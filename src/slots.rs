@@ -37,9 +37,47 @@ impl SlotStorage {
 }
 pub(crate) type Cell = Arc<SlotStorage>;
 
+/// Reuse only frame storage with no remaining references or weak observers.
+#[derive(Default)]
+pub(crate) struct FrameSlotPool {
+    free: Vec<Cell>,
+}
+
+impl FrameSlotPool {
+    pub(crate) fn take(&mut self, ty: Type, value: Option<Value>) -> Cell {
+        if let Some(mut cell) = self.free.pop() {
+            let storage = Arc::get_mut(&mut cell).expect("pooled slot is exclusive");
+            let slot = storage.0.get_mut().expect("managed slot lock poisoned");
+            slot.ty = ty;
+            slot.value = value;
+            cell
+        } else {
+            Slot::cell(ty, value)
+        }
+    }
+
+    pub(crate) fn recycle(&mut self, slots: impl Iterator<Item = Cell>) {
+        // Bound idle storage independently of call depth or the size of one method.
+        for mut cell in slots {
+            if self.free.len() == 64 {
+                break;
+            }
+            if let Some(storage) = Arc::get_mut(&mut cell) {
+                let slot = storage.0.get_mut().expect("managed slot lock poisoned");
+                *slot = Slot::new(Type::Void, None);
+                self.free.push(cell);
+            }
+        }
+    }
+}
+
 impl Slot {
     pub(crate) fn cell(ty: Type, value: Option<Value>) -> Cell {
-        Arc::new(SlotStorage::new(Self {
+        Arc::new(SlotStorage::new(Self::new(ty, value)))
+    }
+
+    fn new(ty: Type, value: Option<Value>) -> Self {
+        Self {
             ty,
             value,
             array_usage: std::cell::Cell::new(None),
@@ -47,7 +85,7 @@ impl Slot {
             writes: 0,
             construction: None,
             replacements: HashMap::new(),
-        }))
+        }
     }
     pub(crate) fn track_array_usage(&mut self, dirty: Arc<std::sync::atomic::AtomicBool>) {
         self.arrays_dirty = Some(dirty);
@@ -679,6 +717,44 @@ pub(crate) fn contains(ty: &Type) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn recycled_frame_slots_release_values_and_start_uninitialized() {
+        let mut pool = FrameSlotPool::default();
+        let held = Slot::cell(Type::Int32, Some(Value::Int32(42)));
+        let observer = Arc::downgrade(&held);
+        let reference = Value::SlotReference(SlotReference::new(&held));
+        let cell = pool.take(reference.ty(), Some(reference.clone()));
+        let address = Arc::as_ptr(&cell);
+        cell.borrow_mut().set(reference).unwrap();
+        drop(held);
+
+        pool.recycle(std::iter::once(cell));
+        assert!(observer.upgrade().is_none());
+        let local = pool.take(Type::String, None);
+        assert_eq!(Arc::as_ptr(&local), address);
+        let slot = local.borrow();
+        assert_eq!(slot.inspect_type(), &Type::String);
+        assert!(slot.get().is_err());
+        assert_eq!(slot.writes, 0);
+        assert!(slot.replacements.is_empty());
+    }
+
+    #[test]
+    fn aliased_or_weakly_observed_frame_slots_are_never_recycled() {
+        let mut pool = FrameSlotPool::default();
+        let cell = pool.take(Type::Int32, Some(Value::Int32(7)));
+        let reference = SlotReference::new(&cell);
+        pool.recycle(std::iter::once(cell));
+        assert!(pool.free.is_empty());
+        assert_eq!(reference.read().unwrap(), Value::Int32(7));
+
+        let cell = pool.take(Type::Int32, None);
+        let observer = Arc::downgrade(&cell);
+        pool.recycle(std::iter::once(cell));
+        assert!(pool.free.is_empty());
+        assert!(observer.upgrade().is_none());
+    }
+
     #[test]
     fn managed_values_are_send_and_sync_without_unsafe_markers() {
         fn require<T: Send + Sync>() {}

@@ -1947,7 +1947,15 @@ impl std::ops::DerefMut for EvaluationStack {
 impl Frame {
     fn new(
         function: impl Into<std::rc::Rc<crate::metadata::Function>>,
+        args: Vec<Value>,
+    ) -> Result<Self, Fault> {
+        Self::with_slots(function, args, &mut crate::slots::FrameSlotPool::default())
+    }
+
+    fn with_slots(
+        function: impl Into<std::rc::Rc<crate::metadata::Function>>,
         mut args: Vec<Value>,
+        slots: &mut crate::slots::FrameSlotPool,
     ) -> Result<Self, Fault> {
         let function = function.into();
         if function.is_abstract {
@@ -1992,8 +2000,8 @@ impl Frame {
             }
         }
         let slot_arrays_dirty = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
-        let tracked_slot = |ty, value| {
-            let cell = crate::slots::Slot::cell(ty, value);
+        let mut tracked_slot = |ty, value| {
+            let cell = slots.take(ty, value);
             cell.borrow_mut()
                 .track_array_usage(slot_arrays_dirty.clone());
             cell
@@ -2732,6 +2740,7 @@ impl FieldLayouts {
 struct InstructionState {
     call_targets: CallTargets,
     field_layouts: FieldLayouts,
+    frame_slots: crate::slots::FrameSlotPool,
     foreign_depth: usize,
     collection_threshold: usize,
     arrays_used: bool,
@@ -2763,6 +2772,7 @@ impl InstructionState {
         Self {
             call_targets: CallTargets::default(),
             field_layouts: FieldLayouts::default(),
+            frame_slots: Default::default(),
             foreign_depth: 0,
             collection_threshold: limits.heap_objects.min(64),
             arrays_used: false,
@@ -3019,6 +3029,7 @@ fn interpret_instructions_with_dispatch(
     let InstructionState {
         call_targets,
         field_layouts,
+        frame_slots,
         foreign_depth,
         collection_threshold,
         arrays_used,
@@ -3274,7 +3285,11 @@ fn interpret_instructions_with_dispatch(
                             "frame limit exceeded",
                         ));
                     }
-                    frames.push(Frame::new(drain.clone(), vec![queue.clone()])?);
+                    frames.push(Frame::with_slots(
+                        drain.clone(),
+                        vec![queue.clone()],
+                        frame_slots,
+                    )?);
                     continue;
                 }
             }
@@ -3492,7 +3507,8 @@ fn interpret_instructions_with_dispatch(
                     )?;
                     match begin {
                         crate::type_initialization::Begin::Run => {
-                            let mut initializer = Frame::new(initializer, vec![])?;
+                            let mut initializer =
+                                Frame::with_slots(initializer, vec![], frame_slots)?;
                             initializer.initializing_type = Some(owner);
                             frames.push(initializer);
                             continue 'execution;
@@ -3963,7 +3979,7 @@ fn interpret_instructions_with_dispatch(
                     if task_atomic::active(module, frames) && !queue_callback {
                         return Err(Fault::new("Task mutation cannot invoke a user callback"));
                     }
-                    let mut callback = Frame::new(callee, args)?;
+                    let mut callback = Frame::with_slots(callee, args, frame_slots)?;
                     callback.queue_callback = queue_callback;
                     frames.push(callback);
                 }
@@ -4014,7 +4030,7 @@ fn interpret_instructions_with_dispatch(
                             "frame limit exceeded",
                         ));
                     }
-                    frames.push(Frame::new(callee, args)?);
+                    frames.push(Frame::with_slots(callee, args, frame_slots)?);
                 }
                 Op::CallVirtual(target) => {
                     let contract = resolve(module, target)?;
@@ -4046,7 +4062,7 @@ fn interpret_instructions_with_dispatch(
                                     "frame limit exceeded",
                                 ));
                             }
-                            frames.push(Frame::new(callee, args)?);
+                            frames.push(Frame::with_slots(callee, args, frame_slots)?);
                             return Ok(None);
                         }
                         if contract.instance
@@ -4085,7 +4101,7 @@ fn interpret_instructions_with_dispatch(
                                         "frame limit exceeded",
                                     ));
                                 }
-                                frames.push(Frame::new(contract, args)?);
+                                frames.push(Frame::with_slots(contract, args, frame_slots)?);
                                 return Ok(None);
                             }
                             let Value::ObjectReference(mut object) = receiver else {
@@ -4128,7 +4144,7 @@ fn interpret_instructions_with_dispatch(
                                     "frame limit exceeded",
                                 ));
                             }
-                            frames.push(Frame::new(contract, args)?);
+                            frames.push(Frame::with_slots(contract, args, frame_slots)?);
                             return Ok(None);
                         }
                         let Value::SlotReference(reference) = frame.pop()? else {
@@ -4151,7 +4167,7 @@ fn interpret_instructions_with_dispatch(
                                 "frame limit exceeded",
                             ));
                         }
-                        frames.push(Frame::new(callee, args)?);
+                        frames.push(Frame::with_slots(callee, args, frame_slots)?);
                         return Ok(None);
                     }
 
@@ -4232,7 +4248,7 @@ fn interpret_instructions_with_dispatch(
                         }
                         let return_view =
                             (callee.returns != contract.returns).then(|| contract.returns.clone());
-                        let mut called = Frame::new(callee, args)?;
+                        let mut called = Frame::with_slots(callee, args, frame_slots)?;
                         called.return_view = return_view;
                         frames.push(called);
                         return Ok(None);
@@ -4294,7 +4310,7 @@ fn interpret_instructions_with_dispatch(
                             "frame limit exceeded",
                         ));
                     }
-                    frames.push(Frame::new(callee, args)?);
+                    frames.push(Frame::with_slots(callee, args, frame_slots)?);
                 }
                 Op::ReferenceEqual => {
                     if frame
@@ -4645,7 +4661,7 @@ fn interpret_instructions_with_dispatch(
                     } else {
                         field_layouts.get(module, &owner)?
                     };
-                    let mut child = Frame::new(callee, args)?;
+                    let mut child = Frame::with_slots(callee, args, frame_slots)?;
                     if owner == Type::String {
                         // String construction replaces the private receiver slot. No mutable
                         // text or partially initialized object escapes to the caller.
@@ -4810,7 +4826,7 @@ fn interpret_instructions_with_dispatch(
                         }) {
                             return Err(Fault::new("cyclic constructor delegation"));
                         }
-                        let mut child = Frame::new(callee, args)?;
+                        let mut child = Frame::with_slots(callee, args, frame_slots)?;
                         child.args.insert(
                             0,
                             crate::slots::Slot::cell(
@@ -4905,7 +4921,7 @@ fn interpret_instructions_with_dispatch(
                                 "frame limit exceeded",
                             ));
                         }
-                        frames.push(Frame::new(callee, args)?);
+                        frames.push(Frame::with_slots(callee, args, frame_slots)?);
                         return Ok(None);
                     }
                     restrict_reference_arguments(&callee, &mut args)?;
@@ -5405,7 +5421,7 @@ fn interpret_instructions_with_dispatch(
                                 } else {
                                     crate::reflection_execution::adapter(module, &callee, &args[0])?
                                 };
-                            frames.push(Frame::new(adapter, args)?);
+                            frames.push(Frame::with_slots(adapter, args, frame_slots)?);
                             return Ok(None);
                         }
                         let value = if let crate::native::Binding::GcInfo(index) = binding {
@@ -5667,7 +5683,7 @@ fn interpret_instructions_with_dispatch(
                                 "frame limit exceeded",
                             ));
                         }
-                        frames.push(Frame::new(callee, args)?);
+                        frames.push(Frame::with_slots(callee, args, frame_slots)?);
                     }
                 }
                 Op::Return => {
@@ -5796,7 +5812,8 @@ fn interpret_instructions_with_dispatch(
                             .initialization
                             .complete(&key, dispatch_identity)?;
                     }
-                    frames.pop();
+                    let finished = frames.pop().expect("return requires a frame");
+                    frame_slots.recycle(finished.args.into_iter().chain(finished.locals));
                     if runtime_callback {
                         // A retained body can complete a managed Promise just as a
                         // scheduler submission can. Observe its queued continuations.

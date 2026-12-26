@@ -308,3 +308,40 @@ three warmed batches of 32 renders with a zero-iteration control.
 Plain interpolation requested 79,627 fewer host bytes per render (9.8%).
 Concatenation saved 11,534 bytes, narrowing the gap from 460,564 to 392,471
 bytes. Guest allocation counts on both engines matched the previous run.
+
+### Argument and local storage in plain interpolation
+
+At `553a657f7` each managed call allocated a typed cell for every argument and
+local, even when its caller had just returned from an identical append. To
+separate the costs, a macOS ARM64 malloc/calloc/realloc interposer sampled one
+allocation request in 13 during 128 renders. The stacks immediately above
+`Slot::cell` distinguish the argument-value iterator from the declared-local
+type iterator in frame creation. A matching zero-render command removes the
+estimated command-processing traffic. These numbers cover the cell allocations
+themselves, excluding argument vectors, type clones and constructor receiver
+installation.
+
+| Estimated host bytes per render | Argument cells | Local cells |
+| --- | ---: | ---: |
+| Plain interpolation | 52,100 | 53,400 |
+| Concat chain | 24,700 | 4,300 |
+
+On successful return the interpreter can retain up to 64 cleared cells per
+execution. Reuse requires exclusive ownership, including the absence of weak
+observers. Clearing a cell releases its value, type, write history and array
+accounting state before storage is retained. A new frame sets the declared
+type, initial value and its own array-usage tracker. Parked frames still own
+their live slots.
+
+The independent allocation counter used the same compiled guest, three warmed
+batches of 32 renders and a zero-iteration control.
+
+| Render | Host allocation calls before | After | Host bytes before | After | Interpreter guest objects | JIT guest objects | JIT guest bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| concat | 1,885 | 1,807 | 337,710 | 306,198 | 2 | 22 | 430 |
+| plain | 3,680 | 3,394 | 730,181 | 614,637 | 4 | 15 | 322 |
+| composite | 15,619 | 14,175 | 2,977,469 | 2,394,096 | 7 | 83 | 1,065 |
+| formatted | 11,060 | 10,022 | 2,226,172 | 1,806,820 | 7 | 84 | 1,049 |
+
+Reusing cells saved 115,544 host bytes per plain render (15.8%).
+The remaining host-byte gap against concatenation was 308,439 bytes.
