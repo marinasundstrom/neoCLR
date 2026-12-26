@@ -113,17 +113,12 @@ as separate statements with postfix `?` to propagate registration failures.
 
 ## Response caching example
 
-WebDemo's `DemoResponseCacheMiddleware` demonstrates short-circuiting the pipeline
-with a cached response. It stores one small immutable public text result for
-`GET /cached`; `/uncached` runs the same computation and `/cache-stats` exposes
-hits, misses and executions. Cached content belongs to a singleton, while every
-request retains its own context and scope. Requests carrying authentication,
-cookies or cache-control headers bypass the example cache.
-
-This application example has no expiration or general HTTP cache policy. Its
-comparison harness measures the same endpoint with caching enabled and disabled
-in interpreter, JIT and AOT, reporting first-request and warmed-request times
-separately. See the [reference app](/cases/neo-web/) for source and limits.
+Development builds include [OutputCacheMiddleware](/docs/api/Neo/Web/OutputCacheMiddleware/).
+Apps opt public paths in and invalidate a path when its source changes. The
+[Markdown sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/html)
+serves an edited page while another stays cached. The middleware applies HTTP
+eligibility rules and owns response bytes. Applications can also use the generic
+keyed cache independently of HTTP.
 
 The [initial measurements](/benchmarks/neo-web/) show both saved handler executions
 and cache overhead, with startup and warmed request times kept separate.

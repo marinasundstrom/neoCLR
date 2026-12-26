@@ -1,0 +1,95 @@
+module NeoClr.WebTests
+
+import System.*
+import System.Collections.*
+import System.Result.*
+import System.Concurrency.Tasks.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.HttpContext
+import System.Web.Http.*
+import NeoClr.Testing.*
+
+class OutputCacheEndpoint {
+    val Entered = Promise<unit>()
+    val Release = Promise<unit>()
+    var Pause = true
+    var Value = "old"
+    var Executions = 0
+
+    val Backing: byte[] = [(byte)65, (byte)66, (byte)67]
+
+    func Bytes(context: HttpContext) -> Task<Result<unit, WebError>> {
+        let memory: ReadOnlyMemory<byte> = Backing
+        context.Response.Respond(HttpStatusCode.OK, HttpMemoryContent(memory.Slice(1, 1), "text/plain; charset=utf-8"))
+        context.Response.SetHeader("Vary", "Accept")!
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    }
+
+    async func Page(context: HttpContext) -> Task<Result<unit, WebError>> {
+        Executions += 1
+        let text = Value
+        if Pause {
+            Pause = false
+            Entered.Complete(())
+            await Release.Task
+        }
+        context.RespondText(text)
+        context.Response.SetHeader("Vary", "Accept")!
+        return Ok(())
+    }
+}
+
+async func OutputCacheContract() -> Task<Result<unit, TestFailure>> {
+    let server = InProcessServer()
+    let page = OutputCacheEndpoint()
+    let cache = OutputCacheMiddleware(8, true)
+    cache.Include("/page", MediaType.Parse("text/plain; charset=utf-8")!)
+    cache.Include("/bytes", MediaType.Parse("text/plain; charset=utf-8")!)
+    use builder = WebApplication.CreateBuilder()
+    builder.Services.AddSingleton<WebServer>(provider => Ok(server))!
+    use app = builder.Build()!
+    app.Use((context, next) => cache.InvokeAsync(context, next))!
+    app.MapContext("GET", "/page", page.Page)!
+    app.MapContext("GET", "/bytes", page.Bytes)!
+    let lifetime = app.RunAsync()
+
+    let result = await CheckOutputCache(server, page, cache)
+    app.Stop()
+    (await lifetime)!
+    return result
+}
+
+async func CheckOutputCache(server: InProcessServer, page: OutputCacheEndpoint, cache: OutputCacheMiddleware) -> Task<Result<unit, TestFailure>> {
+    let old = server.Send(HttpMethod.Get, "/page")
+    await page.Entered.Task
+    page.Value = "new"
+    let removed = cache.Invalidate("/page")
+    page.Release.Complete(())
+    use stale = (await old)!
+    Assert.True(!removed, "Only an in-flight miss existed")?
+    Assert.Equal("old", (await HttpStringContent.Read(stale.Content))!)?
+    Assert.Equal(0, stale.GetHeaderValues("Cache-Status").Count)?
+    use fresh = (await server.Send(HttpMethod.Get, "/page"))!
+    Assert.Equal("new", (await HttpStringContent.Read(fresh.Content))!)?
+    Assert.Equal("NeoWeb; fwd=uri-miss; stored", fresh.GetHeaderValues("Cache-Status")[0])?
+    use hit = (await server.Send(HttpMethod.Get, "/page"))!
+    Assert.Equal("NeoWeb; hit", hit.GetHeaderValues("Cache-Status")[0])?
+    let headers: HttpHeader[] = [HttpHeader("Authorization", "example")]
+    use bypass = (await server.Send(HttpMethod.Get, "/page", headers))!
+    Assert.Equal(0, bypass.GetHeaderValues("Cache-Status").Count)?
+    Assert.Equal(3, page.Executions)?
+
+    Assert.True(cache.Invalidate("/page"), "Populated key removed")?
+    page.Value = "too large"
+    use large = (await server.Send(HttpMethod.Get, "/page"))!
+    Assert.Equal(0, large.GetHeaderValues("Cache-Status").Count)?
+    Assert.True(!cache.Invalidate("/page"), "Oversized body bypassed storage")?
+    use buffered = (await server.Send(HttpMethod.Get, "/bytes"))!
+    Assert.Equal("B", (await HttpStringContent.Read(buffered.Content))!)?
+    page.Backing[1] = (byte)68
+    use copied = (await server.Send(HttpMethod.Get, "/bytes"))!
+    Assert.Equal("NeoWeb; hit", copied.GetHeaderValues("Cache-Status")[0])?
+    Assert.Equal("B", (await HttpStringContent.Read(copied.Content))!)?
+    return Ok(())
+}

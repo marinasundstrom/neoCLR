@@ -2,7 +2,6 @@ module Examples.Web
 
 import System.*
 import System.Result.*
-import System.Optional.*
 import System.Web.Http.*
 import System.Concurrency.Tasks.*
 import Neo.Web.*
@@ -12,73 +11,24 @@ import Neo.Web.Http.*
 alias Http = Neo.Web.Http
 
 
-// A deliberately bounded demonstration: one immutable public text response.
-// The application owns this singleton; request scopes never own cached content.
+// Keep sample execution counters alongside the application-owned output cache.
 public class DemoResponseCache {
-    private var body: Optional<ReadOnlyMemory<byte>> = None
-    val ContentType: string
-    init(contentType: string = "text/plain; charset=utf-8") { ContentType = contentType }
-    private var hits = 0
-    private var misses = 0
-    private var executions = 0
-    val Hits: int => hits
-    val Misses: int => misses
-    val Executions: int => executions
+    val Output = OutputCacheMiddleware(4096, true)
+    init() { Output.Include("/cached", MediaType.Parse("text/plain; charset=utf-8")!) }
 
-    func TryGet() -> Optional<ReadOnlyMemory<byte>> {
-        if let Some(value) = body {
-            hits += 1
-            return Some(value)
-        }
-        return None
-    }
-    func RecordMiss() { misses += 1 }
+    private var executions = 0
+    val Hits: int => Output.Hits
+    val Misses: int => Output.Misses
+    val Executions: int => executions
     func RecordExecution() { executions += 1 }
-    func Store(bytes: ReadOnlySpan<byte>) {
-        if bytes.Length <= 4096 {
-            let owned: ReadOnlyMemory<byte> = bytes.ToArray()
-            body = Some(owned)
-        }
-    }
-    func Clear() { body = None }
 }
 
-// This is an application example, not a general HTTP cache policy.
 public class DemoResponseCacheMiddleware : Middleware {
     private val cache: DemoResponseCache
     init(cache: DemoResponseCache) { self.cache = cache }
 
-    async func InvokeAsync(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
-        let request = context.Request
-        if request.Method.Method != "GET" || request.Target != "/cached" ||
-            request.Headers.Contains(System.Web.Http.HttpHeaderNames.Authorization) || request.Headers.Contains(System.Web.Http.HttpHeaderNames.Cookie) ||
-            request.Headers.Contains(System.Web.Http.HttpHeaderNames.CacheControl) || request.Headers.Contains("Pragma") || request.Headers.Contains("Accept") {
-            return await next(context)
-        }
-        if let Some(memory) = cache.TryGet() {
-            context.Response.Respond(HttpStatusCode.OK, HttpMemoryContent(memory, cache.ContentType))
-            context.Response.SetHeader("Vary", "Accept")!
-            context.Response.SetHeader("X-Demo-Cache", "hit")!
-            return Ok(())
-        }
-        cache.RecordMiss()
-        let result = await next(context)
-        if result is Ok(_) && (int)context.Response.StatusCode == 200 && context.Response.Content.IsBuffered &&
-            context.Response.Content.Length <= 4096 && context.Response.Headers.Count == 2 &&
-            context.Response.GetHeaderValues("Vary").Count == 1 &&
-            context.Response.GetHeaderValues("Vary")[0] == "Accept" &&
-            context.Response.Headers[System.Web.Http.HttpHeaderNames.ContentType].Count == 1 &&
-            context.Response.Headers[System.Web.Http.HttpHeaderNames.ContentType][0] == cache.ContentType {
-            if context.Response.Content is HttpMemoryContent memoryContent {
-                cache.Store(memoryContent.Memory)
-                context.Response.SetHeader("X-Demo-Cache", "miss")!
-            } else if let Ok(text) = await HttpStringContent.Read(context.Response.Content) {
-                cache.Store(text.Utf8Bytes)
-                context.Response.SetHeader("X-Demo-Cache", "miss")!
-            }
-        }
-        return result
-    }
+    func InvokeAsync(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> =>
+        cache.Output.InvokeAsync(context, next)
 }
 
 public func Computed(cache: DemoResponseCache) -> Http.Ok<string> {

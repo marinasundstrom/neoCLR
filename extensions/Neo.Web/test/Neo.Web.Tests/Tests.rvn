@@ -383,7 +383,10 @@ async func Main() -> Task<int> {
     _ = await inputFormatting
     let localization = RequestLocalizationContract()
     _ = await localization
+    let cache = OutputCacheContract()
+    _ = await cache
     let suite = TestSuite()
+    suite.Add("web.output-cache", "Invalidation fences in-flight renders and preserves HTTP bypasses", () => cache.GetResult())
     suite.Add("web.environment", "Builder exposes selected environment and permits final configuration overrides", `Builder exposes selected environment and permits final configuration overrides`)
     suite.Add("web.results", "Typed results preserve content and restrict response alternatives", `Typed results preserve content and restrict response alternatives`)
     suite.Add("web.builder", "Builder snapshots options and transfers ownership once", `Builder snapshots options and transfers ownership once`)

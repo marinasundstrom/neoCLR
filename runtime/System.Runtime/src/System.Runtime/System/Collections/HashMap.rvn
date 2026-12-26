@@ -214,6 +214,44 @@ public class HashMap<K, V> : MutableMap<K, V> {
         return true
     }
 
+    // Replace the one link that points to index (bucket heads and links are one-based).
+    private func Relink(index: int, replacement: int) {
+        let bucket = hashes[index] % buckets.Length
+        var node = buckets[bucket]
+        if node == index + 1 {
+            buckets[bucket] = replacement
+            return
+        }
+        while next[node - 1] != index + 1 { node = next[node - 1] }
+        next[node - 1] = replacement
+    }
+
+    /// Removes the entry for key. Returns false when no matching key exists.
+    func Remove(key: K) -> bool {
+        Enter()
+        let index = Locate(key, HashKey(key))
+        if index < 0 {
+            Leave()
+            return false
+        }
+        Relink(index, next[index])
+        let last = keys.Count - 1
+        if index != last {
+            Relink(last, index + 1)
+            keys[index] = keys[last]
+            values[index] = values[last]
+            hashes[index] = hashes[last]
+            next[index] = next[last]
+        }
+        keys.RemoveAt(last)
+        values.RemoveAt(last)
+        hashes.RemoveAt(last)
+        next.RemoveAt(last)
+        keySnapshot = null
+        Leave()
+        return true
+    }
+
     func Set(key: K, value: V) {
         Enter()
         let code = HashKey(key)

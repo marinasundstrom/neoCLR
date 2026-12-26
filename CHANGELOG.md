@@ -6,6 +6,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-12-27
+
+- Added `System.Caching.KeyedCache<TKey, TValue>` and `MemoryCache<TKey, TValue>` with explicit invalidation, and `HashMap.Remove`. Neo.Web's opt-in output cache owns bounded public response bytes and rejects stale fills after a page edit. The demo now uses the optional standard Cache-Status field in place of X-Demo-Cache.
+
 ### 2026-12-26
 
 - Added `System.Web.Markdown.MarkdownRenderer.Render` for headings, paragraphs and inline links. The Neo.Web Markdown sample serves live HTML and verifies a response-cache miss and hit with the same UTF-8 body.
