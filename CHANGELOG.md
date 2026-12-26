@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-26
 
+- The macOS ARM64 managed JIT now enumerates host directories and looks up entry kinds using the same ordering, listing bounds and recoverable errors as the interpreter. Rebuild the native JIT host with the matching code generator.
+
 - Process.Start reports ProcessStartError. WaitForExit and Kill report ProcessControlError, while Run preserves the stage in ProcessRunError. Non-launch OS errors retain their native code.
 
 - Documented the recovery paths of each reflection operation, including the distinction between overload search and exact constructor invocation, and the current native coverage.

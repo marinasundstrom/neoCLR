@@ -20,6 +20,7 @@ pub struct RuntimeContext {
     pub bind_paths: bool,
     pub bind_file_output: bool,
     pub bind_file_input: bool,
+    pub bind_storage: bool,
     pub bind_character_text: bool,
     pub bind_system_culture: bool,
     pub bind_environment_platform: bool,
@@ -861,7 +862,11 @@ pub fn prepare(
     }
     let bind_file_input = context.is_some_and(|c| c.bind_file_input);
     if bind_file_input {
-        let rows = super::bindings::file_input(&mut selected, &report)?;
+        let rows = super::bindings::file_input(
+            &mut selected,
+            &report,
+            context.is_some_and(|c| c.bind_storage),
+        )?;
         report["nativeBindings"]
             .as_array_mut()
             .unwrap()

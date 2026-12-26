@@ -591,16 +591,48 @@ pub fn file_output(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<
 }
 
 /// Explicit bounded file input; decoding and public Result construction remain separate.
-pub fn file_input(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<Value>, Error> {
+pub fn file_input(
+    input: &mut neoclr::Module,
+    selection: &Value,
+    storage: bool,
+) -> Result<Vec<Value>, Error> {
     let mut bindings = vec![];
     for row in selection["functions"]
         .as_array()
         .ok_or("missing selection inventory")?
     {
-        if row["name"] != "neoCLR.Runtime.ReadAllText" {
-            continue;
-        }
-        let name = "neoCLR.Runtime.ReadAllText";
+        let Some(name) = row["name"].as_str() else { continue };
+        let (parameters, result, implementation, symbol, semantics) = match name {
+            "neoCLR.Runtime.ReadAllText" => (
+                vec![Type::String, Type::Int32],
+                Type::Value,
+                "file-read-utf8-v1",
+                "neoclr_file_read_utf8_v1",
+                "bounded blocking UTF-8 file input; ordinary host permissions; preflight before open",
+            ),
+            "neoCLR.Runtime.StorageList" if storage => (
+                vec![Type::String, Type::Int32],
+                Type::Value,
+                "storage-list-v1",
+                "neoclr_storage_list_v1",
+                "bounded ordinal directory snapshot",
+            ),
+            "neoCLR.Runtime.StorageKind" if storage => (
+                vec![Type::String],
+                Type::Value,
+                "storage-kind-v1",
+                "neoclr_storage_kind_v1",
+                "follow links to regular files or directories",
+            ),
+            "neoCLR.Runtime.StorageNames" if storage => (
+                vec![Type::Value],
+                Type::ArrayRef(Box::new(Type::String)),
+                "storage-names-v1",
+                "neoclr_storage_names_v1",
+                "fresh managed array of snapshot names",
+            ),
+            _ => continue,
+        };
         let f = &mut input.functions[row["compiledIndex"]
             .as_u64()
             .ok_or("missing compiled index")? as usize];
@@ -609,8 +641,8 @@ pub fn file_input(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<V
             || f.instance
             || f.receiver_byref
             || f.receiver_readonly
-            || f.parameters != vec![Type::String, Type::Int32]
-            || f.returns != Type::Value
+            || f.parameters != parameters
+            || f.returns != result
             || f.no_result
             || f.impl_flags != 0x1000
             || f.pinvoke.is_some()
@@ -627,16 +659,23 @@ pub fn file_input(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<V
             || !f.out_when_true.is_empty()
             || !f.readonly_parameters.is_empty()
         {
-            return Err("native file input requires exact ReadAllText(String, Int32) -> Value InternalCall contract".into());
+            return Err(format!(
+                "native file input requires the exact {name} InternalCall contract"
+            )
+            .into());
         }
         f.impl_flags = 0;
-        f.body = vec![
-            Op::String(String::new()),
-            Op::PackValue(Type::String),
-            Op::Return,
-        ];
+        f.body = if result != Type::Value {
+            vec![Op::Branch(0)]
+        } else {
+            vec![
+                Op::String(String::new()),
+                Op::PackValue(Type::String),
+                Op::Return,
+            ]
+        };
         bindings.push(json!({"definition":row["definition"],"name":row["name"],"compiledIndex":row["compiledIndex"],
-            "implementation":"file-read-utf8-v1","symbol":"neoclr_file_read_utf8_v1","semantics":"bounded blocking UTF-8 file input; ordinary host permissions; preflight before open"}));
+            "implementation":implementation,"symbol":symbol,"semantics":semantics}));
     }
     Ok(bindings)
 }

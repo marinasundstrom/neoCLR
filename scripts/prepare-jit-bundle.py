@@ -161,6 +161,8 @@ def complete_services(command):
     if not any(Path(arg).name == 'native-runtime.c' for arg in command):
         additions.append(async_source)
     additions.extend([ROOT / 'docs/experiments/aot-console/file-input.c', ROOT / 'docs/experiments/aot-console/file-output.c'])
+    if not windows:
+        additions.append(ROOT / 'runtime/native/storage/directory.c')
     if not windows and '-Wno-deprecated-declarations' not in command:
         command.insert(1, '-Wno-deprecated-declarations')
 

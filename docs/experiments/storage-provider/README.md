@@ -568,11 +568,19 @@ are not atomic. Unsupported names/kinds, deletion or permission failures fail th
 operation. No metadata cache, immutable identity or symlink-safe sandbox is claimed.
 Memory lists only direct root children, preserving its explicitly bounded model.
 
-StorageList is a FileInput runtime service. Its tagged transport is bootstrap-only;
-StorageNames unpacks a checked names array for copying into managed storage. The
-strict bridge admits FileSystem's constructor and three lookup methods and the
-new Directory signatures. No Raven compiler configuration change is required.
+StorageList is a FileInput runtime service. The interpreter transports a checked
+name vector. The macOS ARM64 managed JIT transports a private managed UTF-8
+string containing NUL-terminated names, which keeps the snapshot visible to
+the collector between calls. StorageNames projects either representation into
+a fresh managed string array. StorageKind follows links when classifying each child.
+The public FileSystem and Directory contracts are shared by both engines.
 
+To run the full host fixture, build `HostContracts.rvnproj` against the matching
+development bundle. In an empty working directory create `listing/a-dir/` and
+`listing/z.txt`. Run the resulting `HostContracts.dll` from that directory
+with `neoclr run` under `--execution interpreter` and `--execution jit`.
+The macOS JIT host built by `scripts/prepare-jit-bundle.py` includes the storage
+adapter. Each run prints `Integrated host provider and mixed enumeration: passed`.
 
 The System.IO reader contracts also run against disk and deliberately short-read
 memory input: strict UTF-8, BOM preservation, bounds, EOF, underlying errors, close

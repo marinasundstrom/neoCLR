@@ -87,6 +87,7 @@ int32_t neoclr_path_file_name_unix_rooted_v1(const neoclr_aot_text *, neoclr_aot
 int32_t neoclr_string_replace_ordinal_rooted_v1(const neoclr_aot_text *, const neoclr_aot_text *, const neoclr_aot_text *, neoclr_aot_text_arena *, const neoclr_aot_text **);
 int32_t neoclr_text_allocate_rooted_values_v1(neoclr_aot_text_arena *, uint64_t,
     const void *const *, uint32_t, neoclr_aot_text **);
+int neoclr_text_is_valid_utf8(const unsigned char *, size_t);
 /* Only native-owned stable bytes; never an unrooted managed interior pointer. */
 int32_t neoclr_text_decode_utf8_host_bytes_rooted_v1(const unsigned char *, uint64_t,
     neoclr_aot_text_arena *, void *);

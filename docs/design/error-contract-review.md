@@ -2,7 +2,7 @@
 
 Development review, 2026-12-26. Source baseline `8a5989cae`. **Start with stream reader and writer construction.** Eight public overloads advertise recoverable failures, although none performs I/O or returns a failure. Follow with storage address construction, HTTP header mutation and buffered SQL row access. Storage already has the error type it needs. SQL has the strongest case for preserving information that callers lose today.
 
-The seven numbered slices have since been applied on main. The SQL execution boundary retains the original row or reflection failure through `SqlError.Mapping`. The [reflection audit](#reflection-status-audit-2026-12-26) records a future signature migration. The [storage reference](../../api-docs/storage-items.md) distinguishes JIT child-address coverage from directory enumeration.
+The seven numbered slices have since been applied on main. The SQL execution boundary retains the original row or reflection failure through `SqlError.Mapping`. The [reflection audit](#reflection-status-audit-2026-12-26) records a future signature migration. The [storage reference](../../api-docs/storage-items.md) records interpreter and macOS JIT support for child addresses and directory enumeration.
 
 ## Scope and evidence
 

@@ -89,6 +89,9 @@ pub struct Options {
     pub primitive_parsers: HashMap<usize, String>,
     pub int32_to_string: Vec<usize>,
     pub string_compare_ordinal: Vec<usize>,
+    pub storage_kind: Vec<usize>,
+    pub storage_list: Vec<usize>,
+    pub storage_names: Vec<usize>,
     pub file_input: Vec<usize>,
     pub file_watch: Vec<usize>,
     pub file_output: Vec<usize>,
@@ -597,6 +600,27 @@ impl Options {
                 .into_iter()
                 .flatten()
                 .filter(|r| r["implementation"] == "dns-result-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
+            storage_kind: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "storage-kind-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
+            storage_list: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "storage-list-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
+            storage_names: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "storage-names-v1")
                 .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
                 .collect(),
             dns_addresses: report

@@ -304,6 +304,15 @@ pub(crate) fn root_providers(module: &impl Module) -> Vec<(&'static str, Signatu
         ),
         ("neoclr_dns_cancel_v1", make(&[I64, I64, I64], &[I32])),
         ("neoclr_dns_result_v1", make(&[I64, I64, I64], &[I32])),
+        ("neoclr_storage_kind_v1", make(&[I64, I64, I64], &[I32])),
+        (
+            "neoclr_storage_list_v1",
+            make(&[I64, I32, I64, I64], &[I32]),
+        ),
+        (
+            "neoclr_storage_names_v1",
+            make(&[I32, I64, I64, I64], &[I32]),
+        ),
         (
             "neoclr_dns_addresses_v1",
             make(&[I32, I64, I64, I64], &[I32]),

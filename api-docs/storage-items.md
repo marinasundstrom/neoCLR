@@ -51,6 +51,11 @@ FileSystem supplies the host-backed implementation.
 FileAt/CreateNew remains a provisional creation model. Async
 interaction needs scheduling and cancellation contracts before claiming nonblocking I/O.
 
+The macOS ARM64 managed JIT supports host directory enumeration and file-kind
+lookup with a matching native host. Both the JIT and interpreter return entries
+in ordinal UTF-8 name order. A listing can contain up to 1,024 names and 64 KiB
+of name bytes. Exceeding either bound reports `StorageLookupError.LimitExceeded`.
+
 ## Additional information
 
 Information and attributes should be queryable through storage objects without
@@ -169,7 +174,3 @@ not a public socket dependency. Native builds need the file-output binding and a
 GC/owner completion host (the HTTP build profile supplies these). The stable public
 contract does not expose worker threads, native handles or callback adapters.
 See [implementation and qualification](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/async-file-append-20261114/README.md).
-
-On the macOS ARM64 JIT, lexical child address construction uses the Unix path
-bindings. Host directory enumeration uses the separate StorageList service,
-currently supported by the interpreter.

@@ -829,6 +829,7 @@ fn run_internal(
                 bind_paths,
                 bind_file_output,
                 bind_file_input,
+                bind_storage: managed_jit == 1 && target == compiler::Target::MacosArm64,
                 bind_character_text,
                 bind_system_culture,
                 bind_environment_platform,

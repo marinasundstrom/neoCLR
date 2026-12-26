@@ -719,6 +719,9 @@ fn compile_with_driver<M: Module>(
                         || d.dns_cancel.contains(&i)
                         || d.dns_result.contains(&i)
                         || d.dns_addresses.contains(&i)
+                        || d.storage_kind.contains(&i)
+                        || d.storage_list.contains(&i)
+                        || d.storage_names.contains(&i)
                         || d.socket_connect_addresses.contains(&i)
                         || d.socket_connect_addresses_until.contains(&i)
                         || d.socket_connect.contains(&i)
@@ -1451,6 +1454,21 @@ fn compile_with_driver<M: Module>(
                 &d.dns_result,
                 "neoclr_dns_result_v1",
                 vec![types::I64, types::I64, types::I64],
+            ),
+            (
+                &d.storage_kind,
+                "neoclr_storage_kind_v1",
+                vec![types::I64, types::I64, types::I64],
+            ),
+            (
+                &d.storage_list,
+                "neoclr_storage_list_v1",
+                vec![types::I64, types::I32, types::I64, types::I64],
+            ),
+            (
+                &d.storage_names,
+                "neoclr_storage_names_v1",
+                vec![types::I32, types::I64, types::I64, types::I64],
             ),
             (
                 &d.dns_addresses,

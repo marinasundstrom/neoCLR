@@ -37,6 +37,12 @@ func Main() {
         }
         Ok(_) => Panic("Listing silently truncated")
     }
+    if root.GetItems(1025) is not Failure(StorageLookupError.LimitExceeded) {
+        Panic("Oversized listing bound accepted")
+    }
+    if root.GetFile("a-dir") is not Failure(StorageLookupError.WrongKind) {
+        Panic("Directory reported as a file")
+    }
     match root.GetItems(-1) {
         Failure(let error) => {
             if !(error is System.Storage.StorageLookupError.InvalidRange) {

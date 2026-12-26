@@ -340,7 +340,7 @@ int32_t neoclr_utf8_encode_rooted_v1(const neoclr_aot_text *text, neoclr_aot_tex
 }
 
 /* Strict scalar UTF-8, matching the interpreter's String::from_utf8 contract. */
-static int valid_utf8(const unsigned char *bytes, size_t length) {
+int neoclr_text_is_valid_utf8(const unsigned char *bytes, size_t length) {
     size_t i = 0;
     while (i < length) {
         unsigned char first = bytes[i++];
@@ -391,7 +391,7 @@ static int32_t text_decode_utf8_bytes(const unsigned char *bytes, uint64_t lengt
         return NEOCLR_AOT_FAULT_RUNTIME_ERROR;
     uint32_t tag = 2;
     uint64_t payload = 1;
-    if (valid_utf8(bytes, (size_t)length)) {
+    if (neoclr_text_is_valid_utf8(bytes, (size_t)length)) {
         const neoclr_aot_text *text;
         int32_t status = store_text_input(bytes ? (const char *)bytes : "", (size_t)length, arena, &text, rooted, owner);
         if (status) return status;
