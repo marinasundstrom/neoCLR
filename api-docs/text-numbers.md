@@ -422,9 +422,15 @@ interpolation. Other message expressions evaluate normally before the check.
 ### Tagged templates (development)
 
 `System.Text.TemplateShape.Segments: FrozenList<string>` contains decoded literal
-segments. `TemplateShape.Create(segments: string[]) -> TemplateShape` takes
-a snapshot and requires at least one segment. Raven initializes one shape per
-tagged interpolation site.
+segments. `RawSegments: FrozenList<string>` holds their exact source spelling,
+including escapes and multiline indentation and line endings. Segment indexes
+align in both lists. A hole between two segments contributes only to `Values`.
+
+`TemplateShape.Create(segments: string[], rawSegments: string[]) -> TemplateShape`
+snapshots the two arrays and requires equal, nonzero lengths. The one-array
+`Create(segments: string[])` overload uses the supplied text for both views.
+Recompile existing tagged sites with the matching compiler and core to retain
+the original spelling. Raven initializes each shape once per site.
 
 `System.Text.TaggedTemplate.Shape: TemplateShape` identifies that site.
 `Values: FrozenList<object?>` holds one evaluation's positional substitutions.

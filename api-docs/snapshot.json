@@ -549,7 +549,7 @@
     "runtime/System.Runtime/src/System.Runtime/System/Text/FormattableTextFormattingExtensions.rvn": "11b976842a7e1dd384bfe6878153a077ec222f5b97597c70515dfe080050fbca",
     "runtime/System.Runtime/src/System.Runtime/System/Text/InvalidUtf8Error.rvn": "57e7a3d95580b2bbf1a7a432bbd62807b3acc4c0cda6c8867212b2a241081d09",
     "runtime/System.Runtime/src/System.Runtime/System/Text/StringBuilder.rvn": "0b36ac9e8ce5677286b9320f238946ce3b6230f2ee82be43137086476c78bae2",
-    "runtime/System.Runtime/src/System.Runtime/System/Text/TaggedTemplate.rvn": "6ddaf733751cfbeadcc834770d3558a1873e58b4e622d29c863b7abd1f3ac0ca",
+    "runtime/System.Runtime/src/System.Runtime/System/Text/TaggedTemplate.rvn": "9dd5c900e314d98b14699768168ef685b2d1d51fe4c192096ad60df120faaa9a",
     "runtime/System.Runtime/src/System.Runtime/System/Text/UnicodeScalar.rvn": "9ade82e9a1471c806f8a11ac751698a1c03be2bdb9c6e0371ef0ec2d7382dbc0",
     "runtime/System.Runtime/src/System.Runtime/System/Text/Utf8.rvn": "ed8051ca872078cee32993c4948d7e394c7432f8b6d20f9846d4b39812d6f18e",
     "runtime/System.Runtime/src/System.Runtime/System/Text/Utf8SliceError.rvn": "6e19990c91a9125d7c2c964c0ccbc249c4e7465c17cb4cdedab6f871f49817fa",

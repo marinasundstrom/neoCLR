@@ -21774,6 +21774,6 @@ Raven's native emitter recognizes the core-owned `System.Text.TaggedTemplate`
 as an interpolation target. The binder supplies a site and boxed value expressions.
 The emitter realizes each site as a non-generic type initializer and readonly
 static field, using existing native metadata and runtime initialization semantics.
-Only literal segments are hoisted. Arguments run at each evaluation in source
+The holder retains decoded segments and their raw source spelling. Equal views can share one frozen list. Arguments run at each evaluation in source
 order. Matching compiler and core revisions are required. The .NET target
 keeps its existing binding. [Sample and validation contract](../samples/interpolation-capture/)

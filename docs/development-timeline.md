@@ -30,6 +30,11 @@ The author asked whether the deferred-display type should still be called
 its purpose from `TaggedTemplate`. The author directed renaming the capture,
 builder and formatting extensions across neoCLR and Raven.
 
+The author then requested raw literal segments so a tag could inspect escape
+spelling. The implementation pairs each decoded segment with the source text
+between the same holes, including indentation removed during multiline decoding.
+[Tagged-template sample](../samples/interpolation-capture/TaggedTemplate.rvn)
+
 ## 2026-12-26 — Formatting into one UTF-8 destination
 
 The author shared a formatting proposal, then asked for a Raven prototype using an application-defined length and a numeric formatter. The author also asked whether stressing the string model would justify larger changes. The assistant compared direct writes with materializing the same number, and repeated byte appends with concatenation for equal-length ASCII and Unicode inputs. The [experiment](experiments/composable-formatters/) records the engine-specific measurements and limits of the comparison.

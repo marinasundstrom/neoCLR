@@ -4,17 +4,26 @@ import System.*
 import System.Collections.*
 import System.Linq.*
 
-/// Decoded literal segments at one tagged interpolation site. Each gap is one positional slot.
+/// Paired decoded and raw literal segments at one tagged interpolation site.
 public class TemplateShape {
+    /// Literal text after Raven's escape and multiline indentation processing.
     val Segments: FrozenList<string>
 
-    private init(segments: string[]) {
+    /// Source spelling between holes, excluding the string delimiters and hole expressions.
+    val RawSegments: FrozenList<string>
+
+    private init(segments: string[], rawSegments: string[]) {
         if segments.Length == 0 { Panic("A template needs at least one literal segment") }
+        if rawSegments.Length != segments.Length { Panic("Raw and decoded segment counts must match") }
         Segments = segments.ToFrozenList()
+        RawSegments = if Object.ReferenceEquals(segments, rawSegments) { Segments } else { rawSegments.ToFrozenList() }
     }
 
-    /// Snapshots literal segments. Raven calls this once in the site's type initializer.
-    static func Create(segments: string[]) -> TemplateShape => TemplateShape(segments)
+    /// Creates a shape whose raw and decoded segments are identical.
+    static func Create(segments: string[]) -> TemplateShape => TemplateShape(segments, segments)
+
+    /// Snapshots aligned decoded and raw segments. Raven calls this once per tagged site.
+    static func Create(segments: string[], rawSegments: string[]) -> TemplateShape => TemplateShape(segments, rawSegments)
 }
 
 /// One evaluation of a tagged interpolation. Values retain their original types.

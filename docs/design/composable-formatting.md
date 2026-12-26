@@ -127,16 +127,16 @@ A tag is an ordinary Raven function taking `System.Text.TaggedTemplate`.
 Its return type belongs to the application. When a direct interpolation targets
 that parameter, Raven emits a non-generic holder with one readonly static
 `TemplateShape` for the source site. The type initializer constructs its
-decoded literal segments, including empty segments around adjacent and boundary
+decoded and raw literal segments, including empty segments around adjacent and boundary
 holes. Every visit to the expression evaluates the holes once, left to right,
 and binds a new shallow snapshot of their values. Equal text at different
 sites has distinct identity. Static storage follows neoCLR's execution lifetime.
 
 `TaggedTemplate` supplies positional values in their original types. For a
 consumer that needs field names, alignment or format metadata, Raven also
-supports `FormattableText`. JavaScript exposes raw literal spelling and uses
-dedicated tag syntax. Raven currently supplies decoded segments through an
-ordinary target-typed argument. [Executable example](../../samples/interpolation-capture/TaggedTemplate.rvn).
+supports `FormattableText`. A tag can read the original escape spelling and multiline indentation
+through `RawSegments`. Both lists use the same hole boundaries and belong to
+the shared shape. Raven supplies them through an ordinary target-typed argument. [Executable example](../../samples/interpolation-capture/TaggedTemplate.rvn).
 [JavaScript tagged templates](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals#tagged_templates)
 
 ### Rendering one capture on .NET and neoCLR

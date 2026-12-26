@@ -26,6 +26,8 @@ func CheckReusableTemplate() {
         Panic("Each evaluation must capture fresh substitutions")
     }
     CheckSegments(first.Shape.Segments)
+    CheckSegments(first.Shape.RawSegments)
+    CheckRawSegments()
     CheckReadings(first, 1, "kPa", 2)
     CheckReadings(second, 3, "Pa", 4)
     let other = AnotherReading(meter, "Pa")
@@ -53,5 +55,24 @@ func CheckReadings(call: TaggedTemplate, expectedFirst: int, expectedUnit: strin
         !(call.Values[1] is string unit && unit == expectedUnit) ||
         !(call.Values[2] is int last && last == expectedLast) {
         Panic("Lost the type, value or evaluation order of a substitution")
+    }
+}
+
+func CheckRawSegments() {
+    let n = 7
+    let shape = ReadTemplate("\u0041\t${n}\n\\").Shape
+    if shape.Segments[0] != "A\t" || shape.RawSegments[0] != "\\u0041\\t" ||
+        shape.Segments[1] != "\n\\" || shape.RawSegments[1] != "\\n\\\\" {
+        Panic("Lost the spelling of an escape")
+    }
+
+    let multiline = ReadTemplate("""
+        ${n}
+        """).Shape
+    let leading = multiline.RawSegments[0]
+    if (leading != "\n        " && leading != "\r\n        ") ||
+        multiline.RawSegments[1] != leading ||
+        multiline.Segments[0] != "" || multiline.Segments[1] != "" {
+        Panic("Raw multiline segments must retain the source indentation and line endings")
     }
 }

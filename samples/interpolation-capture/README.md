@@ -62,3 +62,20 @@ own shape. A generic site called with an integer and a string shares one
 shape across both type arguments. The sample checks identity and values on
 each engine.
 [Tagged-template sample](TaggedTemplate.rvn)
+
+### Inspect escape spelling
+
+In the sample, the tag receives this expression.
+
+```raven
+let shape = ReadTemplate("\u0041\t${n}\n\\").Shape
+```
+
+| Index | `Segments` | `RawSegments` |
+| --- | --- | --- |
+| 0 | `A` followed by a tab | The eight characters `\u0041\t` |
+| 1 | A newline followed by a backslash | The four characters `\n\\` |
+
+Both lists have one more entry than there are holes. For a triple-quoted
+template, raw entries include the source line endings and indentation, even
+when trimming leaves the corresponding decoded entry empty.

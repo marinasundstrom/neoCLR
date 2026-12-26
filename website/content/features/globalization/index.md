@@ -135,5 +135,5 @@ Braced Raven interpolation can format a hole directly. For example, with integer
 formatting conventions. [Interpolation writer](/docs/text-numbers.html#interpolationwriter-development).
 
 In development, a tag taking `System.Text.TaggedTemplate` can consume a shared
-literal shape and fresh typed substitutions at each call. The tag chooses its
+literal shape and fresh typed substitutions at each call. The shape provides decoded segments and raw source spelling. The tag chooses its
 own return type. [Tagged-template sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/interpolation-capture)
