@@ -1,0 +1,27 @@
+import System.*
+
+func Copy(reading: Reading) -> Reading => reading with { }
+
+func Move(reading: Reading, station: int) -> Reading =>
+    reading with { Station = station }
+
+func Main() {
+    let original = SampledReading(3, 17, 41)
+    let copy: SampledReading = Copy(original) else {
+        Panic("Copy through Reading lost the SampledReading subtype")
+    }
+    if Object.ReferenceEquals(copy, original) || copy.Station != 3 || copy.Offset != 17 || copy.Sample != 41 {
+        Panic("Copy must allocate a leaf and preserve the values from all three levels")
+    }
+    let moved: SampledReading = Move(copy, 8) else {
+        Panic("Update through Reading lost the SampledReading subtype")
+    }
+    if Object.ReferenceEquals(moved, copy) || moved.Station != 8 || moved.Offset != 17 || moved.Sample != 41 {
+        Panic("Updating Station must preserve Offset and Sample on a new leaf")
+    }
+    if original.Station != 3 || original.Offset != 17 || original.Sample != 41 ||
+        copy.Station != 3 || copy.Offset != 17 || copy.Sample != 41 {
+        Panic("Updating the leaf changed an earlier instance")
+    }
+    Console.WriteLine("Root-typed copies preserved all three record levels")
+}

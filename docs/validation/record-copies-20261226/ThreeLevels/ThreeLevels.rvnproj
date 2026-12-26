@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ThreeLevels</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../BaseLibrary/Reading.rvn" />
+    <Compile Include="CalibratedReading.rvn" />
+    <Compile Include="SampledReading.rvn" />
+    <Compile Include="Main.rvn" />
+  </ItemGroup>
+</Project>
