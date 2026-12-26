@@ -31,23 +31,23 @@ public extension OptionsServiceCollectionExtensions for ServiceCollection {
     /// a fresh reference object each time. No reflection constructor activation is required.
     func AddOptions<T: class>(create: () -> T, name: string = "") -> Result<OptionsBuilder<T>, InvalidServiceRegistrationError> {
         _ = self.TryAddTransient<OptionsFactory<T>>(provider => {
-            let steps = provider.GetServices<ConfigureOptions<T>>()?
+            let steps = provider.GetServices<ConfigureOptions<T>>().MapError(error => ServiceFactoryError(error))?
             let factory: OptionsFactory<T> = DefaultOptionsFactory<T>(create, steps)
             return Ok(factory)
         })?
         _ = self.TryAddSingleton<Options<T>>(provider => {
-            let factory = provider.GetRequiredService<OptionsFactory<T>>()?
+            let factory = provider.GetRequiredService<OptionsFactory<T>>().MapError(error => ServiceFactoryError(error))?
             let options: Options<T> = DefaultOptionsManager<T>(factory)
             return Ok(options)
         })?
         _ = self.TryAddScoped<OptionsSnapshot<T>>(provider => {
-            let factory = provider.GetRequiredService<OptionsFactory<T>>()?
+            let factory = provider.GetRequiredService<OptionsFactory<T>>().MapError(error => ServiceFactoryError(error))?
             let options: OptionsSnapshot<T> = DefaultOptionsManager<T>(factory)
             return Ok(options)
         })?
         _ = self.TryAddSingleton<OptionsMonitor<T>>(provider => {
-            let factory = provider.GetRequiredService<OptionsFactory<T>>()?
-            let sources = provider.GetServices<OptionsChangeSource<T>>()?
+            let factory = provider.GetRequiredService<OptionsFactory<T>>().MapError(error => ServiceFactoryError(error))?
+            let sources = provider.GetServices<OptionsChangeSource<T>>().MapError(error => ServiceFactoryError(error))?
             let options: OptionsMonitor<T> = DefaultOptionsMonitor<T>(factory, sources)
             return Ok(options)
         })?

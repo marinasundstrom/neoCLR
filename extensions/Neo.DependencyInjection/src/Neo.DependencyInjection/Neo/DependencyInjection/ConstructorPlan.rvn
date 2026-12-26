@@ -76,9 +76,5 @@ internal class ConstructorPlan {
 
     internal func ParameterType(index: int) -> TypeInfo => storedParameters[index].ParameterType
 
-    internal func Invoke(arguments: Object?[]) -> Result<Object, ActivationError> {
-        if constructor.Invoke(arguments) is Ok(let instance) { return Ok(instance) }
-        return Failure(ActivationError.InvocationFailed)
-    }
-
+    internal func Invoke(arguments: Object?[]) -> Result<Object, ReflectionError> => constructor.Invoke(arguments)
 }

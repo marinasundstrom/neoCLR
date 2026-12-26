@@ -78,7 +78,7 @@ Try the [integrated DI sample](https://github.com/marinasundstrom/neoCLR/blob/ma
 with `--watch`; it reads the greeting name repeatedly for 30 seconds.
 See the [complete reload contract](/docs/configuration.html#automatic-reload).
 
-The sample returns `Task<Result<(), InvalidServiceRegistrationError | ServiceBuildError | ServiceProviderDisposedError | ServiceError>>` from Main, so service failures
+The sample returns `Task<Result<(), InvalidServiceRegistrationError | ServiceBuildError | ServiceProviderDisposedError | RequiredServiceError>>` from Main, so service failures
 propagate with `?`. See [entry-point results and exit codes](../error-handling/#return-an-outcome-from-main).
 
 

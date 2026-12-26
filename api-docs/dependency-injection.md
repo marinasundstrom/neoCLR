@@ -45,7 +45,7 @@ func Main() -> int {
 
 `ServiceDescriptor(service, source, lifetime)` is immutable. `ServiceSource`
 selects `Constructor(TypeInfo)`, `Factory((ServiceProvider) -> Result<Object,
-ServiceError>)` or `Instance(Object)`. A collection accepts descriptors through
+ServiceFactoryError>)` or `Instance(Object)`. A collection accepts descriptors through
 `Add`, or uses `Add(service, implementation, lifetime)`, `AddFactory` and
 `AddInstance`. Invalid types, assignability, lifetimes and instance identities
 return `InvalidServiceRegistrationError`. Its read-only `ServiceType: TypeInfo`
@@ -59,37 +59,47 @@ value-type services are not supported.
 `AddTransient<TService, TImplementation>()`, `AddScoped<...>()` and
 `AddSingleton<...>()` register implementations. Their single-type overloads
 register the type as its own implementation. Factory overloads accept
-`(ServiceProvider) -> Result<TService, ServiceError>`; `AddSingleton(instance)`
+`(ServiceProvider) -> Result<TService, ServiceFactoryError>`; `AddSingleton(instance)`
 retains a caller-owned instance. Registration returns `Result<unit, InvalidServiceRegistrationError>`.
 
 `Build()` returns `Result<ServiceProvider, ServiceBuildError>`. On failure,
 `ServiceType: TypeInfo` identifies the registered service contract.
 `Cause: ConstructorSelectionError` is `MissingConstructor` when no public
 constructor has all its dependencies available, or `AmbiguousConstructor`
-when eligible constructors require competing sets of dependencies. Use
-`ToServiceError()` at a boundary that reports `ServiceError.Activation`. Build snapshots the
+when eligible constructors require competing sets of dependencies. Build snapshots the
 registrations, so later additions do not affect an existing provider. Constructor
 plans select the public constructor with the most available dependencies. Another
 applicable constructor is ambiguous when it requires a type absent from that
 selection. Build does not call constructors or factories. Optional parameter
-defaults, collection injection and keyed parameter annotations are not implemented. `ActivationError` distinguishes unsupported types, missing or
-ambiguous constructors and invocation failures.
+defaults, collection injection and keyed parameter annotations are not implemented.
 
 Factories receive the current provider. A singleton factory always receives the
 root provider, even when requested from a scope. Factory results are checked for
 assignability before being cached or returned. Invalid results return
 `InvalidFactoryResult`; cyclic resolution returns `Cycle`. Reported failures reset
 resolution state so subsequent calls can retry. Guest terminal faults retain the
-runtime's terminal-failure behavior; they are not converted into ServiceError.
+runtime's terminal-failure behavior; they remain outside the recoverable factory contract.
 
 ## Resolution
 
 | Member | Result |
 | --- | --- |
-| `GetRequiredService(TypeInfo)` | `Result<Object, ServiceError>`; Missing when unregistered |
-| `GetService(TypeInfo)` | `Result<Optional<Object>, ServiceError>`; None only when unregistered |
-| `GetServices(TypeInfo)` | `Result<Sequence<Object>, ServiceError>`; empty when unregistered |
+| `GetRequiredService(TypeInfo)` | `Result<Object, RequiredServiceError>`; Missing when unregistered |
+| `GetService(TypeInfo)` | `Result<Optional<Object>, ServiceResolutionError>`; None only when unregistered |
+| `GetServices(TypeInfo)` | `Result<Sequence<Object>, ServiceResolutionError>`; empty when unregistered |
 | Corresponding `<T>()` extension | The same behavior with typed values |
+
+Required lookups report `RequiredServiceError.Missing(type, key)` for an absent registration
+and `RequiredServiceError.Resolution(cause)` for a failed resolution. Optional and plural
+lookups return `ServiceResolutionError` directly. Its cases cover disposal, scope requirements,
+cycles, invalid generic closure, constructor selection, invocation, an invalid factory result,
+and an explicit factory failure.
+
+`ServiceResolutionError.Factory(type, error)` identifies the service whose callback failed.
+`ServiceFactoryError.Cause: Object` holds the original application error or dependency lookup
+error. For example, a factory can use
+`provider.GetRequiredService<LoggerFactory>().MapError(error => ServiceFactoryError(error))?`.
+The caller can inspect the cause to recover the missing dependency's type and key.
 
 Single lookup uses the last registration. Plural lookup preserves registration
 order; separate singleton registrations retain separate instances. All lookup
@@ -114,7 +124,7 @@ are deduplicated. Explicit instances remain caller-owned. A factory transfers
 ownership of its result: avoid returning caller-owned disposable objects through
 a factory or aliasing ownership across providers. Prefer instance registration
 for external ownership. Root disposal invalidates live scopes but does not dispose
-their owned services. Disposal is idempotent. After disposal, resolution reports `ServiceError.Disposed` and
+their owned services. Disposal is idempotent. After disposal, resolution reports `ServiceResolutionError.Disposed` and
 `CreateScope()` reports the payload-free `ServiceProviderDisposedError`. A factory that disposes its provider cannot publish a
 new result; the result is released if necessary.
 
@@ -158,8 +168,7 @@ the singleton form also accepts an instance. Keyed factories receive
 `GetKeyedServices<T>(key)` select only that type/key pair. Runtime-type forms take
 `(TypeInfo, Object?)`. Last-registration and ordered-plural rules apply within each
 pair, and caches remain per registration. Unkeyed lookup excludes non-null keys.
-Missing required keyed lookup returns `MissingKeyed(type, key)`; null-key missing
-lookup retains Missing. Factory failures remain errors in optional lookup too.
+Missing required lookup returns `RequiredServiceError.Missing(type, key)`, with a null key for unkeyed lookup. Factory failures remain errors in optional lookup too.
 Automatic constructor parameters currently resolve unkeyed dependencies; keyed
 parameter annotations and key inheritance are not implemented. A factory can
 explicitly resolve a keyed dependency.
@@ -217,7 +226,7 @@ includes matching closed and open registrations in registration order.
 
 Caches and cycle detection are per registration and closed service identity;
 keys and lifetimes retain their existing rules. Invalid closure returns
-`ServiceError.InvalidRegistration`; constructor-plan failures return `ServiceError.Activation`. Native programs
+`ServiceResolutionError.InvalidRegistration`. Constructor selection reports `Constructor(ServiceBuildError)`, and invocation reports `Invocation(type, ReflectionError)`. Native programs
 must retain the generic implementation constructors and the required closed
 service shapes. Unretained construction is an explicit failure, not dynamic code
 generation. Collection injection and keyed constructor annotations remain gaps.

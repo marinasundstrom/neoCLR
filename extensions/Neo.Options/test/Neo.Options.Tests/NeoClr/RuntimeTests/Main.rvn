@@ -66,7 +66,7 @@ func `Named configuration is ordered and DI caches match their lifetimes`() {
     Check(Object.ReferenceEquals(options, provider.GetRequiredService<Options<Settings>>()!), "Singleton wrapper")
     Check(calls.Value == 1, "Singleton value cached")
     Check(ignoredFactory.Value == 0, "First factory registration wins")
-    Check(provider.GetRequiredService<OptionsSnapshot<Settings>>() is Failure(ServiceError.ScopeRequired(_)), "Snapshot requires scope")
+    Check(provider.GetRequiredService<OptionsSnapshot<Settings>>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.ScopeRequired(_))), "Snapshot requires scope")
     use scope = provider.CreateScope()!
     let snapshot = scope.GetRequiredService<OptionsSnapshot<Settings>>()!
     Check(snapshot.Get("Named").Text == "named-all", "Named configuration")
@@ -210,7 +210,13 @@ func `DI configuration binding resolves late registration and preserves named re
     let options = missing.AddOptions<Settings>(() => Settings())!
     _ = options.BindConfiguration("App", (section, value) => { value.Text = "unused" })!
     use noConfiguration = missing.Build()!
-    Check(noConfiguration.GetRequiredService<Options<Settings>>() is Failure(ServiceError.Missing(_)), "Missing configuration is a DI resolution error")
+    let missingStep = noConfiguration.GetServices<ConfigureOptions<Settings>>()
+    let Failure(ServiceResolutionError.Factory(_, error)) = missingStep else {
+        Check(false, "Missing configuration fails the binding factory")
+        return
+    }
+    Check((RequiredServiceError)error.Cause is RequiredServiceError.Missing(_, _), "Binding preserves the missing Configuration dependency")
+    Check(noConfiguration.GetRequiredService<Options<Settings>>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.Factory(_, _))), "Nested options factory failure propagates")
 }
 
 func Main() -> int {

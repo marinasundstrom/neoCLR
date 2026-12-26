@@ -63,12 +63,12 @@ public class WebApplicationBuilder : Disposable {
         if let Failure(error) = services.AddConfiguration(root) {
             root.Dispose()
             logging.Dispose()
-            return Failure(WebError.Services(ServiceError.InvalidRegistration(error.ServiceType)))
+            return Failure(WebError.ServiceRegistration(error))
         }
         if let Failure(loggingError) = services.TryAdd(ServiceDescriptor(typeof(LoggerFactory), ServiceSource.Instance(logging), ServiceLifetime.Singleton)) {
             root.Dispose()
             logging.Dispose()
-            return Failure(WebError.Services(ServiceError.InvalidRegistration(loggingError.ServiceType)))
+            return Failure(WebError.ServiceRegistration(loggingError))
         }
         // Register the default only after application registrations; a custom server preserves its own options.
         _ = services.TryAddSingleton<WebServer>(HttpWebServerFactory.Create)!
@@ -109,7 +109,7 @@ public class WebApplicationBuilder : Disposable {
         }
         root.Dispose()
         logging.Dispose()
-        if let Failure(buildError) = result { return Failure(WebError.Services(buildError.ToServiceError())) }
+        if let Failure(buildError) = result { return Failure(WebError.ServiceBuild(buildError)) }
         return Failure(WebError.InvalidOptions("LoggerFactory resolution failed"))
     }
 

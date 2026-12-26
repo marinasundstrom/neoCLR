@@ -47,7 +47,7 @@ report disposal, and watcher startup errors reach the caller of `TryLoad`. The r
 now distinguish lookup, host discovery and range failures.
 [DI registration and scope creation](../api-docs/dependency-injection.md#registration-and-activation)
 also expose their single reachable failure. Provider build now reports the service contract and
-constructor-selection cause. Factory callbacks and resolution remain review candidates.
+constructor-selection cause. Required lookup distinguishes absence from resolution failure. Optional and plural lookups return resolution failures directly, and factory failures retain the callback cause.
 
 [XML construction, mutation and document I/O](../api-docs/xml.md#errors) now
 expose validation, unsupported content or quotas at the operations that report them.

@@ -48,7 +48,7 @@ func `DI registry snapshots registrations and injects typed localizers`() -> Res
     let Ok(greeting) = provider.GetRequiredService<Greeting>() else { return Assert.True(false, "Resolve") }
     _ = Assert.Equal("Hello", greeting.Text)?
     _ = Assert.True(services.Add(typeof(Feature), typeof(Feature), ServiceLifetime.Singleton) is Ok(_), "Later registration")?
-    _ = Assert.True(provider.GetRequiredService<Feature>() is Failure(ServiceError.Missing(_)), "Snapshot excludes later registration")?
+    _ = Assert.True(provider.GetRequiredService<Feature>() is Failure(RequiredServiceError.Missing(_, _)), "Snapshot excludes later registration")?
     let Ok(newProvider) = services.Build() else { return Assert.True(false, "Build new snapshot") }
     _ = Assert.True(newProvider.GetRequiredService<Feature>() is Ok(_), "New snapshot sees registration")?
     provider.Dispose()
@@ -75,7 +75,7 @@ func `DI isolates scopes and shares only singleton instances`() -> Result<unit, 
     let Ok(f) = first.GetRequiredService<SingletonService>() else { return Assert.True(false, "Singleton") }
     let Ok(g) = second.GetRequiredService<SingletonService>() else { return Assert.True(false, "Singleton again") }
     _ = Assert.True(Object.ReferenceEquals(f, g), "Shared singleton")?
-    _ = Assert.True(root.GetRequiredService<ScopedService>() is Failure(ServiceError.ScopeRequired(_)), "No root scoped resolution")?
+    _ = Assert.True(root.GetRequiredService<ScopedService>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.ScopeRequired(_))), "No root scoped resolution")?
     first.Dispose()
     second.Dispose()
     root.Dispose()
@@ -91,10 +91,10 @@ func `DI rejects cycles and captive scopes without poisoning resolution state`()
     _ = services.Add(typeof(Captive), typeof(Captive), ServiceLifetime.Singleton)
     _ = services.Add(typeof(Feature), typeof(Feature), ServiceLifetime.Transient)
     let Ok(root) = services.Build() else { return Assert.True(false, "Build") }
-    _ = Assert.True(root.GetRequiredService<CycleA>() is Failure(ServiceError.Cycle(_)), "Cycle")?
-    _ = Assert.True(root.GetRequiredService<CycleA>() is Failure(ServiceError.Cycle(_)), "State resets")?
+    _ = Assert.True(root.GetRequiredService<CycleA>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.Cycle(_))), "Cycle")?
+    _ = Assert.True(root.GetRequiredService<CycleA>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.Cycle(_))), "State resets")?
     let Ok(scope) = root.CreateScope() else { return Assert.True(false, "Scope") }
-    _ = Assert.True(scope.GetRequiredService<Captive>() is Failure(ServiceError.ScopeRequired(_)), "Singleton cannot capture scope")?
+    _ = Assert.True(scope.GetRequiredService<Captive>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.ScopeRequired(_))), "Singleton cannot capture scope")?
     _ = Assert.True(scope.GetRequiredService<Feature>() is Ok(_), "Independent resolution survives failures")?
     scope.Dispose()
     root.Dispose()
@@ -117,7 +117,7 @@ func `DI disposes owned services in reverse order and leaves instances caller ow
     scope.Dispose()
     scope.Dispose()
     _ = Assert.Equal("CD", log.Text)?
-    _ = Assert.True(scope.GetRequiredService<OwnedConsumer>() is Failure(ServiceError.Disposed), "Disposed scope")?
+    _ = Assert.True(scope.GetRequiredService<OwnedConsumer>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.Disposed)), "Disposed scope")?
     _ = Assert.True(scope.CreateScope() is Failure(ServiceProviderDisposedError), "Cannot create scope after disposal")?
     root.Dispose()
     return Assert.Equal(0, external.Count)
@@ -133,8 +133,8 @@ func `DI validates factories and registrations and resets failed singleton facto
     _ = Assert.True(services.AddInstance(typeof(Localizer), Feature()) is Failure(InvalidServiceRegistrationError), "Invalid instance")?
     _ = services.AddFactory(typeof(Feature), provider => Ok<Object>(Strings()), ServiceLifetime.Singleton)
     let Ok(bad) = services.Build() else { return Assert.True(false, "Build factory") }
-    _ = Assert.True(bad.GetRequiredService<Feature>() is Failure(ServiceError.InvalidFactoryResult(_)), "Wrong result")?
-    _ = Assert.True(bad.GetRequiredService<Feature>() is Failure(ServiceError.InvalidFactoryResult(_)), "Failed singleton not cached or poisoned")?
+    _ = Assert.True(bad.GetRequiredService<Feature>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.InvalidFactoryResult(_))), "Wrong result")?
+    _ = Assert.True(bad.GetRequiredService<Feature>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.InvalidFactoryResult(_))), "Failed singleton not cached or poisoned")?
     let expected = Feature()
     _ = services.AddFactory(typeof(Feature), provider => Ok<Object>(expected), ServiceLifetime.Singleton)
     let Ok(good) = services.Build() else { return Assert.True(false, "Build later registration") }
@@ -154,7 +154,7 @@ func `DI injects the current provider and root disposal invalidates live scopes`
     let Ok(consumer) = scope.GetRequiredService<ProviderConsumer>() else { return Assert.True(false, "Provider injection") }
     _ = Assert.True(Object.ReferenceEquals(scope, consumer.Provider), "Current provider")?
     root.Dispose()
-    _ = Assert.True(scope.GetRequiredService<ProviderConsumer>() is Failure(ServiceError.Disposed), "Root invalidates scope")?
+    _ = Assert.True(scope.GetRequiredService<ProviderConsumer>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.Disposed)), "Root invalidates scope")?
     _ = Assert.True(scope.CreateScope() is Failure(ServiceProviderDisposedError), "Disposed root prevents nested scope creation")?
     scope.Dispose()
     return Ok(())
@@ -180,7 +180,7 @@ func `DI conventional lookups distinguish missing services from activation error
     for item in all { count = count + 1 }
     _ = Assert.Equal(2, count)?
     _ = Assert.True(provider.GetService<Missing>() is Ok(None), "Missing optional")?
-    _ = Assert.True(provider.GetRequiredService<Missing>() is Failure(ServiceError.Missing(_)), "Missing required")?
+    _ = Assert.True(provider.GetRequiredService<Missing>() is Failure(RequiredServiceError.Missing(_, _)), "Missing required")?
     let Ok(empty) = provider.GetServices<Missing>() else { return Assert.True(false, "Missing plural") }
     _ = Assert.Equal(0, empty.Count)?
     _ = Assert.True(provider.GetRequiredService<ExtensibleService>() is Ok(_), "Open inheritance is not an open generic")?
@@ -196,15 +196,19 @@ func `DI generic registrations preserve factory failures and plural singleton sl
     _ = services.AddSingleton<Feature>()
     _ = services.AddSingleton<Feature>()
     _ = services.AddTransient<Greeting>(provider => {
-        let strings = provider.GetRequiredService<Localizer<Feature>>()?
+        let strings = provider.GetRequiredService<Localizer<Feature>>().MapError(error => ServiceFactoryError(error))?
         return Ok(Greeting(strings))
     })
-    _ = services.AddTransient<Missing>(provider => Failure<ServiceError>(ServiceError.Missing(typeof(Feature))))
+    let cause = Feature()
+    _ = services.AddTransient<Missing>(provider => Failure<ServiceFactoryError>(ServiceFactoryError(cause)))
     let Ok(root) = services.Build() else { return Assert.True(false, "Build generic registrations") }
     let Ok(greeting) = root.GetRequiredService<Greeting>() else { return Assert.True(false, "Typed factory") }
     _ = Assert.Equal("Hello", greeting.Text)?
-    _ = Assert.True(root.GetService<Missing>() is Failure(ServiceError.Missing(_)), "Registered factory failure is not absence")?
-    _ = Assert.True(root.GetServices<Missing>() is Failure(ServiceError.Missing(_)), "Plural propagates failure")?
+    let Failure(ServiceResolutionError.Factory(service, error)) = root.GetService<Missing>() else {
+        return Assert.True(false, "Optional lookup preserves factory failure")
+    }
+    _ = Assert.True(service.Equals(typeof(Missing)) && Object.ReferenceEquals(error.Cause, cause), "Original service and custom factory cause")?
+    _ = Assert.True(root.GetServices<Missing>() is Failure(ServiceResolutionError.Factory(_, _)), "Plural propagates failure")?
     let Ok(first) = root.GetServices<Feature>() else { return Assert.True(false, "First plural") }
     let Ok(second) = root.GetServices<Feature>() else { return Assert.True(false, "Second plural") }
     _ = Assert.True(!Object.ReferenceEquals(first[0], first[1]), "Independent singleton registration slots")?
@@ -222,7 +226,7 @@ func `DI cleans up factory results when disposal reenters resolution`() -> Resul
         return Ok(created)
     })
     let Ok(provider) = services.Build() else { return Assert.True(false, "Build") }
-    _ = Assert.True(provider.GetRequiredService<ExternalService>() is Failure(ServiceError.Disposed), "Do not publish after disposal")?
+    _ = Assert.True(provider.GetRequiredService<ExternalService>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.Disposed)), "Do not publish after disposal")?
     _ = Assert.Equal(1, created.Count)?
     provider.Dispose()
     _ = Assert.Equal(1, created.Count)?
@@ -230,12 +234,12 @@ func `DI cleans up factory results when disposal reenters resolution`() -> Resul
     let shared = ExternalService()
     _ = aliases.AddSingleton<ExternalService>(resolver => Ok(shared))
     _ = aliases.AddTransient<Disposable>(resolver => {
-        let value = resolver.GetRequiredService<ExternalService>()?
+        let value = resolver.GetRequiredService<ExternalService>().MapError(error => ServiceFactoryError(error))?
         resolver.Dispose()
         return Ok<Disposable>(value)
     })
     let Ok(other) = aliases.Build() else { return Assert.True(false, "Build aliases") }
-    _ = Assert.True(other.GetRequiredService<Disposable>() is Failure(ServiceError.Disposed), "Reject disposed alias")?
+    _ = Assert.True(other.GetRequiredService<Disposable>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.Disposed)), "Reject disposed alias")?
     return Assert.Equal(1, shared.Count)
 }
 
@@ -259,7 +263,7 @@ func `DI keyed lookups isolate registrations and preserve ordinary key equality`
     let Ok(defaults) = provider.GetKeyedServices<Feature>(null) else { return Assert.True(false, "Null selects unkeyed") }
     _ = Assert.Equal(1, defaults.Count)?
     _ = Assert.True(provider.GetKeyedService<Feature>("missing") is Ok(None), "No fallback to unkeyed")?
-    _ = Assert.True(provider.GetRequiredKeyedService<Feature>("missing") is Failure(ServiceError.MissingKeyed(_, _)), "Required missing key")?
+    _ = Assert.True(provider.GetRequiredKeyedService<Feature>("missing") is Failure(RequiredServiceError.Missing(_, _)), "Required missing key")?
     provider.Dispose()
     return Ok(())
 }
@@ -274,19 +278,27 @@ func `DI keyed factories and scopes preserve independent lifetime slots`() -> Re
         if key is string text { log.Append(text) }
         return Ok(Feature())
     })
-    _ = services.AddKeyedTransient<Missing>("failure", (provider, key) => Failure<ServiceError>(ServiceError.Missing(typeof(Feature))))
+    _ = services.AddKeyedTransient<Missing>("failure", (provider, key) => {
+        return provider.GetRequiredKeyedService<Missing>("dependency").MapError(error => ServiceFactoryError(error))
+    })
     let Ok(root) = services.Build() else { return Assert.True(false, "Build") }
     let Ok(scope) = root.CreateScope() else { return Assert.True(false, "Scope") }
     let Ok(a) = scope.GetRequiredKeyedService<ScopedService>("a") else { return Assert.True(false, "Scope a") }
     let Ok(aAgain) = scope.GetRequiredKeyedService<ScopedService>("a") else { return Assert.True(false, "Scope a again") }
     let Ok(b) = scope.GetRequiredKeyedService<ScopedService>("b") else { return Assert.True(false, "Scope b") }
     _ = Assert.True(Object.ReferenceEquals(a, aAgain) && !Object.ReferenceEquals(a, b), "Separate key caches")?
-    _ = Assert.True(root.GetRequiredKeyedService<ScopedService>("a") is Failure(ServiceError.ScopeRequired(_)), "Root scope check")?
+    _ = Assert.True(root.GetRequiredKeyedService<ScopedService>("a") is Failure(RequiredServiceError.Resolution(ServiceResolutionError.ScopeRequired(_))), "Root scope check")?
     let Ok(singleton) = scope.GetRequiredKeyedService<Feature>("factory") else { return Assert.True(false, "Keyed factory") }
     let Ok(same) = root.GetRequiredKeyedService<Feature>("factory") else { return Assert.True(false, "Root singleton") }
     _ = Assert.True(Object.ReferenceEquals(singleton, same), "Shared keyed singleton")?
     _ = Assert.Equal("factory", log.Text)?
-    _ = Assert.True(root.GetKeyedService<Missing>("failure") is Failure(ServiceError.Missing(_)), "Factory failure is not absence")?
+    let Failure(ServiceResolutionError.Factory(_, factoryError)) = root.GetKeyedService<Missing>("failure") else {
+        return Assert.True(false, "Missing factory dependency is a resolution failure")
+    }
+    let RequiredServiceError.Missing(dependency, key) = (RequiredServiceError)factoryError.Cause else {
+        return Assert.True(false, "Factory retained the missing dependency")
+    }
+    _ = Assert.True(dependency.Equals(typeof(Missing)) && "dependency".Equals(key), "Missing dependency type and key")?
     scope.Dispose()
     root.Dispose()
     return Ok(())
@@ -396,7 +408,7 @@ func `DI diamond graphs preserve lifetimes and independent scope ownership`() ->
     _ = services.AddTransient<GraphRight>()
     _ = services.AddTransient<GraphRoot>()
     let Ok(provider) = services.Build() else { return Assert.True(false, "Build graph") }
-    _ = Assert.True(provider.GetRequiredService<GraphRoot>() is Failure(ServiceError.ScopeRequired(_)), "Reject scoped dependency deep in graph")?
+    _ = Assert.True(provider.GetRequiredService<GraphRoot>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.ScopeRequired(_))), "Reject scoped dependency deep in graph")?
     let Ok(scope) = provider.CreateScope() else { return Assert.True(false, "First scope") }
     let Ok(other) = scope.CreateScope() else { return Assert.True(false, "Independent nested scope") }
     let Ok(a) = scope.GetRequiredService<GraphRoot>() else { return Assert.True(false, "First graph") }
@@ -418,7 +430,7 @@ func `DI diamond graphs preserve lifetimes and independent scope ownership`() ->
     _ = Assert.Equal(0, c.Left.Shared.DisposalCount)?
     let Ok(d) = other.GetRequiredService<GraphRoot>() else { return Assert.True(false, "Other scope remains usable") }
     provider.Dispose()
-    _ = Assert.True(other.GetRequiredService<GraphRoot>() is Failure(ServiceError.Disposed), "Root invalidates live scopes")?
+    _ = Assert.True(other.GetRequiredService<GraphRoot>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.Disposed)), "Root invalidates live scopes")?
     other.Dispose()
     _ = Assert.Equal(1, c.Left.DisposalCount)?
     _ = Assert.Equal(1, d.Left.DisposalCount)?
@@ -468,7 +480,7 @@ func `DI closes open generic registrations and isolates scoped caches by type`()
     _ = services.Add(typeof(GenericCycle<>), typeof(GenericCycle<>), ServiceLifetime.Transient)
     let Ok(provider) = services.Build() else { return Assert.True(false, "Build generic provider") }
     use root = provider
-    _ = Assert.True(root.GetRequiredService<GenericService<int>>() is Failure(ServiceError.ScopeRequired(_)), "Scoped service needs a scope")?
+    _ = Assert.True(root.GetRequiredService<GenericService<int>>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.ScopeRequired(_))), "Scoped service needs a scope")?
     let Ok(firstScope) = root.CreateScope() else { return Assert.True(false, "First scope") }
     use scope = firstScope
     let Ok(secondScope) = root.CreateScope() else { return Assert.True(false, "Second scope") }
@@ -482,17 +494,17 @@ func `DI closes open generic registrations and isolates scoped caches by type`()
     _ = Assert.True(!Object.ReferenceEquals(repeated, separate), "Scopes isolate closed slots")?
     _ = Assert.True(repeated.Argument.Equals(typeof(int)), "Integer argument")?
     _ = Assert.True(text.Argument.Equals(typeof(string)), "String argument")?
-    _ = Assert.True(scope.GetRequiredService<GenericCycle<int>>() is Failure(ServiceError.Cycle(_)), "Closed cycle detected")?
-    _ = Assert.True(scope.GetRequiredService<GenericCycle<int>>() is Failure(ServiceError.Cycle(_)), "Closed cycle state resets")?
+    _ = Assert.True(scope.GetRequiredService<GenericCycle<int>>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.Cycle(_))), "Closed cycle detected")?
+    _ = Assert.True(scope.GetRequiredService<GenericCycle<int>>() is Failure(RequiredServiceError.Resolution(ServiceResolutionError.Cycle(_))), "Closed cycle state resets")?
     _ = Assert.True(scope.GetRequiredService<GenericOwned<int>>() is Ok(_), "Owned integer instance")?
     _ = Assert.True(scope.GetRequiredService<GenericOwned<string>>() is Ok(_), "Owned string instance")?
     let deferred: ServiceCollection = DefaultServiceCollection()
     _ = deferred.Add(typeof(GenericConsumer<>), typeof(GenericConsumer<>), ServiceLifetime.Transient)!
     use incomplete = deferred.Build()!
-    let Failure(ServiceError.Activation(service, ActivationError.MissingConstructor)) = incomplete.GetRequiredService<GenericConsumer<int>>() else {
+    let Failure(RequiredServiceError.Resolution(ServiceResolutionError.Constructor(buildError))) = incomplete.GetRequiredService<GenericConsumer<int>>() else {
         return Assert.True(false, "Open constructor selection is deferred to resolution")
     }
-    _ = Assert.True(service.Equals(typeof(GenericConsumer<int>)), "Activation identifies the closed service")?
+    _ = Assert.True(buildError.ServiceType.Equals(typeof(GenericConsumer<int>)) && buildError.Cause == ConstructorSelectionError.MissingConstructor, "Activation identifies the closed service")?
     scope.Dispose()
     scope.Dispose()
     return Assert.Equal("DD", log.Text)

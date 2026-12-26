@@ -84,7 +84,7 @@ adapter resolves `Options<WebServerOptions>`, validates and captures its three p
 integers, overflow, empty/NUL addresses, a port outside 0–65535 or nonpositive backlog.
 A malformed configured integer is rejected even if a subsequent callback assigns
 that field. Callback terminal faults retain their existing contract. Resolution
-failures become `WebError.Services`. A DI build failure retains its service type and constructor-selection reason in `ServiceError.Activation`; owned resources are released on failure.
+failures become `WebError.Services`. Registration and build failures retain their original causes in `WebError.ServiceRegistration` and `WebError.ServiceBuild`; owned resources are released on failure.
 Other address/listener failures are reported by RunAsync. HttpServer's other transport
 settings remain at their current defaults.
 
@@ -263,7 +263,8 @@ included in client responses.
 
 A standard Raven union: `InvalidState`, `InvalidOptions(message: string)`,
 `Routing(message: string)`, `BadRequest(message: string)`, `UnsupportedMediaType`,
-`Services(error: ServiceError)` and `Transport(error: HttpError)`.
+`ServiceRegistration(error: InvalidServiceRegistrationError)`, `ServiceBuild(error: ServiceBuildError)`,
+`Services(error: RequiredServiceError)` and `Transport(error: HttpError)`.
 Builder and lifecycle operations preserve recoverable service/transport causes.
 Use BadRequest for explicit recoverable input failures in a context handler.
 Adding UnsupportedMediaType requires exhaustive WebError matches to handle the new case.
@@ -890,8 +891,7 @@ settings. Use `options.SerializerOptions.Converters.Add(converter)` to register 
 converter and handle its Result. The first matching converter wins.
 
 `HttpJsonOptionsExtensions.ConfigureHttpJsonOptions(configure: (HttpJsonOptions) -> Void) -> Result<unit, InvalidServiceRegistrationError>`
-appends a configuration callback to ServiceCollection. Registration errors return
-ServiceError. Build captures the service registrations. Callbacks run in order on
+appends a configuration callback to ServiceCollection. An invalid registration identifies its service type. Build captures the service registrations. Callbacks run in order on
 first access to `Options<HttpJsonOptions>.Value`. Avoid resolving the same options
 recursively. Each app has its own default options and singleton JSON formatter.
 The formatter copies settings on activation. Configure options through callbacks

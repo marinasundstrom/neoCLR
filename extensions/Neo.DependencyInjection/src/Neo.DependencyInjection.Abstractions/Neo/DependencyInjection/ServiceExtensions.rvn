@@ -11,36 +11,36 @@ import System.Runtime.CompilerServices.*
 /// Typed lookups preserving missing-service and activation-error distinctions.
 public extension ServiceProviderExtensions for ServiceProvider {
     /// Typed optional lookup for an exact key; null selects unkeyed registrations.
-    func GetKeyedService<T>(key: Object?) -> Result<Optional<T>, ServiceError> {
+    func GetKeyedService<T>(key: Object?) -> Result<Optional<T>, ServiceResolutionError> {
         let result = self.GetKeyedService(typeof(T), key)?
         if result is Some(let value) { return Ok(Some((T)value)) }
         return Ok(None)
     }
     /// Typed required lookup for an exact key.
-    func GetRequiredKeyedService<T>(key: Object?) -> Result<T, ServiceError> {
+    func GetRequiredKeyedService<T>(key: Object?) -> Result<T, RequiredServiceError> {
         let value = self.GetRequiredKeyedService(typeof(T), key)?
         return Ok((T)value)
     }
     /// Typed ordered lookup for an exact key without copying the result elements.
-    func GetKeyedServices<T>(key: Object?) -> Result<Sequence<T>, ServiceError> {
+    func GetKeyedServices<T>(key: Object?) -> Result<Sequence<T>, ServiceResolutionError> {
         let values = self.GetKeyedServices(typeof(T), key)?
         return Ok(ServiceResults<T>(values))
     }
     /// Typed form of GetService; preserves activation errors and lifetime behavior.
-    func GetService<T>() -> Result<Optional<T>, ServiceError> {
+    func GetService<T>() -> Result<Optional<T>, ServiceResolutionError> {
         let result = self.GetService(typeof(T))?
         if result is Some(let value) { return Ok(Some((T)value)) }
         return Ok(None)
     }
 
     /// Typed form of GetServices; preserves activation errors and lifetime behavior.
-    func GetServices<T>() -> Result<Sequence<T>, ServiceError> {
+    func GetServices<T>() -> Result<Sequence<T>, ServiceResolutionError> {
         let values = self.GetServices(typeof(T))?
         return Ok(ServiceResults<T>(values))
     }
 
     /// Typed form of GetRequiredService; preserves activation errors and lifetime behavior.
-    func GetRequiredService<T>() -> Result<T, ServiceError> {
+    func GetRequiredService<T>() -> Result<T, RequiredServiceError> {
         let value = self.GetRequiredService(typeof(T))?
         return Ok((T)value)
     }
@@ -79,7 +79,7 @@ public extension ServiceCollectionExtensions for ServiceCollection {
         return self.AddKeyed(typeof(TService), key, typeof(TService), ServiceLifetime.Transient)
     }
     /// Registers a keyed typed factory; its returned service becomes provider-owned.
-    func AddKeyedTransient<TService>(key: Object?, factory: (ServiceProvider, Object?) -> Result<TService, ServiceError>) -> Result<unit, InvalidServiceRegistrationError> {
+    func AddKeyedTransient<TService>(key: Object?, factory: (ServiceProvider, Object?) -> Result<TService, ServiceFactoryError>) -> Result<unit, InvalidServiceRegistrationError> {
         return self.Add(ServiceDescriptor(typeof(TService), key, ServiceSource.Factory(provider => {
             let value = factory(provider, key)?
             return Ok<Object>(value)
@@ -94,7 +94,7 @@ public extension ServiceCollectionExtensions for ServiceCollection {
         return self.AddKeyed(typeof(TService), key, typeof(TService), ServiceLifetime.Scoped)
     }
     /// Registers a keyed typed factory; its returned service becomes provider-owned.
-    func AddKeyedScoped<TService>(key: Object?, factory: (ServiceProvider, Object?) -> Result<TService, ServiceError>) -> Result<unit, InvalidServiceRegistrationError> {
+    func AddKeyedScoped<TService>(key: Object?, factory: (ServiceProvider, Object?) -> Result<TService, ServiceFactoryError>) -> Result<unit, InvalidServiceRegistrationError> {
         return self.Add(ServiceDescriptor(typeof(TService), key, ServiceSource.Factory(provider => {
             let value = factory(provider, key)?
             return Ok<Object>(value)
@@ -109,7 +109,7 @@ public extension ServiceCollectionExtensions for ServiceCollection {
         return self.AddKeyed(typeof(TService), key, typeof(TService), ServiceLifetime.Singleton)
     }
     /// Registers a keyed typed factory; its returned service becomes provider-owned.
-    func AddKeyedSingleton<TService>(key: Object?, factory: (ServiceProvider, Object?) -> Result<TService, ServiceError>) -> Result<unit, InvalidServiceRegistrationError> {
+    func AddKeyedSingleton<TService>(key: Object?, factory: (ServiceProvider, Object?) -> Result<TService, ServiceFactoryError>) -> Result<unit, InvalidServiceRegistrationError> {
         return self.Add(ServiceDescriptor(typeof(TService), key, ServiceSource.Factory(provider => {
             let value = factory(provider, key)?
             return Ok<Object>(value)
@@ -129,7 +129,7 @@ public extension ServiceCollectionExtensions for ServiceCollection {
         return self.Add(typeof(TService), typeof(TService), ServiceLifetime.Transient)
     }
     /// Registers a transient service with a checked descriptor.
-    func AddTransient<TService>(factory: (ServiceProvider) -> Result<TService, ServiceError>) -> Result<unit, InvalidServiceRegistrationError> {
+    func AddTransient<TService>(factory: (ServiceProvider) -> Result<TService, ServiceFactoryError>) -> Result<unit, InvalidServiceRegistrationError> {
         return self.AddFactory(typeof(TService), provider => {
             let value = factory(provider)?
             return Ok<Object>(value)
@@ -144,7 +144,7 @@ public extension ServiceCollectionExtensions for ServiceCollection {
         return self.Add(typeof(TService), typeof(TService), ServiceLifetime.Scoped)
     }
     /// Registers a scoped service with a checked descriptor.
-    func AddScoped<TService>(factory: (ServiceProvider) -> Result<TService, ServiceError>) -> Result<unit, InvalidServiceRegistrationError> {
+    func AddScoped<TService>(factory: (ServiceProvider) -> Result<TService, ServiceFactoryError>) -> Result<unit, InvalidServiceRegistrationError> {
         return self.AddFactory(typeof(TService), provider => {
             let value = factory(provider)?
             return Ok<Object>(value)
@@ -159,7 +159,7 @@ public extension ServiceCollectionExtensions for ServiceCollection {
         return self.Add(typeof(TService), typeof(TService), ServiceLifetime.Singleton)
     }
     /// Registers a singleton service with a checked descriptor.
-    func AddSingleton<TService>(factory: (ServiceProvider) -> Result<TService, ServiceError>) -> Result<unit, InvalidServiceRegistrationError> {
+    func AddSingleton<TService>(factory: (ServiceProvider) -> Result<TService, ServiceFactoryError>) -> Result<unit, InvalidServiceRegistrationError> {
         return self.AddFactory(typeof(TService), provider => {
             let value = factory(provider)?
             return Ok<Object>(value)
@@ -179,11 +179,11 @@ public extension ServiceCollectionExtensions for ServiceCollection {
         return self.TryAdd(ServiceDescriptor(service, key, ServiceSource.Constructor(implementation), lifetime))
     }
     /// Adds a factory without invoking it, only when the service is absent.
-    func TryAddFactory(service: TypeInfo, factory: (ServiceProvider) -> Result<Object, ServiceError>, lifetime: ServiceLifetime) -> Result<bool, InvalidServiceRegistrationError> {
+    func TryAddFactory(service: TypeInfo, factory: (ServiceProvider) -> Result<Object, ServiceFactoryError>, lifetime: ServiceLifetime) -> Result<bool, InvalidServiceRegistrationError> {
         return self.TryAdd(ServiceDescriptor(service, ServiceSource.Factory(factory), lifetime))
     }
     /// Adds a keyed factory without invoking it, only when the type/key is absent.
-    func TryAddKeyedFactory(service: TypeInfo, key: Object?, factory: (ServiceProvider, Object?) -> Result<Object, ServiceError>, lifetime: ServiceLifetime) -> Result<bool, InvalidServiceRegistrationError> {
+    func TryAddKeyedFactory(service: TypeInfo, key: Object?, factory: (ServiceProvider, Object?) -> Result<Object, ServiceFactoryError>, lifetime: ServiceLifetime) -> Result<bool, InvalidServiceRegistrationError> {
         return self.TryAdd(ServiceDescriptor(service, key, ServiceSource.Factory(provider => factory(provider, key)), lifetime))
     }
     /// Adds a caller-owned instance only when its service is absent.
@@ -204,7 +204,7 @@ public extension ServiceCollectionExtensions for ServiceCollection {
         return self.TryAddKeyed(typeof(TService), key, typeof(TService), ServiceLifetime.Transient)
     }
     /// Adds only when the service type/key is absent. Registers a keyed typed factory; its returned service becomes provider-owned.
-    func TryAddKeyedTransient<TService>(key: Object?, factory: (ServiceProvider, Object?) -> Result<TService, ServiceError>) -> Result<bool, InvalidServiceRegistrationError> {
+    func TryAddKeyedTransient<TService>(key: Object?, factory: (ServiceProvider, Object?) -> Result<TService, ServiceFactoryError>) -> Result<bool, InvalidServiceRegistrationError> {
         return self.TryAdd(ServiceDescriptor(typeof(TService), key, ServiceSource.Factory(provider => {
             let value = factory(provider, key)?
             return Ok<Object>(value)
@@ -219,7 +219,7 @@ public extension ServiceCollectionExtensions for ServiceCollection {
         return self.TryAddKeyed(typeof(TService), key, typeof(TService), ServiceLifetime.Scoped)
     }
     /// Adds only when the service type/key is absent. Registers a keyed typed factory; its returned service becomes provider-owned.
-    func TryAddKeyedScoped<TService>(key: Object?, factory: (ServiceProvider, Object?) -> Result<TService, ServiceError>) -> Result<bool, InvalidServiceRegistrationError> {
+    func TryAddKeyedScoped<TService>(key: Object?, factory: (ServiceProvider, Object?) -> Result<TService, ServiceFactoryError>) -> Result<bool, InvalidServiceRegistrationError> {
         return self.TryAdd(ServiceDescriptor(typeof(TService), key, ServiceSource.Factory(provider => {
             let value = factory(provider, key)?
             return Ok<Object>(value)
@@ -234,7 +234,7 @@ public extension ServiceCollectionExtensions for ServiceCollection {
         return self.TryAddKeyed(typeof(TService), key, typeof(TService), ServiceLifetime.Singleton)
     }
     /// Adds only when the service type/key is absent. Registers a keyed typed factory; its returned service becomes provider-owned.
-    func TryAddKeyedSingleton<TService>(key: Object?, factory: (ServiceProvider, Object?) -> Result<TService, ServiceError>) -> Result<bool, InvalidServiceRegistrationError> {
+    func TryAddKeyedSingleton<TService>(key: Object?, factory: (ServiceProvider, Object?) -> Result<TService, ServiceFactoryError>) -> Result<bool, InvalidServiceRegistrationError> {
         return self.TryAdd(ServiceDescriptor(typeof(TService), key, ServiceSource.Factory(provider => {
             let value = factory(provider, key)?
             return Ok<Object>(value)
@@ -254,7 +254,7 @@ public extension ServiceCollectionExtensions for ServiceCollection {
         return self.TryAdd(typeof(TService), typeof(TService), ServiceLifetime.Transient)
     }
     /// Adds only when the service type/key is absent. Registers a transient service with a checked descriptor.
-    func TryAddTransient<TService>(factory: (ServiceProvider) -> Result<TService, ServiceError>) -> Result<bool, InvalidServiceRegistrationError> {
+    func TryAddTransient<TService>(factory: (ServiceProvider) -> Result<TService, ServiceFactoryError>) -> Result<bool, InvalidServiceRegistrationError> {
         return self.TryAddFactory(typeof(TService), provider => {
             let value = factory(provider)?
             return Ok<Object>(value)
@@ -269,7 +269,7 @@ public extension ServiceCollectionExtensions for ServiceCollection {
         return self.TryAdd(typeof(TService), typeof(TService), ServiceLifetime.Scoped)
     }
     /// Adds only when the service type/key is absent. Registers a scoped service with a checked descriptor.
-    func TryAddScoped<TService>(factory: (ServiceProvider) -> Result<TService, ServiceError>) -> Result<bool, InvalidServiceRegistrationError> {
+    func TryAddScoped<TService>(factory: (ServiceProvider) -> Result<TService, ServiceFactoryError>) -> Result<bool, InvalidServiceRegistrationError> {
         return self.TryAddFactory(typeof(TService), provider => {
             let value = factory(provider)?
             return Ok<Object>(value)
@@ -284,7 +284,7 @@ public extension ServiceCollectionExtensions for ServiceCollection {
         return self.TryAdd(typeof(TService), typeof(TService), ServiceLifetime.Singleton)
     }
     /// Adds only when the service type/key is absent. Registers a singleton service with a checked descriptor.
-    func TryAddSingleton<TService>(factory: (ServiceProvider) -> Result<TService, ServiceError>) -> Result<bool, InvalidServiceRegistrationError> {
+    func TryAddSingleton<TService>(factory: (ServiceProvider) -> Result<TService, ServiceFactoryError>) -> Result<bool, InvalidServiceRegistrationError> {
         return self.TryAddFactory(typeof(TService), provider => {
             let value = factory(provider)?
             return Ok<Object>(value)

@@ -13,7 +13,7 @@ in Neo.Options, and binding/reload integration in Neo.Options.Configuration.
 | `OptionsFactory<T>.Create(name)` | Transient | Fresh object followed by ordered configuration |
 
 The default name is `""`. Names compare ordinally and case-sensitively. Resolution of
-Snapshot from the root provider returns ServiceError.ScopeRequired. Existing scopes
+Snapshot from the root provider returns `RequiredServiceError.Resolution(ServiceResolutionError.ScopeRequired(type))`. Existing scopes
 and singleton Options retain their cached values after reload; a new scope sees
 current configuration. Consumers should treat published settings as read-only.
 Objects are not cloned, deeply immutable, or disposed by their options wrappers.
@@ -78,7 +78,7 @@ Feature registration can expose this callback without adding a new options mecha
 
 `BindConfiguration(sectionPath, bind)` resolves the Configuration registered in DI.
 Empty path selects the root. Resolution is deferred until options are resolved;
-missing configuration or invalid lifetimes return the existing ServiceError through
+missing configuration or invalid lifetimes propagate their dependency lookup error as the factory cause through
 DI resolution. Binding remains typed and explicit. The adapter subscribes to the
 selected section's recurring reload source and preserves the builder's options name.
 Configuration registration may come after feature registration. Neo.Web already

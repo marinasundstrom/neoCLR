@@ -80,7 +80,7 @@ through feature-registration parameters. BindConfiguration(sectionPath, bind) no
 registers a transient named configuration step and a singleton reload source that
 resolve Configuration only during service resolution. This permits host registration
 at Build and avoids constructing an intermediate provider. Empty path binds the root;
-missing configuration follows existing ServiceError resolution. The application/host
+a missing configuration dependency propagates as a service factory cause. The application/host
 continues owning the root. The source baseline is [.NET 10 BindConfiguration](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/Microsoft.Extensions.Options.ConfigurationExtensions/src/OptionsBuilderConfigurationExtensions.cs).
 Neo retains the explicit typed binding delegate instead of reflection binding.
 The sample's AddGreeting callback remains ordered after binding and reapplied on reload.

@@ -132,7 +132,7 @@ public class ResultMappingMiddleware : Middleware {
                 }
             }
             let selected = context.Services.GetKeyedService<HttpResultMapper>(context.Request.Method)
-            if let Failure(error) = selected { return Failure(WebError.Services(error)) }
+            if let Failure(error) = selected { return Failure(WebError.Services(RequiredServiceError.Resolution(error))) }
             if selected is Ok(Some(let methodMapper)) { return await methodMapper.Map(context, current) }
             let fallback = context.Services.GetRequiredService<HttpResultMapper>()
             if let Failure(error) = fallback { return Failure(WebError.Services(error)) }
@@ -155,10 +155,10 @@ public class ResultMappingMiddleware : Middleware {
 
     private static func FindType(context: HttpContext, type: TypeInfo) -> Result<Optional<HttpResultMapper>, WebError> {
         let specific = context.Services.GetKeyedService<HttpResultMapper>(HttpResultMapperKey(type, context.Request.Method))
-        if let Failure(error) = specific { return Failure(WebError.Services(error)) }
+        if let Failure(error) = specific { return Failure(WebError.Services(RequiredServiceError.Resolution(error))) }
         if specific is Ok(Some(let mapper)) { return Result<Optional<HttpResultMapper>, WebError>.Ok(Some(mapper)) }
         let general = context.Services.GetKeyedService<HttpResultMapper>(HttpResultMapperKey(type))
-        if let Failure(error) = general { return Failure(WebError.Services(error)) }
+        if let Failure(error) = general { return Failure(WebError.Services(RequiredServiceError.Resolution(error))) }
         if general is Ok(Some(let mapper)) { return Result<Optional<HttpResultMapper>, WebError>.Ok(Some(mapper)) }
         return Result<Optional<HttpResultMapper>, WebError>.Ok(None)
     }

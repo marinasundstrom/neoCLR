@@ -15,7 +15,9 @@ public union WebError {
     case BadRequest(message: string)
     case NotAcceptable
     case UnsupportedMediaType
-    case Services(error: ServiceError)
+    case Services(error: RequiredServiceError)
+    case ServiceRegistration(error: InvalidServiceRegistrationError)
+    case ServiceBuild(error: ServiceBuildError)
     case Transport(error: HttpError)
 }
 

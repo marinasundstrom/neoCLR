@@ -120,8 +120,8 @@ internal class HttpWebEndpoint {
 
 
 internal class HttpWebServerFactory {
-    static func Create(provider: ServiceProvider) -> Result<WebServer, ServiceError> {
-        let options = provider.GetRequiredService<Options<WebServerOptions>>()?
+    static func Create(provider: ServiceProvider) -> Result<WebServer, ServiceFactoryError> {
+        let options = provider.GetRequiredService<Options<WebServerOptions>>().MapError(error => ServiceFactoryError(error))?
         let server: WebServer = HttpWebServer(options)
         return Ok(server)
     }

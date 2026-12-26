@@ -20,7 +20,7 @@ internal extension GreetingServiceCollectionExtensions for ServiceCollection {
         // Code configuration runs after binding, including when reload creates a fresh value.
         _ = options.Configure(configure)?
         return self.AddSingleton<GreetingService>(provider => {
-            let options = provider.GetRequiredService<OptionsMonitor<AppSettings>>()?
+            let options = provider.GetRequiredService<OptionsMonitor<AppSettings>>().MapError(error => ServiceFactoryError(error))?
             return Ok(GreetingService(options))
         })
     }

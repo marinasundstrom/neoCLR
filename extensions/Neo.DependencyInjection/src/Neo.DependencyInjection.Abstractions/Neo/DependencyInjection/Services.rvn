@@ -6,6 +6,7 @@ import System.Collections.*
 import System.Introspection.*
 import System.Optional.*
 import System.Result.*
+import System.Runtime.Reflection.*
 import System.Runtime.CompilerServices.*
 
 /// Controls whether a registration creates values per resolution, per scope or per root provider.
@@ -32,24 +33,26 @@ public enum ConstructorSelectionError {
 public record class ServiceBuildError(val ServiceType: TypeInfo, val Cause: ConstructorSelectionError) {
     func Equals(other: ServiceBuildError) -> bool =>
         !Object.ReferenceEquals(other, null) && ServiceType.Equals(other.ServiceType) && Cause == other.Cause
-
-    /// Adapts the selection failure at a boundary that reports service activation errors.
-    func ToServiceError() -> ServiceError {
-        let reason = if Cause == ConstructorSelectionError.MissingConstructor {
-            ActivationError.MissingConstructor
-        } else {
-            ActivationError.AmbiguousConstructor
-        }
-        return ServiceError.Activation(ServiceType, reason)
-    }
 }
 
-/// A missing registration, invalid contract, activation failure or provider lifecycle error.
-public union ServiceError {
-    case Missing(type: TypeInfo)
-    case MissingKeyed(type: TypeInfo, key: Object?)
+/// A required lookup failed because the registration was absent or its resolution failed.
+public union RequiredServiceError {
+    case Missing(type: TypeInfo, key: Object?)
+    case Resolution(cause: ServiceResolutionError)
+}
+
+/// Failure returned by a service factory, retaining a dependency lookup or its own application cause.
+public record class ServiceFactoryError(val Cause: Object) {
+    func Equals(other: ServiceFactoryError) -> bool =>
+        !Object.ReferenceEquals(other, null) && Cause.Equals(other.Cause)
+}
+
+/// Failure while resolving a registered service, or attempting a lookup on a disposed provider.
+public union ServiceResolutionError {
+    case Factory(type: TypeInfo, cause: ServiceFactoryError)
     case InvalidRegistration(type: TypeInfo)
-    case Activation(type: TypeInfo, error: ActivationError)
+    case Constructor(cause: ServiceBuildError)
+    case Invocation(type: TypeInfo, cause: ReflectionError)
     case Cycle(type: TypeInfo)
     case ScopeRequired(type: TypeInfo)
     case InvalidFactoryResult(type: TypeInfo)
@@ -60,17 +63,17 @@ public union ServiceError {
 /// Resolution is synchronous and follows the runtime's serialized guest execution model.
 public interface ServiceProvider : Disposable {
     /// Resolves the last registration for an exact type and key; null selects unkeyed services.
-    func GetRequiredKeyedService(type: TypeInfo, key: Object?) -> Result<Object, ServiceError>
+    func GetRequiredKeyedService(type: TypeInfo, key: Object?) -> Result<Object, RequiredServiceError>
     /// Returns None only if this exact type/key is unregistered.
-    func GetKeyedService(type: TypeInfo, key: Object?) -> Result<Optional<Object>, ServiceError>
+    func GetKeyedService(type: TypeInfo, key: Object?) -> Result<Optional<Object>, ServiceResolutionError>
     /// Resolves registrations for this exact type/key in registration order.
-    func GetKeyedServices(type: TypeInfo, key: Object?) -> Result<Sequence<Object>, ServiceError>
+    func GetKeyedServices(type: TypeInfo, key: Object?) -> Result<Sequence<Object>, ServiceResolutionError>
     /// Resolves the last registration, or returns Missing; activation errors propagate.
-    func GetRequiredService(type: TypeInfo) -> Result<Object, ServiceError>
+    func GetRequiredService(type: TypeInfo) -> Result<Object, RequiredServiceError>
     /// Returns None only when unregistered; registered factory or activation failures remain errors.
-    func GetService(type: TypeInfo) -> Result<Optional<Object>, ServiceError>
+    func GetService(type: TypeInfo) -> Result<Optional<Object>, ServiceResolutionError>
     /// Resolves every explicit registration in registration order; an absent type yields an empty sequence.
-    func GetServices(type: TypeInfo) -> Result<Sequence<Object>, ServiceError>
+    func GetServices(type: TypeInfo) -> Result<Sequence<Object>, ServiceResolutionError>
     /// Creates an independently disposable scope sharing the root singleton cache.
     func CreateScope() -> Result<ServiceProvider, ServiceProviderDisposedError>
     /// Reports an unkeyed closed service registration without activating it or requiring a scope.
@@ -85,7 +88,7 @@ public interface ServiceCollection {
     /// Registers an implementation for an exact type/key pair; null is the unkeyed identity.
     func AddKeyed(service: TypeInfo, key: Object?, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] implementation: TypeInfo, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError>
     /// Registers a factory receiving the current provider and the registration key.
-    func AddKeyedFactory(service: TypeInfo, key: Object?, factory: (ServiceProvider, Object?) -> Result<Object, ServiceError>, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError>
+    func AddKeyedFactory(service: TypeInfo, key: Object?, factory: (ServiceProvider, Object?) -> Result<Object, ServiceFactoryError>, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError>
     /// Registers a caller-owned instance for an exact type/key pair.
     func AddKeyedInstance(service: TypeInfo, key: Object?, instance: Object) -> Result<unit, InvalidServiceRegistrationError>
     /// Adds a checked immutable descriptor; instance descriptors must have singleton lifetime.
@@ -93,7 +96,7 @@ public interface ServiceCollection {
     /// Registers a concrete reference implementation assignable to the requested service.
     func Add(service: TypeInfo, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] implementation: TypeInfo, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError>
     /// Registers a factory whose non-null result is validated and owned by its resolving provider.
-    func AddFactory(service: TypeInfo, factory: (ServiceProvider) -> Result<Object, ServiceError>, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError>
+    func AddFactory(service: TypeInfo, factory: (ServiceProvider) -> Result<Object, ServiceFactoryError>, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError>
     /// Registers an assignable caller-owned instance; provider disposal never disposes this registration.
     func AddInstance(service: TypeInfo, instance: Object) -> Result<unit, InvalidServiceRegistrationError>
     /// Creates an independent snapshot, validating public constructors without invoking factories.
@@ -103,7 +106,7 @@ public interface ServiceCollection {
 /// Describes caller-owned storage, an explicit factory, or automatic constructor activation.
 public union ServiceSource {
     case Instance(value: Object)
-    case Factory(create: (ServiceProvider) -> Result<Object, ServiceError>)
+    case Factory(create: (ServiceProvider) -> Result<Object, ServiceFactoryError>)
     case Constructor(type: TypeInfo)
 }
 

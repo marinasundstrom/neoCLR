@@ -76,11 +76,11 @@ public class DefaultServiceCollection : ServiceCollection {
         return Add(ServiceDescriptor(service, key, ServiceSource.Constructor(implementation), lifetime))
     }
     /// Registers an unkeyed factory whose result becomes provider-owned.
-    func AddFactory(service: TypeInfo, factory: (ServiceProvider) -> Result<Object, ServiceError>, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError> {
+    func AddFactory(service: TypeInfo, factory: (ServiceProvider) -> Result<Object, ServiceFactoryError>, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError> {
         return Add(ServiceDescriptor(service, ServiceSource.Factory(factory), lifetime))
     }
     /// Registers a factory receiving its key; the result becomes provider-owned.
-    func AddKeyedFactory(service: TypeInfo, key: Object?, factory: (ServiceProvider, Object?) -> Result<Object, ServiceError>, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError> {
+    func AddKeyedFactory(service: TypeInfo, key: Object?, factory: (ServiceProvider, Object?) -> Result<Object, ServiceFactoryError>, lifetime: ServiceLifetime) -> Result<unit, InvalidServiceRegistrationError> {
         return Add(ServiceDescriptor(service, key, ServiceSource.Factory(provider => factory(provider, key)), lifetime))
     }
     /// Registers a caller-owned unkeyed instance.
@@ -167,20 +167,19 @@ internal class DefaultServiceProvider : ServiceProvider {
         return Ok(DefaultServiceProvider(registrations, Some(self)))
     }
 
-    func GetRequiredService(type: TypeInfo) -> Result<Object, ServiceError> => GetRequiredKeyedService(type, null)
-    func GetService(type: TypeInfo) -> Result<Optional<Object>, ServiceError> => GetKeyedService(type, null)
-    func GetServices(type: TypeInfo) -> Result<Sequence<Object>, ServiceError> => GetKeyedServices(type, null)
+    func GetRequiredService(type: TypeInfo) -> Result<Object, RequiredServiceError> => GetRequiredKeyedService(type, null)
+    func GetService(type: TypeInfo) -> Result<Optional<Object>, ServiceResolutionError> => GetKeyedService(type, null)
+    func GetServices(type: TypeInfo) -> Result<Sequence<Object>, ServiceResolutionError> => GetKeyedServices(type, null)
 
 
-    func GetRequiredKeyedService(type: TypeInfo, key: Object?) -> Result<Object, ServiceError> {
-        let result = GetKeyedService(type, key)?
+    func GetRequiredKeyedService(type: TypeInfo, key: Object?) -> Result<Object, RequiredServiceError> {
+        let result = GetKeyedService(type, key).MapError(error => RequiredServiceError.Resolution(error))?
         if result is Some(let value) { return Ok(value) }
-        if key is null { return Failure(ServiceError.Missing(type)) }
-        return Failure(ServiceError.MissingKeyed(type, key))
+        return Failure(RequiredServiceError.Missing(type, key))
     }
 
-    func GetKeyedService(type: TypeInfo, key: Object?) -> Result<Optional<Object>, ServiceError> {
-        if IsDisposed { return Failure(ServiceError.Disposed) }
+    func GetKeyedService(type: TypeInfo, key: Object?) -> Result<Optional<Object>, ServiceResolutionError> {
+        if IsDisposed { return Failure(ServiceResolutionError.Disposed) }
         if key is null && type.Equals(typeof(ServiceProvider)) { return Ok(Some<Object>(self)) }
         var index = registrations.Count - 1
         while index >= 0 {
@@ -201,8 +200,8 @@ internal class DefaultServiceProvider : ServiceProvider {
         return Ok(None)
     }
 
-    func GetKeyedServices(type: TypeInfo, key: Object?) -> Result<Sequence<Object>, ServiceError> {
-        if IsDisposed { return Failure(ServiceError.Disposed) }
+    func GetKeyedServices(type: TypeInfo, key: Object?) -> Result<Sequence<Object>, ServiceResolutionError> {
+        if IsDisposed { return Failure(ServiceResolutionError.Disposed) }
         let results = ArrayList<Object>()
         for index in 0..registrations.Count {
             if DescriptorMatching.Matches(registrations[index].Registration, type, key) || DescriptorMatching.MatchesGeneric(registrations[index].Registration, type, key) {
@@ -212,15 +211,15 @@ internal class DefaultServiceProvider : ServiceProvider {
         return Ok(results)
     }
 
-    private func ResolveSlot(index: int, type: TypeInfo) -> Result<Object, ServiceError> {
-        if IsDisposed { return Failure(ServiceError.Disposed) }
+    private func ResolveSlot(index: int, type: TypeInfo) -> Result<Object, ServiceResolutionError> {
+        if IsDisposed { return Failure(ServiceResolutionError.Disposed) }
         var entry = registrations[index]
         var registration = entry.Registration
         if registration.Lifetime == ServiceLifetime.Singleton && root is Some(let owner) {
             return owner.ResolveSlot(index, type)
         }
         if registration.Lifetime == ServiceLifetime.Scoped && root is None {
-            return Failure(ServiceError.ScopeRequired(type))
+            return Failure(ServiceResolutionError.ScopeRequired(type))
         }
         var slot = slots[index]
         if registration.Service.IsGenericTypeDefinition {
@@ -230,7 +229,7 @@ internal class DefaultServiceProvider : ServiceProvider {
             slot = closed.Slot
         }
         if slot.Value is Some(let cached) { return Ok(cached) }
-        if slot.Resolving { return Failure(ServiceError.Cycle(registration.Service)) }
+        if slot.Resolving { return Failure(ServiceResolutionError.Cycle(registration.Service)) }
         slot.Resolving = true
         activeResolutions = activeResolutions + 1
         let result = Create(entry)
@@ -253,24 +252,24 @@ internal class DefaultServiceProvider : ServiceProvider {
         return false
     }
 
-    private func Close(index: int, service: TypeInfo) -> Result<ClosedServiceSlot, ServiceError> {
+    private func Close(index: int, service: TypeInfo) -> Result<ClosedServiceSlot, ServiceResolutionError> {
         for closed in closedSlots {
             if closed.Index == index && closed.Service.Equals(service) { return Ok(closed) }
         }
         let registration = registrations[index].Registration
         let ServiceSource.Constructor(definition) = registration.Source else {
-            return Failure(ServiceError.InvalidRegistration(service))
+            return Failure(ServiceResolutionError.InvalidRegistration(service))
         }
         let Ok(implementation) = definition.MakeGenericType(service.GetGenericArguments()) else {
-            return Failure(ServiceError.InvalidRegistration(service))
+            return Failure(ServiceResolutionError.InvalidRegistration(service))
         }
-        if !implementation.AssignableTo(service) { return Failure(ServiceError.InvalidRegistration(service)) }
+        if !implementation.AssignableTo(service) { return Failure(ServiceResolutionError.InvalidRegistration(service)) }
         if implementation.IsAbstract || implementation.IsInterface || implementation.ContainsGenericParameters || implementation.IsValueType {
-            return Failure(ServiceError.Activation(service, ActivationError.UnsupportedType))
+            return Failure(ServiceResolutionError.InvalidRegistration(service))
         }
         let plan = match ConstructorPlan.Prepare(implementation, type => Available(type)) {
             Ok(let value) => value
-            Failure(let error) => return Failure(ServiceBuildError(service, error).ToServiceError())
+            Failure(let error) => return Failure(ServiceResolutionError.Constructor(ServiceBuildError(service, error)))
         }
         let descriptor = ServiceDescriptor(service, registration.ServiceKey, ServiceSource.Constructor(implementation), registration.Lifetime)
         let created = ClosedServiceSlot(index, service, ServiceEntry(descriptor, Some(plan)))
@@ -290,16 +289,16 @@ internal class DefaultServiceProvider : ServiceProvider {
         if !IsOwned(instance) && instance is Disposable value { value.Dispose() }
     }
 
-    private func Finish(registration: ServiceDescriptor, slot: ServiceSlot, result: Result<Object, ServiceError>) -> Result<Object, ServiceError> {
+    private func Finish(registration: ServiceDescriptor, slot: ServiceSlot, result: Result<Object, ServiceResolutionError>) -> Result<Object, ServiceResolutionError> {
         if result is Ok(let instance) {
             if !registration.Service.IsInstanceOfType(instance) {
                 ReleaseUnpublished(instance)
-                return Failure(ServiceError.InvalidFactoryResult(registration.Service))
+                return Failure(ServiceResolutionError.InvalidFactoryResult(registration.Service))
             }
             // Factories may reenter disposal; never publish a value after that.
             if IsDisposed {
                 if !(registration.Source is ServiceSource.Instance(_)) { ReleaseUnpublished(instance) }
-                return Failure(ServiceError.Disposed)
+                return Failure(ServiceResolutionError.Disposed)
             }
             if !(registration.Source is ServiceSource.Instance(_)) && instance is Disposable {
                 if !IsOwned(instance) { owned.Add(instance) }
@@ -309,20 +308,26 @@ internal class DefaultServiceProvider : ServiceProvider {
         return result
     }
 
-    private func Create(entry: ServiceEntry) -> Result<Object, ServiceError> {
+    private func Create(entry: ServiceEntry) -> Result<Object, ServiceResolutionError> {
         let registration = entry.Registration
         if registration.Source is ServiceSource.Instance(let instance) { return Ok(instance) }
-        if registration.Source is ServiceSource.Factory(let create) { return create(self) }
+        if registration.Source is ServiceSource.Factory(let create) {
+            return create(self).MapError(error => ServiceResolutionError.Factory(registration.Service, error))
+        }
         let Some(plan) = entry.Plan else {
-            return Failure(ServiceError.Activation(registration.Service, ActivationError.MissingConstructor))
+            return Failure(ServiceResolutionError.Constructor(ServiceBuildError(registration.Service, ConstructorSelectionError.MissingConstructor)))
         }
         let arguments = System.Array<Object?>.Create(plan.ParameterCount)
         for index in 0..plan.ParameterCount {
-            arguments[index] = GetRequiredService(plan.ParameterType(index))?
+            let parameter = GetService(plan.ParameterType(index))?
+            let Some(value) = parameter else {
+                return Failure(ServiceResolutionError.Constructor(ServiceBuildError(registration.Service, ConstructorSelectionError.MissingConstructor)))
+            }
+            arguments[index] = value
         }
         return match plan.Invoke(arguments) {
             Ok(let value) => Ok(value)
-            Failure(let error) => Failure(ServiceError.Activation(registration.Service, error))
+            Failure(let error) => Failure(ServiceResolutionError.Invocation(registration.Service, error))
         }
     }
 

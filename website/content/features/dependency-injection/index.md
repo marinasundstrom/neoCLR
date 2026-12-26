@@ -75,7 +75,7 @@ public class Greeter {
 }
 
 // A scope can represent one command, request or other bounded unit of work.
-public func CreateGreeting(name: string) -> Result<string, InvalidServiceRegistrationError | ServiceBuildError | ServiceProviderDisposedError | ServiceError> {
+public func CreateGreeting(name: string) -> Result<string, InvalidServiceRegistrationError | ServiceBuildError | ServiceProviderDisposedError | RequiredServiceError> {
     let services: ServiceCollection = DefaultServiceCollection()
     _ = services.AddSingleton<GreetingSettings>(GreetingSettings("Hello"))?
     _ = services.AddScoped<Greeter>()?
@@ -95,7 +95,7 @@ Registration can reject a descriptor before a factory is called.
 `InvalidServiceRegistrationError.ServiceType` identifies the rejected service.
 Creating a scope can report `ServiceProviderDisposedError` when its provider or
 root has been disposed. The greeting function also propagates `ServiceBuildError` from provider construction
-and `ServiceError` from resolving the greeter.
+and `RequiredServiceError` from resolving the greeter. A missing registration carries its type and key. A factory failure carries the original callback cause.
 
 ## Lookups distinguish absence from failure
 

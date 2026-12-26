@@ -12,8 +12,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
   requested `ServiceType`. `CreateScope()` reports `ServiceProviderDisposedError`
   when the provider or its root has been disposed. `ServiceCollection.Build()`
   returns `ServiceBuildError` with the registered `ServiceType` and a typed
-  `Cause` for a missing or ambiguous constructor. Factory callbacks and service
-  resolution continue to use `ServiceError`.
+  `Cause` for a missing or ambiguous constructor. Required lookups return
+  `RequiredServiceError`; optional and plural lookups return `ServiceResolutionError`.
+  Factory callbacks return `ServiceFactoryError`, preserving custom and dependency
+  causes. Constructor invocation exposes its reflection cause, replacing the former
+  `ActivationError`. Neo.Web exposes typed registration and build failures.
 
 - Replace `TimeZoneError` with operation-specific errors. `TimeZone.Find` returns
   the rejected ID in `UnknownTimeZoneError.Id`. `GetSystem` also reports

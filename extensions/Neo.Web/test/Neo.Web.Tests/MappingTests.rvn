@@ -234,7 +234,7 @@ async func MappingFailureContract() -> Task<Result<unit, TestFailure>> {
     _ = builder.Services.AddSingleton<WebServer>(server)!
     _ = builder.Services.AddKeyedScoped<HttpResultMapper>(HttpMethod.Get, (provider, key) => Ok(FailingMapper(counts, false)))!
     _ = builder.Services.AddKeyedScoped<HttpResultMapper>(HttpMethod.Post, (provider, key) => Ok(FailingMapper(counts, true)))!
-    _ = builder.Services.AddKeyedScoped<HttpResultMapper>(HttpMethod.Put, (provider, key) => Failure(ServiceError.InvalidFactoryResult(typeof(HttpResultMapper))))!
+    _ = builder.Services.AddKeyedScoped<HttpResultMapper>(HttpMethod.Put, (provider, key) => Failure(ServiceFactoryError("mapper unavailable")))!
     use app = builder.Build()!
     _ = app.MapGet("/fail", handlers.Text)!
     _ = app.MapPost("/cancel", handlers.Text)!

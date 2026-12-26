@@ -29,19 +29,19 @@ public extension OptionsConfigurationExtensions<T: class> for OptionsBuilder<T> 
 
     /// Binds a section of the Configuration registered in DI. Empty path selects the root.
     /// Resolution is deferred until options are resolved, so hosts may register Configuration later.
-    /// Missing or invalid-lifetime Configuration registrations propagate ServiceError on resolution.
+    /// Missing or invalid-lifetime Configuration registrations propagate a factory dependency failure on resolution.
     /// The supplied binding callback reads each fresh value; configuration remains externally owned.
     func BindConfiguration(sectionPath: string, bind: (Configuration, T) -> Void) -> Result<unit, InvalidServiceRegistrationError> {
         let name = self.Name
         _ = self.Services.AddTransient<ConfigureOptions<T>>(provider => {
-            let configuration = provider.GetRequiredService<Configuration>()?
+            let configuration = provider.GetRequiredService<Configuration>().MapError(error => ServiceFactoryError(error))?
             var section: Configuration = configuration
             if !sectionPath.IsEmpty { section = configuration.GetSection(sectionPath) }
             let step: ConfigureOptions<T> = ConfigurationConfigureOptions<T>(name, section, bind)
             return Ok(step)
         })?
         return self.Services.AddSingleton<OptionsChangeSource<T>>(provider => {
-            let configuration = provider.GetRequiredService<Configuration>()?
+            let configuration = provider.GetRequiredService<Configuration>().MapError(error => ServiceFactoryError(error))?
             var section: Configuration = configuration
             if !sectionPath.IsEmpty { section = configuration.GetSection(sectionPath) }
             let source: OptionsChangeSource<T> = ConfigurationOptionsChangeSource<T>(section, name)
