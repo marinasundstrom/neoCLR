@@ -6,6 +6,10 @@ A WebApplicationBuilder composes the services; a WebApplication registers routes
 and owns the server lifetime. Both [Preview 20 bundles](/try/) include Neo.Web.
 Its APIs are experimental.
 
+## Static files
+
+Development builds can serve assets with `app.UseStaticFiles("public")!`. A GET for `/images/logo.png` serves the bytes in `public/images/logo.png`. Missing files continue through the pipeline. [Supported file types and limits](/docs/neo-web.html#static-files-development)
+
 ## Request localization
 
 Development after Preview 20 adds opt-in `UseRequestLocalization`. An endpoint can choose its message with `context.UILanguage` and format its values with `context.Culture`. Applications configure the supported values and defaults for each. The [elapsed-time sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization) loads English and French JSON catalogues at startup. The French template puts its duration first and uses the decimal separator selected for that request. [API reference](/docs/neo-web.html#request-localization-development-after-preview-20)

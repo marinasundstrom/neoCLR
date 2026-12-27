@@ -41,6 +41,7 @@ Media type structure, typed presets and Content-Type parsing are available in th
 | Dates and globalization | [System.Time](xref:System.Time) · [System.Globalization](xref:System.Globalization) |
 | HTML output | [Forward-only UTF-8 HTML rendering](neo-web.md#writing-html-fragments-development) |
 | Caching | [Keyed storage, explicit invalidation and Neo.Web output caching](neo-web.md#keyed-storage-and-output-caching-development) |
+| Static files | [Serve a public directory with Neo.Web middleware](neo-web.md#static-files-development) |
 | Markdown | [Render headings, paragraphs and links into HTML](neo-web.md#rendering-markdown-development) |
 | HTTP message roles | [Client/server contracts and migration](http-messages.md) |
 | HTTP header views | [Header collection, names and safe lookup](http-headers.md) |

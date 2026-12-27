@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-27 — Static files as independent middleware
+
+The author requested static-file serving as a separate task after simplifying the Markdown sample. The middleware maps GET and HEAD requests to a configured public directory and passes misses to the next stage. [API contract](../api-docs/neo-web.md#static-files-development)
+
 ## 2026-12-27 — A page edit invalidates one cache key
 
 The author asked to implement reusable keyed storage, keep HTTP policy in Neo.Web

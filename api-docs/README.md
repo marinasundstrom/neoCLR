@@ -4125,3 +4125,7 @@ SystemTimeZoneUnavailableError and TimeZoneRangeError. The archived CLI probe re
 its original calendar inputs. [Named zone contracts](time-zone-mappings.md#named-zone-errors-development).
 
 The development native reference includes System.FormatWriter, System.Formatter<T, TOptions> and System.Globalization.DecimalFormatter. The [formatting guide](text-numbers.md#composable-utf-8-formatting-development) documents cursor ownership, nested rollback, culture and direct decimal output.
+
+The development Neo.Web snapshot includes `WebApplication.UseStaticFiles`. The
+[static files reference](neo-web.md#static-files-development) lists supported
+paths, content types, fallthrough behavior and the transport size limit.

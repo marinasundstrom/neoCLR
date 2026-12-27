@@ -1,0 +1,92 @@
+module Neo.Web
+
+import System.*
+import System.Concurrency.Tasks.*
+import System.IO.*
+import System.Result.*
+import System.Storage.*
+import System.Text.*
+import System.Web.Http.*
+
+internal class StaticFileMiddleware {
+    private val directory: string
+
+    init(directory: string) { self.directory = directory }
+
+    private static func RelativePath(target: string) -> string {
+        let bytes = target.Utf8Bytes
+        if bytes.Length < 2 || bytes[0] != 47 { return "" }
+        var index = 1
+        var start = index
+        while index < bytes.Length && bytes[index] != 63 {
+            let b = bytes[index]
+            if b == 47 {
+                if index == start || bytes[index - 1] == 46 { return "" }
+                start = index + 1
+            } else {
+                if b == 46 && index == start { return "" }
+                if !(b >= 65 && b <= 90) && !(b >= 97 && b <= 122) && !(b >= 48 && b <= 57) &&
+                    b != 46 && b != 45 && b != 95 { return "" }
+            }
+            index += 1
+        }
+        if index == start || bytes[index - 1] == 46 { return "" }
+        return Encodings.Utf8.Decode(bytes.Slice(1, index - 1))!
+    }
+
+    private static func ContentType(path: string) -> string {
+        let name = path.ToLowerInvariant()
+        if name.EndsWithOrdinal(".html") || name.EndsWithOrdinal(".htm") { return "text/html" }
+        if name.EndsWithOrdinal(".css") { return "text/css" }
+        if name.EndsWithOrdinal(".js") { return "text/javascript" }
+        if name.EndsWithOrdinal(".txt") { return "text/plain" }
+        if name.EndsWithOrdinal(".json") { return "application/json" }
+        if name.EndsWithOrdinal(".svg") { return "image/svg+xml" }
+        if name.EndsWithOrdinal(".png") { return "image/png" }
+        if name.EndsWithOrdinal(".jpg") || name.EndsWithOrdinal(".jpeg") { return "image/jpeg" }
+        if name.EndsWithOrdinal(".gif") { return "image/gif" }
+        return ""
+    }
+
+    private static async func Measure(file: FileInputStream) -> Task<Result<int, StreamError>> {
+        // FileInputStream currently exposes a cursor but no length query.
+        let buffer = System.Array<byte>.Create(8192)
+        var length = 0
+        while length <= 1048576 {
+            let count = (await file.Read(buffer, 0, buffer.Length))?
+            if count == 0 {
+                if let Failure(error) = file.Seek(0) { return Failure(error) }
+                return Ok(length)
+            }
+            length += count
+        }
+        return Failure(StreamError.LimitExceeded)
+    }
+
+    async func InvokeAsync(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+        let method = context.Request.Method
+        if !method.Equals(HttpMethod.Get) && !method.Equals(HttpMethod.Head) { return await next(context) }
+        let relative = RelativePath(context.Request.Target)
+        let mediaType = ContentType(relative)
+        if mediaType.IsEmpty { return await next(context) }
+        let path = Path.Combine(directory, relative)
+        match FileInputStream.Open(path) {
+            Ok(let file) => {
+                match await Measure(file) {
+                    Ok(let length) => {
+                        let body = HttpStreamContent.Create(file, length, false, MediaType.Parse(mediaType)!)!
+                        context.Response.Respond(HttpStatusCode.OK, body)
+                    }
+                    Failure(_) => {
+                        file.Close()
+                        context.Respond(500)
+                    }
+                }
+            }
+            Failure(StreamError.NotFound) => return await next(context)
+            Failure(StreamError.WrongKind) => return await next(context)
+            Failure(_) => context.Respond(500)
+        }
+        return Ok(())
+    }
+}
