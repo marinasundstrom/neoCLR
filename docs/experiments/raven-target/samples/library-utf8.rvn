@@ -5,11 +5,7 @@ import System.Result.*
 import System.Console.*
 
 func RoundTrip(text: string) {
-    let Ok(bytes) = Encodings.Utf8.Encode(text) else {
-        WriteLine("Encoding failed")
-        return
-    }
-    match Encodings.Utf8.Decode(bytes) {
+    match Encodings.Utf8.Decode(text.Utf8Bytes) {
         .Ok(let decoded) => {
             if decoded.Equals(text) {
                 WriteLine("Round trip")
