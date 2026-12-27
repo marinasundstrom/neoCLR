@@ -518,7 +518,7 @@ impl<'a> Profile<'a> {
                 Some(leading_base_initializer(&f.body, owner.unwrap().base.as_ref().unwrap(), &|target| {
                         p.callee(target).ok().map(|index| input.functions[index].no_result)
                     })
-                    .ok_or("reference constructor requires an unconditional leading base initializer with receiver-independent arguments")?)
+                    .ok_or_else(|| format!("{}: reference constructor requires an unconditional leading base initializer with receiver-independent arguments", f.name))?)
             } else {
                 None
             };
@@ -2630,39 +2630,41 @@ fn leading_base_initializer(
     base: &Type,
     no_result: &dyn Fn(&FunctionRef) -> Option<bool>,
 ) -> Option<usize> {
-    // CLI InitLocals lowering can initialize local slots before loading the
-    // uninitialized receiver. These pairs neither observe nor expose that receiver.
-    // The typed-stack verifier checks slot bounds and exact initialization types.
+    // Before the first receiver load, Raven can stage field initializers in
+    // temporaries. Verify a straight-line expression with a balanced stack.
+    // The full typed verifier separately checks slot, array and call types.
     let mut receiver = 0;
-    // Raven can also stage a field initializer in a temporary before
-    // calling the base constructor. Accept only balanced pairs whose
-    // producer cannot read the uninitialized receiver or consume a stack operand.
+    let mut depth = 0usize;
+    let mut initialized = std::collections::HashSet::new();
     loop {
-        // A default-valued field initializer can copy the freshly initialized
-        // temporary into another local before the receiver is loaded.
-        if let Some([Op::LocalAddress(initialized), Op::InitializeObject(_), Op::Load(source), Op::Store(_)]) =
-            body.get(receiver..receiver + 4)
-        {
-            if initialized == source {
-                receiver += 4;
-                continue;
+        let op = body.get(receiver)?;
+        if let Op::LocalAddress(local) = op {
+            if !matches!(body.get(receiver + 1), Some(Op::InitializeObject(_))) {
+                return None;
             }
+            initialized.insert(*local);
+            receiver += 2;
+            continue;
         }
-        match body.get(receiver..receiver + 2) {
-            Some([Op::LocalAddress(_), Op::InitializeObject(_)])
-            | Some([Op::Int(_) | Op::String(_) | Op::Bool(_), Op::Store(_)]) => {}
-            Some([Op::Arg(parameter), Op::Store(_)]) if *parameter != 0 => {}
-            Some([Op::Construct(target), Op::Store(_)])
-                if target.instance
-                    && target.parameters.is_empty()
-                    && target.name.ends_with("..ctor")
-                    && no_result(target)? => {}
-            _ => break,
-        }
-        receiver += 2;
-    }
-    if !matches!(body.get(receiver), Some(Op::Arg(0))) {
-        return None;
+        let (pop, push) = match op {
+            Op::Arg(0) if depth == 0 => break,
+            Op::Arg(0) => return None,
+            Op::Arg(_) | Op::Int(_) | Op::String(_) | Op::Bool(_) => (0, 1),
+            Op::Load(local) if initialized.contains(local) => (0, 1),
+            Op::Store(local) => {
+                initialized.insert(*local);
+                (1, 0)
+            }
+            Op::Dup => (1, 2),
+            Op::CastClass(_) | Op::NewArray(_) | Op::ConvertUInt8 => (1, 1),
+            Op::StoreArrayElement(_) => (3, 0),
+            Op::Construct(target) if target.instance && target.name.ends_with("..ctor")
+                && no_result(target)? => (target.parameters.len(), 1),
+            Op::Call(target) if !target.instance && !no_result(target)? => (target.parameters.len(), 1),
+            _ => return None,
+        };
+        depth = depth.checked_sub(pop)? + push;
+        receiver += 1;
     }
     let mut arguments = 0usize;
     for (pc, op) in body.iter().enumerate().skip(receiver + 1) {
@@ -3058,6 +3060,20 @@ ret
             leading_base_initializer(&body, &base, &|_| Some(true)),
             None
         );
+    }
+
+    #[test]
+    fn constructor_stages_array_field_before_loading_receiver() {
+        let base = Type::Named("Base".into());
+        let target = neoclr::assembler::parse_function_ref("instance Base::.ctor()").unwrap();
+        let mut body = vec![
+            Op::Int(1), Op::NewArray(Type::Byte), Op::Dup, Op::Int(0),
+            Op::Int(42), Op::ConvertUInt8, Op::StoreArrayElement(Type::Byte),
+            Op::Store(0), Op::Arg(0), Op::Call(target),
+        ];
+        assert_eq!(leading_base_initializer(&body, &base, &|_| Some(true)), Some(9));
+        body[4] = Op::Arg(0);
+        assert_eq!(leading_base_initializer(&body, &base, &|_| Some(true)), None);
     }
 
     #[test]
