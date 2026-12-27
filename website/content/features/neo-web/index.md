@@ -304,10 +304,64 @@ Only `id` remains as a required integer path parameter. The GET declares a
 200 response. In the full document the version 1 GET declares 200, 400 and 404,
 matching the alternatives of its `Item` handler.
 
-For a body schema, inspect the shared `POST /greetings/echo`. Its JSON request
-and 200 response both reference `#/components/schemas/GreetingInput`.
 WebDemo’s `--openapi` argument exports the full document without starting a
 listener. [OpenAPI generation and schema limits](/docs/neo-web.html#openapi-development)
+
+### Follow a shared schema reference
+
+WebDemo’s `POST /greetings/echo` accepts a `GreetingInput` and returns that
+same object in a 200 response. To see the contract from a client’s perspective,
+download the document and inspect the two JSON schemas:
+
+```sh
+curl -fsS http://127.0.0.1:8080/openapi/v1.json > openapi.json
+jq '.paths["/greetings/echo"].post |
+  [.requestBody.content["application/json"].schema,
+   .responses["200"].content["application/json"].schema]' openapi.json
+```
+
+```json
+[
+  {"$ref": "#/components/schemas/GreetingInput"},
+  {"$ref": "#/components/schemas/GreetingInput"}
+]
+```
+
+Each reference points to the same definition inside this document.
+`jq '.components.schemas.GreetingInput' openapi.json` shows an object with a
+string property named `Name`. Send `{"Name":"Ada"}` as JSON and the response
+contains the same JSON object.
+
+### Read Result and Optional in a response body
+
+The second echo endpoint, `POST /outcomes/echo`, uses the `OutcomeMessage`
+component for both its JSON request and its 200 response. Its `Outcome` property
+is a `Result<int, string>` and its `Note` property is an `Optional<string>`.
+WebDemo registers the wire contracts for these types before building the app:
+
+```raven
+{{NEO_WEB_UNION_CONTRACTS}}
+```
+
+Run `jq '.components.schemas.OutcomeMessage.properties' openapi.json` to see
+the alternatives each property accepts:
+
+```json
+{
+  "Outcome": {"anyOf": [{"type": "integer", "format": "int32"}, {"type": "string"}]},
+  "Note": {"anyOf": [{"type": "string"}, {"type": "null"}]}
+}
+```
+
+| JSON sent and returned | Raven values |
+| --- | --- |
+| `{"Outcome":42,"Note":null}` | `Ok(42)` and `None` |
+| `{"Outcome":"missing","Note":"retry"}` | `Failure("missing")` and `Some("retry")` |
+
+Both requests receive HTTP 200: the endpoint successfully echoed the message.
+The inner `Result` describes a value in that message. Its case determines the
+JSON value of `Outcome`; the handler’s outer `Http.Ok<OutcomeMessage>`
+determines the response status. [JSON union contracts](/docs/json.html#json-union-contracts-development)
 
 <a id="negotiated-output-development"></a>
 

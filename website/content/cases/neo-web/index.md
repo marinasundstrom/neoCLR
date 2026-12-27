@@ -48,6 +48,8 @@ effective routes before opening a listener. To see the versioned item paths, com
 | `GET /items/nope` | 400 without entering the handler |
 | `GET /search?q=Ada&page=2` | Query values and an injected service produce a greeting |
 | `POST /greetings` | Send JSON or XML and request the response format with `Accept`. [Compare the 201 responses](/features/neo-web/#content-negotiation). |
+| `POST /greetings/echo` | Echo a greeting object. [Follow its shared schema reference](/features/neo-web/#follow-a-shared-schema-reference). |
+| `POST /outcomes/echo` | Echo a JSON message with [Result and Optional fields](/features/neo-web/#read-result-and-optional-in-a-response-body). |
 | `GET /cached` | One small immutable computed response is cached by example middleware |
 | `GET /uncached` | The same computation executes on every request |
 | `GET /cache-stats` | Hit, miss and execution counters |
