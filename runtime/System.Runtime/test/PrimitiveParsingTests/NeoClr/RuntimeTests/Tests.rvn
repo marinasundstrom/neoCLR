@@ -119,12 +119,12 @@ func `Byte parsing preserves distinct small values`() -> Result<unit, TestFailur
     return Assert.True(false, "Small byte inputs must parse")
 }
 
-func ParseOr<T>(text: Optional<string>, fallback: T) -> Result<T, T::Error> where T: System.Parsable {
+func ParseOr<T>(text: Optional<string>, fallback: T) -> Result<T, T::ParseError> where T: System.Parsable {
     if text is Some(let value) { return T.Parse(value) }
     return Ok(fallback)
 }
 
-func ParseOr<T>(text: Optional<string>, fallback: T, culture: System.Globalization.Culture) -> Result<T, T::Error> where T: System.Parsable {
+func ParseOr<T>(text: Optional<string>, fallback: T, culture: System.Globalization.Culture) -> Result<T, T::ParseError> where T: System.Parsable {
     if text is Some(let value) { return T.Parse(value, culture) }
     return Ok(fallback)
 }
@@ -195,7 +195,7 @@ union SettingParseError {
 }
 
 struct SettingLevel : System.Parsable {
-    type Error = SettingParseError
+    type ParseError = SettingParseError
 
     static func Parse(text: string) -> Result<SettingLevel, SettingParseError> {
         if text == "normal" { return Ok(SettingLevel()) }

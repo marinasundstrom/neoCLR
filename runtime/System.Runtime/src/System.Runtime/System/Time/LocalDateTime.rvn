@@ -4,7 +4,9 @@ import System.*
 
 import System.Result.*
 
-public struct LocalDateTime : EquatableTo<LocalDateTime>, ComparableTo<LocalDateTime>, Formattable {
+public struct LocalDateTime : EquatableTo<LocalDateTime>, ComparableTo<LocalDateTime>, Formattable, Parsable {
+    type ParseError = DateTimeParseError
+
     /// <summary>Parses a supported numeric civil value using Culture.Current.</summary>
     /// <param name="value">The complete text; whitespace, offsets and zone names are not accepted.</param>
     /// <returns>A value or InvalidFormat/OutOfRange. Use the explicit culture overload for deterministic input.</returns>

@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-27 — Naming the parsing failure
+
+While adding the three civil temporal parsers, the author proposed naming the associated member `ParseError`. The assistant identified this as a change to the interface and all its conformances. The author chose `ParseError` throughout Parsable. The [compiled reader fixture](validation/associated-types/README.md) exercises the numeric and temporal bindings.
+
 ## 2026-12-27 — Integrating associated types through Parsable
 
 The author chose Parsable as the first class-library adoption, requested binary checks on both engines and emphasized that image compatibility can change during active development. The assistant coordinated the bootstrap port with Bootstrapping Raven and tested old and newly compiled consumers separately. The [integration record](raven-cli-bridge.md#native-associated-types-and-parsing) describes the representation and compatibility check.

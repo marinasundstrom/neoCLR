@@ -5,7 +5,7 @@ import System.*
 import System.Result.*
 
 public struct Double : Number, Parsable, EquatableTo<double>, Formattable {
-    type Error = NumberParseError
+    type ParseError = NumberParseError
 
     // The runtime supplies intrinsic primitive storage.
     #pragma warning disable-next-line RAV9032

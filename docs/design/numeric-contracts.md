@@ -93,7 +93,7 @@ unconstrained associated error also accommodates application-defined errors.
 [.NET IParsable](https://learn.microsoft.com/en-us/dotnet/api/system.iparsable-1?view=net-10.0)
 uses a self-type parameter, a format provider and Parse/TryParse. neoCLR uses
 native Self for the success type and includes the recoverable cause in Result.
-Generic readers name the error as `T::Error`. Each conformance binds it. The [configuration sample](../../samples/parsable/Main.rvn)
+Generic readers name the error as `T::ParseError`. Each conformance binds it. The [configuration sample](../../samples/parsable/Main.rvn)
 uses this relationship to propagate malformed and out-of-range settings.
 
 ## Validation and reference

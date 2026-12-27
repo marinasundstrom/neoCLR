@@ -2,10 +2,9 @@
 
 Development numeric `Parse(string)` methods return `Result<T, NumberParseError>`
 for SByte, Byte, Int16, UInt16, Int32, UInt32, Int64, UInt64, IntPtr, UIntPtr,
-Single, Double and Decimal. All thirteen implement `Parsable<NumberParseError>`. A reader with
-`where T: Parsable<E>` can call `T.Parse(text)` or `T.Parse(text, culture)`
-and propagate `Result<T, E>`. The [sample](../samples/parsable/Main.rvn) lets
-Raven infer both arguments from a fallback. Boolean retains its separate
+Single, Double and Decimal. All thirteen implement `Parsable` with `type ParseError = NumberParseError`. A reader with
+`where T: System.Parsable` can call `T.Parse(text)` or `T.Parse(text, culture)`
+and return `Result<T, T::ParseError>`. The [sample](../samples/parsable/Main.rvn) uses the same reader for a price, an attempt count and a date. Date, TimeOfDay and LocalDateTime bind `ParseError` to `DateTimeParseError`. Boolean retains its separate
 format-only BooleanParseError.
 
 Match standard Raven union cases; avoid manually wrapping carriers or comparing

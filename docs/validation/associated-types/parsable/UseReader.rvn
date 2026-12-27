@@ -1,10 +1,45 @@
 import System.*
 import System.Result.*
 import System.Globalization.*
+import System.Time.*
 import Sample.Readers.*
+
 func Main() {
     if Read("42", 0) is not Ok(42) { Panic("wrong integer") }
     if Read("300", (byte)0) is not Failure(NumberParseError.Overflow) { Panic("wrong error") }
     let price = Read("12,50", 0m, Culture.SwedishSweden)!
     Console.WriteLine(price.ToString("F2", Culture.Invariant))
+
+    let date = Date.Create(2024, 2, 29)!
+    let time = TimeOfDay.Create(13, 4, 5, 1)!
+    let local = LocalDateTime.Create(date, time)
+    let otherDate = Date.Create(2000, 1, 1)!
+    let midnight = TimeOfDay.Create(0, 0, 0)!
+    let otherLocal = LocalDateTime.Create(otherDate, midnight)
+
+    let current = Culture.Current
+    let dayText = if current.Name == "he-IL" { "29.02.2024" } else { "2024-02-29" }
+    let joiner = if current.Name.IsEmpty { "T" } else { " " }
+    let wholeSecond = TimeOfDay.Create(13, 4, 5)!
+    if !Read(dayText, otherDate)!.Equals(date) { Panic("current-culture date") }
+    if !Read("13:04:05", midnight)!.Equals(wholeSecond) { Panic("current-culture time") }
+    if !Read(dayText + joiner + "13:04:05", otherLocal)!.Equals(LocalDateTime.Create(date, wholeSecond)) {
+        Panic("current-culture local date and time")
+    }
+
+    let culture = Culture.ArabicEgypt
+    if !Read("٢٠٢٤-٠٢-٢٩", otherDate, culture)!.Equals(date) { Panic("Arabic date") }
+    if !Read("١٣:٠٤:٠٥٫٠٠٠٠٠٠١", midnight, culture)!.Equals(time) { Panic("Arabic time") }
+    if !Read("٢٠٢٤-٠٢-٢٩T١٣:٠٤:٠٥٫٠٠٠٠٠٠١", otherLocal, culture)!.Equals(local) {
+        Panic("Arabic local date and time")
+    }
+
+    if Read("?", otherDate) is not Failure(DateTimeParseError.InvalidFormat) { Panic("date error") }
+    if Read("?", midnight) is not Failure(DateTimeParseError.InvalidFormat) { Panic("time error") }
+    if Read("?", otherLocal) is not Failure(DateTimeParseError.InvalidFormat) { Panic("local error") }
+    if Read("2023-02-29", otherDate, culture) is not Failure(DateTimeParseError.OutOfRange) { Panic("date range") }
+    if Read("25:00:00", midnight, culture) is not Failure(DateTimeParseError.OutOfRange) { Panic("time range") }
+    if Read("2024-02-29T25:00:00", otherLocal, culture) is not Failure(DateTimeParseError.OutOfRange) {
+        Panic("local range")
+    }
 }

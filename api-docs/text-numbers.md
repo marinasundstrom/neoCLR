@@ -53,7 +53,7 @@ The executable report consumer is maintained in
 Byte, Int16, UInt16, Int32, UInt32, Int64, UInt64, Single and Double, plus the
 development native Decimal value type described below. Boolean and
 Character are not numbers. The eleven Number implementations above also implement
-`System.Parsable with Error = NumberParseError` in development builds after Preview 20.
+`System.Parsable` with `type ParseError = NumberParseError` in development builds after Preview 20.
 IntPtr (`nint`) and UIntPtr (`nuint`) implement the same parsing contract.
 They use the signed and unsigned native-width ranges, respectively.
 
@@ -64,14 +64,15 @@ They use the signed and unsigned native-width ranges, respectively.
 The two static members return the implementing type through native `Self`:
 
 ```raven
-static func Parse(text: string) -> Result<Self, Self::Error>
-static func Parse(text: string, culture: Globalization.Culture) -> Result<Self, Self::Error>
+static func Parse(text: string) -> Result<Self, Self::ParseError>
+static func Parse(text: string, culture: Globalization.Culture) -> Result<Self, Self::ParseError>
 ```
 
 The first overload uses the type's default grammar. For these numbers that
 grammar is invariant. The second overload uses the supplied culture's numeric
 conventions. Invalid input and overflow retain their distinct NumberParseError
-cases. Each implementation binds the associated type `Error`. A generic reader with `where T: System.Parsable` can return `Result<T, T::Error>` from either overload.
+cases. Each implementation binds the associated type `ParseError`. A generic reader with `where T: System.Parsable` can return `Result<T, T::ParseError>` from either overload.
+`System.Time.Date`, `TimeOfDay` and `LocalDateTime` bind `ParseError` to `DateTimeParseError`. Their single-argument overload uses `Culture.Current`. Their two-argument overload uses the supplied culture. Malformed text yields `InvalidFormat`, and invalid civil fields yield `OutOfRange`.
 See the [configuration reader sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/parsable/Main.rvn).
 
 ### Numeric operations
