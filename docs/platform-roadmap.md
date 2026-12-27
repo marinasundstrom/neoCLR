@@ -1,6 +1,6 @@
 # neoCLR platform roadmap
 
-**YAML documents (2026-12-27).** At the author’s request the development class library reads structured page metadata. [YAML node model and reader limits](../api-docs/yaml.md)
+**YAML documents (2026-12-27).** At the author’s request the development class library reads structured page metadata. MarkdownDocument recognizes the header and the Neo.Web sample renders its title. [YAML node model and reader limits](../api-docs/yaml.md)
 
 **Static files (2026-12-27).** At the author's request, development Neo.Web adds opt-in middleware for public assets. [Contract and limits](../api-docs/neo-web.md#static-files-development)
 

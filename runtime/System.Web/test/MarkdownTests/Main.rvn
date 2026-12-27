@@ -1,6 +1,7 @@
 import System.*
 import System.IO.*
 import System.Result.*
+import System.Optional.*
 import System.Text.*
 import System.Web.Html.*
 import System.Web.Markdown.*
@@ -22,6 +23,7 @@ func Check(source: string, expected: string) {
 }
 
 func Main() {
+    CheckDocuments()
     Check(" \t\r\n", "")
     Check("#\n## two\n### three\n#### four\n##### five\n###### six", "<h1></h1><h2>two</h2><h3>three</h3><h4>four</h4><h5>five</h5><h6>six</h6>")
     Check("one\r\ntwo\r \t\rthree\n#four\n####### five\n# six", "<p>one two</p><p>three #four ####### five</p><h1>six</h1>")
@@ -34,4 +36,18 @@ func Main() {
         Panic("Expected closed destination")
     }
     Console.WriteLine("Markdown renderer checks passed")
+}
+
+func CheckDocuments() {
+    let source = "# Hello\n---\n"
+    let plain = MarkdownDocument.Parse(source)!
+    if plain.Body != source || plain.FrontMatter is Some(_) { Panic("Plain document changed") }
+    let fenced = MarkdownDocument.Parse("---\r\ntitle: Hello\r\n---\r\n# 茶\r\n")!
+    if fenced.Body != "# 茶\r\n" || fenced.FrontMatter is None { Panic("Incorrect fenced document") }
+    if MarkdownDocument.Parse("---\nname: text") is not Failure(MarkdownParseError.UnclosedFrontMatter) {
+        Panic("Expected a missing closing fence")
+    }
+    if let Failure(MarkdownParseError.InvalidYaml(cause)) = MarkdownDocument.Parse("---\nok: 1\nbad: [\n---") {
+        if cause.Line != 2 { Panic("Incorrect YAML line") }
+    } else { Panic("Expected a YAML cause") }
 }
