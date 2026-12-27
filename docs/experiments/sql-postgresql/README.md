@@ -10,8 +10,8 @@ Unicode text), NULL/empty text, property and explicit mapping, zero-column rows,
 duplicate aliases, SQLSTATE errors and recovery, commit, rollback, failed transactions,
 nested/stale handles, input rejection and disposal. Tables are temporary and belong to
 its session. `Contracts.rvn` checks owned snapshots, strict access and conversion
-bounds. `Failures.rvn` drives ten Python protocol peers: unsupported authentication,
-malformed startup, opening deadline, oversized frame, COPY, invalid cell length,
+bounds. `Failures.rvn` drives eleven Python protocol peers: unsupported authentication,
+malformed startup, opening and command deadlines, oversized frame, COPY, invalid cell length,
 invalid UTF-8, mismatched columns, excessive rows and fragmented successful messages.
 Peers verify separate Parse/Bind frames, connection retirement after failures and
 scoped `use` cleanup after the fragmented successful response.

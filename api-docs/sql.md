@@ -76,7 +76,7 @@ DDL. Rows remain usable after connection disposal.
 column names to public writable, non-indexed instance properties. T must be a
 nongeneric reference class with a public parameterless constructor; supported
 property types are string, int and bool. Extra result columns are ignored.
-Cell reads preserve their typed cause in `SqlError.Mapping`. Unsupported properties produce a `SqlMappingMessage`. Construction and assignment produce a `SqlReflectionError` with the target type or property name and the original `ReflectionError`. Empty results still validate property shape but perform no
+Cell reads preserve their typed cause in `SqlError.Mapping`. For named members, `SqlMemberMappingError` distinguishes indexed properties, missing or ambiguous parameters and unsupported scalar types. Each case retains the member name. `UnsupportedType(member, targetType)` also identifies the rejected type. An unsupported positional argument produces `SqlParameterTypeError(Index, ActualType)` with its zero-based index. Construction and assignment produce a `SqlReflectionError` with the target type or property name and the original `ReflectionError`. Empty results still validate property shape but perform no
 construction. Constructors/setters may have application side effects; mapping errors
 do not roll back those effects or executed SQL. Native JIT/AOT callers must retain
 reflection construction/setters through an explicit reflection manifest.
@@ -132,7 +132,7 @@ The Mapping case accepts the original required-text, integer, Boolean or reflect
 Use `SqlError.InvalidMapping(message)` for a mapping rule that has no underlying operation failure.
 Recompile SQL consumers and providers against the updated library.
 
-The PostgreSQL transport cause is PostgresTransportError. Connect, Send and Receive retain SocketError. A zero-byte transfer and an expired provider deadline have distinct cases.
+The PostgreSQL transport cause is `PostgresTransportError`. `Connect`, `Send` and `Receive` carry the original `SocketError`, including socket timeouts. When the provider observes its own deadline while processing messages, it returns `StartupDeadlineExpired` during opening or `CommandDeadlineExpired` during execution. Zero-byte sends and unexpected EOF have their own cases. A timeout after sending a command leaves its database outcome unknown.
 Server errors preserve SQLSTATE and are drained through ReadyForQuery. Other wire/I/O
 failures close the connection. Error messages can contain server-provided SQL details;
 applications decide what to log or disclose.

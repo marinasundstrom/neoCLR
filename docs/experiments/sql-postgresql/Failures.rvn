@@ -12,7 +12,7 @@ func Check(condition: bool, message: string) {
 }
 
 async func CheckCase(port: int, mode: string) -> Task<()> {
-    let timeout = if mode == "timeout" { 100 } else { 60000 }
+    let timeout = if mode == "timeout" { 100 } else if mode == "command-timeout" { 3000 } else { 60000 }
     let opening = await PostgresDatabase("postgres", "postgres", port, timeout).Open()
     if mode == "authentication" {
         Check(opening is Failure(SqlError.Unsupported(_)), "Unsupported authentication must fail")
@@ -21,7 +21,7 @@ async func CheckCase(port: int, mode: string) -> Task<()> {
     } else if mode == "timeout" {
         let Failure(SqlError.Transport(cause)) = opening else { Panic("Expected transport timeout") }
         let provider = (PostgresTransportError)cause
-        Check(provider is PostgresTransportError.TimedOut ||
+        Check(provider is PostgresTransportError.StartupDeadlineExpired ||
               provider is PostgresTransportError.Receive(SocketError.TimedOut) ||
               provider is PostgresTransportError.Connect(SocketError.TimedOut) ||
               provider is PostgresTransportError.Send(SocketError.TimedOut), cause.Message)
@@ -38,12 +38,23 @@ async func CheckCase(port: int, mode: string) -> Task<()> {
         if let Failure(error) = opening { Panic(error.ToString()) }
         let Ok(openedConnection) = opening else { Panic("Expected connection") }
         use connection = openedConnection
+        if mode == "command-timeout" {
+            let parameters = ArrayList<KeyValuePair<string, SqlValue>>()
+            let missing = await connection.Execute(SqlStatement("SELECT @absent", parameters))
+            let Failure(SqlError.Mapping(cause)) = missing else { Panic("Expected missing parameter before send") }
+            Check((SqlMemberMappingError)cause is SqlMemberMappingError.MissingParameter("absent"), "Binding retains the missing member")
+        }
         let query = await connection.Execute(SqlStatement("SELECT 1"))
         if mode == "fragmented" {
             let Ok(result) = query else { connection.Dispose(); Panic("Expected fragmented result") }
             Check(result.Row(0).Int32("value") is Ok(42), "Fragmented row value")
         } else {
-            if mode == "oversized" || mode == "rows" {
+            if mode == "command-timeout" {
+                let Failure(SqlError.Transport(cause)) = query else { Panic("Expected command timeout") }
+                let provider = (PostgresTransportError)cause
+                Check(provider is PostgresTransportError.CommandDeadlineExpired ||
+                      provider is PostgresTransportError.Receive(SocketError.TimedOut), cause.Message)
+            } else if mode == "oversized" || mode == "rows" {
                 if !(query is Failure(SqlError.LimitExceeded(_))) {
                     if let Failure(error) = query { Console.WriteLine(error.ToString()) }
                 }

@@ -65,10 +65,12 @@ public class SqlMapper {
         for property in type.GetProperties() {
             if !property.IsStatic && property.GetSetMethod() is Some(_) {
                 let target = property.PropertyType
-                if property.GetIndexParameters().Count != 0 ||
-                   !(target.Equals(typeof(string)) || target.Equals(typeof(int)) ||
+                if property.GetIndexParameters().Count != 0 {
+                    return Failure(SqlError.Mapping(SqlMemberMappingError.Indexed(property.Name)))
+                }
+                if !(target.Equals(typeof(string)) || target.Equals(typeof(int)) ||
                      target.Equals(typeof(bool))) {
-                    return Failure(SqlError.InvalidMapping("Unsupported property: " + property.Name))
+                    return Failure(SqlError.Mapping(SqlMemberMappingError.UnsupportedType(property.Name, target)))
                 }
                 properties.Add(property)
             }

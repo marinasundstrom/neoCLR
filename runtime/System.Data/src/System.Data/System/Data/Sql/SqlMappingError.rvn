@@ -12,6 +12,34 @@ public interface SqlMappingError {
 /// A mapping rule rejected a property, parameter or value shape.
 public record class SqlMappingMessage(val Message: string) : SqlMappingError
 
+/// The positional argument at Index has no SQL scalar representation.
+public class SqlParameterTypeError : SqlMappingError {
+    val Index: int
+    val ActualType: TypeInfo
+
+    init(index: int, actualType: TypeInfo) {
+        Index = index
+        ActualType = actualType
+    }
+
+    val Message: string => "Unsupported SQL parameter at " + Index.ToString() + ": " + ActualType.DisplayName
+}
+
+/// A named mapping member could not supply or receive a scalar SQL value.
+public union SqlMemberMappingError : SqlMappingError {
+    case Indexed(member: string)
+    case AmbiguousParameter(member: string)
+    case MissingParameter(member: string)
+    case UnsupportedType(member: string, targetType: TypeInfo)
+
+    val Message: string => match self {
+        Indexed(let member) => "Indexed SQL property: " + member
+        AmbiguousParameter(let member) => "Ambiguous SQL parameter: " + member
+        MissingParameter(let member) => "Missing readable parameter: " + member
+        UnsupportedType(let member, let target) => "Unsupported SQL type for " + member + ": " + target.DisplayName
+    }
+}
+
 /// Reflection failed while reading a parameter or populating a result object.
 public union SqlReflectionError : SqlMappingError {
     case ParameterGetter(member: string, cause: ReflectionError)

@@ -123,6 +123,9 @@ def peer(listener, mode, errors):
                 assert [tag for tag, _ in requests] == [b'P', b'B', b'D', b'E', b'S']
                 assert requests[0][1] == b'\0SELECT 1\0\0\0'
                 assert requests[1][1] == b'\0\0\0\0\0\0\0\0'
+                if mode == 'command-timeout':
+                    assert connection.recv(1) == b''
+                    return
                 if mode == 'oversized':
                     connection.sendall(b'T' + struct.pack('!i', 65541))
                 elif mode == 'copy':
@@ -207,7 +210,7 @@ try:
              '-Wl,-rpath,' + str(a.jit_host.resolve().parent), '-o', out / 'app'])
         run('postgres-aot', [out / 'app', str(a.postgres_port)], 'PASS SQL PostgreSQL\n')
         report['cases'].append('real PostgreSQL: aot (shared native host)')
-    cases = () if a.queries_only else ('authentication', 'startup', 'timeout', 'oversized', 'copy', 'length', 'utf8', 'columns', 'rows', 'fragmented')
+    cases = () if a.queries_only else ('authentication', 'startup', 'timeout', 'command-timeout', 'oversized', 'copy', 'length', 'utf8', 'columns', 'rows', 'fragmented')
     if cases:
         # Keep the port reserved without listening so no other process can claim it.
         with socket.socket() as refused:
