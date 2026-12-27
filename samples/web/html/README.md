@@ -21,3 +21,10 @@ on port 5080.
 For an environment-based setup, launch VS Code with `RAVEN_SDK_ROOT` pointing
 to the bundle’s `sdk` directory. The tasks also accept `NeoClrBundleRoot`
 pointing to the bundle root. An explicit Raven SDK setting takes precedence.
+
+On the macro experiment branch, use a development compiler built with host macro
+project reference support. The home page reads the ordered `posts` mapping from
+the YAML front matter in `pages/index.md` on each request. Keys are page slugs
+and values are link labels. Add or reorder entries and refresh the browser.
+The host compiler expands the inline `html!` block in
+`Main.rvn` at build time. Its `@for` clause iterates the posts at request time.

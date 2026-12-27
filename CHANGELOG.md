@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- The experimental Markdown home page renders a post list from YAML front matter with a host-generated HtmlWriter template.
+
 - Fields and properties use `GetValue` and `SetValue` for boxed access. Rename exact carrier calls to `GetExactValue` or `SetExactValue`. The generic exact setter preserves the argument’s static type. Existing boxed property callers can drop `Boxed` from the method names.
 
 - `MethodInfo.Invoke` and `ConstructorInfo.Invoke` take boxed arguments. Use `InvokeValues` for exact `Value` carriers, including structural unions. A reflection fixture exercises a boxed carrier passed to an Object parameter. It passes on the interpreter and records a JIT code-generation gap for boxing Value. Both constructor forms return `Object`. A void method returns null through `Invoke` and a unit carrier through `InvokeValues`. Rebuild clients and rename calls that supplied carriers.

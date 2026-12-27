@@ -1,6 +1,7 @@
 module Examples.HtmlPages
 
 import System.*
+import System.Collections.*
 import System.Concurrency.Tasks.*
 import System.IO.*
 import System.Data.Yaml.*
@@ -79,6 +80,21 @@ class Pages {
             html.EndElement()?
         }
         MarkdownRenderer.Render(document.Body, html)?
+        if page == "index" && document.FrontMatter is Some(let header) && header.Root is YamlMapping fields && fields.Find("posts") is Some(YamlMapping entries) {
+            let posts = ArrayList<PostLink>()
+            for entry in entries {
+                if ValidName(entry.Key) && entry.Value is YamlScalar label && label.Kind == YamlScalarKind.String {
+                    posts.Add(PostLink("/" + entry.Key, label.Text))
+                }
+            }
+            html! {
+                <ul>
+                    @for post in posts {
+                        <li><a href="@post.Href">@post.Title</a></li>
+                    }
+                </ul>
+            }
+        }
         html.EndElement()?
         html.EndElement()?
         html.EndElement()?

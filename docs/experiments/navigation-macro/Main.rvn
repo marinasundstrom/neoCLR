@@ -1,0 +1,74 @@
+module Examples.HtmlPages
+
+import System.*
+import System.IO.*
+import System.Web.Html.*
+
+import System.Result.*
+
+func Handwritten(html: HtmlWriter, post: PostLink) -> Result<unit, StreamError> {
+    html.StartElement("a")?
+    html.WriteAttribute("href", post.Href)?
+    html.WriteText(post.Title)?
+    return html.EndElement()
+}
+
+func Render(posts: PostLink[], generated: bool) -> byte[] {
+    let buffer = MemoryStream()
+    let html = HtmlWriter(buffer)
+    if generated {
+        Generated(html, posts)!
+    } else {
+        html.StartElement("h1")!
+        html.WriteText("Posts")!
+        html.EndElement()!
+        html.StartElement("ul")!
+        for post in posts {
+            html.StartElement("li")!
+            Handwritten(html, post)!
+            html.EndElement()!
+        }
+        html.EndElement()!
+    }
+    let size = (int)buffer.GetLength()!
+    let bytes = System.Array<byte>.Create(size)
+    buffer.Seek(0)!
+    let input: SyncInputStream = buffer
+    if input.Read(bytes)! != size { Panic("Short read") }
+    buffer.Close()
+    return bytes
+}
+
+func Generated(html: HtmlWriter, posts: PostLink[]) -> Result<unit, StreamError> {
+    html! {
+        <h1>Posts</h1>
+        <ul>
+            @for post in posts {
+                <li><a href="@post.Href">@post.Title</a></li>
+            }
+        </ul>
+    }
+    return Ok(())
+}
+
+func Check(posts: PostLink[], expected: string) {
+    let actual = Render(posts, true)
+    let baseline = Render(posts, false)
+    let bytes = ("<h1>Posts</h1>" + expected).Utf8Bytes
+    if actual.Length != baseline.Length || actual.Length != bytes.Length { Panic("Length mismatch") }
+    for i in 0..actual.Length {
+        if actual[i] != baseline[i] || actual[i] != bytes[i] { Panic("Byte mismatch") }
+    }
+}
+
+func Main() {
+    Check([], "<ul></ul>")
+    Check([PostLink("/tea?q=\"茶\"&size=2", "Café & <茶>"), PostLink("/notes", "Notes")],
+        "<ul><li><a href=\"/tea?q=&quot;茶&quot;&amp;size=2\">Café &amp; &lt;茶&gt;</a></li><li><a href=\"/notes\">Notes</a></li></ul>")
+    let closed = MemoryStream()
+    closed.Close()
+    if Generated(HtmlWriter(closed), []) is not Failure(StreamError.Closed) {
+        Panic("Template did not propagate the writer failure")
+    }
+    Console.WriteLine("Navigation template matches handwritten UTF-8")
+}

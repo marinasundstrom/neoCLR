@@ -28,6 +28,25 @@ This example uses neoCLR’s Math API, where an overflow is a Result. The same l
 
 [Explore Optional and Result →](../features/outcomes/)
 
+## Macros in Raven
+
+> **Experimental** · neoCLR host macro project references
+
+A Raven macro can translate a template into ordinary writer calls during
+compilation. The Markdown sample defines its post list using HTML elements and
+a repeating region.
+
+```raven
+{{POST_LIST_TEMPLATE}}
+```
+
+The `@for` clause generates a Raven loop over the local `posts` collection. Each iteration writes one list item.
+The macro translates the `href` binding into an `HtmlWriter.WriteAttribute`
+call and the label binding into `HtmlWriter.WriteText`. For example, the
+label `Café & <茶>` becomes `Café &amp; &lt;茶&gt;` in the HTML source.
+
+The macro runs on the compiler’s .NET host. The emitted calls run inline on neoCLR and use the local `html` writer each time the home page renders.
+
 <a id="patterns"></a>
 
 ## Pattern matching

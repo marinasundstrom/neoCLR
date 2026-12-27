@@ -1,5 +1,21 @@
 # Development conversation record
 
+## 2026-12-28 — Compile-time templates for the Markdown site
+
+The author asked whether macros could generate HtmlWriter code before Raven is
+self-hosted on neoCLR, and requested a post list generated at runtime. The
+assistant used a Raven plugin running on the .NET compiler host to generate a
+native link renderer. The author clarified that the template itself should express
+the markup and repetition. The prototype translates a small HTML-shaped template
+inline in the page renderer. An `@for` clause and post bindings compile to ordinary writer calls.
+The author requested website coverage for Raven macros
+and a later feature on the Markdown CMS. See the [navigation prototype](experiments/navigation-macro/README.md).
+
+The author also described model-bound HTML and Markdown views as other ways to
+use the same rendering contract. The assistant proposed caching compiled
+templates by their source and rendered output by the inputs that affect it.
+File-backed template compilation and output cache policy remain open.
+
 ## 2026-12-27 — Familiar patterns across the class library
 
 The author clarified that API design guidelines are conventions. Developers
