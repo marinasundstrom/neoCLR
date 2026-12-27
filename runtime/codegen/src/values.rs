@@ -721,6 +721,11 @@ fn compile_with_driver<M: Module>(
                         || d.dns_cancel.contains(&i)
                         || d.dns_result.contains(&i)
                         || d.dns_addresses.contains(&i)
+                        || d.input_file_open.contains(&i)
+                        || d.input_file_read.contains(&i)
+                        || d.input_file_seek.contains(&i)
+                        || d.input_file_position.contains(&i)
+                        || d.input_file_close.contains(&i)
                         || d.storage_kind.contains(&i)
                         || d.storage_list.contains(&i)
                         || d.storage_names.contains(&i)
@@ -1461,6 +1466,38 @@ fn compile_with_driver<M: Module>(
                 &d.dns_result,
                 "neoclr_dns_result_v1",
                 vec![types::I64, types::I64, types::I64],
+            ),
+            (
+                &d.input_file_open,
+                "neoclr_input_file_open_v1",
+                vec![types::I64, types::I64, types::I64],
+            ),
+            (
+                &d.input_file_read,
+                "neoclr_input_file_read_v1",
+                vec![
+                    types::I32,
+                    types::I64,
+                    types::I32,
+                    types::I32,
+                    types::I64,
+                    types::I64,
+                ],
+            ),
+            (
+                &d.input_file_seek,
+                "neoclr_input_file_seek_v1",
+                vec![types::I32, types::I64, types::I64, types::I64],
+            ),
+            (
+                &d.input_file_position,
+                "neoclr_input_file_position_v1",
+                vec![types::I32, types::I64, types::I64],
+            ),
+            (
+                &d.input_file_close,
+                "neoclr_input_file_close_v1",
+                vec![types::I32, types::I64, types::I64],
             ),
             (
                 &d.storage_kind,

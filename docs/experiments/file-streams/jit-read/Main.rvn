@@ -1,0 +1,17 @@
+module Tests.FileInput
+import System.*
+import System.IO.*
+import System.Result.*
+
+func Main(args: string[]) -> int {
+    let file = FileInputStream.Open(args[0])!
+    let bytes = System.Array<byte>.Create(8)
+    // File reads complete inline. Check that the selected window alone changes.
+    let count = file.Read(bytes, 2, 4).GetResult()!
+    if count != 4 || bytes[1] != 0 || bytes[2] != 80 || bytes[5] != 4 || bytes[6] != 0 { return 1 }
+    if file.GetPosition()! != 4L || file.Seek(1L)! != 1L { return 2 }
+    if file.Read(bytes, 1, 2).GetResult()! != 2 || bytes[1] != 75 { return 3 }
+    file.Close()
+    file.Close()
+    return if file.GetPosition() is Failure(StreamError.Closed) { 0 } else { 4 }
+}

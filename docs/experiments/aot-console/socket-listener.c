@@ -165,6 +165,9 @@ static int32_t publish(void *output, uint64_t tag, uint64_t value) {
     memcpy(output, lanes, sizeof(lanes));
     return 0;
 }
+#if defined(__APPLE__) && defined(NEOCLR_NATIVE_GC)
+#include "../../../runtime/native/storage/file-input.inc"
+#endif
 static uint64_t error_code(int error) {
     return neoclr_os_error_code(error);
 }
@@ -189,6 +192,10 @@ int32_t neoclr_socket_scope_enter_v1(neoclr_socket_scope *scope, neoclr_aot_cont
 }
 int32_t neoclr_socket_scope_leave_v1(neoclr_socket_scope *scope) {
     if (!scope || scope != head) return 3;
+#if defined(__APPLE__) && defined(NEOCLR_NATIVE_GC)
+    for (unsigned i = 0; i < 64; ++i)
+        if (scope->input_files[i].id) close(scope->input_files[i].descriptor);
+#endif
 #ifdef NEOCLR_FILE_WATCH
     for (unsigned i = 0; i < 64; i++) {
         if (scope->file_watches[i]) neoclr_filewatch_close_v1(scope->file_watches[i]);

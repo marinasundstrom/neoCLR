@@ -67,6 +67,10 @@ call; they check cancellation before starting. Nonblocking file/console integrat
 is separate work. Output adapters loop over host partial writes and reject zero
 progress. Buffers and individual requests are bounded to 64 KiB.
 
+Development macOS ARM64 JIT builds support opening a regular file for input,
+reading into a writable byte window, querying the cursor, seeking and closing.
+The invocation releases any remaining input handles at teardown.
+
 File Open/CreateNew and Close remain immediate resource operations. Stream errors
 include Closed, InvalidRange, LimitExceeded, AccessDenied and IoFailure. Invalid
 ranges fail before transfer; pre-cancellation precedes Closed/range checks. The host

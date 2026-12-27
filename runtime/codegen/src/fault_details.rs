@@ -90,6 +90,11 @@ pub struct Options {
     pub primitive_parsers: HashMap<usize, String>,
     pub int32_to_string: Vec<usize>,
     pub string_compare_ordinal: Vec<usize>,
+    pub input_file_open: Vec<usize>,
+    pub input_file_read: Vec<usize>,
+    pub input_file_seek: Vec<usize>,
+    pub input_file_position: Vec<usize>,
+    pub input_file_close: Vec<usize>,
     pub storage_kind: Vec<usize>,
     pub storage_list: Vec<usize>,
     pub storage_names: Vec<usize>,
@@ -605,6 +610,41 @@ impl Options {
                 .into_iter()
                 .flatten()
                 .filter(|r| r["implementation"] == "dns-result-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
+            input_file_open: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "input-file-open-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
+            input_file_read: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "input-file-read-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
+            input_file_seek: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "input-file-seek-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
+            input_file_position: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "input-file-position-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
+            input_file_close: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "input-file-close-v1")
                 .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
                 .collect(),
             storage_kind: report

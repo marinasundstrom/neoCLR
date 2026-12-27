@@ -153,3 +153,11 @@ After adding the Raven wrappers, five resource unit cases pass, including a reta
 handle rejected by a later invocation after that invocation opens its own file.
 The provider verifier now supplies end-to-end Raven evidence for disk/memory byte
 streams, explicit close, closed errors and exclusive creation.
+
+## macOS JIT input regression
+
+Build [FileProbe](jit-read/FileProbe.rvnproj) with the development bundle and
+pass `api-docs/native-reference.zip` as its argument. It checks the ZIP local
+header signature in a nonzero destination window, the file position, a seek
+and repeat close. Run the same executable on the interpreter and macOS ARM64
+JIT.
