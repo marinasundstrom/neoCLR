@@ -15,6 +15,10 @@ development-only behavior and proposals visibly separate.
   revise its explanation in place. Put build history, compiler workarounds
   for maintainers, test runs and branch details in the repository. Link to a
   benchmark page when measurements help a reader make a choice.
+- Write feature guides for someone using the platform. Keep the example,
+  expected result, ownership rules and limits that affect the reader’s choice.
+  Link to detailed contracts for encodings and edge cases, and to benchmark
+  reports for measurements and their conditions.
 - Put preview availability in a separate note or badge. Use a page-level note
   for a shared SDK requirement and a local note for a feature with a different
   release boundary. Keep feature headings and explanations focused on behavior.

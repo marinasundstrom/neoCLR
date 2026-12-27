@@ -8,6 +8,8 @@ During the WebDemo output caching pass, the author asked for preview availabilit
 
 The author asked which pages most needed a feature-focused explanation, then asked to proceed through the assistant’s three choices. The assistant proposed following type and member discovery in [metadata](../website/content/metadata/index.md), leading [native compilation](../website/content/features/native-compilation/index.md) with the execution-mode decision and a runnable build, and explaining [GC](../website/content/features/gc/index.md) through observed counter changes before discussing collector experiments.
 
+The author then asked for the same treatment on other pages, retaining important content while writing for developers using the platform. The assistant reviewed the remaining guides and selected lower-level HTTP and collections to clarify request ownership, collection choices and links to detailed contracts.
+
 The author also suggested revisiting Field Notes to generate navigation and article lists from the available pages. The author suggested a YAML file for the main navigation. The assistant proposed using it to specify menu labels, order and paths, with article lists derived separately from page metadata. Both remain future work. The sample currently keeps its recent-post links in the authored `pages/index.md`.
 
 ## 2026-12-27 — YAML metadata for Markdown pages
