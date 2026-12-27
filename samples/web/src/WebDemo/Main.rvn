@@ -93,7 +93,7 @@ async func Main(arguments: string[]) -> Task<int> {
     return 0
 }
 
-func Configure(app: WebApplication) -> Result<unit, WebError> {
+func Configure(app: WebApplication) -> Result<unit, Error> {
     _ = app.MapOpenApi()?
     _ = app.MapOpenApi("/openapi/items-v2.json", apiVersion: "2")?
     app.Use(LogRequest)?
@@ -119,10 +119,11 @@ func Configure(app: WebApplication) -> Result<unit, WebError> {
     app.MapGet("/download", Download)?
     app.MapGet("/number", NegotiatedNumber)?
     app.Map("/echo/{value}", Echo)?
-    return app.Run(Unmatched)
+    app.Run(Unmatched)?
+    return Ok(())
 }
 
-func MapGroupedRoutes(app: WebApplication) -> Result<unit, WebError> {
+func MapGroupedRoutes(app: WebApplication) -> Result<unit, Error> {
     let hello = app.MapGroup("/hello")?
     hello.MapGet("/{name}", Greeting)?
     hello.MapGet("/current", Current)?
@@ -132,7 +133,7 @@ func MapGroupedRoutes(app: WebApplication) -> Result<unit, WebError> {
     return Ok(())
 }
 
-func MapVersionedItems(app: WebApplication) -> Result<unit, WebError> {
+func MapVersionedItems(app: WebApplication) -> Result<unit, Error> {
     let api = app.MapGroup("/api/{apiVersion}")?
     let first = api.WithApiVersion("1")?
     let second = api.WithApiVersion("2")?

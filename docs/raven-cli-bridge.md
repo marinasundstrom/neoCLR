@@ -21860,3 +21860,13 @@ Binding and reflection consume the typed metadata. Boxing uses the ordinary
 nominal identity. The .NET target diagnoses the declaration as unsupported.
 
 Neo.Web binds named handlers and instance methods to its native RequestDelegate. The matching Raven compiler converts the method group to the declared signature before binding the nominal value and permits by-value capture in async middleware. Rebuild consumers that implement Middleware.
+
+### Endpoint setup errors
+
+On the native Runtime Contract, Raven composes consecutive Result-returning
+member calls whose error types share a unique most-specific interface derived
+from System.Error. The individual methods retain their recovery types. The
+[Neo.Web consumer](experiments/endpoint-errors/README.md) exercises the imported
+methods and propagates through Main. This uses existing native union and
+interface representations. The compiler fixture covers structural error union
+alternatives propagated with a standalone question mark.

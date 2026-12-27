@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 2,
+  "types": [],
+  "modules": [
+    {
+      "assembly": "Consumer",
+      "name": "Examples.EndpointErrors",
+      "retain": ["customAttributes"]
+    }
+  ]
+}

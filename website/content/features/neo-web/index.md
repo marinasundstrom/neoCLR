@@ -376,6 +376,16 @@ is named and tagged, even though its POST uses the same handler:
 {{NEO_WEB_VERSIONED_ITEMS}}
 ```
 
+A helper that registers and names an endpoint can expose one setup error contract.
+
+```raven
+func Configure(app: WebApplication) -> Result<EndpointBuilder, WebApplicationError> {
+    return app.MapGet("/items/{id}", Item)?.WithName("ReadItem")
+}
+```
+
+An ambiguous route skips `WithName`. If registration succeeds and the name is already taken, the endpoint remains registered without that name. A caller can read `error.Message` for either failure. The original registration or naming error is available for recovery, including the rejected route or duplicate name.
+
 `WithName` supplies the OpenAPI `operationId`. The summary, description and
 tags become the corresponding fields of that operation. Names are unique
 across the application. [Endpoint metadata API](/docs/neo-web.html#endpoint-metadata-development)
