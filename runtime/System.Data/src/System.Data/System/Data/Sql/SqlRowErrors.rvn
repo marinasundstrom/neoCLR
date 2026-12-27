@@ -1,6 +1,7 @@
 module System.Data.Sql
 
 import System.*
+import System.Introspection.*
 
 /// The ordinal was outside the buffered row.
 public record class SqlColumnIndexError(val Index: int)
@@ -24,7 +25,8 @@ public union SqlIntegerError : SqlMappingError {
     val Message: string => ToString()
 
     case Text(cause: SqlRequiredTextError)
-    case Number(name: string, cause: NumberParseError)
+    /// The column text could not be parsed as the requested integer type.
+    case Number(name: string, targetType: TypeInfo, cause: NumberParseError)
 }
 
 /// A required Boolean cell accepts t, true, f or false.

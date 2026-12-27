@@ -54,8 +54,12 @@ ordinal. `Text(name)` distinguishes `SqlColumnNameError.Missing(name)` from
 returns `None` for SQL NULL and `Some("")` for an empty string.
 
 `RequiredText(name)` reports `SqlRequiredTextError.Column(cause)` or `Null(name)`.
-`Int32` and `Int64` report `SqlIntegerError.Text(cause)` or `Number(name, cause)`;
-the numeric cause distinguishes invalid format and overflow. `Boolean` reports
+`Int32` and `Int64` report `SqlIntegerError.Text(cause)` for a lookup or NULL failure.
+Once the getter has non-null text, a failed conversion returns
+`Number(name, targetType, cause)`. The `TargetType` is the requested Raven
+integer type. For example, reading `"2147483648"` through `Int32("id")`
+reports `"id"`, `typeof(int)` and `NumberParseError.Overflow`. Reading the same
+cell through `Int64("id")` succeeds. `Boolean` reports
 `SqlBooleanError.Text(cause)` or `InvalidBoolean(name)` and accepts only `t`,
 `f`, `true` and `false`. At the query boundary, use
 `row.Int64("id").MapError(error => SqlError.Mapping(error))` to preserve the cause.

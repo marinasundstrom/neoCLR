@@ -116,14 +116,14 @@ public class SqlRow {
         let text = RequiredText(name).MapError(error => SqlIntegerError.Text(error))?
         return match System.Int64.Parse(text) {
             Ok(let value) => Ok(value)
-            Failure(let error) => Failure(SqlIntegerError.Number(name, error))
+            Failure(let error) => Failure(SqlIntegerError.Number(name, typeof(long), error))
         }
     }
     func Int32(name: string) -> Result<int, SqlIntegerError> {
         let text = RequiredText(name).MapError(error => SqlIntegerError.Text(error))?
         return match System.Int32.Parse(text) {
             Ok(let value) => Ok(value)
-            Failure(let error) => Failure(SqlIntegerError.Number(name, error))
+            Failure(let error) => Failure(SqlIntegerError.Number(name, typeof(int), error))
         }
     }
     func Boolean(name: string) -> Result<bool, SqlBooleanError> {
