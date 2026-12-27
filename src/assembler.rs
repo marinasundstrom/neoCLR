@@ -894,6 +894,8 @@ fn parse_parts(source: &str) -> Result<(Module, Vec<FieldFixup>), Fault> {
                         origin: None,
                         name: ty.definition_name().unwrap_or(&name).into(),
                         generic_parameters,
+                        associated_type: None,
+                        associated_types: Vec::new(),
                         generic_variance: vec![],
                         generic_constraints: vec![],
                         fields: vec![],

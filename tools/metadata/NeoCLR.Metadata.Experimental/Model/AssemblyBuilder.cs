@@ -82,6 +82,9 @@ public sealed partial class AssemblyBuilder
     {
         ValidateAuthoredCompositionBounds();
         ValidateAuthoredTuples();
+        if (types.Any(type => type.Definition.AssociatedTypes.Count != 0 &&
+            (type.Definition.AssociatedTypes.Count != type.GenericParameterNames.Count || type.Definition.GenericParameterVariance?.Any(v => v != GenericVariance.Invariant) == true)))
+            throw new InvalidDataException("An associated type witness must be invariant.");
         var methods = functions.Concat(types.SelectMany(t => t.Methods)).ToArray();
         if (methods.Sum(method => (long)method.Instructions.Count) > 131072) throw new InvalidDataException("assembly instruction limit exceeded");
         if (methods.SelectMany(method => method.Instructions).Sum(instruction =>
@@ -421,6 +424,8 @@ public sealed partial class AssemblyBuilder
 
     private byte[] WriteImage(bool referenceOnly)
     {
+        if (!referenceOnly && types.Any(type => type.Definition.AssociatedTypes.Count != 0))
+            throw new NotSupportedException("Associated type declarations require native image output.");
         if (importedReferences.Values.Any(r => r.ExtendedCli))
             throw new InvalidDataException("extended CLI dependencies require WriteExtendedCliAssembly output");
         if (types.Any(t => t.SpecialConstraints.Values.Any(flags => flags.HasFlag(TypeParameterConstraints.FunctionType))))

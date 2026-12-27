@@ -85,16 +85,15 @@ numeric grammar or require a byte-oriented Parse signature.
 
 ### Typed parsing capability
 
-`System.Parsable<TError>` supports static parsing with a type's default grammar
+`System.Parsable` supports static parsing with a type's default grammar
 or an explicit Culture. The eight fixed-width integers, IntPtr, UIntPtr, Single,
 Double and Decimal implement it using their existing NumberParseError contract. Its
-unconstrained error parameter also accommodates application-defined errors.
+unconstrained associated error also accommodates application-defined errors.
 
 [.NET IParsable](https://learn.microsoft.com/en-us/dotnet/api/system.iparsable-1?view=net-10.0)
 uses a self-type parameter, a format provider and Parse/TryParse. neoCLR uses
 native Self for the success type and includes the recoverable cause in Result.
-Generic algorithms declare the error parameter, and Raven can infer it from
-a unique invariant interface implementation. The [configuration sample](../../samples/parsable/Main.rvn)
+Generic readers name the error as `T::Error`. Each conformance binds it. The [configuration sample](../../samples/parsable/Main.rvn)
 uses this relationship to propagate malformed and out-of-range settings.
 
 ## Validation and reference

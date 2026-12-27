@@ -348,6 +348,12 @@ pub struct TypeDef {
     pub representation: Representation,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub generic_parameters: Vec<Option<String>>,
+    /// Interface-owned associated member. Its current execution witness is slot zero.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub associated_type: Option<AssociatedTypeDeclaration>,
+    /// Ordered witness slots for an interface with multiple associated members.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub associated_types: Vec<AssociatedTypeDeclaration>,
     /// Empty means invariant; otherwise one entry per generic parameter.
     /// Non-invariant entries are admitted only on verified interface declarations.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -358,6 +364,13 @@ pub struct TypeDef {
     pub packing: Option<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub minimum_size: Option<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AssociatedTypeDeclaration {
+    pub name: String,
+    pub parameter: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

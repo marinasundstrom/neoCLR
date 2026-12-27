@@ -1,0 +1,33 @@
+module Experiments.Filtering
+
+import System.*
+import System.Result.*
+import System.Optional.*
+import Experiments.Cursors.*
+
+public class Filter<TItem, TError> : Cursor {
+    type Item = TItem
+    type Error = TError
+
+    private val source: Cursor<TItem, TError>
+    private val keep: (TItem) -> bool
+
+    init(input: Cursor<TItem, TError>, predicate: (TItem) -> bool) {
+        source = input
+        keep = predicate
+    }
+
+    func Next() -> Result<Optional<TItem>, TError> {
+        var item = source.Next()?
+        while item is Some(let value) {
+            if keep(value) { return Ok(item) }
+            item = source.Next()?
+        }
+        return Ok(item)
+    }
+}
+
+public func Where<T>(source: T, keep: (T::Item) -> bool) -> Cursor<T::Item, T::Error> where T: Experiments.Cursors.Cursor {
+    let cursor: Cursor<T::Item, T::Error> = source
+    return Filter(cursor, keep)
+}

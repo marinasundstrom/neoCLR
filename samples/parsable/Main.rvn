@@ -4,7 +4,7 @@ import System.Globalization.*
 import System.Optional.*
 import System.Result.*
 
-func ReadSetting<T, E>(settings: Map<string, string>, key: string, fallback: T, culture: Culture) -> Result<T, E> where T: Parsable<E> {
+func ReadSetting<T>(settings: Map<string, string>, key: string, fallback: T, culture: Culture) -> Result<T, T::Error> where T: System.Parsable {
     if settings.Find(key) is Some(let text) {
         return T.Parse(text, culture)
     }

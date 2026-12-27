@@ -1,0 +1,10 @@
+import System.*
+import System.Result.*
+import System.Globalization.*
+import Sample.Readers.*
+func Main() {
+    if Read("42", 0) is not Ok(42) { Panic("wrong integer") }
+    if Read("300", (byte)0) is not Failure(NumberParseError.Overflow) { Panic("wrong error") }
+    let price = Read("12,50", 0m, Culture.SwedishSweden)!
+    Console.WriteLine(price.ToString("F2", Culture.Invariant))
+}

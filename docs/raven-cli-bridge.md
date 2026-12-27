@@ -21833,3 +21833,13 @@ to an imported unary interface with a concrete primitive argument, such as
 `ValueContract<int>`. The existing constructed bound signature retains its
 argument across import. The three-assembly fixture exercises the inherited
 struct requirement with both an open and a closed interface argument.
+
+## Native associated types and parsing
+
+Native images record each associated member on its declaring interface and identify its invariant type-parameter slot. A conformance supplies that slot through its constructed interface. The metadata reader recovers the member name and slot across assemblies. Generic code can use the projection in a return type and dispatch a static method through the constrained receiver.
+
+The previous numeric contract and current contract both encode a constructed unary interface. An unchanged configuration consumer compiled against the previous main core ran on the interpreter and JIT against the rebuilt main core. This checks that binary and its numeric conformances. New Raven source should constrain the receiver with `where T: System.Parsable`.
+
+The current source contract supports one or two distinctly named associated members on a non-generic interface. Use the fully qualified interface name in projected generic reader bounds. [Cross-assembly fixtures](validation/associated-types/README.md) exercise one and two members.
+
+The unchanged configuration binary also ran on both engines with the bootstrap-built core after the JIT learned the bootstrap compiler’s local-copy sequence before a base initializer. The new reader and consumer ran against the previous main core and runtime for these numeric calls.

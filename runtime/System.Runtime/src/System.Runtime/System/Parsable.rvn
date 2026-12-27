@@ -1,15 +1,18 @@
 module System
 
 /// Parses a value of the implementing type and preserves its recoverable parse error.
-public interface Parsable<TError> {
+public interface Parsable {
+    /// The recoverable error reported by both Parse overloads.
+    type Error
+
     /// Parses text using the implementing type's default grammar.
     /// <param name="text">The text to parse.</param>
     /// <returns>The parsed value or the implementing type's parse error.</returns>
-    static func Parse(text: string) -> Result<Self, TError>
+    static func Parse(text: string) -> Result<Self, Self::Error>
 
     /// Parses text using the supplied culture.
     /// <param name="text">The text to parse.</param>
     /// <param name="culture">The culture to use for parsing.</param>
     /// <returns>The parsed value or the implementing type's parse error.</returns>
-    static func Parse(text: string, culture: Globalization.Culture) -> Result<Self, TError>
+    static func Parse(text: string, culture: Globalization.Culture) -> Result<Self, Self::Error>
 }

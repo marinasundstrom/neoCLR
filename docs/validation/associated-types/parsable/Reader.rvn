@@ -1,0 +1,9 @@
+module Sample.Readers
+import System.*
+import System.Globalization.*
+public func Read<T>(text: string, fallback: T) -> Result<T, T::Error> where T: System.Parsable {
+    return T.Parse(text)
+}
+public func Read<T>(text: string, fallback: T, culture: Culture) -> Result<T, T::Error> where T: System.Parsable {
+    return T.Parse(text, culture)
+}

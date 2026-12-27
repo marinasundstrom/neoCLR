@@ -119,12 +119,12 @@ func `Byte parsing preserves distinct small values`() -> Result<unit, TestFailur
     return Assert.True(false, "Small byte inputs must parse")
 }
 
-func ParseOr<T, E>(text: Optional<string>, fallback: T) -> Result<T, E> where T: Parsable<E> {
+func ParseOr<T>(text: Optional<string>, fallback: T) -> Result<T, T::Error> where T: System.Parsable {
     if text is Some(let value) { return T.Parse(value) }
     return Ok(fallback)
 }
 
-func ParseOr<T, E>(text: Optional<string>, fallback: T, culture: System.Globalization.Culture) -> Result<T, E> where T: Parsable<E> {
+func ParseOr<T>(text: Optional<string>, fallback: T, culture: System.Globalization.Culture) -> Result<T, T::Error> where T: System.Parsable {
     if text is Some(let value) { return T.Parse(value, culture) }
     return Ok(fallback)
 }
@@ -187,4 +187,32 @@ func `generic parsing preserves native width at the unsigned 64-bit boundary`() 
         Failure(NumberParseError.Overflow) => Assert.True(parsed is Failure(NumberParseError.Overflow), "Narrow native-width overflow")
         Failure(NumberParseError.InvalidFormat) => Assert.True(false, "Expected valid unsigned decimal digits")
     }
+}
+
+union SettingParseError {
+    case Missing
+    case Unknown(text: string)
+}
+
+struct SettingLevel : System.Parsable {
+    type Error = SettingParseError
+
+    static func Parse(text: string) -> Result<SettingLevel, SettingParseError> {
+        if text == "normal" { return Ok(SettingLevel()) }
+        if text.IsEmpty { return Failure(SettingParseError.Missing) }
+        return Failure(SettingParseError.Unknown(text))
+    }
+
+    static func Parse(text: string, culture: System.Globalization.Culture) -> Result<SettingLevel, SettingParseError> {
+        return Parse(text)
+    }
+}
+
+[Test]
+func `generic parsing preserves an application error payload`() -> Result<unit, TestFailure> {
+    let bad = ParseOr(Some("verbose"), SettingLevel(), System.Globalization.Culture.Invariant)
+    if bad is Failure(SettingParseError.Unknown(let text)) {
+        return Assert.True(text == "verbose", "Expected original configuration value")
+    }
+    return Assert.True(false, "Expected the application's parse error")
 }

@@ -647,6 +647,12 @@ fn flags<T: Ord + Copy>(values: &[T]) -> std::collections::BTreeSet<T> {
 }
 
 pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
+    let associated_owners: std::collections::HashSet<_> = module
+        .types
+        .iter()
+        .filter(|definition| definition.associated_type.is_some() || !definition.associated_types.is_empty())
+        .map(|definition| definition.name.as_str())
+        .collect();
     let mut struct_interfaces = std::collections::HashSet::new();
     for definition in &module.types {
         for attribute in &definition.custom_attributes {
@@ -749,6 +755,21 @@ pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
         }
         let owner = definition.open_type();
         let inherited = closure(module, &owner)?;
+        // The closure already deduplicates identical substituted views reached through diamonds.
+        if !associated_owners.is_empty() {
+            let mut owners = std::collections::HashSet::new();
+            for contract in &inherited {
+                if let Some(name) = contract.definition_name()
+                    && associated_owners.contains(name)
+                    && !owners.insert(name)
+                {
+                    return Err(Fault::new(format!(
+                        "conflicting associated type bindings for {name} on {}",
+                        definition.name
+                    )));
+                }
+            }
+        }
         if !struct_interfaces.is_empty()
             && definition.representation != Representation::Interface
             && !crate::constraints::value_type(module, &owner)

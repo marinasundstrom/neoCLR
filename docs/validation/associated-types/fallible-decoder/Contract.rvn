@@ -1,0 +1,10 @@
+module Experiments.Cursors
+
+import System.*
+
+public interface Cursor {
+    type Item
+    type Error
+
+    func Next() -> Result<Optional<Self::Item>, Self::Error>
+}

@@ -2463,6 +2463,8 @@ pub(super) fn collect<'a, 'image>(
                 crate::metadata::Representation::Record
             },
             generic_parameters: d.generic_parameters.iter().cloned().map(Some).collect(),
+            associated_type: None,
+            associated_types: Vec::new(),
             generic_variance: if d
                 .variance
                 .iter()

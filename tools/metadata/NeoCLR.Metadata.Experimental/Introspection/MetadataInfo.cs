@@ -165,6 +165,10 @@ public sealed class NominalTypeInfo : TypeInfo
     public bool NativeGrapheme => definition.NativeGrapheme;
     /// <summary>Gets the explicit opaque memory-view contract.</summary>
     public MemoryViewKind? MemoryView => definition.MemoryView;
+    /// <summary>Gets this interface’s associated type declaration, if present.</summary>
+    public AssociatedTypeDeclaration? AssociatedType => definition.AssociatedType;
+    /// <summary>Gets the associated members in declaration order.</summary>
+    public IReadOnlyList<AssociatedTypeDeclaration> AssociatedTypes => definition.AssociatedTypes;
     /// <summary>Gets whether the declaration is a nominal enum.</summary>
     public bool IsEnum => definition.IsEnum;
 }

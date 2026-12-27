@@ -6,7 +6,9 @@ import System.Result.*
 
 /// An exact base-ten value with a 96-bit coefficient and scale from zero through 28.
 /// Arithmetic rounds discarded digits to even and faults on overflow or division by zero.
-public struct Decimal : Number, Parsable<NumberParseError>, EquatableTo<Decimal>, Formattable {
+public struct Decimal : Number, Parsable, EquatableTo<Decimal>, Formattable {
+    type Error = NumberParseError
+
     private val flags: int
     private val high: uint
     private val low: uint
