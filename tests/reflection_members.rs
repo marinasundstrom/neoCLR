@@ -8,7 +8,7 @@ fn services() -> String {
         "Invoke",
         "FieldGet",
         "FieldSet",
-        "ConstructorInvoke",
+        "ConstructorInvokeBoxed",
     ] {
         for check in [false, true] {
             let (tail, result) = match name {
@@ -166,7 +166,7 @@ fn exact(types: &str, owner: &str, member: &str, body: &str, check: bool) -> neo
     let mut m = invoke(
         types,
         &format!(
-            "{body}ldtoken {owner}\nldc.i4 123456\nldloc empty\nldloc arguments\ncall neoCLR.Runtime.ReflectionConstructorInvoke{}(System.RuntimeTypeHandle,Int32,System.Object,arrayref<System.Object>)\n{}",
+            "{body}ldtoken {owner}\nldc.i4 123456\nldloc empty\nldloc arguments\ncall neoCLR.Runtime.ReflectionConstructorInvokeBoxed{}(System.RuntimeTypeHandle,Int32,System.Object,arrayref<System.Object>)\n{}",
             if check { "Check" } else { "" },
             if check {
                 ""

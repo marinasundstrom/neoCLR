@@ -39,6 +39,8 @@ pub fn bind(
             matches!(
                 f.name.as_str(),
                 "neoCLR.Runtime.ReflectionConstructorInvoke"
+                    | "neoCLR.Runtime.ReflectionConstructorInvokeBoxed"
+                    | "neoCLR.Runtime.ReflectionConstructorInvokeBoxedCheck"
                     | "neoCLR.Runtime.ReflectionConstructorInvokeCheck"
                     | "neoCLR.Runtime.ReflectionConstructArgs"
                     | "neoCLR.Runtime.ReflectionConstructArgsCheck"
@@ -52,7 +54,16 @@ pub fn bind(
     for index in services {
         let f = &input.functions[index];
         let check = f.name.ends_with("Check");
-        let payload = if f.name.starts_with("neoCLR.Runtime.ReflectionInvoke") { Type::Value } else { object.clone() };
+        let payload = if f.name.starts_with("neoCLR.Runtime.ReflectionInvoke") {
+            Type::Value
+        } else {
+            object.clone()
+        };
+        let exact_arguments = matches!(
+            f.name.as_str(),
+            "neoCLR.Runtime.ReflectionConstructorInvoke"
+                | "neoCLR.Runtime.ReflectionConstructorInvokeCheck"
+        );
         if f.owner.is_some()
             || f.instance
             || f.parameters
@@ -60,7 +71,11 @@ pub fn bind(
                     Type::RuntimeTypeHandle,
                     Type::Int32,
                     object.clone(),
-                    Type::ArrayRef(Box::new(payload.clone())),
+                    Type::ArrayRef(Box::new(if exact_arguments {
+                        Type::Value
+                    } else {
+                        payload.clone()
+                    })),
                 ]
             || f.returns != if check { Type::Int32 } else { payload }
             || f.no_result
@@ -162,23 +177,12 @@ pub fn bind(
                         && constructor.no_result
                         && constructor.returns == Type::Void
                         && constructor.parameters.iter().all(|ty| {
-                            source.is_object_reference_type(ty)
-                                || matches!(
+                            (exact_arguments
+                                || neoclr::native_metadata::has_boxed_constructor_view(source, ty))
+                                && neoclr::native_metadata::supported_property_value(
+                                    source,
                                     ty,
-                                    Type::Boolean
-                                        | Type::Char
-                                        | Type::SByte
-                                        | Type::Byte
-                                        | Type::Int16
-                                        | Type::UInt16
-                                        | Type::Int32
-                                        | Type::UInt32
-                                        | Type::Int64
-                                        | Type::UInt64
-                                        | Type::IntPtr
-                                        | Type::UIntPtr
-                                        | Type::Single
-                                        | Type::Double
+                                    exact_arguments,
                                 )
                         });
                     if !supported {
@@ -199,6 +203,16 @@ pub fn bind(
                         ]);
                         require(&mut body, check, 8);
                         for (pi, ty) in constructor.parameters.iter().enumerate() {
+                            if exact_arguments {
+                                body.extend([
+                                    Op::Arg(3),
+                                    Op::Int(i32::try_from(pi)?),
+                                    Op::ArrayElement(Type::Value),
+                                    Op::IsValue(ty.clone()),
+                                ]);
+                                require(&mut body, check, 8);
+                                continue;
+                            }
                             let reference = source.is_object_reference_type(ty);
                             let skip_null = if reference {
                                 let branch = body.len() + 4;
@@ -234,8 +248,14 @@ pub fn bind(
                                 body.extend([
                                     Op::Arg(3),
                                     Op::Int(i32::try_from(pi)?),
-                                    Op::ArrayElement(object.clone()),
-                                    if source.is_object_reference_type(ty) {
+                                    Op::ArrayElement(if exact_arguments {
+                                        Type::Value
+                                    } else {
+                                        object.clone()
+                                    }),
+                                    if exact_arguments {
+                                        Op::UnpackValue(ty.clone())
+                                    } else if source.is_object_reference_type(ty) {
                                         Op::CastClass(ty.clone())
                                     } else {
                                         Op::UnboxAny(ty.clone())
@@ -294,7 +314,7 @@ mod tests {
             "ReflectionConstructorInvoke"
         };
         let result = if check { "Int32" } else { "System.Object" };
-        let mut source = neoclr::assemble(&format!(".module ConstructorTest\n.type class System.Object\n.method instance .ctor() -> void\nret\n.end\n.end\n.type class Item\n.extends System.Object\n.field Value Int32\n.method instance .ctor(Int32 value) -> void\nldarg 0\ncall instance System.Object::.ctor()\nldarg 0\nldarg value\nstfld 0\nret\n.end\n.end\n.function neoCLR.Runtime.{name}(RuntimeTypeHandle,Int32,System.Object,arrayref<System.Object>) -> {result}\n.methodimpl InternalCall\n.end\n.entry Main\n.function Main() -> Int32\nldc.i4 0\nret\n.end")).unwrap();
+        let mut source = neoclr::assemble(&format!(".module ConstructorTest\n.type class System.Object\n.method instance .ctor() -> void\nret\n.end\n.end\n.type class Item\n.extends System.Object\n.field Value Int32\n.method instance .ctor(Int32 value) -> void\nldarg 0\ncall instance System.Object::.ctor()\nldarg 0\nldarg value\nstfld 0\nret\n.end\n.end\n.function neoCLR.Runtime.{name}(RuntimeTypeHandle,Int32,System.Object,arrayref<Value>) -> {result}\n.methodimpl InternalCall\n.end\n.entry Main\n.function Main() -> Int32\nldc.i4 0\nret\n.end")).unwrap();
         let object = Type::from_name("System.Object");
         let constructor = source
             .functions
@@ -330,7 +350,7 @@ mod tests {
             Op::LocalAddress(0),
             Op::InitializeObject(object.clone()),
             Op::Int(argument_count),
-            Op::NewArray(object.clone()),
+            Op::NewArray(Type::Value),
             Op::Store(1),
         ];
         if argument_count == 1 {
@@ -338,8 +358,8 @@ mod tests {
                 Op::Load(1),
                 Op::Int(0),
                 Op::Int(42),
-                Op::BoxValue(Type::Int32),
-                Op::StoreArrayElement(object.clone()),
+                Op::PackValue(Type::Int32),
+                Op::StoreArrayElement(Type::Value),
             ]);
         }
         body.extend([
@@ -359,7 +379,7 @@ mod tests {
             body.extend([Op::CastClass(Type::from_name("Item")), Op::Field(0)]);
         }
         body.push(Op::Return);
-        source.functions[main].locals = vec![object.clone(), Type::ArrayRef(Box::new(object))];
+        source.functions[main].locals = vec![object.clone(), Type::ArrayRef(Box::new(Type::Value))];
         source.functions[main].body = body;
         let definitions: Vec<_> = source
             .types

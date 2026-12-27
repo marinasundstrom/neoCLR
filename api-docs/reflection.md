@@ -138,16 +138,15 @@ and UnsupportedField distinguish unsupported metadata shapes. User Faults stay t
 
 ## Retained constructor invocation
 
-`ConstructorReflectionExtensions.Invoke(self: ConstructorInfo, params arguments: Object?[])
+`ConstructorReflectionExtensions.Invoke(self: ConstructorInfo, params arguments: Value[])
 -> Result<Object, ConstructorInvocationError>` invokes the selected constructor directly.
 Import `System.Runtime.Reflection.*` and call `constructor.Invoke(arguments)`.
 Keep the descriptor after startup discovery to avoid overload selection on each call.
 
 This extension supports concrete nongeneric reference classes and value records,
-including admitted standard union cases and carriers. Arguments accept exact boxed
-built-in scalars, exact boxed nongeneric value records, or assignable references/null.
-Values are boxed on return. Construct a union case first, then pass that boxed case
-to the selected carrier constructor. No implicit boxed case-to-carrier conversion,
+including admitted standard union cases and carriers. Pack each argument at its declared parameter type. For example, `constructor.Invoke(Value.From<int | bool>(42))` passes the integer alternative of a structural union. Passing `Value.From(42)` to the same constructor yields `InvalidArguments`. The result is the constructed object, boxed for a value record.
+
+Use `InvokeBoxed(params arguments: Object?[])` when the source supplies boxed objects, as in dependency injection. It accepts compatible references, nulls and exact boxed scalar or record values. No implicit boxed case-to-carrier conversion,
 coercion, enum construction, generic value construction, optional defaults, byref/out
 arguments or private execution is supplied. The TypeInfo.CreateInstance overloads
 retain their existing reference-class-only contract.
@@ -160,7 +159,7 @@ This retains constructor selection, not a compiled execution plan.
 See the [tested union construction case](/features/reflection/#development-case-preparing-union-constructors-for-routes).
 
 
-`ConstructorInfo.Invoke(arguments: Sequence<Object?>)` copies a dynamic argument
+`ConstructorInfo.Invoke(arguments: Sequence<Value>)` copies a dynamic argument
 collection before using the same retained-constructor invocation contract. This
 supports cached route bindings without exposing private array-allocation services.
 The caller controls collection mutation while it is copied. It adds no overload

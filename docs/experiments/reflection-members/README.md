@@ -30,7 +30,10 @@ its old CLI harness is not qualification of the current native compiler.
 [Invocation.rvn](Invocation.rvn) exercises unique, missing and ambiguous
 constructor matches, typed result checks, virtual dispatch, static methods,
 typed nulls, integer and structural-union arguments and results, unit results, visibility and invalid
-receivers and arguments. Both engines print `Passed reflection invocation parity`.
+receivers and arguments. The `Choice` constructor receives both alternatives of `int | bool` through the array and sequence overloads. Both engines print `Passed reflection invocation parity`.
 [Invocation.retention.json](Invocation.retention.json) retains executable methods
-on the base class and constructors on both classes. With only `methods` retained
+on the base class and constructors on all three classes. With only `methods` retained
 on `Meter`, passing `inspect-only` checks the JIT’s metadata-only behavior.
+
+
+The full System.Runtime image for this fixture contains 4,096 methods, the current native metadata writer limit. Adding another core method requires revisiting that limit or reducing the method count.

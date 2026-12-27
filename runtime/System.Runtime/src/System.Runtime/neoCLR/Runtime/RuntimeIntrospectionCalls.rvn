@@ -56,10 +56,16 @@ internal extern func ReflectionConstructArgs(arg0: System.RuntimeTypeHandle, arg
 internal extern func ReflectionConstructArgsCheck(arg0: System.RuntimeTypeHandle, arg1: int, arg2: Object?, arg3: Object?[]) -> int;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ReflectionConstructorInvoke(arg0: System.RuntimeTypeHandle, arg1: int, arg2: Object?, arg3: Object?[]) -> System.Object;
+internal extern func ReflectionConstructorInvoke(arg0: System.RuntimeTypeHandle, arg1: int, arg2: Object?, arg3: System.Runtime.Value[]) -> System.Object;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
-internal extern func ReflectionConstructorInvokeCheck(arg0: System.RuntimeTypeHandle, arg1: int, arg2: Object?, arg3: Object?[]) -> int;
+internal extern func ReflectionConstructorInvokeCheck(arg0: System.RuntimeTypeHandle, arg1: int, arg2: Object?, arg3: System.Runtime.Value[]) -> int;
+
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func ReflectionConstructorInvokeBoxed(arg0: System.RuntimeTypeHandle, arg1: int, arg2: Object?, arg3: Object?[]) -> System.Object;
+
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func ReflectionConstructorInvokeBoxedCheck(arg0: System.RuntimeTypeHandle, arg1: int, arg2: Object?, arg3: Object?[]) -> int;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func ReflectionFieldGet(arg0: System.RuntimeTypeHandle, arg1: int, arg2: Object?) -> System.Runtime.Value;

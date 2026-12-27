@@ -66,7 +66,7 @@ Each request can construct an ordinary union and dispatch with `match`:
 {{UNION_CONSTRUCTION_SAMPLE}}
 ```
 
-`ConstructorInfo.Invoke` executes the exact retained constructor. Nongeneric value
+`ConstructorInfo.Invoke` executes the exact retained constructor and returns the constructed object. Pack arguments with `Value.From<T>` using the declared parameter type. The sample uses `InvokeBoxed` to pass the constructed case object to the carrier constructor. Nongeneric value
 records, including admitted union cases and carriers, are supported through this
 extension. Access and argument checks run on every invocation; discovery and overload
 selection do not. TypeInfo activation keeps its reference-class-only contract.

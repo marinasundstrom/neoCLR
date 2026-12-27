@@ -80,15 +80,11 @@ fn target(f: &Function) -> FunctionRef {
         parameters: f.parameters.clone(),
     }
 }
-fn constructor_value(module: &Module, ty: &Type) -> bool {
-    supported_value(module, ty)
-        || module.type_definition(ty).is_some_and(|d| {
-            !d.is_reference_type
-                && d.representation == Representation::Record
-                && d.generic_parameters.is_empty()
-                && !d.is_abstract
-        })
+/// Object-based invocation can only supply a union through its reference view.
+pub fn has_boxed_constructor_view(module: &Module, ty: &Type) -> bool {
+    !matches!(ty, Type::Union(parts) if parts.iter().any(|part| !module.is_object_reference_type(part)))
 }
+
 fn shape(module: &Module, f: &Function, constructor: bool, exact: bool) -> bool {
     f.generic_parameters.is_empty()
         && (!f.receiver_byref || exact && constructor)
@@ -96,12 +92,10 @@ fn shape(module: &Module, f: &Function, constructor: bool, exact: bool) -> bool 
         && f.pinvoke.is_none()
         && !crate::interfaces::is_bodyless(module, f)
         && f.parameters.iter().all(|t| {
-            if !constructor {
+            if !constructor || exact {
                 crate::reflection_properties::supported_property_value(module, t, true)
-            } else if exact {
-                constructor_value(module, t)
             } else {
-                supported_value(module, t)
+                has_boxed_constructor_view(module, t) && supported_value(module, t)
             }
         })
         && (constructor
@@ -151,14 +145,15 @@ fn matches(module: &Module, f: &Function, args: &[Value]) -> bool {
             .all(|(t, v)| value_matches(module, v, t))
 }
 // kind: 0 selects a class constructor, 1 invokes a method, 2/3 access fields,
-// 4 invokes the exact retained constructor (including value records).
+// 4/5 invoke a retained constructor with Value/boxed arguments.
 fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
     let owner =
         crate::reflection_execution::bound_type(module, &args[0]).map_err(|_| Error::Unbound)?;
     let d = module.type_definition(&owner).ok_or(Error::Unsupported)?;
-    if (!d.is_reference_type && kind != 4 && !matches!(kind, 2 | 3))
+    let exact_constructor = matches!(kind, 4 | 5);
+    if (!d.is_reference_type && !exact_constructor && !matches!(kind, 2 | 3))
         || d.representation != Representation::Record
-        || (!d.generic_parameters.is_empty() && kind != 4)
+        || (!d.generic_parameters.is_empty() && !exact_constructor)
     {
         return Err(Error::Unsupported);
     }
@@ -271,13 +266,18 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
             body.push(Op::PackValue(field.ty.clone()));
         }
     } else {
-        let constructor = kind == 0 || kind == 4;
-        let element_type = if constructor { object() } else { Type::Value };
+        let constructor = kind == 0 || exact_constructor;
+        let boxed_arguments = matches!(kind, 0 | 5);
+        let element_type = if boxed_arguments {
+            object()
+        } else {
+            Type::Value
+        };
         let arguments = values(&args[3], &element_type)?;
         if constructor && d.is_abstract {
             return Err(Error::Unsupported);
         }
-        let f = if kind == 4 {
+        let f = if exact_constructor {
             // Definition rows are local to the defining module, including after
             // linking. Resolve the exact owner/row identity, never an overload.
             module
@@ -320,7 +320,7 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
                 .ok_or(Error::Missing)?
         };
         let closed;
-        let f = if kind == 4 && !d.generic_parameters.is_empty() {
+        let f = if exact_constructor && !d.generic_parameters.is_empty() {
             let Type::Constructed {
                 arguments: type_arguments,
                 ..
@@ -344,8 +344,15 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
         } else {
             f
         };
-        validate_target(module, &owner, f, constructor, kind == 4)?;
-        let valid_arguments = if constructor {
+        validate_target(module, &owner, f, constructor, exact_constructor)?;
+        if kind == 5
+            && f.parameters
+                .iter()
+                .any(|t| !has_boxed_constructor_view(module, t))
+        {
+            return Err(Error::Unsupported);
+        }
+        let valid_arguments = if boxed_arguments {
             matches(module, f, &arguments)
         } else {
             arguments.len() == f.parameters.len()
@@ -373,7 +380,7 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
                 Op::Arg(3),
                 Op::Int(i as i32),
                 Op::ArrayElement(element_type.clone()),
-                if constructor {
+                if boxed_arguments {
                     convert(module, ty)
                 } else {
                     Op::UnpackValue(ty.clone())

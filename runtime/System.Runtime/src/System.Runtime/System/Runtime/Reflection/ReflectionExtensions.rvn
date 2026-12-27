@@ -288,15 +288,16 @@ public extension FieldReflectionExtensions for FieldInfo {
 }
 
 public extension ConstructorReflectionExtensions for ConstructorInfo {
-    func Invoke(arguments: System.Collections.Sequence<Object?>) -> Result<Object, ConstructorInvocationError> {
-        let snapshot = System.Array<Object?>.Create(arguments.Count)
+    func Invoke(arguments: System.Collections.Sequence<System.Runtime.Value>) -> Result<Object, ConstructorInvocationError> {
+        let snapshot = System.Array<System.Runtime.Value>.Create(arguments.Count)
         for index in 0..arguments.Count {
             snapshot[index] = arguments[index]
         }
         return self.Invoke(snapshot)
     }
 
-    func Invoke(params arguments: Object?[]) -> Result<Object, ConstructorInvocationError> {
+    /// <summary>Invokes the selected constructor with arguments packed at its declared parameter types.</summary>
+    func Invoke(params arguments: System.Runtime.Value[]) -> Result<Object, ConstructorInvocationError> {
         if self is RuntimeConstructorInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {
@@ -305,19 +306,36 @@ public extension ConstructorReflectionExtensions for ConstructorInfo {
                     if status == 0 {
                         return Ok(neoCLR.Runtime.ReflectionConstructorInvoke(handle, implementation.DefinitionIndex, null, arguments))
                     }
-                    if status == 1 {
-                        return Failure(ConstructorInvocationError.UnboundMetadata)
+                    return Failure(match status {
+                        1 => ConstructorInvocationError.UnboundMetadata
+                        2 => ConstructorInvocationError.UnsupportedType
+                        3 => ConstructorInvocationError.AccessDenied
+                        4 => ConstructorInvocationError.MissingConstructor
+                        _ => ConstructorInvocationError.InvalidArguments
+                    })
+                }
+            }
+        }
+        return Failure(ConstructorInvocationError.UnboundMetadata)
+    }
+
+    /// <summary>Invokes the selected constructor with boxed arguments from an object-based provider.</summary>
+    func InvokeBoxed(params arguments: Object?[]) -> Result<Object, ConstructorInvocationError> {
+        if self is RuntimeConstructorInfo implementation {
+            if let Some(owner) = implementation.DeclaringType {
+                if owner is RuntimeNominalTypeInfo runtimeOwner {
+                    let handle = runtimeOwner.ExecutionHandle
+                    let status = neoCLR.Runtime.ReflectionConstructorInvokeBoxedCheck(handle, implementation.DefinitionIndex, null, arguments)
+                    if status == 0 {
+                        return Ok(neoCLR.Runtime.ReflectionConstructorInvokeBoxed(handle, implementation.DefinitionIndex, null, arguments))
                     }
-                    if status == 2 {
-                        return Failure(ConstructorInvocationError.UnsupportedType)
-                    }
-                    if status == 3 {
-                        return Failure(ConstructorInvocationError.AccessDenied)
-                    }
-                    if status == 4 {
-                        return Failure(ConstructorInvocationError.MissingConstructor)
-                    }
-                    return Failure(ConstructorInvocationError.InvalidArguments)
+                    return Failure(match status {
+                        1 => ConstructorInvocationError.UnboundMetadata
+                        2 => ConstructorInvocationError.UnsupportedType
+                        3 => ConstructorInvocationError.AccessDenied
+                        4 => ConstructorInvocationError.MissingConstructor
+                        _ => ConstructorInvocationError.InvalidArguments
+                    })
                 }
             }
         }

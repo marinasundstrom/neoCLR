@@ -4,6 +4,7 @@ import System.Collections.*
 import System.Introspection.*
 import System.Optional.*
 import System.Result.*
+import System.Runtime.*
 import System.Runtime.Reflection.*
 import System.Web.Http.*
 
@@ -33,27 +34,27 @@ class BoundRoute {
     val Pattern: RoutePattern => pattern
 
     func Construct(captures: RouteMatch) -> Result<Object, RouteMappingError> {
-        let arguments = ArrayList<Object?>()
+        let arguments = ArrayList<Value>()
         for index in 0..names.Count {
             if integers[index] {
                 let value = match captures.GetInt32(names[index]) {
                     Ok(let number) => number
                     Failure(_) => return Failure(RouteMappingError.InvalidParameter(names[index], "Int32"))
                 }
-                arguments.Add(value)
+                arguments.Add(Value.From(value))
             } else {
                 let value = match captures.Get(names[index]) {
                     Ok(let text) => text
                     Failure(_) => return Failure(RouteMappingError.InvalidParameter(names[index], "String"))
                 }
-                arguments.Add(value)
+                arguments.Add(Value.From(value))
             }
         }
         let payload = match constructor.Invoke(arguments) {
             Ok(let value) => value
             Failure(_) => return Failure(RouteMappingError.ConstructionFailed("Case construction failed"))
         }
-        return match carrier.Invoke(payload) {
+        return match carrier.InvokeBoxed(payload) {
             Ok(let value) => Ok(value)
             Failure(_) => Failure(RouteMappingError.ConstructionFailed("Union construction failed"))
         }

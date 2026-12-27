@@ -46,7 +46,7 @@ numeric conformances, including IntPtr and UIntPtr, plus Date, TimeOfDay and Loc
 Type-page signatures and associated-type sections come from RavenDoc’s native metadata renderer. The snapshot manifest records the renderer revision and core image hash for this refresh.
 
 The cached route-mapper slice adds documented RoutePattern.GetParameterNames/Overlaps,
-TypeInfo.IsVisible and the ConstructorInfo.Invoke Sequence<Object?> overload. All
+TypeInfo.IsVisible and the ConstructorInfo.Invoke Sequence<Value> overload. All
 use existing selected types; the matching reference and snapshot include their members.
 RavenDoc currently labels the Invoke group `self(...)` and spells the emitted
 extension signature `static func self`; both overloads and their XML descriptions

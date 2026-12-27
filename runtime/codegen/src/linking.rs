@@ -448,6 +448,8 @@ pub fn prepare(
                 f.name.as_str(),
                 "neoCLR.Runtime.TypeMethods"
                     | "neoCLR.Runtime.ReflectionConstructorInvoke"
+                    | "neoCLR.Runtime.ReflectionConstructorInvokeBoxed"
+                    | "neoCLR.Runtime.ReflectionConstructorInvokeBoxedCheck"
                     | "neoCLR.Runtime.ReflectionConstructorInvokeCheck"
                     | "neoCLR.Runtime.ReflectionFieldGet"
                     | "neoCLR.Runtime.ReflectionFieldGetCheck"
