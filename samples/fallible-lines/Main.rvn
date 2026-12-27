@@ -1,0 +1,30 @@
+import System.*
+import System.Collections.*
+import System.IO.*
+import System.Optional.*
+import System.Result.*
+
+func Reader(text: string) -> SyncTextReader {
+    let stream = MemoryStream()
+    let output: SyncOutputStream = stream
+    output.Write(text.Utf8Bytes)!
+    stream.Seek(0)!
+    return SyncStreamReader.Create(stream)
+}
+
+func Main() {
+    let reader = Reader("\nred\nblue\n")
+    let lines = reader.Lines(4).Filter(line => !line.IsEmpty)
+    if lines.Next() is not Ok(Some("red")) { Panic("Expected red") }
+    if lines.Next() is not Ok(Some("blue")) { Panic("Expected blue") }
+    if lines.Next() is not Ok(None) { Panic("Expected clean exhaustion") }
+    if lines.Next() is not Ok(None) { Panic("Expected repeated exhaustion") }
+    reader.Close()
+
+    let limited = Reader("ok\nlonger\n")
+    let bounded = limited.Lines(3).Filter(line => !line.IsEmpty)
+    if bounded.Next() is not Ok(Some("ok")) { Panic("Expected first line") }
+    if bounded.Next() is not Failure(TextReadError.LimitExceeded) { Panic("Expected line limit") }
+    limited.Close()
+    Console.WriteLine("Read red and blue to EOF; the longer line exceeded its limit.")
+}

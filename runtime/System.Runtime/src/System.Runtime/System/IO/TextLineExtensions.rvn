@@ -1,0 +1,27 @@
+module System.IO
+
+import System.*
+import System.Collections.*
+
+public extension TextLineExtensions for SyncTextReader {
+    /// Borrows this reader and lazily pulls lines with ReadLine's per-line UTF-8 byte limit.
+    /// The caller retains ownership of the reader and its cursor.
+    func Lines(maxUtf8Bytes: int) -> FallibleIterator<string, TextReadError> {
+        return TextLineIterator(self, maxUtf8Bytes)
+    }
+}
+
+internal class TextLineIterator : FallibleIterator {
+    type Item = string
+    type Error = TextReadError
+
+    private val reader: SyncTextReader
+    private val limit: int
+
+    init(reader: SyncTextReader, maxUtf8Bytes: int) {
+        self.reader = reader
+        limit = maxUtf8Bytes
+    }
+
+    func Next() -> Result<Optional<string>, TextReadError> => reader.ReadLine(limit)
+}
