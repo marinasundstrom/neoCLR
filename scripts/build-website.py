@@ -359,6 +359,7 @@ def main():
         shutil.copyfile(SOURCE / name, OUTPUT / name)
     raven = 'docs/experiments/raven-target/samples/'
     samples = {
+        'FIELD_NOTES_INDEX': ('samples/web/html/pages/index.md', '---', '](/field-notes)', True),
         'NEO_WEB_HOME': ('samples/web/src/WebDemo.Logic/Endpoints.rvn', 'public async func Home(', '\n}', True),
         'NEO_WEB_MAIN': ('samples/web/src/WebDemo/Main.rvn', 'async func Main(', '\n}', True),
         'NATIVE_CALLBACK_IMPORT': ('runtime/System.Runtime/test/NativeCallbackTests/Imports.rvn', 'import System.Runtime.InteropServices.*', '\n\n[NativeImport("native-callback-fixture", EntryPoint: "native_callback_twice")]', False),
@@ -367,7 +368,7 @@ def main():
         'NEOIL_TOUR': ('samples/neoil-tour/main.neoil', '.module ILTour', '\n.end', True),
         'NEOIL_FUNCTION': ('samples/neoil-tour/main.neoil', '.function Main', '\n.end', True),
         'NEOIL_VOID': ('samples/neoil-tour/main.neoil', '.function Identity', '\n.function Main', False),
-        'LOCALIZATION_FORMAT_SAMPLE': ('extensions/Neo.Localization/test/Neo.Localization.Tests/NeoClr/RuntimeTests/Tests.rvn', '    _ = Assert.Equal("Hej Raven!"', '    _ = Assert.Equal("A/B"', False),
+        'LOCALIZATION_FORMAT_SAMPLE': ('extensions/Neo.Localization/test/Neo.Localization.Tests/NeoClr/RuntimeTests/Tests.rvn', '    Assert.Equal("Hej Raven!"', '    Assert.Equal("A/B"', False),
         'SQL_PERSON_MODEL': ('docs/experiments/postgresql-people/Main.rvn', 'public class Person', '\n}', True),
         'SQL_POSITIONAL_PEOPLE': ('docs/experiments/postgresql-people/Main.rvn', '    let positional', '\n\n    let parameters', False),
         'SQL_NAMED_PEOPLE': ('docs/experiments/postgresql-people/Main.rvn', '    let parameters', '\n    return Ok', False),

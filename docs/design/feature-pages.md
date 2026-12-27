@@ -5,6 +5,24 @@ and provides a place to discuss its direction. A feature page may be a short
 implementation note; it need not be an exhaustive guide. Keep working behavior,
 development-only behavior and proposals visibly separate.
 
+## Editing a platform page
+
+- Start with a question a reader can answer or a task they can perform. Name
+  the API, show the smallest example from a working sample, and describe what
+  the reader should see. For example, show the Markdown behind a list of posts
+  and explain what happens when someone follows a link.
+- Describe current behavior in the present tense. When a feature changes,
+  revise its explanation in place. Put build history, compiler workarounds
+  for maintainers, test runs and branch details in the repository. Link to a
+  benchmark page when measurements help a reader make a choice.
+- Keep a development note when it changes the reader’s decision: which SDK
+  to install, what runs on their platform, what input is supported, or how
+  they must handle a failure. Put it beside the affected example. One note
+  can cover several examples with the same requirement.
+- During review, follow the example from input to output, check it against
+  the linked sample, and keep existing links and anchors usable. Preserve
+  published release notes as the record of what shipped.
+
 ## Editorial direction — 2026-09-23
 
 Present neoCLR as an **experimental application platform**: application APIs, runtime,

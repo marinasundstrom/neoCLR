@@ -7,6 +7,8 @@ layout, light/dark theme, outline, tables and Raven code highlighting. Customize
 branding, navigation and the release notice in `site.json`, and presentation in
 `custom.css`. Do not reintroduce standalone HTML page shells; HTML body content is supported.
 
+Read the [editorial rules](../docs/design/feature-pages.md#editing-a-platform-page) when writing or reviewing a page.
+
 ## Build and preview
 
 Requires Python 3.9+ and the .NET 10 SDK:

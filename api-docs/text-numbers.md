@@ -510,4 +510,4 @@ the original spelling. Raven initializes each shape once per site.
 `TaggedTemplate.Bind(shape: TemplateShape, values: object?[]) -> TaggedTemplate`
 takes a shallow snapshot and requires one fewer value than segments. Invalid
 arity faults. Format clauses do not convert the captured values. Tags can
-return any application-defined result. [Sample](../samples/interpolation-capture/)
+return any application-defined result. [Interpolation sample](../samples/interpolation-capture/README.md)
