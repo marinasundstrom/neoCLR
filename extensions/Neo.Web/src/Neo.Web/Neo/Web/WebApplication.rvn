@@ -236,16 +236,13 @@ public class WebApplication : Disposable {
     }
 
     /// Registers a POST function value with the same binding and typed-result contract as MapGet.
-    func MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError> {
+    func MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError> {
         return Map(HttpMethod.Post, pattern, handler)
     }
 
     /// Registers a handler for an explicit HTTP method, including method-specific result mapping.
-    func Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, WebError> {
-        return match RegisterHandler(method, pattern, handler, null) {
-            Ok(let endpoint) => Ok(endpoint)
-            Failure(let error) => Failure(error.ToWebError())
-        }
+    func Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError> {
+        return RegisterHandler(method, pattern, handler, null)
     }
 
     internal func RegisterHandler<T: func>(method: HttpMethod, pattern: string, handler: T,

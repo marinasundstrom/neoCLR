@@ -4,7 +4,7 @@ The consumer imports Neo.Web and registers a GET handler. Its configuration
 helper returns `Result<EndpointBuilder, WebApplicationError>`. A duplicate
 route skips the naming argument. A duplicate name preserves the registered
 endpoint and carries the name to the caller. The program also checks group
-registration and the registration boundary after disposal.
+registration and the registration boundary after disposal. POST and PUT can share a path with GET. Registering the same method again reports the conflicting path, including the group prefix.
 
 Use a development SDK containing the rebuilt Neo.Web library and a Raven
 compiler with native mixed-error member chaining.
@@ -21,9 +21,6 @@ with status 1.
 
 ## Other configuration contracts to review
 
-* Typed `MapPost` and `Map(method, ...)` call the same registration code as
-  `MapGet`. They can expose the same failure cases without translating them to
-  `WebError`.
 * `WithSummary` and `WithDescription` each fail only when registration is
   closed. A shared, concrete closed-registration error would describe both.
 * `WithTags` also rejects blank tags. Its contract needs both that input

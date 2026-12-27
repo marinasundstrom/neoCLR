@@ -102,7 +102,7 @@ func `Invalid options and ambiguous routes fail without registration`() -> Resul
     Assert.True(invalid.Build() is Failure(_), "Invalid options fail")?
     use builder = WebApplication.CreateBuilder()
     use app = builder.Build()!
-    Assert.True(app.MapPost("/two-bodies", TwoBodies) is Failure(_), "Multiple bodies rejected")?
+    Assert.True(app.MapPost("/two-bodies", TwoBodies) is Failure(EndpointRegistrationError.InvalidHandler(_)), "Multiple bodies rejected")?
     Assert.True(app.MapGet("/implicit-body", InferredBody) is Failure(_), "GET does not infer body")?
     Assert.True(app.MapGet("/binding/{id}", MissingCapture) is Failure(_), "Missing alias rejected during registration")?
     Assert.True(app.MapGet("/binding/{id}", ConflictingSources) is Failure(_), "Conflicting source attributes rejected")?

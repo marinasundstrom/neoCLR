@@ -184,20 +184,14 @@ readiness, additional protocols and IIS/external-host implementations remain fut
 | `UseMiddleware<T: Middleware>() -> Result<WebApplication, WebError>` | Adds a typed middleware stage; resolves its explicit DI registration from each request scope. Frozen/disposed registration returns InvalidState. |
 | `Map(pattern: string, handler: RequestDelegate) -> Result<EndpointBuilder, WebError>` | Registers a fixed context handler for all HTTP methods at a route pattern. |
 | `Run(handler: RequestDelegate) -> Result<unit, WebError>` | Installs the single terminal handler for requests left unmatched by routing; does not start the server. Duplicate/frozen/disposed registration returns InvalidState. |
-| `Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Register a typed handler for the supplied HTTP method. |
+| `Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError>` | Register a typed handler for the supplied HTTP method. |
 | `MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError>` | Registers a GET function value after inspecting its bound signature and caching its binding plan. |
-| `MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Registers a POST function value under the same binding/result contract. |
+| `MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError>` | Registers a POST function value under the same binding/result contract. |
 | `GetLocalPort() -> Result<int, WebError>` | Actual listener port while running; otherwise InvalidState. |
 | `Stop()` | Requests application cancellation and closes connections; no effect before running or after completion. |
 | `Dispose()` | Idempotent outside a run. Disposes root services, default logging and configuration. Active disposal is terminal misuse: Stop and await the lifetime first. |
 
-`Use` and `UseMiddleware` return `Ok(self)` for composition. Inside a compatible
-`Result`-returning function, postfix `?` propagates the first error and skips later
-statements; `!.` is available for unwrap-or-fail chaining. Carrier `?.` maps the
-accessed value, so calling a Result-returning method through it nests Results. Successful earlier registrations remain in
-place when a later registration fails; a chain is not a transaction. `Map*` and
-terminal `Run` retain `Result<unit, WebError>` in this slice; endpoint convention
-builders remain future work. Prefer separate route declarations when clearer.
+`Use` and `UseMiddleware` return `Ok(self)` for composition. Typed route registration returns an endpoint builder. Chain `?.WithName(name)` to name the endpoint, then use a trailing `?` to propagate a failure. A naming failure leaves the successful route registration in place. See [endpoint metadata](#endpoint-metadata-development).
 
 Pre-cancelled RunAsync opens no socket, returns a cancelled Task and leaves
 registration available. Caller cancellation cancels the lifetime task; ordinary
@@ -387,8 +381,8 @@ route parameter. It does not activate version selection.
 | `Prefix: string` | Complete encoded prefix, including all parent segments. |
 | `MapGroup(prefix: string) -> Result<RouteGroup, WebError>` | Validate the combined prefix and return a nested group. The parent stays unchanged. |
 | `MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError>` | Register a typed GET endpoint. |
-| `MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Register a typed POST endpoint. |
-| `Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Register a typed endpoint for a specific method. |
+| `MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError>` | Register a typed POST endpoint. |
+| `Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError>` | Register a typed endpoint for a specific method. |
 | `Map(pattern: string, handler: RequestDelegate) -> Result<EndpointBuilder, WebError>` | Register a context handler for every method at this path. |
 | `MapContext(method: string, pattern: string, handler: RequestDelegate) -> Result<EndpointBuilder, WebError>` | Parse the method and register a method-specific context handler. |
 
@@ -398,11 +392,7 @@ removed. A prefix of `/items` with child `/` maps `/items/`. All other separator
 and escapes retain their meaning. The full template must fit 16 segments and
 1,024 UTF-8 bytes and have unique capture names.
 
-Invalid patterns, duplicate captures and conflicts with any other registration
-return Routing. Invalid method text returns Transport. Signature and binding
-errors follow direct mapping. After startup or disposal, group creation and
-mapping return InvalidState. A failed operation publishes nothing and leaves
-earlier registrations intact. Groups add no precedence over direct routes.
+For typed handlers, an invalid child or combined template returns `EndpointRegistrationError.InvalidPattern`. A conflicting registration returns `AmbiguousRoute` with the full route. After startup or disposal, typed registration returns `RegistrationClosed` before validating the child. Group creation and context-handler registration report `WebError`. A failed registration leaves earlier endpoints intact. Groups add no precedence over direct routes.
 
 ## Route versions (development)
 
@@ -424,8 +414,7 @@ The version is an exact, case-sensitive ASCII token of 1–64 bytes. Start
 with a letter or digit. Later characters can also include dots, underscores
 and hyphens. For example, `1` and `1.0` select different endpoints.
 A missing capture, invalid token or second constraint on a versioned scope
-returns `WebError.Routing`. Startup and disposal freeze the scope and return
-`WebError.InvalidState` on further configuration.
+returns `WebError.Routing`. Startup and disposal freeze the scope. A subsequent `WithApiVersion` call returns `WebError.InvalidState`.
 
 Overlapping registrations for the same method and route precedence need
 distinct versions on the same segment. Selection uses the decoded segment
@@ -446,7 +435,7 @@ func Configure(app: WebApplication) -> Result<EndpointBuilder, WebApplicationErr
 }
 ```
 
-`MapGet` reports `EndpointRegistrationError` for closed registration, an invalid pattern, an ambiguous route, an invalid handler or a service resolution failure. `WithName` reports `EndpointNameError` for closed registration, a blank name or a duplicate name. Both implement `WebApplicationError : Error`. Inspect the individual result to match every case, or read `Message` at the configuration boundary. A duplicate route skips the naming call and its arguments. A duplicate name leaves the newly registered endpoint unnamed.
+On both the application and a route group, `MapGet`, `MapPost`, and typed `Map(method, pattern, handler)` report `EndpointRegistrationError` for closed registration, an invalid pattern, an ambiguous route, an invalid handler or a service resolution failure. `WithName` reports `EndpointNameError` for closed registration, a blank name or a duplicate name. Both implement `WebApplicationError : Error`. Inspect the individual result to match every case, or read `Message` at the configuration boundary. A duplicate route skips the naming call and its arguments. A duplicate name leaves the newly registered endpoint unnamed.
 
 At the process boundary, a trailing `?` propagates either failure through `System.Error`.
 

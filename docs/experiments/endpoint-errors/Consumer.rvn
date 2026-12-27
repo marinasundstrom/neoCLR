@@ -2,6 +2,7 @@ module Examples.EndpointErrors
 
 import System.*
 import System.Result.*
+import System.Web.Http.*
 import Neo.Web.*
 
 func Item(id: int) -> int => id
@@ -18,6 +19,11 @@ func Configure(app: WebApplication, path: string, names: Names, name: string) ->
     let result = app.MapGet(path, Item)?
         .WithName(names.Read(name))
     return result
+}
+
+func ExpectAmbiguous(result: Result<EndpointBuilder, EndpointRegistrationError>, path: string) {
+    let Failure(EndpointRegistrationError.AmbiguousRoute(actual)) = result else { Panic("Expected ambiguous route") }
+    if actual != path { Panic("Lost composed route") }
 }
 
 func Main(arguments: string[]) -> Result<(), Error> {
@@ -49,10 +55,25 @@ func Main(arguments: string[]) -> Result<(), Error> {
     if group.MapGet("relative", Item) is not Failure(EndpointRegistrationError.InvalidPattern(_, _)) { Panic("Invalid group pattern") }
     if first.WithName(" ") is not Failure(EndpointNameError.BlankName) { Panic("Expected blank name") }
 
+    app.MapPost("/items/{id}", Item)?.WithName("PostItem")?
+    app.Map(HttpMethod.Put, "/items/{id}", Item)?.WithName("PutItem")?
+    group.MapPost("/items/{id}", Item)?.WithName("GroupedPost")?
+    group.Map(HttpMethod.Put, "/items/{id}", Item)?.WithName("GroupedPut")?
+    ExpectAmbiguous(app.MapPost("/items/{id}", Item), "/items/{id}")
+    ExpectAmbiguous(app.Map(HttpMethod.Put, "/items/{id}", Item), "/items/{id}")
+    ExpectAmbiguous(group.MapPost("/items/{id}", Item), "/api/items/{id}")
+    ExpectAmbiguous(group.Map(HttpMethod.Put, "/items/{id}", Item), "/api/items/{id}")
+    if group.MapPost("relative", Item) is not Failure(EndpointRegistrationError.InvalidPattern("relative", _)) {
+        Panic("Lost invalid grouped pattern")
+    }
+
     if arguments.Length > 0 {
         Configure(app, "/items/{id}", names, "Skipped")?
     }
     app.Dispose()
+    if group.Map(HttpMethod.Put, "relative", Item) is not Failure(EndpointRegistrationError.RegistrationClosed) {
+        Panic("Closed registration must precede pattern validation")
+    }
     if app.MapGet("/closed", Item) is not Failure(EndpointRegistrationError.RegistrationClosed) { Panic("Expected closed registration") }
     if first.WithName("Late") is not Failure(EndpointNameError.RegistrationClosed) { Panic("Expected closed name change") }
     Console.WriteLine("Passed Neo.Web endpoint error checks")
