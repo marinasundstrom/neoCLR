@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
-- Added a Raven guide to neoCLR interfaces. It shows the `List<T>` and `MutableList<T>` views of an `ArrayList<T>`, then shows how `Self` relates addition operands to their result and how an associated type preserves each parser’s error in a generic configuration reader. The API design guidelines use these list interfaces to illustrate choosing parameter types by the operations a function needs.
+- Added a Raven guide to neoCLR interfaces. It shows the `List<T>` and `MutableList<T>` views of an `ArrayList<T>`, then shows how `Self` relates addition operands to their result and how an associated type preserves each parser’s error in a generic configuration reader. The API design guidelines use these list interfaces to illustrate choosing parameter types by the operations a function needs. The guidelines distinguish public capability contracts from concrete collections shared by private helpers.
 
 - Replace `HttpStringContent(text, contentType)` with `HttpStringContent.Create(text, contentType)` and handle `UnsupportedCharsetError`. The text-only constructor keeps its UTF-8 default. The reference shows parameter descriptions for the factory.
 

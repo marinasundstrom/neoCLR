@@ -7,7 +7,7 @@ the structural `func` constraint to accept a nominal callable remains a
 separate generic contract decision.
 
 
-**Interface receiver requirements (2026-12-27).** At the author’s request the development toolchain supports `where Self: struct`. Both execution engines check the receiver requirement when loading linked assemblies. The [cross-assembly qualification](experiments/self-struct/README.md) includes older producers, inherited interfaces and generic forwarding. Broader receiver bounds and associated error types remain exploratory.
+**Interface receiver requirements (2026-12-27).** At the author’s request the development toolchain supports `where Self: struct`. Both execution engines check the receiver requirement when loading linked assemblies. The [cross-assembly qualification](experiments/self-struct/README.md) includes older producers, inherited interfaces and generic forwarding. Broader receiver bounds remain exploratory. The [typed parsing sample](../samples/parsable/Main.rvn) uses the integrated associated error type.
 
 **YAML documents (2026-12-27).** At the author’s request the development class library reads structured page metadata. MarkdownDocument recognizes the header and the Neo.Web sample renders its title. [YAML node model and reader limits](../api-docs/yaml.md)
 
