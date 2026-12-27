@@ -86,6 +86,25 @@ Runtime construction and generic call resolution also validate constraints; meta
 import must preserve them across assembly boundaries. Constraints do not promise
 that every .NET generic operation or constraint combination is implemented.
 
+### Require a struct implementer
+
+> **Preview availability** — Receiver constraints require a matching development Raven compiler and neoCLR runtime.
+
+`where Self: struct` applies to the type implementing the interface. In this example, `E` can still be a value or reference type:
+
+```raven
+public interface ValueContract<E> where Self: struct {
+}
+```
+
+A library can now accept any implementation of `ValueContract<int>` and pass it to a helper that requires a struct. The interface bound supplies that guarantee:
+
+```raven
+public func ForwardInt<T>(value: T) -> T where T: ValueContract<int> => RequireStruct<T>(value)
+```
+
+The [three-assembly example](https://github.com/marinasundstrom/neoCLR/tree/main/docs/experiments/self-struct) derives `ReadingContract` from `ValueContract<int>` in a second library. An app implements it on the `Reading` struct and forwards `Reading(73)` through the imported function. Declaring the same interface on a class produces a diagnostic at the class declaration. Both the requirement and its inherited guarantee travel with the compiled library.
+
 ## Variance describes safe interface conversions
 
 Declared `out` and `in` interface parameters support the qualified reference-only

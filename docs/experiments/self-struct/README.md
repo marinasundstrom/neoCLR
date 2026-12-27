@@ -1,6 +1,6 @@
 # A value-type requirement on an interface receiver
 
-Experiment branches in neoCLR and Raven: `experiment/self-struct`.
+Qualification fixture for the development Raven compiler and neoCLR runtime.
 
 The library defines `ValueContract<E> where Self: struct` and an independent
 `RequireStruct<T>` helper whose parameter has the ordinary `struct` constraint.
@@ -43,12 +43,14 @@ experiment's neoCLR backend:
 python3 docs/experiments/self-struct/verify.py --sdk /path/to/sdk --compiler /path/to/rvnc.dll
 ```
 
-The prototype stores a compiler-owned marker on the interface in extended CLI
-metadata. The receiving compiler checks conformance and emits the effective
-value-type constraint on the generic forwarder. The existing engines execute that
-method. The marker has no independent loader enforcement: an older compiler or a
-different producer can emit a class claiming the interface. A platform contract
-would require verifier/import policy for such artifacts.
+The compiler records the receiver requirement on the interface in native image
+metadata and emits the effective value-type constraint on the forwarder. The
+loader checks transitive interface conformance before execution, including
+classes emitted by older compilers. To exercise that boundary, add
+`--legacy-compiler /path/to/older/rvnc.dll` to the verifier command. The older
+compiler must support the surrounding project and native metadata format.
+
+The compiler that defines the interface must understand the receiver clause. An old compiler that drops it emits a different contract. Use a matching development toolchain to build contract libraries.
 
 The native method-bound encoding supports an imported unary interface whose
 argument is a method parameter or a supported primitive. This fixture exercises

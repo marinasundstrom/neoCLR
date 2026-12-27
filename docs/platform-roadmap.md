@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Interface receiver requirements (2026-12-27).** At the author’s request the development toolchain supports `where Self: struct`. Both execution engines check the receiver requirement when loading linked assemblies. The [cross-assembly qualification](experiments/self-struct/README.md) includes older producers, inherited interfaces and generic forwarding. Broader receiver bounds and associated error types remain exploratory.
+
 **YAML documents (2026-12-27).** At the author’s request the development class library reads structured page metadata. MarkdownDocument recognizes the header and the Neo.Web sample renders its title. [YAML node model and reader limits](../api-docs/yaml.md)
 
 **Static files (2026-12-27).** At the author's request, development Neo.Web adds opt-in middleware for public assets. [Contract and limits](../api-docs/neo-web.md#static-files-development)

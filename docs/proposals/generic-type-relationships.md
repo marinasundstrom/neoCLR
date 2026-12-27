@@ -23,6 +23,14 @@ For nominal interface bounds, ordinary inheritance already expresses much of thi
 
 As a control, a generic function with a direct `T: Number` bound read `T.Zero` for `int` and returned zero on both the interpreter and JIT. Replacing the direct bound with a marker requiring `Self: Number` made `T.Zero` unavailable. A wider parse-and-compare probe with explicit `Parsable<E>, Number` bounds reached a separate native metadata emission failure (NEOMETA003). It did not execute.
 
+**Follow-up.** The struct-only receiver requirement graduated to the development toolchain. The [cross-assembly fixture](../experiments/self-struct/README.md) records the positive and negative cases and the load-time check for older producers. Other receiver bounds remain exploratory.
+
+### A parsing trait with an associated error
+
+The author asked whether a Rust-style `FromString` trait could name its error as an associated type. Rust's [FromStr](https://doc.rust-lang.org/std/str/trait.FromStr.html) declares `type Err` and returns `Result<Self, Self::Err>`. A corresponding Raven design could let a generic reader declare only `T: FromString` and return `Result<T, T::Error>`. Here `T::Error` is illustrative syntax. The selected implementation fixes the error type. For example, a reader instantiated for Decimal could expose NumberParseError to its caller. Present-day `Parsable<E>` instead uses an explicit parameter that Raven can infer at a call.
+
+A prototype should check that the error type survives a library boundary, that two traits naming an associated Error can be disambiguated, and that callers can express equality between associated errors when forwarding results. The parsing grammar is a separate choice. A domain identifier can have one fixed syntax, while parsing a Swedish decimal price requires an explicit culture. The author subsequently suggested retaining Parsable and its methods and exploring only how generic code names the associated error. No parsing API change has been adopted.
+
 ## 1. Motivation
 
 NeoCLR should treat generics as a fundamental mechanism for expressing relationships between types rather than merely as parameterized containers.

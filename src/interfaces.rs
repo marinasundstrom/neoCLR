@@ -647,6 +647,28 @@ fn flags<T: Ord + Copy>(values: &[T]) -> std::collections::BTreeSet<T> {
 }
 
 pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
+    let mut struct_interfaces = std::collections::HashSet::new();
+    for definition in &module.types {
+        for attribute in &definition.custom_attributes {
+            if attribute.target_token.is_some()
+                || attribute
+                    .constructor
+                    .owner
+                    .as_ref()
+                    .and_then(|owner| crate::reflection_source::name(module, owner))
+                    != Some("System.Runtime.CompilerServices.RequiresStructReceiverAttribute")
+            {
+                continue;
+            }
+            if definition.representation != Representation::Interface
+                || !attribute.arguments.is_empty()
+                || !attribute.named_arguments.is_empty()
+                || !struct_interfaces.insert(definition.name.as_str())
+            {
+                return Err(Fault::new("invalid struct receiver requirement"));
+            }
+        }
+    }
     let mut mappings = std::collections::HashSet::new();
     for body in &module.functions {
         if body.interface_implementations.is_empty() {
@@ -725,7 +747,22 @@ pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
         {
             return Err(Fault::new("interfaces cannot declare storage or layout"));
         }
-        let inherited = closure(module, &definition.open_type())?;
+        let owner = definition.open_type();
+        let inherited = closure(module, &owner)?;
+        if !struct_interfaces.is_empty()
+            && definition.representation != Representation::Interface
+            && !crate::constraints::value_type(module, &owner)
+            && inherited.iter().any(|contract| {
+                contract
+                    .definition_name()
+                    .is_some_and(|name| struct_interfaces.contains(name))
+            })
+        {
+            return Err(Fault::new(format!(
+                "{} must satisfy the struct receiver requirement",
+                definition.name
+            )));
+        }
         if definition.representation == Representation::Interface {
             let mut contracts: Vec<Function> = Vec::new();
             for interface in inherited {
