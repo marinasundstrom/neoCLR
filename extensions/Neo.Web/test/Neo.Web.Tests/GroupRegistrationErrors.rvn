@@ -1,0 +1,35 @@
+module NeoClr.WebTests
+
+import System.*
+import System.Result.*
+import Neo.Web.*
+import NeoClr.Testing.*
+
+func GroupRegistrationClosed(result: Result<RouteGroup, RouteGroupRegistrationError>) -> bool {
+    if let Failure(error) = result { return error is EndpointRegistrationClosedError }
+    return false
+}
+
+func CheckInvalidPrefix(result: Result<RouteGroup, RouteGroupRegistrationError>, prefix: string) -> Result<unit, TestFailure> {
+    let Failure(error) = result else { return Assert.True(false, "Expected invalid prefix") }
+    if error is InvalidRouteGroupPrefixError invalid {
+        Assert.Equal(prefix, invalid.Prefix)?
+        return Assert.True(!invalid.Message.IsEmpty, "Prefix failure includes the routing diagnostic")
+    }
+    return Assert.True(false, "Expected InvalidRouteGroupPrefixError")
+}
+
+[Test]
+func `Group registration preserves the supplied prefix and checks closure first`() -> Result<unit, TestFailure> {
+    use builder = WebApplication.CreateBuilder()
+    use app = builder.Build()!
+    CheckInvalidPrefix(app.MapGroup("relative"), "relative")?
+    let group = app.MapGroup("/api")?.MapGroup("/{id}")!
+    Assert.Equal("/api/{id}", group.Prefix)?
+    CheckInvalidPrefix(group.MapGroup("relative"), "relative")?
+    CheckInvalidPrefix(group.MapGroup("/{id}"), "/{id}")?
+    Assert.Equal(0, app.GetEndpoints().Count)?
+    app.Dispose()
+    Assert.True(GroupRegistrationClosed(app.MapGroup("relative")), "Closed application takes precedence")?
+    return Assert.True(GroupRegistrationClosed(group.MapGroup("relative")), "Closed parent takes precedence")
+}

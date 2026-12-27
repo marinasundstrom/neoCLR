@@ -353,7 +353,7 @@ items.MapGet("/{id}", TeamItem)?
 A request to `GET /teams/Blue%20Sky/items/42` returns `Blue Sky item 42`.
 The endpoint descriptor shows the full pattern `/teams/{team}/items/{id}`.
 Groups share the application's routing, precedence and duplicate checks.
-An empty child pattern maps the prefix itself.
+An empty child pattern maps the prefix itself. Calling `teams.MapGroup("/{team}")` repeats the parent capture. The call returns `InvalidRouteGroupPrefixError` with `Prefix == "/{team}"`. After registration closes, both group builders return `EndpointRegistrationClosedError`.
 
 <a id="route-versions-development"></a>
 

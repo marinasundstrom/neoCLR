@@ -174,7 +174,7 @@ readiness, additional protocols and IIS/external-host implementations remain fut
 | `CreateBuilder() -> WebApplicationBuilder` | Static factory with the defaults above. |
 | `Services: ServiceProvider` | Root provider; resolve scoped services through request context instead. |
 | `Configuration: ConfigurationRoot` | Application-owned live root. |
-| `MapGroup(prefix: string) -> Result<RouteGroup, WebError>` | Validate a shared absolute prefix and create a [registration group](#route-groups-development). |
+| `MapGroup(prefix: string) -> Result<RouteGroup, RouteGroupRegistrationError>` | Validate a shared absolute prefix and create a [registration group](#route-groups-development). |
 | `MapOpenApi(pattern: string = "/openapi/v1.json", apiVersion: string? = null) -> Result<EndpointBuilder, WebError>` | [Serve a document](#openapi-development) after AddOpenApi. |
 | `GenerateOpenApi(title: string, version: string, apiVersion: string? = null) -> Result<string, WebError>` | [Export the current document](#openapi-development) without starting the listener. |
 | `GetEndpoints() -> Sequence<EndpointDescriptor>` | [Snapshot of mapped endpoints and their handler contracts](#endpoint-discovery-development), in registration order. |
@@ -357,7 +357,7 @@ ASP.NET Core parity. CancellationToken binds the transport-owned RequestAborted 
 
 ## Route groups (development)
 
-`WebApplication.MapGroup(prefix: string) -> Result<RouteGroup, WebError>` creates
+`WebApplication.MapGroup(prefix: string) -> Result<RouteGroup, RouteGroupRegistrationError>` creates
 a `Neo.Web.RouteGroup` for registering endpoints in this application. The prefix
 must start with `/`. Creating a group registers no endpoint. The group has no
 separate lifetime, middleware pipeline or service scope. In WebDemo's Configure
@@ -379,12 +379,14 @@ route parameter. It does not activate version selection.
 | `ApiVersion: string?` | Exact version required by the group and descendants, or null. |
 | `WithApiVersion(version: string) -> Result<RouteGroup, WebError>` | Return a new [versioned scope](#route-versions-development) using the existing prefix. |
 | `Prefix: string` | Complete encoded prefix, including all parent segments. |
-| `MapGroup(prefix: string) -> Result<RouteGroup, WebError>` | Validate the combined prefix and return a nested group. The parent stays unchanged. |
+| `MapGroup(prefix: string) -> Result<RouteGroup, RouteGroupRegistrationError>` | Validate the combined prefix and return a nested group. The parent stays unchanged. |
 | `MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError>` | Register a typed GET endpoint. |
 | `MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError>` | Register a typed POST endpoint. |
 | `Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError>` | Register a typed endpoint for a specific method. |
 | `Map(pattern: string, handler: RequestDelegate) -> Result<EndpointBuilder, WebError>` | Register a context handler for every method at this path. |
 | `MapContext(method: string, pattern: string, handler: RequestDelegate) -> Result<EndpointBuilder, WebError>` | Parse the method and register a method-specific context handler. |
+
+Both `MapGroup` methods check registration before validating the prefix. After startup or disposal they return `EndpointRegistrationClosedError`. An invalid prefix returns `InvalidRouteGroupPrefixError`. Its `Prefix` is the exact argument supplied to that call, and its `Message` explains the validation failure. For example, nesting `"/{team}"` under `"/teams/{team}"` reports `Prefix == "/{team}"` because the combined route repeats a capture. Both failures implement the sealed `RouteGroupRegistrationError` interface and can propagate through `WebApplicationError`.
 
 A child template or nested prefix must be empty or begin with `/`. Empty
 selects the exact prefix. When both sides supply the boundary slash, one is

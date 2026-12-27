@@ -48,8 +48,22 @@ public class RouteGroup {
     }
 
     /// Creates a nested scope. Prefix captures participate in child binding.
-    func MapGroup(prefix: string) -> Result<RouteGroup, WebError> {
-        return application.CreateGroup(Combine(prefix)?, ApiVersion)
+    func MapGroup(prefix: string) -> Result<RouteGroup, RouteGroupRegistrationError> {
+        return Create(application, prefix, self)
+    }
+
+    internal static func Create(application: WebApplication, prefix: string, parent: RouteGroup?) -> Result<RouteGroup, RouteGroupRegistrationError> {
+        if !application.CanRegister { return Failure(EndpointRegistrationClosedError()) }
+        var path = prefix
+        var version: string? = null
+        if parent is RouteGroup group {
+            let composed = group.ComposePattern(prefix)
+            if let Failure(reason) = composed { return Failure(InvalidRouteGroupPrefixError(prefix, reason)) }
+            path = composed!
+            version = group.ApiVersion
+        }
+        if let Failure(reason) = RoutePattern.Parse(path) { return Failure(InvalidRouteGroupPrefixError(prefix, reason)) }
+        return Ok(RouteGroup(application, path, version))
     }
 
     internal static func ValidateApiVersion(version: string) -> Result<unit, WebError> {

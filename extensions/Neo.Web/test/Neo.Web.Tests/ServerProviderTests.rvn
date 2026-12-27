@@ -79,7 +79,7 @@ async func InProcessServerContract() -> Task<Result<unit, TestFailure>> {
     let lifetime = app.RunAsync()
     Assert.True(item.WithName("Late") is Failure(EndpointNameError.RegistrationClosed), "Metadata freezes with app")?
     Assert.True(items.Map("/late", Empty) is Failure(WebError.InvalidState), "Group registration freezes with app")?
-    Assert.True(app.MapGroup("/late") is Failure(WebError.InvalidState), "New groups freeze with app")?
+    Assert.True(GroupRegistrationClosed(app.MapGroup("/late")), "New groups freeze with app")?
     Assert.True(app.GetLocalPort() is Failure(_), "Port is an optional provider capability")?
     use response = (await server.Send(HttpMethod.Get, "/items/42"))!
     Assert.Equal(200, (int)response.StatusCode)?
@@ -109,7 +109,7 @@ async func InProcessServerContract() -> Task<Result<unit, TestFailure>> {
     (await lifetime)!
     Assert.Equal(endpoint.Tracker.Created, endpoint.Tracker.Disposed)?
     app.Dispose()
-    Assert.True(items.MapGroup("/late") is Failure(WebError.InvalidState), "Disposed group owner")?
+    Assert.True(GroupRegistrationClosed(items.MapGroup("/late")), "Disposed group owner")?
     return Assert.True(server.Disposed, "DI factory-created provider is disposed by application")
 }
 
