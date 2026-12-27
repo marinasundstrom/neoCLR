@@ -38,7 +38,7 @@
       href: features/outcomes/index.md
     - name: "Error handling"
       href: features/error-handling/index.md
-    - name: "Interfaces and associated types"
+    - name: "Interfaces"
       href: features/interfaces/index.md
     - name: "Generics"
       href: features/generics/index.md
