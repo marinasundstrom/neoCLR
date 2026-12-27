@@ -1,0 +1,13 @@
+module Experiments.Contracts
+
+import System.*
+import System.Result.*
+
+public func Extract<T>(input: T) -> Result<T::Output, T::Residual> where T: Experiments.Contracts.Outcome {
+    let source: Outcome<T::Residual, T::Output> = input
+    var value: T::Output = default
+    if source.TryGetOutput(out value) { return Ok(value) }
+    var reason: T::Residual = default
+    if source.TryGetResidual(out reason) { return Failure(reason) }
+    Panic("Expected an output or a residual")
+}
