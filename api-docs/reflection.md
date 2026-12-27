@@ -9,10 +9,9 @@ See the separate [Reflection feature page](/features/reflection/) for a walkthro
 
 - `TypeInfo.CreateInstance() -> Result<Object, DefaultConstructionError>` invokes a public
   parameterless constructor on a concrete, nongeneric reference class.
-- `PropertyInfo.GetValue(receiver: Object?) -> Result<Object?, PropertyReadError>`
-  invokes a public instance getter and boxes scalar values.
-- `PropertyInfo.SetValue(receiver: Object?, value: Object?) -> Result<(), PropertyWriteError>`
-  invokes a public instance setter. It returns completion after the setter finishes.
+- `PropertyInfo.GetValue(receiver: Object?) -> Result<Value, PropertyReadError>` invokes the getter and packs its declared return type.
+- `PropertyInfo.SetValue<T>(receiver: Object?, value: T)` packs the static argument type. The overload taking `Value` uses its represented type directly. Both return `Result<(), PropertyWriteError>`.
+- `GetBoxedValue(receiver: Object?) -> Result<Object?, PropertyReadError>` and `SetBoxedValue(receiver: Object?, value: Object?) -> Result<(), PropertyWriteError>` serve mappers that work with boxed scalars and compatible object references.
 
 An exact constructor checks its arguments and can report a missing constructor.
 Only constructor search can report an ambiguous match. Typed construction additionally
@@ -38,14 +37,27 @@ Compatible derived receivers are supported, and ordinary virtual dispatch select
 the implementation. Getters and setters execute user code; reflection does not
 read or overwrite a backing field directly.
 
-Reference values accept compatible objects or null. Scalar values require their
-exact boxed built-in type. There is no numeric coercion, null-to-default conversion,
-union value mapping, private binding or static-property support. Development enum-valued
-properties preserve exact nominal enum boxes; an underlying Int32 box is not accepted. Getters can
-return a nongeneric value record as a fresh box, including nested record properties.
-These limits are narrower than .NET PropertyInfo's binder and indexer overloads.
-Null is represented by a nullable object result because this API observes existing
-object storage; it does not prescribe how application or JSON models express absence.
+A getter returns one [Value](value.md) with its declared type. If the property
+type is known, extract it with `TryGet<T>()`. If it is discovered at runtime,
+inspect the carrier’s `Type`. For example, a consumer of an `int | bool`
+property can write and read the union directly.
+
+```raven
+let answer: int | bool = 42
+property.SetValue(model, answer)!
+let packed = property.GetValue(model)!
+if let Some(choice) = packed.TryGet<int | bool>() {
+    if choice is int number { Console.WriteLine(number) }
+}
+```
+
+Passing a bare integer returns `PropertyWriteError.InvalidValue` before the setter runs. The same exact-type
+rule applies to supported scalar, reference, enum and value-record properties.
+Use `SetValue<string?>(receiver, null)` to supply a typed null.
+
+The boxed accessors preserve reference assignability and exact scalar boxes for
+object-based mappers. Use the Value accessors for structural union properties.
+Native execution requires retention of the selected accessor.
 
 Metadata that is not backed by the current runtime returns UnboundMetadata. Unsupported
 shapes, access restrictions, missing constructors/accessors and invalid receiver/value

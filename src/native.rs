@@ -48,8 +48,8 @@ pub(crate) enum Binding {
     ReflectionArray(u8),
     ReflectionCollection(u8),
     ReflectionEnum(bool),
-    ReflectionPropertyCheck(bool),
-    ReflectionProperty(bool),
+    ReflectionPropertyCheck(bool, bool),
+    ReflectionProperty(bool, bool),
     ObjectTypeHandle,
     ValueTypeHandle,
     ObjectReferenceEquals,
@@ -501,11 +501,15 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
             Binding::ReflectionMember(kind as u8)
         });
     }
-    if let Some((setter, check)) = match function.name.as_str() {
-        "neoCLR.Runtime.ReflectionPropertyGetCheck" => Some((false, true)),
-        "neoCLR.Runtime.ReflectionPropertySetCheck" => Some((true, true)),
-        "neoCLR.Runtime.ReflectionPropertyGet" => Some((false, false)),
-        "neoCLR.Runtime.ReflectionPropertySet" => Some((true, false)),
+    if let Some((setter, check, exact)) = match function.name.as_str() {
+        "neoCLR.Runtime.ReflectionPropertyGetCheck" => Some((false, true, false)),
+        "neoCLR.Runtime.ReflectionPropertySetCheck" => Some((true, true, false)),
+        "neoCLR.Runtime.ReflectionPropertyGet" => Some((false, false, false)),
+        "neoCLR.Runtime.ReflectionPropertySet" => Some((true, false, false)),
+        "neoCLR.Runtime.ReflectionPropertyGetValueCheck" => Some((false, true, true)),
+        "neoCLR.Runtime.ReflectionPropertySetValueCheck" => Some((true, true, true)),
+        "neoCLR.Runtime.ReflectionPropertyGetValue" => Some((false, false, true)),
+        "neoCLR.Runtime.ReflectionPropertySetValue" => Some((true, false, true)),
         _ => None,
     } {
         let mut expected = vec![
@@ -514,12 +518,14 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
             Type::from_name("System.Object"),
         ];
         if setter {
-            expected.push(Type::from_name("System.Object"));
+            expected.push(if exact { Type::Value } else { Type::from_name("System.Object") });
         }
         let returns = if check {
             Type::Int32
         } else if setter {
             Type::Void
+        } else if exact {
+            Type::Value
         } else {
             Type::from_name("System.Object")
         };
@@ -530,9 +536,9 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
             return Err(Fault::new("reflection property binding signature mismatch"));
         }
         return Ok(if check {
-            Binding::ReflectionPropertyCheck(setter)
+            Binding::ReflectionPropertyCheck(setter, exact)
         } else {
-            Binding::ReflectionProperty(setter)
+            Binding::ReflectionProperty(setter, exact)
         });
     }
     if function.name == "neoCLR.Runtime.StackTraceCapture" {
@@ -1591,8 +1597,8 @@ impl Binding {
             (Self::ReflectionMemberCheck(kind), args) => Ok(Value::Int32(
                 crate::reflection_members::check(module, args, *kind),
             )),
-            (Self::ReflectionPropertyCheck(setter), args) => Ok(Value::Int32(
-                crate::reflection_properties::check(module, args, *setter),
+            (Self::ReflectionPropertyCheck(setter, exact), args) => Ok(Value::Int32(
+                crate::reflection_properties::check(module, args, *setter, *exact),
             )),
             (Self::ReflectionConstructionCheck, [handle]) => Ok(Value::Int32(
                 crate::reflection_execution::check(module, handle),

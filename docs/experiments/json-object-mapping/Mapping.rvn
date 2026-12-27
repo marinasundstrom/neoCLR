@@ -3,6 +3,7 @@ import System.Data.Json.*
 import System.Introspection.*
 import System.Runtime.Reflection.*
 import System.Result.*
+import System.Optional.*
 
 // Application schema, not a general JsonSerializer object-mapping contract.
 public class StationReport {
@@ -67,7 +68,7 @@ func DecodeReport(value: JsonValue) -> Result<StationReport, MappingError> {
 func EncodeReport(report: StationReport) -> Result<JsonObject, MappingError> {
     let property = StationProperty()?
     let value = property.GetValue(report).MapError(error => MappingError.Reflection(error.ToReflectionError()))?
-    if value is string station {
+    if value.TryGet<string>() is Some(let station) {
         let document = JsonObject()
         document.Add("station", JsonString(station))!
         return Ok(document)

@@ -169,12 +169,12 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
             | crate::native::Binding::ReflectionCollection(_)
             | crate::native::Binding::ReflectionEnum(_)
             | crate::native::Binding::ReflectionMember(_)
-            | crate::native::Binding::ReflectionProperty(_) => RuntimeService::ReflectionExecution,
+            | crate::native::Binding::ReflectionProperty(..) => RuntimeService::ReflectionExecution,
             crate::native::Binding::ReflectionConstructionCheck
             | crate::native::Binding::ReflectionMemberCheck(_)
             | crate::native::Binding::ReflectionAssignable
             | crate::native::Binding::ReflectionSubclass
-            | crate::native::Binding::ReflectionPropertyCheck(_)
+            | crate::native::Binding::ReflectionPropertyCheck(..)
             | crate::native::Binding::FunctionInfo
             | crate::native::Binding::Reflection(_)
             | crate::native::Binding::AssemblyInfo(_)
@@ -284,7 +284,7 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
                 | crate::native::Binding::ReflectionCollection(_)
                 | crate::native::Binding::ReflectionEnum(_)
                 | crate::native::Binding::ReflectionMember(_)
-                | crate::native::Binding::ReflectionProperty(_)
+                | crate::native::Binding::ReflectionProperty(..)
         ) {
             uses.extend(
                 [
