@@ -424,6 +424,8 @@ public sealed partial class AssemblyBuilder
 
     private byte[] WriteImage(bool referenceOnly)
     {
+        if (!referenceOnly && types.Any(type => type.Definition.CallableSignature is not null))
+            throw new NotSupportedException("Callable declarations require native image output.");
         if (!referenceOnly && types.Any(type => type.Definition.AssociatedTypes.Count != 0))
             throw new NotSupportedException("Associated type declarations require native image output.");
         if (importedReferences.Values.Any(r => r.ExtendedCli))

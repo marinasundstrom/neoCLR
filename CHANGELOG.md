@@ -10,7 +10,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Migrated native System.Propagatable to associated Output and Residual types. Rebuild clients that reference the previous three-parameter interface. The native metadata library can author and read a method bound on a constructed interface defined in the same assembly.
 
-- Documented the experimental nominal callable syntax, assignment and overload behavior on the function types page. Removed a duplicate Parsable anchor that prevented the website build.
+- Native nominal callable declarations carry their structural invocation signature on the TypeDef. A boxed callable preserves its constructed type and exposes the closed signature through NominalTypeInfo.CallableSignature. FunctionReflection.Invoke accepts the boxed value and checks its arguments. A separate experimental Neo.Web consumer exercises a non-generic RequestDelegate. Imported primitive arguments can satisfy their native nominal bounds. The function guide covers assignment and overloads, and the website uses a single Parsable anchor.
 
 - Added a cross-assembly SDK design fixture for formatter injection and typed propagation payloads, with an additional generic extraction probe.
 

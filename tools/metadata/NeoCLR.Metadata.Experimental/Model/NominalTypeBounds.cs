@@ -6,6 +6,8 @@ public sealed partial class AssemblyBuilder
     // reference conversion. Reference variance must continue to exclude boxing.
     internal bool SatisfiesNominalTypeBound(SignatureType actual, SignatureType bound)
     {
+        if (actual.Primitive is { } scalar && ExternalPrimitive(scalar) is { } owner)
+            actual = owner;
         if (actual == bound || HasVariantReferenceConversion(actual, bound)) return true;
         if (bound.ClassType is { IsInterface: true } local)
             return actual.ClassType?.ConformsTo(local) == true || actual.GenericInstance?.ConformsTo(bound) == true;

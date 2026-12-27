@@ -22,7 +22,7 @@ produce 42. The type `(int) -> int` describes how to call the function.
 
 ## Give a function signature a name and identity
 
-> **Experimental** — Available on the neoCLR and Raven nominal-callables experiment branches.
+> **Development API**
 
 Use a `type` declaration when two operations have the same signature and an
 API needs to distinguish them. A target type supplies the lambda parameter
@@ -38,8 +38,9 @@ let sum = plus(6, 7)
 Here `sum` is 13. An existing `(int, int) -> int` function value can also be
 assigned to `Adder<int>`. If an API overloads on `Adder<int>` and
 `Multiplier<int>`, passing `plus` selects the addition overload. Passing a bare
-lambda that fits both signatures is ambiguous.
-[Callable declaration and overload examples](https://github.com/marinasundstrom/neoCLR/tree/experiment/nominal-callables/docs/experiments/nominal-callables)
+lambda that fits both signatures is ambiguous. Boxing preserves the chosen type.
+Use `NominalTypeInfo.CallableSignature` to inspect its invocation signature.
+[Callable declaration and overload examples](https://github.com/marinasundstrom/neoCLR/tree/main/docs/experiments/nominal-callables)
 
 ## Value bindings and target inspection
 

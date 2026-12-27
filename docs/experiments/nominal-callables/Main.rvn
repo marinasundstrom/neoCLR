@@ -1,0 +1,39 @@
+import System.*
+import System.Optional.*
+import System.Runtime.Reflection.*
+import System.Result.*
+import System.Introspection.*
+import Experiments.Arithmetic.*
+
+func Main() {
+    let plus: Adder<int> = (left, right) => left + right
+    let times: Multiplier<int> = (left, right) => left * right
+    let functionValue: (int, int) -> int = (left, right) => left - right
+    let difference: Adder<int> = functionValue
+    let returned = AsAdder(functionValue)
+    if returned(8, 3) != 5 || ApplyShape(Keep(functionValue)) != -1 { Panic("Callable return or structural constraint") }
+
+    let boxed = BoxAdder(plus)
+    if !boxed.GetType().Equals(typeof(Adder<int>)) || boxed is Multiplier<int> {
+        Panic("Object lost the declared callable identity")
+    }
+    let declaration = (NominalTypeInfo)boxed.GetType()
+    let signature = declaration.CallableSignature!
+    if !signature.Equals(typeof((int, int) -> int)) { Panic("Wrong closed invocation signature") }
+    if ((NominalTypeInfo)typeof(Object)).CallableSignature is Some(_) { Panic("Ordinary class has a callable signature") }
+    let arguments: Object?[] = [3, 4]
+    let answer = FunctionReflection.Invoke(boxed, arguments)!
+    if !(answer is int sum) || sum != 7 { Panic("Wrong dynamic invocation result") }
+    let invalid: Object?[] = ["3", 4]
+    match FunctionReflection.Invoke(boxed, invalid) {
+        Failure(ReflectionError.InvalidArguments) => ()
+        _ => Panic("Wrong dynamic invocation error")
+    }
+    let restored = (Adder<int>)boxed
+    if restored(3, 4) != 7 { Panic("Restored callable lost its target") }
+    if difference(11, 4) != 7 || Kind(difference) != "add" { Panic("Function assignment") }
+    if plus(2, 3) != 5 || times(2, 3) != 6 { Panic("Direct invocation") }
+    if Apply(plus, 6, 7) != 13 || Kind(plus) != "add" { Panic("Wrong addition overload") }
+    if Apply(times, 6, 7) != 42 || Kind(times) != "multiply" { Panic("Wrong multiplication overload") }
+    Console.WriteLine("Nominal callable overloads passed")
+}

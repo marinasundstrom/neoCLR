@@ -80,6 +80,7 @@ pub(crate) fn structural_contract(ty: &Type) -> Result<Function, Fault> {
             function_type: None,
             boxed_arguments: None,
             value_default_slot: None,
+            projects_callable_binding: false,
             origin: None,
             sequence_points: vec![],
             visibility: crate::metadata::Visibility::Public,

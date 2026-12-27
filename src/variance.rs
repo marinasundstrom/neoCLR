@@ -75,6 +75,14 @@ fn position(module: &Module, def: &TypeDef, ty: &Type, polarity: i8) -> Result<(
 
 pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
     for def in &module.types {
+        if let Some(signature) = &def.callable_signature {
+            if !matches!(signature, Type::Function(_)) || def.is_reference_type
+                || def.representation != Representation::Record || def.fields.len() != 1
+                || def.fields[0].visibility != crate::metadata::Visibility::Private || def.fields[0].ty != *signature
+            {
+                return Err(Fault::new("invalid nominal callable representation"));
+            }
+        }
         if !def.associated_types.is_empty()
             && (def.associated_type.is_some() || def.associated_types.len() != 2
                 || def.associated_types[0].name == def.associated_types[1].name)

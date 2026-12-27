@@ -1,5 +1,31 @@
 # Development conversation record
 
+## 2026-12-27 — Nominal identity for boxed callables
+
+The author asked that a boxed Adder retain its constructed type and expose
+its underlying function signature separately. The cross-assembly consumer
+checked both on the interpreter and JIT, including casting the box back and
+calling the recovered value. The author also asked how this should interact
+with a func constraint. The proposed rule treats the invocation signature
+as a capability of the nominal type while preserving its type argument identity.
+The RequestDelegate example remains isolated from Neo.Web's public API.
+See the [consumer and reproduction instructions](experiments/nominal-callables/README.md).
+
+## 2026-12-27 — Nominal functions as application contracts
+
+The author asked whether a declaration over a function should inherit its call
+syntax and identified a future Neo.Web RequestDelegate as a use case. The
+assistant proposed target-typed conversion, direct calls and overload selection
+by nominal identity. The [experiment](experiments/nominal-callables/README.md)
+uses two arithmetic operations with identical signatures to exercise that
+distinction across assembly boundaries. Both engines executed direct calls. Raven
+reported both overloads for the bare lambda, and the hover probe recovered the
+callable declarations from the compiled core. The author emphasized that a
+library can opt into this identity without a shared callable base class. The
+author subsequently chose to keep structural function signatures in the web
+framework and revisit nominal identity if several APIs need to identify one
+request-handler contract. The [RequestDelegate fixture](experiments/nominal-callables/request/README.md) explores that use separately.
+
 ## 2026-12-27 — Nominal callable reintegration
 
 The author identified a future request delegate as a reason to give a function
@@ -8,7 +34,7 @@ handler API. The author requested website documentation and chose to qualify a
 native representation before exposing the declaration on main. The experiment’s
 struct and signature attribute serve as a comparison for that qualification.
 See the [function types guide](../website/content/features/functions/index.md)
-and [compiler and runtime experiment](https://github.com/marinasundstrom/neoCLR/tree/experiment/nominal-callables/docs/experiments/nominal-callables).
+and [compiler and runtime experiment](experiments/nominal-callables/README.md).
 
 ## 2026-12-27 — Nominal callable types as a future declaration case
 

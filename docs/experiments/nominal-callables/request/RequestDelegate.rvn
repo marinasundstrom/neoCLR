@@ -1,0 +1,7 @@
+module Neo.Web
+
+import System.*
+import System.Concurrency.Tasks.*
+
+/// Handles one request and completes with the outcome of processing it.
+public type RequestDelegate = (context: HttpContext) -> Task<Result<unit, WebError>>

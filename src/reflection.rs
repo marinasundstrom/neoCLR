@@ -37,6 +37,7 @@ pub(crate) enum Query {
     TupleElements,
     TupleNames,
     ElementType,
+    CallableSignature,
     BaseType,
     Shape,
     DisplayName,
@@ -103,6 +104,9 @@ impl Query {
             }
             "neoCLR.Runtime.TypeBaseType" => {
                 (Self::BaseType, false, "System.Optional<System.Type>")
+            }
+            "neoCLR.Runtime.TypeCallableSignature" => {
+                (Self::CallableSignature, false, "System.Optional<System.Type>")
             }
             "neoCLR.Runtime.TypeElementType" => {
                 (Self::ElementType, false, "System.Optional<System.Type>")
@@ -507,6 +511,14 @@ impl Query {
                 crate::inheritance::base(module, &ty)?
                     .as_ref()
                     .map(|base| type_value(module, base))
+                    .transpose()?,
+            ),
+            Self::CallableSignature => option(
+                module,
+                type_contract(module),
+                definition.and_then(|owner| owner.callable_signature.as_ref())
+                    .map(|signature| crate::type_identity::describe_member(module, signature, Some(handle), None)
+                        .map(|descriptor| snapshot_type(module, descriptor)))
                     .transpose()?,
             ),
             Self::ElementType => option(
