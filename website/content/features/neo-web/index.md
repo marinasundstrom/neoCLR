@@ -225,11 +225,34 @@ in the [.NET hosting guide](https://learn.microsoft.com/en-us/aspnet/core/fundam
 
 ## Server settings through options
 
-Neo.Web reads `Address`, `Port` and `Backlog` from the `Server` configuration section, then applies ordered
-`builder.Services.ConfigureWebServer(options => { ... })` callbacks. The framework
-resolves typed options through DI and captures validated settings at Build. A reload
-does not rebind a running listener.
-See the [server options API](/docs/neo-web.html#webserveroptions) and the reference app.
+Start WebDemo from `samples/web` with no arguments. Its `appsettings.toml`
+configures the listener:
+
+```toml
+{{NEO_WEB_SERVER_SETTINGS}}
+```
+
+With those settings, WebDemo prints `LISTENING http://127.0.0.1:8080`.
+To change the port for one run, set the environment variable `Server__Port=8081`
+when starting the app. It overrides the file’s `Server:Port` setting.
+
+WebDemo also accepts a port as its first argument. It applies that argument
+through an options callback:
+
+```raven
+{{NEO_WEB_PORT_OVERRIDE}}
+```
+
+| Start WebDemo with | Where to send a request |
+| --- | --- |
+| File settings only | `http://127.0.0.1:8080/hello/Ada` |
+| `Server__Port=8081` | `http://127.0.0.1:8081/hello/Ada` |
+| `Server__Port=8081` and port argument `0` | Append `/hello/Ada` to the printed URL. The operating system selects an available port. |
+
+Neo.Web reads the `Server` section before applying `ConfigureWebServer`
+callbacks in registration order. `Build()` captures the validated settings.
+To move a running listener, stop the app and start it with the new settings.
+[Server options API](/docs/neo-web.html#webserveroptions)
 
 ## Server selection and pipeline testing
 
