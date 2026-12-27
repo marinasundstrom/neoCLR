@@ -2,9 +2,10 @@
 
 > **Preview availability** — The priority queue and query operations shown here use the development libraries.
 
-Choose a collection by the operations you need. Interfaces describe capabilities:
-Sequence supplies count and indexed reads. List adds directional reads.
-MutableSequence supports replacement, and MutableList adds insertion and removal. A read-only view can still observe changes through another alias.
+Choose the concrete collection by how you will use it. A list can preserve
+positions, a set can answer membership questions, and a map can look up a value
+by key. At an API boundary, accept the interface that gives the consumer the
+operations it needs.
 
 ## Choose a collection
 
@@ -17,9 +18,10 @@ MutableSequence supports replacement, and MutableList adds insertion and removal
 | Last-in, first-out work | ArrayStack | Stack |
 | Lowest-priority work | PriorityArrayQueue | Explicit Comparer |
 
-These are ordinary mutable collections, not concurrent collections. Struct elements
-are copied; class elements retain shared identity. Collection constructors accept
-iterables for initialization or copying where the contract provides that overload.
+These implementations allow mutation and assume the caller coordinates concurrent access.
+If edits must preserve earlier versions, use an [immutable list](#keep-a-version-when-editing).
+For a build-once collection, [freeze a list](#freeze-a-list-for-repeated-reads) to
+keep positions or [freeze a set](#freeze-a-set-for-membership-checks) to test membership.
 
 <a id="priority-ordering-development"></a>
 
@@ -38,10 +40,9 @@ queue.Enqueue(10, 10)
 let next = queue.Dequeue() // Some(10)
 ```
 
-This pattern is covered by the built-in collection tests. Enqueue and dequeue use
-O(log n) comparisons, with no per-entry wrapper objects. Capacity can be reserved;
-removal clears references and Clear retains storage for reuse. See the
-[API contract](/docs/api/System/Collections/PriorityArrayQueue%602/index.html).
+The comparer places priority `10` ahead of `30`, so the first dequeue returns
+`Some(10)`. Enqueuing and dequeuing each take O(log n) comparisons.
+[Priority queue API](/docs/api/System/Collections/PriorityArrayQueue%602/index.html)
 
 ## Use capabilities
 
@@ -69,11 +70,10 @@ See [member contracts and callback rules](/docs/collection-entries.html).
 
 ## Recoverable slicing
 
-Array ranges now return borrowed `Span<T>` values; `ToArray` requests a copy.
-ArrayList range operations still return owned arrays. The former `Sliceable<TSlice>`
-interface has been removed because its Result-based contract does not fit borrowed
-views. Growable collections need explicit invalidation rules before exposing them.
-See the [view contract](../../docs/memory-views.html).
+An array range returns a borrowed `Span<T>`: a change through the span is
+visible in the array. Call `ToArray()` for an independent copy. An `ArrayList`
+range already returns an owned array. For user-supplied bounds, use the
+[checked index and range operations](#index-and-slice-carefully).
 
 ## Filter and transform
 
@@ -262,10 +262,9 @@ introspection, not implicit interface conformance. Tuple element names are retai
 while compatibility remains positional. Arrays have a structural runtime shape and
 a nominal `Array<T>` representation of the same storage.
 
-The integrated implementation covers bounded native forms; further structural work
-is parked. Open-generic combinations and broader backend coverage remain incomplete.
-Use the individual contracts to check supported storage, calls and reflection before
-relying on a composition. Function types have their own [supported API](../functions/).
+When composing generic types, check the supported storage and call shapes in
+the relevant type reference. [Function types](/features/functions/) describe
+callable values.
 
 [Structural families](../../docs/structural-types.html) ·
 [Tuple contract](../../docs/tuples.html) · [Union contract](../../docs/unions.html) ·
@@ -281,36 +280,14 @@ permit compatible reference views. AsyncIterable and AsyncIterator also declare
 arguments. A mutable collection can expose a wider read-only interface while its
 writable interface stays invariant.
 
-Raven imports and emits these annotations into native metadata. The runtime keeps
-nominal conformance explicit; variance does not box elements or widen Result values.
-Mutable collections and array storage remain invariant. Generic metadata
-must remain available independently of native executable specialization.
-
-Variance follows explicit nominal interfaces, including those inherited through
-imported class bases. Compatible producer and consumer views preserve reference
-identity for classes, interfaces, arrays and strings. For example, an array can
-widen to its declared Iterable contract without changing its invariant element
-storage. Strings can expose Object or `Iterable<Character>` views without copying UTF-8
-bytes. Reverse and unrelated conversions are rejected.
-
-See the [variance reference](/docs/interface-variance.html) for conversion rules,
-costs and backend limits.
+A wider read view preserves the same elements. Writable interfaces stay
+invariant so callers cannot insert an incompatible value. See the
+[variance reference](/docs/interface-variance.html) for the conversion rules.
 
 ## Generic inheritance and constraints
 
-Generic base signatures preserve their arguments through native metadata and host
-introspection. Raven's neoCLR target supports local and external constructed
-bases, including reordered parameters, recursive arguments such as
-`Node<T> : Base<Node<T>>`, and separately compiled dependencies. Classes remain
-invariant; inherited interface conformance comes from explicit nominal contracts.
-
-Inherited storage and generic interface dispatch support value and reference
-arguments. Concrete and abstract generic bases support local and imported virtual
-slots and direct base calls. Generic virtual methods remain unsupported.
-Base-constructor expressions support scalar constants and arithmetic; helper calls
-and control flow remain backend gaps.
-
-Native dependency imports preserve reference/value/default-constructor requirements
-and nongeneric nominal class bounds. Constrained methods, constructed/interface
-bounds and external source-bound authoring have remaining gaps. Result
-variance remain postponed.
+Collections can inherit capabilities through a generic base class. The
+constructed base keeps its type arguments across assembly boundaries, so a
+consumer can use the declared interface without knowing the concrete class.
+For supported constraints, virtual methods and cross-assembly limits, see
+[Generics](/features/generics/) and the [variance reference](/docs/interface-variance.html).
