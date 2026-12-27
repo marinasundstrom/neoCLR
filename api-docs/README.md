@@ -36,7 +36,7 @@ included APIs. Number's static operators/identities and inherited ordering have
 matching type/member documentation. The numeric guide records the current closed
 primitive-only generic specialization limits. The development native reference
 includes System.Parsable with both static Parse overloads and the thirteen
-numeric conformances, including IntPtr and UIntPtr. See [the parsing contract](text-numbers.md#parsable).
+numeric conformances, including IntPtr and UIntPtr, plus Date, TimeOfDay and LocalDateTime with DateTimeParseError. See [the parsing contract](text-numbers.md#parsable).
 
 The cached route-mapper slice adds documented RoutePattern.GetParameterNames/Overlaps,
 TypeInfo.IsVisible and the ConstructorInfo.Invoke Sequence<Object?> overload. All

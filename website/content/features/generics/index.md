@@ -2,14 +2,14 @@
 
 > **Preview availability** — Generic parsing and function-dependent signatures require the development toolchain.
 
-A generic configuration reader can use the fallback value to infer both the type to parse and the error the caller can handle. The same reader can read a price as a Decimal and an attempt count as a byte.
+A generic configuration reader can use the fallback value to infer both the type to parse and the error the caller can handle. The same reader can read a price as a Decimal, an attempt count as a byte, and an opening day as a Date.
 
 <a id="generic-parsing-development"></a>
 
 ## Generic parsing
 
 ```raven
-func ReadSetting<T>(settings: Map<string, string>, key: string, fallback: T, culture: Culture) -> Result<T, T::Error> where T: System.Parsable {
+func ReadSetting<T>(settings: Map<string, string>, key: string, fallback: T, culture: Culture) -> Result<T, T::ParseError> where T: System.Parsable {
     if settings.Find(key) is Some(let text) {
         return T.Parse(text, culture)
     }
@@ -23,8 +23,9 @@ The reader calls `T.Parse` only when the key exists. If the key is absent, it re
 | --- | --- |
 | Read `price` with `0m` and `Culture.SwedishSweden` | `"12,50"` parses as Decimal. Printing it with invariant culture and `F2` gives `12.50`. |
 | Read `attempts` with `(byte)3` and `Culture.Invariant` | `"300"` exceeds the byte range. The caller matches `Failure(NumberParseError.Overflow)` and prints `Attempts must fit in a byte.` |
+| Read `openingDay` with a Date fallback and `Culture.ArabicEgypt` | `"٢٠٢٤-٠٢-٢٩"` parses as leap day. The invariant display is `2024-02-29`, and the error type is `DateTimeParseError`. |
 
-The fallback determines `T`. Its implementation of `Parsable` supplies `T::Error`, so the caller can match the concrete error. [Read the numeric parsing sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/parsable/Main.rvn).
+The fallback determines `T`. Its implementation of `Parsable` supplies `T::ParseError`, so the caller can match the concrete error. [Read the configuration parsing sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/parsable/Main.rvn).
 
 ## Generic types keep their element types
 

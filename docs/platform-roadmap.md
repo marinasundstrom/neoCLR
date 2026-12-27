@@ -14,7 +14,7 @@ sample](../samples/web/html/Main.rvn) renders the requested Markdown file as HTM
 
 **Decimal and binary floating-point conversions (2026-12-26).** The development core exposes nearest-even conversions between Decimal and both Single and Double. Callers can use explicit casts or handle the two failure cases returned by FromSingle and FromDouble. See the [numeric reference](../api-docs/text-numbers.md#decimal-development).
 
-**Typed parsing (2026-12-26).** The development core exposes `Parsable` with an associated `Error` for thirteen numeric types, including both native-width integers. The [configuration reader](../samples/parsable/Main.rvn) uses a typed fallback and preserves NumberParseError through generic dispatch.
+**Typed parsing (2026-12-26).** The development core exposes `Parsable` with an associated `ParseError` for Date, TimeOfDay, LocalDateTime and thirteen numeric types, including both native-width integers. The [configuration reader](../samples/parsable/Main.rvn) uses a typed fallback and preserves NumberParseError or DateTimeParseError through generic dispatch.
 
 **Author-directed language integration (2026-12-26).** Native `!` signatures use
 System.Never, including generic arguments. The [Never sample](../samples/never/Main.rvn)

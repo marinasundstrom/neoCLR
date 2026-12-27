@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
+- Renamed the associated member on System.Parsable from `Error` to `ParseError`. Update parsing bounds that project `T::Error` to use `T::ParseError` and rename conformance bindings. Date, TimeOfDay and LocalDateTime now implement both overloads with DateTimeParseError. The thirteen numeric implementations retain NumberParseError.
+
 - Added native interface associated-type metadata and migrated System.Parsable to an associated Error. Both static Parse overloads preserve NumberParseError on all thirteen numeric implementations. Generic readers can return `Result<T, T::Error>` across assemblies.
 
 - The JIT accepts a reference constructor that copies a freshly initialized local before calling its base constructor. This handles the bootstrap compiler’s default-valued HashMap field initializer.

@@ -3,7 +3,7 @@ module System
 import System.Result.*
 
 public struct IntPtr : ComparableTo<nint>, EquatableTo<nint>, Formattable, Parsable {
-    type Error = NumberParseError
+    type ParseError = NumberParseError
 
     // The runtime supplies intrinsic native-width storage.
     #pragma warning disable-next-line RAV9032
