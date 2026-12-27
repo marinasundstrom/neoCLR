@@ -17,10 +17,10 @@ visit store and creates a greeting service per request. The service receives the
 application’s configuration through its constructor. The [hosting walkthrough](/features/neo-web/#follow-a-greeting-request)
 follows a greeting through the middleware, endpoint and HTTP response.
 
-The command-line arguments select port (8080 by default) and run duration (60 seconds
-by default). Use port zero for an available port. Startup prints the actual URL.
-The sample's timer requests Stop, Main awaits the lifetime, and disposal follows.
-The timer is a demonstration of application-controlled shutdown, not a hosting limit.
+The first argument selects the port and the second sets the run duration in
+seconds (60 by default). For an available port and a 30-second run, pass `0 30`
+and use the URL on the `LISTENING` line. The sample’s timer stops the server
+when the duration elapses. [See how the file, environment and port argument interact](/features/neo-web/#server-settings-through-options).
 
 ## Serve requests
 

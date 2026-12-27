@@ -366,6 +366,8 @@ def main():
         'NEO_WEB_VERSIONED_ITEMS': ('samples/web/src/WebDemo/Main.rvn', 'func MapVersionedItems(', '\n}', True),
         'NEO_WEB_UNION_CONTRACTS': ('samples/web/src/WebDemo/Main.rvn', '    builder.Services.ConfigureHttpJsonOptions(', '\n    })!', True),
         'NEO_WEB_OPENAPI_ROUTES': ('samples/web/src/WebDemo/Main.rvn', '    _ = app.MapOpenApi()?', '    app.Use(LogRequest)', False),
+        'NEO_WEB_SERVER_SETTINGS': ('samples/web/appsettings.toml', '[Server]', 'Backlog = 128', True),
+        'NEO_WEB_PORT_OVERRIDE': ('samples/web/src/WebDemo/Main.rvn', '    if arguments.Length > 0 && !listEndpoints && !openApi', '\n    }', True),
         'NEO_WEB_WAIT_FOR_ABORT': ('samples/web/src/WebDemo.Logic/Endpoints.rvn', 'public async func WaitForAbort(', '\n}', True),
         'NEO_WEB_CACHE_ENDPOINTS': ('samples/web/src/WebDemo/Main.rvn', '    app.MapGet("/cached", Computed)?', '    app.MapGet("/cache-stats", CacheStatistics)?', True),
         'NEO_WEB_HOME': ('samples/web/src/WebDemo.Logic/Endpoints.rvn', 'public async func Home(', '\n}', True),
