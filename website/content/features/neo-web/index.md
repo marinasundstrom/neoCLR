@@ -1,10 +1,39 @@
 # Neo.Web experimental web framework
 
-Neo.Web is an experimental web framework built on top of
-`System.Web.Http.HttpServer`. It combines dependency injection, configuration and logging.
-A WebApplicationBuilder composes the services; a WebApplication registers routes
-and owns the server lifetime. Both [Preview 20 bundles](/try/) include Neo.Web.
-Its APIs are experimental.
+Neo.Web builds on `System.Web.Http.HttpServer`. Use `WebApplicationBuilder` to
+configure services, then register middleware and routes on the built application.
+WebDemo uses a matching development SDK. [Run the reference application](/cases/neo-web/)
+
+## Follow a greeting request
+
+With WebDemo running from its base settings, request a greeting:
+
+```sh
+curl -i http://127.0.0.1:8080/hello/Ada
+```
+
+1. **Enter the middleware.** `LogRequest` writes `Request GET /hello/Ada` and
+   awaits `next(context)`. The maintenance middleware reads the configuration
+   and passes the request on. The cache middleware also passes it on because
+   WebDemo opts only `/cached` into output caching.
+2. **Bind the endpoint arguments.** The `/hello` group maps `GET /{name}` to
+   `Greeting`. Neo.Web binds the captured `name` to the handler’s `visitor`
+   parameter and resolves `GreetingService` from the request scope.
+3. **Return the greeting.** The service reads `Greeting = "Hello"` from the
+   base settings. The handler returns a typed OK result. The request logger
+   resumes after `next` and writes `Request pipeline completed`. The client
+   receives HTTP 200 with the plain-text body `Hello, Ada!`.
+
+Here is the endpoint that handles the request:
+
+```raven
+{{NEO_WEB_GREETING}}
+```
+
+Set `Maintenance=true` before starting WebDemo and the same request takes a
+shorter path. Maintenance middleware responds with HTTP 503 and
+`Service unavailable`. The outer logger still resumes; the cache and greeting
+endpoint are never called.
 
 ## Static files
 
@@ -28,22 +57,11 @@ The same Run handler can still serve unmatched paths.
 
 ## Typed endpoint handlers
 
-Generic `MapGet<T: func>` and `MapPost<T: func>` handlers support injected
-request services and typed buffered results. Focused framework
-HTTP tests pass in interpreter, JIT and native execution on macOS ARM64 with the
-matching development compiler/runtime; the initial interpreter timeout is fixed.
-These checks are not a throughput or cross-platform qualification. Registration inspects
-`handler.Function` and caches the endpoint's binding plan. Normal application code
-imports `Neo.Web.*`; request scopes remain alive across asynchronous work.
-
-```raven
-{{NEO_WEB_HOME}}
-```
-
-This handler comes from the [reference application](/cases/neo-web/), which also
-shows configuration, logging and singleton state. Build instructions and complete
-source accompany the case. The [API reference](/docs/neo-web.html) describes each
-member, ownership and failure contract.
+`MapGet` and `MapPost` accept ordinary Raven functions. Registering a function
+establishes how its arguments will be supplied. On each request, route and query
+values come from that request and scoped dependencies come from its provider.
+An asynchronous handler can await work before returning its `HttpResult`; its
+request scope stays alive. [Handler signatures and results](/docs/neo-web.html)
 
 ## Routing and lifetime
 
@@ -62,11 +80,11 @@ Await RunAsync for the application lifetime. Stop closes connections and waits,
 through that task, for started handlers to settle. Dispose the application only
 after the lifetime completes. Shutdown does not yet drain in-flight responses
 gracefully. Buffered responses are independent of request services before scopes
-are released; streaming remains outside this slice.
+are released; a streaming response needs an independently owned body source.
 
 The [lower-level HTTP APIs](/features/web/) remain available independently.
 
-Development typed responses in `Neo.Web.Http` use `Ok<TValue>`, `Created<TValue>`, `BadRequest` and
+Typed responses in `Neo.Web.Http` use `Ok<TValue>`, `Created<TValue>`, `BadRequest` and
 `NotFound`. `Results<TResult1, …, TResult6>` supplies closed choices of two through
 six `HttpResult` alternatives, with implicit conversions and direct exhaustive matching. Handlers
 can return a concrete result, a result union, or its task form. `Result` exposes
@@ -81,8 +99,7 @@ POST handlers infer request bodies for unregistered object parameters; `FromBody
 constructors and writable properties at registration. Invalid input returns 400 and unsupported
 media types return 415. Current JSON reader size/depth bounds apply; optional parameters,
 array bodies and streaming remain gaps; JSON DTO output needs native reflection retention.
-Reflection planning is cached, but per-request argument arrays, checked invocation
-and DI resolution remain costs to measure.
+
 
 ## Pipeline foundation
 
@@ -93,27 +110,19 @@ context-handler shape and per-request scope. Malformed targets and wrong-method
 routes retain 400/405 handling. `Use` adds middleware around validation, routing and terminal handling. The first
 registered middleware runs first and resumes last after awaiting next. It can also
 short-circuit with a response. One request scope remains alive through the entire
-pipeline, including middleware work after the endpoint returns. The sample logs
-requests before and after next; explicit routing-stage placement and path-prefix
-branches remain future work.
+pipeline, including middleware work after the endpoint returns. WebDemo installs its three middleware stages in this order:
+
+```raven
+{{NEO_WEB_MIDDLEWARE}}
+```
 
 ### Typed middleware (development)
 
-`Use(handler)` and `UseMiddleware<T: Middleware>()` share the same
-context/continuation pipeline. `Middleware` is an interface whose `InvokeAsync`
-method awaits `next(context)` or short-circuits. Register its implementation with
-DI before building the application. Resolution happens only when a request reaches
-that stage; the request scope lives through the complete outer pipeline.
-
-WebDemo combines `Use(LogRequest)` with `UseMiddleware<MaintenanceMiddleware>()`.
-The latter receives Configuration through constructor injection; setting
-`Maintenance` to `true` produces a 503 response. Its project retention file keeps
-the constructor available in native/JIT builds. Endpoint source attributes are `FromRoute`, `FromQuery`, `FromBody` and `FromServices`.
-
-`Use` and `UseMiddleware` return `Result<WebApplication, WebError>` with the same
-application on success. Chaining is optional; WebDemo keeps route declarations
-as separate statements with postfix `?` to propagate registration failures.
-`Map*` retains its existing unit result in this slice.
+Register a middleware class in DI before building the application, then add it
+to the pipeline with `UseMiddleware<T>()`. Its `InvokeAsync` method receives the
+same context and continuation as a function passed to `Use`. Neo.Web resolves
+the middleware when the request reaches that stage. WebDemo registers
+`MaintenanceMiddleware` as scoped and retains its constructor for native activation.
 
 ## Response caching example
 

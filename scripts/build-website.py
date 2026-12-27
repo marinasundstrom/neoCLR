@@ -361,7 +361,8 @@ def main():
     samples = {
         'FIELD_NOTES_INDEX': ('samples/web/html/pages/index.md', '---', '](/field-notes)', True),
         'NEO_WEB_HOME': ('samples/web/src/WebDemo.Logic/Endpoints.rvn', 'public async func Home(', '\n}', True),
-        'NEO_WEB_MAIN': ('samples/web/src/WebDemo/Main.rvn', 'async func Main(', '\n}', True),
+        'NEO_WEB_MIDDLEWARE': ('samples/web/src/WebDemo/Main.rvn', '    app.Use(LogRequest)?', '    app.UseMiddleware<DemoResponseCacheMiddleware>()?', True),
+        'NEO_WEB_GREETING': ('samples/web/src/WebDemo.Logic/Endpoints.rvn', 'public func Greeting(', '\n}', True),
         'NATIVE_CALLBACK_IMPORT': ('runtime/System.Runtime/test/NativeCallbackTests/Imports.rvn', 'import System.Runtime.InteropServices.*', '\n\n[NativeImport("native-callback-fixture", EntryPoint: "native_callback_twice")]', False),
         'NATIVE_RETURN_IMPORT': ('runtime/System.Runtime/test/NativeCallbackTests/Imports.rvn', '[NativeImport("native-callback-fixture", EntryPoint: "native_function_get")]', '\n\n[NativeImport("native-callback-fixture", EntryPoint: "native_notification_get")]', False),
         'NATIVE_CALLBACK_FUNCTION': ('runtime/System.Runtime/test/NativeCallbackTests/Tests.rvn', 'func AddOne', '\n\n[Test]\nunsafe func `Native callbacks preserve', False),

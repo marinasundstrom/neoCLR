@@ -10,13 +10,10 @@ and require a matching development bundle with the optional Neo.Web library.
 
 ## Compose and run
 
-The application adds an explicit in-memory greeting setting and console logging.
-VisitStore is a singleton, while each greeting request receives a scoped
-GreetingService. Factories construct these services without reflection activation.
-
-```raven
-{{NEO_WEB_MAIN}}
-```
+From `samples/web`, WebDemo reads `appsettings.toml`, registers a singleton
+visit store and creates a greeting service per request. The service receives the
+application’s configuration through its constructor. The [hosting walkthrough](/features/neo-web/#follow-a-greeting-request)
+follows a greeting through the middleware, endpoint and HTTP response.
 
 The command-line arguments select port (8080 by default) and run duration (60 seconds
 by default). Use port zero for an available port. Startup prints the actual URL.
@@ -60,8 +57,7 @@ curl http://127.0.0.1:8080/hello/Ada
 curl -X POST http://127.0.0.1:8080/visits
 ```
 
-All responses are buffered text. State is local to the process; there is no database,
-or authentication. Query values, JSON request DTOs and function/typed middleware
+The greeting is a plain-text response. Visit counts are local to the process. Query values, JSON request DTOs and function/typed middleware
 are supported within the development limits. The
 [Neo.Web guide](/features/neo-web/) explains the current boundaries and lifecycle.
 
