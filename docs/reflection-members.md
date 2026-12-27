@@ -13,6 +13,7 @@ promise an executable target in the current RuntimeContext.
 | Introspection | `TypeInfo.GetConstructors()` and `GetConstructors(BindingFlags)` return `Sequence<ConstructorInfo>` |
 | Reflection | `MethodInfo.Invoke(receiver: Object?, params arguments: Object?[]) -> Result<Object?, MethodInvocationError>` |
 | Reflection | `FieldInfo.GetValue(receiver: Object?) -> Result<Value, FieldReadError>` |
+| Reflection | `FieldInfo.SetValue<T>(receiver: Object?, value: T) -> Result<(), FieldWriteError>` |
 | Reflection | `FieldInfo.SetValue(receiver: Object?, value: Value) -> Result<(), FieldWriteError>` |
 | Reflection | `TypeInfo.CreateInstance(params arguments: Object?[]) -> Result<Object, ConstructorSearchError>` |
 | Reflection | `TypeInfo.CreateInstance<T>(params arguments: Object?[]) -> Result<T, TypedConstructionError>` |
@@ -40,7 +41,7 @@ open-generic, byref/out and custom-value signatures remain outside this slice.
 Abstract/interface method descriptors are not independently invocable in this slice.
 Fields include public instance storage, static storage and readable Int32 literals. Static field access ignores the receiver and uses normal initialization guards; readonly/literal writes are denied. See the [field and initializer contract](../api-docs/reflection.md#fields-and-type-initializers-development).
 
-Field reads pack the declared field type into `System.Runtime.Value`. For a write, pack the same type with `Value.From<T>(value)`, including when the field contains a structural union or a typed null.
+Field reads pack the declared field type into `System.Runtime.Value`. The generic setter packs the static argument type, including a structural union. An existing `Value` goes directly to the carrier overload. Both setters require the represented type to match the field.
 
 Method and constructor arguments support references/null and the same exact boxed built-in scalar types as
 property execution. No numeric widening, string conversion, optional-argument
