@@ -1,98 +1,98 @@
 # Strings, characters and encoding
 
-> **Preview availability** — The grapheme, trimming and composite formatting examples use the development libraries.
+A string index selects a `Character`, which is one Unicode grapheme cluster.
+An index into `text.Utf8Bytes` selects one byte of the same text. In the
+[grapheme sample](/samples/library-grapheme-strings.rvn), a letter with a
+combining accent occupies one character position and three bytes.
 
-A String is Unicode text. A Character is one grapheme cluster—a practical approximation
-of a character as a reader perceives it. UTF-8 is the internal encoding; converting
-between text and bytes is an explicit operation.
+> **Preview availability** — These examples use the development libraries. Run the complete grapheme tour with the interpreter.
 
-The grapheme type is `Character` (previously `Char`).
-Character literals infer it, and explicit annotations use `Character` after
-`import System.*`. The neoCLR target treats `char` as an ordinary identifier,
-not a type alias. Raven targeting .NET retains its `char` keyword and UTF-16 type.
-Rebuild libraries and consumers together when migrating.
+<a id="characters"></a>
 
 ## Count and iterate characters
-
-`Length` counts grapheme clusters, and string iteration yields Character values:
 
 ```raven
 {{GRAPHEME_COUNTS}}
 ```
 
-This prints 4 characters, 12 Unicode scalars and 37 UTF-8 bytes.
+The sample prints **4**, **12** and **37**. Those are three counts of the same
+string: grapheme clusters, Unicode scalars and UTF-8 bytes. The table shows
+where each character starts and ends. Byte ranges exclude the end offset.
+
+| Character index | Text | Unicode scalars | UTF-8 byte range |
+| --- | --- | ---: | --- |
+| 0 | A | 1 | `0..1` |
+| 1 | é (e plus combining acute accent) | 2 | `1..4` |
+| 2 | 👨‍👩‍👧‍👦 (family joined by three zero-width joiners) | 7 | `4..29` |
+| 3 | 🇸🇪 (Swedish flag) | 2 | `29..37` |
+
+Pass the string to the sample’s `ShowCharacters` function and it prints the
+four entries in order, one per line:
 
 ```raven
 {{GRAPHEME_ITERATION}}
 ```
 
-Graphemes can contain combining marks or several emoji scalars. They are not always
-single displayed glyphs. Counting scans text, and concatenation can change boundaries.
-[Complete character sample](/samples/library-grapheme-strings.rvn).
+neoCLR uses Unicode 17 grapheme boundaries. Code ported from .NET may need
+to translate offsets: .NET string indices count UTF-16 code units.
+Use iteration for a sequential scan. Locating each grapheme independently by
+index can require scanning the same prefix repeatedly.
+
+<a id="constructing-and-indexing-text-development"></a>
+
+## Index, slice and compare
+
+For the sample string, `text[1]` returns the complete accented character.
+`text[1..3]` returns the string `é👨‍👩‍👧‍👦`: it starts at character 1 and
+stops before character 3. `text[^1]` selects the last character, 🇸🇪.
+
+The byte view uses different coordinates. `text.Utf8Bytes.Slice(1, 3)` takes
+a **byte offset and a byte count**. It returns the bytes `65 CC 81` in hex:
+`65` encodes the letter e and `CC 81` encodes the combining accent. Taking
+only the first byte gives valid UTF-8 for e alone. Taking the first two ends
+partway through the accent and cannot be decoded as valid UTF-8.
+
+Use string ranges for text boundaries. Use the borrowed, read-only byte view
+for a protocol or file format that specifies byte offsets. Call `ToArray()`
+when you need an independent mutable copy. For caller-supplied grapheme
+bounds, `text.Get(index)` returns `None` for an invalid index and
+`text.Slice(range)` returns a failure for an invalid range. Invalid bracket
+access faults. [String indexing and slicing](xref:System.String) ·
+[UTF-8 view and lifetime](/docs/memory-views.html#string.utf8bytes)
+
+<a id="conversion"></a>
+<a id="encoding-foundations-development"></a>
 
 ## Convert text and bytes
 
-Use `Encodings.Utf8` or `Encodings.Ascii` through the Encoding interface. Encode and
-Decode return Results with typed errors. UTF-8 decoding rejects malformed or
-truncated input; ASCII rejects values it cannot represent rather than substituting.
+The [encoding sample](/samples/library-utf8.rvn) passes the string’s
+borrowed UTF-8 bytes directly to the decoder:
 
 ```raven
 {{UTF8_ROUNDTRIP}}
 ```
 
-`RoundTrip("café 🌍")` prints `Round trip`. StreamReader and StreamWriter accept
-encoding policies and default to UTF-8. Incremental Decoder and Encoder instances
-support bounded progress across buffers. In development, `Decoder.Decode` accepts
-`ReadOnlySpan<byte>` and `Encoder.Drain` accepts `Span<byte>` directly. Pass an
-array or an array window; codecs do not retain borrowed input or destinations.
-Incomplete decoded bytes are copied into owned state. See [stream and encoding contracts](/docs/streams.html).
+`RoundTrip("café 🌍")` prints `Round trip`. Decoding malformed or truncated
+UTF-8 returns a typed error. For input arriving in chunks, an incremental
+decoder can retain an incomplete sequence until the next chunk.
+[Encoding and stream contracts](/docs/streams.html)
 
-## Index, slice and compare
-
-String indexing addresses graphemes. Bracket access with Index or Range is a
-convenience that can fault on invalid bounds; validate inputs or use the checked
-operations described in the [sequence-access guide](/docs/sequence-access.html).
-
-String and Character equality recognizes canonical Unicode 17
-equivalence: precomposed é and e followed by a combining accent compare equal and
-have matching hashes. Their original UTF-8 bytes remain unchanged. Comparisons
-and hashing do not allocate normalized copies.
-
-`StringComparer.Default` follows this text policy. `StringComparer.Ordinal`
-compares exact UTF-8 and remains appropriate for exact identifiers and protocol
-fields. `OrdinalIgnoreCase` applies Unicode simple folding without normalization
-or language-specific rules. Canonical equivalence, case folding and linguistic
-collation are separate operations.
-
-Borrow `Utf8Bytes` to process storage without an encoding array. A byte window is
-not automatically valid text, and a Unicode scalar boundary is not necessarily a
-grapheme boundary. Traverse graphemes sequentially when possible: repeatedly
-locating the nth grapheme can require repeated scans.
-
-These are deliberate differences from .NET's UTF-16 Char and string indexing model.
-Grapheme segmentation now uses Unicode 17 alongside canonical
-comparison. This changes boundaries for some newer combining marks; stored bytes
-remain unchanged. Scalar category classification still uses Unicode 16.
-Case conversion, folding and segmentation have their own versioned Unicode rules;
-consult the [String](xref:System.String) and [Character](/docs/api/System/Character/index.html) contracts when
-text boundaries or cross-platform comparison must be exact.
+<a id="char-through-object-development"></a>
+<a id="explicit-comparison-policies-development"></a>
 
 ## Work with one character
 
-`Character.TryFromString(text)` returns `Some(character)` for one complete
-grapheme and `None` for empty text or multiple graphemes. It preserves the original
-UTF-8 spelling. `Character.Equals(other, comparison)` also supports explicit Canonical,
-Ordinal and OrdinalIgnoreCase policies, comparing character storage directly.
-For example, composed and decomposed accents match canonically but differ ordinally.
+`Character.TryFromString(text)` returns `Some` for exactly one grapheme,
+including the decomposed accent or the family above. Empty text and strings
+with multiple graphemes return `None`.
 
-Character represents a grapheme, while `UnicodeScalar` owns scalar category checks.
-Successful Character/Optional construction can allocate under the current representation;
-a borrowed Character byte view remains future work. See the [Character reference](/docs/api/System/Character/index.html).
+String and Character equality use canonical equivalence. The sample’s
+decomposed `é` compares equal to precomposed `é`, even though the latter uses
+two UTF-8 bytes (`C3 A9`). Equality preserves both original spellings.
+Use `StringComparer.Ordinal` for keys where that byte difference matters.
+[Character reference](/docs/api/System/Character/index.html) · [StringComparer](xref:System.StringComparer)
 
 ## Search text
-
-`Contains`, `StartsWith` and `EndsWith` compare complete graphemes by
-canonical equivalence. They also accept an explicit `StringComparison` policy:
 
 ```raven
 let text = "Aé👩‍💻🇸🇪\u0000Z"
@@ -102,103 +102,45 @@ let exact = text.Contains("e", StringComparison.Ordinal) // true
 let folded = "xΣKẞy".Contains("ςkß", StringComparison.OrdinalIgnoreCase) // true
 ```
 
-These calls come from the tested search consumer. Ordinal matching uses exact bytes;
-OrdinalIgnoreCase uses Unicode simple folding without normalization or expansion.
-Both can match inside a grapheme. Empty patterns match; unknown comparison modes
-fault. The predicates borrow existing bytes and create no temporary strings or
-arrays. Long shared prefixes can require repeated comparisons; fewer allocations
-alone do not establish faster HTTP throughput. See the [String reference](xref:System.String)
-for overloads and contracts.
-
-## Build text
-
-Use concatenation for small expressions and `StringBuilder` for incremental output.
-Append and AppendLine add text; ToString returns an independent immutable snapshot.
-AppendLine uses LF, while wire protocols such as HTTP need explicit CRLF.
-String.Join places a separator between array elements, including empty elements.
-Both builder and conversion APIs enforce explicit size limits.
-
-## Read further
-
-- [Encoding and streams](/docs/streams.html) — ownership, partial progress and errors.
-- [StringBuilder](xref:System.Text.StringBuilder) and [StringComparer](xref:System.StringComparer).
-- [Object equality contracts](/docs/objects.html) — identity, boxing and content equality.
-- [Globalization](/features/globalization/) — culture-sensitive operations.
-
-<a id="characters"></a>
-
-<a id="conversion"></a>
-
-<a id="try"></a>
-
-<a id="direction"></a>
-
-<a id="feedback"></a>
-
-<a id="char-through-object-development"></a>
-
-<a id="string-through-object-development"></a>
-
-<a id="constructing-and-indexing-text-development"></a>
-
-<a id="explicit-interning-development"></a>
-
-<a id="explicit-comparison-policies-development"></a>
-
-<a id="encoding-foundations-development"></a>
-
-<a id="unicode-casing-and-decimal-reports-development"></a>
-
-`String.Utf8Bytes` also works in native JIT/AOT: it borrows immutable
-UTF-8 storage without an encoding array and retains managed text through collection.
-Its indices count bytes; Character and ordinary string indexing remain grapheme-based.
-Use `ToArray()` only when an independent mutable byte array is needed.
-
+By default a match spans complete graphemes. Ordinal search can match the
+letter e inside the accented character. `OrdinalIgnoreCase` uses Unicode
+simple case folding without normalization. [String search contracts](xref:System.String)
 
 <a id="whitespace-trimming-development"></a>
 
 ### Whitespace trimming
 
-`Trim()`, `TrimStart()` and `TrimEnd()` remove Unicode 17 whitespace scalars from
-the requested edges. They scan borrowed UTF-8 bytes, reuse unchanged strings and
-copy retained text only when needed. Original spelling and interior spaces remain
-unchanged. Combining marks are retained: removing a leading space can leave its
-following mark at the start. Indexing still uses graphemes. Protocol parsers should
-keep their own whitespace rules instead of using general Unicode trimming.
+`Trim()`, `TrimStart()` and `TrimEnd()` remove Unicode whitespace scalars
+at the specified edges. Interior spaces and combining marks remain. Use a
+protocol’s own whitespace rules when parsing its fields.
 
+<a id="string-through-object-development"></a>
+<a id="explicit-interning-development"></a>
 
-Null checks include `String.IsNullOrEmpty(text)` and
-`String.IsNullOrWhiteSpace(text)`, which inspect text without materializing trimmed
-copies. `Equals(other, comparison)` provides explicit equality policies;
-`CompareTo(other)` and `ComparableTo<string>` use the same canonical order as
-`String.Compare`. Use the matching StringComparer when choosing dictionary identity.
+## Build text
 
-
-`ReplaceLineEndings()` produces LF consistently across platforms;
-pass a replacement explicitly for another convention. CRLF is treated as one
-newline. The implementation preserves all other bytes, reuses unchanged strings
-and writes changed native output directly into its final allocation. This is a
-text utility, not an HTTP framing operation.
+Use concatenation for a few pieces, `String.Join` for separated elements and
+`StringBuilder` for incremental output. `ToString()` returns an independent
+snapshot. `AppendLine` writes LF. Supply CRLF explicitly for protocols that
+require it. [StringBuilder](xref:System.Text.StringBuilder)
 
 <a id="composite-formatting-development"></a>
 
 ## Composite formatting
 
-`String.Format` and the matching `Console.Write`/`WriteLine` overloads accept indexed
-placeholders, alignment and escaped braces. `System.Formattable` lets a type interpret
-its own format string through `ToString(format: string, culture: Culture)`. Alignment counts graphemes;
-null arguments produce empty text. Types without Formattable use ordinary ToString.
+`String.Format` and the matching console overloads accept indexed placeholders.
+Alignment counts graphemes, so the family in the sample occupies one position
+when calculating padding. A culture-first overload supplies the selected
+culture to each `Formattable` value. [Formatting with culture](/features/globalization/) ·
+[Date and time formats](/features/time/)
 
-One-, two- and three-argument overloads avoid an argument array; a params overload
-handles larger lists. This is not allocation-free: boxing, text fragments and final
-output can allocate. Formatted output currently has the builder's 65536-byte limit;
-custom providers and primitive numeric-format integration remain gaps. Console output
-uses its synchronous text writer. String storage/view
-changes remain deferred.
+<a id="try"></a>
+<a id="direction"></a>
+<a id="feedback"></a>
+<a id="unicode-casing-and-decimal-reports-development"></a>
 
-Culture-first `String.Format(culture, format, ...)` overloads pass the selected culture
-to every Formattable item. Existing overloads resolve one current-culture snapshot
-when needed. Date, TimeOfDay, LocalDateTime and Duration implement the interface;
-see [time formatting](/features/time/) for the supported development specifiers.
-Implementations of the earlier one-argument Formattable contract must add the culture
-parameter and consumers must be recompiled. No full locale-pattern support is implied.
+## Read further
+
+- [String API](xref:System.String) for grapheme boundaries, comparison and text operations.
+- [Encoding and streams](/docs/streams.html) for partial reads, progress and errors.
+- [Object equality contracts](/docs/objects.html) for content equality and hashing.

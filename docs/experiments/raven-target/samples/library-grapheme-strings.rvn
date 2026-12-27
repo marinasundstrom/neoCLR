@@ -31,7 +31,7 @@ func Main() {
     let text = "Aé👨‍👩‍👧‍👦🇸🇪"
     WriteLine(text.Length)
     WriteLine(text.GetScalars().Count)
-    WriteLine(text.GetUtf8ByteCount())
+    WriteLine(text.Utf8Bytes.Length)
     ShowCharacters(text)
     for character in "é" {
         WriteLine(Describe(character))
