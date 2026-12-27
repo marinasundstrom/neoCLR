@@ -170,7 +170,7 @@ public extension MethodReflectionExtensions for MethodInfo {
 }
 
 public extension FieldReflectionExtensions for FieldInfo {
-    func GetValue(receiver: Object?) -> Result<Object?, ReflectionError> {
+    func GetValue(receiver: Object?) -> Result<Object?, FieldReadError> {
         if self is RuntimeFieldInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {
@@ -181,35 +181,23 @@ public extension FieldReflectionExtensions for FieldInfo {
                         return Ok(value)
                     }
                     if status == 1 {
-                        return Failure(ReflectionError.UnboundMetadata)
+                        return Failure(FieldReadError.UnboundMetadata)
                     }
-                    if status == 2 {
-                        return Failure(ReflectionError.UnsupportedField)
+                    if status == 2 || status == 4 {
+                        return Failure(FieldReadError.UnsupportedField)
                     }
                     if status == 3 {
-                        return Failure(ReflectionError.AccessDenied)
-                    }
-                    if status == 4 {
-                        return Failure(ReflectionError.UnsupportedField)
+                        return Failure(FieldReadError.AccessDenied)
                     }
                     if status == 6 {
-                        return Failure(ReflectionError.InvalidReceiver)
-                    }
-                    if status == 7 {
-                        return Failure(ReflectionError.InvalidValue)
-                    }
-                    if status == 8 {
-                        return Failure(ReflectionError.InvalidArguments)
-                    }
-                    if status == 9 {
-                        return Failure(ReflectionError.AmbiguousConstructor)
+                        return Failure(FieldReadError.InvalidReceiver)
                     }
                 }
             }
         }
-        return Failure(ReflectionError.UnboundMetadata)
+        return Failure(FieldReadError.UnboundMetadata)
     }
-    func SetValue(receiver: Object?, value: Object?) -> Result<(), ReflectionError> {
+    func SetValue(receiver: Object?, value: Object?) -> Result<(), FieldWriteError> {
         if self is RuntimeFieldInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {
@@ -220,33 +208,24 @@ public extension FieldReflectionExtensions for FieldInfo {
                         return Ok(())
                     }
                     if status == 1 {
-                        return Failure(ReflectionError.UnboundMetadata)
+                        return Failure(FieldWriteError.UnboundMetadata)
                     }
-                    if status == 2 {
-                        return Failure(ReflectionError.UnsupportedField)
+                    if status == 2 || status == 4 {
+                        return Failure(FieldWriteError.UnsupportedField)
                     }
                     if status == 3 {
-                        return Failure(ReflectionError.AccessDenied)
-                    }
-                    if status == 4 {
-                        return Failure(ReflectionError.UnsupportedField)
+                        return Failure(FieldWriteError.AccessDenied)
                     }
                     if status == 6 {
-                        return Failure(ReflectionError.InvalidReceiver)
+                        return Failure(FieldWriteError.InvalidReceiver)
                     }
                     if status == 7 {
-                        return Failure(ReflectionError.InvalidValue)
-                    }
-                    if status == 8 {
-                        return Failure(ReflectionError.InvalidArguments)
-                    }
-                    if status == 9 {
-                        return Failure(ReflectionError.AmbiguousConstructor)
+                        return Failure(FieldWriteError.InvalidValue)
                     }
                 }
             }
         }
-        return Failure(ReflectionError.UnboundMetadata)
+        return Failure(FieldWriteError.UnboundMetadata)
     }
 }
 

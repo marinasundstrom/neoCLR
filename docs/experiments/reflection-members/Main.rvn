@@ -63,12 +63,17 @@ func Exercise() -> Result<(), ReflectionError> {
     Check(Model.Twice(21) == 42)
     let doubled = Method("Twice").Invoke(null, 21).MapError(error => error.ToReflectionError())?
     Check(doubled is int value && value == 42)
-    let _ = Field("Count").SetValue(model, 41)?
-    let count = Field("Count").GetValue(model)?
+    let _ = Field("Count").SetValue(model, 41).MapError(error => error.ToReflectionError())?
+    let count = Field("Count").GetValue(model).MapError(error => error.ToReflectionError())?
     Check(count is int value && value == 41)
-    Check(Field("Count").SetValue(model, "wrong") is Failure(ReflectionError.InvalidValue))
-    Check(Field("Fixed").SetValue(model, 9) is Failure(ReflectionError.AccessDenied))
-    Check(Field("secret").GetValue(model) is Failure(ReflectionError.AccessDenied))
+    let read: Result<Object?, FieldReadError> = Field("Count").GetValue(null)
+    Check(read is Failure(FieldReadError.InvalidReceiver))
+    let write: Result<unit, FieldWriteError> = Field("Count").SetValue("wrong receiver", 3)
+    Check(write is Failure(FieldWriteError.InvalidReceiver))
+    Check(Field("Count").SetValue(model, "wrong") is Failure(FieldWriteError.InvalidValue))
+    Check(model.Count == 41)
+    Check(Field("Fixed").SetValue(model, 9) is Failure(FieldWriteError.AccessDenied))
+    Check(Field("secret").GetValue(model) is Failure(FieldReadError.AccessDenied))
     Check(Field("secret").IsPrivate)
     Check(Method("Add").Invoke(null, 1) is Failure(MethodInvocationError.InvalidReceiver))
     Check(Method("Add").Invoke(model, "wrong") is Failure(MethodInvocationError.InvalidArguments))

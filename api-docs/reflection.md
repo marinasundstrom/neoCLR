@@ -262,8 +262,12 @@ This descriptor does not grant direct invocation of a runtime-owned initializer.
 Field `GetValue`/`SetValue` support public instance fields of nongeneric reference
 classes and public static fields of nongeneric nominal records. Static operations
 ignore the receiver, like .NET FieldInfo. Values remain exact boxed built-in scalars
-or compatible references/null. Readonly and literal writes return AccessDenied;
-wrong values return InvalidValue. Successful storage access runs normal type
+or compatible references/null. Reads return `Result<Object?, FieldReadError>`.
+Writes return `Result<(), FieldWriteError>`. Both operations can report
+`UnboundMetadata`, `UnsupportedField`, `AccessDenied` or `InvalidReceiver`.
+A readonly or literal write reports `AccessDenied`. A write with an incompatible
+value reports `FieldWriteError.InvalidValue` and leaves the field unchanged.
+Use `ToReflectionError()` when combining several reflection operations. Successful storage access runs normal type
 initialization, once per closed owner in the invocation; initializer faults remain
 terminal and are never converted to successful reflection results.
 

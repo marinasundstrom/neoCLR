@@ -12,8 +12,8 @@ promise an executable target in the current RuntimeContext.
 | --- | --- |
 | Introspection | `TypeInfo.GetConstructors()` and `GetConstructors(BindingFlags)` return `Sequence<ConstructorInfo>` |
 | Reflection | `MethodInfo.Invoke(receiver: Object?, params arguments: Object?[]) -> Result<Object?, MethodInvocationError>` |
-| Reflection | `FieldInfo.GetValue(receiver: Object?) -> Result<Object?, ReflectionError>` |
-| Reflection | `FieldInfo.SetValue(receiver: Object?, value: Object?) -> Result<(), ReflectionError>` |
+| Reflection | `FieldInfo.GetValue(receiver: Object?) -> Result<Object?, FieldReadError>` |
+| Reflection | `FieldInfo.SetValue(receiver: Object?, value: Object?) -> Result<(), FieldWriteError>` |
 | Reflection | `TypeInfo.CreateInstance(params arguments: Object?[]) -> Result<Object, ConstructorSearchError>` |
 | Reflection | `TypeInfo.CreateInstance<T>(params arguments: Object?[]) -> Result<T, TypedConstructionError>` |
 

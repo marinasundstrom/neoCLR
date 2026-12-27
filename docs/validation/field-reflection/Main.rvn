@@ -2,7 +2,7 @@ import System.*
 import System.Introspection.*
 import System.Runtime.Reflection.*
 import System.Result.*
-import System.Option.*
+import System.Optional.*
 
 public class Counter {
     public static field Count: int
@@ -42,7 +42,7 @@ func Main() -> int {
         } else { return 23 }
         if member.Name == "Answer" {
             match member.SetValue(null, 9) {
-                Error(ReflectionError.AccessDenied) => ()
+                Failure(FieldWriteError.AccessDenied) => ()
                 _ => return 25
             }
         }
@@ -54,7 +54,7 @@ func Main() -> int {
                 _ => return 27
             }
             match member.SetValue(null, 9) {
-                Error(ReflectionError.AccessDenied) => ()
+                Failure(FieldWriteError.AccessDenied) => ()
                 _ => return 28
             }
             if !member.IsLiteral || member.IsInitOnly { return 7 }
@@ -65,7 +65,7 @@ func Main() -> int {
     }
     for member in info.GetFields(BindingFlags.NonPublic | BindingFlags.Static) {
         match member.GetValue(null) {
-            Error(ReflectionError.AccessDenied) => ()
+            Failure(FieldReadError.AccessDenied) => ()
             _ => return 29
         }
     }
@@ -75,23 +75,23 @@ func Main() -> int {
             if !member.IsInitOnly || member.IsLiteral { return 11 }
             let value = match member.GetValue("ignored static receiver") {
                 Ok(let value) => value
-                Error(_) => return 12
+                Failure(_) => return 12
             }
             if value is int number {
                 if number != 42 || Counter.Count != 1 { return 13 }
             } else { return 13 }
             match member.SetValue(null, 9) {
-                Error(ReflectionError.AccessDenied) => ()
+                Failure(FieldWriteError.AccessDenied) => ()
                 _ => return 14
             }
         }
         if member.Name == "Mutable" {
             match member.SetValue("ignored static receiver", 7) {
                 Ok(_) => ()
-                Error(_) => return 15
+                Failure(_) => return 15
             }
             match member.SetValue(null, "wrong") {
-                Error(ReflectionError.InvalidValue) => ()
+                Failure(FieldWriteError.InvalidValue) => ()
                 _ => return 16
             }
             if State.Mutable != 7 { return 17 }
@@ -101,16 +101,16 @@ func Main() -> int {
     for member in info.GetFields(BindingFlags.Public | BindingFlags.Instance) {
         if !member.IsInitOnly { return 18 }
         match member.SetValue(instance, 4) {
-            Error(ReflectionError.AccessDenied) => ()
+            Failure(FieldWriteError.AccessDenied) => ()
             _ => return 30
         }
         match member.GetValue(null) {
-            Error(ReflectionError.InvalidReceiver) => ()
+            Failure(FieldReadError.InvalidReceiver) => ()
             _ => return 31
         }
         let value = match member.GetValue(instance) {
             Ok(let value) => value
-            Error(_) => return 19
+            Failure(_) => return 19
         }
         if value is int number {
             if number != 3 { return 20 }

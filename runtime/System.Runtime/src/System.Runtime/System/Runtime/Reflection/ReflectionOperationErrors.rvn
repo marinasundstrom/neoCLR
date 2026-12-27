@@ -121,3 +121,41 @@ public union ConstructorInvocationError {
         InvalidArguments => ReflectionError.InvalidArguments
     }
 }
+
+/// Reading a reflected field.
+public enum FieldReadError {
+    UnboundMetadata = 1
+    UnsupportedField = 2
+    AccessDenied = 3
+    InvalidReceiver = 4
+}
+
+public extension FieldReadErrorExtensions for FieldReadError {
+    /// Widens the failure for callers combining reflection operations.
+    func ToReflectionError() -> ReflectionError => match self {
+        FieldReadError.UnboundMetadata => ReflectionError.UnboundMetadata
+        FieldReadError.UnsupportedField => ReflectionError.UnsupportedField
+        FieldReadError.AccessDenied => ReflectionError.AccessDenied
+        FieldReadError.InvalidReceiver => ReflectionError.InvalidReceiver
+    }
+}
+
+/// Writing a reflected field.
+public enum FieldWriteError {
+    UnboundMetadata = 1
+    UnsupportedField = 2
+    AccessDenied = 3
+    InvalidReceiver = 4
+    InvalidValue = 5
+}
+
+public extension FieldWriteErrorExtensions for FieldWriteError {
+    /// Widens the failure for callers combining reflection operations.
+    func ToReflectionError() -> ReflectionError => match self {
+        FieldWriteError.UnboundMetadata => ReflectionError.UnboundMetadata
+        FieldWriteError.UnsupportedField => ReflectionError.UnsupportedField
+        FieldWriteError.AccessDenied => ReflectionError.AccessDenied
+        FieldWriteError.InvalidReceiver => ReflectionError.InvalidReceiver
+        FieldWriteError.InvalidValue => ReflectionError.InvalidValue
+    }
+}

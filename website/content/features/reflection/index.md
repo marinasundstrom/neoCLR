@@ -41,7 +41,7 @@ also reject the supplied value. Invoking a selected constructor reports
 | --- | --- |
 | Call `Add` with a null receiver | `InvalidReceiver` |
 | Pass a string where `Add` requires an integer | `InvalidArguments` |
-| Assign a string to the integer field | `InvalidValue` |
+| Assign a string to the integer field | `FieldWriteError.InvalidValue` |
 | Write to the readonly field or read the private field | `AccessDenied` |
 
 A descriptor can reveal a private field without granting permission to read
