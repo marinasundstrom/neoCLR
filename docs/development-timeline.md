@@ -16,6 +16,15 @@ overview mention associated types. The [interface guide](../website/content/feat
 uses the SDK’s parsing and fallible iteration contracts and identifies the
 specific comparison with Rust traits.
 
+The author chose the list interfaces as an example of a parameter expressing
+the capabilities a caller must supply. The author then asked to focus on
+applying implemented features and allowed API adjustments during that review.
+The assistant tried interface parameters in two private Neo.Web helpers. The
+author clarified that concrete collections are appropriate within an
+implementation. The assistant retained the concrete signatures and updated
+the [parameter convention](api-design.md#choose-parameter-types-by-capability)
+with the endpoint descriptor example.
+
 ## 2026-12-27 — One request delegate from middleware to dispatch
 
 After reviewing callers of the structural function constraint, the author selected a nominal RequestDelegate for the fixed Neo.Web pipeline. The author highlighted that this gives an API a delegate-like identity while allowing applications to use ordinary structural functions. Generic endpoint registration still inspects the application's handler signature and adapts it at registration. The [cross-assembly sample](experiments/nominal-callables/request/README.md) exercises the two paths with loopback HTTP.

@@ -27,8 +27,8 @@ both declarations and their call sites.
 
 ### Choose parameter types by capability
 
-At an API boundary, accept the narrowest interface that supplies the operations
-the function needs. For example, a function that reads the last title from a
+For a public parameter that can accept several implementations, prefer an
+existing interface that supplies just the capabilities the operation needs. For example, a function that reads the last title from a
 nonempty list can take `titles: List<string>` and use `titles[^1]`. A function
 that appends a title takes `titles: MutableList<string>` so it can call
 `titles.Add(title)`.
@@ -37,6 +37,13 @@ A caller can pass the same `ArrayList<string>` to both functions because
 `MutableList<T>` extends `List<T>`. A caller with a `FrozenList<string>` can
 use the reader too. The read-only view limits what the reader can do through
 its parameter. The owner of a mutable list can still edit it.
+
+Within one implementation, passing a concrete collection between private
+helpers is often the clearest choice. For example, Neo.Web builds response
+descriptors in an `ArrayList<EndpointResponse>` and passes it through a
+recursive helper. Callers of the public `EndpointDescriptor.Responses`
+property see a `Sequence<EndpointResponse>`. They can inspect the completed
+responses independently of how Neo.Web built or stored them.
 
 ## Choosing the outcome
 
