@@ -114,13 +114,13 @@ public class WebApplication : Disposable {
     /// Registers a context callback. Invalid methods/patterns and equal-precedence overlaps are rejected atomically.
     /// Registration freezes on RunAsync; literal segments outrank captures, independent of registration order.
     func MapContext(method: string, pattern: string,
-        handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<EndpointBuilder, WebError> {
+        handler: RequestDelegate) -> Result<EndpointBuilder, WebError> {
         if !CanRegister { return Failure(WebError.InvalidState) }
         return RegisterContext(method, pattern, handler, null)
     }
 
     internal func RegisterContext(method: string, pattern: string,
-        handler: (HttpContext) -> Task<Result<unit, WebError>>, version: string?) -> Result<EndpointBuilder, WebError> {
+        handler: RequestDelegate, version: string?) -> Result<EndpointBuilder, WebError> {
         let parsedMethod = HttpMethod.Parse(method)
         if let Failure(error) = parsedMethod { return Failure(WebError.Transport(error)) }
         return Register(parsedMethod!, pattern, handler, version)
@@ -128,21 +128,21 @@ public class WebApplication : Disposable {
 
     /// Registers a fixed context handler for every HTTP method matching this route pattern.
     /// A method-specific endpoint wins at equal route precedence; equal all-method overlaps reject.
-    func Map(pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<EndpointBuilder, WebError> {
+    func Map(pattern: string, handler: RequestDelegate) -> Result<EndpointBuilder, WebError> {
         return Register(null, pattern, handler, null)
     }
 
     /// Registers the terminal context handler for requests left unmatched by routing.
     /// This configures the request pipeline; RunAsync controls application lifetime.
     /// Only one terminal handler is allowed. Malformed targets and method mismatches retain 400/405.
-    func Run(handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError> {
+    func Run(handler: RequestDelegate) -> Result<unit, WebError> {
         if !CanRegister || terminal is not null { return Failure(WebError.InvalidState) }
         terminal = EndpointRegistration(null, validator, "/", handler, None(), null)
         return Ok(())
     }
 
     internal func Register(method: HttpMethod?, pattern: string,
-        handler: (HttpContext) -> Task<Result<unit, WebError>>, version: string?) -> Result<EndpointBuilder, WebError> {
+        handler: RequestDelegate, version: string?) -> Result<EndpointBuilder, WebError> {
         if !CanRegister { return Failure(WebError.InvalidState) }
         let parsed = RoutePattern.Parse(pattern)
         if let Failure(patternError) = parsed { return Failure(WebError.Routing(patternError)) }
@@ -178,7 +178,7 @@ public class WebApplication : Disposable {
     /// Returns this application on success. Adds middleware in registration order. Await next(context) to continue, or return to short-circuit.
     /// Pass the supplied context to next and await it at most once; do not retain the continuation.
     /// The request scope remains alive until the outermost middleware settles. Registration freezes on RunAsync.
-    func Use(handler: (HttpContext, (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>>) -> Result<WebApplication, WebError> {
+    func Use(handler: (HttpContext, RequestDelegate) -> Task<Result<unit, WebError>>) -> Result<WebApplication, WebError> {
         if !CanRegister { return Failure(WebError.InvalidState) }
         middleware.Add(WebMiddleware(handler))
         return Ok(self)
@@ -407,20 +407,20 @@ public class WebApplication : Disposable {
 }
 
 internal class WebRequestPipeline {
-    val Handler: (HttpContext) -> Task<Result<unit, WebError>>
-    init(handler: (HttpContext) -> Task<Result<unit, WebError>>) { Handler = handler }
+    val Handler: RequestDelegate
+    init(handler: RequestDelegate) { Handler = handler }
 }
 
 internal class WebMiddleware {
-    val Handler: (HttpContext, (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>>
-    init(handler: (HttpContext, (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>>) { Handler = handler }
+    val Handler: (HttpContext, RequestDelegate) -> Task<Result<unit, WebError>>
+    init(handler: (HttpContext, RequestDelegate) -> Task<Result<unit, WebError>>) { Handler = handler }
 }
 
 internal class BoundWebMiddleware {
-    private val handler: (HttpContext, (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>>
-    private val next: (HttpContext) -> Task<Result<unit, WebError>>
-    init(handler: (HttpContext, (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>>,
-        next: (HttpContext) -> Task<Result<unit, WebError>>) {
+    private val handler: (HttpContext, RequestDelegate) -> Task<Result<unit, WebError>>
+    private val next: RequestDelegate
+    init(handler: (HttpContext, RequestDelegate) -> Task<Result<unit, WebError>>,
+        next: RequestDelegate) {
         self.handler = handler
         self.next = next
     }

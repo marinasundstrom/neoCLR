@@ -10,11 +10,11 @@ import Neo.DependencyInjection.*
 public interface Middleware {
     /// Runs this stage. The supplied context and continuation belong to this request.
     /// The request scope remains alive until the complete outer pipeline settles.
-    func InvokeAsync(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>>
+    func InvokeAsync(context: HttpContext, next: RequestDelegate) -> Task<Result<unit, WebError>>
 }
 
 internal class ServiceMiddleware<T: Middleware> {
-    func InvokeAsync(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+    func InvokeAsync(context: HttpContext, next: RequestDelegate) -> Task<Result<unit, WebError>> {
         let resolved = context.Services.GetRequiredService<T>()
         return match resolved {
             Ok(let middleware) => middleware.InvokeAsync(context, next)

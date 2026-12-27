@@ -19,7 +19,7 @@ public class MiddlewareProbe {
     val Entered = Promise<unit>()
     val Release = Promise<unit>()
 
-    async func Outer(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+    async func Outer(context: HttpContext, next: RequestDelegate) -> Task<Result<unit, WebError>> {
         if context.Request.Target == "/outer-short" {
             context.RespondText("outer short")
             return Ok(())
@@ -36,7 +36,7 @@ public class MiddlewareProbe {
         return result
     }
 
-    async func Inner(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+    async func Inner(context: HttpContext, next: RequestDelegate) -> Task<Result<unit, WebError>> {
         Trace += "inner>"
         if context.Request.Target == "/short" {
             Trace += "short"
@@ -73,7 +73,7 @@ public class ScopedMiddleware : Middleware, Disposable {
         self.service = service
         probe.MiddlewareCreated += 1
     }
-    async func InvokeAsync(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+    async func InvokeAsync(context: HttpContext, next: RequestDelegate) -> Task<Result<unit, WebError>> {
         let result = await probe.Inner(context, next)
         if service.Disposed { return Failure(WebError.InvalidOptions("Scoped dependency ended inside typed middleware")) }
         return result

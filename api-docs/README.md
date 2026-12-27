@@ -4133,3 +4133,7 @@ The development Neo.Web snapshot includes `WebApplication.UseStaticFiles`. The
 paths, content types, fallthrough behavior and the transport size limit.
 
 The development snapshot includes the System.Data.Yaml node model and document reader. [Reader contract](yaml.md)
+
+## Neo.Web request delegate
+
+The native reference includes Neo.Web.RequestDelegate and the rebuilt terminal and middleware signatures. RavenDoc currently renders a nominal callable's storage as a struct. The RequestDelegate page shows its source declaration above the generated callable members. The [manual reference](neo-web.md) describes the context, task result and request lifetime.

@@ -51,6 +51,8 @@ Enable request localization with `UseRequestLocalization`. An endpoint can choos
 
 ## Start with one request handler
 
+A `RequestDelegate` handles one `HttpContext` and returns a `Task<Result<unit, WebError>>`. Middleware receives its downstream handler as `next: RequestDelegate`.
+
 Register `app.Run(handler)` and await `app.RunAsync()`. With no mapped routes,
 the handler receives every valid request that reaches dispatch. It can read
 `context.Request` and write `context.Response` directly. No endpoint table

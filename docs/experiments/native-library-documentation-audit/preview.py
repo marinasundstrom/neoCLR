@@ -28,6 +28,8 @@ def main():
     assert 'System.Runtime.dll' in exp and 'CLR container' not in exp
     assert (source / 'System/Object/method_GetHashCode.html').is_file()
     navigation = (source / 'api-navigation.html').read_text()
+    if (source / 'Neo/Web/RequestDelegate/index.html').is_file():
+        assert 'href="Neo/Web/RequestDelegate/index.html"' in navigation, 'RequestDelegate missing from the API sidebar'
     assert 'method_Exp.html' in navigation
     assert 'structural-types.html' in navigation and 'arrays.html' in navigation
     assert 'Platform foundations' not in navigation, 'Guides leaked into the API tree'

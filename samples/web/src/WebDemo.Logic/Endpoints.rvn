@@ -75,7 +75,7 @@ public func Unmatched(context: HttpContext) -> Task<Result<unit, WebError>> {
     return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
 }
 
-public async func LogRequest(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+public async func LogRequest(context: HttpContext, next: RequestDelegate) -> Task<Result<unit, WebError>> {
     let logging = context.Services.GetRequiredService<LoggerFactory>()!
     let logger = logging.CreateLogger("WebDemo.Request")
     logger.LogInformation("Request " + context.Request.Method.Method + " " + context.Request.Target)
@@ -89,7 +89,7 @@ public class MaintenanceMiddleware : Middleware {
     private val configuration: Configuration
     init(configuration: Configuration) { self.configuration = configuration }
 
-    async func InvokeAsync(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+    async func InvokeAsync(context: HttpContext, next: RequestDelegate) -> Task<Result<unit, WebError>> {
         if configuration["Maintenance"] == "true" {
             context.RespondText(503, "Service unavailable")
             return Ok(())

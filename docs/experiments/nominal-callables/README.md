@@ -29,7 +29,7 @@ A function-valued field alone does not make an ordinary type callable.
 With the matching Raven compiler and development SDK, run the fixture with
 `python3 verify.py --sdk SDK_DIRECTORY --compiler PATH_TO_RVNC_DLL`.
 
-The [RequestDelegate experiment](request/README.md) applies the same syntax
+The [RequestDelegate sample](request/README.md) applies the same syntax
 to a non-generic request handler in a separately compiled Neo.Web assembly.
 
 The fixture also checks the compiler diagnostics for an ambiguous bare lambda,

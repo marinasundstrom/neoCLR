@@ -135,7 +135,7 @@ class ScopedMappingResponse : HttpResult {
 
 class MappingObserver {
     var Status = 0
-    async func Around(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+    async func Around(context: HttpContext, next: RequestDelegate) -> Task<Result<unit, WebError>> {
         let outcome = await next(context)
         Status = (int)context.Response.StatusCode
         return outcome

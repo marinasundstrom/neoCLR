@@ -21,7 +21,7 @@ class InProcessEndpoint {
     var SelectedPattern = ""
     var SelectedName = ""
     var Aborted: CancellationToken = default
-    async func Around(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+    async func Around(context: HttpContext, next: RequestDelegate) -> Task<Result<unit, WebError>> {
         _ = context.Services.GetRequiredService<ScopedProbe>()!
         if context.GetEndpoint() is not null { return Failure(WebError.InvalidState) }
         Trace += "before>"

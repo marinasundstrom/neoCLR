@@ -16,7 +16,7 @@ import Neo.Web.HttpContext
 import NeoClr.Testing.*
 
 class FormattingEndpoints {
-    func Vary(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+    func Vary(context: HttpContext, next: RequestDelegate) -> Task<Result<unit, WebError>> {
         context.Response.SetHeader("Vary", "Origin")!
         return next(context)
     }

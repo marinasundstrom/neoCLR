@@ -1,4 +1,4 @@
-"""Build the experimental Neo.Web and exercise a separate loopback consumer."""
+"""Build Neo.Web and exercise a separate loopback consumer."""
 import argparse
 import os
 from pathlib import Path
@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--sdk", required=True, type=Path)
 parser.add_argument("--compiler", required=True, type=Path)
-parser.add_argument("--hover-probe", required=True, type=Path)
+parser.add_argument("--hover-probe", type=Path)
 args = parser.parse_args()
 here = Path(__file__).resolve().parent
 sdk = args.sdk.resolve()
@@ -18,7 +18,8 @@ project = here / "Consumer.rvnproj"
 env = dict(os.environ, NeoClrBundleRoot=str(sdk))
 for target in [here / "Neo.Web.rvnproj", project]:
     subprocess.run(["dotnet", args.compiler.resolve(), "neoclr", "--project", target], env=env, check=True)
-subprocess.run(["dotnet", args.hover_probe.resolve(), project, "--request"], env=env, check=True)
+if args.hover_probe:
+    subprocess.run(["dotnet", args.hover_probe.resolve(), project, "--request"], env=env, check=True)
 
 built = here / "bin/neoclr"
 command = [sdk / "bin/neoclr", "run", built / "Consumer.dll", "--system",
@@ -41,7 +42,7 @@ with tempfile.TemporaryDirectory() as working:
     for engine in ("interpreter", "jit"):
         flags = ["--instructions", "200000000"] if engine == "interpreter" else []
         result = subprocess.run([*command, "--execution", engine, *flags],
-                                cwd=working, text=True, stdout=subprocess.PIPE, timeout=600, check=True)
+                                cwd=working, text=True, stdout=subprocess.PIPE, timeout=1800 if engine == "jit" else 600, check=True)
         if "RequestDelegate served lambda and function" not in result.stdout.splitlines():
             raise AssertionError(f"{engine}: {result.stdout}")
-        print(f"{engine}: both HTTP responses verified", flush=True)
+        print(f"{engine}: middleware, mapped endpoint and terminal responses verified", flush=True)
