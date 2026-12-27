@@ -188,6 +188,11 @@ See [the changelog workflow](docs/changelog.md) for consolidation and release ha
 
 ## Website maintenance
 
+- When writing or reviewing documentation for platform users, follow the
+  [editorial rules and article review checklist](docs/design/feature-pages.md#editing-a-platform-page).
+  Apply them to feature pages, walkthroughs, samples and explanatory prose in
+  the API reference. Keep the detailed contracts required by the API reference.
+
 - Review website content with each feature change and before release. Follow
   [website structure and maintenance](docs/design/feature-pages.md): homepage for
   the product overview, feature pages for current behavior and short future
