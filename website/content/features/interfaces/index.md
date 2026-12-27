@@ -66,7 +66,7 @@ that relationship for every implementation. An interface can also require
 <a id="who-chooses-the-type"></a>
 <a id="using-the-contract-in-generic-code"></a>
 
-### Associated types
+## Associated types
 
 Suppose a configuration reader knows what type it needs to parse. How can it
 tell its caller which error to handle? A date parser and a numeric parser
