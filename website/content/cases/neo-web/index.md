@@ -44,7 +44,8 @@ effective routes before opening a listener. To see the versioned item paths, com
 | `GET /hello/current` | Literal route wins: `The current visitor is neoCLR` |
 | `POST /visits` | 201 with `Visit 1`, then `Visit 2`; a console log accompanies each visit |
 | `GET /visits` | 405 with `Allow: POST` |
-| `GET /items/42` | `The answer`; other integers produce an empty 404 |
+| `GET /items/42` or `GET /mapped-items/42` | Both return `The answer`. A negative ID returns 400; another nonnegative ID returns 404. [Compare the two handlers](/features/neo-web/#map-handler-values-to-http-responses). |
+| `GET /download` | A [domain-object mapper](/features/neo-web/#turn-a-domain-object-into-a-download) sets the attachment filename to `note.txt`. |
 | `GET /items/nope` | 400 without entering the handler |
 | `GET /search?q=Ada&page=2` | Query values and an injected service produce a greeting |
 | `POST /greetings` | Send JSON or XML and request the response format with `Accept`. [Compare the 201 responses](/features/neo-web/#content-negotiation). |

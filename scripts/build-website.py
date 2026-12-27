@@ -360,6 +360,9 @@ def main():
     raven = 'docs/experiments/raven-target/samples/'
     samples = {
         'FIELD_NOTES_INDEX': ('samples/web/html/pages/index.md', '---', '](/field-notes)', True),
+        'NEO_WEB_TYPED_ITEM': ('samples/web/src/WebDemo.Logic/Endpoints.rvn', 'public func Item(', '\n}', True),
+        'NEO_WEB_MAPPED_ITEM': ('samples/web/src/WebDemo.Logic/ResultMapping.rvn', 'public func MappedItem(', '\n}', True),
+        'NEO_WEB_MAPPER_REGISTRATIONS': ('samples/web/src/WebDemo/Main.rvn', '    _ = builder.Services.AddKeyedSingleton<HttpResultMapper>', '\n    builder.Services.AddSingleton<XmlHttpInputFormatter>', False),
         'NEO_WEB_VERSIONED_ITEMS': ('samples/web/src/WebDemo/Main.rvn', 'func MapVersionedItems(', '\n}', True),
         'NEO_WEB_UNION_CONTRACTS': ('samples/web/src/WebDemo/Main.rvn', '    builder.Services.ConfigureHttpJsonOptions(', '\n    })!', True),
         'NEO_WEB_OPENAPI_ROUTES': ('samples/web/src/WebDemo/Main.rvn', '    _ = app.MapOpenApi()?', '    app.Use(LogRequest)', False),
