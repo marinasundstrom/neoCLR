@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
+- Neo.Web routing and middleware tests include the request URL in text-response failures. The loopback routing test checks parsed header semantics once per exchange. Repeated lookup and allocation checks live in the HTTP header allocation fixture.
+
 - On neoCLR, a Result-returning Main prints `FormatError()` for a failure implementing `System.Error`, including its causes and one available stack trace. Other non-null failures use `ToString()`.
 
 - Typed GET, POST and explicit-method registration on WebApplication and RouteGroup return `EndpointRegistrationError` and endpoint naming returns `EndpointNameError`. The summary and description setters now return the shared `EndpointRegistrationClosedError` after startup or disposal. All three error types implement `WebApplicationError`. The API and Raven guides distinguish initialized read-only properties from computed getters and recommend short union case names when the expected type resolves them. Rebuild consumers and update matches on the previous `WebError` cases. Raven can propagate the combined chain to a setup function or application entry point.
