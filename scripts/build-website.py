@@ -432,6 +432,7 @@ def main():
         'ERROR_CONTEXT_PROPAGATION_SAMPLE': ('runtime/System.Runtime/test/ErrorContextTests/NeoClr/RuntimeTests/Tests.rvn', 'func Propagate()', '\n}', True),
         'ERROR_CONTEXT_DEBUG_SAMPLE': ('runtime/System.Runtime/test/ErrorContextTests/NeoClr/RuntimeTests/Tests.rvn', '[Conditional("DEBUG")]', '\n}', True),
         'ADHOC_ERROR_UNION_SAMPLE': ('docs/experiments/adhoc-error-unions/Config.rvn', 'public func LoadConfig(', '\n}', True),
+        'CONSOLE_CTRL_C': ('docs/experiments/console-read-key/CtrlC.rvn', 'func Main()', '\n}', True),
         'CONSOLE_PROPAGATION_SAMPLE': ('docs/experiments/console-streams/Propagation.rvn', 'func ReadInput()', '\nfunc Main()', False),
         'CONSOLE_IF_LET_SAMPLE': ('docs/experiments/console-streams/IfLet.rvn', 'func ReadInput()', '\nfunc Main()', False),
         'STORAGE_POC_SAMPLE': ('docs/experiments/storage-poc/Main.rvn', 'async func Main()', '\n}', True),
