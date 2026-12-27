@@ -2286,6 +2286,9 @@ suite and [API reference](../website/api-content/system.collections.priorityarra
 cover its contract. All 23 collection tests, fault guards and selection checks pass
 in interpreter and macOS ARM64 AOT; [evidence](validation/release-stabilization-20261022/priority-array-queue.json).
 
+The [priority queue sample](../samples/priority-queue/) now supplies descending
+ordering with `Comparer.Create<int>`. It runs on the interpreter and JIT.
+
 **HTTP JIT/AOT gate repaired locally (2026-10-22):** Compiler and native root-probe
 bounds now agree at 4,096 methods. All 136 backend tests and both native boundary
 tests pass. Matching macOS ARM64 source builds pass HTTP JSON server requests and

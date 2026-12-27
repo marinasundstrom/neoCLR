@@ -35,7 +35,7 @@ func `PriorityArrayQueue grows and removes the lowest priority first`() -> Resul
 
 [Test]
 func `PriorityArrayQueue accepts reversed ordering and preserves reference identity`() -> Result<unit, TestFailure> {
-    let comparer = FunctionComparer<int>((left, right) => right.CompareTo(left))
+    let comparer = Comparer.Create<int>((left, right) => right.CompareTo(left))
     let queue = PriorityArrayQueue<QueueStackItem, int>(comparer)
     let first = QueueStackItem()
     let second = QueueStackItem()
