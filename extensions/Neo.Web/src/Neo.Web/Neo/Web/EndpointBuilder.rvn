@@ -56,8 +56,8 @@ public class EndpointBuilder {
     }
 
     /// Replaces tags with a copy of the supplied nonblank values in order.
-    func WithTags(tags: string[]) -> Result<EndpointBuilder, WebError> {
-        if !application.CanRegister { return Failure(WebError.InvalidState) }
+    func WithTags(tags: string[]) -> Result<EndpointBuilder, EndpointTagError> {
+        if !application.CanRegister { return Failure(EndpointRegistrationClosedError()) }
         if tags.Length == endpoint.Tags.Count {
             var same = true
             for index in 0..tags.Length {
@@ -69,8 +69,8 @@ public class EndpointBuilder {
             if same { return Ok(self) }
         }
         let snapshot = if tags.Length == 0 { EndpointRegistration.EmptyTags } else { tags.ToFrozenList() }
-        for tag in snapshot {
-            if tag.Trim().IsEmpty { return Failure(WebError.Routing("Endpoint tag cannot be blank")) }
+        for index in 0..snapshot.Count {
+            if snapshot[index].Trim().IsEmpty { return Failure(BlankEndpointTagError(index)) }
         }
         endpoint.Tags = snapshot
         MetadataChanged()

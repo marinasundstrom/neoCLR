@@ -20,7 +20,8 @@ func Configure(app: WebApplication, path: string, names: Names, name: string) ->
     let result = app.MapGet(path, Item)?
         .WithName(names.Read(name))?
         .WithSummary("Read an item")?
-        .WithDescription("Return the requested item")
+        .WithDescription("Return the requested item")?
+        .WithTags(["Items", "Public"])
     return result
 }
 
@@ -39,6 +40,20 @@ func Main(arguments: string[]) -> Result<(), Error> {
     let descriptor = app.GetEndpoints()[0]
     if descriptor.Summary != "Read an item" || descriptor.Description != "Return the requested item" {
         Panic("Successful chain lost endpoint metadata")
+    }
+
+    if descriptor.Tags.Count != 2 || descriptor.Tags[0] != "Items" || descriptor.Tags[1] != "Public" {
+        Panic("Successful chain lost endpoint tags")
+    }
+    let snapshot = app.GetEndpoints()
+    let rejected: Result<EndpointBuilder, EndpointTagError> = first.WithTags(["Valid", " ", ""])?
+        .WithSummary(names.Read("Skipped"))
+    let Failure(blank) = rejected else { Panic("Expected a blank tag") }
+    if blank is BlankEndpointTagError invalid {
+        if invalid.Index != 1 { Panic("Lost first blank tag index") }
+    } else { Panic("Lost blank tag error") }
+    if names.Calls != 1 || !Object.ReferenceEquals(snapshot, app.GetEndpoints()) {
+        Panic("Invalid tags must preserve the snapshot and skip later arguments")
     }
 
     let Failure(route) = Configure(app, "/items/{id}", names, "Skipped") else { Panic("Expected ambiguous route") }
@@ -91,6 +106,9 @@ func Main(arguments: string[]) -> Result<(), Error> {
     }
     let description: Result<EndpointBuilder, EndpointRegistrationClosedError> = first.WithDescription("Late")
     if description is not Failure(_) { Panic("Expected closed description") }
+    let tags: Result<EndpointBuilder, EndpointTagError> = first.WithTags([" "])
+    let Failure(tagError) = tags else { Panic("Expected closed tags") }
+    if tagError is not EndpointRegistrationClosedError { Panic("Closed registration must precede tag validation") }
     if group.Map(HttpMethod.Put, "relative", Item) is not Failure(EndpointRegistrationError.RegistrationClosed) {
         Panic("Closed registration must precede pattern validation")
     }

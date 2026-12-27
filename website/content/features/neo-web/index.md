@@ -383,12 +383,13 @@ func Configure(app: WebApplication) -> Result<EndpointBuilder, WebApplicationErr
     let endpoint = app.MapGet("/items/{id}", Item)?
         .WithName("ReadItem")?
         .WithSummary("Read an item")?
-        .WithDescription("Return the requested item")
+        .WithDescription("Return the requested item")?
+        .WithTags(["Items", "Public"])
     return endpoint
 }
 ```
 
-The two text setters can fail only after registration closes. Both report `EndpointRegistrationClosedError`. An ambiguous route skips `WithName` and the later metadata calls. If registration succeeds and the name is already taken, the endpoint remains registered without that name. A caller can read `error.Message` for either failure. The original registration or naming error is available for recovery, including the rejected route or duplicate name.
+The two text setters can fail only after registration closes. Both report `EndpointRegistrationClosedError`. The tag setter shares that failure. While registration is open, a blank tag produces `BlankEndpointTagError` with its zero-based index and preserves the previous tags. An ambiguous route skips `WithName` and the later metadata calls. If registration succeeds and the name is already taken, the endpoint remains registered without that name. A caller can read `error.Message` for either failure. The original registration or naming error is available for recovery, including the rejected route or duplicate name.
 
 `WithName` supplies the OpenAPI `operationId`. The summary, description and
 tags become the corresponding fields of that operation. Names are unique
