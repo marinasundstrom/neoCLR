@@ -471,6 +471,8 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         "ConstructorInvoke",
         "ConstructorInvokeBoxed",
         "InvokeBoxed",
+        "FieldGetBoxed",
+        "FieldSetBoxed",
     ]
     .iter()
     .enumerate()
@@ -481,8 +483,8 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
             continue;
         }
         let object = Type::from_name("System.Object");
-        let (expected, returns) = if matches!(kind, 2 | 3) {
-            crate::reflection_members::field_signature(kind == 3, check)
+        let (expected, returns) = if matches!(kind, 2 | 3 | 7 | 8) {
+            crate::reflection_members::field_signature(matches!(kind, 3 | 8), check, kind < 7)
         } else {
             let payload = if kind == 1 { Type::Value } else { object.clone() };
             (

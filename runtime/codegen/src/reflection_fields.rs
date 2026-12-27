@@ -34,6 +34,10 @@ pub fn bind(
                     | "neoCLR.Runtime.ReflectionFieldGetCheck"
                     | "neoCLR.Runtime.ReflectionFieldSet"
                     | "neoCLR.Runtime.ReflectionFieldSetCheck"
+                    | "neoCLR.Runtime.ReflectionFieldSetBoxedCheck"
+                    | "neoCLR.Runtime.ReflectionFieldSetBoxed"
+                    | "neoCLR.Runtime.ReflectionFieldGetBoxedCheck"
+                    | "neoCLR.Runtime.ReflectionFieldGetBoxed"
             )
         })
         .map(|(i, _)| i)
@@ -42,7 +46,8 @@ pub fn bind(
         let f = &input.functions[index];
         let setter = f.name.contains("FieldSet");
         let check = f.name.ends_with("Check");
-        let (parameters, returns) = neoclr::native_metadata::field_signature(setter, check);
+        let exact = !f.name.contains("Boxed");
+        let (parameters, returns) = neoclr::native_metadata::field_signature(setter, check, exact);
         if f.owner.is_some()
             || f.instance
             || f.parameters != parameters
@@ -132,7 +137,8 @@ pub fn bind(
                         Op::Equal,
                         Op::BranchFalse(0),
                     ]);
-                    let allowed_type = neoclr::native_metadata::supported_field_value(source, &ty);
+                    let allowed_type =
+                        neoclr::native_metadata::supported_field_value(source, &ty, exact);
                     let allowed = row[if setter {
                         "fieldSetters"
                     } else {
@@ -165,9 +171,27 @@ pub fn bind(
                             ]);
                             require(&mut body, check, 6);
                         }
-                        if setter {
+                        if setter && exact {
                             body.extend([Op::Arg(3), Op::IsValue(ty.clone())]);
                             require(&mut body, check, 7);
+                        } else if setter {
+                            let skip = if source.is_object_reference_type(&ty) {
+                                body.extend([Op::Arg(3), Op::ReferenceIsNull, Op::BranchTrue(0)]);
+                                Some(body.len() - 1)
+                            } else {
+                                None
+                            };
+                            body.extend([
+                                Op::Arg(3),
+                                Op::IsInstance(ty.clone()),
+                                Op::ReferenceIsNull,
+                                Op::Bool(false),
+                                Op::Equal,
+                            ]);
+                            require(&mut body, check, 7);
+                            if let Some(at) = skip {
+                                body[at] = Op::BranchTrue(body.len());
+                            }
                         }
                         if check {
                             body.push(Op::Int(0));
@@ -176,7 +200,16 @@ pub fn bind(
                                 body.extend([Op::Arg(2), Op::CastClass(owner.clone())]);
                             }
                             if setter {
-                                body.extend([Op::Arg(3), Op::UnpackValue(ty.clone())]);
+                                body.extend([
+                                    Op::Arg(3),
+                                    if exact {
+                                        Op::UnpackValue(ty.clone())
+                                    } else if source.is_object_reference_type(&ty) {
+                                        Op::CastClass(ty.clone())
+                                    } else {
+                                        Op::UnboxAny(ty.clone())
+                                    },
+                                ]);
                                 body.push(if is_static {
                                     Op::SetStaticField {
                                         owner: owner.clone(),
@@ -197,7 +230,13 @@ pub fn bind(
                                 } else {
                                     Op::Field(slot)
                                 });
-                                body.push(Op::PackValue(ty.clone()));
+                                body.push(if exact {
+                                    Op::PackValue(ty.clone())
+                                } else if source.is_object_reference_type(&ty) {
+                                    Op::CastClass(Type::from_name("System.Object"))
+                                } else {
+                                    Op::BoxValue(ty.clone())
+                                });
                             }
                         }
                         body.push(Op::Return);

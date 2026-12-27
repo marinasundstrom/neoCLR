@@ -43,7 +43,7 @@ internal class SqlParameters {
                         return Failure(SqlError.Mapping(SqlMemberMappingError.AmbiguousParameter(property.Name)))
                     }
                 }
-                let content = match property.GetBoxedValue(owner) {
+                let content = match property.GetValue(owner) {
                     Ok(let item) => item
                     Failure(let error) => return Failure(SqlError.Mapping(SqlReflectionError.ParameterGetter(property.Name, error)))
                 }

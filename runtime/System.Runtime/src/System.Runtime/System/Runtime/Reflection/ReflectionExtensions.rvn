@@ -72,7 +72,7 @@ public extension TypeReflectionExtensions for TypeInfo {
 
 public extension PropertyReflectionExtensions for PropertyInfo {
     /// Reads the property and packs its declared type.
-    func GetValue(receiver: Object?) -> Result<System.Runtime.Value, PropertyReadError> {
+    func GetExactValue(receiver: Object?) -> Result<System.Runtime.Value, PropertyReadError> {
         if self is RuntimePropertyInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {
@@ -90,12 +90,12 @@ public extension PropertyReflectionExtensions for PropertyInfo {
     }
 
     /// Packs the argument with its static type before invoking the setter.
-    func SetValue<T>(receiver: Object?, value: T) -> Result<(), PropertyWriteError> {
-        return self.SetValue(receiver, System.Runtime.Value.From<T>(value))
+    func SetExactValue<T>(receiver: Object?, value: T) -> Result<(), PropertyWriteError> {
+        return self.SetExactValue(receiver, System.Runtime.Value.From<T>(value))
     }
 
     /// Invokes the setter with the exact represented value.
-    func SetValue(receiver: Object?, value: System.Runtime.Value) -> Result<(), PropertyWriteError> {
+    func SetExactValue(receiver: Object?, value: System.Runtime.Value) -> Result<(), PropertyWriteError> {
         if self is RuntimePropertyInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {
@@ -113,7 +113,7 @@ public extension PropertyReflectionExtensions for PropertyInfo {
     }
 
     /// Reads an object-compatible property for consumers working with boxed values.
-    func GetBoxedValue(receiver: Object?) -> Result<Object?, PropertyReadError> {
+    func GetValue(receiver: Object?) -> Result<Object?, PropertyReadError> {
         if self is RuntimePropertyInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {
@@ -131,7 +131,7 @@ public extension PropertyReflectionExtensions for PropertyInfo {
     }
 
     /// Invokes an object-compatible setter with a boxed scalar or assignable reference.
-    func SetBoxedValue(receiver: Object?, value: Object?) -> Result<(), PropertyWriteError> {
+    func SetValue(receiver: Object?, value: Object?) -> Result<(), PropertyWriteError> {
         if self is RuntimePropertyInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {
@@ -234,7 +234,67 @@ public extension MethodReflectionExtensions for MethodInfo {
 }
 
 public extension FieldReflectionExtensions for FieldInfo {
-    func GetValue(receiver: Object?) -> Result<System.Runtime.Value, FieldReadError> {
+    /// Reads an object-compatible field and boxes its value.
+    func GetValue(receiver: Object?) -> Result<Object?, FieldReadError> {
+        if self is RuntimeFieldInfo implementation {
+            if let Some(owner) = implementation.DeclaringType {
+                if owner is RuntimeNominalTypeInfo runtimeOwner {
+                    let handle = runtimeOwner.ExecutionHandle
+                    let status = neoCLR.Runtime.ReflectionFieldGetBoxedCheck(handle, implementation.DefinitionIndex, receiver)
+                    if status == 0 {
+                        let value = neoCLR.Runtime.ReflectionFieldGetBoxed(handle, implementation.DefinitionIndex, receiver)
+                        return Ok(value)
+                    }
+                    if status == 1 {
+                        return Failure(FieldReadError.UnboundMetadata)
+                    }
+                    if status == 2 || status == 4 {
+                        return Failure(FieldReadError.UnsupportedField)
+                    }
+                    if status == 3 {
+                        return Failure(FieldReadError.AccessDenied)
+                    }
+                    if status == 6 {
+                        return Failure(FieldReadError.InvalidReceiver)
+                    }
+                }
+            }
+        }
+        return Failure(FieldReadError.UnboundMetadata)
+    }
+
+    func SetValue(receiver: Object?, value: Object?) -> Result<(), FieldWriteError> {
+        if self is RuntimeFieldInfo implementation {
+            if let Some(owner) = implementation.DeclaringType {
+                if owner is RuntimeNominalTypeInfo runtimeOwner {
+                    let handle = runtimeOwner.ExecutionHandle
+                    let status = neoCLR.Runtime.ReflectionFieldSetBoxedCheck(handle, implementation.DefinitionIndex, receiver, value)
+                    if status == 0 {
+                        let _ = neoCLR.Runtime.ReflectionFieldSetBoxed(handle, implementation.DefinitionIndex, receiver, value)
+                        return Ok(())
+                    }
+                    if status == 1 {
+                        return Failure(FieldWriteError.UnboundMetadata)
+                    }
+                    if status == 2 || status == 4 {
+                        return Failure(FieldWriteError.UnsupportedField)
+                    }
+                    if status == 3 {
+                        return Failure(FieldWriteError.AccessDenied)
+                    }
+                    if status == 6 {
+                        return Failure(FieldWriteError.InvalidReceiver)
+                    }
+                    if status == 7 {
+                        return Failure(FieldWriteError.InvalidValue)
+                    }
+                }
+            }
+        }
+        return Failure(FieldWriteError.UnboundMetadata)
+    }
+
+    func GetExactValue(receiver: Object?) -> Result<System.Runtime.Value, FieldReadError> {
         if self is RuntimeFieldInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {
@@ -262,12 +322,12 @@ public extension FieldReflectionExtensions for FieldInfo {
         return Failure(FieldReadError.UnboundMetadata)
     }
     /// Packs the argument with its static type T and assigns it to the field.
-    func SetValue<T>(receiver: Object?, value: T) -> Result<(), FieldWriteError> {
-        return self.SetValue(receiver, System.Runtime.Value.From<T>(value))
+    func SetExactValue<T>(receiver: Object?, value: T) -> Result<(), FieldWriteError> {
+        return self.SetExactValue(receiver, System.Runtime.Value.From<T>(value))
     }
 
     /// Assigns an existing carrier using its represented type.
-    func SetValue(receiver: Object?, value: System.Runtime.Value) -> Result<(), FieldWriteError> {
+    func SetExactValue(receiver: Object?, value: System.Runtime.Value) -> Result<(), FieldWriteError> {
         if self is RuntimeFieldInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {

@@ -129,7 +129,7 @@ internal class XmlObjectMapping {
     func WriteAs(value: Object, elementName: XmlName, budget: XmlWriteBudget) -> Result<XmlElement, XmlSerializeError> {
         let element = XmlElement.Create(elementName)
         for member in members {
-            let item = match member.Property.GetBoxedValue(value) {
+            let item = match member.Property.GetValue(value) {
                 Ok(let content) => content
                 Failure(let reason) => return Failure(XmlSerializeError.Getter(member.Property, reason))
             }
@@ -190,7 +190,7 @@ internal class XmlObjectMapping {
         }
         for i in order {
             let property = members[i].Property
-            if property.SetBoxedValue(instance, values[i]) is Failure(let reason) {
+            if property.SetValue(instance, values[i]) is Failure(let reason) {
                 return Failure(XmlDeserializeError.Setter(property, reason))
             }
         }

@@ -87,7 +87,7 @@ public class SqlMapper {
             }
             for property in properties {
                 let value = Read(row, property.Name, property.PropertyType)?
-                if property.SetBoxedValue(instance, value) is Failure(let error) {
+                if property.SetValue(instance, value) is Failure(let error) {
                     return Failure(SqlError.Mapping(SqlReflectionError.PropertySetter(property.Name, error)))
                 }
             }

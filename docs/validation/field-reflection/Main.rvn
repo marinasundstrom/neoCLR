@@ -42,19 +42,19 @@ func Main() -> int {
             if token == 0 { return 22 }
         } else { return 23 }
         if member.Name == "Answer" {
-            match member.SetValue(null, Value.From(9)) {
+            match member.SetExactValue(null, Value.From(9)) {
                 Failure(FieldWriteError.AccessDenied) => ()
                 _ => return 25
             }
         }
         if member.Name == "Literal" {
-            match member.GetValue(null) {
+            match member.GetExactValue(null) {
                 Ok(let value) => {
                     if !value.Is<int>() || (int)value != 42 { return 26 }
                 }
                 _ => return 27
             }
-            match member.SetValue(null, Value.From(9)) {
+            match member.SetExactValue(null, Value.From(9)) {
                 Failure(FieldWriteError.AccessDenied) => ()
                 _ => return 28
             }
@@ -65,7 +65,7 @@ func Main() -> int {
         }
     }
     for member in info.GetFields(BindingFlags.NonPublic | BindingFlags.Static) {
-        match member.GetValue(null) {
+        match member.GetExactValue(null) {
             Failure(FieldReadError.AccessDenied) => ()
             _ => return 29
         }
@@ -74,24 +74,24 @@ func Main() -> int {
     for member in fields {
         if member.Name == "Answer" {
             if !member.IsInitOnly || member.IsLiteral { return 11 }
-            let value = match member.GetValue("ignored static receiver") {
+            let value = match member.GetExactValue("ignored static receiver") {
                 Ok(let value) => value
                 Failure(_) => return 12
             }
             if value.TryGet<int>() is Some(let number) {
                 if number != 42 || Counter.Count != 1 { return 13 }
             } else { return 13 }
-            match member.SetValue(null, Value.From(9)) {
+            match member.SetExactValue(null, Value.From(9)) {
                 Failure(FieldWriteError.AccessDenied) => ()
                 _ => return 14
             }
         }
         if member.Name == "Mutable" {
-            match member.SetValue("ignored static receiver", Value.From(7)) {
+            match member.SetExactValue("ignored static receiver", Value.From(7)) {
                 Ok(_) => ()
                 Failure(_) => return 15
             }
-            match member.SetValue(null, Value.From("wrong")) {
+            match member.SetExactValue(null, Value.From("wrong")) {
                 Failure(FieldWriteError.InvalidValue) => ()
                 _ => return 16
             }
@@ -101,15 +101,15 @@ func Main() -> int {
     let instance = State()
     for member in info.GetFields(BindingFlags.Public | BindingFlags.Instance) {
         if !member.IsInitOnly { return 18 }
-        match member.SetValue(instance, Value.From(4)) {
+        match member.SetExactValue(instance, Value.From(4)) {
             Failure(FieldWriteError.AccessDenied) => ()
             _ => return 30
         }
-        match member.GetValue(null) {
+        match member.GetExactValue(null) {
             Failure(FieldReadError.InvalidReceiver) => ()
             _ => return 31
         }
-        let value = match member.GetValue(instance) {
+        let value = match member.GetExactValue(instance) {
             Ok(let value) => value
             Failure(_) => return 19
         }

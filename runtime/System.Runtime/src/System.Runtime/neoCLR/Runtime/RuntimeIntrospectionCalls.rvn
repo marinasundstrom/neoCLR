@@ -80,6 +80,18 @@ internal extern func ReflectionFieldSet(arg0: System.RuntimeTypeHandle, arg1: in
 internal extern func ReflectionFieldSetCheck(arg0: System.RuntimeTypeHandle, arg1: int, arg2: Object?, payload: System.Runtime.Value) -> int;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func ReflectionFieldGetBoxed(arg0: System.RuntimeTypeHandle, arg1: int, arg2: Object?) -> Object?;
+
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func ReflectionFieldGetBoxedCheck(arg0: System.RuntimeTypeHandle, arg1: int, arg2: Object?) -> int;
+
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func ReflectionFieldSetBoxed(arg0: System.RuntimeTypeHandle, arg1: int, arg2: Object?, payload: Object?) -> int;
+
+[MethodImpl(MethodImplOptions.InternalCall)]
+internal extern func ReflectionFieldSetBoxedCheck(arg0: System.RuntimeTypeHandle, arg1: int, arg2: Object?, payload: Object?) -> int;
+
+[MethodImpl(MethodImplOptions.InternalCall)]
 internal extern func ReflectionInvoke(arg0: System.RuntimeTypeHandle, arg1: int, arg2: Object?, arg3: System.Runtime.Value[]) -> System.Runtime.Value;
 
 [MethodImpl(MethodImplOptions.InternalCall)]
