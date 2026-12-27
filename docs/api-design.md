@@ -1,8 +1,17 @@
 # Runtime library API design
 
-This document defines the API review policy for bundled `System`, including its
-existing Neo projection and the active Raven target. The target is .NET semantics unless a specific divergence has a demonstrated
-benefit and documented costs. Type categories determine ordinary value/reference
+The neoCLR class library uses recurring names, signatures and behaviors so that
+experience with one API helps a developer use the next. When designing an
+operation, start with the convention callers already know for that task. For
+example, callers familiar with `Date.Parse` can approach `TimeOfDay.Parse`
+expecting to supply text and handle a typed parse failure.
+
+These conventions guide API review. When a different shape expresses the domain
+more clearly, explain what callers gain and how they will recognize the
+difference. Familiar .NET semantics are the starting point for that comparison.
+
+The inventory below covers bundled `System`, its Neo projection and the Raven
+target. Type categories determine ordinary value/reference
 behavior, including reference-type arrays. Runtime-library adaptation for Raven is
 ongoing; Neo is outside this experiment and remains unchanged. Descriptions below of explicit `T&` API
 contracts are an implementation inventory, not a requirement to preserve that model.

@@ -1,5 +1,13 @@
 # Development conversation record
 
+## 2026-12-27 — Familiar patterns across the class library
+
+The author clarified that API design guidelines are conventions. Developers
+should be able to recognize a pattern from one API and apply it in another.
+The assistant updated the [design guide](api-design.md) and repository review
+instructions to use existing conventions as the starting point and explain
+deliberate exceptions in terms of the caller’s experience.
+
 ## 2026-12-27 — One request delegate from middleware to dispatch
 
 After reviewing callers of the structural function constraint, the author selected a nominal RequestDelegate for the fixed Neo.Web pipeline. The author highlighted that this gives an API a delegate-like identity while allowing applications to use ordinary structural functions. Generic endpoint registration still inspects the application's handler signature and adapts it at registration. The [cross-assembly sample](experiments/nominal-callables/request/README.md) exercises the two paths with loopback HTTP.
