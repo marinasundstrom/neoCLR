@@ -299,80 +299,79 @@ including the named `ReadItemV2` operation at `/api/2/items/{id}`.
 [OpenAPI 3.1.1 generation](/docs/neo-web.html#openapi-development) uses
 provisional schemas and a default response for runtime outcomes.
 
-## Negotiated output (development)
+<a id="negotiated-output-development"></a>
 
-Payload results negotiate enabled representations using Accept. JSON is the default
-for objects; strings retain their text default when Accept is absent. Quality weights,
-wildcards and media parameters are supported. An explicit result ContentType constrains
-selection and still honors Accept. Unsatisfied requests receive 406; malformed Accept
-receives 400. Manual HttpResult/context responses can write HTML or other content directly.
+## Content negotiation
 
-Register a formatter service and add its representation through builder.Formatting.
-The [reference sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/README.md#negotiated-representations)
-opts into `XmlHttpOutputFormatter` for `application/xml`. Requesting that format
-on `GET /number` returns `<int>42</int>` instead of JSON `42`. Formatter services resolve in the request scope and
-remain alive through awaited writing. Static registration metadata can be inspected
-without creating them. See the [API contract](/docs/neo-web.html#negotiated-output-formatting-development).
+At `POST /greetings`, the client makes two choices. **Content-Type** describes
+the bytes it sends. **Accept** describes the representations it can read back.
+With WebDemo running on its default port and base settings, send an XML greeting
+and ask for JSON:
 
-At build time Neo.Web freezes the registrations in order. Negotiation reuses
-this list for each response. Earlier registrations win when quality and
-preference are tied.
-
-For JSON responses, call `builder.Services.ConfigureHttpJsonOptions` before Build.
-Configure indentation or register converters on `options.SerializerOptions`.
-Each app starts with independent compact defaults.
-See [application JSON settings](/docs/neo-web.html#application-json-settings-development).
-
-## Reading request bodies (development)
-
-`Content-Type` selects the request reader. `Accept` selects the response format.
-WebDemo can receive XML at `POST /greetings` and return JSON in the same request.
-Send `<GreetingInput><Name>Ada</Name></GreetingInput>` with
-`Content-Type: application/xml` and `Accept: application/json` to get
-a 201 response containing `"Hello, Ada!"` with the default greeting.
-
-JSON input is enabled by default. WebDemo opts into XML input before Build.
-
-```raven
-_ = builder.Services.AddSingleton<XmlHttpInputFormatter>(XmlHttpInputFormatter([typeof(GreetingInput)]))!
-_ = builder.Formatting.AddInput<XmlHttpInputFormatter>("application/xml")!
+```sh
+curl -i http://127.0.0.1:8080/greetings \
+  -H 'Content-Type: application/xml' \
+  -H 'Accept: application/json' \
+  --data '<GreetingInput><Name>Ada</Name></GreetingInput>'
 ```
 
-[Input formatters](/docs/neo-web.html#request-formatters-development) resolve
-from the request scope. Build freezes the ordered request registrations so OpenAPI
-can inspect them across documents without copying the list. The built-in readers accept UTF-8. A required body with
-a missing or unsupported Content-Type returns 415. Malformed JSON or XML returns
-400 before the handler runs. The reader never guesses the format from the data.
+The XML reader binds `Name` to `GreetingInput.Name`. The endpoint receives the
+bound object and returns a greeting string with status 201:
+
+```raven
+{{NEO_WEB_CREATE_GREETING}}
+```
+
+The JSON formatter writes `"Hello, Ada!"`, including the quotation marks.
+Repeat the request with only `Accept: application/xml` changed and the same
+handler returns the same status, this time with an XML body.
+
+| Request Content-Type | Request body | Accept | Response Content-Type | Body (HTTP 201) |
+| --- | --- | --- | --- | --- |
+| `application/xml` | `<GreetingInput><Name>Ada</Name></GreetingInput>` | `application/json` | `application/json; charset=utf-8` | `"Hello, Ada!"` |
+| `application/xml` | Same XML | `application/xml` | `application/xml; charset=utf-8` | `<string>Hello, Ada!</string>` |
+| `application/json` | `{"name":"Ada"}` | `application/xml` | `application/xml; charset=utf-8` | `<string>Hello, Ada!</string>` |
+| `application/json` | Same JSON | Absent | `text/plain; charset=utf-8` | `Hello, Ada!` |
+
+With no `Accept` header, strings default to plain text and objects to JSON.
+When a client lists alternatives, Neo.Web considers quality weights, wildcards,
+media parameters and the formatter’s ability to write the payload type.
+An explicit content type on a payload result still has to satisfy `Accept`.
+A custom `HttpResult` or context handler can write its response directly.
+[Output formatter contract](/docs/neo-web.html#negotiated-output-formatting-development)
+
+<a id="reading-request-bodies-development"></a>
+
+### Enable XML input and output
+
+JSON input and output are available by default. WebDemo registers the XML
+reader and writer separately before building the app:
+
+```raven
+{{NEO_WEB_XML_FORMATTERS}}
+```
+
+The reader registration includes `GreetingInput`, the type the endpoint accepts.
+The writer needs only scalar support here because the endpoint returns a string.
+Applications can register other formatters the same way. To configure JSON for
+one app, use `builder.Services.ConfigureHttpJsonOptions` before Build.
+[Input formatters](/docs/neo-web.html#request-formatters-development) · [JSON settings](/docs/neo-web.html#application-json-settings-development)
+
+### Diagnose an unsuccessful request
+
+| What changes in the greeting request | HTTP status | Reason |
+| --- | --- | --- |
+| Omit Content-Type or send `text/csv` with the body | 415 | No supported reader is selected for the required input. |
+| Send malformed XML with `Content-Type: application/xml` | 400 | The selected reader cannot bind the body. |
+| Send valid JSON with `Accept: image/png` | 406 | No registered formatter can write the greeting in an acceptable representation. |
+
+Neo.Web returns 400 for a malformed `Accept` header.
 
 ### XML output and current limits
 
-[System.Data.Xml](/docs/xml.html) is an evolving development API. Its supported
-types, element names and limits may change. Check the generated XML before using
-it as a long-lived wire format.
-
-- The entire document must fit in **1,024 UTF-8 bytes**, including tags and escaped text.
-- Both XML formatters handle strings, 32-bit integers and booleans.
-  [Register additional supported types explicitly](/docs/neo-web.html#negotiated-output-formatting-development).
-  DTO properties can also use [XML collection mappings](/docs/xml.html#collection-roots-and-properties), including arrays, lists and string-keyed maps. Native builds
-  need retained properties and custom attributes, plus a public parameterless constructor for input.
-  Missing metadata can cause a runtime fault.
-- Collection items can be mapped DTOs. Null values and polymorphic items are unsupported.
-- [XML DTO annotations](/docs/xml.html#dto-mapping-attributes) select root names,
-  attribute or element members, and namespaces. For mixed content, build or parse
-  an [editable XML element tree](/docs/xml.html#editable-element-trees-development).
-  Element and attribute lookups accept expanded XML names, including namespace URIs.
-  Query a parsed tree with [XPath child and descendant paths, nested child predicates and per-parent positions](/docs/xml.html#xpath-child-paths-and-attributes).
-  The [contacts example](/docs/xml.html#editable-element-trees-development)
-  constructs nested elements with text and attributes in one expression.
-  Trees support 32 element levels. Use the
-  [document API](/docs/xml.html#documents-nodes-and-declarations-development)
-  to preserve an optional XML declaration. DTO binding still uses bare roots.
-  Tree readers reject DTDs.
-
-XML input requires exact element names and all mapped properties once.
-Invalid request XML receives HTTP 400. A server-side DTO construction or setter
-failure receives HTTP 500 with a generic response.
-For output, if a type has no XML mapping, Neo.Web tries another acceptable representation
-or returns 406. If a selected XML response exceeds the limit or contains invalid
-characters, the client receives a generic 500. Enabling XML output leaves
-request-body binding unchanged.
+WebDemo’s XML writer supports strings, 32-bit integers and booleans. To write
+an object, register its type explicitly. Native builds need retained properties
+for mapped objects and a public parameterless constructor for input.
+Use the mapped element names when sending XML. The serialized document must
+fit in 1,024 UTF-8 bytes after escaping. A write failure after XML has been
+selected produces a generic 500 response. [XML mappings and limits](/docs/xml.html)

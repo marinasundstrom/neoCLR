@@ -46,7 +46,7 @@ effective routes before opening a listener.
 | `GET /items/42` | `The answer`; other integers produce an empty 404 |
 | `GET /items/nope` | 400 without entering the handler |
 | `GET /search?q=Ada&page=2` | Query values and an injected service produce a greeting |
-| `POST /greetings` | JSON GreetingInput plus an injected service produces 201 |
+| `POST /greetings` | Send JSON or XML and request the response format with `Accept`. [Compare the 201 responses](/features/neo-web/#content-negotiation). |
 | `GET /cached` | One small immutable computed response is cached by example middleware |
 | `GET /uncached` | The same computation executes on every request |
 | `GET /cache-stats` | Hit, miss and execution counters |
