@@ -101,14 +101,8 @@ public class WebApplication : Disposable {
 
     /// Validates a shared route prefix without publishing an endpoint.
     /// Child registrations use the same route table and lifetime as direct registrations.
-    func MapGroup(prefix: string) -> Result<RouteGroup, WebError> {
-        return CreateGroup(prefix, null)
-    }
-
-    internal func CreateGroup(prefix: string, version: string?) -> Result<RouteGroup, WebError> {
-        if !CanRegister { return Failure(WebError.InvalidState) }
-        if let Failure(error) = RoutePattern.Parse(prefix) { return Failure(WebError.Routing(error)) }
-        return Ok(RouteGroup(self, prefix, version))
+    func MapGroup(prefix: string) -> Result<RouteGroup, RouteGroupRegistrationError> {
+        return RouteGroup.Create(self, prefix, null)
     }
 
     /// Registers a context callback. Invalid methods/patterns and equal-precedence overlaps are rejected atomically.

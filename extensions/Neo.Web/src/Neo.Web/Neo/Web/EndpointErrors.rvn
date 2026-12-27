@@ -47,8 +47,11 @@ public union EndpointNameError : WebApplicationError {
 /// Failures reported when replacing endpoint tags.
 public sealed interface EndpointTagError : WebApplicationError { }
 
+/// Failures reported when creating a root or nested route group.
+public sealed interface RouteGroupRegistrationError : WebApplicationError { }
+
 /// Endpoint registration has closed after application startup or disposal.
-public class EndpointRegistrationClosedError : EndpointTagError {
+public class EndpointRegistrationClosedError : EndpointTagError, RouteGroupRegistrationError {
     val Message: string = "Endpoint registration is closed"
     val Cause: Optional<Error> = None
     val StackTrace: Optional<StackTrace> = None
@@ -64,4 +67,19 @@ public class BlankEndpointTagError : EndpointTagError {
     val Message: string = "Endpoint tag cannot be blank"
     val Cause: Optional<Error> = None
     val StackTrace: Optional<StackTrace> = None
+}
+
+/// The supplied group prefix could not be composed or parsed as a route.
+public class InvalidRouteGroupPrefixError : RouteGroupRegistrationError {
+    /// Original argument to MapGroup, including for a nested group.
+    val Prefix: string
+    /// Route validation diagnostic.
+    val Message: string
+    val Cause: Optional<Error> = None
+    val StackTrace: Optional<StackTrace> = None
+
+    init(prefix: string, reason: string) {
+        Prefix = prefix
+        Message = reason
+    }
 }
