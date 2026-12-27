@@ -114,7 +114,12 @@ func `Invalid options and ambiguous routes fail without registration`() -> Resul
     Assert.True(app.MapContext("GET", "/items/{name}", Empty) is Failure(_), "Ambiguity rejected")?
     Assert.True(app.MapContext("GET", "/items/current", Empty) is Ok(_), "Literal outranks capture")?
     Assert.True(app.MapContext("POST", "/items/{id}", Empty) is Ok(_), "Distinct method accepted")?
-    Assert.True(app.MapContext("bad method", "/", Empty) is Failure(_), "Invalid method rejected")?
+    let before = app.GetEndpoints().Count
+    let Failure(WebError.Transport(HttpError.InvalidRequest(message))) = app.MapContext("bad method", "/", Empty) else {
+        return Assert.True(false, "Invalid method registration reports an invalid request")
+    }
+    Assert.Equal("Invalid HTTP method", message)?
+    Assert.Equal(before, app.GetEndpoints().Count)?
     Assert.True(app.Map("/open/{id}", Empty) is Ok(_), "All-method route accepted")?
     Assert.True(app.Map("/open/{name}", Empty) is Failure(_), "All-method ambiguity rejected")?
     return Assert.True(app.MapContext("GET", "/{", Empty) is Failure(_), "Invalid pattern rejected")

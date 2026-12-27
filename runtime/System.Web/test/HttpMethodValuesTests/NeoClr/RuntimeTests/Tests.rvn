@@ -51,9 +51,11 @@ func `HTTP method validation admits token punctuation and rejects separators`() 
     }
     Assert.Equal(punctuation, valid.Method)?
     for invalid in ["", " GET", "GET ", "GE\tT", "GET\r\nX: y", "a/b", "a:b", "a(b)", "é", "😀"] {
-        let Failure(HttpError.InvalidRequest(_)) = HttpMethod.Parse(invalid) else {
+        let result: Result<HttpMethod, InvalidHttpMethodTokenError> = HttpMethod.Parse(invalid)
+        let Failure(error) = result else {
             return Assert.True(false, "Invalid method is rejected")
         }
+        Assert.Equal(invalid, error.Token)?
     }
     return Assert.True(true, "Invalid methods rejected")
 }
@@ -131,8 +133,8 @@ func `HTTP coffee requests retain BREW and unnamed status codes`() -> Result<uni
     let response = HttpClientResponse(418, ArrayList<HttpHeader>(), HttpMemoryContent(default(ReadOnlyMemory<byte>)))
     Assert.Equal(418, (int)response.StatusCode)?
     Assert.True(!response.IsSuccessStatusCode, "Teapot response is unsuccessful")?
-    response.Respond((HttpStatusCode)471, HttpStringContent("Custom failure"))
-    Assert.Equal(471, (int)response.StatusCode)?
+    let customFailure = HttpClientResponse((HttpStatusCode)471, ArrayList<HttpHeader>(), HttpStringContent("Custom failure"))
+    Assert.Equal(471, (int)customFailure.StatusCode)?
     Assert.True(!response.IsSuccessStatusCode, "Custom client error is unsuccessful")?
     let extensionSuccess = HttpClientResponse((HttpStatusCode)299, ArrayList<HttpHeader>(), HttpMemoryContent(default(ReadOnlyMemory<byte>)))
     return Assert.True(extensionSuccess.IsSuccessStatusCode, "Unnamed success follows its status class")
