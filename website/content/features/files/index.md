@@ -10,19 +10,19 @@ results; storage lookup/open operations remain immediate. See [setup](../../try/
 
 ## Resolve a directory and work with files
 
-The [Storage POC](../../docs/storage-poc.html) resolves a directory through FileSystem,
-writes a file, reads UTF-8 through StreamReader, seeks and reads again, and lists
-files and directories. Its source and expected output are available with the guide.
+The [storage sample](../../docs/storage-poc.html) opens the root of a host-backed directory, creates `message.txt`, and reads back `Hello, värld!`. The same provider interfaces also work with the [in-memory provider](../../docs/storage-experiment.html).
 
 ```raven
 {{STORAGE_POC_SAMPLE}}
 ```
 
-StorageProvider resolves paths through GetItem, GetFile and GetDirectory. StorageItem
-is a closed interface hierarchy with File and Directory branches. FileSystem supplies
-host-backed implementations; the [memory provider sample](../../docs/storage-experiment.html)
-uses the same interfaces with in-memory contents. Name and Path describe represented
-state without an implicit lookup. File opens byte streams; Directory resolves children.
+Inside `Explore`, three operations answer different questions:
+
+| Operation | What happens for this file |
+| --- | --- |
+| `directory.FileAt("message.txt")` | Returns a file address even before the file exists. An invalid child name yields `InvalidPathError`. |
+| `file.CreateNew()` | Opens an output stream for a new file. The sample's second attempt fails and preserves the existing message. |
+| `directory.GetFile("missing.txt")` | Checks the provider and returns a lookup failure. A successful lookup of an existing file still leaves open errors for the caller to handle. |
 
 ## Paths and lookup
 
@@ -31,10 +31,7 @@ Equality and hashing use that spelling, not filesystem identity, case folding or
 Unicode normalization. Providers decide how a valid Path resolves. Other APIs can
 accept text without requiring callers to adopt Path universally.
 
-`Directory.FileAt` describes an address and reports `InvalidPathError` for invalid child names. `GetFile` checks existence and reports lookup failures. A successful
-lookup cannot guarantee that a later open succeeds. Relative paths resolve within
-a directory; absolute paths belong to provider-level lookup. The directory string
-overload accepts one child name. GetItems produces a bounded synchronous snapshot.
+Use directory lookups for relative paths and provider lookups for absolute paths. The directory string overload takes one child name. `GetItems` returns a bounded synchronous snapshot.
 
 [Path API](../../docs/api/System.Storage.Path.html) · [Storage items](../../docs/storage-items.html)
 · [Provider contract](../../docs/storage-provider.html) · [Lookup](../../docs/storage-lookup.html)
@@ -46,12 +43,16 @@ creation and explicit close. InputStream and OutputStream express separate
 capabilities; optional seekability is separate. MemoryStream provides in-memory
 byte storage. Callers retain buffers until settlement. Reads may be short; successful writes cover the requested range.
 
-StreamReader decodes strict UTF-8; StreamWriter awaits complete encoded writes.
-ReadToEnd decodes chunks incrementally and reports
-malformed input before EOF when detected. It still returns one accumulated String;
-errors return no partial text. See the [reader contract](../../docs/streams.html#text-and-json-adapters).
-Callers await flushing and close explicitly. FileText supplies bounded whole-file text
-helpers. Console exposes the same text and byte interfaces through standard streams.
+After `file.OpenRead()` succeeds, the sample borrows its input stream:
+
+```raven
+            let reader: TextReader = StreamReader.Create(input, true)
+            let text = await reader.ReadToEnd(64)
+            reader.Close()
+            ShowText("Read: ", text)
+```
+
+`ReadToEnd` decodes strict UTF-8 by default and returns `Result<string, TextReadError>`. Invalid bytes produce a read error. The successful result contains the complete decoded text. Passing `true` for `leaveOpen` keeps the stream available after closing the reader. If the stream implements `SeekableStream`, the sample seeks back to zero and reads the message again.
 
 [Streams and ownership](../../docs/streams.html) · [Console](../console/)
 
@@ -75,15 +76,10 @@ Compared with .NET Stream capability flags, separate interfaces express readable
 writable and seekable operations at the cost of more contracts and adapters.
 Storage paths describe provider addresses rather than universal native file identity.
 
-Calls block; async and incremental enumeration are not implemented. Writes are not
+Directory enumeration is synchronous. Writes are not
 transactional or guaranteed atomic, and a failure after opening may leave partial
 output. Flush does not promise durable storage. Memory and host providers can have
-different bounds and supported operations. Match named storage/stream error cases.
-EntryKind is a non-flags enum with File = 1 and Directory = 2; zero is unnamed.
-
-The [File Transformer](../../docs/file-transformer.html) is an application experiment
-using its own bounded JSON parser. The separate public [JSON API](../web/#json-dom)
-supports DOM and flat object mapping; it does not change that sample's contract.
+different bounds and supported operations.
 
 <a id="direction"></a>
 
@@ -101,14 +97,9 @@ Created, Changed, Deleted, Renamed and RescanRequired cases; rename payloads alw
 contain old and new paths. Dispose the returned registration to release the callback.
 
 
-The [configuration watcher sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/file-watcher)
-subscribes to changes and debounces calls to JsonConfigurationProvider.TryLoad.
-Failed reads preserve previous settings; notifications can be duplicated or lost,
-so consumers must also handle errors by re-reading current state.
+The [configuration watcher sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/file-watcher/src/FileWatcherDemo/Main.rvn) watches one file, `appsettings.json`. It subscribes before the initial read. When the file changes, a short timer groups notifications and the callback reads the current contents. On success it prints the new `Message`. If the file was deleted or contains invalid JSON, the failed reload keeps the previous settings.
 
-Windows and macOS are the release priorities. macOS is the local qualification
-target; Windows execution and broader platform coverage remain tracked gates.
-See [API, deployment and limitations](../../docs/file-system-watcher.html).
+Notifications can be duplicated or lost. The sample handles `RescanRequired` by scheduling the same read. See the [watcher reference](../../docs/file-system-watcher.html) for platform support, rename events and disposal.
 
 ## Possible directions
 
@@ -131,7 +122,4 @@ See [how to contribute](../../#feedback).
 
 ### Default arguments
 
-Cancellation-aware operations now use `cancellationToken: CancellationToken = default`
-in place of redundant forwarding overloads. Omitting it uses a non-cancellable token;
-passing an explicit token keeps the existing cancellation behavior. Rebuild binary
-consumers against matching libraries. See [parameter defaults and migration](https://github.com/marinasundstrom/neoCLR/blob/main/docs/parameter-defaults.md#runtime-api-consolidation-2026-10-30).
+Omitting the cancellation token uses a non-cancellable default. Pass a token when the caller needs to cancel a pending operation. See the [parameter defaults reference](https://github.com/marinasundstrom/neoCLR/blob/main/docs/parameter-defaults.md#runtime-api-consolidation-2026-10-30).

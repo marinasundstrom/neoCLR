@@ -18,7 +18,7 @@ func Parse(text: string) -> Path {
 }
 
 async func WriteMessage(output: OutputStream) -> Task<Result<unit, StreamError>> {
-    let writer = StreamWriter(output, true)
+    let writer = StreamWriter.Create(output, true)
     let written = await writer.Write("Hello, värld!")
     writer.Close()
     if let Failure(error) = written {
@@ -49,7 +49,7 @@ async func FileAccess(file: File) -> Task<()> {
     match file.OpenRead() {
         Ok(let input) => {
             // This reader borrows the input; close it before repositioning.
-            let reader: TextReader = StreamReader(input, true)
+            let reader: TextReader = StreamReader.Create(input, true)
             let text = await reader.ReadToEnd(64)
             reader.Close()
             ShowText("Read: ", text)
@@ -58,7 +58,7 @@ async func FileAccess(file: File) -> Task<()> {
             if capability is let seek: SeekableStream {
                 match seek.Seek(0) {
                     Ok(_) => {
-                        let again: TextReader = StreamReader(input, true)
+                        let again: TextReader = StreamReader.Create(input, true)
                         let reread = await again.ReadToEnd(64)
                         again.Close()
                         ShowText("Re-read after seek: ", reread)
