@@ -261,8 +261,12 @@ This descriptor does not grant direct invocation of a runtime-owned initializer.
 
 Field `GetValue`/`SetValue` support public instance fields of nongeneric reference
 classes and public static fields of nongeneric nominal records. Static operations
-ignore the receiver, like .NET FieldInfo. Values remain exact boxed built-in scalars
-or compatible references/null. Reads return `Result<Object?, FieldReadError>`.
+ignore the receiver, like .NET FieldInfo. Reads return `Result<Value, FieldReadError>`, preserving the declared type of
+supported scalar, reference and structural union fields. For example, reading an
+`int | bool` field that contains 42 produces a carrier whose `Is<int | bool>()`
+returns true. Writes take a [Value](value.md) with the exact field type. Use
+`Value.From<int | bool>(42)` for that union or `Value.From<Model?>(null)` for a
+nullable `Model` field. The receiver parameter remains `Object?`.
 Writes return `Result<(), FieldWriteError>`. Both operations can report
 `UnboundMetadata`, `UnsupportedField`, `AccessDenied` or `InvalidReceiver`.
 A readonly or literal write reports `AccessDenied`. A write with an incompatible

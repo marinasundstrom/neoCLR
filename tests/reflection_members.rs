@@ -11,10 +11,15 @@ fn services() -> String {
         "ConstructorInvoke",
     ] {
         for check in [false, true] {
+            let (tail, result) = match name {
+                "FieldSet" => (",Value", "Int32"),
+                "FieldGet" => ("", "Value"),
+                _ => (",arrayref<System.Object>", "System.Object"),
+            };
             s += &format!(
-                ".function neoCLR.Runtime.Reflection{name}{}(System.RuntimeTypeHandle,Int32,System.Object,arrayref<System.Object>) -> {}\n.methodimpl InternalCall\n.end\n",
+                ".function neoCLR.Runtime.Reflection{name}{}(System.RuntimeTypeHandle,Int32,System.Object{tail}) -> {}\n.methodimpl InternalCall\n.end\n",
                 if check { "Check" } else { "" },
-                if check { "Int32" } else { "System.Object" }
+                if check { "Int32" } else { result }
             );
         }
     }
@@ -54,18 +59,21 @@ fn call(name: &str, index: i32, receiver: &str) -> String {
         "ldtoken Model\nldc.i4 {index}\nldloc {receiver}\nldloc arguments\ncall neoCLR.Runtime.Reflection{name}(System.RuntimeTypeHandle,Int32,System.Object,arrayref<System.Object>)\n"
     )
 }
+fn field_call(name: &str, receiver: &str, payload: Option<&str>) -> String {
+    let tail = if payload.is_some() { ",Value" } else { "" };
+    format!("ldtoken Model\nldc.i4 0\nldloc {receiver}\n{}call neoCLR.Runtime.Reflection{name}(System.RuntimeTypeHandle,Int32,System.Object{tail})\n", payload.unwrap_or(""))
+}
 #[test]
 fn constructor_arguments_method_call_and_field_round_trip() {
     // DefinitionIndex uses canonical module function indices; services precede Model.
     let m = invoke(
         MODEL,
         &format!(
-            "{}{}stloc item\n{}{}pop\nldc.i4 0\nnewarr System.Object\nstloc arguments\n{}unbox.any Int32",
+            "{}{}stloc item\n{}pop\n{}value.unpack Int32",
             args(17),
             call("ConstructArgs", 0, "empty"),
-            args(42),
-            call("FieldSet", 0, "item"),
-            call("FieldGet", 0, "item")
+            field_call("FieldSet", "item", Some("ldc.i4 42\nvalue.pack Int32\n")),
+            field_call("FieldGet", "item", None)
         ),
     );
     let result = run(&m, Limits::default()).unwrap();
@@ -99,29 +107,29 @@ fn constructor_arguments_method_call_and_field_round_trip() {
     assert_eq!(result.value, Value::Int32(42));
 }
 #[test]
-fn validation_rejects_receiver_arity_and_private_fields() {
+fn validation_rejects_invalid_receiver_payload_and_private_fields() {
     let m = invoke(
         MODEL,
-        &format!("{}{}", args(1), call("FieldSetCheck", 0, "empty")),
+        &field_call("FieldSetCheck", "empty", Some("ldc.i4 1\nvalue.pack Int32\n")),
     );
     assert_eq!(run(&m, Limits::default()).unwrap().value, Value::Int32(6));
     let m = invoke(
         MODEL,
         &format!(
-            "{}{}stloc item\nldc.i4 0\nnewarr System.Object\nstloc arguments\n{}",
+            "{}{}stloc item\n{}",
             args(1),
             call("ConstructArgs", 0, "empty"),
-            call("FieldSetCheck", 0, "item")
+            field_call("FieldSetCheck", "item", Some("ldstr \"wrong\"\nvalue.pack String\n"))
         ),
     );
-    assert_eq!(run(&m, Limits::default()).unwrap().value, Value::Int32(8));
+    assert_eq!(run(&m, Limits::default()).unwrap().value, Value::Int32(7));
     let m = invoke(
         &MODEL.replace(".field N Int32", ".field private N Int32"),
         &format!(
             "{}{}stloc item\n{}",
             args(1),
             call("ConstructArgs", 0, "empty"),
-            call("FieldSetCheck", 0, "item")
+            field_call("FieldSetCheck", "item", Some("ldstr \"wrong\"\nvalue.pack String\n"))
         ),
     );
     assert_eq!(run(&m, Limits::default()).unwrap().value, Value::Int32(3));

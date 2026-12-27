@@ -170,14 +170,14 @@ public extension MethodReflectionExtensions for MethodInfo {
 }
 
 public extension FieldReflectionExtensions for FieldInfo {
-    func GetValue(receiver: Object?) -> Result<Object?, FieldReadError> {
+    func GetValue(receiver: Object?) -> Result<System.Runtime.Value, FieldReadError> {
         if self is RuntimeFieldInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {
                     let handle = runtimeOwner.ExecutionHandle
-                    let status = neoCLR.Runtime.ReflectionFieldGetCheck(handle, implementation.DefinitionIndex, receiver, [])
+                    let status = neoCLR.Runtime.ReflectionFieldGetCheck(handle, implementation.DefinitionIndex, receiver)
                     if status == 0 {
-                        let value: Object? = neoCLR.Runtime.ReflectionFieldGet(handle, implementation.DefinitionIndex, receiver, [])
+                        let value = neoCLR.Runtime.ReflectionFieldGet(handle, implementation.DefinitionIndex, receiver)
                         return Ok(value)
                     }
                     if status == 1 {
@@ -197,14 +197,14 @@ public extension FieldReflectionExtensions for FieldInfo {
         }
         return Failure(FieldReadError.UnboundMetadata)
     }
-    func SetValue(receiver: Object?, value: Object?) -> Result<(), FieldWriteError> {
+    func SetValue(receiver: Object?, value: System.Runtime.Value) -> Result<(), FieldWriteError> {
         if self is RuntimeFieldInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {
                     let handle = runtimeOwner.ExecutionHandle
-                    let status = neoCLR.Runtime.ReflectionFieldSetCheck(handle, implementation.DefinitionIndex, receiver, [value])
+                    let status = neoCLR.Runtime.ReflectionFieldSetCheck(handle, implementation.DefinitionIndex, receiver, value)
                     if status == 0 {
-                        let _ = neoCLR.Runtime.ReflectionFieldSet(handle, implementation.DefinitionIndex, receiver, [value])
+                        let _ = neoCLR.Runtime.ReflectionFieldSet(handle, implementation.DefinitionIndex, receiver, value)
                         return Ok(())
                     }
                     if status == 1 {
