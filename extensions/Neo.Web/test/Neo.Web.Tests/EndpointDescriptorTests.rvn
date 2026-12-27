@@ -110,7 +110,7 @@ func MetadataItem(id: int) -> Results<Neo.Web.Http.Ok<string>, NotFound> {
     return TypedResults.Ok(id.ToString())
 }
 
-func ConfigureMetadata(app: WebApplication, arguments: MetadataArguments) -> Result<EndpointBuilder, WebError> {
+func ConfigureMetadata(app: WebApplication, arguments: MetadataArguments) -> Result<EndpointBuilder, Error> {
     let endpoint = app.MapGet("/read/{id}", MetadataItem)?
         .WithName("Read")?
         .WithSummary("One")?
@@ -126,14 +126,16 @@ func `Endpoint metadata chains preserve the first failure and skip subsequent ch
     let arguments = MetadataArguments()
     let read = ConfigureMetadata(app, arguments)!
     let duplicate = ConfigureMetadata(app, arguments)
-    Assert.True(duplicate is Failure(WebError.Routing(_)), "Mapping failure propagates")?
+    let Failure(mapping) = duplicate else { return Assert.True(false, "Expected duplicate route") }
+    Assert.True(mapping is EndpointRegistrationError, "Registration failure propagates")?
     let failed = app.Map("/other", Empty)?
         .WithSummary("Original")?
         .WithName("Read")?
         .WithDescription(arguments.Description())?
         .WithTags([" "])?
         .WithSummary("Skipped")
-    Assert.True(failed is Failure(WebError.Routing("Duplicate endpoint name: Read")), "First error survives")?
+    let Failure(naming) = failed else { return Assert.True(false, "Expected duplicate name") }
+    Assert.True(naming is EndpointNameError && naming.Message == "Duplicate endpoint name: Read", "First error survives")?
     let routes = app.GetEndpoints()
     Assert.Equal(1, arguments.Calls)?
     Assert.Equal(2, routes.Count)?

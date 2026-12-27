@@ -1,0 +1,51 @@
+module Neo.Web
+
+import System.*
+import Neo.DependencyInjection.*
+
+/// Diagnostic boundary for errors reported while configuring a web application.
+public interface WebApplicationError : Error { }
+
+/// Failures while registering a typed GET endpoint.
+public union EndpointRegistrationError : WebApplicationError {
+    case RegistrationClosed
+    case InvalidPattern(pattern: string, reason: string)
+    case AmbiguousRoute(pattern: string)
+    case InvalidHandler(reason: string)
+    case Services(error: RequiredServiceError)
+
+    val Message: string => self match {
+        RegistrationClosed => "Endpoint registration is closed"
+        InvalidPattern(_, let reason) => reason
+        AmbiguousRoute(let pattern) => "Ambiguous route: " + pattern
+        InvalidHandler(let reason) => reason
+        Services(_) => "Failed to resolve endpoint binding settings"
+    }
+    override func ToString() -> string => Message
+    val Cause: Optional<Error> => Optional<Error>.None
+    val StackTrace: Optional<System.Diagnostics.StackTrace> => Optional<System.Diagnostics.StackTrace>.None
+
+    internal func ToWebError() -> WebError => self match {
+        RegistrationClosed => WebError.InvalidState
+        InvalidPattern(_, let reason) => WebError.Routing(reason)
+        AmbiguousRoute(_) => WebError.Routing(Message)
+        InvalidHandler(let reason) => WebError.InvalidOptions(reason)
+        Services(let error) => WebError.Services(error)
+    }
+}
+
+/// Failures while assigning a unique name to a registered endpoint.
+public union EndpointNameError : WebApplicationError {
+    case RegistrationClosed
+    case BlankName
+    case DuplicateName(name: string)
+
+    val Message: string => self match {
+        RegistrationClosed => "Endpoint registration is closed"
+        BlankName => "Endpoint name cannot be blank"
+        DuplicateName(let name) => "Duplicate endpoint name: " + name
+    }
+    override func ToString() -> string => Message
+    val Cause: Optional<Error> => Optional<Error>.None
+    val StackTrace: Optional<System.Diagnostics.StackTrace> => Optional<System.Diagnostics.StackTrace>.None
+}

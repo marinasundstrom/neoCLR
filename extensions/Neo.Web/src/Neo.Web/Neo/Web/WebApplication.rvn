@@ -147,10 +147,13 @@ public class WebApplication : Disposable {
         if !CanRegister { return Failure(WebError.InvalidState) }
         let parsed = RoutePattern.Parse(pattern)
         if let Failure(patternError) = parsed { return Failure(WebError.Routing(patternError)) }
-        return Register(EndpointRegistration(method, parsed!, pattern, handler, None(), version))
+        if let Some(builder) = TryRegister(EndpointRegistration(method, parsed!, pattern, handler, None(), version)) {
+            return Ok(builder)
+        }
+        return Failure(WebError.Routing("Ambiguous route: " + pattern))
     }
 
-    private func Register(endpoint: EndpointRegistration) -> Result<EndpointBuilder, WebError> {
+    private func TryRegister(endpoint: EndpointRegistration) -> Optional<EndpointBuilder> {
         let method = endpoint.Method
         for existing in endpoints {
             var sameMethod = existing.Method is null && method is null
@@ -159,12 +162,12 @@ public class WebApplication : Disposable {
             }
             if sameMethod && existing.Priority == endpoint.Priority && existing.Pattern.Overlaps(endpoint.Pattern) &&
                 !existing.DisjointVersion(endpoint) {
-                return Failure(WebError.Routing("Ambiguous route: " + endpoint.Source))
+                return None
             }
         }
         endpoints.Add(endpoint)
         InvalidateDescriptors()
-        return Ok(EndpointBuilder(self, endpoint))
+        return Some(EndpointBuilder(self, endpoint))
     }
 
     internal func HasEndpointName(name: string) -> bool {
@@ -228,8 +231,8 @@ public class WebApplication : Disposable {
 
     /// Registers a GET function value. Reflection and binding planning happen once at registration.
     /// Binds framework values, scalar route/query values, request bodies and request-scoped services.
-    func MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError> {
-        return Map(HttpMethod.Get, pattern, handler)
+    func MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError> {
+        return RegisterHandler(HttpMethod.Get, pattern, handler, null)
     }
 
     /// Registers a POST function value with the same binding and typed-result contract as MapGet.
@@ -239,16 +242,22 @@ public class WebApplication : Disposable {
 
     /// Registers a handler for an explicit HTTP method, including method-specific result mapping.
     func Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, WebError> {
-        return RegisterHandler(method, pattern, handler, null)
+        return match RegisterHandler(method, pattern, handler, null) {
+            Ok(let endpoint) => Ok(endpoint)
+            Failure(let error) => Failure(error.ToWebError())
+        }
     }
 
     internal func RegisterHandler<T: func>(method: HttpMethod, pattern: string, handler: T,
-        version: string?) -> Result<EndpointBuilder, WebError> {
-        if !CanRegister { return Failure(WebError.InvalidState) }
+        version: string?) -> Result<EndpointBuilder, EndpointRegistrationError> {
+        if !CanRegister { return Failure(EndpointRegistrationError.RegistrationClosed) }
         let parsed = RoutePattern.Parse(pattern)
-        if let Failure(error) = parsed { return Failure(WebError.Routing(error)) }
+        if let Failure(error) = parsed { return Failure(EndpointRegistrationError.InvalidPattern(pattern, error)) }
         let plan = HandlerPlan.Create(parsed!, method, Services, handler, handler.Function)?
-        return Register(EndpointRegistration(method, parsed!, pattern, plan.Execute, Some(plan), version))
+        if let Some(builder) = TryRegister(EndpointRegistration(method, parsed!, pattern, plan.Execute, Some(plan), version)) {
+            return Ok(builder)
+        }
+        return Failure(EndpointRegistrationError.AmbiguousRoute(pattern))
     }
 
     /// Gets the selected provider's local TCP port while running; InvalidState if unsupported or unavailable.

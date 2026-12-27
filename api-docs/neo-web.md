@@ -185,7 +185,7 @@ readiness, additional protocols and IIS/external-host implementations remain fut
 | `Map(pattern: string, handler: RequestDelegate) -> Result<EndpointBuilder, WebError>` | Registers a fixed context handler for all HTTP methods at a route pattern. |
 | `Run(handler: RequestDelegate) -> Result<unit, WebError>` | Installs the single terminal handler for requests left unmatched by routing; does not start the server. Duplicate/frozen/disposed registration returns InvalidState. |
 | `Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Register a typed handler for the supplied HTTP method. |
-| `MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Registers a GET function value after inspecting its bound signature and caching its binding plan. |
+| `MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError>` | Registers a GET function value after inspecting its bound signature and caching its binding plan. |
 | `MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Registers a POST function value under the same binding/result contract. |
 | `GetLocalPort() -> Result<int, WebError>` | Actual listener port while running; otherwise InvalidState. |
 | `Stop()` | Requests application cancellation and closes connections; no effect before running or after completion. |
@@ -386,7 +386,7 @@ route parameter. It does not activate version selection.
 | `WithApiVersion(version: string) -> Result<RouteGroup, WebError>` | Return a new [versioned scope](#route-versions-development) using the existing prefix. |
 | `Prefix: string` | Complete encoded prefix, including all parent segments. |
 | `MapGroup(prefix: string) -> Result<RouteGroup, WebError>` | Validate the combined prefix and return a nested group. The parent stays unchanged. |
-| `MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Register a typed GET endpoint. |
+| `MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError>` | Register a typed GET endpoint. |
 | `MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Register a typed POST endpoint. |
 | `Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Register a typed endpoint for a specific method. |
 | `Map(pattern: string, handler: RequestDelegate) -> Result<EndpointBuilder, WebError>` | Register a context handler for every method at this path. |
@@ -436,11 +436,30 @@ handler or a default 404. A matching version with the wrong method can yield
 
 ## Endpoint metadata (development)
 
-`MapGet`, `MapPost`, `Map` and `MapContext` on WebApplication and RouteGroup
-return `Result<EndpointBuilder, WebError>`. Import `Neo.Web.*` to chain
-metadata calls directly. The final `?` propagates the first failure to the
-enclosing configuration function. WebDemo uses this for the version 2 GET
-in the [route example](#route-versions-development).
+A setup function can use `WebApplicationError` when it needs to propagate either registration or naming failures. Import `Neo.Web.*` for the builder and error types. The following example returns the named builder.
+
+```raven
+func Item(id: int) -> int => id
+
+func Configure(app: WebApplication) -> Result<EndpointBuilder, WebApplicationError> {
+    return app.MapGet("/items/{id}", Item)?.WithName("ReadItem")
+}
+```
+
+`MapGet` reports `EndpointRegistrationError` for closed registration, an invalid pattern, an ambiguous route, an invalid handler or a service resolution failure. `WithName` reports `EndpointNameError` for closed registration, a blank name or a duplicate name. Both implement `WebApplicationError : Error`. Inspect the individual result to match every case, or read `Message` at the configuration boundary. A duplicate route skips the naming call and its arguments. A duplicate name leaves the newly registered endpoint unnamed.
+
+At the process boundary, a trailing `?` propagates either failure through `System.Error`.
+
+```raven
+func Main() -> Result<(), Error> {
+    use builder = WebApplication.CreateBuilder()
+    use app = builder.Build()?
+    Configure(app)?
+    return Ok(())
+}
+```
+
+WebDemo adds more metadata to its versioned route.
 
 ```raven
 second.MapGet("/items/{id}", VersionedItem)?
@@ -451,8 +470,7 @@ second.MapGet("/items/{id}", VersionedItem)?
 ```
 
 Raven treats a `?` followed by a line break and a dot as `?.`.
-It calls each member on the successful builder and keeps one
-`Result<EndpointBuilder, WebError>`. A failure skips later calls and
+It calls each member on the successful builder. Adding a setter that returns `WebError` widens the shared error interface to `System.Error`. A failure skips later calls and
 their arguments. Successful registration and earlier metadata remain
 in place. The former `EndpointBuilderExtensions` forwarding methods
 have been removed. Migrate ordinary dots on mapping results to this
@@ -464,14 +482,12 @@ Omit the suffix to inspect the Result or use `!` to terminate on failure.
 
 | EndpointBuilder member | Contract |
 | --- | --- |
-| `WithName(name: string) -> Result<EndpointBuilder, WebError>` | Set a nonblank name unique within this application across methods, groups and versions. Comparison is ordinal and case-sensitive. Renaming releases the previous name. |
+| `WithName(name: string) -> Result<EndpointBuilder, EndpointNameError>` | Set a nonblank name unique within this application across methods, groups and versions. Comparison is ordinal and case-sensitive. Renaming releases the previous name. |
 | `WithSummary(summary: string) -> Result<EndpointBuilder, WebError>` | Replace the short operation summary. |
 | `WithDescription(description: string) -> Result<EndpointBuilder, WebError>` | Replace the detailed description. |
 | `WithTags(tags: string[]) -> Result<EndpointBuilder, WebError>` | Replace the ordered tags with a frozen copy. Duplicates are preserved. An empty array clears tags. Every tag must be nonblank. |
 
-Each operation returns the same builder on success. A duplicate name or blank
-name or tag returns `WebError.Routing`. Configuration after startup or disposal
-returns `WebError.InvalidState`. Failure leaves the existing registration and
+Each operation returns the same builder on success. The summary, description and tag setters report `WebError.InvalidState` after startup or disposal. A blank tag reports `WebError.Routing`. Failure leaves the existing registration and
 previous metadata intact. Changes appear in subsequent descriptors. Earlier
 snapshots retain their tags and text. Descriptors share a read-only tag list
 until the next successful replacement. Call ToArrayList() for a mutable copy. These methods do not change routing,

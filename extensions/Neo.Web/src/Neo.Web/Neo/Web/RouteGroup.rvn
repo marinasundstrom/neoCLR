@@ -26,12 +26,19 @@ public class RouteGroup {
     // children select the exact prefix. Other children share one boundary slash.
     private func Combine(pattern: string) -> Result<string, WebError> {
         if !application.CanRegister { return Failure(WebError.InvalidState) }
+        return match ComposePattern(pattern) {
+            Ok(let path) => Ok(path)
+            Failure(let reason) => Failure(WebError.Routing(reason))
+        }
+    }
+
+    private func ComposePattern(pattern: string) -> Result<string, string> {
         if pattern.IsEmpty { return Ok(Prefix) }
-        if !pattern.StartsWithOrdinal("/") { return Failure(WebError.Routing("Grouped route must start with /")) }
+        if !pattern.StartsWithOrdinal("/") { return Failure("Grouped route must start with /") }
         let length = pattern.Utf8Bytes.Length
         let shared = if Prefix.EndsWithOrdinal("/") { 1 } else { 0 }
         if length - shared > 1024 - Prefix.Utf8Bytes.Length {
-            return Failure(WebError.Routing("Route exceeds 1024 bytes"))
+            return Failure("Route exceeds 1024 bytes")
         }
         if shared == 0 { return Ok(Prefix + pattern) }
         if Prefix == "/" { return Ok(pattern) }
@@ -71,18 +78,25 @@ public class RouteGroup {
     }
 
     /// Registers a typed GET handler at the composed route.
-    func MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError> {
-        return application.RegisterHandler(HttpMethod.Get, Combine(pattern)?, handler, ApiVersion)
+    func MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError> {
+        if !application.CanRegister { return Failure(EndpointRegistrationError.RegistrationClosed) }
+        let path = ComposePattern(pattern)
+        if let Failure(reason) = path { return Failure(EndpointRegistrationError.InvalidPattern(pattern, reason)) }
+        return application.RegisterHandler(HttpMethod.Get, path!, handler, ApiVersion)
     }
 
     /// Registers a typed POST handler at the composed route.
     func MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError> {
-        return application.RegisterHandler(HttpMethod.Post, Combine(pattern)?, handler, ApiVersion)
+        return Map(HttpMethod.Post, pattern, handler)
     }
 
     /// Registers a typed handler for the supplied HTTP method.
     func Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, WebError> {
-        return application.RegisterHandler(method, Combine(pattern)?, handler, ApiVersion)
+        let path = Combine(pattern)?
+        return match application.RegisterHandler(method, path, handler, ApiVersion) {
+            Ok(let endpoint) => Ok(endpoint)
+            Failure(let error) => Failure(error.ToWebError())
+        }
     }
 
     /// Registers a context handler for every method at this route.

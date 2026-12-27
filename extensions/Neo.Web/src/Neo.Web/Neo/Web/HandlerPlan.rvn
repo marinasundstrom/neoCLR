@@ -45,9 +45,9 @@ internal class HandlerPlan {
         self.resultType = resultType
     }
 
-    static func Create(pattern: RoutePattern, verb: HttpMethod, services: ServiceProvider, handler: Object, method: MethodInfo) -> Result<HandlerPlan, WebError> {
+    static func Create(pattern: RoutePattern, verb: HttpMethod, services: ServiceProvider, handler: Object, method: MethodInfo) -> Result<HandlerPlan, EndpointRegistrationError> {
         if method.ContainsGenericParameters {
-            return Failure(WebError.InvalidOptions("Handler must have a closed signature"))
+            return Failure(EndpointRegistrationError.InvalidHandler("Handler must have a closed signature"))
         }
         var result = method.ReturnType
         var asynchronous = false
@@ -56,7 +56,7 @@ internal class HandlerPlan {
             result = result.GetGenericArguments()[0]
         }
         if result.ContainsGenericParameters || result.IsByRef || result.IsPointer {
-            return Failure(WebError.InvalidOptions("Handler must return a closed owned value"))
+            return Failure(EndpointRegistrationError.InvalidHandler("Handler must return a closed owned value"))
         }
         let names = pattern.GetParameterNames()
         let bindings = ArrayList<HandlerParameter>()
@@ -64,7 +64,7 @@ internal class HandlerPlan {
         for parameter in method.GetParameters() {
             let type = parameter.ParameterType
             if parameter.IsOut || parameter.IsOutWhenTrue || parameter.IsReadOnly || type.IsByRef || type.ContainsGenericParameters {
-                return Failure(WebError.InvalidOptions("Handler parameters must be closed values without ref/out contracts"))
+                return Failure(EndpointRegistrationError.InvalidHandler("Handler parameters must be closed values without ref/out contracts"))
             }
             // Source attributes are registration inputs, never request-time reflection.
             var source = 0
@@ -77,7 +77,7 @@ internal class HandlerPlan {
                 else if attribute.AttributeType.Equals(typeof(FromBodyAttribute)) { selected = 4 }
                 if selected != 0 {
                     if source != 0 {
-                        return Failure(WebError.InvalidOptions("Conflicting binding sources: " + parameter.Name))
+                        return Failure(EndpointRegistrationError.InvalidHandler("Conflicting binding sources: " + parameter.Name))
                     }
                     source = selected
                     if selected == 1 || selected == 3 {
@@ -86,7 +86,7 @@ internal class HandlerPlan {
                                 if argument.TypedValue.Value is string explicitName {
                                     name = explicitName
                                 } else if argument.TypedValue.Value is not null {
-                                    return Failure(WebError.InvalidOptions("Invalid binding name: " + parameter.Name))
+                                    return Failure(EndpointRegistrationError.InvalidHandler("Invalid binding name: " + parameter.Name))
                                 }
                             }
                         }
@@ -100,15 +100,15 @@ internal class HandlerPlan {
             }
             let scalar = type.Equals(typeof(string)) || type.Equals(typeof(int)) || type.Equals(typeof(bool))
             if source == 1 {
-                if !route || !scalar { return Failure(WebError.InvalidOptions("Invalid route binding: " + parameter.Name)) }
+                if !route || !scalar { return Failure(EndpointRegistrationError.InvalidHandler("Invalid route binding: " + parameter.Name)) }
                 binding = EndpointParameterSource.Route
             } else if source == 3 {
-                if !scalar { return Failure(WebError.InvalidOptions("Query parameter must be string, int or bool: " + parameter.Name)) }
+                if !scalar { return Failure(EndpointRegistrationError.InvalidHandler("Query parameter must be string, int or bool: " + parameter.Name)) }
                 binding = EndpointParameterSource.Query
             } else if source == 4 { binding = EndpointParameterSource.Body }
             else if source == 2 {
                 if type.IsValueType || type.IsFunctionType || type.IsPointer {
-                    return Failure(WebError.InvalidOptions("Unsupported service type: " + parameter.Name))
+                    return Failure(EndpointRegistrationError.InvalidHandler("Unsupported service type: " + parameter.Name))
                 }
             } else if type.Equals(typeof(HttpContext)) { binding = EndpointParameterSource.Context }
             else if type.Equals(typeof(HttpServerRequest)) { binding = EndpointParameterSource.Request }
@@ -118,22 +118,24 @@ internal class HandlerPlan {
             else if services.IsService(type) { binding = EndpointParameterSource.Service }
             else {
                 if verb.Equals(HttpMethod.Get) {
-                    return Failure(WebError.InvalidOptions("GET body binding requires FromBody: " + parameter.Name))
+                    return Failure(EndpointRegistrationError.InvalidHandler("GET body binding requires FromBody: " + parameter.Name))
                 }
                 binding = EndpointParameterSource.Body
             }
             if binding == EndpointParameterSource.Body {
                 bodyCount += 1
-                if bodyCount > 1 { return Failure(WebError.InvalidOptions("Only one request body parameter is supported")) }
+                if bodyCount > 1 { return Failure(EndpointRegistrationError.InvalidHandler("Only one request body parameter is supported")) }
                 if type.IsFunctionType || type.IsPointer || type.IsInterface {
-                    return Failure(WebError.InvalidOptions("Unsupported body type: " + parameter.Name))
+                    return Failure(EndpointRegistrationError.InvalidHandler("Unsupported body type: " + parameter.Name))
                 }
             }
             var body: HttpBodyBinding? = null
             if binding == EndpointParameterSource.Body {
                 let settings = HttpJsonConfiguration.Settings(services)
-                if let Failure(error) = settings { return Failure(WebError.Services(error)) }
-                body = HttpBodyBinding(type, JsonBodyPlan.Create(type, settings!)?)
+                if let Failure(error) = settings { return Failure(EndpointRegistrationError.Services(error)) }
+                let jsonPlan = JsonBodyPlan.Create(type, settings!)
+                if let Failure(reason) = jsonPlan { return Failure(EndpointRegistrationError.InvalidHandler(reason)) }
+                body = HttpBodyBinding(type, jsonPlan!)
             }
             bindings.Add(HandlerParameter(binding, parameter.Name, name, type, body))
         }

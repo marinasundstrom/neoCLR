@@ -25,7 +25,7 @@ internal class JsonBodyPlan {
         self.children = children
     }
 
-    static func Create(type: TypeInfo, options: JsonSerializerOptions, depth: int = 0) -> Result<JsonBodyPlan, WebError> {
+    static func Create(type: TypeInfo, options: JsonSerializerOptions, depth: int = 0) -> Result<JsonBodyPlan, string> {
         let properties = ArrayList<PropertyInfo>()
         let children = ArrayList<JsonBodyPlan>()
         if options.GetUnionShape(type) is not null {
@@ -40,7 +40,7 @@ internal class JsonBodyPlan {
         else if type.Equals(typeof(bool)) { kind = 3 }
         if kind != 0 { return Ok(JsonBodyPlan(kind, null, properties, children)) }
         if depth >= 4 || type.IsValueType || type.IsInterface || type.IsArray || type.IsFunctionType || type.IsPointer || type.GenericArgumentCount != 0 {
-            return Failure(WebError.InvalidOptions("JSON body requires string, int, bool or a nonrecursive object with public writable properties"))
+            return Failure("JSON body requires string, int, bool or a nonrecursive object with public writable properties")
         }
         var constructor: ConstructorInfo? = null
         for candidate in type.GetConstructors() {
@@ -48,10 +48,10 @@ internal class JsonBodyPlan {
                 constructor = candidate
             }
         }
-        if constructor is null { return Failure(WebError.InvalidOptions("JSON body type needs a public parameterless constructor")) }
+        if constructor is null { return Failure("JSON body type needs a public parameterless constructor") }
         for property in type.GetProperties() {
             if !property.IsStatic && property.GetSetMethod() is Some(_) {
-                if property.GetIndexParameters().Count != 0 { return Failure(WebError.InvalidOptions("JSON body cannot bind indexers")) }
+                if property.GetIndexParameters().Count != 0 { return Failure("JSON body cannot bind indexers") }
                 properties.Add(property)
                 children.Add(Create(property.PropertyType, options, depth + 1)?)
             }

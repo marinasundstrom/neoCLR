@@ -26724,3 +26724,19 @@ metadata type. After discussing how C# consumes a non-returning method, the
 author chose a canonical neoCLR type, a .NET direct-return annotation, and a
 Raven.Core marker in generic arguments. The [native sample](../samples/never/Main.rvn)
 uses both forms in one API.
+
+### 2026-12-27 — Error contracts at web application boundaries
+
+The author asked for GET registration and naming to expose their individual
+failures and for a configuration function to propagate either through
+`WebApplicationError : Error`. The interpreter fixture recovered the original
+duplicate route and duplicate name from that interface. A separate compiler
+fixture propagated both alternatives of a structural union with a standalone
+`?` on both engines. Fluent common-interface inference over a structural
+union receiver remains open.
+
+The author also asked how entry points should print errors and whether to
+include a stack trace. The assistant proposed using the existing
+`FormatError()` at the process boundary. It follows causes and prints one
+previously captured trace. Entry-point formatting is a separate proposed
+change. See the [endpoint setup fixture](experiments/endpoint-errors/README.md).

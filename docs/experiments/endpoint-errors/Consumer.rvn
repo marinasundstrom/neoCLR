@@ -1,0 +1,60 @@
+module Examples.EndpointErrors
+
+import System.*
+import System.Result.*
+import Neo.Web.*
+
+func Item(id: int) -> int => id
+
+class Names {
+    var Calls = 0
+    func Read(name: string) -> string {
+        Calls += 1
+        return name
+    }
+}
+
+func Configure(app: WebApplication, path: string, names: Names, name: string) -> Result<EndpointBuilder, WebApplicationError> {
+    let result = app.MapGet(path, Item)?
+        .WithName(names.Read(name))
+    return result
+}
+
+func Main(arguments: string[]) -> Result<(), Error> {
+    use builder = WebApplication.CreateBuilder()
+    use app = builder.Build()?
+    let names = Names()
+    let first = Configure(app, "/items/{id}", names, "ReadItem")?
+    if names.Calls != 1 || app.GetEndpoints()[0].Name != "ReadItem" { Panic("Missing named endpoint") }
+
+    let Failure(route) = Configure(app, "/items/{id}", names, "Skipped") else { Panic("Expected ambiguous route") }
+    if route is EndpointRegistrationError registration {
+        let EndpointRegistrationError.AmbiguousRoute(pattern) = registration else { Panic("Wrong registration error") }
+        if pattern != "/items/{id}" { Panic("Lost route pattern") }
+    } else { Panic("Lost registration error type") }
+    if names.Calls != 1 || app.GetEndpoints().Count != 1 { Panic("Failed mapping evaluated WithName") }
+
+    let Failure(naming) = Configure(app, "/other/{id}", names, "ReadItem") else { Panic("Expected duplicate name") }
+    if naming is EndpointNameError error {
+        let EndpointNameError.DuplicateName(name) = error else { Panic("Wrong name error") }
+        if name != "ReadItem" { Panic("Lost duplicate name") }
+    } else { Panic("Lost name error type") }
+    if names.Calls != 2 || app.GetEndpoints().Count != 2 || app.GetEndpoints()[1].Name is not null {
+        Panic("Naming failure must leave the newly mapped endpoint unnamed")
+    }
+
+    let group = app.MapGroup("/api")?
+    let grouped: Result<EndpointBuilder, WebApplicationError> = group.MapGet("/items/{id}", Item)?.WithName("Grouped")
+    let endpoint = grouped?
+    if group.MapGet("relative", Item) is not Failure(EndpointRegistrationError.InvalidPattern(_, _)) { Panic("Invalid group pattern") }
+    if first.WithName(" ") is not Failure(EndpointNameError.BlankName) { Panic("Expected blank name") }
+
+    if arguments.Length > 0 {
+        Configure(app, "/items/{id}", names, "Skipped")?
+    }
+    app.Dispose()
+    if app.MapGet("/closed", Item) is not Failure(EndpointRegistrationError.RegistrationClosed) { Panic("Expected closed registration") }
+    if first.WithName("Late") is not Failure(EndpointNameError.RegistrationClosed) { Panic("Expected closed name change") }
+    Console.WriteLine("Passed Neo.Web endpoint error checks")
+    return Ok(())
+}

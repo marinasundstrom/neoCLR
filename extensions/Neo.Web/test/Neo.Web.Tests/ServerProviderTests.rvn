@@ -77,7 +77,7 @@ async func InProcessServerContract() -> Task<Result<unit, TestFailure>> {
     let early = app.RunAsync(cancelled.Token)
     Assert.True(early.IsCancelled && server.ServeCalls == 0, "Pre-cancellation does not invoke provider")?
     let lifetime = app.RunAsync()
-    Assert.True(item.WithName("Late") is Failure(WebError.InvalidState), "Metadata freezes with app")?
+    Assert.True(item.WithName("Late") is Failure(EndpointNameError.RegistrationClosed), "Metadata freezes with app")?
     Assert.True(items.Map("/late", Empty) is Failure(WebError.InvalidState), "Group registration freezes with app")?
     Assert.True(app.MapGroup("/late") is Failure(WebError.InvalidState), "New groups freeze with app")?
     Assert.True(app.GetLocalPort() is Failure(_), "Port is an optional provider capability")?
