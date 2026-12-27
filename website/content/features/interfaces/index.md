@@ -1,27 +1,23 @@
 # Interfaces
 
-An interface is a named contract that describes what a type can do. A class or
-struct declares that it implements the interface. A caller can then ask for
-the interface and use any implementation. For example, a priority queue needs
-a way to compare two priorities. It can accept a `Comparer<int>` without knowing
-how the caller decides which priority comes first.
+An interface names a set of operations. A class or struct that implements the
+interface promises to provide those operations. For example, a priority queue
+can accept a `Comparer<int>` and call its `Compare` method. The caller chooses
+the ordering, and the queue uses it to decide which item comes out first.
 
 ## Contracts and shared behavior
 
-neoCLR starts from a familiar .NET principle: accept the smallest contract
-that gives the caller the operations it needs. An interface can also carry
-behavior. A method with a default implementation can call other members of
-the interface. For example, a readable counter can supply `Read()` and inherit
-a `Twice()` method that adds two readings. The counter owns its state. The
-interface supplies the reusable operation. C# interfaces also support default
-implementations. [Runnable counter example](https://github.com/marinasundstrom/neoCLR/blob/main/examples/source/default-interfaces.neo) · [C# interfaces](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface)
+As in .NET, an API can accept an interface and call its members without
+knowing the concrete type. An interface method can also have a default
+implementation. In the counter example, the counter implements `Read()` and
+the interface defines `Twice()` by calling `Read()` twice. Code using the
+counter through the interface can call either method. [Runnable counter example](https://github.com/marinasundstrom/neoCLR/blob/main/examples/source/default-interfaces.neo) · [C# interfaces](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface)
 
-neoCLR also uses interfaces the way Rust uses traits: to express capabilities
-a generic algorithm requires, share behavior, and name types chosen by an
-implementation. An algorithm that only adds values can require
-`AdditionOperators`. A type can then participate by supplying addition, even
-if it has no meaningful ordering. Raven uses neoCLR’s rules for interface
-inheritance and method dispatch. [Numeric capabilities](../../raven/#generics-and-numeric-capabilities) · [Rust traits](https://doc.rust-lang.org/book/ch10-02-traits.html)
+A second use is to say which operations a generic algorithm needs. For
+example, an algorithm that only adds values can require `AdditionOperators`.
+A type can supply addition even if it has no meaningful ordering. Rust readers
+may recognize this use of a trait bound. The examples below use Raven’s
+interface syntax and the neoCLR class library. [Numeric capabilities](../../raven/#generics-and-numeric-capabilities) · [Rust traits](https://doc.rust-lang.org/book/ch10-02-traits.html)
 
 ## Built-in interfaces
 
@@ -47,7 +43,11 @@ The queue serves `"urgent"`, `"follow-up"`, then `"routine"`. Reversing the
 arguments to `CompareTo` puts larger numbers first. The same constructor also
 accepts a class that implements `Comparer<int>`. [Priority queue sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/priority-queue)
 
+<a id="for-readers-coming-from-rust-or-net"></a>
+
 ## Self
+
+The `Self` and associated-type syntax below applies to Raven targeting neoCLR.
 
 `Self` means the concrete type implementing the interface. Use it when an
 operation takes or returns another value of that same type. For example,
@@ -83,9 +83,17 @@ declares `type ParseError`, and each implementing type binds it once. Both
 static func Parse(text: string, culture: Globalization.Culture) -> Result<Self, Self::ParseError>
 ```
 
-`Self` means the implementing type. `Date` binds `ParseError` to
-`DateTimeParseError`. The numeric types bind it to `NumberParseError`. A generic
-reader uses `T::ParseError` to pass that choice on to its caller:
+For the culture-aware overload, these names resolve as follows:
+
+| Implementing type (`Self`) | Error chosen by its implementation (`Self::ParseError`) | Return type of `Parse` |
+| --- | --- | --- |
+| `Date` | `DateTimeParseError` | `Result<Date, DateTimeParseError>` |
+| `byte` | `NumberParseError` | `Result<byte, NumberParseError>` |
+
+Inside the interface, `Self::ParseError` refers to its own requirement. In the
+reader below, `T::ParseError` refers to the same requirement on the reader’s
+type parameter `T`. The bound `where T: System.Parsable` is what lets the
+reader use both `T.Parse` and `T::ParseError`.
 
 ```raven
 func ReadSetting<T>(settings: Map<string, string>, key: string, fallback: T, culture: Culture) -> Result<T, T::ParseError> where T: System.Parsable {
@@ -104,8 +112,3 @@ uses the same reader and gives its caller the date parser’s error cases.
 A contract can name several types. `FallibleIterator` supplies both `Item`
 and `Error`. A filter can skip empty lines while preserving the original read
 error and the distinction between an item and end of input. [Line filter sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/fallible-lines)
-
-<a id="for-readers-coming-from-rust-or-net"></a>
-
-Native `Self` and associated types in these examples belong to Raven’s neoCLR
-target.
