@@ -53,11 +53,9 @@ func CreateReport() -> Result<Object, ReflectionError> {
     return Ok(report)
 }
 
-func Main(args: string[]) {
-    if args.Length == 0 || args[0] != "--properties-only" {
-        Check(typeof(int).CreateInstance() is Failure(DefaultConstructionError.UnsupportedType))
-        Check(typeof(Locked).CreateInstance() is Failure(DefaultConstructionError.AccessDenied))
-    }
+func Main() {
+    Check(typeof(int).CreateInstance() is Failure(DefaultConstructionError.UnsupportedType))
+    Check(typeof(Locked).CreateInstance() is Failure(DefaultConstructionError.AccessDenied))
     if let Ok(report) = CreateReport() {
         let count = Property("Count")
         if let Ok(value) = count.GetValue(report) {

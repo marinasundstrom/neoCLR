@@ -78,7 +78,7 @@ pub fn bind(
                 .position(|d| *d == definition)
                 .ok_or("missing field root")?;
             let d = &source.types[ti];
-            let owner = Type::Named(d.name.clone());
+            let owner = Type::from_name(&d.name);
             let next_owner = body.len() + 3;
             body.extend([
                 Op::Arg(0),

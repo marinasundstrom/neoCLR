@@ -163,7 +163,7 @@ pub fn bind(
                 .position(|d| *d == definition)
                 .ok_or("missing property root")?;
             let ty = &source.types[owner_index];
-            let owner = Type::Named(ty.name.clone());
+            let owner = Type::from_name(&ty.name);
             let owner_branch = body.len() + 3;
             body.extend([
                 Op::Arg(0),

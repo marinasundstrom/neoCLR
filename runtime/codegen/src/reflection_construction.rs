@@ -454,7 +454,7 @@ fn bind_core(
                 "policy":"explicit generic declaration; closed constructor owners observed through signatures and type-valued attributes"}));
             continue;
         }
-        let owner = Type::Named(ty.name.clone());
+        let owner = Type::from_name(&ty.name);
         let candidates: Vec<_> = source
             .functions
             .iter()

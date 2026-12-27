@@ -578,7 +578,7 @@ pub fn bind(
             retained_modules.push(
                 neoclr::native_metadata::type_module(
                     source,
-                    &Type::Named(source.types[ti].name.clone()),
+                    &Type::from_name(&source.types[ti].name),
                 )
                 .map_err(|error| error.to_string())?,
             );
@@ -670,7 +670,7 @@ pub fn bind(
                     .position(|d| *d == id)
                     .ok_or("missing union snapshot root")?;
                 let owners = if source.types[ti].generic_parameters.is_empty() {
-                    vec![Type::Named(source.types[ti].name.clone())]
+                    vec![Type::from_name(&source.types[ti].name)]
                 } else {
                     method_tokens
                         .iter()
@@ -959,7 +959,7 @@ pub fn bind(
                     .iter()
                     .position(|definition| *definition == id)
                     .ok_or("missing declaring-type snapshot root")?;
-                let owner = Type::Named(source.types[ti].name.clone());
+                let owner = Type::from_name(&source.types[ti].name);
                 let token = if source.types[ti].generic_parameters.is_empty() {
                     Op::LoadTypeToken(owner.clone())
                 } else {
@@ -1036,7 +1036,7 @@ pub fn bind(
                     .iter()
                     .position(|definition| *definition == id)
                     .ok_or("missing module snapshot root")?;
-                let owner = Type::Named(source.types[ti].name.clone());
+                let owner = Type::from_name(&source.types[ti].name);
                 let token = if source.types[ti].generic_parameters.is_empty() {
                     Op::LoadTypeToken(owner.clone())
                 } else {
@@ -1185,7 +1185,7 @@ pub fn bind(
                 let owners: Vec<Type> = if constructors && row.get("constructorOwners").is_some() {
                     serde_json::from_value(row["constructorOwners"].clone())?
                 } else {
-                    vec![Type::Named(source.types[ti].name.clone())]
+                    vec![Type::from_name(&source.types[ti].name)]
                 };
                 for owner in owners {
                     let V::Array { elements, .. } = (if members {
@@ -1514,7 +1514,7 @@ fn bind_attributes(
             .origin
             .as_ref()
             .ok_or("attribute root requires source metadata")?;
-        let owner = Type::Named(declaration.name.clone());
+        let owner = Type::from_name(&declaration.name);
         let branch = factory.body.len() + 3;
         factory.body.extend([
             Op::Load(handle),
