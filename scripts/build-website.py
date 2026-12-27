@@ -432,6 +432,7 @@ def main():
         'FUNC_SAMPLE': (raven + 'application-delegates.rvn', '    var shared = 7', '    WriteLine(shared)', True),
         'DATETIME_UNION_SAMPLE': (raven + 'library-time-zones.rvn', 'func Describe(', '\n}', True),
         'TIME_ZONE_SAMPLE': (raven + 'library-time-zones.rvn', 'func Main()', '\n}', True),
+        'MONEY_DISPLAY_SAMPLE': ('samples/formatting/Main.rvn', '    let price = Money(', '\n\n    let india', False),
         'DATE_FORMAT_SAMPLE': (raven + 'library-date-formatting.rvn', 'func Main()', '\n}', True),
         'DATE_SAMPLE': (raven + 'library-calendar.rvn', '    CheckDate(Date.Create(day: 29', '    CheckDate(Date.FromDayNumber(-1))', True),
         'ERROR_HANDLING_CALLER_SAMPLE': (raven + 'library-propagation.rvn', 'func Show', '\n}', True),
