@@ -281,7 +281,7 @@
         "System.Optional`1",
         "System.Parsable`1",
         "System.OverflowError",
-        "System.Propagatable`3",
+        "System.Propagatable`2",
         "System.Result`2",
         "System.Runtime.RuntimeContext",
         "System.RuntimeTypeHandle",
@@ -346,7 +346,7 @@
   },
   "propagation": {
     "assemblyName": "System.Runtime",
-    "interfaceTypeName": "System.Propagatable`3"
+    "interfaceTypeName": "System.Propagatable`2"
   },
   "unit": {
     "assemblyName": "System.Runtime",

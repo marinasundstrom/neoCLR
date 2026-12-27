@@ -3,7 +3,7 @@ module System
 import System.*
 import System.Optional.*
 
-public union Optional<T>: Propagatable<Optional<T>, T, System.Void>, OptionalValue {
+public union Optional<T>: Propagatable<T, System.Void>, OptionalValue {
     /// Represents an available value.
     case Some(T)
 

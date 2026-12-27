@@ -1,5 +1,6 @@
 """Test formatter injection and typed outcome extraction against an imported contract."""
 import argparse
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -17,12 +18,23 @@ with tempfile.TemporaryDirectory() as directory:
     work = Path(directory)
     contract = build(compiler, sdk, work, "CandidateContracts", (fixture / "Contract.rvn").read_text(), [])
     extractor = build(compiler, sdk, work, "GenericExtraction", (fixture / "Extract.rvn").read_text(), [contract])
-    app = build(compiler, sdk, work, "Consumer", (fixture / "Main.rvn").read_text(), [contract, extractor], True)
+    manifest = json.loads((sdk / "lib/ownership.json").read_text())
+    manifest["propagation"] = {"assemblyName": contract.stem, "interfaceTypeName": "Experiments.Contracts.Outcome`2"}
+    manifest_path = work / "contracts.json"
+    manifest_path.write_text(json.dumps(manifest))
+    app = build(compiler, sdk, work, "Consumer", (fixture / "Main.rvn").read_text(), [contract, extractor], True, contracts=manifest_path)
+    builtin = build(compiler, sdk, work, "CorePropagation", (fixture / "CorePropagation.rvn").read_text(), [], True)
     core = sdk / "lib/System.Runtime.dll"
-    for engine in ("interpreter", "jit"):
-        output = subprocess.check_output([sdk / "bin/neoclr", "run", app, "--execution", engine,
-                                         "--system", sdk / "lib/System.runtime.neox", "--object-root", core,
-                                         "--module", core, "--module", contract, "--module", extractor], text=True)
-        if output.splitlines() != ["Formatter injection and outcome extraction passed"]:
-            raise AssertionError((engine, output))
-        print(f"{engine}: {output.strip()}", flush=True)
+    for image, modules, expected in (
+        (app, [core, contract, extractor], "Formatter injection and outcome extraction passed"),
+        (builtin, [core], "Result and Optional propagation passed"),
+    ):
+        for engine in ("interpreter", "jit"):
+            command = [sdk / "bin/neoclr", "run", image, "--execution", engine,
+                       "--system", sdk / "lib/System.runtime.neox", "--object-root", core]
+            for module in modules:
+                command.extend(["--module", module])
+            output = subprocess.check_output(command, text=True)
+            if output.splitlines() != [expected]:
+                raise AssertionError((engine, output))
+            print(f"{engine}: {output.strip()}", flush=True)

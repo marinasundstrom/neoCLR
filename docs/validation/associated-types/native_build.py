@@ -4,7 +4,7 @@ import subprocess
 from xml.etree import ElementTree as XML
 
 
-def build(compiler, sdk, work, name, source, references, executable=False, capture_output=False):
+def build(compiler, sdk, work, name, source, references, executable=False, capture_output=False, contracts=None):
     directory = work / name
     directory.mkdir()
     project = XML.Element("Project", Sdk="Microsoft.NET.Sdk")
@@ -13,6 +13,8 @@ def build(compiler, sdk, work, name, source, references, executable=False, captu
     XML.SubElement(properties, "TargetFramework").text = "net10.0"
     XML.SubElement(properties, "OutputType").text = "Exe" if executable else "Library"
     XML.SubElement(properties, "AssemblyName").text = name
+    if contracts is not None:
+        XML.SubElement(properties, "RavenNeoClrRuntimeContracts").text = str(contracts)
     items = XML.SubElement(project, "ItemGroup")
     for reference in references:
         item = XML.SubElement(items, "Reference", Include=reference.stem)

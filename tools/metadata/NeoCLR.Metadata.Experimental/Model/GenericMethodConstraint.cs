@@ -146,20 +146,27 @@ public sealed partial class MethodBuilder
         => argument.MethodParameterIndex is { } index && index < methodArity ||
            argument.Primitive is not (null or PrimitiveType.Void or PrimitiveType.Value or PrimitiveType.RuntimeTypeHandle);
 
-    /// <summary>Adds an imported interface bound with one or two method parameter or primitive arguments.</summary>
+    internal static bool SupportsConstructedInterfaceBound(SignatureType bound, int methodArity)
+    {
+        var arguments = bound.GenericInstance is { Definition.IsInterface: true } local
+            ? local.TypeArguments
+            : bound.ImportedType is { IsValueType: false } imported ? imported.TypeArguments : null;
+        return arguments is { Count: 1 or 2 } && arguments.All(argument => SupportsInterfaceBoundArgument(argument, methodArity));
+    }
+
+    /// <summary>Adds a local or imported interface bound with one or two method parameter or primitive arguments.</summary>
     public void AddConstructedInterfaceConstraint(int parameterIndex, SignatureType bound)
     {
         ArgumentNullException.ThrowIfNull(bound);
-        if (bound.ImportedType is not { TypeArguments.Count: 1 or 2 } contract ||
-            !ReferenceEquals(contract.Owner, Assembly) ||
-            contract.TypeArguments.Any(argument => !SupportsInterfaceBoundArgument(argument, Signature.GenericParameterNames.Count)) ||
+        if (!SupportsConstructedInterfaceBound(bound, Signature.GenericParameterNames.Count) ||
             parameterIndex < 0 || parameterIndex >= Signature.GenericParameterNames.Count ||
             Definition.SpecialConstraints.GetValueOrDefault(parameterIndex) == TypeParameterConstraints.FunctionType ||
             Definition.SpecialConstraints.Count + Definition.TypeConstraints.Count >= 128 ||
             Definition.TypeConstraints.Any(c => c.ParameterIndex == parameterIndex && c.Bound == bound))
             throw new ArgumentException("invalid constructed interface bound");
         bound.ValidateOwner(Assembly, Signature.GenericParameterNames.Count, DeclaringType?.GenericParameterNames.Count ?? 0);
-        _ = Assembly.ExternalInterfaceMethods(contract).ToArray();
+        if (bound.ImportedType is { } contract)
+            _ = Assembly.ExternalInterfaceMethods(contract).ToArray();
         Definition.AuthoredTypeConstraints.Add(new(parameterIndex, bound));
     }
 
@@ -198,7 +205,7 @@ public sealed partial class MethodBuilder
         // Converting a primitive owner back to SignatureType erases it to its scalar.
         // Retain the nominal declaration separately for interface/base checks.
         TypeBuilder? primitiveOwner = null;
-        if (actual.Primitive is { } primitive && (bound.ImportedType is not null || bound.ClassType is not null))
+        if (actual.Primitive is { } primitive && (bound.ImportedType is not null || bound.ClassType is not null || bound.GenericInstance is not null))
         {
             var owner = ConstraintOwner ?? Assembly;
             if (owner.Types.SingleOrDefault(t => t.NativePrimitive == primitive) is { } localPrimitive)
@@ -252,8 +259,10 @@ public sealed partial class MethodBuilder
         foreach (var constraint in Definition.AuthoredTypeConstraints)
         {
             var argument = arguments[constraint.ParameterIndex];
+            SignatureType Substitute(SignatureType type) => type.MethodParameterIndex is { } index ? arguments[index] : type;
             var required = constraint.Bound.ImportedType is { TypeArguments.Count: > 0 } contract
-                ? (SignatureType)contract.Substitute(t => t.MethodParameterIndex is { } index ? arguments[index] : t)
+                ? (SignatureType)contract.Substitute(Substitute)
+                : constraint.Bound.GenericInstance is { } local ? local.Definition.MakeGenericInstance(local.TypeArguments.Select(Substitute).ToArray())
                 : constraint.Bound;
             if (argument.MethodParameterIndex is { } parameter)
             {

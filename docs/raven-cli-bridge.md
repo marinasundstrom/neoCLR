@@ -21843,3 +21843,9 @@ The previous numeric contract and current contract both encode a constructed una
 The current source contract supports one or two distinctly named associated members on a non-generic interface. Use the fully qualified interface name in projected generic reader bounds. [Cross-assembly fixtures](validation/associated-types/README.md) exercise one and two members.
 
 The unchanged configuration binary also ran on both engines with the bootstrap-built core after the JIT learned the bootstrap compiler’s local-copy sequence before a base initializer. The new reader and consumer ran against the previous main core and runtime for these numeric calls.
+
+### Associated propagation requirements (2026-12-27)
+
+Native System.Runtime selects `System.Propagatable` with metadata arity two in its ownership manifest. Result binds Output to T and Residual to E. Optional binds Output to T and Residual to System.Void. The carrier supplies a static FromResidual factory returning itself. Rebuild consumers that refer to the former native three-parameter interface. The existing CLI bridge selects its original three-parameter contract from NeoCLR.CoreProbe.
+
+The [cross-assembly fixture](validation/associated-types/README.md#other-sdk-contracts) exercises same-file method bounds, imported projections and name-based propagation with distinct payload types.

@@ -40,8 +40,23 @@ internal static class AuthoredMethodBoundChecks
         app.AddInterfaceConversion(other, parser.MakeGenericInstance(PrimitiveType.String));
         Reject<ArgumentException>(() => closed.MakeGenericInstance(other));
 
+        var outcome = app.AddGenericInterface("Example", "Outcome", ["Residual", "Output"]);
+        var attempt = app.AddClass("Example", "Attempt");
+        attempt.AddInterfaceImplementation(outcome.MakeGenericInstance(PrimitiveType.String, PrimitiveType.Int32));
+        var extractor = app.AddFunction("Extract", new MethodSignature(value, [value], ["T", "Residual", "Output"]));
+        extractor.AddConstructedInterfaceConstraint(0, outcome.MakeGenericInstance(error, SignatureType.MethodParameter(2)));
+        extractor.GetILGenerator().LoadArgument(0);
+        extractor.GetILGenerator().Return();
+        _ = extractor.MakeGenericInstance(attempt, PrimitiveType.String, PrimitiveType.Int32);
+        Reject<ArgumentException>(() => extractor.MakeGenericInstance(attempt, PrimitiveType.Int32, PrimitiveType.String));
+
         var image = NativeModuleContainer.WriteLibraryBinary(app);
         var snapshot = AssemblyDefinition.ReadNativeAssembly(image);
+        var localBound = snapshot.MainModule.Functions.Single(f => f.Name == "Extract").TypeConstraints.Single();
+        if (localBound.ParameterIndex != 0 || localBound.Bound.ReferencedGenericInstance is not { } instance ||
+            instance.Definition.Name != outcome.Name ||
+            !instance.TypeArguments.Select(t => t.MethodParameterIndex).SequenceEqual(new int?[] { 1, 2 }))
+            throw new Exception("local interface constraint lost its definition or projected parameters");
         var bound = snapshot.MainModule.Functions.Single(f => f.Name == "Read").TypeConstraints.Single();
         if (bound.ParameterIndex != 0 || bound.Bound.ReferencedGenericInstance?.TypeArguments.Single().MethodParameterIndex != 1)
             throw new Exception("constructed interface constraint lost its method parameter");
