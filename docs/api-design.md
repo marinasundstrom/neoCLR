@@ -25,6 +25,19 @@ Use `Self` when a contract refers to the implementing type itself.
 See the [interface guide](../website/content/features/interfaces/index.md) for
 both declarations and their call sites.
 
+### Choose parameter types by capability
+
+At an API boundary, accept the narrowest interface that supplies the operations
+the function needs. For example, a function that reads the last title from a
+nonempty list can take `titles: List<string>` and use `titles[^1]`. A function
+that appends a title takes `titles: MutableList<string>` so it can call
+`titles.Add(title)`.
+
+A caller can pass the same `ArrayList<string>` to both functions because
+`MutableList<T>` extends `List<T>`. A caller with a `FrozenList<string>` can
+use the reader too. The read-only view limits what the reader can do through
+its parameter. The owner of a mutable list can still edit it.
+
 ## Choosing the outcome
 
 | What can the caller observe? | Usual return shape |
@@ -218,6 +231,9 @@ buffers are not evidence that arbitrary managed objects can be exported as point
 See [managed heap](managed-heap-strategy.md) and [native interop](native-interop.md).
 
 ## Collections: first migration
+
+This section records the earlier Neo collection contract. For current Raven
+API design, see [choosing parameter types by capability](#choose-parameter-types-by-capability).
 
 `System.Collections.List<T>` and every instance method of `ArrayList<T>` now use
 managed-reference receivers. This includes Count, Capacity, Item get/set, Add, the
