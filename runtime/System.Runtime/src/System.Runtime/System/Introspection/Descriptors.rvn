@@ -461,6 +461,8 @@ internal class RuntimePropertyInfo : RuntimeMemberInfo, PropertyInfo {
 }
 
 public sealed interface NominalTypeInfo : TypeInfo, MemberInfo {
+    /// Structural invocation signature with the nominal type arguments applied.
+    val CallableSignature: Optional<FunctionTypeInfo> { get }
     /// Tests whether this declaration carries nominal union metadata.
     val IsUnionDeclaration: bool { get }
     /// Compiler-authored nominal case declarations in ordinal order. CaseType is a definition;
@@ -767,6 +769,15 @@ internal open class RuntimeTypeInfo : TypeInfo {
 }
 
 internal class RuntimeNominalTypeInfo : NominalTypeInfo {
+    val CallableSignature: Optional<FunctionTypeInfo> {
+        get {
+            if neoCLR.Runtime.TypeCallableSignature(Handle) is Some(let signature) && signature is FunctionTypeInfo function {
+                return Some(function)
+            }
+            return None
+        }
+    }
+
     func GetCustomAttributesData() -> Sequence<CustomAttributeData> {
         return neoCLR.Runtime.MemberCustomAttributes(self, neoCLR.Runtime.TypeMetadataToken(Handle))
     }

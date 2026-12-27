@@ -1770,6 +1770,8 @@ fn expand_validated(
             t.custom_attributes
                 .retain(|a| a.target_token.is_none_or(|t| !tokens.contains(&t)));
         }
+        t.callable_signature = t.callable_signature.as_ref()
+            .map(|signature| context.close(signature, &shape.arguments)).transpose()?;
         t.associated_type = None;
         t.associated_types.clear();
         t.generic_variance.clear();

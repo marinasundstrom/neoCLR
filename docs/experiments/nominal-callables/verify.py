@@ -1,11 +1,15 @@
 """Verify the nominal callable experiment with a matching compiler and rebuilt SDK."""
 import argparse
+import hashlib
+import json
+import shutil
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
+from xml.etree import ElementTree as XML
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parents[1] / "validation/associated-types"))
@@ -19,6 +23,30 @@ args = parser.parse_args()
 compiler, sdk = args.compiler.resolve(), args.sdk.resolve()
 with tempfile.TemporaryDirectory() as temp:
     work = Path(temp)
+    # The fixture declares its numeric types alongside Number without adding test APIs to the SDK.
+    source_project = here / "core/System.Runtime.rvnproj"
+    project = XML.parse(source_project)
+    for item in project.iter("Compile"):
+        item.set("Include", str(source_project.parent / item.attrib["Include"]))
+    contracts = project.find(".//RavenNeoClrRuntimeContracts")
+    contracts.text = str((source_project.parent / contracts.text).resolve())
+    fixture = work / "core/System.Runtime.rvnproj"
+    fixture.parent.mkdir()
+    project.write(fixture)
+    subprocess.run(["dotnet", compiler, "neoclr", "--project", fixture],
+                   env=dict(os.environ, NeoClrBundleRoot=str(sdk)), check=True)
+    source_sdk = sdk
+    sdk = work / "sdk"
+    (sdk / "lib").mkdir(parents=True)
+    (sdk / "bin").symlink_to(source_sdk / "bin", target_is_directory=True)
+    for artifact in (source_sdk / "lib").iterdir():
+        if artifact.name not in {"System.Runtime.dll", "bundle.json"}:
+            (sdk / "lib" / artifact.name).symlink_to(artifact, target_is_directory=artifact.is_dir())
+    core = sdk / "lib/System.Runtime.dll"
+    shutil.copyfile(fixture.parent / "bin/neoclr/System.Runtime.dll", core)
+    manifest = json.loads((source_sdk / "lib/bundle.json").read_text())
+    manifest["files"][core.name] = hashlib.sha256(core.read_bytes()).hexdigest()
+    (sdk / "lib/bundle.json").write_text(json.dumps(manifest))
     library = build(compiler, sdk, work, "Arithmetic", (here / "Operations.rvn").read_text(), [])
     app = build(compiler, sdk, work, "Consumer", (here / "Main.rvn").read_text(), [library], True)
     if args.hover_probe:
@@ -49,3 +77,32 @@ with tempfile.TemporaryDirectory() as temp:
             print(f"{name}: {diagnostic}")
         else:
             raise AssertionError(f"{name} unexpectedly compiled")
+
+    # Compare every diagnostic with its source line, including the accepted
+    # conversions in the same file. An unrelated failure must fail the fixture.
+    positions = (here / "Positions.rvn").read_text()
+    expected = {"func ReturnShape": "RAV1503", "func WrongArity": "RAV1503",
+                "func ChangeIdentity": "RAV1503", "let rejectedArgument": "RAV1503",
+                "let rejectedConstraint": "RAV0320"}
+    expected_lines = sorted((i, code) for i, line in enumerate(positions.splitlines(), 1)
+                            for prefix, code in expected.items() if line.strip().startswith(prefix))
+    try:
+        build(compiler, sdk, work, "Positions", positions, [library], True, capture_output=True)
+    except subprocess.CalledProcessError as error:
+        actual = re.findall(r"Positions\.rvn\((\d+),\d+\): error (\w+):", error.stdout + error.stderr)
+        if sorted((int(i), code) for i, code in actual) != expected_lines:
+            raise AssertionError(error.stdout + error.stderr) from error
+    else:
+        raise AssertionError("Invalid callable conversions compiled")
+
+    for name, bound in [("SignatureBound", "(int, int) -> int"), ("NominalBound", "Adder<int>")]:
+        source = ("import System.*\nimport Experiments.Arithmetic.*\n"
+                  f"func KeepBound<F>(value: F) -> F where F: {bound} => value\nfunc Main() {{}}")
+        try:
+            build(compiler, sdk, work, name, source, [library], True, capture_output=True)
+        except subprocess.CalledProcessError as error:
+            if "error NEOMETA001:" not in error.stdout + error.stderr or "KeepBound" not in error.stdout + error.stderr:
+                raise AssertionError(error.stdout + error.stderr) from error
+        else:
+            raise AssertionError(f"Unsupported constraint {bound} compiled")
+    print("Callable parameter, return and constraint diagnostics passed")

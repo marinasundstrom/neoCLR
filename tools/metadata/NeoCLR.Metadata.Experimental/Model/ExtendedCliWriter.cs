@@ -60,6 +60,8 @@ public sealed partial class AssemblyBuilder
     /// <exception cref="InvalidDataException">Graph uses unsupported metadata, instructions or identities.</exception>
     public byte[] WriteExtendedCliAssembly()
     {
+        if (types.Any(type => type.Definition.CallableSignature is not null))
+            throw new NotSupportedException("Callable declarations require native image output.");
         if (types.Any(type => type.Definition.AssociatedTypes.Count != 0))
             throw new NotSupportedException("Associated type declarations require native image output.");
         var methods = ValidateGraph();

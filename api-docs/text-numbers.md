@@ -57,8 +57,6 @@ Character are not numbers. The eleven Number implementations above also implemen
 IntPtr (`nint`) and UIntPtr (`nuint`) implement the same parsing contract.
 They use the signed and unsigned native-width ranges, respectively.
 
-<a id="parsable"></a>
-
 ### Parsable
 
 The two static members return the implementing type through native `Self`:

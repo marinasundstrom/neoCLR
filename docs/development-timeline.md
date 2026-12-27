@@ -1,5 +1,16 @@
 # Development conversation record
 
+## 2026-12-27 — Nominal identity for boxed callables
+
+The author asked that a boxed Adder retain its constructed type and expose
+its underlying function signature separately. The cross-assembly consumer
+checked both on the interpreter and JIT, including casting the box back and
+calling the recovered value. The author also asked how this should interact
+with a func constraint. The proposed rule treats the invocation signature
+as a capability of the nominal type while preserving its type argument identity.
+The RequestDelegate example remains isolated from Neo.Web's public API.
+See the [consumer and reproduction instructions](experiments/nominal-callables/README.md).
+
 ## 2026-12-27 — Nominal functions as application contracts
 
 The author asked whether a declaration over a function should inherit its call

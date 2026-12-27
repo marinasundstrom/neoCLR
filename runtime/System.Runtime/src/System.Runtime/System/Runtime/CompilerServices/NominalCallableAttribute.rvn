@@ -1,8 +1,0 @@
-module System.Runtime.CompilerServices
-
-import System.*
-
-/// Retains the source signature of an experimental nominal callable for tooling.
-public class NominalCallableAttribute : Attribute {
-    init(signature: string) {}
-}

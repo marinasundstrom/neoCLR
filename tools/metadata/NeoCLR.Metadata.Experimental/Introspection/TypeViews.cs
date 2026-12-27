@@ -143,6 +143,9 @@ public sealed class ConstructedTypeInfo : TypeInfo
         ? throw new NotSupportedException("CLI base relationships are not materialized")
         : Definition.Definition.BaseTypeSignature is { } parent ? Context.ResolveSignature(parent, TypeArguments) : null;
 
+    /// <summary>The underlying invocation signature after substituting this construction’s arguments.</summary>
+    public FunctionTypeInfo? CallableSignature => Definition.Definition.CallableSignature is { } shape ? (FunctionTypeInfo)Context.ResolveSignature(shape, TypeArguments) : null;
+
     /// <summary>Gets copied arguments, which may retain caller-scoped parameters.</summary>
     public IReadOnlyList<TypeInfo> TypeArguments { get; }
     /// <summary>Gets declared field views with simultaneous owner-argument substitution.</summary>

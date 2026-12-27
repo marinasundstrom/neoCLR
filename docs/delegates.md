@@ -9,7 +9,7 @@ See the [Function API reference](../api-docs/functions.md) and
 
 Raven callbacks use `(P0, ...) -> R`. Native artifacts use `fn<P0,...,R>` and
 `function.bind`; `.delegate`, `delegate.bind`, the serialized Delegate representation
-and named callable declaration admission are removed. Rebuild older applications
+are removed. Rebuild older applications
 with matching compiler, reference, library and runtime artifacts. CLI Func/Action
 metadata remains importer transport, not nominal neoCLR types.
 
@@ -34,7 +34,7 @@ target ToString. Copies retain reference identity; separate equal bindings are
 reference-distinct. Function: MethodInfo describes the bound target. No multicast or native function-pointer contract is added.
 ## Naming a function signature
 
-The [nominal callable experiment](experiments/nominal-callables/README.md)
+The [nominal callable sample](experiments/nominal-callables/README.md)
 supports both a constrained generic declaration such as `Adder<T>` and a
 non-generic declaration such as the following request-handler type.
 

@@ -2465,6 +2465,7 @@ pub(super) fn collect<'a, 'image>(
             generic_parameters: d.generic_parameters.iter().cloned().map(Some).collect(),
             associated_type: None,
             associated_types: Vec::new(),
+            callable_signature: None,
             generic_variance: if d
                 .variance
                 .iter()
@@ -2858,6 +2859,7 @@ pub(super) fn collect<'a, 'image>(
             function_type,
             boxed_arguments,
             value_default_slot: None,
+            projects_callable_binding: false,
             namespace,
             sequence_points: vec![],
             visibility,

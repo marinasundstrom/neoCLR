@@ -6,3 +6,9 @@ public func Apply(operation: Adder<int>, left: int, right: int) -> int => operat
 public func Apply(operation: Multiplier<int>, left: int, right: int) -> int => operation(left, right)
 public func Kind(operation: Adder<int>) -> string => "add"
 public func Kind(operation: Multiplier<int>) -> string => "multiply"
+
+public func BoxAdder(operation: Adder<int>) -> Object => operation
+
+public func ApplyShape(operation: (int, int) -> int) -> int => operation(3, 4)
+public func AsAdder(operation: (int, int) -> int) -> Adder<int> => operation
+public func Keep<F>(operation: F) -> F where F: func => operation

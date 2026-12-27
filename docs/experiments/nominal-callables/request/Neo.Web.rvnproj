@@ -10,5 +10,6 @@
   <ItemGroup>
     <Reference Remove="Neo.Web" />
     <Compile Include="../../../../extensions/Neo.Web/src/Neo.Web/Neo/**/*.rvn" />
+    <Compile Include="RequestDelegate.rvn" />
   </ItemGroup>
 </Project>
