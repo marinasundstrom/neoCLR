@@ -37,6 +37,14 @@ public class HttpMemoryContent : HttpContent {
     val Memory: ReadOnlyMemory<byte> => memory
 }
 
+/// Invalid declared byte length for a stream-backed HTTP body.
+public union HttpContentLengthError {
+    /// The supplied length is less than zero.
+    case NegativeLength(length: int)
+    /// The supplied length exceeds the inclusive maximum in bytes.
+    case ExceedsBodyLimit(length: int, limit: int)
+}
+
 /// <summary>One-shot HTTP content backed by an input stream.</summary>
 /// <remarks>Creation transfers ownership only on success when leaveOpen is false. Dispose content if it is never sent; CopyTo never closes the stream.</remarks>
 public class HttpStreamContent : HttpContent {
@@ -46,13 +54,13 @@ public class HttpStreamContent : HttpContent {
     /// <param name="stream">Source kept open until consumption completes.</param>
     /// <param name="length">Exact byte count, from zero through the current HTTP body limit.</param>
     /// <param name="leaveOpen">Whether disposal leaves the source open.</param>
-    /// <returns>Stream content, InvalidRequest for negative length or LimitExceeded for excessive length. Failure leaves ownership with the caller.</returns>
-    static func Create(stream: InputStream, length: int, leaveOpen: bool) -> Result<HttpStreamContent, HttpError> {
+    /// <returns>Stream content, NegativeLength(length) or ExceedsBodyLimit(length, limit). Failure leaves ownership with the caller.</returns>
+    static func Create(stream: InputStream, length: int, leaveOpen: bool) -> Result<HttpStreamContent, HttpContentLengthError> {
         if length < 0 {
-            return Failure(HttpError.InvalidRequest("Negative stream content length"))
+            return Failure(HttpContentLengthError.NegativeLength(length))
         }
         if length > HttpWireLimits.BodyBytes {
-            return Failure(HttpError.LimitExceeded("Stream upload exceeds HTTP body limit"))
+            return Failure(HttpContentLengthError.ExceedsBodyLimit(length, HttpWireLimits.BodyBytes))
         }
         return Ok(HttpStreamContent(stream, length, leaveOpen))
     }
@@ -62,9 +70,9 @@ public class HttpStreamContent : HttpContent {
     /// <param name="length">Exact byte count within the HTTP body limit.</param>
     /// <param name="leaveOpen">Whether disposal leaves the source open.</param>
     /// <param name="contentType">Content metadata; does not inspect the stream.</param>
-    /// <returns>Stream content, InvalidRequest for negative length, or LimitExceeded for excess length.</returns>
+    /// <returns>Stream content, NegativeLength(length), or ExceedsBodyLimit(length, limit).</returns>
     /// <remarks>Ownership transfers only on success when leaveOpen is false.</remarks>
-    static func Create(stream: InputStream, length: int, leaveOpen: bool, contentType: MediaType) -> Result<HttpStreamContent, HttpError> {
+    static func Create(stream: InputStream, length: int, leaveOpen: bool, contentType: MediaType) -> Result<HttpStreamContent, HttpContentLengthError> {
         let content = Create(stream, length, leaveOpen)?
         content.SetMediaType(contentType)
         return Ok(content)

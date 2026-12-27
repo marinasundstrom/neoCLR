@@ -169,7 +169,7 @@ Use `Content.TryGetStream()` to consume their bytes on demand. Dispose the respo
 
 Incoming bodies support fixed-length and chunked framing, and client responses
 can also end when the connection closes. To send a stream, supply its length
-to `HttpStreamContent.Create`.
+to `HttpStreamContent.Create`. If the length is negative or exceeds the body limit, the factory returns the supplied length and leaves the stream open. The over-limit case also carries the maximum accepted length.
 
 [Body ownership, cancellation and limits](/docs/http-body-streams.html)
 

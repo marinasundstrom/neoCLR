@@ -123,7 +123,8 @@ TryGetBytes and ReadText are removed; no compatibility aliases remain.
 | `HttpMemoryContent(memory: ReadOnlyMemory<byte>)` | Retains selected bounds and owner without copying; arrays convert implicitly. |
 | `HttpMemoryContent(memory: ReadOnlyMemory<byte>, contentType: string)` | Same storage with an outbound media type. |
 | `HttpMemoryContent.Memory: ReadOnlyMemory<byte>` | Persistent readonly window; writes through another alias remain visible. |
-| `HttpStreamContent.Create(stream: InputStream, length: int, leaveOpen: bool) -> Result<HttpStreamContent, HttpError>` | Validates known length before reading or taking ownership. Negative length returns InvalidRequest; excessive length returns LimitExceeded. |
+| `HttpStreamContent.Create(stream: InputStream, length: int, leaveOpen: bool) -> Result<HttpStreamContent, HttpContentLengthError>` | Accepts 0 through 1,048,576 bytes inclusive. Failure leaves the stream unread and open regardless of `leaveOpen`. |
+| `HttpStreamContent.Create(stream: InputStream, length: int, leaveOpen: bool, contentType: MediaType) -> Result<HttpStreamContent, HttpContentLengthError>` | Retains the supplied media type. Both overloads return `NegativeLength(length)` or `ExceedsBodyLimit(length, limit)` so callers can inspect the supplied length and the applicable maximum. |
 | `HttpStringContent(text: string)` | Encodes owned UTF-8 bytes eagerly and selects text/plain; charset=utf-8. |
 | `HttpStringContent.Create(text: string, contentType: MediaType) -> Result<HttpStringContent, UnsupportedCharsetError>` | Retains the media type and eagerly encodes UTF-8. An absent charset stays absent. A conflicting charset returns its normalized name in `Charset` before encoding. |
 | `HttpStringContent.Read(content: HttpContent) -> Task<Result<string, HttpError>>` | Reads any content as owned strict UTF-8 text, without closing it or checking Content-Type. |
