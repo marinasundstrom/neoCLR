@@ -428,7 +428,10 @@ tags: [sample, web]
 A string `title` supplies both the browser title and the visible H1. Both are escaped. Start the page content at `##` for subsections. With no string title, the page name supplies the browser title and the Markdown body can supply its own H1. Other metadata stays out of the HTML. Pages without a header render directly, and malformed front matter produces 500.
 
 Open `/about` to read `pages/about.md` as HTML. Each request renders the file as
-it currently exists. A missing page returns 404. Page names may contain lowercase
+it currently exists. Open `/field-notes` for a sample blog post. The shared HTML
+wrapper links to `/site.css`, which static file middleware serves from
+`pages/public`. A missing asset falls through to routing. A missing page
+returns 404. Page names may contain lowercase
 ASCII letters, digits and hyphens. The publisher supplies the directory and its
 files, which must be valid UTF-8 and at most 64 KiB each.
 

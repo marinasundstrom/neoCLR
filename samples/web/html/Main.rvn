@@ -49,17 +49,37 @@ class Pages {
         let title = PageTitle(document)
         html.StartElement("html")?
         html.StartElement("head")?
+        html.StartElement("meta")?
+        html.WriteAttribute("name", "viewport")?
+        html.WriteAttribute("content", "width=device-width, initial-scale=1")?
+        html.EndElement()?
+        html.StartElement("link")?
+        html.WriteAttribute("rel", "stylesheet")?
+        html.WriteAttribute("href", "/site.css")?
+        html.EndElement()?
         html.StartElement("title")?
         html.WriteText(title.UnwrapOr(page))?
         html.EndElement()?
         html.EndElement()?
         html.StartElement("body")?
+        html.StartElement("header")?
+        html.StartElement("a")?
+        html.WriteAttribute("href", "/field-notes")?
+        html.WriteText("Field Notes")?
+        html.EndElement()?
+        html.StartElement("a")?
+        html.WriteAttribute("href", "/about")?
+        html.WriteText("About")?
+        html.EndElement()?
+        html.EndElement()?
+        html.StartElement("main")?
         if let Some(heading) = title {
             html.StartElement("h1")?
             html.WriteText(heading)?
             html.EndElement()?
         }
         MarkdownRenderer.Render(document.Body, html)?
+        html.EndElement()?
         html.EndElement()?
         html.EndElement()?
         let length = (int)body.GetLength()!
@@ -109,6 +129,7 @@ async func Main(args: string[]) -> Task<int> {
         builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     }
     use app = builder.Build()!
+    app.UseStaticFiles(Path.Combine(directory, "public"))!
     app.MapContext("GET", "/{page}", pages.Serve)!
     let lifetime = app.RunAsync()
     let Ok(bound) = app.GetLocalPort() else {
