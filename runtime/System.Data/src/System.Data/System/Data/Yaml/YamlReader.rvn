@@ -1,0 +1,246 @@
+module System.Data.Yaml
+
+import System.*
+import System.Collections.*
+import System.Data.Json.*
+import System.Result.*
+import System.Text.*
+
+internal record class YamlLine(val Number: int, val Indent: int, val Text: string)
+
+internal class YamlReader {
+    private val lines = ArrayList<YamlLine>()
+    private var position = 0
+
+    private static func Piece(text: string, start: int, end: int) -> string =>
+        Encodings.Utf8.Decode(text.Utf8Bytes.Slice(start, end - start))!
+
+    private static func Strip(text: string) -> string {
+        let bytes = text.Utf8Bytes
+        var start = 0
+        var end = bytes.Length
+        while start < end && bytes[start] == 32 { start += 1 }
+        while end > start && bytes[end - 1] == 32 { end -= 1 }
+        if start == 0 && end == bytes.Length { return text }
+        return Piece(text, start, end)
+    }
+
+    // Delimiters inside a quoted scalar are data. A quote inside a plain word is data too.
+    private static func Delimiter(text: string, marker: int, start: int = 0) -> int {
+        let bytes = text.Utf8Bytes
+        var quote = 0
+        var i = start
+        while i < bytes.Length {
+            let b = (int)bytes[i]
+            if quote != 0 {
+                if quote == 34 && b == 92 { i += 1 }
+                else if b == quote {
+                    if quote == 39 && i + 1 < bytes.Length && bytes[i + 1] == 39 { i += 1 }
+                    else { quote = 0 }
+                }
+            } else if (b == 34 || b == 39) && (i == 0 || bytes[i - 1] == 32 || bytes[i - 1] == 91 || bytes[i - 1] == 44) {
+                quote = b
+            } else if b == marker {
+                if marker == 35 && (i == 0 || bytes[i - 1] == 32) { return i }
+                if marker == 58 && (i + 1 == bytes.Length || bytes[i + 1] == 32) { return i }
+                if marker == 44 { return i }
+            }
+            i += 1
+        }
+        return -1
+    }
+
+    private func AddLine(source: string, start: int, end: int, number: int) -> Result<unit, YamlParseError> {
+        let bytes = source.Utf8Bytes
+        var indent = 0
+        while start + indent < end && bytes[start + indent] == 32 { indent += 1 }
+        for i in (start + indent)..end {
+            if bytes[i] < 32 { return Failure(YamlParseError(number, "Control characters and tabs are unsupported")) }
+        }
+        var text = Piece(source, start + indent, end)
+        let comment = Delimiter(text, 35)
+        if comment >= 0 { text = Piece(text, 0, comment) }
+        text = Strip(text)
+        if text.IsEmpty { return Ok(()) }
+        // Normalize compact sequence items into a dash followed by its indented child.
+        var nested = 0
+        while text.StartsWithOrdinal("- ") {
+            nested += 1
+            if nested > 64 { return Failure(YamlParseError(number, "Nesting exceeds 64 levels")) }
+            lines.Add(YamlLine(number, indent, "-"))
+            let value = text.Utf8Bytes
+            var skip = 1
+            while skip < value.Length && value[skip] == 32 { skip += 1 }
+            indent += skip
+            text = Piece(text, skip, value.Length)
+        }
+        lines.Add(YamlLine(number, indent, text))
+        return Ok(())
+    }
+
+    func Read(source: string) -> Result<YamlNode, YamlParseError> {
+        let bytes = source.Utf8Bytes
+        if bytes.Length > 65536 { return Failure(YamlParseError(1, "Document exceeds 65536 UTF-8 bytes")) }
+        var start = 0
+        var number = 1
+        while start < bytes.Length {
+            var end = start
+            while end < bytes.Length && bytes[end] != 10 && bytes[end] != 13 { end += 1 }
+            AddLine(source, start, end, number)?
+            if end < bytes.Length && bytes[end] == 13 { end += 1 }
+            if end < bytes.Length && bytes[end] == 10 { end += 1 }
+            start = end
+            number += 1
+        }
+        if lines.Count > 0 && lines[0].Indent == 0 && lines[0].Text == "---" { position += 1 }
+        if lines.Count > position && lines[lines.Count - 1].Indent == 0 && lines[lines.Count - 1].Text == "..." {
+            lines.RemoveAt(lines.Count - 1)
+        }
+        if lines.Count == position { return Ok(YamlScalar(YamlScalarKind.Null, "")) }
+        let root = Block(0)?
+        if position < lines.Count { return Failure(YamlParseError(lines[position].Number, "Unexpected indentation or extra root")) }
+        return Ok(root)
+    }
+
+    private func Child(indent: int, depth: int) -> Result<YamlNode, YamlParseError> {
+        if position < lines.Count && lines[position].Indent > indent { return Block(depth + 1) }
+        return Ok(YamlScalar(YamlScalarKind.Null, ""))
+    }
+
+    private func Block(depth: int) -> Result<YamlNode, YamlParseError> {
+        let first = lines[position]
+        if depth > 64 { return Failure(YamlParseError(first.Number, "Nesting exceeds 64 levels")) }
+        if first.Text == "-" {
+            let sequence = YamlSequence()
+            while position < lines.Count && lines[position].Indent == first.Indent && lines[position].Text == "-" {
+                position += 1
+                let child = Child(first.Indent, depth)?
+                sequence.Add(child)
+            }
+            return Ok(sequence)
+        }
+        if Delimiter(first.Text, 58) < 0 {
+            position += 1
+            return Inline(first.Text, first.Number)
+        }
+        let mapping = YamlMapping()
+        while position < lines.Count && lines[position].Indent == first.Indent {
+            let line = lines[position]
+            let colon = Delimiter(line.Text, 58)
+            if colon < 0 { return Failure(YamlParseError(line.Number, "Expected a mapping entry")) }
+            let key = Scalar(Strip(Piece(line.Text, 0, colon)), line.Number)?
+            if key.Kind != YamlScalarKind.String { return Failure(YamlParseError(line.Number, "Expected a string key")) }
+            if mapping.ContainsKey(key.Text) { return Failure(YamlParseError(line.Number, "Duplicate mapping key")) }
+            let rest = Strip(Piece(line.Text, colon + 1, line.Text.Utf8Bytes.Length))
+            position += 1
+            let parsed = if rest.IsEmpty { Child(first.Indent, depth) } else { Inline(rest, line.Number) }
+            let value = parsed?
+            mapping.Add(key.Text, value)
+        }
+        return Ok(mapping)
+    }
+
+    private func Inline(text: string, line: int) -> Result<YamlNode, YamlParseError> {
+        if text == "{}" { return Ok(YamlMapping()) }
+        if !text.StartsWithOrdinal("[") {
+            let scalar = Scalar(text, line)?
+            return Ok(scalar)
+        }
+        if !text.EndsWithOrdinal("]") { return Failure(YamlParseError(line, "Unclosed flow sequence")) }
+        let sequence = YamlSequence()
+        let content = Strip(Piece(text, 1, text.Utf8Bytes.Length - 1))
+        var start = 0
+        while start < content.Utf8Bytes.Length {
+            let comma = Delimiter(content, 44, start)
+            let end = if comma < 0 { content.Utf8Bytes.Length } else { comma }
+            let item = Strip(Piece(content, start, end))
+            if item.IsEmpty { return Failure(YamlParseError(line, "Missing flow sequence item")) }
+            let scalar = Scalar(item, line)?
+            sequence.Add(scalar)
+            if comma < 0 { break }
+            start = comma + 1
+        }
+        return Ok(sequence)
+    }
+
+    // Resolve YAML 1.2 core numeric spellings lexically, without losing precision.
+    private static func Digit(b: byte) -> bool => b >= 48 && b <= 57
+
+    private static func NumberKind(text: string) -> YamlScalarKind {
+        let bytes = text.Utf8Bytes
+        let size = bytes.Length
+        if text == ".nan" || text == ".NaN" || text == ".NAN" { return YamlScalarKind.Float }
+        if text.StartsWithOrdinal("0x") || text.StartsWithOrdinal("0o") {
+            if size == 2 { return YamlScalarKind.String }
+            for index in 2..size {
+                let b = bytes[index]
+                if bytes[1] == 111 {
+                    if b < 48 || b > 55 { return YamlScalarKind.String }
+                }
+                if bytes[1] == 120 && !Digit(b) && !(b >= 65 && b <= 70) && !(b >= 97 && b <= 102) { return YamlScalarKind.String }
+            }
+            return YamlScalarKind.Integer
+        }
+        var i = 0
+        if bytes[0] == 43 || bytes[0] == 45 { i += 1 }
+        if size - i == 4 {
+            let tail = Piece(text, i, size)
+            if tail == ".inf" || tail == ".Inf" || tail == ".INF" { return YamlScalarKind.Float }
+        }
+        let start = i
+        while i < size && Digit(bytes[i]) { i += 1 }
+        let integer = i > start
+        if i == size { return if integer { YamlScalarKind.Integer } else { YamlScalarKind.String } }
+        if bytes[i] == 46 {
+            i += 1
+            let fraction = i
+            while i < size && Digit(bytes[i]) { i += 1 }
+            if !integer && i == fraction { return YamlScalarKind.String }
+        } else if !integer { return YamlScalarKind.String }
+        if i < size && (bytes[i] == 101 || bytes[i] == 69) {
+            i += 1
+            if i < size && (bytes[i] == 43 || bytes[i] == 45) { i += 1 }
+            let exponent = i
+            while i < size && Digit(bytes[i]) { i += 1 }
+            if i == exponent { return YamlScalarKind.String }
+        }
+        return if i == size { YamlScalarKind.Float } else { YamlScalarKind.String }
+    }
+
+    private func Scalar(text: string, line: int) -> Result<YamlScalar, YamlParseError> {
+        let bytes = text.Utf8Bytes
+        if text.IsEmpty || text == "~" || text == "null" || text == "Null" || text == "NULL" {
+            return Ok(YamlScalar(YamlScalarKind.Null, text))
+        }
+        if bytes[0] == 34 {
+            if let Ok(value) = JsonSerializer.DeserializeNode(text) {
+                if value is JsonString quoted { return Ok(YamlScalar(YamlScalarKind.String, quoted.Value)) }
+            }
+            return Failure(YamlParseError(line, "Invalid double-quoted string or unsupported escape"))
+        }
+        if bytes[0] == 39 {
+            var i = 1
+            while i < bytes.Length {
+                if bytes[i] == 39 {
+                    if i == bytes.Length - 1 {
+                        return Ok(YamlScalar(YamlScalarKind.String, Piece(text, 1, i).Replace("''", "'")))
+                    }
+                    if bytes[i + 1] != 39 { break }
+                    i += 1
+                }
+                i += 1
+            }
+            return Failure(YamlParseError(line, "Invalid single-quoted string"))
+        }
+        let b = bytes[0]
+        if b == 38 || b == 42 || b == 33 || b == 124 || b == 62 || b == 37 || b == 64 || b == 96 ||
+            b == 123 || b == 125 || b == 91 || b == 93 || b == 44 || text == "---" || text == "..." ||
+            text == "?" || text.StartsWithOrdinal("? ") || Delimiter(text, 58) >= 0 {
+            return Failure(YamlParseError(line, "Unsupported YAML construct"))
+        }
+        if text == "true" || text == "True" || text == "TRUE" || text == "false" || text == "False" || text == "FALSE" {
+            return Ok(YamlScalar(YamlScalarKind.Boolean, text))
+        }
+        return Ok(YamlScalar(NumberKind(text), text))
+    }
+}

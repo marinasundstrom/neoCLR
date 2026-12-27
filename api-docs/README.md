@@ -4129,3 +4129,5 @@ The development native reference includes System.FormatWriter, System.Formatter<
 The development Neo.Web snapshot includes `WebApplication.UseStaticFiles`. The
 [static files reference](neo-web.md#static-files-development) lists supported
 paths, content types, fallthrough behavior and the transport size limit.
+
+The development snapshot includes the System.Data.Yaml node model and document reader. [Reader contract](yaml.md)

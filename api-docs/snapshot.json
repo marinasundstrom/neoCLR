@@ -278,6 +278,8 @@
     "runtime/System.Data/src/System.Data/System/Data/Xml/XmlUnsupportedContentError.rvn": "190eea7db0981e4f44be3933be4cbc93ffb07e7a252df91f3d2279d317380d05",
     "runtime/System.Data/src/System.Data/System/Data/Xml/XmlUnsupportedMappingError.rvn": "4932ef579f557341f8cc63ad47408de6851e162a47397faf4d4a21a3980bb5b0",
     "runtime/System.Data/src/System.Data/System/Data/Xml/XmlValidationError.rvn": "736b862aa307f8bf7be2f1575a20b65e778ba54ca3fe29c0a9e89654384266e4",
+    "runtime/System.Data/src/System.Data/System/Data/Yaml/YamlDocument.rvn": "b1f367bb0956eb2e65ea7dd8a01d417b2c74706acb462116e8f644a26a45f488",
+    "runtime/System.Data/src/System.Data/System/Data/Yaml/YamlReader.rvn": "eaa334a0e7c369cc58fd01b42fa6dc1afab87ece43892ebb262c32c9acfe15e8",
     "runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/PostgresConnection.rvn": "e7b8d842babd9ee4d02e380e301e05c8947947a2e39f043d89a2db1e56c98c2d",
     "runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/PostgresDatabase.rvn": "0b105b7fe78ff7d613c6dcf7e348ca5b483aef88c154a189bf036233d626a47c",
     "runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/PostgresNamedParameters.rvn": "53135eaa31717a5f784d5d3273266202f1ffd32fb37fc4e5034bc54d91c2cec2",

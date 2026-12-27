@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-27 — YAML metadata for Markdown pages
+
+The author asked for YAML front matter to influence the rendered page, including its title. When asked about the scope of the reader, the author selected a reusable `System.Data.Yaml` data model. The first reader produces scalar, sequence and string-keyed mapping nodes and reports malformed or unsupported syntax with a source line. [YAML API](../api-docs/yaml.md)
+
 ## 2026-12-27 — Static files as independent middleware
 
 The author requested static-file serving as a separate task after simplifying the Markdown sample. The middleware maps GET and HEAD requests to a configured public directory and passes misses to the next stage. [API contract](../api-docs/neo-web.md#static-files-development)
