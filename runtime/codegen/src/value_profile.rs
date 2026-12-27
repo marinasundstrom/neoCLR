@@ -2638,6 +2638,16 @@ fn leading_base_initializer(
     // calling the base constructor. Accept only balanced pairs whose
     // producer cannot read the uninitialized receiver or consume a stack operand.
     loop {
+        // A default-valued field initializer can copy the freshly initialized
+        // temporary into another local before the receiver is loaded.
+        if let Some([Op::LocalAddress(initialized), Op::InitializeObject(_), Op::Load(source), Op::Store(_)]) =
+            body.get(receiver..receiver + 4)
+        {
+            if initialized == source {
+                receiver += 4;
+                continue;
+            }
+        }
         match body.get(receiver..receiver + 2) {
             Some([Op::LocalAddress(_), Op::InitializeObject(_)])
             | Some([Op::Int(_) | Op::String(_) | Op::Bool(_), Op::Store(_)]) => {}
@@ -3048,6 +3058,20 @@ ret
             leading_base_initializer(&body, &base, &|_| Some(true)),
             None
         );
+    }
+
+    #[test]
+    fn base_initializer_accepts_copy_of_freshly_initialized_local() {
+        let base = Type::Named("Base".into());
+        let target = neoclr::assembler::parse_function_ref("instance Base::.ctor()").unwrap();
+        let mut body = vec![
+            Op::LocalAddress(2), Op::InitializeObject(Type::Int32),
+            Op::Load(2), Op::Store(0),
+            Op::Arg(0), Op::Call(target),
+        ];
+        assert_eq!(leading_base_initializer(&body, &base, &|_| Some(true)), Some(5));
+        body[2] = Op::Load(1);
+        assert_eq!(leading_base_initializer(&body, &base, &|_| Some(true)), None);
     }
 
     #[test]
