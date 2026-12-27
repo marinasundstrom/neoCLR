@@ -1,5 +1,10 @@
 # Field and type-initializer reflection qualification
 
+On 2026-12-27 the field consumer returned 42 on the interpreter and JIT after the
+move to `FieldReadError` and `FieldWriteError`. The [instance-field consumer](../../experiments/reflection-members/Main.rvn)
+also checked invalid receivers on both operations and verified that an incompatible
+write returned `FieldWriteError.InvalidValue` and preserved the previous value.
+
 Development validation, 2026-10-16, macOS ARM64. Structural work remains parked.
 
 | Consumer | Interpreter | Managed JIT | Sanitized AOT |
