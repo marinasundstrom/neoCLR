@@ -21890,3 +21890,11 @@ payloads use virtual `ToString()` and null produces an empty line. The adapter
 writes to standard error and returns 1. The error formatter follows causes and
 prints one stored trace. This uses the existing class library and native
 Result adapter. The .NET entry-point adapter retains its own display contract.
+
+### Host macro project references (experiment)
+
+The [navigation fixture](experiments/navigation-macro/README.md) references a
+Raven project built for the .NET compiler host. The generated writer calls
+bind against the application's neoCLR Runtime Contract and are emitted with
+the application. A deployment needs the application's native modules only.
+The prototype exercises an inline statement macro inside the page renderer.

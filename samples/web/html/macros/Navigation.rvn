@@ -1,0 +1,70 @@
+import System.*
+import System.Collections.Generic.*
+import System.Text.StringBuilder
+import System.Text.RegularExpressions.Regex
+import Raven.CodeAnalysis.Macros.*
+import Raven.CodeAnalysis.Syntax.SyntaxFactory.*
+import Raven.CodeAnalysis.Text.TextSpan
+
+[assembly: RavenCompilerPlugin(typeof(HtmlMacro))]
+
+public class HtmlMacro : IMacroDefinition {
+    val Name: string => "html"
+    val InvocationTargets: MacroInvocationTargets => MacroInvocationTargets.Statement
+
+    // The grammar only admits identifiers and member paths in binding positions.
+    private static val tokens = Regex(
+        "\\G(?:@for\\s+(?<item>[A-Za-z_]\\w*)\\s+in\\s+(?<items>[A-Za-z_]\\w*)\\s*\\{" +
+        "|(?<end>\\})" +
+        "|</(?<close>h1|h2|ul|li|a)>" +
+        "|<(?<open>h1|h2|ul|li|a)(?:\\s+href=\"@(?<href>[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*)\")?>" +
+        "|@(?<value>[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*)" +
+        "|(?<text>[^<@}]+))"
+    )
+
+    func Expand(context: TokenTreeMacroContext) -> FreestandingMacroExpansionResult {
+        let body = context.GetBodyText()
+        let scopes = Stack<string>()
+        let code = StringBuilder("{\n")
+        var index = 0
+        while index < body.Length {
+            let token = tokens.Match(body, index)
+            if !token.Success { return Invalid(context, index, "Expected an HTML tag, @binding, or @for loop.") }
+            let parts = token.Groups
+            if parts["item"].Success {
+                code.AppendLine("for " + parts["item"].Value + " in " + parts["items"].Value + " {")
+                scopes.Push("@for")
+            } else if parts["open"].Success {
+                let tag = parts["open"].Value
+                code.AppendLine("html.StartElement(\"" + tag + "\")?")
+                scopes.Push(tag)
+                if parts["href"].Success {
+                    if tag != "a" { return Invalid(context, index, "Only a link accepts href.") }
+                    code.AppendLine("html.WriteAttribute(\"href\", " + parts["href"].Value + ")?")
+                }
+            } else if parts["close"].Success || parts["end"].Success {
+                let closing = if parts["end"].Success { "@for" } else { parts["close"].Value }
+                if scopes.Count == 0 || scopes.Pop() != closing {
+                    return Invalid(context, index, "Mismatched closing tag or loop.")
+                }
+                code.AppendLine(if closing == "@for" { "}" } else { "html.EndElement()?" })
+            } else if parts["value"].Success {
+                code.AppendLine("html.WriteText(" + parts["value"].Value + ")?")
+            } else {
+                let text = parts["text"].Value
+                if !String.IsNullOrWhiteSpace(text) {
+                    let literal = text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("$", "\\u0024").Replace("\r", "\\r").Replace("\n", "\\n")
+                    code.AppendLine("html.WriteText(\"" + literal + "\")?")
+                }
+            }
+            index += token.Length
+        }
+        if scopes.Count != 0 { return Invalid(context, index, "Unclosed " + scopes.Peek()) }
+        code.AppendLine("}")
+        return FreestandingMacroExpansionResult.FromStatement(ParseStatement(code.ToString()))
+    }
+
+    private static func Invalid(context: TokenTreeMacroContext, index: int, message: string) -> FreestandingMacroExpansionResult {
+        return FreestandingMacroExpansionResult.FromDiagnostic(context.CreateBodyDiagnostic(TextSpan(index, 0), message, code: "VIEW001"))
+    }
+}

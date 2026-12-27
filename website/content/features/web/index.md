@@ -297,12 +297,11 @@ Field Notes serves `pages/index.md` at `/`. Here is its home page source:
 {{FIELD_NOTES_INDEX}}
 ```
 
-The title appears in the browser tab and as the page’s main heading. Under
-**Recent posts**, the visitor sees a bulleted link to **A walk before breakfast**.
+The title appears in the browser tab and as the page’s main heading. The template renders the entries in `posts` as links under **Recent posts**, in YAML order.
 Following it opens `/field-notes`, which renders `pages/field-notes.md`.
 Neo.Web serves the stylesheet from `pages/public`. A missing page returns 404.
 
-> **Preview availability** — This example requires a development SDK with `System.Web.Markdown` and `System.Data.Yaml`.
+> **Preview availability** — This example requires a development SDK with host macro project references, `System.Web.Markdown` and `System.Data.Yaml`.
 
 The renderer writes the page body through `HtmlWriter`, which escapes text and attributes.
 [Open the Field Notes sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/html)

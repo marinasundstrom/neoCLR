@@ -1,0 +1,3 @@
+module Examples.HtmlPages
+
+record PostLink(Href: string, Title: string)

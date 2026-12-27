@@ -8,5 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Main.rvn" />
+    <Compile Include="PostList.rvn" />
+    <ProjectReference Include="macros/NavigationMacros.rvnproj" />
   </ItemGroup>
 </Project>
