@@ -8,13 +8,13 @@ from your PATH.
 
 Press **Cmd+Shift+B** on macOS or **Ctrl+Shift+B** on Windows to build and serve
 with the interpreter. Once the terminal prints `LISTENING`, open
-[the About page](http://127.0.0.1:5080/about). Edit `pages/about.md`, save and
-refresh. Its YAML title supplies the browser title and the visible H1. Follow **Field Notes**
-in the header to read the sample post. Edit `pages/public/site.css` to change
+[the home page](http://127.0.0.1:5080/). Edit `pages/index.md`, save and
+refresh. Its YAML title supplies the browser title and the visible H1. Follow **A walk before breakfast** to read the post,
+then **Field Notes** in the header to return home. Edit `pages/public/site.css` to change
 the colors and typography.
 
 **Terminal → Run Task** also offers **Build Markdown sample**, **Serve Markdown
-pages (JIT)**, **Open About page in browser** and **Verify Markdown pages**. Verification uses a disposable
+pages (JIT)**, **Open home page in browser** and **Verify Markdown pages**. Verification uses a disposable
 directory and an ephemeral port. Stop the serving task before switching engines
 on port 5080.
 
