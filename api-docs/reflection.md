@@ -13,6 +13,11 @@ See the separate [Reflection feature page](/features/reflection/) for a walkthro
 - `PropertyInfo.SetValue<T>(receiver: Object?, value: T)` packs the static argument type. The overload taking `Value` uses its represented type directly. Both return `Result<(), PropertyWriteError>`.
 - `GetBoxedValue(receiver: Object?) -> Result<Object?, PropertyReadError>` and `SetBoxedValue(receiver: Object?, value: Object?) -> Result<(), PropertyWriteError>` serve mappers that work with boxed scalars and compatible object references.
 
+Parameterless construction on a retained primitive such as `typeof(int)` returns
+`DefaultConstructionError.UnsupportedType`. For JIT execution, select
+`System.Int32` with `constructors` in the project retention file to make that
+lookup available.
+
 An exact constructor checks its arguments and can report a missing constructor.
 Only constructor search can report an ambiguous match. Typed construction additionally
 checks the requested result type and wraps search failures in `TypedConstructionError.Construction`.

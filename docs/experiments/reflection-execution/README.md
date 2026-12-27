@@ -8,7 +8,10 @@ application-local copies of the reflection implementation or a JSON object mappe
 construction and assignment. The fixture checks constructor and setter effects,
 exact scalar and structural union reads, existing Value carriers, invalid values/receivers, read-only and private setters,
 property tokens, accessor accessibility and nullable reference
-round trips. Native execution of the property fixture requires getters, setters and construction for `Report`. Pass `--properties-only` to skip the separate negative constructor checks. The runtime-owned descriptors and reflected receivers remain rooted.
+round trips. The [native retention file](ReflectionExecution.retention.json) selects
+`Report` for construction and property access, and `Locked` and `System.Int32`
+for constructor lookup. The full fixture checks that the private constructor returns
+`AccessDenied` and that `typeof(int).CreateInstance()` returns `UnsupportedType`.
 
 [TerminalFault.rvn](TerminalFault.rvn) covers a non-void method ending at a terminal
 Fault call. Its original message must survive import and execution.

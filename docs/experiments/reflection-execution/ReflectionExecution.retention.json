@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "types": [
+    { "name": "Report", "retain": ["constructors", "properties"] },
+    { "name": "Locked", "retain": ["constructors"] },
+    { "name": "System.Int32", "retain": ["constructors"] }
+  ]
+}

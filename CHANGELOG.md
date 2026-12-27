@@ -6,6 +6,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-12-28
+
+- Native reflection adapters use canonical type tokens for retained primitive declarations. With constructor metadata retained for `System.Int32`, `typeof(int).CreateInstance()` returns `DefaultConstructionError.UnsupportedType` on the JIT, matching the interpreter.
+
 ### 2026-12-27
 
 - The JIT supports `MethodInfo.Invoke` and argument-based constructor search for retained nongeneric reference classes. Use `invokeMethods` for executable method retention and `constructors` for overload search. Existing `methods` retention continues to grant inspection only.
