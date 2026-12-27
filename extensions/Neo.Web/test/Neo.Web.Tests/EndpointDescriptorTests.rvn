@@ -77,7 +77,8 @@ func `Endpoint builders configure independent snapshots and reject duplicate nam
     tags[0] = "Changed"
     Assert.True(other.WithName("Read") is Failure(_), "Names are unique across methods")?
     Assert.True(other.WithName(" ") is Failure(_), "Blank name")?
-    Assert.True(read.WithTags(["New", " "]) is Failure(_), "Invalid tag leaves previous tags")?
+    let Failure(tagError) = read.WithTags(["New", " "]) else { return Assert.True(false, "Expected tag validation failure") }
+    Assert.True(tagError is BlankEndpointTagError, "Blank tag keeps its specific error")?
     let after = app.GetEndpoints()
     Assert.True(before[0].Name is null && before[0].Tags.Count == 0, "Previous snapshot preserved")?
     Assert.True(after[1].Name is null, "Failed naming leaves route intact")?
@@ -110,7 +111,7 @@ func MetadataItem(id: int) -> Results<Neo.Web.Http.Ok<string>, NotFound> {
     return TypedResults.Ok(id.ToString())
 }
 
-func ConfigureMetadata(app: WebApplication, arguments: MetadataArguments) -> Result<EndpointBuilder, Error> {
+func ConfigureMetadata(app: WebApplication, arguments: MetadataArguments) -> Result<EndpointBuilder, WebApplicationError> {
     let endpoint = app.MapGet("/read/{id}", MetadataItem)?
         .WithName("Read")?
         .WithSummary("One")?

@@ -44,9 +44,24 @@ public union EndpointNameError : WebApplicationError {
     val StackTrace: Optional<System.Diagnostics.StackTrace> => Optional<System.Diagnostics.StackTrace>.None
 }
 
+/// Failures reported when replacing endpoint tags.
+public sealed interface EndpointTagError : WebApplicationError { }
+
 /// Endpoint registration has closed after application startup or disposal.
-public class EndpointRegistrationClosedError : WebApplicationError {
+public class EndpointRegistrationClosedError : EndpointTagError {
     val Message: string = "Endpoint registration is closed"
+    val Cause: Optional<Error> = None
+    val StackTrace: Optional<StackTrace> = None
+}
+
+/// The tag at the zero-based Index is empty or consists entirely of whitespace.
+public class BlankEndpointTagError : EndpointTagError {
+    /// Zero-based position of the first blank tag.
+    val Index: int
+
+    init(index: int) { Index = index }
+
+    val Message: string = "Endpoint tag cannot be blank"
     val Cause: Optional<Error> = None
     val StackTrace: Optional<StackTrace> = None
 }

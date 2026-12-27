@@ -26760,3 +26760,11 @@ fields and getter-only properties for `Message`, `Cause`, and `StackTrace`.
 The author requested this as a general convention and noted that target typing
 also makes short optional and result cases readable. The guides use `None`,
 `Some(value)`, `Ok(value)`, and neoCLR's declared failure case, `Failure(error)`.
+
+The author then asked for `WithTags` to reuse the existing closure error.
+The assistant used a sealed `EndpointTagError` interface under
+`WebApplicationError`. This lets the tag setter return the same concrete
+error as the text setters and lets a caller recover the first blank tag's
+position from `BlankEndpointTagError.Index`. The [fluent consumer](experiments/endpoint-errors/Consumer.rvn)
+checks that a failed tag replacement preserves the previous descriptor
+snapshot and skips evaluation of the next setter's argument.

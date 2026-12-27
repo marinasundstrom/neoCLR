@@ -101,7 +101,9 @@ second.MapGet("/items/{id}", VersionedItem)?
 Each `?` followed by a line break and a dot is conditional access.
 Raven passes the successful builder to the next call and skips later
 arguments and calls after a failure. Only the last `?` propagates
-the error to the enclosing function.
+the error to the enclosing function. For example, replacing `"Items"`
+with a blank string yields `BlankEndpointTagError` with `Index == 0`.
+After startup, the tag setter returns `EndpointRegistrationClosedError`.
 
 The listing now includes `GET /api/{apiVersion}/items/{id} version=2 200 name=ReadItemV2`.
 A name identifies one registration, even when a handler serves several routes.
