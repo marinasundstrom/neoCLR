@@ -14,6 +14,20 @@ The author asked to make this style binding for future documentation work and ra
 
 The author also suggested revisiting Field Notes to generate navigation and article lists from the available pages. The author suggested a YAML file for the main navigation. The assistant proposed using it to specify menu labels, order and paths, with article lists derived separately from page metadata. Both remain future work. The sample currently keeps its recent-post links in the authored `pages/index.md`.
 
+### Website editorial checkpoint before deployment
+
+The author asked to record where the review stands and what to revisit before starting the website deployment. The Neo.Web walkthroughs now follow requests through concrete WebDemo endpoints. The subsequent platform pass covered services, globalization, interop, strings and the core language guides. The latest guides show [generic parsing](../website/content/features/generics/index.md), [array copies](../website/content/features/arrays/index.md), [shared memory windows](../website/content/features/memory/index.md) and [file access](../website/content/features/files/index.md). The [editorial checklist](design/feature-pages.md#editing-a-platform-page) applies to future changes.
+
+The settings, array and span examples produced the documented values on the interpreter and JIT. The storage verifier checked stdout, exclusive creation and UTF-8 bytes on the interpreter. The local development SDK's macOS JIT rejected the `FileCreateNew` runtime binding before the storage example ran.
+
+The assistant recommends these bounded reviews after deployment:
+
+1. **Modules.** Follow one declaration from its library module to an import in the consuming app. Link the metadata reference for discovery and native retention.
+2. **neoIL.** Follow one short function from its textual signature through assembly and execution. Keep the encoding tables in the instruction reference.
+3. **SQL.** Follow a named parameter from the PostgreSQL people sample to a mapped row. Show where the buffered result can still be read after closing the connection.
+
+These are editorial candidates. The author requested deployment of the completed work first.
+
 ## 2026-12-27 — YAML metadata for Markdown pages
 
 The author asked for YAML front matter to influence the rendered page, including its title. When asked about the scope of the reader, the author selected a reusable `System.Data.Yaml` data model. The first reader produces scalar, sequence and string-keyed mapping nodes and reports malformed or unsupported syntax with a source line. [YAML API](../api-docs/yaml.md)
