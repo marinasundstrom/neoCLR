@@ -21,6 +21,11 @@ public open class Meter {
     private func Hidden() -> int => 0
 }
 
+public class Choice {
+    val Selected: int | bool
+    init(selected: int | bool) { Selected = selected }
+}
+
 public class DoubleMeter : Meter {
     init() : base(20) { }
     override func Read(delta: int) -> int => Count + delta * 2
@@ -43,6 +48,15 @@ func Main(arguments: string[]) {
         Console.WriteLine("Passed method inspection without invocation")
         return
     }
+    let constructor = typeof(Choice).GetConstructors()[0]
+    let created: Object = constructor.Invoke(Value.From<int | bool>(42))!
+    Check(created is Choice choice && choice.Selected is int selected && selected == 42, "Constructor receives union integer")
+    let values = System.Collections.ArrayList<Value>()
+    values.Add(Value.From<int | bool>(false))
+    let second = (Choice)constructor.Invoke(values)!
+    Check(second.Selected is bool flag && !flag, "Sequence passes union boolean")
+    Check(constructor.Invoke(Value.From(42)) is Failure(ConstructorInvocationError.InvalidArguments), "Constructor requires declared union type")
+    Check(typeof(Choice).CreateInstance(42) is Failure(ConstructorSearchError.MissingConstructor), "Boxed search skips a value union")
     let type = typeof(Meter)
     Check(type.CreateInstance(null) is Failure(ConstructorSearchError.AmbiguousConstructor), "Ambiguous null")
     Check(type.CreateInstance("text") is Failure(ConstructorSearchError.AmbiguousConstructor), "Ambiguous reference")

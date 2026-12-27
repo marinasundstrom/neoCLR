@@ -45,7 +45,7 @@ Field reads pack the declared field type into `System.Runtime.Value`. The generi
 
 Method arguments use `Value` carriers whose represented types must match the declared parameters. For example, pass `Value.From<int | bool>(42)` for a union parameter or `Value.From<string?>(null)` for a nullable string. The returned carrier preserves the declared return type.
 
-Constructor arguments support references/null and exact boxed built-in scalars. No numeric widening, string conversion, optional-argument
+Constructor **search** arguments support references/null and exact boxed built-in scalars. No numeric widening, string conversion, optional-argument
 completion or recursive params expansion is performed by reflection. The facade's
 params syntax packages arguments at the call site; a reflected target that itself
 has a params array does not acquire a binder expansion rule.
@@ -148,9 +148,7 @@ TypeInfo.CreateInstance and method/property/field contracts remain unchanged.
 The [.NET ConstructorInfo.Invoke contract](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.constructorinfo.invoke?view=net-10.0)
 (reviewed 2026-09-27) is the ergonomic baseline: select a constructor and invoke it
 with an argument array. neoCLR uses explicit Result validation errors and exact
-boxed types instead of the richer CLR binder/coercion and exception model. This
-keeps target UTF-8 strings on their normal boxed/reference path; it adds boxing,
-argument-array and adapter costs. No performance advantage is claimed.
+represented types. Pack arguments to `Invoke` at their parameter types with `Value.From<T>`. A structural union retains its active alternative and declared type. The constructed result is an `Object`. Use `InvokeBoxed` when an object-based provider supplies the arguments.
 
 Application value constructors were previously imported only as CLI lowering
 helpers. The bridge now also emits checked instance constructor wrappers retaining
@@ -165,5 +163,5 @@ newobj constructors, as it already does for reference constructors.
 carrier constructors discovered via route attributes, constructs independent values
 and recovers an ordinary Raven union. The [runtime mapper](experiments/runtime-route-mapper/README.md) now composes these
 constructors with cached patterns and capture conversions. Its dynamic argument
-collections use the Sequence<Object?> Invoke overload, which copies arguments before
+collections use the Sequence<Value> Invoke overload, which copies arguments before
 applying the existing exact-type checks. JSON enum/Uuid/Optional work stays pending.

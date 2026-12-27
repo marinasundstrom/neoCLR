@@ -469,6 +469,7 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         "FieldGet",
         "FieldSet",
         "ConstructorInvoke",
+        "ConstructorInvokeBoxed",
     ]
     .iter()
     .enumerate()
@@ -488,7 +489,7 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
                     Type::RuntimeTypeHandle,
                     Type::Int32,
                     object.clone(),
-                    Type::ArrayRef(Box::new(payload.clone())),
+                    Type::ArrayRef(Box::new(if kind == 4 { Type::Value } else { payload.clone() })),
                 ],
                 if check { Type::Int32 } else { payload },
             )

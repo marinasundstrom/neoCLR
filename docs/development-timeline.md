@@ -26768,3 +26768,8 @@ error as the text setters and lets a caller recover the first blank tag's
 position from `BlankEndpointTagError.Index`. The [fluent consumer](experiments/endpoint-errors/Consumer.rvn)
 checks that a failed tag replacement preserves the previous descriptor
 snapshot and skips evaluation of the next setter's argument.
+
+
+## 2026-12-28 — Structural types at reflection boundaries
+
+While reviewing constructor invocation, the author noted that structural types complicate runtime APIs and distinguished the object hierarchy from a carrier that can hold values outside it. The assistant proposed keeping the declared argument type explicit at the reflection boundary. In the [constructor fixture](experiments/reflection-members/Invocation.rvn), ordinary code can construct `Choice(42)`, while reflection uses `Value.From<int | bool>(42)` to preserve the same parameter type. The author also raised the alternative of retaining object-based signatures and introducing separately named carrier APIs. The constructor slice uses distinct names for exact and boxed invocation.
