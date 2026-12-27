@@ -92,7 +92,8 @@ async func Exercise(connection: SqlConnection) -> Task<Result<unit, SqlError>> {
     let badMapping = await SqlMapper.Query<Person>(connection, "SELECT 'wrong'::text AS id, 'example'::text AS name, true AS active")
     let Failure(SqlError.Mapping(cause)) = badMapping else { Panic("Expected integer mapping failure") }
     let integer = (SqlIntegerError)cause
-    Check(integer is SqlIntegerError.Number("id", NumberParseError.InvalidFormat), "Query preserves the invalid integer cause")
+    let SqlIntegerError.Number("id", target, NumberParseError.InvalidFormat) = integer else { Panic("Expected invalid id column") }
+    Check(target.Equals(typeof(int)), "Query preserves the integer conversion target")
     let serverError = await SqlMapper.Query<Person>(connection, "SELEC invalid")
     Check(serverError is Failure(SqlError.Server("42601", _)), "Query SQLSTATE preserved")
     Check(await SqlMapper.Query<Person>(connection, "SELECT 46 AS id, 'recovered'::text AS name, true AS active") is Ok(_), "Query errors preserve caller connection")

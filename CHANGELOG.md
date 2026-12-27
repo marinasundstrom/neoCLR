@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
+- Buffered SQL integer getters now include the requested integer type in conversion failures. Update matches on `SqlIntegerError.Number(name, cause)` to `Number(name, targetType, cause)`.
+
 - Clarified the HTTP header mutation contracts and added regression checks for original name spelling, typed validation failures and unchanged request headers after a capacity failure.
 
 - Both `HttpStreamContent.Create` overloads now return `HttpContentLengthError`. Replace matches on `HttpError.InvalidRequest` and `HttpError.LimitExceeded` with `NegativeLength(length)` and `ExceedsBodyLimit(length, limit)`.

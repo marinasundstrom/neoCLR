@@ -42,7 +42,8 @@ async func Main() -> Task<()> {
     names[0] = "changed"
     values[0] = None
     Check(row.Column(0) is Ok("id"), "Column names copied")
-    Check(row.Int32("id") is Failure(SqlIntegerError.Number("id", NumberParseError.Overflow)), "Int32 overflow")
+    let Failure(SqlIntegerError.Number("id", intTarget, NumberParseError.Overflow)) = row.Int32("id") else { Panic("Int32 overflow") }
+    Check(intTarget.Equals(typeof(int)), "Int32 overflow retains the requested type")
     Check(row.Int64("id") is Ok(2147483648L), "Int64 explicit conversion")
     Check(row.Text(-1) is Failure(SqlColumnIndexError(-1)), "Negative index")
     Check(row.Text(1) is Failure(SqlColumnIndexError(1)), "Upper index")
@@ -62,7 +63,11 @@ async func Main() -> Task<()> {
     Check(invalid.Text("x") is Failure(SqlColumnNameError.Ambiguous("x")), "Duplicate aliases")
     Check(invalid.Text("none") is Ok(None), "Optional SQL NULL")
     Check(invalid.RequiredText("none") is Failure(SqlRequiredTextError.Null("none")), "Required SQL NULL")
-    Check(invalid.Int64("text") is Failure(SqlIntegerError.Number("text", NumberParseError.InvalidFormat)), "Invalid numeric format")
+    let Failure(SqlIntegerError.Number("text", longTarget, NumberParseError.InvalidFormat)) = invalid.Int64("text") else { Panic("Invalid numeric format") }
+    Check(longTarget.Equals(typeof(long)), "Invalid numeric format retains the requested type")
+    Check(invalid.Int32("missing") is Failure(SqlIntegerError.Text(SqlRequiredTextError.Column(SqlColumnNameError.Missing("missing")))), "Integer lookup preserves the missing name")
+    Check(invalid.Boolean("x") is Failure(SqlBooleanError.Text(SqlRequiredTextError.Column(SqlColumnNameError.Ambiguous("x")))), "Boolean lookup preserves the ambiguous name")
+    Check(invalid.Int64("none") is Failure(SqlIntegerError.Text(SqlRequiredTextError.Null("none"))), "Integer lookup preserves a null column")
     let parameters = ArrayList<SqlValue>()
     parameters.Add(SqlValue.Text("original"))
     let statement = SqlStatement("SELECT $1", parameters)

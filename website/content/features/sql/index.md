@@ -46,8 +46,10 @@ complete downloadable source.
 ## Connections, errors and transactions
 
 Open a connection with `await database.Open()` and own it with `use`. Query results
-are buffered snapshots and remain readable after the connection closes. Failures
-are `SqlError` values; server errors retain SQLSTATE.
+are buffered snapshots and remain readable after the connection closes.
+A row getter identifies the column that failed. For example, if `Int32("id")`
+overflows, the error carries `"id"`, `typeof(int)` and `NumberParseError.Overflow`.
+The mapper preserves that cause in `SqlError.Mapping`. Server errors retain SQLSTATE.
 
 Transactions support awaited commit and rollback. Explicit rollback permits
 connection reuse. Disposing an active transaction closes the connection, allowing
