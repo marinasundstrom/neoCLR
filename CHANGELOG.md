@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
-- Added `System.Collections.Comparer.Create<T>` to create a reusable ordering policy from a lambda, including for `PriorityArrayQueue`.
+- Added `System.Collections.Comparer.Create<T>` to create a reusable ordering policy from a lambda, including for `PriorityArrayQueue`. The API design guide explains when construction should return a typed failure.
 
 - Migrated native System.Propagatable to associated Output and Residual types. Rebuild clients that reference the previous three-parameter interface. The native metadata library can author and read a method bound on a constructed interface defined in the same assembly.
 

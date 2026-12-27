@@ -17,6 +17,28 @@ See [error policy](errors.md#platform-policy-clarified-2026-09-12).
 This is a preview design. The inventory below distinguishes implemented contracts
 from follow-up work; it does not imply that every library method has been migrated.
 
+## Choosing a constructor or factory
+
+Use a constructor when callers can supply the required arguments and receive a
+fully initialized value directly. For example, `PriorityArrayQueue(comparer)`
+creates an empty queue with the supplied ordering policy.
+
+Prefer a static `Create` method returning `Result<T, E>` when construction can
+report a failure that callers can recover from. For example,
+`Date.Create(2025, 2, 29)` returns `Result<Date, InvalidDateError>`. A form can
+ask the user to correct the day, and a configuration reader can propagate the
+error. The caller receives a valid date only on success. Use a more specific
+verb when it describes the operation, such as `Parse` for interpreting text.
+
+A factory can also give callers a convenient way to obtain an interface.
+`Comparer.Create<int>((left, right) => right.CompareTo(left))` returns
+`Comparer<int>` directly. Wrapping the comparison function has no recoverable
+failure to report. Choose the return type from what the operation can report.
+
+See the [recoverability guideline](raven-conventions.md#recoverable-failures-versus-terminal-failure-2026-10-30),
+[error type design](raven-conventions.md#scope-error-types-to-a-recovery-contract)
+and [design comparison policy](design-research.md#required-design-comparison).
+
 ## Presenting the proof of concept
 
 API feedback is an intended outcome of the POC. Familiar platform principles and
