@@ -45,6 +45,10 @@ recursive helper. Callers of the public `EndpointDescriptor.Responses`
 property see a `Sequence<EndpointResponse>`. They can inspect the completed
 responses independently of how Neo.Web built or stored them.
 
+## Read-only properties
+
+Use an initialized `val` for a value an instance owns from construction. For example, `EndpointRegistrationClosedError` stores its message and initializes its optional cause and stack trace to `None`. Use `=>` for properties that forward a value or compute it from current state. Both forms give callers a read-only property. Use short case names in initializers and return expressions when the expected union type resolves them, such as `Some(value)` or `Ok(value)`. [Raven property conventions and optional initializers](raven-conventions.md#bindings-properties-and-layout)
+
 ## Choosing the outcome
 
 | What can the caller observe? | Usual return shape |

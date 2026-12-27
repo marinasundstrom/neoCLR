@@ -89,8 +89,10 @@
   explicit carrier wrappers in ordinary API implementations and samples.
 - Prefer private `var`/`val` for ordinary storage; Raven emits these as fields.
   Reserve explicit `field` for intentional field declarations (public or private) or compatibility.
-- Prefer expression-bodied properties (`val Name: string => expression`) when
-  a property has only a getter expression.
+- Prefer initialized read-only properties (`val Name: string = value`) for values
+  stored at construction. Use expression-bodied getters to compute or forward a
+  value on each read. Use short union cases such as `None`, `Some(value)`,
+  `Ok(value)`, and `Failure(error)` when imports and the expected type resolve them.
 
 ## Friend-assembly conventions
 
