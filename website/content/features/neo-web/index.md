@@ -188,21 +188,75 @@ See the [provider API](/docs/neo-web.html#server-providers-development-2026-11-1
 and the [in-process test](https://github.com/marinasundstrom/neoCLR/blob/main/extensions/Neo.Web/test/Neo.Web.Tests/ServerProviderTests.rvn).
 
 
-## Result mapping (development)
+<a id="result-mapping-development"></a>
 
-Built-in middleware maps ordinary handler values through request-scoped DI.
-Payloads default to 200, unit to 204, Optional.None to 404 and unmapped Result
-errors to an empty 500. Some and successful Result payloads unwrap, including
-nested outcomes; null stays a present JSON null. Explicit HttpResult values keep
-their response behavior. Strings use text/plain; other supported values use JSON.
+## Map handler values to HTTP responses
 
-Register HttpResultMapper by exact payload type with HttpResultMapperKey, by HTTP
-method, or as the unkeyed default. Type registrations precede standard-outcome
-unwrapping and method defaults. Awaited mapping and result execution finish before
-outer middleware resumes and before request-scope disposal. The sample demonstrates
-a domain error mapper and a POST default of 201.
-See the [API contract](/docs/neo-web.html#result-mapping-middleware-development)
-and [sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/src/WebDemo.Logic/ResultMapping.rvn).
+WebDemo offers two ways to look up an item. On `GET /items/{id}`, the handler
+chooses the HTTP response itself. Its return type lists all three possible results:
+
+```raven
+{{NEO_WEB_TYPED_ITEM}}
+```
+
+On `GET /mapped-items/{id}`, the handler returns an ordinary Raven outcome.
+It can express a successful lookup, an absent item or a lookup error without
+taking an HTTP context:
+
+```raven
+{{NEO_WEB_MAPPED_ITEM}}
+```
+
+With the base settings, clients see the same responses from both routes:
+
+| ID | Typed result from `Item` | Domain outcome from `MappedItem` | HTTP response |
+| --- | --- | --- | --- |
+| `42` | `Ok("The answer")` | `Ok(Some("The answer"))` | 200 with the text `The answer` |
+| `7` | `NotFound()` | `Ok(None)` | 404 with an empty body |
+| `-1` | `BadRequest()` | `Failure(LookupError(...))` | 400 with an empty body |
+
+For the domain outcome, Neo.Web unwraps the successful `Result` and then the
+`Optional`. The built-in policy maps a present payload to 200, a missing value
+to 404 and unit to 204. For a failure, WebDemo’s `LookupErrorMapper` returns
+`BadRequest()`. The client receives no internal error message. An unmapped
+failure defaults to an empty 500.
+
+### Register a mapper for a type or method
+
+The application registers its policies before building the host:
+
+```raven
+{{NEO_WEB_MAPPER_REGISTRATIONS}}
+```
+
+Neo.Web resolves mappers from the request scope. It looks for an exact-type
+registration before unwrapping an ordinary outcome or consulting the method
+default. A method-specific type registration can specialize the mapping further.
+[Mapper selection and defaults](/docs/neo-web.html#result-mapping-middleware-development)
+
+The POST default in this example assigns 201 to ordinary payloads.
+`POST /mapped-payload` returns the string `Created payload`, so the client
+receives 201 with that body. By contrast, `POST /api/2/items/42` returns an
+explicit `Http.Ok<string>`; its status stays 200.
+
+### Turn a domain object into a download
+
+`GET /download` returns a `DownloadNote` carrying text and a filename.
+The registered `DownloadNoteMapper` reads that object from `result.Value`,
+sets `Content-Disposition` on the current response, and returns
+`TypedResults.Ok(note.Text)`. Run `curl -i http://127.0.0.1:8080/download`
+with WebDemo listening on its default port. The response has status 200 and
+includes:
+
+```http
+Content-Disposition: attachment; filename=note.txt
+Content-Type: text/plain; charset=utf-8
+
+A domain object became a download
+```
+
+The endpoint supplies the file data; the mapper owns the attachment header and
+choice of HTTP result. [WebDemo mapper implementations](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/src/WebDemo.Logic/ResultMapping.rvn)
 
 ## Route groups (development)
 
