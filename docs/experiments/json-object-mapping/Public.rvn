@@ -144,7 +144,7 @@ async func RoundTrip() -> Task<Result<unit, JsonError>> {
     Check(contentCopyAgain is Reading)
     // Buffered content remains readable; its media type does not choose parsing policy.
     Check(JsonContent.ReadNode(content) is Ok(_))
-    Check(JsonContent.ReadNode(HttpStringContent("null", "text/plain")) is Ok(JsonNull))
+    Check(JsonContent.ReadNode(HttpStringContent.Create("null", MediaTypes.Text.Plain)!) is Ok(JsonNull))
     Check(JsonContent.ReadNode(HttpStringContent("")) is Failure(JsonParseError parse) && parse is JsonParseError.Syntax(_))
     Check(JsonContent.ReadNode(HttpStringContent("{")) is Failure(JsonParseError parse) && parse is JsonParseError.Syntax(_))
     Check(JsonContent.ReadNode(HttpMemoryContent([(byte)255])) is Failure(InvalidUtf8Error))

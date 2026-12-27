@@ -31,7 +31,7 @@ class MediaTypeProbe {
     // Retain the handler assertion until the request lifecycle completes.
     func Respond(request: HttpServerRequest) -> Task<Result<HttpServerResponse, HttpError>> {
         outcome = Check(request)
-        let response = HttpServerResponse(HttpStatusCode.OK, Array<HttpHeader>.Empty, HttpStringContent("{}", MediaTypes.Application.ProblemJson))
+        let response = HttpServerResponse(HttpStatusCode.OK, Array<HttpHeader>.Empty, HttpStringContent.Create("{}", MediaTypes.Application.ProblemJson)!)
         let result: Result<HttpServerResponse, HttpError> = Ok(response)
         return Task.FromResult(result)
     }

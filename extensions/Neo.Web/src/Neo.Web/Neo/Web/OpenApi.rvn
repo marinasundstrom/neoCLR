@@ -48,7 +48,7 @@ internal class OpenApiEndpoint {
             document = app.GenerateOpenApi(options.Title, apiVersion ?? options.Version, apiVersion)?
         }
         let media = MediaType.Parse("application/json; charset=utf-8")!
-        context.Response.Respond(HttpStatusCode.OK, HttpStringContent(document!, media))
+        context.Response.Respond(HttpStatusCode.OK, HttpStringContent.Create(document!, media)!)
         return Ok(())
     }
 }

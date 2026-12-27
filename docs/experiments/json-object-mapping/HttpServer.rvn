@@ -8,7 +8,7 @@ import System.Web.Http.Json.*
 
 func ErrorContent(message: string) -> HttpContent {
     // Messages passed here are application-owned constants, not unescaped input.
-    return HttpStringContent(message, "application/json; charset=utf-8")
+    return HttpStringContent.Create(message, MediaType.Parse("application/json; charset=utf-8")!)!
 }
 
 class ReportServer {

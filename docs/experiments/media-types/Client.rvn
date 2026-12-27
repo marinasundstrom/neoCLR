@@ -25,7 +25,7 @@ async func `Media type client preserves response type and length`(url: string) -
     let Ok(media) = MediaTypes.Application.Json.WithParameter("profile", "A; B") else {
         return Assert.True(false, "Construct the quoted profile parameter")
     }
-    let Ok(request) = HttpClientRequest.Post(url, HttpStringContent("{}", media)) else {
+    let Ok(request) = HttpClientRequest.Post(url, HttpStringContent.Create("{}", media)!) else {
         return Assert.True(false, "Construct the media type request")
     }
     let result = await client.Send(request)
@@ -39,11 +39,11 @@ async func `Media type client preserves response type and length`(url: string) -
 }
 
 async func Main(arguments: string[]) -> Task<int> {
-    // A conflicting charset remains a terminal-failure subprocess probe.
     if arguments[0] == "charset" {
-        let Ok(media) = MediaType.Parse("text/plain; charset=iso-8859-1") else { Panic("Parse") }
-        _ = HttpStringContent("body", media)
-        Panic("Conflicting charset accepted")
+        let media = MediaType.Parse("text/plain; charset=iso-8859-1")!
+        let result = HttpStringContent.Create("body", media)
+        return ReportMediaType("Unsupported charset", Assert.True(
+            result is Failure(let error) && error.Charset == "iso-8859-1", "Expected the declared charset"))
     }
     if arguments[0] == "invalid" {
         let invalidOutcome = await `Invalid media types are rejected before DNS`(arguments[1])

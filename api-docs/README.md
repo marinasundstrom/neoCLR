@@ -1,5 +1,7 @@
 # API reference maintenance
 
+The native HTTP reference includes the [string-content factory](/docs/api/System/Web/Http/HttpStringContent/method_Create.html) and its [unsupported-charset record](/docs/api/System/Web/Http/UnsupportedCharsetError/index.html).
+
 The native reference lists `System.Collections.Comparer` alongside `Comparer<T>`.
 Its [Create method](/docs/api/System/Collections/Comparer/method_Create.html) adapts an ordering callback.
 

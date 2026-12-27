@@ -125,7 +125,7 @@ TryGetBytes and ReadText are removed; no compatibility aliases remain.
 | `HttpMemoryContent.Memory: ReadOnlyMemory<byte>` | Persistent readonly window; writes through another alias remain visible. |
 | `HttpStreamContent.Create(stream: InputStream, length: int, leaveOpen: bool) -> Result<HttpStreamContent, HttpError>` | Validates known length before reading or taking ownership. Negative length returns InvalidRequest; excessive length returns LimitExceeded. |
 | `HttpStringContent(text: string)` | Encodes owned UTF-8 bytes eagerly and selects text/plain; charset=utf-8. |
-| `HttpStringContent(text: string, contentType: string)` | Eager UTF-8 with an explicit media type. |
+| `HttpStringContent.Create(text: string, contentType: MediaType) -> Result<HttpStringContent, UnsupportedCharsetError>` | Retains the media type and eagerly encodes UTF-8. An absent charset stays absent. A conflicting charset returns its normalized name in `Charset` before encoding. |
 | `HttpStringContent.Read(content: HttpContent) -> Task<Result<string, HttpError>>` | Reads any content as owned strict UTF-8 text, without closing it or checking Content-Type. |
 
 Read returns Protocol for malformed UTF-8, Content preserving stream I/O failures,

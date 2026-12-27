@@ -30,7 +30,7 @@ extension JsonErrorConversion for JsonError {
 
 func JsonContent(value: JsonValue) -> Result<HttpContent, JsonError> {
     let text = JsonSerializer.SerializeNode(value).MapError(error => JsonError.LimitExceeded(error.Message))?
-    return Ok(HttpStringContent(text, "application/json; charset=utf-8"))
+    return Ok(HttpStringContent.Create(text, MediaType.Parse("application/json; charset=utf-8")!)!)
 }
 
 func CreateReport() -> Result<JsonObject, JsonError> {

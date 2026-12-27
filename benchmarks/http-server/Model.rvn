@@ -17,5 +17,5 @@ func RespondWithPerson(person: Person) -> Result<HttpServerResponse, HttpError> 
     }
     let headers = ArrayList<HttpHeader>()
     headers.Add(HttpHeader("Content-Type", "application/json; charset=utf-8"))
-    return Ok(HttpServerResponse(200, headers, HttpStringContent(text, "application/json; charset=utf-8")))
+    return Ok(HttpServerResponse(200, headers, HttpStringContent.Create(text, MediaType.Parse("application/json; charset=utf-8")!)!))
 }

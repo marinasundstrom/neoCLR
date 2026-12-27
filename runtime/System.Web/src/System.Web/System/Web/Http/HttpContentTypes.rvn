@@ -75,6 +75,9 @@ public class HttpStreamContent : HttpContent {
     }
 }
 
+/// The declared charset that UTF-8 string content cannot encode.
+public record class UnsupportedCharsetError(val Charset: string)
+
 /// <summary>Buffered UTF-8 text content, using text/plain by default.</summary>
 /// <remarks>Encoding is currently eager. Reading incoming text remains a separate consumer operation; this type does not imply that arbitrary received content is text.</remarks>
 public class HttpStringContent : HttpContent {
@@ -82,19 +85,17 @@ public class HttpStringContent : HttpContent {
     /// <param name="text">Text to encode into independently owned bytes.</param>
     init(text: string) : base(HttpText.Encode(text), "text/plain; charset=utf-8") { }
 
-    /// <summary>Encodes UTF-8 text with a validated Content-Type.</summary>
-    /// <param name="text">Text to encode into independently owned bytes.</param>
-    /// <param name="contentType">Media type with no charset or charset=utf-8; conflicting charsets fault.</param>
-    /// <remarks>Preserves absent charset, as appropriate for application/json. Does not serialize or validate the format.</remarks>
-    init(text: string, contentType: MediaType) : base(HttpText.Encode(text), Utf8ContentType(contentType)) { }
+    private init(bytes: Sequence<byte>, contentType: MediaType) : base(bytes, contentType) { }
 
-    private static func Utf8ContentType(contentType: MediaType) -> MediaType {
-        if let Some(charset) = contentType.CharSet {
-            if charset != "utf-8" {
-                Panic("HttpStringContent requires charset=utf-8")
-            }
+    /// <summary>Encodes text as UTF-8 and retains the supplied media type and its parameters.</summary>
+    /// <param name="text">Text to encode into independently owned bytes.</param>
+    /// <param name="contentType">A media type with an absent or UTF-8 charset.</param>
+    /// <returns>Content on success, or the unsupported charset reported by the media type. Validation precedes encoding.</returns>
+    static func Create(text: string, contentType: MediaType) -> Result<HttpStringContent, UnsupportedCharsetError> {
+        if contentType.CharSet is Some(let charset) && charset != "utf-8" {
+            return Failure(UnsupportedCharsetError(charset))
         }
-        return contentType
+        return Ok(HttpStringContent(HttpText.Encode(text), contentType))
     }
 
     /// <summary>Reads a buffered or streaming body as strict UTF-8 text.</summary>
@@ -143,10 +144,6 @@ public class HttpStringContent : HttpContent {
         }
     }
 
-    /// <summary>Encodes text as UTF-8 with an explicit outbound Content-Type.</summary>
-    /// <param name="text">Text to encode into independently owned bytes.</param>
-    /// <param name="contentType">Media type validated by the transport before sending.</param>
-    init(text: string, contentType: string) : base(HttpText.Encode(text), contentType) { }
 }
 
 // Enforce content length and lifetime while the shared text reader decodes chunks.
