@@ -1,5 +1,7 @@
 """Run the built StaticFiles fixture through the supplied neoCLR command."""
 import http.client
+import os
+import signal
 from pathlib import Path
 import subprocess
 import sys
@@ -49,14 +51,19 @@ def main(command):
         (root / "folder.txt").mkdir()
         for name in ["private.ini", ".private.txt", "../outside.txt"]:
             (root / name).write_bytes(b"private")
-        process = subprocess.Popen([*command, str(root)], stdout=subprocess.PIPE, text=True)
+        process = subprocess.Popen([*command, str(root)], stdout=subprocess.PIPE, text=True,
+                                   start_new_session=os.name == "posix")
         try:
             line = process.stdout.readline()
             assert line.startswith("LISTENING "), line
             verify(int(line.split()[1]))
         finally:
-            process.terminate()
-            process.wait(timeout=30)
+            if process.poll() is None:
+                if os.name == "posix":
+                    os.killpg(process.pid, signal.SIGTERM)
+                else:
+                    subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], check=False)
+                process.wait(timeout=30)
     print("Static file middleware checks passed")
 
 
