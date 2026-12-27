@@ -461,6 +461,10 @@ pub fn prepare(
                     | "neoCLR.Runtime.ReflectionPropertyGetCheck"
                     | "neoCLR.Runtime.ReflectionPropertySet"
                     | "neoCLR.Runtime.ReflectionPropertySetCheck"
+                    | "neoCLR.Runtime.ReflectionPropertySetValue"
+                    | "neoCLR.Runtime.ReflectionPropertySetValueCheck"
+                    | "neoCLR.Runtime.ReflectionPropertyGetValue"
+                    | "neoCLR.Runtime.ReflectionPropertyGetValueCheck"
             )
         })
     {

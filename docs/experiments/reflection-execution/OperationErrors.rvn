@@ -16,7 +16,7 @@ func Main() {
         Panic("An exact constructor checks arity")
     }
     let property = owner.GetProperties()[0]
-    let read: Result<Object?, PropertyReadError> = property.GetValue(null)
+    let read: Result<System.Runtime.Value, PropertyReadError> = property.GetValue(null)
     if read is not Failure(PropertyReadError.InvalidReceiver) {
         Panic("Reading requires a compatible receiver")
     }
@@ -26,6 +26,6 @@ func Main() {
     }
     property.SetValue(entry, 42)!
     let amount = property.GetValue(entry)!
-    if !(amount is int value && value == 42) { Panic("Expected updated amount") }
+    if !amount.Is<int>() || (int)amount != 42 { Panic("Expected updated amount") }
     Console.WriteLine("Passed exact constructor and property error contracts")
 }

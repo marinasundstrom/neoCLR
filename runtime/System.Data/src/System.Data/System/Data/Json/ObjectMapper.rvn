@@ -210,7 +210,7 @@ internal class ObjectMapper {
         for property in readable {
             if !property.IsStatic && property.GetGetMethod() is Some(_) {
                 CheckProperty(property, options).MapError(message => JsonWriteMappingError.UnsupportedMapping(message))?
-                let item: Object? = match property.GetValue(present) {
+                let item: Object? = match property.GetBoxedValue(present) {
                     Ok(let content) => content
                     Failure(let reason) => return Failure(JsonWriteMappingError.Reflection(reason.ToReflectionError()))
                 }
@@ -371,7 +371,7 @@ internal class ObjectMapper {
             Failure(let reason) => return Failure(JsonReadMappingError.Reflection(reason.ToReflectionError()))
         }
         for index in 0..properties.Count {
-            if let Failure(reason) = properties[index].SetValue(instance, values[index]) {
+            if let Failure(reason) = properties[index].SetBoxedValue(instance, values[index]) {
                 return Failure(JsonReadMappingError.Reflection(reason.ToReflectionError()))
             }
         }

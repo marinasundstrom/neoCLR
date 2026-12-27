@@ -44,7 +44,7 @@ also reject the supplied value. Invoking a selected constructor reports
 | Assign a string to the integer field | `FieldWriteError.InvalidValue` |
 | Write to the readonly field or read the private field | `AccessDenied` |
 
-For an `int | bool` field, declare `let answer: int | bool = 42` and call `choice.SetValue(model, answer)`. The carrier returned by `GetValue` retains the union type, so extracting the union also recovers its active integer.
+For an `int | bool` field or property, declare `let answer: int | bool = 42` and call `choice.SetValue(model, answer)`. The carrier returned by `GetValue` retains the union type, so extracting the union also recovers its active integer.
 
 A descriptor can reveal a private field without granting permission to read
 it. Constructor selection accepts exact scalar types or assignable references.

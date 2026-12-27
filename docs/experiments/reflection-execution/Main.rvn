@@ -1,6 +1,7 @@
 import System.*
 import System.Introspection.*
 import System.Runtime.Reflection.*
+import System.Runtime.*
 import System.Result.*
 import System.Optional.*
 
@@ -17,6 +18,7 @@ public class Report {
     }
 
     var Name: string? { get; set; } = ""
+    var Choice: int | bool { get; set; } = false
     val ReadOnly: int => 9
     val Restricted: int { get; private set; } = 0
 }
@@ -45,26 +47,28 @@ func CreateReport() -> Result<Object, ReflectionError> {
     let report = typeof(Report).CreateInstance().MapError(error => error.ToReflectionError())?
     let count = Property("Count")
     let initial = count.GetValue(report).MapError(error => error.ToReflectionError())?
-    Check(initial is int value && value == 7)
+    Check(initial.Is<int>() && (int)initial == 7)
     let _ = count.SetValue(report, 41).MapError(error => error.ToReflectionError())?
     let _ = Property("Name").SetValue(report, "Café").MapError(error => error.ToReflectionError())?
     return Ok(report)
 }
 
-func Main() {
+func Main(args: string[]) {
+    if args.Length == 0 || args[0] != "--properties-only" {
+        Check(typeof(int).CreateInstance() is Failure(DefaultConstructionError.UnsupportedType))
+        Check(typeof(Locked).CreateInstance() is Failure(DefaultConstructionError.AccessDenied))
+    }
     if let Ok(report) = CreateReport() {
         let count = Property("Count")
         if let Ok(value) = count.GetValue(report) {
-            Check(value is int number && number == 42)
+            Check(value.Is<int>() && (int)value == 42)
         } else {
             Panic("Property read failed")
         }
         Check(count.SetValue(report, "wrong") is Failure(PropertyWriteError.InvalidValue))
-        Check(count.SetValue(report, null) is Failure(PropertyWriteError.InvalidValue))
+        Check(count.SetValue<string?>(report, null) is Failure(PropertyWriteError.InvalidValue))
         Check(count.GetValue(null) is Failure(PropertyReadError.InvalidReceiver))
         Check(Property("ReadOnly").SetValue(report, 1) is Failure(PropertyWriteError.MissingAccessor))
-        Check(typeof(int).CreateInstance() is Failure(DefaultConstructionError.UnsupportedType))
-        Check(typeof(Locked).CreateInstance() is Failure(DefaultConstructionError.AccessDenied))
         let restricted = Property("Restricted")
         Check(restricted.MetadataToken is Some(let token) && token != 0)
         Check(restricted.GetSetMethod() is None)
@@ -75,12 +79,24 @@ func Main() {
         }
         Check(restricted.SetValue(report, 1) is Failure(PropertyWriteError.AccessDenied))
         let name = Property("Name")
-        Check(name.SetValue(report, null) is Ok(_))
+        Check(name.SetValue<string?>(report, null) is Ok(_))
         if let Ok(nullableValue) = name.GetValue(report) {
-            Check(nullableValue is null)
+            Check(nullableValue.Is<string?>() && (string?)nullableValue is null)
         } else {
             Panic("Nullable property read failed")
         }
+        let choice = Property("Choice")
+        let answer: int | bool = 42
+        choice.SetValue(report, answer)!
+        Check(choice.SetValue(report, 7) is Failure(PropertyWriteError.InvalidValue))
+        let packed = choice.GetValue(report)!
+        Check(packed.Type.Equals(typeof(int | bool)) && !packed.Is<int>())
+        let first = (int | bool)packed
+        Check(first is int n && n == 42)
+        let replacement = Value.From<int | bool>(true)
+        choice.SetValue(report, replacement)!
+        let second = (int | bool)choice.GetValue(report)!
+        Check(second is bool flag && flag)
         Console.WriteLine("Reflection checks passed")
     } else {
         Panic("Report creation failed")

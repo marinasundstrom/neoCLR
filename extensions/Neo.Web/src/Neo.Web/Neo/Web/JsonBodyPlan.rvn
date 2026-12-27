@@ -118,7 +118,7 @@ internal class JsonBodyPlan {
         for index in 0..properties.Count {
             if let Some(node) = Find(document, properties[index].Name) {
                 let value = children[index].Materialize(node, unions)?
-                if properties[index].SetValue(instance, value) is Failure(_) {
+                if properties[index].SetBoxedValue(instance, value) is Failure(_) {
                     return Failure(WebError.InvalidOptions("JSON body setter failed"))
                 }
             }

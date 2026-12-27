@@ -51,7 +51,7 @@ func Main() -> int {
         return 14
     }
     if property.GetValue(value) is Ok(let read) {
-        if read is string text {
+        if read.TryGet<string>() is Some(let text) {
             if text != "reflected" || report.Name != text {
                 return 15
             }

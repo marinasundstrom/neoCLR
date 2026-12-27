@@ -71,7 +71,49 @@ public extension TypeReflectionExtensions for TypeInfo {
 }
 
 public extension PropertyReflectionExtensions for PropertyInfo {
-    func GetValue(receiver: Object?) -> Result<Object?, PropertyReadError> {
+    /// Reads the property and packs its declared type.
+    func GetValue(receiver: Object?) -> Result<System.Runtime.Value, PropertyReadError> {
+        if self is RuntimePropertyInfo implementation {
+            if let Some(owner) = implementation.DeclaringType {
+                if owner is RuntimeNominalTypeInfo runtimeOwner {
+                    let handle = runtimeOwner.ExecutionHandle
+                    let status = neoCLR.Runtime.ReflectionPropertyGetValueCheck(handle, implementation.DefinitionIndex, receiver)
+                    if status == 0 {
+                        let value = neoCLR.Runtime.ReflectionPropertyGetValue(handle, implementation.DefinitionIndex, receiver)
+                        return Ok(value)
+                    }
+                    return Failure(ReadFailure(status))
+                }
+            }
+        }
+        return Failure(PropertyReadError.UnboundMetadata)
+    }
+
+    /// Packs the argument with its static type before invoking the setter.
+    func SetValue<T>(receiver: Object?, value: T) -> Result<(), PropertyWriteError> {
+        return self.SetValue(receiver, System.Runtime.Value.From<T>(value))
+    }
+
+    /// Invokes the setter with the exact represented value.
+    func SetValue(receiver: Object?, value: System.Runtime.Value) -> Result<(), PropertyWriteError> {
+        if self is RuntimePropertyInfo implementation {
+            if let Some(owner) = implementation.DeclaringType {
+                if owner is RuntimeNominalTypeInfo runtimeOwner {
+                    let handle = runtimeOwner.ExecutionHandle
+                    let status = neoCLR.Runtime.ReflectionPropertySetValueCheck(handle, implementation.DefinitionIndex, receiver, value)
+                    if status == 0 {
+                        neoCLR.Runtime.ReflectionPropertySetValue(handle, implementation.DefinitionIndex, receiver, value)
+                        return Ok(())
+                    }
+                    return Failure(WriteFailure(status))
+                }
+            }
+        }
+        return Failure(PropertyWriteError.UnboundMetadata)
+    }
+
+    /// Reads an object-compatible property for consumers working with boxed values.
+    func GetBoxedValue(receiver: Object?) -> Result<Object?, PropertyReadError> {
         if self is RuntimePropertyInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {
@@ -81,26 +123,15 @@ public extension PropertyReflectionExtensions for PropertyInfo {
                         let value: Object? = neoCLR.Runtime.ReflectionPropertyGet(handle, implementation.DefinitionIndex, receiver)
                         return Ok(value)
                     }
-                    if status == 1 {
-                        return Failure(PropertyReadError.UnboundMetadata)
-                    }
-                    if status == 3 {
-                        return Failure(PropertyReadError.AccessDenied)
-                    }
-                    if status == 5 {
-                        return Failure(PropertyReadError.MissingAccessor)
-                    }
-                    if status == 6 {
-                        return Failure(PropertyReadError.InvalidReceiver)
-                    }
-                    return Failure(PropertyReadError.UnsupportedProperty)
+                    return Failure(ReadFailure(status))
                 }
             }
         }
         return Failure(PropertyReadError.UnboundMetadata)
     }
 
-    func SetValue(receiver: Object?, value: Object?) -> Result<(), PropertyWriteError> {
+    /// Invokes an object-compatible setter with a boxed scalar or assignable reference.
+    func SetBoxedValue(receiver: Object?, value: Object?) -> Result<(), PropertyWriteError> {
         if self is RuntimePropertyInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {
@@ -110,26 +141,46 @@ public extension PropertyReflectionExtensions for PropertyInfo {
                         neoCLR.Runtime.ReflectionPropertySet(handle, implementation.DefinitionIndex, receiver, value)
                         return Ok(())
                     }
-                    if status == 1 {
-                        return Failure(PropertyWriteError.UnboundMetadata)
-                    }
-                    if status == 3 {
-                        return Failure(PropertyWriteError.AccessDenied)
-                    }
-                    if status == 5 {
-                        return Failure(PropertyWriteError.MissingAccessor)
-                    }
-                    if status == 6 {
-                        return Failure(PropertyWriteError.InvalidReceiver)
-                    }
-                    if status == 7 {
-                        return Failure(PropertyWriteError.InvalidValue)
-                    }
-                    return Failure(PropertyWriteError.UnsupportedProperty)
+                    return Failure(WriteFailure(status))
                 }
             }
         }
         return Failure(PropertyWriteError.UnboundMetadata)
+    }
+
+    private static func ReadFailure(status: int) -> PropertyReadError {
+        if status == 1 {
+            return PropertyReadError.UnboundMetadata
+        }
+        if status == 3 {
+            return PropertyReadError.AccessDenied
+        }
+        if status == 5 {
+            return PropertyReadError.MissingAccessor
+        }
+        if status == 6 {
+            return PropertyReadError.InvalidReceiver
+        }
+        return PropertyReadError.UnsupportedProperty
+    }
+
+    private static func WriteFailure(status: int) -> PropertyWriteError {
+        if status == 1 {
+            return PropertyWriteError.UnboundMetadata
+        }
+        if status == 3 {
+            return PropertyWriteError.AccessDenied
+        }
+        if status == 5 {
+            return PropertyWriteError.MissingAccessor
+        }
+        if status == 6 {
+            return PropertyWriteError.InvalidReceiver
+        }
+        if status == 7 {
+            return PropertyWriteError.InvalidValue
+        }
+        return PropertyWriteError.UnsupportedProperty
     }
 }
 

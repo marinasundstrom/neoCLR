@@ -5434,7 +5434,7 @@ fn interpret_instructions_with_dispatch(
                                 | crate::native::Binding::ReflectionCollection(_)
                                 | crate::native::Binding::ReflectionEnum(false)
                                 | crate::native::Binding::ReflectionMember(_)
-                                | crate::native::Binding::ReflectionProperty(_)
+                                | crate::native::Binding::ReflectionProperty(..)
                         ) {
                             if frames.len() >= limits.frames {
                                 return Err(Fault::coded(
@@ -5443,10 +5443,10 @@ fn interpret_instructions_with_dispatch(
                                 ));
                             }
                             let adapter =
-                                if let crate::native::Binding::ReflectionProperty(setter) = binding
+                                if let crate::native::Binding::ReflectionProperty(setter, exact) = binding
                                 {
                                     crate::reflection_properties::adapter(
-                                        module, &callee, &mut args, setter,
+                                        module, &callee, &mut args, setter, exact,
                                     )?
                                 } else if let crate::native::Binding::ReflectionArray(kind) =
                                     binding

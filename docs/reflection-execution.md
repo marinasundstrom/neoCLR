@@ -37,7 +37,7 @@ the resolved declaring type.
 
 ## Property execution checkpoint
 
-Four additional private services use the same canonical type identity checks:
+The boxed accessors use the following private services. The Value accessors use the corresponding `ReflectionPropertyGetValue` and `ReflectionPropertySetValue` execution and check services. Both paths use the same canonical type identity checks.
 
 | Service (neoCLR.Runtime prefix) | Parameters | Return |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ Property values can be references or built-in numeric, Boolean and Char scalars.
 Get boxes scalars; Set requires their exact boxed type. Reference assignment accepts
 compatible values and null. Null scalar values and numeric coercion are rejected.
 This does not establish JSON null/Optional mapping or nullable-annotation policy.
-Custom structs, enums and union value payloads remain unsupported.
+These were the limits of the boxed prototype. The current [property API](../api-docs/reflection.md#values-and-execution) also preserves declared structural unions through `System.Runtime.Value`.
 
 Compared with .NET [PropertyInfo.GetValue](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.propertyinfo.getvalue?view=net-10.0)
 and [SetValue](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.propertyinfo.setvalue?view=net-10.0)

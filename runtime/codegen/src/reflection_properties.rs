@@ -7,6 +7,9 @@ type Error = Box<dyn std::error::Error>;
 
 fn public_type(source: &neoclr::Module, ty: &Type) -> bool {
     match ty {
+        Type::Union(parts) | Type::Intersection(parts) => {
+            parts.iter().all(|t| public_type(source, t))
+        }
         Type::ArrayRef(t)
         | Type::Array(t)
         | Type::ByRef(t)
@@ -93,6 +96,10 @@ pub fn bind(
                     | "neoCLR.Runtime.ReflectionPropertyGetCheck"
                     | "neoCLR.Runtime.ReflectionPropertySet"
                     | "neoCLR.Runtime.ReflectionPropertySetCheck"
+                    | "neoCLR.Runtime.ReflectionPropertySetValue"
+                    | "neoCLR.Runtime.ReflectionPropertySetValueCheck"
+                    | "neoCLR.Runtime.ReflectionPropertyGetValue"
+                    | "neoCLR.Runtime.ReflectionPropertyGetValueCheck"
             )
         })
         .map(|(i, _)| i)
@@ -100,10 +107,11 @@ pub fn bind(
     for index in services {
         let f = &input.functions[index];
         let setter = f.name.contains("PropertySet");
+        let exact = f.name.contains("Value");
         let check = f.name.ends_with("Check");
         let mut parameters = vec![Type::RuntimeTypeHandle, Type::Int32, object.clone()];
         if setter {
-            parameters.push(object.clone());
+            parameters.push(if exact { Type::Value } else { object.clone() });
         }
         if f.owner.is_some()
             || f.instance
@@ -113,6 +121,8 @@ pub fn bind(
                     Type::Int32
                 } else if setter {
                     Type::Void
+                } else if exact {
+                    Type::Value
                 } else {
                     object.clone()
                 }
@@ -194,7 +204,10 @@ pub fn bind(
                         })
                         .transpose()?;
                     let reference = source.is_object_reference_type(&p.ty);
-                    let status = if !p.instance || !p.parameters.is_empty() {
+                    let status = if !p.instance
+                        || !p.parameters.is_empty()
+                        || !neoclr::native_metadata::supported_property_value(source, &p.ty, exact)
+                    {
                         2
                     } else if let Some(i) = target_index {
                         let f = &source.functions[i];
@@ -226,19 +239,21 @@ pub fn bind(
                     if status != 0 {
                         reject(&mut body, check, status);
                     } else {
-                        if !reference
-                            && !matches!(p.ty, Type::Int32 | Type::Int64 | Type::Boolean)
-                            && !source.is_boxable_record_property(&p.ty)
-                        {
-                            return Err("native property adapters require supported scalars, closed value records or reference values".into());
-                        }
                         body.extend([
                             Op::Arg(2),
                             Op::IsInstance(owner.clone()),
                             Op::ReferenceIsNull,
                         ]);
                         guard(&mut body, check, 6);
-                        if setter {
+                        if setter && exact {
+                            body.extend([
+                                Op::Arg(3),
+                                Op::IsValue(p.ty.clone()),
+                                Op::Bool(false),
+                                Op::Equal,
+                            ]);
+                            guard(&mut body, check, 7);
+                        } else if setter {
                             // Reference null is valid; scalar null is not a box.
                             let null_branch = if reference {
                                 let at = body.len() + 2;
@@ -296,7 +311,9 @@ pub fn bind(
                             if setter {
                                 body.extend([
                                     Op::Arg(3),
-                                    if reference {
+                                    if exact {
+                                        Op::UnpackValue(p.ty.clone())
+                                    } else if reference {
                                         Op::CastClass(p.ty.clone())
                                     } else {
                                         Op::UnboxAny(p.ty.clone())
@@ -315,7 +332,9 @@ pub fn bind(
                                     body.push(Op::Pop);
                                 }
                             } else {
-                                body.push(if reference {
+                                body.push(if exact {
+                                    Op::PackValue(p.ty.clone())
+                                } else if reference {
                                     Op::CastClass(object.clone())
                                 } else {
                                     Op::BoxValue(p.ty.clone())

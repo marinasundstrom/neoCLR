@@ -45,6 +45,13 @@ pub(crate) fn supported_value(module: &Module, ty: &Type) -> bool {
         )
 }
 
+/// Payload shapes accepted by the interpreter and native property adapters.
+pub fn supported_property_value(module: &Module, ty: &Type, exact: bool) -> bool {
+    supported_value(module, ty)
+        || module.is_boxable_record_property(ty)
+        || exact && matches!(ty, Type::Union(_))
+}
+
 pub(crate) fn value_matches(module: &Module, value: &Value, target: &Type) -> bool {
     match value {
         Value::NullObjectReference(_) => module.is_object_reference_type(target),
@@ -62,7 +69,7 @@ pub(crate) fn value_matches(module: &Module, value: &Value, target: &Type) -> bo
     }
 }
 
-fn resolve(module: &Module, args: &[Value], setter: bool) -> Result<Accessor, Error> {
+fn resolve(module: &Module, args: &[Value], setter: bool, exact: bool) -> Result<Accessor, Error> {
     if args.len() != if setter { 4 } else { 3 } {
         return Err(Error::InvalidProperty);
     }
@@ -87,8 +94,7 @@ fn resolve(module: &Module, args: &[Value], setter: bool) -> Result<Accessor, Er
         .ok_or(Error::InvalidProperty)?;
     if !property.instance
         || !property.parameters.is_empty()
-        || !(supported_value(module, &property.ty)
-            || module.is_boxable_record_property(&property.ty))
+        || !supported_property_value(module, &property.ty, exact)
     {
         return Err(Error::UnsupportedShape);
     }
@@ -120,8 +126,15 @@ fn resolve(module: &Module, args: &[Value], setter: bool) -> Result<Accessor, Er
     {
         return Err(Error::InvalidReceiver);
     }
-    if setter && !value_matches(module, &args[3], &property.ty) {
-        return Err(Error::InvalidValue);
+    if setter {
+        let valid = if exact {
+            matches!(&args[3], Value::Erased(v) if v.ty() == property.ty)
+        } else {
+            value_matches(module, &args[3], &property.ty)
+        };
+        if !valid {
+            return Err(Error::InvalidValue);
+        }
     }
     target.definition = method.definition;
     Ok(Accessor {
@@ -133,8 +146,8 @@ fn resolve(module: &Module, args: &[Value], setter: bool) -> Result<Accessor, Er
     })
 }
 
-pub(crate) fn check(module: &Module, args: &[Value], setter: bool) -> i32 {
-    resolve(module, args, setter).map_or_else(|error| error as i32, |_| 0)
+pub(crate) fn check(module: &Module, args: &[Value], setter: bool, exact: bool) -> i32 {
+    resolve(module, args, setter, exact).map_or_else(|error| error as i32, |_| 0)
 }
 
 pub(crate) fn adapter(
@@ -142,8 +155,9 @@ pub(crate) fn adapter(
     service: &Function,
     args: &mut [Value],
     setter: bool,
+    exact: bool,
 ) -> Result<Function, Fault> {
-    let accessor = resolve(module, args, setter)
+    let accessor = resolve(module, args, setter, exact)
         .map_err(|error| Fault::new(format!("reflection property access rejected: {error:?}")))?;
     let reference_value = module.is_object_reference_type(&accessor.value_type);
     let mut body = vec![Op::Arg(2)];
@@ -157,7 +171,9 @@ pub(crate) fn adapter(
     }
     if setter {
         body.push(Op::Arg(3));
-        body.push(if reference_value {
+        body.push(if exact {
+            Op::UnpackValue(accessor.value_type.clone())
+        } else if reference_value {
             Op::CastClass(accessor.value_type.clone())
         } else {
             Op::UnboxAny(accessor.value_type.clone())
@@ -175,7 +191,9 @@ pub(crate) fn adapter(
             body.push(Op::Pop);
         }
     } else {
-        body.push(if reference_value {
+        body.push(if exact {
+            Op::PackValue(accessor.value_type)
+        } else if reference_value {
             Op::CastClass(Type::from_name("System.Object"))
         } else {
             Op::BoxValue(accessor.value_type)
