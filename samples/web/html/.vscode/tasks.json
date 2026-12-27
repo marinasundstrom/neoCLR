@@ -1,0 +1,84 @@
+{
+  "version": "2.0.0",
+  "options": {
+    "cwd": "${workspaceFolder}",
+    "env": {
+      "MARKDOWN_RAVEN_SDK": "${config:raven.sdkPath}"
+    }
+  },
+  "tasks": [
+    {
+      "label": "Serve Markdown pages (interpreter)",
+      "type": "process",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
+      "args": [
+        "${workspaceFolder}/.vscode/run-sample.py",
+        "serve"
+      ],
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Serve Markdown pages (JIT)",
+      "type": "process",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
+      "args": [
+        "${workspaceFolder}/.vscode/run-sample.py",
+        "serve",
+        "--execution",
+        "jit"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Build Markdown sample",
+      "type": "process",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
+      "args": [
+        "${workspaceFolder}/.vscode/run-sample.py",
+        "build"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Verify Markdown pages",
+      "type": "process",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
+      "args": [
+        "${workspaceFolder}/.vscode/run-sample.py",
+        "verify"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Open About page in browser",
+      "type": "process",
+      "command": "python3",
+      "windows": {
+        "command": "python"
+      },
+      "args": [
+        "-m",
+        "webbrowser",
+        "-t",
+        "http://127.0.0.1:5080/about"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}

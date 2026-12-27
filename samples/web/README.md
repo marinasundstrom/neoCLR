@@ -402,6 +402,7 @@ the demo opts in only the public text representation.
 ### File-backed Markdown pages
 
 The [Markdown sample](html/Main.rvn) serves a trusted local directory on loopback.
+[Open the sample folder in VS Code](html/README.md) to build, serve or verify it with your development SDK.
 Start the built `HtmlPages` application with `[pages-directory] [port]`. The
 defaults are `pages` beneath the working directory and an ephemeral port. The
 sample prints its URL and runs until stopped. From the repository root with a
