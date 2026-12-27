@@ -2,6 +2,7 @@ module Examples.EndpointErrors
 
 import System.*
 import System.Result.*
+import System.Optional.*
 import System.Web.Http.*
 import Neo.Web.*
 
@@ -17,7 +18,9 @@ class Names {
 
 func Configure(app: WebApplication, path: string, names: Names, name: string) -> Result<EndpointBuilder, WebApplicationError> {
     let result = app.MapGet(path, Item)?
-        .WithName(names.Read(name))
+        .WithName(names.Read(name))?
+        .WithSummary("Read an item")?
+        .WithDescription("Return the requested item")
     return result
 }
 
@@ -32,6 +35,11 @@ func Main(arguments: string[]) -> Result<(), Error> {
     let names = Names()
     let first = Configure(app, "/items/{id}", names, "ReadItem")?
     if names.Calls != 1 || app.GetEndpoints()[0].Name != "ReadItem" { Panic("Missing named endpoint") }
+
+    let descriptor = app.GetEndpoints()[0]
+    if descriptor.Summary != "Read an item" || descriptor.Description != "Return the requested item" {
+        Panic("Successful chain lost endpoint metadata")
+    }
 
     let Failure(route) = Configure(app, "/items/{id}", names, "Skipped") else { Panic("Expected ambiguous route") }
     if route is EndpointRegistrationError registration {
@@ -71,6 +79,18 @@ func Main(arguments: string[]) -> Result<(), Error> {
         Configure(app, "/items/{id}", names, "Skipped")?
     }
     app.Dispose()
+    let calls = names.Calls
+    let closed = first.WithSummary("Late")?.WithDescription(names.Read("Skipped"))
+    let Failure(summaryError) = closed else { Panic("Expected closed summary") }
+    let report: WebApplicationError = summaryError
+    if report is not EndpointRegistrationClosedError || report.Message != "Endpoint registration is closed" || names.Calls != calls {
+        Panic("Closed summary must preserve its diagnostic and skip the description argument")
+    }
+    if report.Cause is Some(_) || report.StackTrace is Some(_) {
+        Panic("Closed registration must be a leaf error")
+    }
+    let description: Result<EndpointBuilder, EndpointRegistrationClosedError> = first.WithDescription("Late")
+    if description is not Failure(_) { Panic("Expected closed description") }
     if group.Map(HttpMethod.Put, "relative", Item) is not Failure(EndpointRegistrationError.RegistrationClosed) {
         Panic("Closed registration must precede pattern validation")
     }

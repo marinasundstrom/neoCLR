@@ -425,19 +425,23 @@ handler or a default 404. A matching version with the wrong method can yield
 
 ## Endpoint metadata (development)
 
-A setup function can use `WebApplicationError` when it needs to propagate either registration or naming failures. Import `Neo.Web.*` for the builder and error types. The following example returns the named builder.
+A setup function can use `WebApplicationError` to propagate failures from route registration, naming, and descriptive metadata. Import `Neo.Web.*` for the builder and error types. The following example returns the named builder.
 
 ```raven
 func Item(id: int) -> int => id
 
 func Configure(app: WebApplication) -> Result<EndpointBuilder, WebApplicationError> {
-    return app.MapGet("/items/{id}", Item)?.WithName("ReadItem")
+    let endpoint = app.MapGet("/items/{id}", Item)?
+        .WithName("ReadItem")?
+        .WithSummary("Read an item")?
+        .WithDescription("Return the requested item")
+    return endpoint
 }
 ```
 
-On both the application and a route group, `MapGet`, `MapPost`, and typed `Map(method, pattern, handler)` report `EndpointRegistrationError` for closed registration, an invalid pattern, an ambiguous route, an invalid handler or a service resolution failure. `WithName` reports `EndpointNameError` for closed registration, a blank name or a duplicate name. Both implement `WebApplicationError : Error`. Inspect the individual result to match every case, or read `Message` at the configuration boundary. A duplicate route skips the naming call and its arguments. A duplicate name leaves the newly registered endpoint unnamed.
+On both the application and a route group, `MapGet`, `MapPost`, and typed `Map(method, pattern, handler)` report `EndpointRegistrationError` for closed registration, an invalid pattern, an ambiguous route, an invalid handler or a service resolution failure. `WithName` reports `EndpointNameError` for closed registration, a blank name or a duplicate name. `WithSummary` and `WithDescription` share one failure type, `EndpointRegistrationClosedError`. All three error types implement `WebApplicationError : Error`. Inspect the individual result to match every case, or read `Message` at the configuration boundary. A duplicate route skips the naming call and its arguments. A duplicate name leaves the newly registered endpoint unnamed.
 
-At the process boundary, a trailing `?` propagates either failure through `System.Error`.
+At the process boundary, a trailing `?` propagates a setup failure through `System.Error`.
 
 ```raven
 func Main() -> Result<(), Error> {
@@ -459,7 +463,7 @@ second.MapGet("/items/{id}", VersionedItem)?
 ```
 
 Raven treats a `?` followed by a line break and a dot as `?.`.
-It calls each member on the successful builder. Adding a setter that returns `WebError` widens the shared error interface to `System.Error`. A failure skips later calls and
+It calls each member on the successful builder. Adding `WithTags`, which returns `WebError`, widens the shared error interface to `System.Error`. A failure skips later calls and
 their arguments. Successful registration and earlier metadata remain
 in place. The former `EndpointBuilderExtensions` forwarding methods
 have been removed. Migrate ordinary dots on mapping results to this
@@ -472,11 +476,11 @@ Omit the suffix to inspect the Result or use `!` to terminate on failure.
 | EndpointBuilder member | Contract |
 | --- | --- |
 | `WithName(name: string) -> Result<EndpointBuilder, EndpointNameError>` | Set a nonblank name unique within this application across methods, groups and versions. Comparison is ordinal and case-sensitive. Renaming releases the previous name. |
-| `WithSummary(summary: string) -> Result<EndpointBuilder, WebError>` | Replace the short operation summary. |
-| `WithDescription(description: string) -> Result<EndpointBuilder, WebError>` | Replace the detailed description. |
+| `WithSummary(summary: string) -> Result<EndpointBuilder, EndpointRegistrationClosedError>` | Replace the short operation summary. |
+| `WithDescription(description: string) -> Result<EndpointBuilder, EndpointRegistrationClosedError>` | Replace the detailed description. |
 | `WithTags(tags: string[]) -> Result<EndpointBuilder, WebError>` | Replace the ordered tags with a frozen copy. Duplicates are preserved. An empty array clears tags. Every tag must be nonblank. |
 
-Each operation returns the same builder on success. The summary, description and tag setters report `WebError.InvalidState` after startup or disposal. A blank tag reports `WebError.Routing`. Failure leaves the existing registration and
+Each operation returns the same builder on success. After startup or disposal, the summary and description setters return `EndpointRegistrationClosedError`, even when the supplied text matches the current value. The tag setter reports `WebError.InvalidState`. A blank tag reports `WebError.Routing`. Failure leaves the existing registration and
 previous metadata intact. Changes appear in subsequent descriptors. Earlier
 snapshots retain their tags and text. Descriptors share a read-only tag list
 until the next successful replacement. Call ToArrayList() for a mutable copy. These methods do not change routing,

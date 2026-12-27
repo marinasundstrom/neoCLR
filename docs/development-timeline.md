@@ -26750,3 +26750,19 @@ include a stack trace. The assistant proposed using the existing
 `FormatError()` at the process boundary. It follows causes and prints one
 previously captured trace. Entry-point formatting is a separate proposed
 change. See the [endpoint setup fixture](experiments/endpoint-errors/README.md).
+
+### 2026-12-27 — Scope of the web setup error interface
+
+While narrowing the summary and description setters, the author asked whether
+`WebApplicationError` could form a sealed family, or expose domain-specific
+information through a more specific interface. The assistant recommended an
+open diagnostic boundary so application-defined conventions could contribute
+errors. It proposed requiring a shared property only when every implementation
+can supply it and a caller needs it. The concrete errors already carry the
+duplicate name or conflicting pattern. Sealing the family remains a design
+question. The setters share one concrete closed-registration error.
+
+The author asked for initialized read-only properties on the closed-registration
+error because all three diagnostic values are fixed at construction. The
+implementation uses `val ... = ...`. The native image contains private backing
+fields and getter-only properties for `Message`, `Cause`, and `StackTrace`.

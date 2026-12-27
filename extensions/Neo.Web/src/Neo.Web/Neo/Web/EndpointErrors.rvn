@@ -1,6 +1,8 @@
 module Neo.Web
 
 import System.*
+import System.Diagnostics.*
+import System.Optional.*
 import Neo.DependencyInjection.*
 
 /// Diagnostic boundary for errors reported while configuring a web application.
@@ -40,4 +42,11 @@ public union EndpointNameError : WebApplicationError {
     override func ToString() -> string => Message
     val Cause: Optional<Error> => Optional<Error>.None
     val StackTrace: Optional<System.Diagnostics.StackTrace> => Optional<System.Diagnostics.StackTrace>.None
+}
+
+/// Endpoint registration has closed after application startup or disposal.
+public class EndpointRegistrationClosedError : WebApplicationError {
+    val Message: string = "Endpoint registration is closed"
+    val Cause: Optional<Error> = None
+    val StackTrace: Optional<StackTrace> = None
 }
