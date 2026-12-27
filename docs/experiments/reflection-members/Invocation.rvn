@@ -1,6 +1,7 @@
 import System.*
 import System.Introspection.*
 import System.Result.*
+import System.Runtime.*
 import System.Runtime.Reflection.*
 
 public open class Meter {
@@ -12,6 +13,9 @@ public open class Meter {
 
     virtual func Read(delta: int) -> int => Count + delta
     static func Echo(value: string?) -> string? => value
+    static func Choose(preferFirst: bool, first: int | bool, second: int | bool) -> int | bool {
+        return if preferFirst { first } else { second }
+    }
     func Clear() { }
     func Identity<T>(value: T) -> T => value
     private func Hidden() -> int => 0
@@ -35,7 +39,7 @@ func Check(ok: bool, message: string) {
 
 func Main(arguments: string[]) {
     if arguments.Length == 1 && arguments[0] == "inspect-only" {
-        Check(Method("Read").Invoke(Meter(20), 11) is Failure(MethodInvocationError.UnboundMetadata), "Metadata-only method")
+        Check(Method("Read").Invoke(Meter(20), Value.From(11)) is Failure(MethodInvocationError.UnboundMetadata), "Metadata-only method")
         Console.WriteLine("Passed method inspection without invocation")
         return
     }
@@ -47,17 +51,27 @@ func Main(arguments: string[]) {
     Check(type.CreateInstance<string>(1) is Failure(TypedConstructionError.InvalidResultType), "Typed result mismatch")
     let meter = typeof(DoubleMeter).CreateInstance<DoubleMeter>()!
     let read = Method("Read")
-    Check(read.Invoke(meter, 11)! is int value && value == 42, "Virtual dispatch and boxed result")
-    Check(read.Invoke(null, 11) is Failure(MethodInvocationError.InvalidReceiver), "Missing receiver")
-    Check(read.Invoke("wrong", 11) is Failure(MethodInvocationError.InvalidReceiver), "Wrong receiver")
-    Check(read.Invoke(meter, "11") is Failure(MethodInvocationError.InvalidArguments), "Wrong boxed argument")
+    Check((int)read.Invoke(meter, Value.From(11))! == 42, "Virtual dispatch and integer result")
+    Check(read.Invoke(null, Value.From(11)) is Failure(MethodInvocationError.InvalidReceiver), "Missing receiver")
+    Check(read.Invoke("wrong", Value.From(11)) is Failure(MethodInvocationError.InvalidReceiver), "Wrong receiver")
+    Check(read.Invoke(meter, Value.From("11")) is Failure(MethodInvocationError.InvalidArguments), "Wrong represented argument type")
     Check(read.Invoke(meter) is Failure(MethodInvocationError.InvalidArguments), "Missing argument")
     let echo = Method("Echo")
-    Check(echo.Invoke(null, null) is Ok(null), "Nullable argument and result")
-    Check(echo.Invoke(null, "value")! is string text && text == "value", "Reference result")
-    Check(echo.Invoke(meter, "value") is Failure(MethodInvocationError.InvalidReceiver), "Static receiver")
-    Check(Method("Clear").Invoke(meter) is Ok(null), "Void result")
-    Check(Method("Identity").Invoke(meter, 1) is Failure(MethodInvocationError.UnsupportedMethod), "Generic method")
+    let missing = echo.Invoke(null, Value.From<string?>(null))!
+    Check(missing.Is<string?>() && (string?)missing is null, "Typed null argument and result")
+    Check((string)echo.Invoke(null, Value.From("value"))! == "value", "Reference result")
+    Check(echo.Invoke(meter, Value.From("value")) is Failure(MethodInvocationError.InvalidReceiver), "Static receiver")
+    Check(Method("Clear").Invoke(meter)!.Is<System.Void>(), "Void result")
+    Check(Method("Identity").Invoke(meter, Value.From(1)) is Failure(MethodInvocationError.UnsupportedMethod), "Generic method")
     Check(Method("Hidden").Invoke(meter) is Failure(MethodInvocationError.AccessDenied), "Private method")
+    let choose = Method("Choose")
+    let answer = Value.From<int | bool>(42)
+    let other = Value.From<int | bool>(false)
+    let args: Value[] = [Value.From(true), answer, other]
+    let result = choose.Invoke(null, args)!
+    Check(result.Type.Equals(typeof(int | bool)) && !result.Is<int>(), "Declared return type")
+    let restored = (int | bool)result
+    Check(restored is int number && number == 42, "Active integer")
+    Check(choose.Invoke(null, Value.From(true), Value.From(42), other) is Failure(MethodInvocationError.InvalidArguments), "Active alternative alone is not the parameter type")
     Console.WriteLine("Passed reflection invocation parity")
 }

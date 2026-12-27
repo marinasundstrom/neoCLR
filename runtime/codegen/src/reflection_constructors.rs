@@ -52,6 +52,7 @@ pub fn bind(
     for index in services {
         let f = &input.functions[index];
         let check = f.name.ends_with("Check");
+        let payload = if f.name.starts_with("neoCLR.Runtime.ReflectionInvoke") { Type::Value } else { object.clone() };
         if f.owner.is_some()
             || f.instance
             || f.parameters
@@ -59,9 +60,9 @@ pub fn bind(
                     Type::RuntimeTypeHandle,
                     Type::Int32,
                     object.clone(),
-                    Type::ArrayRef(Box::new(object.clone())),
+                    Type::ArrayRef(Box::new(payload.clone())),
                 ]
-            || f.returns != if check { Type::Int32 } else { object.clone() }
+            || f.returns != if check { Type::Int32 } else { payload }
             || f.no_result
             || f.impl_flags != 0x1000
             || !f.body.is_empty()

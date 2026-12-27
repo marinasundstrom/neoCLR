@@ -276,7 +276,7 @@ impl<'a> Profile<'a> {
                         || !(matches!(f.ty, Type::Single | Type::Double | Type::Int32 | Type::Byte | Type::SByte | Type::Int16 | Type::UInt16 | Type::UInt32 | Type::Int64 | Type::UInt64 | Type::IntPtr | Type::UIntPtr | Type::RuntimeTypeHandle | Type::Boolean | Type::Void | Type::Value | Type::String | Type::Char | Type::Named(_) | Type::Tuple(_))
                             || matches!(&f.ty, Type::Ptr(t) if crate::scalar_abi::pointer_target(t))
                             || (references && matches!(&f.ty, Type::Function(_) | Type::Union(_) | Type::Intersection(_)))
-                            || (references && matches!(&f.ty, Type::ArrayRef(t) if matches!(**t, Type::Byte | Type::String | Type::Char | Type::Function(_) | Type::Named(_) | Type::Tuple(_) | Type::Union(_) | Type::Intersection(_) | Type::ArrayRef(_)) || crate::selection::scalar_array_element(t))))
+                            || (references && matches!(&f.ty, Type::ArrayRef(t) if matches!(**t, Type::Byte | Type::String | Type::Char | Type::Function(_) | Type::Named(_) | Type::Value | Type::Tuple(_) | Type::Union(_) | Type::Intersection(_) | Type::ArrayRef(_)) || crate::selection::scalar_array_element(t))))
                 })
             {
                 return Err(format!("{}: value profile requires supported closed records (inline values have at most sixteen fields)", t.name).into());
@@ -849,7 +849,7 @@ impl<'a> Profile<'a> {
                 if self.references
                     && matches!(
                         **t,
-                        Type::Tuple(_) | Type::Union(_) | Type::Intersection(_) | Type::ArrayRef(_)
+                        Type::Value | Type::Tuple(_) | Type::Union(_) | Type::Intersection(_) | Type::ArrayRef(_)
                     ) =>
             {
                 let element = self.ty(t)?;
@@ -1733,7 +1733,7 @@ impl<'a> Profile<'a> {
                 | Op::ArrayAddress(Type::Byte)
                 | Op::ArrayLength
                     if self.references => {}
-                Op::NewArray(t) if self.references && matches!(t, Type::ArrayRef(_)) => {
+                Op::NewArray(t) if self.references && matches!(t, Type::Value | Type::ArrayRef(_)) => {
                     self.ty(t)?;
                 }
                 Op::NewArray(t)
@@ -1754,7 +1754,8 @@ impl<'a> Profile<'a> {
                     if self.references
                         && matches!(
                             t,
-                            Type::Tuple(_)
+                            Type::Value
+                                | Type::Tuple(_)
                                 | Type::Union(_)
                                 | Type::Intersection(_)
                                 | Type::ArrayRef(_)
@@ -2213,14 +2214,14 @@ impl<'a> Profile<'a> {
                 Op::ReserveArray(t)
                     if matches!(
                         t,
-                        Type::Tuple(_) | Type::Union(_) | Type::Intersection(_) | Type::ArrayRef(_)
+                        Type::Value | Type::Tuple(_) | Type::Union(_) | Type::Intersection(_) | Type::ArrayRef(_)
                     ) =>
                 {
                     take(&mut stack, &Ty::Int)?;
                     stack.push(self.ty(&Type::ArrayRef(Box::new(t.clone())))?);
                 }
                 Op::NewArray(t) | Op::ReserveArray(t)
-                    if matches!(t, Type::Named(_) | Type::ArrayRef(_)) =>
+                    if matches!(t, Type::Value | Type::Named(_) | Type::ArrayRef(_)) =>
                 {
                     if matches!(op, Op::NewArray(_)) {
                         take_index(&mut stack)?;
@@ -2233,6 +2234,7 @@ impl<'a> Profile<'a> {
                     if matches!(
                         t,
                         Type::Named(_)
+                            | Type::Value
                             | Type::Tuple(_)
                             | Type::Union(_)
                             | Type::Intersection(_)
@@ -2254,6 +2256,7 @@ impl<'a> Profile<'a> {
                     if matches!(
                         t,
                         Type::Named(_)
+                            | Type::Value
                             | Type::Tuple(_)
                             | Type::Union(_)
                             | Type::Intersection(_)

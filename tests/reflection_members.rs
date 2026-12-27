@@ -12,6 +12,7 @@ fn services() -> String {
     ] {
         for check in [false, true] {
             let (tail, result) = match name {
+                "Invoke" => (",arrayref<Value>", "Value"),
                 "FieldSet" => (",Value", "Int32"),
                 "FieldGet" => ("", "Value"),
                 _ => (",arrayref<System.Object>", "System.Object"),
@@ -82,11 +83,9 @@ fn constructor_arguments_method_call_and_field_round_trip() {
     let mut m = invoke(
         MODEL,
         &format!(
-            "{}{}stloc item\n{}{}unbox.any Int32",
+            "{}{}stloc item\nldtoken Model\nldc.i4 9\nldloc item\nldc.i4 1\nnewarr Value\ndup\nldc.i4 0\nldc.i4 25\nvalue.pack Int32\nstelem Value\ncall neoCLR.Runtime.ReflectionInvoke(System.RuntimeTypeHandle,Int32,System.Object,arrayref<Value>)\nvalue.unpack Int32",
             args(17),
-            call("ConstructArgs", 0, "empty"),
-            args(25),
-            call("Invoke", 9, "item")
+            call("ConstructArgs", 0, "empty")
         ),
     );
     let index = m

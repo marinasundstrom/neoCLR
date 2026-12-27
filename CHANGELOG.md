@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- `MethodInfo.Invoke` takes `Value` arguments and returns a `Value` packed with the declared return type, including structural unions and unit. Rebuild callers and pack each argument at its declared parameter type. The receiver remains `Object?`.
+
 - Native reflection adapters use canonical type tokens for retained primitive declarations. With constructor metadata retained for `System.Int32`, `typeof(int).CreateInstance()` returns `DefaultConstructionError.UnsupportedType` on the JIT, matching the interpreter.
 
 ### 2026-12-27

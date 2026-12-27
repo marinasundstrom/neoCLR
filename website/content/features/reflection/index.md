@@ -16,8 +16,8 @@ Reading these descriptions leaves the constructor unexecuted.
 ```
 
 `CreateInstance<Model>(17)` executes the constructor. The sample’s `Method`
-helper finds a descriptor by name. Invoking `Add` with the constructed
-instance returns the boxed integer `42`. The static method `Twice` needs no
+helper finds a descriptor by name. Passing `Value.From(25)` to `Add` on the constructed
+instance returns a `Value` containing the integer `42`. Pack each argument at the method’s declared parameter type, including when that type is a structural union. The static method `Twice` needs no
 instance, so its receiver is `null`.
 
 ## Read and write members
@@ -26,8 +26,8 @@ instance, so its receiver is `null`.
 {{REFLECTION_FIELD_SAMPLE}}
 ```
 
-Setting `Count` changes the instance itself. Reading it back returns an
-object containing the integer `41`. Reading or writing a property calls its
+Setting `Count` changes the instance itself. Reading it back returns a
+`Value` containing the integer `41`. Reading or writing a property calls its
 getter or setter and can execute application code.
 
 ## Explicit failures
