@@ -65,23 +65,30 @@ func Exercise() -> Result<(), ReflectionError> {
     Check(Model.Twice(21) == 42)
     let doubled = Method("Twice").Invoke(null, 21).MapError(error => error.ToReflectionError())?
     Check(doubled is int value && value == 42)
-    let _ = Field("Count").SetValue(model, Value.From(41)).MapError(error => error.ToReflectionError())?
+    let _ = Field("Count").SetValue(model, 41).MapError(error => error.ToReflectionError())?
     let count = Field("Count").GetValue(model).MapError(error => error.ToReflectionError())?
     Check(count.Is<int>() && (int)count == 41)
     let read: Result<Value, FieldReadError> = Field("Count").GetValue(null)
     Check(read is Failure(FieldReadError.InvalidReceiver))
-    let write: Result<unit, FieldWriteError> = Field("Count").SetValue("wrong receiver", Value.From(3))
+    let write: Result<unit, FieldWriteError> = Field("Count").SetValue("wrong receiver", 3)
     Check(write is Failure(FieldWriteError.InvalidReceiver))
-    Check(Field("Count").SetValue(model, Value.From("wrong")) is Failure(FieldWriteError.InvalidValue))
+    Check(Field("Count").SetValue(model, "wrong") is Failure(FieldWriteError.InvalidValue))
     Check(model.Count == 41)
     let choice = Field("Choice")
-    choice.SetValue(model, Value.From<int | bool>(42)).MapError(error => error.ToReflectionError())?
-    Check(choice.SetValue(model, Value.From(7)) is Failure(FieldWriteError.InvalidValue))
+    let answer: int | bool = 42
+    choice.SetValue(model, answer).MapError(error => error.ToReflectionError())?
+    Check(choice.SetValue(model, 7) is Failure(FieldWriteError.InvalidValue))
     let packed = choice.GetValue(model).MapError(error => error.ToReflectionError())?
     Check(packed.Type.Equals(typeof(int | bool)) && !packed.Is<int>())
     let restored = (int | bool)packed
     Check(restored is int number && number == 42)
-    Check(Field("Fixed").SetValue(model, Value.From(9)) is Failure(FieldWriteError.AccessDenied))
+    let replacement = Value.From<int | bool>(true)
+    choice.SetValue(model, replacement).MapError(error => error.ToReflectionError())?
+    let reread = choice.GetValue(model).MapError(error => error.ToReflectionError())?
+    Check(reread.Is<int | bool>())
+    let updated = (int | bool)reread
+    Check(updated is bool flag && flag)
+    Check(Field("Fixed").SetValue(model, 9) is Failure(FieldWriteError.AccessDenied))
     Check(Field("secret").GetValue(model) is Failure(FieldReadError.AccessDenied))
     Check(Field("secret").IsPrivate)
     Check(Method("Add").Invoke(null, 1) is Failure(MethodInvocationError.InvalidReceiver))

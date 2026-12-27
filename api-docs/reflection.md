@@ -264,9 +264,12 @@ classes and public static fields of nongeneric nominal records. Static operation
 ignore the receiver, like .NET FieldInfo. Reads return `Result<Value, FieldReadError>`, preserving the declared type of
 supported scalar, reference and structural union fields. For example, reading an
 `int | bool` field that contains 42 produces a carrier whose `Is<int | bool>()`
-returns true. Writes take a [Value](value.md) with the exact field type. Use
-`Value.From<int | bool>(42)` for that union or `Value.From<Model?>(null)` for a
-nullable `Model` field. The receiver parameter remains `Object?`.
+returns true. The generic `SetValue<T>` packs the argument using its static type.
+For an `int | bool` field, declare `let answer: int | bool = 42` and call
+`field.SetValue(model, answer)`. Passing a bare `42` packs an `int` and
+returns `FieldWriteError.InvalidValue`. Use `SetValue<Model?>(model, null)`
+to supply a typed null. Passing an existing [Value](value.md) selects the
+carrier overload and preserves its represented type. The receiver parameter remains `Object?`.
 Writes return `Result<(), FieldWriteError>`. Both operations can report
 `UnboundMetadata`, `UnsupportedField`, `AccessDenied` or `InvalidReceiver`.
 A readonly or literal write reports `AccessDenied`. A write with an incompatible

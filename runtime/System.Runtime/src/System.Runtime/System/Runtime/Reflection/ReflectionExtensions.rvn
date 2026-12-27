@@ -197,6 +197,12 @@ public extension FieldReflectionExtensions for FieldInfo {
         }
         return Failure(FieldReadError.UnboundMetadata)
     }
+    /// Packs the argument with its static type T and assigns it to the field.
+    func SetValue<T>(receiver: Object?, value: T) -> Result<(), FieldWriteError> {
+        return self.SetValue(receiver, System.Runtime.Value.From<T>(value))
+    }
+
+    /// Assigns an existing carrier using its represented type.
     func SetValue(receiver: Object?, value: System.Runtime.Value) -> Result<(), FieldWriteError> {
         if self is RuntimeFieldInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
