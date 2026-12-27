@@ -1,115 +1,80 @@
 # Configuration: providers and hierarchical settings
 
-Development (2026-10-29): Neo.Configuration composes ordered configuration sources
-behind provider-independent contracts. Later providers take precedence; colon paths
-provide sections and immediate child enumeration. Sections remain live after writes
-and explicit reloads. In-memory and optional JSON file providers supply the initial implementation.
+A configuration builder reads settings from sources in registration order. When
+two sources supply the same key, the later one wins. Other keys keep their
+values. Consumers read a colon-delimited path such as `Greeting:Name` without
+needing to know which provider supplied it.
 
-Consumer contracts live in `Neo.Configuration.Abstractions`. The implementation
-assembly supplies the default builder/root/sections, memory source/provider and
-AddConfiguration integration with DI abstractions. The container borrows the
-configuration root; the application controls its lifetime.
+<a id="try-it"></a>
+<a id="environment-overrides-development"></a>
 
-The [integrated sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/README.md)
-reads appsettings.json to choose a greeting name and JSON localization directory,
-then injects Configuration alongside typed logging and localization into its service.
+## Override a JSON setting with an environment variable
 
-See the [configuration API reference](/docs/configuration.html) for members,
-ownership and null semantics. The JSON file provider accepts comments, trailing
-commas and a UTF-8 BOM, like Microsoft.Extensions.Configuration. Its maximum nesting depth is 64, without a provider-specific byte cap. Change notifications,
-binding and options remain future work; access is synchronous and serialized.
-
-## Try it
-
-Build configuration from appsettings.json, then read a colon-delimited key. The file is read during Build; `use` disposes the root.
-
-Run from `samples/extensions`, containing this appsettings.json:
-
-```json
-{
-  // Configuration accepts comments and trailing commas, like Microsoft's provider.
-  "Greeting": { "Name": "Ada", },
-  "Localization": { "Directory": "resources", },
-}
-```
+The `ConfigurationIntro` sample registers its JSON file first and prefixed
+environment variables second:
 
 ```raven
-module Examples.Extensions.Introductions.Configuration
-
-import System.*
-import Neo.Configuration.*
-
-func Main() -> int {
-    let builder: ConfigurationBuilder = DefaultConfigurationBuilder()
-    _ = builder.AddJsonFile("appsettings.json")
-    _ = builder.AddEnvironmentVariables("NEOCLR_")
-    use configuration = builder.Build()
-    Console.WriteLine(configuration["Greeting:Name"] ?? "world")
-    return 0
-}
+{{CONFIGURATION_PRECEDENCE_SAMPLE}}
 ```
 
-[Complete sample project](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/ConfigurationIntro) · [Build and run instructions](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/README.md#introductory-examples)
+Build the sample, then run these commands from `samples/extensions`, where
+`appsettings.json` sets `Greeting:Name` to `Ada`:
 
-## Watching configuration files (development)
-
-A single `Subscribe` callback receives the `FileSystemNotification` union.
-The standalone [FileSystemWatcher sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/file-watcher)
-shows debounced reload with failure preservation using the current JSON provider.
-That sample demonstrates application-controlled policy. AddJsonFile now also offers
-built-in opt-in reload, described below.
-See [the watcher contract](../../docs/file-system-watcher.html).
-
-## Reload appsettings.json
-
-Automatic reload is opt-in in the development API:
-
-```raven
-_ = builder.AddJsonFile("appsettings.json", reloadOnChange: true)
+```sh
+../../target/configuration-intro/app
+NEOCLR_Greeting__Name=Grace ../../target/configuration-intro/app
 ```
 
-The watcher reloads after a 250 ms quiet period. Existing sections and injected
-Configuration instances see new values. Failed background reads/parsing retain the
-last valid data. `LastReloadError` exposes the file or document cause and clears
-after a successful background reload. `TryLoad` reports watcher setup errors directly. Dispose the root to stop watching. Optional files use `optional: true`;
-deleting one clears its values. Keep the app's asynchronous event loop running.
+The first invocation prints `Ada` when the variable is unset. The second prints
+`Grace`. The environment provider strips `NEOCLR_` and translates the double
+underscore to a colon, so both sources supply exactly the same key. The JSON
+file still supplies `Localization:Directory`. The expression `?? "world"` is
+the application's default when the setting is null or absent.
+[Build the sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/README.md#introductory-examples)
+· [Environment provider](/docs/configuration.html#environment-variables)
 
-Try the [integrated DI sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/README.md)
-with `--watch`; it reads the greeting name repeatedly for 30 seconds.
-See the [complete reload contract](/docs/configuration.html#automatic-reload).
+<a id="toml-configuration-development-after-preview-20"></a>
 
-The sample returns `Task<Result<(), InvalidServiceRegistrationError | ServiceBuildError | ServiceProviderDisposedError | RequiredServiceError>>` from Main, so service failures
-propagate with `?`. See [entry-point results and exit codes](../error-handling/#return-an-outcome-from-main).
+## Choose defaults for a web application
 
+With a development SDK, Neo.Web reads optional `appsettings.toml`, optional
+`appsettings.{Environment}.toml`, then unprefixed environment variables.
+The web sample shows how one setting changes across those layers:
 
-## Environment overrides (development)
+| Active sources | Value read for `Greeting` |
+| --- | --- |
+| Base `appsettings.toml` | `Hello` |
+| Base and `appsettings.Development.toml` | `Welcome` |
+| Both files and a process variable `Greeting=Hi` | `Hi` |
 
-The optional `Neo.Configuration.EnvironmentVariables` assembly adds
-`builder.AddEnvironmentVariables(prefix: "NEOCLR_")`. Register it after JSON so
-`NEOCLR_Greeting__Name=Ada` overrides `Greeting:Name`. Keys ignore case;
-`__` becomes `:`, numeric segments identify array entries, and dots remain literal.
-Prefix filtering removes the prefix. Explicit Reload refreshes the snapshot;
-configuration writes do not change process variables. .NET 10 connection-string
-aliases are supported. See the [API reference](/docs/configuration.html#environment-variables).
+The development file changes the greeting and logging settings. It omits
+`Server:Port`, so the base file still supplies `8080`. Standalone applications
+choose their own providers with `AddTomlFile`, `AddJsonFile` and
+`AddEnvironmentVariables`. [Web sample settings](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web)
+· [Neo.Web configuration defaults](/features/neo-web/#default-application-settings)
 
-Development: disposable reload subscriptions notify after explicit root reloads
-and successful watched JSON replacements. Neo.Logging follows these notifications
-automatically, including for cached loggers; malformed JSON retains the previous
-settings. The [API guide](/docs/configuration.html#reload-subscriptions-development-2026-11-13)
-describes owner-thread callbacks and disposal.
+<a id="watching-configuration-files-development"></a>
+<a id="reload-appsettings.json"></a>
 
-## Typed options (development)
+## Observe an edit without restarting
 
-Neo.Options connects configuration to DI-managed typed settings. Options caches the
-default value, OptionsSnapshot caches per scope, and OptionsMonitor replaces named
-values and notifies subscribers after reload. Explicit construction and binding
-delegates keep the initial contract small; automatic binding and validation pipelines
-remain future work. See the [API guide](/docs/options.html) and tested
-[OptionsIntro sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/OptionsIntro).
+Run the extensions demo with `--watch` and change `Greeting:Name` in
+`appsettings.json`. The same service reads the updated name on its next greeting.
+The demo enables `reloadOnChange` for JSON and keeps the event loop running.
+After a 250 ms quiet period the provider attempts to load the edit. If the file
+contains malformed JSON, readers keep the last valid settings and
+`LastReloadError` exposes the cause. Disposing the root stops the watcher.
 
-## TOML configuration (development after Preview 20)
+The TOML provider supports explicit reload. The environment provider also takes
+a new snapshot on explicit reload. [Run the watch example](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/README.md#observe-configuration-changes)
+· [Reload and errors](/docs/configuration.html#automatic-reload)
 
-Neo.Web reads `appsettings.toml`, then `appsettings.{Environment}.toml`,
-then process environment variables. Other applications can add TOML files
-through `AddTomlFile`. JSON remains available through `AddJsonFile`. See
-[provider precedence, reload and migration](/docs/configuration.html#toml-file-configuration-development-after-preview-20).
+<a id="typed-options-development"></a>
+
+## Read settings as typed options
+
+Use `Neo.Options` when a consumer needs a settings object. In the
+`OptionsIntro` sample, `Options` retains the initial value,
+`OptionsSnapshot` retains a value within a scope, and `OptionsMonitor` provides
+the replacement value after reload. [Options sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/OptionsIntro)
+· [Options API](/docs/options.html)

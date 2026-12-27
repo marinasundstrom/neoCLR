@@ -1,146 +1,72 @@
 # Localization: strings for your application
 
-Development (2026-10-28): this API now has its own `Neo.Localization.dll` assembly. Update former `System` imports and rebuild consumers with the matching libraries.
+Use `Neo.Localization` to look up a message by key. A regional catalogue can
+override a single message while the rest come from the language or invariant
+catalogue. The culture used to format numbers and dates stays the same throughout
+that lookup.
 
-`Neo.Localization` separates resource lookup from cultural formatting.
-Load a JSON catalogue from a directory you choose, then use `Localizer` for
-key-based lookup. `Localizer<T>` associates resources with a feature type.
+<a id="try-it"></a>
+<a id="choose-a-directory-and-optional-scope"></a>
 
+## Follow a resource key through fallback
 
-## Try it
+The Swedish resource example loads the `FeatureX` scope with
+`provider.Load(Culture.SwedishSweden, "FeatureX")`. For **each key**, the provider
+looks first in `FeatureX.sv-SE.json`, then in `FeatureX.sv.json`, then in
+`FeatureX.json`. These lookups all use the same localizer:
 
-Create a small JSON catalogue and format a translated string. A missing key returns the key itself.
+| Lookup | First file containing the key | Displayed text |
+| --- | --- | --- |
+| `strings["regional"]` | `FeatureX.sv-SE.json` | `scoped sv-SE` |
+| `strings["neutral"]` | `FeatureX.sv.json` | `scoped sv` |
+| `strings["invoice", 12]` | `FeatureX.json` | `Totalt 12,00` |
 
-```raven
-module Examples.Extensions.Introductions.Localization
+The invoice template in the last file is `Totalt {0:F2}`. Lookup reaches the
+invariant file, but the localizer still formats the amount with the Swedish
+decimal comma. Without a scope, the same search uses `sv-SE.json`, `sv.json`
+and `invariant.json`. [Browse the example catalogues](https://github.com/marinasundstrom/neoCLR/tree/main/extensions/Neo.Localization/test/Neo.Localization.Tests/resources)
 
-import System.*
-import System.Result.*
-import Neo.Localization.*
+<a id="lookup-first-then-format"></a>
+<a id="small-json-catalogues"></a>
 
-func Main() -> int {
-    let Ok(strings) = JsonLocalizerProvider.Create("{\"Greeting\":\"Hej {0}!\"}") else { return 1 }
-    Console.WriteLine(strings["Greeting", "Ada"])
-    return 0
-}
-```
+## Handle a missing translation
 
-[Complete sample project](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/LocalizationIntro) · [Build and run instructions](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/README.md#introductory-examples)
+A catalogue is a flat UTF-8 JSON object with case-sensitive string keys and
+string values. Dots in keys are literal. A missing file is skipped; an empty
+translation is a deliberate value and stops the search. If every catalogue lacks
+the key, the indexer displays the key itself. Use `Find` to receive `None`
+instead. A missing-key handler can report an exhausted display lookup without
+reporting successful fallbacks.
 
-## Small JSON catalogues
-
-Resources are flat UTF-8 JSON objects whose keys and values are strings:
-
-```json
-{"Greeting":"Hej {0}!","menu.save":"Spara","empty":""}
-```
-
-Dots are literal key characters. Keys are case-sensitive and ordinal; translated
-text retains its Unicode content. Empty translations count as present.
-
-## Choose a directory and optional scope
-
-`JsonLocalizerProvider(directory)` configures loading without performing I/O.
-`Load(culture)` selects unscoped resources. `Load(culture, scope)` selects a feature,
-and `Load<T>(culture)` uses the type's simple name as its scope.
-Loading returns the original file or catalogue error. Scoped overloads also report
-`InvalidLocalizationScopeError` when the selected scope cannot name a resource.
-
-For Swedish resources, each key is resolved in this order:
-
-| Scope | Regional | Language | Invariant |
-| --- | --- | --- | --- |
-| None | sv-SE.json | sv.json | invariant.json |
-| FeatureX | FeatureX.sv-SE.json | FeatureX.sv.json | FeatureX.json |
-
-Fallback is per key, so a regional file need contain only its overrides. Missing
-files are skipped. Set `fallbackToInvariant: false` on the provider to omit the
-invariant fallback; explicitly selecting `Culture.Invariant` still loads it.
-
-## Lookup first, then format
-
-`strings["Greeting", name]` resolves the translation before inserting arguments
-using composite placeholders such as `{0}`. A missing resource returns the key
-unchanged. `strings.Find("Greeting", name)` instead returns `None` when absent.
-Without arguments, lookup returns the stored template unchanged. These assertions
-come from the built-in localization contract tests:
-
-```raven
-{{LOCALIZATION_FORMAT_SAMPLE}}
-```
-
-Formatting uses the selected culture even when the translation comes from a
-fallback file. Invalid composite templates follow `String.Format` error behavior;
-`Find` distinguishes missing resources, not malformed formatting.
-
-Attach `WithMissingKeyHandler` to report absent display keys to a console or logger.
-`Find` remains quiet, and successful fallback does not trigger a missing-key report.
+Set `fallbackToInvariant: false` when language-specific catalogues must supply
+the translations. Explicitly requesting `Culture.Invariant` still loads the
+invariant catalogue. Each file supports up to 64 KiB and 4,096 entries.
+[Catalogue format, errors and diagnostics](/docs/localization.html)
 
 ## Use a localizer through dependency injection
 
-Register a configured factory once. An open generic registration supplies
-`Localizer<T>` for each resource type requested by a consumer:
+The extensions sample injects `Localizer<GreetingService>` into its greeting
+service. The factory uses the type name as the scope and loads
+`resources/GreetingService.json`. The service reads the name from configuration
+and supplies it to the translation:
 
 ```raven
-let resources = JsonLocalizerProvider("resources")
-let services: ServiceCollection = DefaultServiceCollection()
-Assert.True(services.AddLocalization(JsonLocalizerFactory(resources, Culture.SwedishSweden)) is Ok(_), "Register resources")?
-Assert.True(services.AddScoped<LocalizedGreeting>() is Ok(_), "Register consumer")?
-let Ok(provider) = services.Build() else {
-    return Assert.True(false, "Build localized graph")
-}
-use root = provider
-let Ok(createdScope) = root.CreateScope() else {
-    return Assert.True(false, "Create scope")
-}
-use scope = createdScope
-let Ok(first) = scope.GetRequiredService<LocalizedGreeting>() else {
-    return Assert.True(false, "Resolve localized service")
-}
+{{LOCALIZED_GREETING_SAMPLE}}
 ```
 
-This excerpt comes from the built-in localization contract test; its assertions
-propagate `TestFailure` when setup fails. The scoped consumer
-formats `"Totalt {0:F2}"` from `FeatureX.json` as `"Totalt 12,00"` for Swedish,
-while a regional key still comes from `FeatureX.sv-SE.json`. Native applications
-must retain the consumer's constructor and `DefaultLocalizer` constructors for activation, as described in the
-[dependency injection sample](/features/dependency-injection/).
+With the sample settings, the message is `Hej Ada! Logging and localization are composed through DI.`
+The sample project includes native constructor retention for DI activation.
+[Run the extensions sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions)
+· [Choose the greeting name in configuration](/features/configuration/)
 
-## A bounded foundation
+<a id="a-bounded-foundation"></a>
 
-Reuse loaded localizers. Loading creates owned catalogues; ordinary lookup reuses
-stored strings without allocating a result wrapper. Formatting creates result text;
-fixed overloads for one to three arguments avoid an argument array.
+## Choose the message language for a web request
 
-This foundation supports the five built-in cultures and flat string catalogues,
-with a 64 KiB and 4,096-entry limit per file. Nested resources, plural rules, reload
-watching and shared concurrent caching are not implemented. The JSON DI factory
-reuses a lazy catalogue per resource type; direct provider.Load calls load independently. File loading is synchronous;
-borrowed input streams can be read asynchronously. Current native/JIT file loading
-requires the macOS host file-input service.
-
-[Localization API reference →](/docs/localization.html) ·
-[Culture and formatting →](/features/globalization/)
-
-In development builds, keep retention in `App.retention.json` beside
-`App.rvnproj`. Add this entry to its `types` array alongside the consumer's
-constructor entry:
-
-```json
-{
-  "name": "Neo.Localization.DefaultLocalizer`1",
-  "retain": ["constructors"]
-}
-```
-
-The complete file has `"schemaVersion": 1` and a `"types"` array. The native
-project builder reads it automatically; `--retention-file` selects another file.
-[Retention modes and boundaries →](/features/native-compilation/#retain-metadata-used-dynamically)
-
-The native project builder resolves this exact metadata name from the supplied
-class-library modules. It retains the closed adapter shapes observed through
-`Localizer<T>` requests; it does not enable arbitrary runtime code generation.
-
-The provider-neutral contracts, typed adapter, formatting and diagnostic decorators
-now live in `Neo.Localization.Abstractions`, which references only System.Runtime.
-JSON resources and DI integration remain in `Neo.Localization`, using DI abstractions.
+The Neo.Web elapsed-time sample offers English and French messages, with US or
+Swedish formatting. A request with `Accept-Language: fr-CH, sv;q=0.8` receives
+`Content-Language: fr` and the body `0:00:01,5 de temps écoulé`. French supplies
+the sentence and Swedish supplies the decimal comma. With US formatting the
+same template yields `0:00:01.5 de temps écoulé`. Run this example with a
+development SDK that supports request localization. [Elapsed-time sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization)
+· [Culture and formatting](/features/globalization/)
