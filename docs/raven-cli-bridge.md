@@ -21819,3 +21819,12 @@ The development core uses this bound for [typed numeric parsing](raven-parsing-a
 Closed generic method calls on the interpreter and JIT preserve IntPtr and
 UIntPtr as distinct native-width arguments. Each resolves its own signed or
 unsigned Parse implementation, including the explicit-culture overload.
+
+### Experiment branch: struct receiver requirements
+
+With the native Self contract enabled, Raven records `where Self: struct` on
+an interface using a compiler-owned marker in extended CLI metadata. Importing
+Raven checks concrete class conformance and emits a value-type constraint for a
+generic caller whose interface bound carries this requirement. The engines reuse
+their existing generic machinery. Independent runtime enforcement and a native
+metadata representation remain open. See the [experiment and validation](experiments/self-struct/README.md).

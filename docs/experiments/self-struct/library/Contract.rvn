@@ -1,0 +1,6 @@
+module ReceiverContracts
+
+public interface ValueContract<E> where Self: struct {
+}
+
+public func RequireStruct<T>(value: T) -> T where T: struct => value
