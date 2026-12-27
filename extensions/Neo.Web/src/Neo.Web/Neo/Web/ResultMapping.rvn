@@ -96,7 +96,7 @@ public class DefaultHttpResultMapper : HttpResultMapper {
 /// Type-specific registrations precede standard Result/Optional unwrapping and method defaults.
 public class ResultMappingMiddleware : Middleware {
     init() {}
-    async func InvokeAsync(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+    async func InvokeAsync(context: HttpContext, next: RequestDelegate) -> Task<Result<unit, WebError>> {
         (await next(context))?
         let pending = context.TakeEndpointResult()
         if pending is null { return Result<unit, WebError>.Ok(()) }

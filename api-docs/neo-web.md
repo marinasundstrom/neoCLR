@@ -39,7 +39,7 @@ Localized responses include `Accept-Language` in `Vary`, preserving existing tok
 
 ```raven
 func InvokeAsync(context: HttpContext,
-    next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>>
+    next: RequestDelegate) -> Task<Result<unit, WebError>>
 ```
 
 Await `next(context)` at most once, or return to short-circuit. Register the
@@ -178,12 +178,12 @@ readiness, additional protocols and IIS/external-host implementations remain fut
 | `MapOpenApi(pattern: string = "/openapi/v1.json", apiVersion: string? = null) -> Result<EndpointBuilder, WebError>` | [Serve a document](#openapi-development) after AddOpenApi. |
 | `GenerateOpenApi(title: string, version: string, apiVersion: string? = null) -> Result<string, WebError>` | [Export the current document](#openapi-development) without starting the listener. |
 | `GetEndpoints() -> Sequence<EndpointDescriptor>` | [Snapshot of mapped endpoints and their handler contracts](#endpoint-discovery-development), in registration order. |
-| `MapContext(method: string, pattern: string, handler: (Neo.Web.HttpContext) -> Task<Result<unit, WebError>>) -> Result<EndpointBuilder, WebError>` | Registers one callback atomically; invalid method/pattern, ambiguous overlap or frozen/disposed state returns failure. |
+| `MapContext(method: string, pattern: string, handler: RequestDelegate) -> Result<EndpointBuilder, WebError>` | Registers one callback atomically; invalid method/pattern, ambiguous overlap or frozen/disposed state returns failure. |
 | `RunAsync(cancellationToken: CancellationToken = default) -> Task<Result<unit, WebError>>` | Freezes registration, opens a listener and returns its joined lifetime. A listen attempt consumes the single-run application. |
-| `Use(handler: (HttpContext, (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>>) -> Result<WebApplication, WebError>` | Adds middleware around routing and terminal handling, in registration order. Await next(context) to continue, or return to short-circuit. Frozen/disposed registration returns InvalidState. |
+| `Use(handler: (HttpContext, RequestDelegate) -> Task<Result<unit, WebError>>) -> Result<WebApplication, WebError>` | Adds middleware around routing and terminal handling, in registration order. Await next(context) to continue, or return to short-circuit. Frozen/disposed registration returns InvalidState. |
 | `UseMiddleware<T: Middleware>() -> Result<WebApplication, WebError>` | Adds a typed middleware stage; resolves its explicit DI registration from each request scope. Frozen/disposed registration returns InvalidState. |
-| `Map(pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<EndpointBuilder, WebError>` | Registers a fixed context handler for all HTTP methods at a route pattern. |
-| `Run(handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<unit, WebError>` | Installs the single terminal handler for requests left unmatched by routing; does not start the server. Duplicate/frozen/disposed registration returns InvalidState. |
+| `Map(pattern: string, handler: RequestDelegate) -> Result<EndpointBuilder, WebError>` | Registers a fixed context handler for all HTTP methods at a route pattern. |
+| `Run(handler: RequestDelegate) -> Result<unit, WebError>` | Installs the single terminal handler for requests left unmatched by routing; does not start the server. Duplicate/frozen/disposed registration returns InvalidState. |
 | `Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Register a typed handler for the supplied HTTP method. |
 | `MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Registers a GET function value after inspecting its bound signature and caching its binding plan. |
 | `MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Registers a POST function value under the same binding/result contract. |
@@ -215,7 +215,13 @@ matching path 405 with Allow. HEAD and OPTIONS require explicit registration.
 
 ## Pipeline foundation
 
-The fixed terminal shape is `(HttpContext) -> Task<Result<unit, WebError>>`.
+`Neo.Web.RequestDelegate` names the request pipeline signature.
+
+```raven
+public type RequestDelegate = (context: HttpContext) -> Task<Result<unit, WebError>>
+```
+
+A middleware continuation, a fixed endpoint and the unmatched-request handler each receive the active context and complete when their downstream work finishes. Generic route registration adapts the application handler to this signature.
 `Map` registers an all-method route; `Run` installs an unpatterned terminal handler.
 `RunAsync` remains the application lifetime operation. Registration freezes when
 listening begins. Middleware is composed once when RunAsync starts. The first registered middleware
@@ -383,8 +389,8 @@ route parameter. It does not activate version selection.
 | `MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Register a typed GET endpoint. |
 | `MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Register a typed POST endpoint. |
 | `Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, WebError>` | Register a typed endpoint for a specific method. |
-| `Map(pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<EndpointBuilder, WebError>` | Register a context handler for every method at this path. |
-| `MapContext(method: string, pattern: string, handler: (HttpContext) -> Task<Result<unit, WebError>>) -> Result<EndpointBuilder, WebError>` | Parse the method and register a method-specific context handler. |
+| `Map(pattern: string, handler: RequestDelegate) -> Result<EndpointBuilder, WebError>` | Register a context handler for every method at this path. |
+| `MapContext(method: string, pattern: string, handler: RequestDelegate) -> Result<EndpointBuilder, WebError>` | Parse the method and register a method-specific context handler. |
 
 A child template or nested prefix must be empty or begin with `/`. Empty
 selects the exact prefix. When both sides supply the boundary slash, one is

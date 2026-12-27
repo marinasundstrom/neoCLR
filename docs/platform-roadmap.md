@@ -1,7 +1,8 @@
 # neoCLR platform roadmap
 
 The [nominal callable integration fixture](experiments/nominal-callables/README.md)
-covers cross-assembly identity, reflection and dynamic invocation. Extending
+covers cross-assembly identity, reflection and dynamic invocation. Neo.Web uses
+[RequestDelegate](experiments/nominal-callables/request/README.md) for middleware continuations and endpoint dispatch. Extending
 the structural `func` constraint to accept a nominal callable remains a
 separate generic contract decision.
 

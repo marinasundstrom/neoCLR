@@ -23,21 +23,39 @@ func Dispatch(context: HttpContext) -> Task<Result<unit, WebError>> {
     return namedHandler(context)
 }
 
+func Typed() -> Neo.Web.Http.Ok<string> => Neo.Web.Http.Ok<string>("mapped")
+
+class RequestCounter {
+    var Count: int = 0
+
+    async func Around(context: HttpContext, next: RequestDelegate) -> Task<Result<unit, WebError>> {
+        Count += 1
+        let outcome = await next(context)
+        return outcome
+    }
+}
+
 async func Main() -> Task<()> {
     use builder = WebApplication.CreateBuilder()
     builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     use app = builder.Build()!
+    let counter = RequestCounter()
+    app.Use(counter.Around)!
+    app.MapGet("/typed", Typed)!
     app.Run(Dispatch)!
     let lifetime = app.RunAsync()
     let url = "http://127.0.0.1:" + app.GetLocalPort()!.ToString()
     use client = HttpClient()
     let first = await client.GetString(url + "/lambda")
     let second = await client.GetString(url + "/function")
+    let mapped = await client.GetString(url + "/typed")
     app.Stop()
     let stopped = await lifetime
     stopped!
     let firstBody = first!
     let secondBody = second!
     if firstBody != "lambda" || secondBody != "function" { Panic("Wrong request delegate response") }
+    let mappedBody = mapped!
+    if mappedBody != "mapped" || counter.Count != 3 { Panic("Wrong mapped response or middleware count") }
     Console.WriteLine("RequestDelegate served lambda and function")
 }

@@ -1,5 +1,11 @@
 # Development conversation record
 
+## 2026-12-27 — One request delegate from middleware to dispatch
+
+After reviewing callers of the structural function constraint, the author selected a nominal RequestDelegate for the fixed Neo.Web pipeline. The author highlighted that this gives an API a delegate-like identity while allowing applications to use ordinary structural functions. Generic endpoint registration still inspects the application's handler signature and adapts it at registration. The [cross-assembly sample](experiments/nominal-callables/request/README.md) exercises the two paths with loopback HTTP.
+
+The author asked to review comparers next, followed by other class-library APIs that could benefit from associated types, type declarations or nominal callables. The review should preserve familiar everyday call sites and can recommend redesign where a concrete caller benefits. The assistant identified the callback accepted by FunctionComparer as an ordering example, and equality plus matching hash codes as a policy that a hash collection must retain for its lifetime. The assistant proposed reviewing service factories after comparers because the same callable contract appears across transient, scoped and singleton registrations.
+
 ## 2026-12-27 — Nominal identity for boxed callables
 
 The author asked that a boxed Adder retain its constructed type and expose

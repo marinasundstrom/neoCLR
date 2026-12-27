@@ -87,7 +87,7 @@ public class OutputCacheMiddleware : Middleware {
     }
 
     /// Replays an eligible hit or invokes the next stage and snapshots a successful buffered representation.
-    async func InvokeAsync(context: HttpContext, next: (HttpContext) -> Task<Result<unit, WebError>>) -> Task<Result<unit, WebError>> {
+    async func InvokeAsync(context: HttpContext, next: RequestDelegate) -> Task<Result<unit, WebError>> {
         let request = context.Request
         let path = request.Target
         let Some(route) = routes.Find(path) else { return await next(context) }

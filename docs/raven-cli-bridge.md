@@ -21858,3 +21858,5 @@ loader checks that the by-value carrier contains one matching private function
 field. Raven emits a checked function conversion and a forwarding Invoke method.
 Binding and reflection consume the typed metadata. Boxing uses the ordinary
 nominal identity. The .NET target diagnoses the declaration as unsupported.
+
+Neo.Web binds named handlers and instance methods to its native RequestDelegate. The matching Raven compiler converts the method group to the declared signature before binding the nominal value and permits by-value capture in async middleware. Rebuild consumers that implement Middleware.

@@ -443,3 +443,5 @@ python3 samples/web/html/verify.py target/html-pages/app
 
 For `neoclr run`, end the runtime arguments with `--` so the checker can append
 the temporary directory and port as application arguments.
+
+WebDemo’s `LogRequest` middleware awaits `next(context)` through a `RequestDelegate`. Generic route handlers such as `Greeting` retain their route and service parameters.

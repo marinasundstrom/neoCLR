@@ -56,10 +56,10 @@ internal class EndpointRegistration {
     }
 
     val Priority: int
-    val Handler: (HttpContext) -> Task<Result<unit, WebError>>
+    val Handler: RequestDelegate
 
     init(method: HttpMethod?, pattern: RoutePattern, source: string,
-        handler: (HttpContext) -> Task<Result<unit, WebError>>, plan: Optional<HandlerPlan>,
+        handler: RequestDelegate, plan: Optional<HandlerPlan>,
         version: string?) {
         ApiVersion = version
         Plan = plan

@@ -1130,6 +1130,9 @@ pub fn restore_interface_proofs(
         }
     }
     for (target, original) in target.functions.iter_mut().zip(&original.functions) {
+        // A row-preserving rename keeps the generated invocation adapter's private
+        // payload access. This capability is never read from serialized input.
+        target.projects_callable_binding = original.projects_callable_binding;
         target.native_interface_slot = original.native_interface_slot.clone();
     }
     Ok(())
@@ -1543,6 +1546,20 @@ pub fn retain_declaration_access(
 
 #[cfg(test)]
 mod declaration_access_tests {
+    #[test]
+    fn nominal_rewrite_restores_callable_access_only_for_the_original_adapter() {
+        let mut source = crate::assemble(
+            ".module Callables\n.function Adapter() -> Int32\nldc.i4 1\nret\n.end\n.function Ordinary() -> Int32\nldc.i4 0\nret\n.end\n",
+        ).unwrap();
+        source.functions[0].projects_callable_binding = true;
+        let encoded = serde_json::to_value(&source).unwrap();
+        let mut rewritten: crate::Module = serde_json::from_value(encoded).unwrap();
+        assert!(!rewritten.functions[0].projects_callable_binding);
+        super::restore_interface_proofs(&mut rewritten, &source, |ty| Ok(ty.clone())).unwrap();
+        assert!(rewritten.functions[0].projects_callable_binding);
+        assert!(!rewritten.functions[1].projects_callable_binding);
+    }
+
     #[test]
     fn native_declaration_access_proof_is_not_persisted() {
         let source = crate::assemble(".module AccessProof\n.type class Owner<T>\n.end\n").unwrap();
