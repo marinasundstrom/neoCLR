@@ -12,6 +12,14 @@ is under qualification; matching runtime and metadata-library changes are requir
 compiler source is unchanged. Hosting types are in `Neo.Web`; response contracts and outcomes are in
 `Neo.Web.Http`. Both modules belong to the `Neo.Web.dll` assembly.
 
+## Static files (development)
+
+`WebApplication.UseStaticFiles(directory: string) -> Result<WebApplication, WebError>` registers middleware at the current position in the pipeline. For example, `app.UseStaticFiles("public")!` serves `public/images/logo.png` at `/images/logo.png`. Relative directories resolve against the process working directory. An empty directory argument returns `InvalidOptions`. Registration after startup or disposal returns `InvalidState`.
+
+GET returns the file bytes. HEAD sends the same content type and byte length with an empty body. A query string does not affect the lookup. Supported extensions are HTML/HTM, CSS, JS, TXT, JSON, SVG, PNG, JPG/JPEG and GIF, matched case-insensitively. Missing files, directories, unknown extensions and other HTTP methods pass to the next stage. This follows the middleware ordering and known-content-type approach of [ASP.NET Core static files](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/static-files).
+
+Supply a directory whose **entire contents are public**, including any symbolic-link targets. Use a publisher-controlled tree. Paths may contain ASCII letters, digits, hyphens, underscores and interior periods. Empty segments, leading or trailing periods and percent escapes fall through. Files are measured in 8 KiB chunks, rewound and served from the same open stream up to the transport's 1 MiB limit. Oversized files and failures before the response starts produce 500. Publish edits by replacing the file atomically so an in-flight response can finish reading its open version. Range requests, conditional responses and directory indexes are outside this first version.
+
 ## Request localization (development after Preview 20)
 
 `WebApplication.UseRequestLocalization(defaultCulture: Culture, defaultUILanguage: Language, supportedCultures: Culture[], supportedUILanguages: Language[]) -> Result<WebApplication, WebError>` registers a stage before handlers or middleware that need the selection. Registration after startup or disposal returns `WebError.InvalidState`. The stage snapshots both arrays. Each default is itself supported, so an empty array selects just that default.

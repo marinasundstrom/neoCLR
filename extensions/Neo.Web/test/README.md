@@ -31,3 +31,9 @@ quoted parameters, wildcard exclusions, explicit ContentType conflicts, 400/406,
 manual HTML/bodyless bypass, Vary preservation, scoped formatter lifetime, missing
 services, content-type mismatches and cancellation. The XML fixture only serializes
 integers. [Evidence](../../../docs/validation/web-formatting-20261210/README.md).
+
+The separate `StaticFiles` loopback fixture runs a server followed by a fallback
+middleware. Build its project against the development bundle, then invoke
+`python3 StaticFiles/verify.py <neoCLR run command ending in -->`. The driver
+creates a disposable public directory and checks exact binary bytes, HEAD,
+content types, missing files, unsupported methods and path handling.

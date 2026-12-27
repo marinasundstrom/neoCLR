@@ -184,6 +184,15 @@ public class WebApplication : Disposable {
         return Ok(self)
     }
 
+    /// Serves GET and HEAD requests for recognized static assets from a trusted public directory.
+    /// Missing files and unsupported paths continue to the next middleware.
+    func UseStaticFiles(directory: string) -> Result<WebApplication, WebError> {
+        if !CanRegister { return Failure(WebError.InvalidState) }
+        if directory.IsEmpty { return Failure(WebError.InvalidOptions("Static files require a public directory")) }
+        let stage = StaticFileMiddleware(directory)
+        return Use(stage.InvokeAsync)
+    }
+
     /// Selects the request formatting culture and UI language independently from Accept-Language.
     /// Defaults are also candidates. Additional supported values are copied at registration.
     func UseRequestLocalization(defaultCulture: Culture, defaultUILanguage: Language,

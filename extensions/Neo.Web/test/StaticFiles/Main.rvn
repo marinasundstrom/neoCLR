@@ -1,0 +1,23 @@
+module Tests.StaticFiles
+
+import System.*
+import System.Concurrency.Tasks.*
+import System.Result.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+
+async func Main(args: string[]) -> Task<int> {
+    use builder = WebApplication.CreateBuilder()
+    builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
+    use app = builder.Build()!
+    if app.UseStaticFiles("") is Ok(_) { return 1 }
+    app.UseStaticFiles(args[0])!
+    app.Use((context, next) => {
+        context.Respond(418)
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    })!
+    let lifetime = app.RunAsync()
+    Console.WriteLine("LISTENING " + app.GetLocalPort()!.ToString())
+    let outcome = await lifetime
+    return if outcome is Ok(_) { 0 } else { 1 }
+}
