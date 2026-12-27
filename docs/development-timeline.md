@@ -1,5 +1,15 @@
 # Development conversation record
 
+## 2026-12-27 — Nominal callable reintegration
+
+The author identified a future request delegate as a reason to give a function
+signature a nominal identity, then chose to keep Neo.Web’s existing structural
+handler API. The author requested website documentation and chose to qualify a
+native representation before exposing the declaration on main. The experiment’s
+struct and signature attribute serve as a comparison for that qualification.
+See the [function types guide](../website/content/features/functions/index.md)
+and [compiler and runtime experiment](https://github.com/marinasundstrom/neoCLR/tree/experiment/nominal-callables/docs/experiments/nominal-callables).
+
 ## 2026-12-27 — Nominal callable types as a future declaration case
 
 The author proposed a constrained callable declaration, `type Adder<T> = (left: T, right: T) -> T where T : Number`, as a possible delegate-like use of `type`. The assistant suggested testing two declarations with identical call signatures, overload selection and conversion of a lambda with an expected nominal type. Whether this spelling declares an alias or a distinct callable identity, and how each target would represent it, remain design questions.

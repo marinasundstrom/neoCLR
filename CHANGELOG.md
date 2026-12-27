@@ -10,7 +10,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Migrated native System.Propagatable to associated Output and Residual types. Rebuild clients that reference the previous three-parameter interface. The native metadata library can author and read a method bound on a constructed interface defined in the same assembly.
 
-- Recorded nominal callable declarations as a proposed use case for type declarations.
+- Documented the experimental nominal callable syntax, assignment and overload behavior on the function types page. Removed a duplicate Parsable anchor that prevented the website build.
 
 - Added a cross-assembly SDK design fixture for formatter injection and typed propagation payloads, with an additional generic extraction probe.
 
