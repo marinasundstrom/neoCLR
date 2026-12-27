@@ -1,8 +1,10 @@
-# Case Building an experimental Neo.Web application
+# Build a Neo.Web application
+
+<a id="case-building-an-experimental-neo.web-application"></a>
 
 The Neo.Web reference application greets visitors and records visits in memory.
-It is the starting point for further Neo.Web development. Its APIs are provisional
-and require a matching development bundle with the optional Neo.Web library.
+
+> **Preview availability** — Run WebDemo with the matching development SDK and its optional Neo.Web library.
 
 [Complete source and build instructions](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web)
 · [Download the reference app](/samples/neo-web.zip)
@@ -30,7 +32,7 @@ Home receives an injected request-scoped service, awaits queued work, and return
 a typed text result. The scope remains valid across await. Registration inspects
 the structural function contract and caches bindings.
 
-WebDemo uses a [route group](/features/neo-web/#route-groups-development) for
+WebDemo uses a [route group](/features/neo-web/#route-groups) for
 both greetings under `/hello`. Nested groups contribute the team and items
 prefixes to `/teams/{team}/items/{id}`. Run with `--list-endpoints` to see the
 effective routes before opening a listener. To see the versioned item paths, compare
@@ -51,9 +53,9 @@ effective routes before opening a listener. To see the versioned item paths, com
 | `POST /greetings` | Send JSON or XML and request the response format with `Accept`. [Compare the 201 responses](/features/neo-web/#content-negotiation). |
 | `POST /greetings/echo` | Echo a greeting object. [Follow its shared schema reference](/features/neo-web/#follow-a-shared-schema-reference). |
 | `POST /outcomes/echo` | Echo a JSON message with [Result and Optional fields](/features/neo-web/#read-result-and-optional-in-a-response-body). |
-| `GET /cached` | One small immutable computed response is cached by example middleware |
+| `GET /cached` | The first eligible request runs the handler and stores its response. A repeat can use the stored bytes. |
 | `GET /uncached` | The same computation executes on every request |
-| `GET /cache-stats` | Hit, miss and execution counters |
+| `GET /cache-stats` | [Compare handler executions with cache hits and misses](/features/neo-web/#response-caching-example). |
 | Unknown route | 404 |
 
 ```sh
@@ -61,8 +63,7 @@ curl http://127.0.0.1:8080/hello/Ada
 curl -X POST http://127.0.0.1:8080/visits
 ```
 
-The greeting is a plain-text response. Visit counts are local to the process. Query values, JSON request DTOs and function/typed middleware
-are supported within the development limits. The
+The greeting is a plain-text response. Visit counts are local to the process. The
 [Neo.Web guide](/features/neo-web/) explains the current boundaries and lifecycle.
 
 The handlers in `Endpoints.rvn` are ordinary functions with explicit arguments.
@@ -70,12 +71,6 @@ The sample's `test/WebDemo.Tests` project calls those functions without starting
 server and asserts the payloads and closed HTTP outcomes. Shared testing helpers
 remain local to the sample. Framework behavior has its own NeoClr.Testing project
 under `extensions/Neo.Web/test`.
-
-Response caching is deliberately an application example: one immutable public text
-endpoint, a bounded singleton store, and fresh response content on every hit.
-Authentication/cookie/cache-control requests bypass it. There is no expiry or
-general HTTP cache policy. A dedicated harness compares the same computation with
-caching enabled and disabled across interpreter, JIT and AOT.
 
 ## Request cancellation
 
