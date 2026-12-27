@@ -97,13 +97,16 @@ specialize zero/one/many values while keeping repeated fields distinct from
 comma-separated syntax within a field. The author raised this during the collection
 slice; it does not change the snapshot contract implemented here.
 
-### Mutation errors (development)
+### Mutation errors
 
-`Remove` returns `Result<bool, HttpHeaderNameError>`. Its failure identifies a malformed
-or transport-controlled name. Absence returns `Ok(false)`. `Set` and `Append` return
-`Result<unit, HttpHeaderMutationError>`: `InvalidField` carries a name or value
-validation error and `CountLimit(name, maximum)` reports the request limit.
-Replacing an existing field at capacity succeeds. `HttpServerResponse.SetHeader`
-returns `Result<unit, HttpHeaderValidationError>`, since the application request
-limit applies only to outgoing requests. Validation errors identify the field name
-without copying its potentially sensitive value.
+| Operation | Return type | When it fails |
+| --- | --- | --- |
+| `Remove(name)` | `Result<bool, HttpHeaderNameError>` | `InvalidName(name)` for a malformed field name, or `ControlledName(name)` for a request field managed by the transport or content. An absent valid name returns `Ok(false)`. |
+| `Set(name, value)`, `Append(name, value)` | `Result<unit, HttpHeaderMutationError>` | `InvalidField` carries a name error or `InvalidValue(name)`. On outgoing requests, `CountLimit(name, maximum)` reports the maximum number of application fields. |
+| `HttpServerResponse.SetHeader(name, value)` | `Result<unit, HttpHeaderValidationError>` | Validates the field name and value. The application-field limit applies to requests. |
+
+Errors preserve the spelling the caller supplied and omit the field value. For example,
+removing `"hOsT"` from a request returns `Failure(ControlledName("hOsT"))`.
+At capacity, `Set` can still replace all entries for an existing name. `Append` adds
+one entry even when the name already exists, so it fails at capacity. A failed
+mutation leaves the fields and their order intact.

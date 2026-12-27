@@ -288,9 +288,10 @@ func `Mutable outgoing headers preserve repeated values and validate atomically`
     Assert.True(headers.Set("set-cookie", "c=3") is Ok(_), "Replace all")?
     Assert.Equal(2, snapshot.Count)?
     Assert.Equal(1, headers[HttpHeaderNames.SetCookie].Count)?
-    Assert.True(headers.Set("bad name", "bad") is Failure(HttpHeaderMutationError.InvalidField(HttpHeaderValidationError.Name(HttpHeaderNameError.InvalidName(_)))), "Invalid name")?
-    Assert.True(headers.Append("X-Test", "bad\r\nInjected: true") is Failure(HttpHeaderMutationError.InvalidField(HttpHeaderValidationError.InvalidValue(_))), "Invalid value")?
+    Assert.True(headers.Set("bad name", "bad") is Failure(HttpHeaderMutationError.InvalidField(HttpHeaderValidationError.Name(HttpHeaderNameError.InvalidName("bad name")))), "Invalid name")?
+    Assert.True(headers.Append("X-Test", "bad\r\nInjected: true") is Failure(HttpHeaderMutationError.InvalidField(HttpHeaderValidationError.InvalidValue("X-Test"))), "Invalid value")?
     Assert.Equal(1, headers.Count)?
+    Assert.True(headers.Remove("bad name") is Failure(HttpHeaderNameError.InvalidName("bad name")), "Malformed removal retains the name")?
     Assert.True(headers.Remove("missing") is Ok(false), "Absent removal")?
     Assert.True(headers.Remove("Set-Cookie") is Ok(true), "Remove all")?
     response.Respond(HttpStatusCode.Created, HttpStringContent("hello"))
@@ -320,6 +321,10 @@ func `Client request headers enforce transport ownership and derived request ind
     let headers = request.Headers
     Assert.True(headers.Set("X-Test", "one") is Ok(_), "Set application field")?
     Assert.True(headers.Append("x-test", "two") is Ok(_), "Append application field")?
+    let controlled = "hOsT"
+    Assert.True(headers.Set(controlled, "v") is Failure(HttpHeaderMutationError.InvalidField(HttpHeaderValidationError.Name(HttpHeaderNameError.ControlledName("hOsT")))), "Set preserves controlled name spelling")?
+    Assert.True(headers.Append(controlled, "v") is Failure(HttpHeaderMutationError.InvalidField(HttpHeaderValidationError.Name(HttpHeaderNameError.ControlledName("hOsT")))), "Append preserves controlled name spelling")?
+    Assert.True(headers.Remove(controlled) is Failure(HttpHeaderNameError.ControlledName("hOsT")), "Remove preserves controlled name spelling")?
     for name in ["Host", "Content-Length", "Transfer-Encoding", "Content-Type", "Connection"] {
         Assert.True(headers.Set(name, "forbidden") is Failure(_), "Controlled set")?
         Assert.True(headers.Append(name, "forbidden") is Failure(_), "Controlled append")?
@@ -335,6 +340,8 @@ func `Client request headers enforce transport ownership and derived request ind
     while headers.Count < 97 { headers.Append("X-Fill", "v")! }
     Assert.True(headers.Append("X-Over", "v") is Failure(HttpHeaderMutationError.CountLimit("X-Over", 97)), "Append reports the application header limit")?
     Assert.True(headers.Set("X-Over", "v") is Failure(HttpHeaderMutationError.CountLimit("X-Over", 97)), "Set rejects a new field at capacity")?
+    Assert.Equal(97, headers.Count)?
+    Assert.True(!headers.Contains("X-Over"), "Rejected fields stay absent")?
     Assert.True(headers.Set("X-Fill", "replacement") is Ok(_), "Replacement at capacity succeeds")?
     return Assert.Equal("original", request.Headers["x-test"][0])
 }

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
+- Clarified the HTTP header mutation contracts and added regression checks for original name spelling, typed validation failures and unchanged request headers after a capacity failure.
+
 - Both `HttpStreamContent.Create` overloads now return `HttpContentLengthError`. Replace matches on `HttpError.InvalidRequest` and `HttpError.LimitExceeded` with `NegativeLength(length)` and `ExceedsBodyLimit(length, limit)`.
 
 - Neo.Web routing and middleware tests include the request URL in text-response failures. The loopback routing test checks parsed header semantics once per exchange. Repeated lookup and allocation checks live in the HTTP header allocation fixture.
