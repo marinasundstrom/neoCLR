@@ -21838,3 +21838,9 @@ Raven checks concrete class conformance and emits a value-type constraint for a
 generic caller whose interface bound carries this requirement. The engines reuse
 their existing generic machinery. Independent runtime enforcement and a native
 metadata representation remain open. See the [experiment and validation](experiments/self-struct/README.md).
+
+On the experiment branch, a native generic method can constrain its parameter
+to an imported unary interface with a concrete primitive argument, such as
+`ValueContract<int>`. The existing constructed bound signature retains its
+argument across import. The three-assembly fixture exercises the inherited
+struct requirement with both an open and a closed interface argument.

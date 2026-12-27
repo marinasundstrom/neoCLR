@@ -1,0 +1,9 @@
+import Forwarding.*
+import ReceiverContracts.*
+
+struct TextReading : ValueContract<string> {
+}
+
+func Main() {
+    _ = ForwardInt(TextReading())
+}

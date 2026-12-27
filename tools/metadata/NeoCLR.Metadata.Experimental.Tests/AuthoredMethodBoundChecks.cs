@@ -31,11 +31,23 @@ internal static class AuthoredMethodBoundChecks
 
         _ = reader.MakeGenericInstance(date, PrimitiveType.Int32);
         Reject<ArgumentException>(() => reader.MakeGenericInstance(date, PrimitiveType.String));
+        var closed = app.AddFunction("ReadInt", new MethodSignature(value, [value], ["T"]));
+        closed.AddConstructedInterfaceConstraint(0, parser.MakeGenericInstance(PrimitiveType.Int32));
+        closed.GetILGenerator().LoadArgument(0);
+        closed.GetILGenerator().Return();
+        _ = closed.MakeGenericInstance(date);
+        var other = app.CreateValueTypeReference(dependency, core, hash, "Example", "Other");
+        app.AddInterfaceConversion(other, parser.MakeGenericInstance(PrimitiveType.String));
+        Reject<ArgumentException>(() => closed.MakeGenericInstance(other));
+
         var image = NativeModuleContainer.WriteLibraryBinary(app);
         var snapshot = AssemblyDefinition.ReadNativeAssembly(image);
-        var bound = snapshot.MainModule.Functions.Single().TypeConstraints.Single();
+        var bound = snapshot.MainModule.Functions.Single(f => f.Name == "Read").TypeConstraints.Single();
         if (bound.ParameterIndex != 0 || bound.Bound.ReferencedGenericInstance?.TypeArguments.Single().MethodParameterIndex != 1)
             throw new Exception("constructed interface constraint lost its method parameter");
+        var closedBound = snapshot.MainModule.Functions.Single(f => f.Name == "ReadInt").TypeConstraints.Single();
+        if (closedBound.ParameterIndex != 0 || closedBound.Bound.ReferencedGenericInstance?.TypeArguments.Single().Primitive != PrimitiveType.Int32)
+            throw new Exception("constructed interface constraint lost its concrete argument");
     }
 
     private static void Check(bool function)

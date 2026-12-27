@@ -18,7 +18,7 @@ env = dict(os.environ, NeoClrBundleRoot=str(sdk))
 
 with tempfile.TemporaryDirectory() as temporary:
     work = Path(temporary)
-    for project in ("library", "app", "invalid"):
+    for project in ("library", "forwarding", "app", "invalid"):
         shutil.copytree(source / project, work / project, ignore=shutil.ignore_patterns("bin", "obj"))
 
     def build(project, *, check=True):
@@ -36,14 +36,25 @@ with tempfile.TemporaryDirectory() as temporary:
         raise AssertionError(diagnostic)
     print("Class rejected at conformance", flush=True)
 
+    build("forwarding/Forwarding.rvnproj")
+    forwarder = work / "forwarding/bin/neoclr/Forwarding.dll"
+    (work / "forwarding/Forward.rvn").unlink()
     result = build("app/Consumer.rvnproj", check=False)
     if result.returncode:
         raise RuntimeError(result.stdout + result.stderr)
     for engine in ("interpreter", "jit"):
         run = subprocess.run([sdk / "bin/neoclr", "run", work / "app/bin/neoclr/Consumer.dll",
                               "--execution", engine, "--system", sdk / "lib/System.runtime.neox",
-                              "--object-root", core, "--module", core, "--module", library],
+                              "--object-root", core, "--module", core, "--module", library, "--module", forwarder],
                              text=True, capture_output=True)
-        if run.returncode or run.stdout != "42\n":
+        if run.returncode or run.stdout != "42\n73\n":
             raise AssertionError((engine, run.returncode, run.stdout, run.stderr))
-        print(f"{engine}: forwarded Reading(42) through RequireStruct<T>", flush=True)
+        print(f"{engine}: forwarded 42 with ValueContract<E> and 73 with ValueContract<int>", flush=True)
+
+    shutil.copyfile(source / "WrongArgument.rvn", work / "app/Main.rvn")
+    wrong = build("app/Consumer.rvnproj", check=False)
+    diagnostic = wrong.stdout + wrong.stderr
+    if wrong.returncode == 0 or not all(word in diagnostic for word in
+                                        ("RAV0320", "TextReading", "ValueContract<int>", "ForwardInt")):
+        raise AssertionError(diagnostic)
+    print("Imported forwarder rejected ValueContract<string>", flush=True)
