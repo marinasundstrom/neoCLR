@@ -10,6 +10,8 @@ The author asked to work toward integration once qualified and to update the web
 
 The author also suggested reconsidering Parsable in light of Rust’s FromStr. The assistant proposed evaluating a default textual grammar separately from explicit-culture parsing, retaining the typed error and Self result. A domain identifier and the sample’s Swedish decimal setting would exercise different requirements. This is a design question. The existing Parsable contract continues to supply both Parse overloads. The author asked specifically about Self::Error. The assistant compared Rust’s implementation-selected associated error with Raven’s inferred error parameter and recorded them as separate designs. [Rust FromStr](https://doc.rust-lang.org/std/str/trait.FromStr.html)
 
+The author framed the broader goal as enhancing generics to express relationships between types while retaining the platform’s .NET foundations. The assistant distinguished an implementer requirement from an associated type chosen by a conformance. For Parsable, the proposed test is whether a generic reader can preserve the precise error in its public return signature across a compiled library boundary, while keeping both existing Parse methods. This records a design direction, rather than a commitment to Rust syntax or a change to the API.
+
 ## 2026-12-27 — Writing platform pages for readers
 
 The author asked for factual feature explanations, examples where possible and a reason for each development note. The assistant used the Field Notes home page to demonstrate Markdown and removed HTTP implementation history from the feature guide. The author requested a commit and push with deployment on hold. [Editorial rules](design/feature-pages.md#editing-a-platform-page)
