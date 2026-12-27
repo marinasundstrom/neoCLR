@@ -1,0 +1,49 @@
+"""Qualify a compiler built from the matching Raven experiment branch."""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--compiler", required=True, type=Path)
+parser.add_argument("--sdk", required=True, type=Path)
+args = parser.parse_args()
+compiler = args.compiler.resolve()
+sdk = args.sdk.resolve()
+core = sdk / "lib/System.Runtime.dll"
+source = Path(__file__).resolve().parent
+env = dict(os.environ, NeoClrBundleRoot=str(sdk))
+
+with tempfile.TemporaryDirectory() as temporary:
+    work = Path(temporary)
+    for project in ("library", "app", "invalid"):
+        shutil.copytree(source / project, work / project, ignore=shutil.ignore_patterns("bin", "obj"))
+
+    def build(project, *, check=True):
+        return subprocess.run(["dotnet", compiler, "neoclr", "--project", project],
+                              cwd=work, env=env, text=True, capture_output=True, check=check)
+
+    build("library/ReceiverContracts.rvnproj")
+    library = work / "library/bin/neoclr/ReceiverContracts.dll"
+    # Consumers receive only the compiled interface and helper.
+    (work / "library/Contract.rvn").unlink()
+    invalid = build("invalid/Invalid.rvnproj", check=False)
+    diagnostic = invalid.stdout + invalid.stderr
+    if invalid.returncode == 0 or not all(word in diagnostic for word in
+                                          ("RAV0320", "InvalidReading", "Self", "struct", "ValueContract")):
+        raise AssertionError(diagnostic)
+    print("Class rejected at conformance", flush=True)
+
+    result = build("app/Consumer.rvnproj", check=False)
+    if result.returncode:
+        raise RuntimeError(result.stdout + result.stderr)
+    for engine in ("interpreter", "jit"):
+        run = subprocess.run([sdk / "bin/neoclr", "run", work / "app/bin/neoclr/Consumer.dll",
+                              "--execution", engine, "--system", sdk / "lib/System.runtime.neox",
+                              "--object-root", core, "--module", core, "--module", library],
+                             text=True, capture_output=True)
+        if run.returncode or run.stdout != "42\n":
+            raise AssertionError((engine, run.returncode, run.stdout, run.stderr))
+        print(f"{engine}: forwarded Reading(42) through RequireStruct<T>", flush=True)

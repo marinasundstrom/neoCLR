@@ -1,0 +1,4 @@
+import ReceiverContracts.*
+
+class InvalidReading : ValueContract<int> {
+}

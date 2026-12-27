@@ -6,6 +6,23 @@
 > [implementation contract](../self-types.md) supersedes the lowercase spelling
 > below. The wider proposal and its other capabilities remain exploratory.
 
+## Exploratory receiver constraints (2026-12-27)
+
+The author suggested specializing an interface such as `Parsable<E>` for implementers with a numeric contract. Today [System.Number](../../runtime/System.Runtime/src/System.Runtime/System/Number.rvn) already inherits `ComparableTo<Self>`. This expresses comparison against the implementing type using ordinary interface inheritance. A different question is whether an interface declaration may place a requirement directly on its implementer:
+
+```raven
+// Proposed syntax and semantics
+interface NumericParsable<E>: Parsable<E> where Self: Number {}
+```
+
+Under this proposal, a type declaring conformance must already satisfy the receiver requirement. Derived interfaces carry the requirement forward until a concrete implementer can satisfy it. Inside a generic body, `T: NumericParsable<E>` would establish both the parsing contract and `T: Number`. A number that also implements parsing would still need to opt into the named derived interface. Algorithms open to all such types can instead declare both bounds.
+
+For nominal interface bounds, ordinary inheritance already expresses much of this intent. A distinguishing case is `where Self: struct`: a value-type requirement has no corresponding base interface. Another design test is separate compilation. After importing only the interface metadata, a compiler must still reject an invalid implementer and let a generic consumer use the guaranteed operations. Extending an already published interface with a receiver requirement could invalidate existing implementers.
+
+**Local probe.** The development Raven SDK accepted `where Self: Number` on an interface. It also compiled a plain class declaring conformance to a marker with that requirement, and a class declaring conformance to one requiring `Self: struct`. A generic consumer of an interface requiring `Self: ComparableTo<Self>` could not resolve `CompareTo` (RAV0117). These probes establish that accepted syntax alone provides neither declaration checking nor the proposed generic guarantee in this SDK. The feature remains exploratory. An implementation would need an interface-owned metadata contract, validation with the concrete receiver substituted, and diagnostics for unsupported target projections. See the [existing Self contract](../self-types.md) for what is implemented.
+
+As a control, a generic function with a direct `T: Number` bound read `T.Zero` for `int` and returned zero on both the interpreter and JIT. Replacing the direct bound with a marker requiring `Self: Number` made `T.Zero` unavailable. A wider parse-and-compare probe with explicit `Parsable<E>, Number` bounds reached a separate native metadata emission failure (NEOMETA003). It did not execute.
+
 ## 1. Motivation
 
 NeoCLR should treat generics as a fundamental mechanism for expressing relationships between types rather than merely as parameterized containers.

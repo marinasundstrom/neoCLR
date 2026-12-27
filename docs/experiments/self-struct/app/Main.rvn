@@ -1,0 +1,17 @@
+import System.*
+import ReceiverContracts.*
+
+struct Reading : ValueContract<int> {
+    val Count: int
+    init(count: int) {
+        Count = count
+    }
+}
+
+func Forward<T, E>(value: T) -> T where T: ValueContract<E> => RequireStruct<T>(value)
+
+func Main() -> int {
+    let count = Forward<Reading, int>(Reading(42)).Count
+    Console.WriteLine(count)
+    return count - 42
+}

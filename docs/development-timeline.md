@@ -1,5 +1,11 @@
 # Development conversation record
 
+## 2026-12-27 — Exploring constraints on the implementing type
+
+The author proposed specializing a derived parsing interface for numeric implementers while keeping `Parsable<E>` general. The assistant compared a receiver requirement with ordinary interface inheritance and tested whether generic callers could rely on the requirement. Local Raven/neoCLR probes accepted invalid implementers and rejected the generic comparison. The [proposal and probe findings](proposals/generic-type-relationships.md#exploratory-receiver-constraints-2026-12-27) distinguish these results from proposed language behavior. The author requested exploration. Adoption and backend representation remain open.
+
+The author asked for a struct receiver prototype on an experiment branch and described the purpose as giving interfaces trait-like requirements. The assistant used a marker on the compiled interface and the existing generic value-type constraint on consumers. The [cross-assembly fixture](experiments/self-struct/README.md) rejected a class and forwarded a struct through a generic caller on the interpreter and JIT. Runtime enforcement for independently produced invalid assemblies remains open.
+
 ## 2026-12-27 — Writing platform pages for readers
 
 The author asked for factual feature explanations, examples where possible and a reason for each development note. The assistant used the Field Notes home page to demonstrate Markdown and removed HTTP implementation history from the feature guide. The author requested a commit and push with deployment on hold. [Editorial rules](design/feature-pages.md#editing-a-platform-page)
