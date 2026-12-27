@@ -11,6 +11,11 @@ to combine API design and coding conventions, including error design. The guide
 now pairs each outcome with its caller experience and collects the error type
 conventions in one place.
 
+The author called for separate interface guidance and asked that Raven’s language
+overview mention associated types. The [interface guide](../website/content/features/interfaces/index.md)
+uses the SDK’s parsing and fallible iteration contracts and identifies the
+specific comparison with Rust traits.
+
 ## 2026-12-27 — One request delegate from middleware to dispatch
 
 After reviewing callers of the structural function constraint, the author selected a nominal RequestDelegate for the fixed Neo.Web pipeline. The author highlighted that this gives an API a delegate-like identity while allowing applications to use ordinary structural functions. Generic endpoint registration still inspects the application's handler signature and adapts it at registration. The [cross-assembly sample](experiments/nominal-callables/request/README.md) exercises the two paths with loopback HTTP.

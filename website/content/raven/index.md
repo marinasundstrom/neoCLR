@@ -150,6 +150,12 @@ Interfaces can supply public default implementations and static helpers. A class
 own implementation takes precedence. Private helpers remain private to the interface.
 Private instance helpers and static virtual defaults are not supported.
 
+On neoCLR an interface can also declare an associated type. For example,
+`Parsable` declares `type ParseError`. In a method constrained by
+`where T: System.Parsable`, `T.Parse(text)` returns `Result<T, T::ParseError>`.
+When `T` is `Date`, that error type is `DateTimeParseError`.
+[Interfaces and associated types](../features/interfaces/)
+
 ## Entry points
 
 Use a static, nongeneric `Main`, either a file-scope function or a class method.
