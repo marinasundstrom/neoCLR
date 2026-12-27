@@ -362,6 +362,8 @@ def main():
         'FIELD_NOTES_INDEX': ('samples/web/html/pages/index.md', '---', '](/field-notes)', True),
         'NEO_WEB_HOME': ('samples/web/src/WebDemo.Logic/Endpoints.rvn', 'public async func Home(', '\n}', True),
         'NEO_WEB_MIDDLEWARE': ('samples/web/src/WebDemo/Main.rvn', '    app.Use(LogRequest)?', '    app.UseMiddleware<DemoResponseCacheMiddleware>()?', True),
+        'NEO_WEB_CREATE_GREETING': ('samples/web/src/WebDemo.Logic/Endpoints.rvn', 'public func CreateGreeting(', '\n}', True),
+        'NEO_WEB_XML_FORMATTERS': ('samples/web/src/WebDemo/Main.rvn', '    builder.Services.AddSingleton<XmlHttpInputFormatter>', '    let Ok(app) = builder.Build()', False),
         'NEO_WEB_GREETING': ('samples/web/src/WebDemo.Logic/Endpoints.rvn', 'public func Greeting(', '\n}', True),
         'NATIVE_CALLBACK_IMPORT': ('runtime/System.Runtime/test/NativeCallbackTests/Imports.rvn', 'import System.Runtime.InteropServices.*', '\n\n[NativeImport("native-callback-fixture", EntryPoint: "native_callback_twice")]', False),
         'NATIVE_RETURN_IMPORT': ('runtime/System.Runtime/test/NativeCallbackTests/Imports.rvn', '[NativeImport("native-callback-fixture", EntryPoint: "native_function_get")]', '\n\n[NativeImport("native-callback-fixture", EntryPoint: "native_notification_get")]', False),
