@@ -42,9 +42,9 @@ public union SqlMemberMappingError : SqlMappingError {
 
 /// Reflection failed while reading a parameter or populating a result object.
 public union SqlReflectionError : SqlMappingError {
-    case ParameterGetter(member: string, cause: ReflectionError)
-    case Constructor(target: TypeInfo, cause: ReflectionError)
-    case PropertySetter(member: string, cause: ReflectionError)
+    case ParameterGetter(member: string, cause: PropertyReadError)
+    case Constructor(target: TypeInfo, cause: DefaultConstructionError)
+    case PropertySetter(member: string, cause: PropertyWriteError)
 
     val Message: string => match self {
         ParameterGetter(let member, let cause) => member + ": " + cause.ToString()

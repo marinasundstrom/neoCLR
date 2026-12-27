@@ -212,7 +212,7 @@ internal class ObjectMapper {
                 CheckProperty(property, options).MapError(message => JsonWriteMappingError.UnsupportedMapping(message))?
                 let item: Object? = match property.GetValue(present) {
                     Ok(let content) => content
-                    Failure(let reason) => return Failure(JsonWriteMappingError.Reflection(reason))
+                    Failure(let reason) => return Failure(JsonWriteMappingError.Reflection(reason.ToReflectionError()))
                 }
                 let selected = JsonConverterResolver.Property(property, options).MapError(error => error.ForWrite())?
                 let node = WriteResolved(item, property.PropertyType, depth + 1, options, selected)?
@@ -368,11 +368,11 @@ internal class ObjectMapper {
         }
         let instance = match type.CreateInstance() {
             Ok(let created) => created
-            Failure(let reason) => return Failure(JsonReadMappingError.Reflection(reason))
+            Failure(let reason) => return Failure(JsonReadMappingError.Reflection(reason.ToReflectionError()))
         }
         for index in 0..properties.Count {
             if let Failure(reason) = properties[index].SetValue(instance, values[index]) {
-                return Failure(JsonReadMappingError.Reflection(reason))
+                return Failure(JsonReadMappingError.Reflection(reason.ToReflectionError()))
             }
         }
         return Ok(instance)

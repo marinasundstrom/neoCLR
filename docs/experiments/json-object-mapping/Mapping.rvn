@@ -51,10 +51,10 @@ func DecodeReport(value: JsonValue) -> Result<StationReport, MappingError> {
             return Failure(MappingError.Json(JsonError.MissingField("station")))
         }
         if stationValue is JsonString station {
-            let instance = typeof(StationReport).CreateInstance()?
+            let instance = typeof(StationReport).CreateInstance().MapError(error => MappingError.Reflection(error.ToReflectionError()))?
             if instance is StationReport report {
                 let property = StationProperty()?
-                property.SetValue(report, station.Value)?
+                property.SetValue(report, station.Value).MapError(error => MappingError.Reflection(error.ToReflectionError()))?
                 return Ok(report)
             }
             return Failure(MappingError.Schema("Unexpected constructed type"))
@@ -66,7 +66,7 @@ func DecodeReport(value: JsonValue) -> Result<StationReport, MappingError> {
 
 func EncodeReport(report: StationReport) -> Result<JsonObject, MappingError> {
     let property = StationProperty()?
-    let value = property.GetValue(report)?
+    let value = property.GetValue(report).MapError(error => MappingError.Reflection(error.ToReflectionError()))?
     if value is string station {
         let document = JsonObject()
         document.Add("station", JsonString(station))!

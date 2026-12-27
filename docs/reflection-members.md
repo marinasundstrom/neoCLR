@@ -11,11 +11,11 @@ promise an executable target in the current RuntimeContext.
 | Area | API |
 | --- | --- |
 | Introspection | `TypeInfo.GetConstructors()` and `GetConstructors(BindingFlags)` return `Sequence<ConstructorInfo>` |
-| Reflection | `MethodInfo.Invoke(receiver: Object?, params arguments: Object?[]) -> Result<Object?, ReflectionError>` |
+| Reflection | `MethodInfo.Invoke(receiver: Object?, params arguments: Object?[]) -> Result<Object?, MethodInvocationError>` |
 | Reflection | `FieldInfo.GetValue(receiver: Object?) -> Result<Object?, ReflectionError>` |
 | Reflection | `FieldInfo.SetValue(receiver: Object?, value: Object?) -> Result<(), ReflectionError>` |
-| Reflection | `TypeInfo.CreateInstance(params arguments: Object?[]) -> Result<Object, ReflectionError>` |
-| Reflection | `TypeInfo.CreateInstance<T>(params arguments: Object?[]) -> Result<T, ReflectionError>` |
+| Reflection | `TypeInfo.CreateInstance(params arguments: Object?[]) -> Result<Object, ConstructorSearchError>` |
+| Reflection | `TypeInfo.CreateInstance<T>(params arguments: Object?[]) -> Result<T, TypedConstructionError>` |
 
 The existing parameterless CreateInstance overload remains. The author explicitly
 selected Result returns after clarifying the initially sketched direct Object/T

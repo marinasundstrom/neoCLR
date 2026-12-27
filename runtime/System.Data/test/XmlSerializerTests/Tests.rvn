@@ -344,10 +344,10 @@ func `XML construction failures retain the DTO type and reflection reason`() -> 
         return Assert.True(false, "Expected a DTO construction error")
     }
     Assert.True(dto.Equals(typeof(NeedsArgument)), "Constructor target")?
-    Assert.True(reason is ReflectionError.MissingConstructor, "Original construction reason")?
+    Assert.True(reason is DefaultConstructionError.MissingConstructor, "Original construction reason")?
     let array: NeedsArgument[] = [NeedsArgument(7)]
     let encoded = XmlSerializer.SerializeToUtf8Bytes(array)!
-    return Assert.True(XmlSerializer.Deserialize<NeedsArgument[]>(encoded[..]) is Failure(XmlDeserializeError.Constructor(_, ReflectionError.MissingConstructor)), "Nested array item")
+    return Assert.True(XmlSerializer.Deserialize<NeedsArgument[]>(encoded[..]) is Failure(XmlDeserializeError.Constructor(_, DefaultConstructionError.MissingConstructor)), "Nested array item")
 }
 
 [Test]

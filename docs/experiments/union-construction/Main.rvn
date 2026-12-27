@@ -58,8 +58,8 @@ public class ItemRouteFactory {
     }
 
     func Create(id: int) -> Result<CatalogRoutes, ReflectionError> {
-        let payload = caseConstructor.Invoke(id)?
-        let route = unionConstructor.Invoke(payload)?
+        let payload = caseConstructor.Invoke(id).MapError(error => error.ToReflectionError())?
+        let route = unionConstructor.Invoke(payload).MapError(error => error.ToReflectionError())?
         if route is CatalogRoutes value {
             return Ok(value)
         }
@@ -100,11 +100,11 @@ func Main() {
         return
     }
     Check(((Product)value).Id == 19, "Reference construction")
-    Check(constructor.Invoke("19") is Failure(ReflectionError.InvalidArguments), "Exact argument type")
-    Check(constructor.Invoke() is Failure(ReflectionError.InvalidArguments), "Exact arity")
-    Check(constructor.Invoke(null) is Failure(ReflectionError.InvalidArguments), "Null value rejected")
+    Check(constructor.Invoke("19") is Failure(ConstructorInvocationError.InvalidArguments), "Exact argument type")
+    Check(constructor.Invoke() is Failure(ConstructorInvocationError.InvalidArguments), "Exact arity")
+    Check(constructor.Invoke(null) is Failure(ConstructorInvocationError.InvalidArguments), "Null value rejected")
     let denied = typeof(Locked).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic)[0]
-    Check(denied.Invoke() is Failure(ReflectionError.AccessDenied), "Private constructor rejected")
+    Check(denied.Invoke() is Failure(ConstructorInvocationError.AccessDenied), "Private constructor rejected")
     let caseConstructor = typeof(TextRoutes.Item).GetConstructors()[0]
     let Ok(payload) = caseConstructor.Invoke("catalog", 23) else {
         Panic("Mixed case constructor failed")

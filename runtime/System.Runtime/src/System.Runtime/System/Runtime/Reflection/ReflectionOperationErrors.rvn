@@ -1,0 +1,123 @@
+module System.Runtime.Reflection
+
+/// Selecting a constructor by its arguments.
+public union ConstructorSearchError {
+    case UnboundMetadata
+    case UnsupportedType
+    case AccessDenied
+    case MissingConstructor
+    case InvalidArguments
+    case AmbiguousConstructor
+
+    /// Widens the failure for callers combining reflection operations.
+    func ToReflectionError() -> ReflectionError => match self {
+        UnboundMetadata => ReflectionError.UnboundMetadata
+        UnsupportedType => ReflectionError.UnsupportedType
+        AccessDenied => ReflectionError.AccessDenied
+        MissingConstructor => ReflectionError.MissingConstructor
+        InvalidArguments => ReflectionError.InvalidArguments
+        AmbiguousConstructor => ReflectionError.AmbiguousConstructor
+    }
+}
+
+/// Checking the requested result type and selecting a constructor.
+public union TypedConstructionError {
+    case InvalidResultType
+    case Construction(cause: ConstructorSearchError)
+
+    /// Widens the failure for callers combining reflection operations.
+    func ToReflectionError() -> ReflectionError => match self {
+        InvalidResultType => ReflectionError.InvalidResultType
+        Construction(let cause) => cause.ToReflectionError()
+    }
+}
+
+/// Creating an instance with a public parameterless constructor.
+public union DefaultConstructionError {
+    case UnboundMetadata
+    case UnsupportedType
+    case AccessDenied
+    case MissingConstructor
+
+    /// Widens the failure for callers combining reflection operations.
+    func ToReflectionError() -> ReflectionError => match self {
+        UnboundMetadata => ReflectionError.UnboundMetadata
+        UnsupportedType => ReflectionError.UnsupportedType
+        AccessDenied => ReflectionError.AccessDenied
+        MissingConstructor => ReflectionError.MissingConstructor
+    }
+}
+
+/// Reading a property through its getter.
+public union PropertyReadError {
+    case UnboundMetadata
+    case UnsupportedProperty
+    case AccessDenied
+    case MissingAccessor
+    case InvalidReceiver
+
+    /// Widens the failure for callers combining reflection operations.
+    func ToReflectionError() -> ReflectionError => match self {
+        UnboundMetadata => ReflectionError.UnboundMetadata
+        UnsupportedProperty => ReflectionError.UnsupportedProperty
+        AccessDenied => ReflectionError.AccessDenied
+        MissingAccessor => ReflectionError.MissingAccessor
+        InvalidReceiver => ReflectionError.InvalidReceiver
+    }
+}
+
+/// Writing a property through its setter.
+public union PropertyWriteError {
+    case UnboundMetadata
+    case UnsupportedProperty
+    case AccessDenied
+    case MissingAccessor
+    case InvalidReceiver
+    case InvalidValue
+
+    /// Widens the failure for callers combining reflection operations.
+    func ToReflectionError() -> ReflectionError => match self {
+        UnboundMetadata => ReflectionError.UnboundMetadata
+        UnsupportedProperty => ReflectionError.UnsupportedProperty
+        AccessDenied => ReflectionError.AccessDenied
+        MissingAccessor => ReflectionError.MissingAccessor
+        InvalidReceiver => ReflectionError.InvalidReceiver
+        InvalidValue => ReflectionError.InvalidValue
+    }
+}
+
+/// Invoking a selected method.
+public union MethodInvocationError {
+    case UnboundMetadata
+    case UnsupportedMethod
+    case AccessDenied
+    case InvalidReceiver
+    case InvalidArguments
+
+    /// Widens the failure for callers combining reflection operations.
+    func ToReflectionError() -> ReflectionError => match self {
+        UnboundMetadata => ReflectionError.UnboundMetadata
+        UnsupportedMethod => ReflectionError.UnsupportedMethod
+        AccessDenied => ReflectionError.AccessDenied
+        InvalidReceiver => ReflectionError.InvalidReceiver
+        InvalidArguments => ReflectionError.InvalidArguments
+    }
+}
+
+/// Invoking a selected constructor.
+public union ConstructorInvocationError {
+    case UnboundMetadata
+    case UnsupportedType
+    case AccessDenied
+    case MissingConstructor
+    case InvalidArguments
+
+    /// Widens the failure for callers combining reflection operations.
+    func ToReflectionError() -> ReflectionError => match self {
+        UnboundMetadata => ReflectionError.UnboundMetadata
+        UnsupportedType => ReflectionError.UnsupportedType
+        AccessDenied => ReflectionError.AccessDenied
+        MissingConstructor => ReflectionError.MissingConstructor
+        InvalidArguments => ReflectionError.InvalidArguments
+    }
+}

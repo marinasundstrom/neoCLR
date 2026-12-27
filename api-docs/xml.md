@@ -51,11 +51,11 @@ are skipped. Serialization order follows reflected property order.
 
 Object serialization returns [XmlSerializeError](/docs/api/System/Data/Xml/XmlSerializeError/).
 Match `Getter(property, reason)` to inspect the property and its original
-`ReflectionError`. Object deserialization returns [XmlDeserializeError](/docs/api/System/Data/Xml/XmlDeserializeError/).
+`PropertyReadError`. Object deserialization returns [XmlDeserializeError](/docs/api/System/Data/Xml/XmlDeserializeError/).
 Match `Constructor(type, reason)` or `Setter(property, reason)` to identify
 the failing DTO type or property. These cases also reach the caller when a DTO
 is an item in a collection. For example, a DTO without a public parameterless
-constructor can produce `Failure(XmlDeserializeError.Constructor(_, ReflectionError.MissingConstructor))`.
+constructor can produce `Failure(XmlDeserializeError.Constructor(_, DefaultConstructionError.MissingConstructor))`.
 
 For object serialization, match `XmlSerializeError.InvalidXml(message)`,
 `LimitExceeded` or `UnsupportedMapping(message)` for XML output failures.

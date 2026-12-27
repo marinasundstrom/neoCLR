@@ -1,0 +1,31 @@
+import System.*
+import System.Introspection.*
+import System.Runtime.Reflection.*
+import System.Result.*
+
+public class LedgerEntry {
+    var Amount: int { get; set; } = 0
+}
+
+func Main() {
+    let owner = typeof(LedgerEntry)
+    let ctor = owner.GetConstructors()[0]
+    let created: Result<Object, ConstructorInvocationError> = ctor.Invoke()
+    let Ok(entry) = created else { Panic("Expected a constructed entry") }
+    if ctor.Invoke(1) is not Failure(ConstructorInvocationError.InvalidArguments) {
+        Panic("An exact constructor checks arity")
+    }
+    let property = owner.GetProperties()[0]
+    let read: Result<Object?, PropertyReadError> = property.GetValue(null)
+    if read is not Failure(PropertyReadError.InvalidReceiver) {
+        Panic("Reading requires a compatible receiver")
+    }
+    let write: Result<unit, PropertyWriteError> = property.SetValue(entry, "wrong")
+    if write is not Failure(PropertyWriteError.InvalidValue) {
+        Panic("Writing requires a compatible value")
+    }
+    property.SetValue(entry, 42)!
+    let amount = property.GetValue(entry)!
+    if !(amount is int value && value == 42) { Panic("Expected updated amount") }
+    Console.WriteLine("Passed exact constructor and property error contracts")
+}

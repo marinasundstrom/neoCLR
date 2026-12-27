@@ -14,7 +14,7 @@ public union XmlSerializeError {
     /// The type or value cannot be mapped to XML.
     case UnsupportedMapping(message: string)
     /// Reading the mapped property failed before its value could be written.
-    case Getter(property: PropertyInfo, reason: ReflectionError)
+    case Getter(property: PropertyInfo, reason: PropertyReadError)
 
     internal static func From(reason: XmlValidationError | XmlLimitError | XmlUnsupportedMappingError) -> XmlSerializeError {
         return reason match {
@@ -30,7 +30,7 @@ public union XmlDeserializeError {
     /// An XML syntax, validation, quota or mapping failure.
     case Xml(reason: XmlError)
     /// Reflection could not construct the requested DTO.
-    case Constructor(type: TypeInfo, reason: ReflectionError)
+    case Constructor(type: TypeInfo, reason: DefaultConstructionError)
     /// Assigning the decoded value to the mapped property failed.
-    case Setter(property: PropertyInfo, reason: ReflectionError)
+    case Setter(property: PropertyInfo, reason: PropertyWriteError)
 }

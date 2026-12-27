@@ -42,12 +42,12 @@ func Property(name: string) -> PropertyInfo {
 
 // Construction and assignment errors propagate without obscuring the workflow.
 func CreateReport() -> Result<Object, ReflectionError> {
-    let report = typeof(Report).CreateInstance()?
+    let report = typeof(Report).CreateInstance().MapError(error => error.ToReflectionError())?
     let count = Property("Count")
-    let initial = count.GetValue(report)?
+    let initial = count.GetValue(report).MapError(error => error.ToReflectionError())?
     Check(initial is int value && value == 7)
-    let _ = count.SetValue(report, 41)?
-    let _ = Property("Name").SetValue(report, "Café")?
+    let _ = count.SetValue(report, 41).MapError(error => error.ToReflectionError())?
+    let _ = Property("Name").SetValue(report, "Café").MapError(error => error.ToReflectionError())?
     return Ok(report)
 }
 
@@ -59,12 +59,12 @@ func Main() {
         } else {
             Panic("Property read failed")
         }
-        Check(count.SetValue(report, "wrong") is Failure(ReflectionError.InvalidValue))
-        Check(count.SetValue(report, null) is Failure(ReflectionError.InvalidValue))
-        Check(count.GetValue(null) is Failure(ReflectionError.InvalidReceiver))
-        Check(Property("ReadOnly").SetValue(report, 1) is Failure(ReflectionError.MissingAccessor))
-        Check(typeof(int).CreateInstance() is Failure(ReflectionError.UnsupportedType))
-        Check(typeof(Locked).CreateInstance() is Failure(ReflectionError.AccessDenied))
+        Check(count.SetValue(report, "wrong") is Failure(PropertyWriteError.InvalidValue))
+        Check(count.SetValue(report, null) is Failure(PropertyWriteError.InvalidValue))
+        Check(count.GetValue(null) is Failure(PropertyReadError.InvalidReceiver))
+        Check(Property("ReadOnly").SetValue(report, 1) is Failure(PropertyWriteError.MissingAccessor))
+        Check(typeof(int).CreateInstance() is Failure(DefaultConstructionError.UnsupportedType))
+        Check(typeof(Locked).CreateInstance() is Failure(DefaultConstructionError.AccessDenied))
         let restricted = Property("Restricted")
         Check(restricted.MetadataToken is Some(let token) && token != 0)
         Check(restricted.GetSetMethod() is None)
@@ -73,7 +73,7 @@ func Main() {
         } else {
             Panic("Missing private setter metadata")
         }
-        Check(restricted.SetValue(report, 1) is Failure(ReflectionError.AccessDenied))
+        Check(restricted.SetValue(report, 1) is Failure(PropertyWriteError.AccessDenied))
         let name = Property("Name")
         Check(name.SetValue(report, null) is Ok(_))
         if let Ok(nullableValue) = name.GetValue(report) {

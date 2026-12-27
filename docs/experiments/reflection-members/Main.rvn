@@ -55,13 +55,13 @@ func Exercise() -> Result<(), ReflectionError> {
     Check(constructor.MetadataToken is Some(let token) && token != 0)
     Check(type.AssignableTo(typeof(Object)))
     Check(!type.AssignableTo(typeof(string)))
-    let model = type.CreateInstance<Model>(17)?
+    let model = type.CreateInstance<Model>(17).MapError(error => error.ToReflectionError())?
     Check(type.IsInstanceOfType(model))
     Check(model.Count == 17)
-    let added = Method("Add").Invoke(model, 25)?
+    let added = Method("Add").Invoke(model, 25).MapError(error => error.ToReflectionError())?
     Check(added is int value && value == 42)
     Check(Model.Twice(21) == 42)
-    let doubled = Method("Twice").Invoke(null, 21)?
+    let doubled = Method("Twice").Invoke(null, 21).MapError(error => error.ToReflectionError())?
     Check(doubled is int value && value == 42)
     let _ = Field("Count").SetValue(model, 41)?
     let count = Field("Count").GetValue(model)?
@@ -70,11 +70,11 @@ func Exercise() -> Result<(), ReflectionError> {
     Check(Field("Fixed").SetValue(model, 9) is Failure(ReflectionError.AccessDenied))
     Check(Field("secret").GetValue(model) is Failure(ReflectionError.AccessDenied))
     Check(Field("secret").IsPrivate)
-    Check(Method("Add").Invoke(null, 1) is Failure(ReflectionError.InvalidReceiver))
-    Check(Method("Add").Invoke(model, "wrong") is Failure(ReflectionError.InvalidArguments))
-    Check(type.CreateInstance<string>(17) is Failure(ReflectionError.InvalidResultType))
-    Check(type.CreateInstance("wrong") is Failure(ReflectionError.MissingConstructor))
-    let cleared = Method("Clear").Invoke(model)?
+    Check(Method("Add").Invoke(null, 1) is Failure(MethodInvocationError.InvalidReceiver))
+    Check(Method("Add").Invoke(model, "wrong") is Failure(MethodInvocationError.InvalidArguments))
+    Check(type.CreateInstance<string>(17) is Failure(TypedConstructionError.InvalidResultType))
+    Check(type.CreateInstance("wrong") is Failure(ConstructorSearchError.MissingConstructor))
+    let cleared = Method("Clear").Invoke(model).MapError(error => error.ToReflectionError())?
     Check(cleared is null && model.Count == 0)
     return Ok(())
 }
