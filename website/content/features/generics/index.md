@@ -1,16 +1,30 @@
 # Generics
 
-> **Preview availability** — The generic parsing example uses the development compiler and libraries.
+> **Preview availability** — Generic parsing and function-dependent signatures require the development toolchain.
 
-Generics let a type or method describe an operation once while retaining the types
-chosen by each caller. neoCLR materializes generic definitions with their type
-arguments. Reflection on a closed construction exposes the substituted fields,
-parameters and results. Open definitions preserve their parameters and constraints.
+A generic configuration reader can use the fallback value to infer both the type to parse and the error the caller can handle. The same reader can read a price as a Decimal and an attempt count as a byte.
 
-Like .NET, neoCLR keeps declaration identity separate from generic arguments and
-checks constraints when constructing types and methods. Its structural function
-types add a different option: a generic argument can describe an entire callable
-signature without naming a delegate class.
+<a id="generic-parsing-development"></a>
+
+## Generic parsing
+
+```raven
+func ReadSetting<T, E>(settings: Map<string, string>, key: string, fallback: T, culture: Culture) -> Result<T, E> where T: Parsable<E> {
+    if settings.Find(key) is Some(let text) {
+        return T.Parse(text, culture)
+    }
+    return Ok(fallback)
+}
+```
+
+The reader calls `T.Parse` only when the key exists. If the key is absent, it returns `Ok(fallback)`. A malformed or out-of-range setting takes the error path even when a fallback was supplied.
+
+| Call in the sample | What the caller observes |
+| --- | --- |
+| Read `price` with `0m` and `Culture.SwedishSweden` | `"12,50"` parses as Decimal. Printing it with invariant culture and `F2` gives `12.50`. |
+| Read `attempts` with `(byte)3` and `Culture.Invariant` | `"300"` exceeds the byte range. The caller matches `Failure(NumberParseError.Overflow)` and prints `Attempts must fit in a byte.` |
+
+The fallback determines `T`. Its implementation of `Parsable<E>` supplies `E`, so the caller can match the concrete error without specifying either type argument. [Read the numeric parsing sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/parsable/Main.rvn).
 
 ## Generic types keep their element types
 
@@ -19,10 +33,10 @@ Collections are a familiar example. `ArrayList<string>` exposes string elements;
 callers to store everything as Object and cast it back.
 
 ```raven
-let values = ArrayList<string>(2)
-values.Add("First")
-let copy = values.Copy()
-copy[0] = "Changed"
+let source = ArrayList<long>()
+source.Add(42L)
+let copy = source.Copy()
+copy[0] = 7L
 ```
 
 This excerpt comes from the [generic collection sample](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/raven-target/samples/library-generic-collections.rvn).
@@ -51,17 +65,6 @@ constructions of the same declaration with different arguments are different typ
 An open definition may be inspected without pretending it is an instantiable closed
 type. Partially substituted signatures preserve unresolved components.
 
-<a id="generic-parsing-development"></a>
-
-### Generic parsing
-
-A configuration reader can declare `where T: Parsable<E>` and return
-`T.Parse(text, culture)`. Passing a Decimal fallback selects Decimal as the
-value type and NumberParseError as its error type. Callers can distinguish
-overflow from malformed input. The same reader accepts `nint` and `nuint`
-fallbacks and checks the corresponding native-width range. The [numeric parsing sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/parsable/Main.rvn)
-reads a Swedish decimal price and handles an out-of-range byte setting.
-
 ## Constraints describe what a body may rely on
 
 Raven's neoCLR target carries constraints into native metadata. Reference-type,
@@ -89,8 +92,7 @@ Declared `out` and `in` interface parameters support the qualified reference-onl
 variance profile. A producer can expose a wider reference view, while a consumer
 can accept an appropriate narrower view. Value arguments require exact matching;
 variance does not silently box values or make writable collections covariant.
-Invariant wrappers remain boundaries, including the current `Result` and `Sliceable`
-contracts. See the [variance design and validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/interface-variance.md)
+Invariant wrappers remain boundaries, including mutable arrays and the `Result` contract. See the [variance design and validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/interface-variance.md)
 for supported combinations and open reflection limits.
 
 ## Reflection and execution
@@ -104,9 +106,7 @@ native execution still have documented profile limits.
 
 ## Function types as generic arguments
 
-**New development capability:** use matching neoCLR and Raven toolchain revisions.
-The initial function-dependent method profile is intended for interop and library
-authors; it is not available when Raven targets ordinary .NET.
+On the neoCLR target, a type parameter can describe a whole callable signature. Library authors can use this to expose typed invocation and subscription APIs.
 
 ### Constrain a parameter to a function
 
@@ -158,9 +158,3 @@ library policies.
 
 See [function types](../functions/), [introspection](../introspection/) and the
 [design and validation record](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/generic-function-methods.md).
-
-Development execution qualification (2026-11-27): complete SignalsDemo passes in
-both the interpreter and native JIT with the extended CLI bundle. It covers ordered
-subscriptions, duplicate handles, nullable arguments and removal. Native unit boxing
-and closed dependent-signature parameter origins are now qualified. This does not
-qualify every signature combination or a standalone AOT deployment.
