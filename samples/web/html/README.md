@@ -9,7 +9,9 @@ from your PATH.
 Press **Cmd+Shift+B** on macOS or **Ctrl+Shift+B** on Windows to build and serve
 with the interpreter. Once the terminal prints `LISTENING`, open
 [the About page](http://127.0.0.1:5080/about). Edit `pages/about.md`, save and
-refresh. Its YAML title supplies the browser title and the visible H1.
+refresh. Its YAML title supplies the browser title and the visible H1. Follow **Field Notes**
+in the header to read the sample post. Edit `pages/public/site.css` to change
+the colors and typography.
 
 **Terminal → Run Task** also offers **Build Markdown sample**, **Serve Markdown
 pages (JIT)**, **Open About page in browser** and **Verify Markdown pages**. Verification uses a disposable

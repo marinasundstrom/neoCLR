@@ -12,7 +12,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Added `System.Data.Yaml` with a read-only scalar, sequence and string-keyed mapping model and a bounded single-document reader for metadata.
 
-- Added `WebApplication.UseStaticFiles(directory)` to serve GET and HEAD requests for recognized assets and pass missing files to the next middleware. The loopback test stops the server process tree after each run.
+- Added `WebApplication.UseStaticFiles(directory)` to serve GET and HEAD requests for recognized assets and pass missing files to the next middleware. The Markdown sample uses it to serve the stylesheet for a simple blog layout. The loopback test stops the server process tree after each run.
 
 - Added macOS ARM64 JIT support for regular-file input, including offset reads into byte memory, position, seek and close. Remaining file handles close at invocation teardown.
 
