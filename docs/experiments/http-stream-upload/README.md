@@ -9,7 +9,7 @@ python3 docs/experiments/http-stream-upload/verify.py \
   --runner /absolute/path/to/measure_async
 ```
 
-The checked Main.rvn constructs HttpContent.FromStream(input, length, leaveOpen)
+The checked Main.rvn constructs `HttpStreamContent.Create(input, length, leaveOpen)`
 and sends it through HttpClient and a forwarding HttpHandler. Its generated binary
 source retains no whole body; 71-byte short reads are sent in bounded chunks to an
 independent Python peer. The 1,025-byte body exceeds the old buffered upload bound.
@@ -18,7 +18,7 @@ This does not enlarge neoCLR server admission, which remains 1,024 buffered byte
 ## Contract
 
 - Factory length is 0–1,048,576 bytes, measured from the source's current position.
-  Negative/oversized lengths fail without reading, closing or taking ownership.
+  `NegativeLength(length)` and `ExceedsBodyLimit(length, limit)` fail without reading, closing or taking ownership.
   Exact-length consumption leaves extra source bytes unread; early EOF and impossible
   read counts become HttpError.Content(StreamError.IoFailure). Other read errors
   retain their StreamError cause. Zero-length uploads do not read the source.

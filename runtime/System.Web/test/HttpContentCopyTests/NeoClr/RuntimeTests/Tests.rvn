@@ -319,8 +319,17 @@ async func `HTTP string reader consumes generic streams and preserves owned text
 [Test]
 async func `HTTP stream creation validates before taking ownership or reading`() -> Task<Result<unit, TestFailure>> {
     let input = CopyInput(3, 0)
-    Assert.True(HttpStreamContent.Create(input, -1, false) is Failure(HttpError.InvalidRequest(_)), "Negative length")?
-    Assert.True(HttpStreamContent.Create(input, 1048577, false) is Failure(HttpError.LimitExceeded(_)), "Oversized length")?
+    Assert.True(HttpStreamContent.Create(input, -1, false) is Failure(HttpContentLengthError.NegativeLength(-1)), "Negative length")?
+    Assert.True(HttpStreamContent.Create(input, 1048577, false) is Failure(HttpContentLengthError.ExceedsBodyLimit(1048577, 1048576)), "Oversized length")?
+    let media = MediaType.Parse("application/octet-stream")!
+    Assert.True(HttpStreamContent.Create(input, -7, false, media) is Failure(HttpContentLengthError.NegativeLength(-7)), "Typed content retains negative length")?
+    Assert.True(HttpStreamContent.Create(input, 2000000, false, media) is Failure(HttpContentLengthError.ExceedsBodyLimit(2000000, 1048576)), "Typed content retains length and limit")?
+    let empty = HttpStreamContent.Create(input, 0, true)!
+    Assert.Equal(0, empty.Length)?
+    empty.Dispose()
+    let maximum = HttpStreamContent.Create(input, 1048576, true, media)!
+    Assert.Equal(1048576, maximum.Length)?
+    maximum.Dispose()
     Assert.Equal(0, input.Reads)?
     Assert.Equal(0, input.Closed)?
     let Ok(content) = HttpStreamContent.Create(input, 3, false) else { return Assert.True(false, "Create valid stream") }

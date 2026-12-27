@@ -70,7 +70,7 @@ func CheckImmediate(content: HttpContent) {
         Panic("JSON array node expected")
     }
     let input = MemoryStream()
-    Check(HttpStreamContent.Create(input, 1048577, true) is Failure(HttpError.LimitExceeded(_)))
+    Check(HttpStreamContent.Create(input, 1048577, true) is Failure(HttpContentLengthError.ExceedsBodyLimit(1048577, 1048576)))
     let Ok(maximum) = HttpStreamContent.Create(input, 1048576, true) else {
         Panic("Stream admission boundary failed")
     }

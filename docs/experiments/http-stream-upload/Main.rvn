@@ -175,8 +175,8 @@ class UploadCase {
 async func Main(arguments: string[]) -> Task<unit> {
     let cancellation = CancellationTokenSource()
     let untouched = GeneratedInput("success", cancellation)
-    Check(HttpStreamContent.Create(untouched, -1, false) is Failure(HttpError.InvalidRequest(_)))
-    Check(HttpStreamContent.Create(untouched, 1048577, false) is Failure(HttpError.LimitExceeded(_)))
+    Check(HttpStreamContent.Create(untouched, -1, false) is Failure(HttpContentLengthError.NegativeLength(-1)))
+    Check(HttpStreamContent.Create(untouched, 1048577, false) is Failure(HttpContentLengthError.ExceedsBodyLimit(1048577, 1048576)))
     Check(untouched.Closes == 0 && untouched.Reads == 0)
     let Ok(maximum) = HttpStreamContent.Create(untouched, 1048576, true) else {
         Panic("Maximum length rejected")
