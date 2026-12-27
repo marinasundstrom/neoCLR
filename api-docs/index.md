@@ -43,7 +43,7 @@ Media type structure, typed presets and Content-Type parsing are available in th
 | Caching | [Keyed storage, explicit invalidation and Neo.Web output caching](neo-web.md#keyed-storage-and-output-caching-development) |
 | Static files | [Serve a public directory with Neo.Web middleware](neo-web.md#static-files-development) |
 | YAML | [Read scalar, sequence and mapping nodes](yaml.md) |
-| Markdown | [Render headings, paragraphs and links into HTML](neo-web.md#rendering-markdown-development) |
+| Markdown | [Render headings, paragraphs, unordered lists and links into HTML](neo-web.md#rendering-markdown-development) |
 | HTTP message roles | [Client/server contracts and migration](http-messages.md) |
 | HTTP header views | [Header collection, names and safe lookup](http-headers.md) |
 | Experimental web hosting | [Neo.Web hosting, typed HTTP results and lifetime](neo-web.md) |

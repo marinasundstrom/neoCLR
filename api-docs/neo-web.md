@@ -979,14 +979,18 @@ func Render(output: SyncOutputStream) -> Result<unit, StreamError> {
 One to six leading hashes followed by a space, tab or end of line introduce a
 heading. Blank lines separate paragraphs. Adjacent paragraph lines join with one
 space. LF, CRLF and CR are accepted. Leading and trailing spaces and tabs are
-trimmed per line. A single-line `[label](destination)` can appear in either a
-heading or a paragraph. HtmlWriter escapes both the label and the attribute value.
+trimmed per line. A line starting with `-`, `+` or `*` followed by a space,
+tab or end of line introduces a list item. Consecutive items with the same marker
+share one `<ul>`. A blank line, a different marker or another block ends the list.
+Each item occupies one line. Indented bullets stay at the same level.
+
+A single-line `[label](destination)` can appear in a heading, paragraph or list item. HtmlWriter escapes both the label and the attribute value.
 
 Link destinations may be relative references (including fragments) or use HTTP
 or HTTPS. Empty destinations, scheme-relative URLs, backslashes, ASCII spaces
 and control characters, and other schemes are rendered as text. Raw HTML is
 escaped. The grammar covers plain link labels and destinations without nested
-brackets or parentheses. Formatting such as emphasis, code blocks and lists
+brackets or parentheses. Formatting such as emphasis, code blocks and ordered lists
 is outside this first slice.
 
 The [Neo.Web sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/html)

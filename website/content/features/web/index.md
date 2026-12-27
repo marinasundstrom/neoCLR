@@ -7,7 +7,7 @@ For application composition, see [experimental Neo.Web hosting](/features/neo-we
 and its [reference app](/cases/neo-web/). The HTTP APIs below remain independently usable.
 
 Development builds include [System.Web.Html.HtmlWriter](/docs/api/System/Web/Html/HtmlWriter/).
-The [Markdown renderer](/docs/api/System/Web/Markdown/MarkdownRenderer/) writes headings, paragraphs and links through that writer.
+The [Markdown renderer](/docs/api/System/Web/Markdown/MarkdownRenderer/) writes headings, paragraphs, unordered lists and links through that writer.
 The [Markdown pages sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/html)
 serves a directory of Markdown files. Each GET renders the corresponding file as HTML or returns 404 if it is missing. A string `title` in YAML front matter sets both the HTML title and the visible H1. [Markdown document API](/docs/neo-web.html#rendering-markdown-development)
 

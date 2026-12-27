@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
-- Added `MarkdownDocument.Parse` to separate YAML front matter from Markdown. The file-backed Neo.Web sample renders its optional title in both the HTML title and first-level heading, escaping both. The sample folder now includes VS Code tasks for building, serving and verifying pages with a user-selected development SDK.
+- Added `MarkdownDocument.Parse` to separate YAML front matter from Markdown. The renderer now writes flat unordered lists with inline links, as used for Recent posts on the Field Notes home page. The file-backed Neo.Web sample renders its optional title in both the HTML title and first-level heading, escaping both. The sample folder now includes VS Code tasks for building, serving and verifying pages with a user-selected development SDK.
 
 - Added `System.Data.Yaml` with a read-only scalar, sequence and string-keyed mapping model and a bounded single-document reader for metadata.
 
