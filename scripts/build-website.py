@@ -361,6 +361,7 @@ def main():
     samples = {
         'FIELD_NOTES_INDEX': ('samples/web/html/pages/index.md', '---', '](/field-notes)', True),
         'NEO_WEB_VERSIONED_ITEMS': ('samples/web/src/WebDemo/Main.rvn', 'func MapVersionedItems(', '\n}', True),
+        'NEO_WEB_UNION_CONTRACTS': ('samples/web/src/WebDemo/Main.rvn', '    builder.Services.ConfigureHttpJsonOptions(', '\n    })!', True),
         'NEO_WEB_OPENAPI_ROUTES': ('samples/web/src/WebDemo/Main.rvn', '    _ = app.MapOpenApi()?', '    app.Use(LogRequest)', False),
         'NEO_WEB_HOME': ('samples/web/src/WebDemo.Logic/Endpoints.rvn', 'public async func Home(', '\n}', True),
         'NEO_WEB_MIDDLEWARE': ('samples/web/src/WebDemo/Main.rvn', '    app.Use(LogRequest)?', '    app.UseMiddleware<DemoResponseCacheMiddleware>()?', True),
