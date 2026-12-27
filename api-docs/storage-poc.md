@@ -17,9 +17,12 @@ Download [Main.rvn](/samples/storage-poc/Main.rvn),
 and runtime artifacts.
 
 ```sh
+export NeoClrBundleRoot=/path/to/development-sdk
 mkdir -p storage-demo/examples
-dotnet msbuild StoragePoc.rvnproj -p:NeoCLRRoot=/path/to/neoclr -p:RavenSdkRoot=/path/to/raven-sdk
-/path/to/neoclr/bin/neoclr run bin/neoclr/Debug/App.neoil --system bin/neoclr/Debug/System.neoil
+dotnet "$NeoClrBundleRoot/sdk/tools/rvnc/rvnc.dll" neoclr --project StoragePoc.rvnproj
+core="$NeoClrBundleRoot/lib/System.Runtime.dll"
+"$NeoClrBundleRoot/bin/neoclr" run bin/neoclr/StoragePoc.dll --execution interpreter \
+  --system "$NeoClrBundleRoot/lib/System.runtime.neox" --object-root "$core" --module "$core"
 ```
 
 Run from the directory containing `storage-demo`. Start each run with a fresh
@@ -38,8 +41,7 @@ pattern through that view. Byte positions are not decoded-character positions.
 
 See [Storage providers](storage-provider.md), [item interfaces](storage-items.md)
 and [System.IO streams/readers](streams.md) for member contracts and limits.
-All operations are synchronous; task-returning Storage operations remain future
-work. Listing is bounded and non-atomic, and root mapping is not a security sandbox.
+Storage lookup and open are synchronous. The sample awaits stream reads, writes and flushing. Listing is bounded and non-atomic, and root mapping is not a security sandbox.
 
 The [File Transformer](file-transformer.md) builds on this example to validate a
 JSON sensor report and save an acknowledgement with an explicit failed-save policy.
