@@ -101,5 +101,10 @@ async func Main() -> Task<()> {
     let positionalQuery = await SqlMapper.Query<long>(positionalConnection, "SELECT ?", value => value.Int64("id").MapError(error => SqlError.Mapping(error)), 42)
     Check(positionalQuery is Ok(_), "Common positional query")
     Check(positionalConnection.Calls == 1 && !positionalConnection.Closed, "Plain query borrows connection")
+    let invalidParameter = await SqlMapper.Query<long>(positionalConnection, "SELECT ?", 42, true, 1.5)
+    let Failure(SqlError.Mapping(parameterCause)) = invalidParameter else { Panic("Expected parameter conversion failure") }
+    let parameterError = (SqlParameterTypeError)parameterCause
+    Check(parameterError.Index == 2 && parameterError.ActualType.Equals(typeof(double)), "Unsupported positional argument retains its index and type")
+    Check(positionalConnection.Calls == 1, "Invalid parameters fail before execution")
     Console.WriteLine("PASS SQL contracts")
 }

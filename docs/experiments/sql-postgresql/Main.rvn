@@ -86,7 +86,8 @@ async func Exercise(connection: SqlConnection) -> Task<Result<unit, SqlError>> {
     let Ok(nullValue) = nullParameter else { return Failure(SqlError.InvalidMapping("Plain null parameter")) }
     Check(nullValue[0] == "null", "Plain null maps to SQL NULL")
     let missingParameter = await SqlMapper.Query<Person>(connection, "SELECT @missing", parameters)
-    Check(missingParameter is Failure(SqlError.Mapping(_)), "Missing named property")
+    let Failure(SqlError.Mapping(missing)) = missingParameter else { Panic("Expected missing parameter") }
+    Check((SqlMemberMappingError)missing is SqlMemberMappingError.MissingParameter("missing"), "Missing named property")
     let mixedParameters = await SqlMapper.Query<Person>(connection, "SELECT @id, $1", parameters)
     Check(mixedParameters is Failure(SqlError.InvalidInput(_)), "Mixed placeholders rejected")
     let badMapping = await SqlMapper.Query<Person>(connection, "SELECT 'wrong'::text AS id, 'example'::text AS name, true AS active")

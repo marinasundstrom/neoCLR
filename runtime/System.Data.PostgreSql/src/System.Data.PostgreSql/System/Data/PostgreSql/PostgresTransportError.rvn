@@ -10,7 +10,8 @@ public union PostgresTransportError : Error {
     case Receive(cause: SocketError)
     case ClosedWhileSending
     case UnexpectedEndOfStream
-    case TimedOut
+    case StartupDeadlineExpired
+    case CommandDeadlineExpired
 
     val Message: string => match self {
         Connect(let error) => "Connect: " + error.ToString()
@@ -18,7 +19,8 @@ public union PostgresTransportError : Error {
         Receive(let error) => "Receive: " + error.ToString()
         ClosedWhileSending => "Connection closed while sending"
         UnexpectedEndOfStream => "Unexpected PostgreSQL EOF"
-        TimedOut => "PostgreSQL operation timed out"
+        StartupDeadlineExpired => "PostgreSQL startup timed out"
+        CommandDeadlineExpired => "PostgreSQL command timed out"
     }
 
     val Cause: Optional<Error> => Optional<Error>.None

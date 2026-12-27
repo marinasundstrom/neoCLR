@@ -18,8 +18,12 @@ internal class SqlParameters {
             }
         }
         let values = ArrayList<SqlValue>()
-        for parameter in parameters {
-            values.Add(Convert(parameter)?)
+        for index in 0..parameters.Length {
+            let converted = match Convert(parameters[index]) {
+                Ok(let value) => value
+                Failure(let type) => return Failure(SqlError.Mapping(SqlParameterTypeError(index, type)))
+            }
+            values.Add(converted)
         }
         return Ok(SqlStatement(text, values))
     }
@@ -32,30 +36,34 @@ internal class SqlParameters {
         for property in owner.GetType().GetProperties() {
             if !property.IsStatic && property.GetGetMethod() is Some(_) {
                 if property.GetIndexParameters().Count != 0 {
-                    return Failure(SqlError.InvalidMapping("Indexed SQL parameter property: " + property.Name))
+                    return Failure(SqlError.Mapping(SqlMemberMappingError.Indexed(property.Name)))
                 }
                 for existing in values {
                     if String.CompareOrdinal(existing.Key, property.Name) == 0 {
-                        return Failure(SqlError.InvalidMapping("Ambiguous SQL parameter: " + property.Name))
+                        return Failure(SqlError.Mapping(SqlMemberMappingError.AmbiguousParameter(property.Name)))
                     }
                 }
                 let content = match property.GetValue(owner) {
                     Ok(let item) => item
                     Failure(let error) => return Failure(SqlError.Mapping(SqlReflectionError.ParameterGetter(property.Name, error)))
                 }
-                values.Add(KeyValuePair<string, SqlValue>(property.Name, Convert(content)?))
+                let converted = match Convert(content) {
+                    Ok(let value) => value
+                    Failure(let cause) => return Failure(SqlError.Mapping(SqlMemberMappingError.UnsupportedType(property.Name, cause)))
+                }
+                values.Add(KeyValuePair<string, SqlValue>(property.Name, converted))
             }
         }
         return Ok(SqlStatement(text, values))
     }
 
-    static func Convert(value: Object?) -> Result<SqlValue, SqlError> {
+    private static func Convert(value: Object?) -> Result<SqlValue, TypeInfo> {
         let present = value ?? return Ok(SqlValue.Null)
         if present is string text { return Ok(SqlValue.Text(text)) }
         if present is int number { return Ok(SqlValue.Integer(number)) }
         if present is long wide { return Ok(SqlValue.Integer(wide)) }
         if present is bool flag { return Ok(SqlValue.Boolean(flag)) }
-        return Failure(SqlError.InvalidMapping("Unsupported SQL parameter type"))
+        return Failure(present.GetType())
     }
 }
 

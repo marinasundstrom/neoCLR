@@ -49,7 +49,12 @@ Open a connection with `await database.Open()` and own it with `use`. Query resu
 are buffered snapshots and remain readable after the connection closes.
 A row getter identifies the column that failed. For example, if `Int32("id")`
 overflows, the error carries `"id"`, `typeof(int)` and `NumberParseError.Overflow`.
-The mapper preserves that cause in `SqlError.Mapping`. Server errors retain SQLSTATE.
+The mapper preserves that cause in `SqlError.Mapping`. A named binding failure
+also identifies the member, for example `MissingParameter("id")` when the query
+requests `@id` and the supplied object has no readable `id` property.
+
+PostgreSQL socket failures identify the operation (connect, send or receive) and
+carry the original socket error. Server errors retain SQLSTATE.
 
 Transactions support awaited commit and rollback. Explicit rollback permits
 connection reuse. Disposing an active transaction closes the connection, allowing
