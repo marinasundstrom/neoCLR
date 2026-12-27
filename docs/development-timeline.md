@@ -6,6 +6,10 @@ The author proposed specializing a derived parsing interface for numeric impleme
 
 The author asked for a struct receiver prototype on an experiment branch and described the purpose as giving interfaces trait-like requirements. The assistant used a marker on the compiled interface and the existing generic value-type constraint on consumers. The [cross-assembly fixture](experiments/self-struct/README.md) rejected a class and forwarded a struct through a generic caller on the interpreter and JIT. Runtime enforcement for independently produced invalid assemblies remains open.
 
+The author asked to work toward integration once qualified and to update the website. An older Raven compiler produced a class claiming the inherited struct-only interface. The old runtime entered Main. The assistant added linked metadata validation and checked that both the interpreter and JIT reject this application before Main.
+
+The author also suggested reconsidering Parsable in light of Rust’s FromStr. The assistant proposed evaluating a default textual grammar separately from explicit-culture parsing, retaining the typed error and Self result. A domain identifier and the sample’s Swedish decimal setting would exercise different requirements. This is a design question. The existing Parsable contract continues to supply both Parse overloads. The author asked specifically about Self::Error. The assistant compared Rust’s implementation-selected associated error with Raven’s inferred error parameter and recorded them as separate designs. [Rust FromStr](https://doc.rust-lang.org/std/str/trait.FromStr.html)
+
 ## 2026-12-27 — Writing platform pages for readers
 
 The author asked for factual feature explanations, examples where possible and a reason for each development note. The assistant used the Field Notes home page to demonstrate Markdown and removed HTTP implementation history from the feature guide. The author requested a commit and push with deployment on hold. [Editorial rules](design/feature-pages.md#editing-a-platform-page)

@@ -21820,16 +21820,15 @@ Closed generic method calls on the interpreter and JIT preserve IntPtr and
 UIntPtr as distinct native-width arguments. Each resolves its own signed or
 unsigned Parse implementation, including the explicit-culture overload.
 
-### Experiment branch: struct receiver requirements
+### Struct receiver requirements
 
 With the native Self contract enabled, Raven records `where Self: struct` on
-an interface using a compiler-owned marker in extended CLI metadata. Importing
+an interface using a compiler-owned marker in native image metadata. Importing
 Raven checks concrete class conformance and emits a value-type constraint for a
 generic caller whose interface bound carries this requirement. The engines reuse
-their existing generic machinery. Independent runtime enforcement and a native
-metadata representation remain open. See the [experiment and validation](experiments/self-struct/README.md).
+their existing generic machinery. Loading checks the implementing type against all inherited receiver requirements before either engine executes it. See the [experiment and validation](experiments/self-struct/README.md).
 
-On the experiment branch, a native generic method can constrain its parameter
+A native generic method can constrain its parameter
 to an imported unary interface with a concrete primitive argument, such as
 `ValueContract<int>`. The existing constructed bound signature retains its
 argument across import. The three-assembly fixture exercises the inherited

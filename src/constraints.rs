@@ -149,7 +149,7 @@ pub(crate) fn validate_bounds(
     Ok(())
 }
 
-fn value_type(module: &crate::Module, ty: &Type) -> bool {
+pub(crate) fn value_type(module: &crate::Module, ty: &Type) -> bool {
     ty.is_primitive() && !matches!(ty, Type::Void | Type::String)
         || module.type_definition(ty).is_some_and(|definition| {
             !definition.is_reference_type

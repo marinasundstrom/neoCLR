@@ -1,0 +1,12 @@
+import System.*
+import ReceiverContracts.*
+
+interface LegacyContract : ValueContract<int> {
+}
+
+class LegacyReading : LegacyContract {
+}
+
+func Main() {
+    Console.WriteLine("entered Main")
+}
