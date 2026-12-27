@@ -98,6 +98,15 @@ class ProjectRetentionTests(unittest.TestCase):
             for flag in ('customAttributes', 'fields', 'fieldGetters', 'fieldSetters'):
                 self.assertFalse(root[flag])
 
+    def test_invocation_is_explicit_and_implies_method_metadata(self):
+        names = ['Inspected', 'Invoked']
+        policy = self.resolve([dict(name=names[0], retain=['methods']),
+                               dict(name=names[1], retain=['methods', 'invokeMethods'])],
+                              [dict(name=n, origin=dict(name=n)) for n in names])
+        self.assertEqual(policy['schemaVersion'], 9)
+        self.assertEqual(len(policy['methodTypes']), 2)
+        self.assertEqual(policy['invokeMethodTypes'], [policy['methodTypes'][1]])
+
     def test_library_generic_adapter_and_method_only_capability(self):
         entries = [dict(name='DefaultLocalizer`1', retain=['constructors']),
                    dict(name='Example.Service', retain=['methods'])]

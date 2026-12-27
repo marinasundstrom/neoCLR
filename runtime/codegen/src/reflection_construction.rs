@@ -206,7 +206,9 @@ fn bind_core(
         .and_then(Value::as_u64)
         .unwrap_or(0);
     if config.len()
-        != if version >= 8 {
+        != if version == 9 {
+            7
+        } else if version >= 8 {
             6
         } else if version >= 6 {
             5
@@ -217,9 +219,9 @@ fn bind_core(
         } else {
             2
         }
-        || !matches!(version, 1..=8)
+        || !matches!(version, 1..=9)
     {
-        return Err("reflection roots require schemaVersion 1–3 and types, 4 with moduleCatalogs, 5 with moduleCatalogs and moduleFunctions, 6 additionally with typeCatalogs, 7 with field and constructor retention, or 8 additionally with methodTypes".into());
+        return Err("reflection roots require schemaVersion 1–3 and types, 4 with moduleCatalogs, 5 with moduleCatalogs and moduleFunctions, 6 additionally with typeCatalogs, 7 with field and constructor retention, 8 additionally with methodTypes, or 9 additionally with invokeMethodTypes".into());
     }
     let roots = config
         .get("types")
@@ -325,6 +327,22 @@ fn bind_core(
             method_types.push(id);
         }
     }
+    let mut invoke_method_types = Vec::new();
+    if version == 9 {
+        for entry in config
+            .get("invokeMethodTypes")
+            .and_then(Value::as_array)
+            .ok_or("invokeMethodTypes must be an array")?
+        {
+            let id: TypeDefId = serde_json::from_value(entry.clone())?;
+            if !method_types.contains(&id) || invoke_method_types.contains(&id) {
+                return Err(
+                    "invokeMethodTypes requires unique owners retained by methodTypes".into(),
+                );
+            }
+            invoke_method_types.push(id);
+        }
+    }
     if (!allow_empty
         && roots.is_empty()
         && catalogs.is_empty()
@@ -344,7 +362,7 @@ fn bind_core(
         let field_count = match version {
             1 => 2,
             2 => 5,
-            7 | 8 => 10,
+            7..=9 => 10,
             _ => 6,
         };
         if fields.len() != field_count
@@ -589,6 +607,9 @@ fn bind_core(
     if version >= 8 {
         result["methodTypes"] = json!(method_types);
     }
+    if version == 9 {
+        result["invokeMethodTypes"] = json!(invoke_method_types);
+    }
     Ok(result)
 }
 
@@ -641,6 +662,22 @@ mod tests {
         );
         invalid["methodTypes"] = json!(true);
         assert!(bind(&mut input, &source, &[id], &[], &invalid).is_err());
+    }
+
+    #[test]
+    fn method_execution_requires_unique_inspectable_owners() {
+        let source = neoclr::assemble(".module Methods\n.type Owner\n.end\n").unwrap();
+        let id = source.types[0].definition.clone().unwrap();
+        let mut policy = json!({"schemaVersion":9, "types":[], "moduleCatalogs":[],
+            "moduleFunctions":[], "typeCatalogs":[], "methodTypes":[], "invokeMethodTypes":[id]});
+        let bind_policy = |policy: &Value| {
+            bind(&mut source.clone(), &source, std::slice::from_ref(&id), &[], policy)
+        };
+        assert!(bind_policy(&policy).is_err());
+        policy["methodTypes"] = json!([id]);
+        assert_eq!(bind_policy(&policy).unwrap()["invokeMethodTypes"], json!([id]));
+        policy["invokeMethodTypes"] = json!([id, id]);
+        assert!(bind_policy(&policy).is_err());
     }
 
     #[test]

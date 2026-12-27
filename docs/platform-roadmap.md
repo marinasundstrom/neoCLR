@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Retained reflection invocation (2026-12-27).** The JIT now supports public method invocation and argument-based constructor search on retained nongeneric reference classes. The [cross-engine fixture](experiments/reflection-members/Invocation.rvn) covers return values, dispatch and typed failures.
+
 The [nominal callable integration fixture](experiments/nominal-callables/README.md)
 covers cross-assembly identity, reflection and dynamic invocation. Neo.Web uses
 [RequestDelegate](experiments/nominal-callables/request/README.md) for middleware continuations and endpoint dispatch. Extending

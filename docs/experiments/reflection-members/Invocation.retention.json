@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "types": [
+    { "name": "Meter", "retain": ["constructors", "invokeMethods"] },
+    { "name": "DoubleMeter", "retain": ["constructors"] }
+  ]
+}

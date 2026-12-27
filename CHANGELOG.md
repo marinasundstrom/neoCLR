@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
+- The JIT supports `MethodInfo.Invoke` and argument-based constructor search for retained nongeneric reference classes. Use `invokeMethods` for executable method retention and `constructors` for overload search. Existing `methods` retention continues to grant inspection only.
+
 - Reflection now scopes errors to default construction, constructor search, typed construction, exact constructor invocation, method invocation, property reads and property writes. Rebuild consumers and match the operation’s union. Use `ToReflectionError()` at mixed-operation boundaries. SQL, XML and dependency injection retain the scoped cause.
 
 - SQL parameter and DTO mapping now expose named member failures and unsupported positional arguments as typed causes. PostgreSQL provider deadlines distinguish startup from command execution. Replace matches on `PostgresTransportError.TimedOut` with the applicable deadline case. Socket timeouts still carry their operation and `SocketError.TimedOut`.

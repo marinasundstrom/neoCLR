@@ -50,9 +50,9 @@ The public wrappers use three different mechanisms for construction. The paramet
 | Public operation | Recoverable outcomes in addition to unbound metadata | Native JIT boundary |
 | --- | --- | --- |
 | Parameterless construction | Unsupported type, access denied, missing constructor | The retained construction adapter selects a public parameterless constructor. |
-| Constructor search with arguments | Unsupported type, access denied, missing or ambiguous match, invalid arguments | No equivalent general search binding was identified. Exact-constructor support does not qualify overload search. |
+| Constructor search with arguments | Unsupported type, access denied, missing or ambiguous match, invalid arguments | The JIT selects among retained compatible public constructors, and rejects ambiguity before invoking a body. |
 | Invoke an exact constructor | Unsupported type, access denied, missing constructor, invalid arguments | The retained constructor adapter validates owner, visibility and arguments. It never searches for overloads. |
-| Invoke a method | Unsupported method, access denied, invalid receiver or arguments | No general method-invocation binding was identified for this intrinsic. |
+| Invoke a method | Unsupported method, access denied, invalid receiver or arguments | The JIT checks the retained method, arguments and receiver before static or virtual dispatch. |
 | Field get / set | Unsupported field, access denied and invalid receiver. Only set validates an assigned value. | The retained field adapter also checks the intrinsic argument vector. The public wrappers construct it with fixed arity. |
 | Property get / set | Unsupported property, access denied, missing accessor and invalid receiver. Only set validates an assigned value. | The retained property adapter checks the selected accessor, including receiver and setter value. |
 

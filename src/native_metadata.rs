@@ -17,6 +17,25 @@ pub fn assignable(module: &Module, source: &Type, target: &Type) -> Result<bool,
     crate::type_relationships::assignable(module, source, target)
 }
 
+/// Whether constructor overload resolution considers this declaration.
+pub fn constructor_search_candidate(
+    module: &Module,
+    owner: &Type,
+    f: &crate::metadata::Function,
+) -> bool {
+    crate::reflection_members::search_candidate(module, owner, f)
+}
+
+/// Check the reflected signature and visibility before emitting a native invocation adapter.
+pub fn invocation_status(
+    module: &Module,
+    owner: &Type,
+    f: &crate::metadata::Function,
+    constructor: bool,
+) -> i32 {
+    crate::reflection_members::candidate_status(module, owner, f, constructor)
+}
+
 /// Return transitive interface views using the runtime's Self and owner substitutions.
 /// Interface declarations may still contain symbolic Self; concrete owners do not.
 pub fn interface_views(module: &Module, owner: &Type) -> Result<Vec<Type>, Fault> {

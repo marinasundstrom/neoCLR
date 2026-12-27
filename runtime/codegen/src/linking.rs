@@ -342,7 +342,9 @@ pub fn prepare(
         let mut policy = context
             .and_then(|c| c.reflection_roots.clone())
             .unwrap_or_else(|| json!({"schemaVersion":8,"types":[]}));
-        policy["schemaVersion"] = json!(8);
+        if policy["schemaVersion"] != 9 {
+            policy["schemaVersion"] = json!(8);
+        }
         for key in [
             "moduleCatalogs",
             "moduleFunctions",
@@ -451,6 +453,10 @@ pub fn prepare(
                     | "neoCLR.Runtime.ReflectionFieldGetCheck"
                     | "neoCLR.Runtime.ReflectionFieldSet"
                     | "neoCLR.Runtime.ReflectionFieldSetCheck"
+                    | "neoCLR.Runtime.ReflectionConstructArgs"
+                    | "neoCLR.Runtime.ReflectionConstructArgsCheck"
+                    | "neoCLR.Runtime.ReflectionInvoke"
+                    | "neoCLR.Runtime.ReflectionInvokeCheck"
                     | "neoCLR.Runtime.ReflectionPropertyGet"
                     | "neoCLR.Runtime.ReflectionPropertyGetCheck"
                     | "neoCLR.Runtime.ReflectionPropertySet"

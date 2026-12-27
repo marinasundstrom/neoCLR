@@ -47,7 +47,7 @@ also reject the supplied value. Invoking a selected constructor reports
 A descriptor can reveal a private field without granting permission to read
 it. Constructor selection accepts exact scalar types or assignable references.
 An unsupported conversion fails before invocation. Faults inside the target
-remain terminal. The interpreter supports the method and constructor-search examples above. The JIT supports retained exact constructors and properties.
+remain terminal. Both engines support the method and constructor-search examples above. For JIT execution, retain `constructors` and `invokeMethods` on the types used by the application.
 [Reflection contract and supported types](/docs/reflection.html) ·
 [Retaining metadata for native execution](/features/native-compilation/#retain-metadata-used-dynamically)
 
