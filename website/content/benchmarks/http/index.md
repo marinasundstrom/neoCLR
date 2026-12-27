@@ -1,6 +1,10 @@
 # HTTP request-processing benchmarks
 
-## Development: standalone HttpServer screen — 31 October 2026
+> **Preview availability** — The dated development measurements identify the workload and toolchain used for each comparison.
+
+<a id="development-standalone-httpserver-screen-31-october-2026"></a>
+
+## Standalone HttpServer screen — 31 October 2026
 
 The primary throughput baseline now uses `System.Web.Http.HttpServer` directly,
 without Neo.Web or DI setup. A two-byte response, fresh sequential loopback
@@ -63,7 +67,9 @@ samples highlight root/store and binding costs but leave many JIT frames unnamed
 AOT, offered-load limits and full context/HTTP phase profiling remain follow-up.
 [Decision, raw data and profiles](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/shared-scheduling-decision-20261028/README.md).
 
-## Development: mixed scheduling and I/O qualification — 28 October 2026
+<a id="development-mixed-scheduling-and-io-qualification-28-october-2026"></a>
+
+## Mixed scheduling and I/O qualification — 28 October 2026
 
 Twenty-four endpoint methods exercise nested/shared-capture tasks, allocation,
 synchronous files and delayed downstream HTTP. Four clients, matched 1 MiB heaps,
@@ -86,7 +92,9 @@ this cohort. Synchronous file work still blocks the owner; DNS completion still
 uses polling. Untraced pressure, HTTP/binding phase profiles and AOT remain next.
 [Evidence and limitations](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/shared-scheduling-mixed-20261028/README.md).
 
-## Development: immutable interface views - 28 October 2026
+<a id="development-immutable-interface-views-28-october-2026"></a>
+
+## Immutable interface views - 28 October 2026
 
 The runtime reuses successfully computed interface inheritance within bounded,
 immutable metadata scopes. Baseline includes the preceding per-pass boxing scan.
@@ -403,7 +411,9 @@ guarantee. Separate sampling still identifies allocation, collection and root
 publication as the leading areas to investigate.
 [Full contract, losses, build hashes and profile](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/http-server/serve/gc-return-20261018).
 
-## Development: collection seed-walk optimization
+<a id="development-collection-seed-walk-optimization"></a>
+
+## Collection seed-walk optimization
 
 A follow-up gathers a bounded set of intern roots during GC header validation,
 avoiding a second full-heap walk when marks are clean and the set fits. At 400
@@ -418,7 +428,9 @@ benchmarks show gains and an overflow-path regression; all results, including re
 experiments, remain [in the evidence](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/http-server/serve/seed-walk-20261018).
 
 
-## Development: Task completion allocations
+<a id="development-task-completion-allocations"></a>
+
+## Task completion allocations
 
 Promise settlement now skips replacing an empty continuation list. A separate Serve
 diagnostic records 0.78% fewer allocations and 0.47% fewer allocated payload bytes;
@@ -433,7 +445,9 @@ the same current compiler/native runtime and separately built library cohorts;
 this is not the older fixed-guest comparison.
 [Full results, allocation counts and failures](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/http-server/serve/task-completion-20261018).
 
-## Development: lazy Task callback storage
+<a id="development-lazy-task-callback-storage"></a>
+
+## Lazy Task callback storage
 
 Lazy Promise callback lists and indexed dispatch reduce diagnostic allocations by
 13.37% and root publications by 4.94%, preserving three-mode callback contracts.
@@ -447,7 +461,9 @@ consistently lossless 400/sec or a higher sustained rate. These are same-host,
 60-second trials with experimental paced GC.
 [All trials, settings and allocation evidence](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/http-server/serve/callback-storage-20261018).
 
-## Development: reusable TaskQueue storage
+<a id="development-reusable-taskqueue-storage"></a>
+
+## Reusable TaskQueue storage
 
 TaskQueue now reuses ArrayQueue storage. Focused interpreter/JIT/AOT tests cover
 FIFO posting, growth and wraparound. A separate diagnostic records 11.71% fewer
@@ -459,7 +475,9 @@ latency rises, so no latency gain is claimed. The same-host, experimental paced-
 configuration remains far behind Go in CPU cost. Higher rates were not tested.
 [Tradeoffs, all trials and raw evidence](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/http-server/serve/task-queue-20261018).
 
-## Development: bounded receive-buffer reuse
+<a id="development-bounded-receive-buffer-reuse"></a>
+
+## Bounded receive-buffer reuse
 
 Buffered HTTP requests now reuse at most one 256-byte and one 4 KiB receive array
 per server. Return happens after read completion; streaming-owned buffers remain
@@ -478,7 +496,9 @@ uses a longer test budget after the original interpreter run fails on both basel
 and candidate; production timeout defaults remain unchanged.
 [All results, ownership rules and validation limits](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/http-server/serve/receive-pool-20261018).
 
-## Development: encoding provider reuse
+<a id="development-encoding-provider-reuse"></a>
+
+## Encoding provider reuse
 
 Encodings.Utf8/Ascii now reuse stateless providers within runtime-owned invocation
 storage. Encoder and decoder sessions remain independent, with strict errors and
@@ -493,7 +513,9 @@ candidate still uses about 9.7–9.9 times the corresponding single-processor Go
 control's CPU. These remain same-host checks with experimental paced GC.
 [Tests, limitations, failed experiment and all measurements](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/http-server/serve/encoding-cache-20261018).
 
-## Development: request-header reservation
+<a id="development-request-header-reservation"></a>
+
+## Request-header reservation
 
 The request decoder now reserves up to 128 header bytes initially, capped by the
 configured limit, to avoid repeated small-array growth. Larger headers still grow
@@ -511,7 +533,9 @@ must not be compared directly with earlier sessions: Go CPU also varies between
 runs. The small within-session neoCLR improvement is the relevant comparison.
 [Boundary tests and complete measurement evidence](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/http-server/serve/header-reserve-20261018).
 
-## Development: caller profiling and first-callback reservation
+<a id="development-caller-profiling-and-first-callback-reservation"></a>
+
+## Caller profiling and first-callback reservation
 
 A fresh CPU sample still places allocation, root publication and collection at the
 top. Caller attribution identifies Promise callback lists that allocate empty
@@ -538,7 +562,9 @@ moving the payload elsewhere.
 [All comparisons, condition changes and limitations](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/http-server/serve/callback-reserve-20261018).
 
 
-## Development: completed async context reuse
+<a id="development-completed-async-context-reuse"></a>
+
+## Completed async context reuse
 
 The macOS ARM64 native runtime now reuses successfully completed async contexts by
 default, avoiding repeated context preparation while preserving root cleanup and
@@ -549,7 +575,9 @@ support or Kestrel parity. See the
 [implementation, measurements and qualification](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/http-server/primitive-comparison/context-reuse).
 
 
-## Development: owned-heap allocation indexing
+<a id="development-owned-heap-allocation-indexing"></a>
+
+## Owned-heap allocation indexing
 
 The native runtime now searches an address-ordered free-block list for explicitly
 owned heaps, preserving allocation placement and object headers. Eight paired
@@ -561,7 +589,9 @@ peer comparison or Kestrel parity. See
 [implementation, measurements and limits](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/http-server/primitive-comparison/free-index).
 
 
-## Development: transient-root handoff reuse
+<a id="development-transient-root-handoff-reuse"></a>
+
+## Transient-root handoff reuse
 
 Native lowering now avoids empty and duplicate temporary-root publications while
 retaining every collection and worker boundary. Forced-GC, shared-worker and async
@@ -574,7 +604,9 @@ and coverage gaps kept explicit. See
 and [workload comparison](https://github.com/marinasundstrom/neoCLR/blob/main/benchmarks/http-server/primitive-comparison/transient-handoff/workloads.md).
 
 
-## Development: compiler-owned transient descriptors
+<a id="development-compiler-owned-transient-descriptors"></a>
+
+## Compiler-owned transient descriptors
 
 The native backend now validates generated temporary-root descriptors once per
 publication lifetime while continuing to trace changing values. Mutable native
@@ -586,7 +618,9 @@ capacity claim follows. See
 [implementation, validation and measurements](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/http-server/primitive-comparison/owned-transient).
 
 
-## Development: GC thread-local state
+<a id="development-gc-thread-local-state"></a>
+
+## GC thread-local state
 
 Co-locating private GC counters, pacing budgets and cleanup state reduces repeated
 thread-local lookups while preserving collection policy and validation. Focused
@@ -597,7 +631,9 @@ are incremental desktop results, not a new comparison against other servers. See
 [profile, implementation and evidence](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/http-server/primitive-comparison/gc-state).
 
 
-## Development: reuse of publication admission
+<a id="development-reuse-of-publication-admission"></a>
+
+## Reuse of publication admission
 
 Root publication reuses its current-head check when entering paced GC, preserving
 checked native callers, instrumented hooks and collection/worker behavior. Focused
@@ -608,7 +644,9 @@ uniformly improve; these are incremental desktop measurements. See
 [contract, validation and evidence](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/http-server/primitive-comparison/published-boundary).
 
 
-## Development: typed boundary metadata
+<a id="development-typed-boundary-metadata"></a>
+
+## Typed boundary metadata
 
 Native boundary execution uses small versioned headers, removing repeated JSON
 plan scans while preserving tracing, synchronization and rich inspection. Thirty
@@ -620,7 +658,9 @@ runtime. These are incremental desktop results, not Kestrel parity. See
 [contract, validation and measurements](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/http-server/primitive-comparison/root-map).
 
 
-## Development: binary slot metadata
+<a id="development-binary-slot-metadata"></a>
+
+## Binary slot metadata
 
 Storage and transient execution plans now also use binary count headers; rich
 inspection and changing-root tracing remain. Paired local plaintext trials improve
@@ -631,7 +671,9 @@ scheduling-sensitive worker concurrency assertion failure and successful replays
 See [contract, evidence and limitations](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/execution/slot-maps).
 
 
-## Development: publication state access
+<a id="development-publication-state-access"></a>
+
+## Publication state access
 
 Root and GC pacing state now share a private thread-local record, avoiding a redundant
 state lookup during normal publication. Local paired AOT one/four-owner throughput
@@ -641,7 +683,9 @@ remain material costs. These modest desktop gains do not establish peer parity.
 See [validation, profiles and measurement limits](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/execution/state-access).
 
 
-## Development: collection frequency
+<a id="development-collection-frequency"></a>
+
+## Collection frequency
 
 A larger native publication budget reduces repeated collection during request
 handling. Local paired plaintext AOT throughput improves 15.9% with one owner and
@@ -652,7 +696,9 @@ These are incremental desktop results; JSON throughput and peer parity are unpro
 See [measurements and policy tradeoffs](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/execution/publication-budget).
 
 
-## Development: exact object lookup
+<a id="development-exact-object-lookup"></a>
+
+## Exact object lookup
 
 After the pacing change, a larger owner-local exact-address cache reduces repeated
 heap validation walks. Local paired plaintext throughput improves about 3% in AOT
@@ -662,7 +708,9 @@ these incremental results do not establish peer parity.
 See [lookup evidence and tradeoffs](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/execution/base-cache-size).
 
 
-## Development: generated execution-state reuse
+<a id="development-generated-execution-state-reuse"></a>
+
+## Generated execution-state reuse
 
 Native JIT/AOT generated hooks can reuse an owner-thread state handle across frame
 publication and leave. Local plaintext CPU per response improves 1.1–1.6%; throughput
@@ -672,7 +720,9 @@ matching hosts. This does not make GC concurrent or establish framework parity.
 See [qualification and measurements](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/execution/state-integration).
 
 
-## Development: lazy JIT and collector tradeoffs
+<a id="development-lazy-jit-and-collector-tradeoffs"></a>
+
+## Lazy JIT and collector tradeoffs
 
 Lazy JIT defers method lowering and native compilation until first use. The current
 resolver still blocks managed execution during that first call. Development

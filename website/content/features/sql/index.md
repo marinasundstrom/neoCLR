@@ -6,7 +6,9 @@ Write SQL, pass plain values, and map rows to ordinary Raven objects.
 
 The provider is currently for local development: IPv4 loopback and trust
 authentication. Password authentication, TLS, remote servers, pooling and streaming
-are not implemented. Use a matching development bundle containing the provider.
+are not implemented.
+
+> **Preview availability** — Use a matching development bundle containing the PostgreSQL provider.
 
 ## Query objects with PostgreSQL
 

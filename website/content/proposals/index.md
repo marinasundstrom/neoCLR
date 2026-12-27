@@ -2,6 +2,8 @@
 
 # Project direction
 
+> **Preview availability** — The Neo.Web examples refer to the development SDK.
+
 These are open areas of development and exploration. For what you can use today,
 start with the [guides](../guides/). The repository's
 [roadmap](https://github.com/marinasundstrom/neoCLR/blob/main/docs/platform-roadmap.md)
@@ -17,8 +19,8 @@ preserves the proposal and subsequent policy decision. It is not a published rel
 
 ## Negotiated HTTP formatting
 
-[Neo.Web development builds](/features/neo-web/#negotiated-output-development)
-negotiate responses using Accept and support opt-in
+[Neo.Web](/features/neo-web/#negotiated-output-development)
+negotiates responses using Accept and supports opt-in
 [XML output with a limited vocabulary](/features/neo-web/#xml-output-and-current-limits).
 
 [Input formatters](/features/neo-web/#reading-request-bodies-development) now select JSON or opt-in XML by Content-Type.

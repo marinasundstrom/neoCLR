@@ -1,10 +1,12 @@
 # Strings, characters and encoding
 
+> **Preview availability** — The grapheme, trimming and composite formatting examples use the development libraries.
+
 A String is Unicode text. A Character is one grapheme cluster—a practical approximation
 of a character as a reader perceives it. UTF-8 is the internal encoding; converting
 between text and bytes is an explicit operation.
 
-The development API names the grapheme type `Character` (previously `Char`).
+The grapheme type is `Character` (previously `Char`).
 Character literals infer it, and explicit annotations use `Character` after
 `import System.*`. The neoCLR target treats `char` as an ordinary identifier,
 not a type alias. Raven targeting .NET retains its `char` keyword and UTF-16 type.
@@ -51,7 +53,7 @@ String indexing addresses graphemes. Bracket access with Index or Range is a
 convenience that can fault on invalid bounds; validate inputs or use the checked
 operations described in the [sequence-access guide](/docs/sequence-access.html).
 
-In the development API, String and Character equality recognizes canonical Unicode 17
+String and Character equality recognizes canonical Unicode 17
 equivalence: precomposed é and e followed by a combining accent compare equal and
 have matching hashes. Their original UTF-8 bytes remain unchanged. Comparisons
 and hashing do not allocate normalized copies.
@@ -68,7 +70,7 @@ grapheme boundary. Traverse graphemes sequentially when possible: repeatedly
 locating the nth grapheme can require repeated scans.
 
 These are deliberate differences from .NET's UTF-16 Char and string indexing model.
-Development grapheme segmentation now uses Unicode 17 alongside canonical
+Grapheme segmentation now uses Unicode 17 alongside canonical
 comparison. This changes boundaries for some newer combining marks; stored bytes
 remain unchanged. Scalar category classification still uses Unicode 16.
 Case conversion, folding and segmentation have their own versioned Unicode rules;
@@ -77,7 +79,7 @@ text boundaries or cross-platform comparison must be exact.
 
 ## Work with one character
 
-Development `Character.TryFromString(text)` returns `Some(character)` for one complete
+`Character.TryFromString(text)` returns `Some(character)` for one complete
 grapheme and `None` for empty text or multiple graphemes. It preserves the original
 UTF-8 spelling. `Character.Equals(other, comparison)` also supports explicit Canonical,
 Ordinal and OrdinalIgnoreCase policies, comparing character storage directly.
@@ -89,7 +91,7 @@ a borrowed Character byte view remains future work. See the [Character reference
 
 ## Search text
 
-Development `Contains`, `StartsWith` and `EndsWith` compare complete graphemes by
+`Contains`, `StartsWith` and `EndsWith` compare complete graphemes by
 canonical equivalence. They also accept an explicit `StringComparison` policy:
 
 ```raven
@@ -147,13 +149,15 @@ Both builder and conversion APIs enforce explicit size limits.
 
 <a id="unicode-casing-and-decimal-reports-development"></a>
 
-In development, `String.Utf8Bytes` also works in native JIT/AOT: it borrows immutable
+`String.Utf8Bytes` also works in native JIT/AOT: it borrows immutable
 UTF-8 storage without an encoding array and retains managed text through collection.
 Its indices count bytes; Character and ordinary string indexing remain grapheme-based.
 Use `ToArray()` only when an independent mutable byte array is needed.
 
 
-### Whitespace trimming (development)
+<a id="whitespace-trimming-development"></a>
+
+### Whitespace trimming
 
 `Trim()`, `TrimStart()` and `TrimEnd()` remove Unicode 17 whitespace scalars from
 the requested edges. They scan borrowed UTF-8 bytes, reuse unchanged strings and
@@ -163,20 +167,22 @@ following mark at the start. Indexing still uses graphemes. Protocol parsers sho
 keep their own whitespace rules instead of using general Unicode trimming.
 
 
-Development null checks include `String.IsNullOrEmpty(text)` and
+Null checks include `String.IsNullOrEmpty(text)` and
 `String.IsNullOrWhiteSpace(text)`, which inspect text without materializing trimmed
 copies. `Equals(other, comparison)` provides explicit equality policies;
 `CompareTo(other)` and `ComparableTo<string>` use the same canonical order as
 `String.Compare`. Use the matching StringComparer when choosing dictionary identity.
 
 
-Development `ReplaceLineEndings()` produces LF consistently across platforms;
+`ReplaceLineEndings()` produces LF consistently across platforms;
 pass a replacement explicitly for another convention. CRLF is treated as one
 newline. The implementation preserves all other bytes, reuses unchanged strings
 and writes changed native output directly into its final allocation. This is a
 text utility, not an HTTP framing operation.
 
-## Composite formatting (development)
+<a id="composite-formatting-development"></a>
+
+## Composite formatting
 
 `String.Format` and the matching `Console.Write`/`WriteLine` overloads accept indexed
 placeholders, alignment and escaped braces. `System.Formattable` lets a type interpret

@@ -1,7 +1,12 @@
 ---
 uid: T:System.Collections.PriorityArrayQueue`2
 ---
-## Development priority queue
+
+> **Preview availability** — This API reference describes the development libraries.
+
+<a id="development-priority-queue"></a>
+
+## Priority queue
 
 `PriorityArrayQueue<TElement, TPriority>` is an unsynchronized binary min-heap.
 Pass a `Comparer<TPriority>` to the constructor; `FunctionComparer<TPriority>`

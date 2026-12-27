@@ -9,8 +9,9 @@ Start with [SQL databases](/features/sql/) to read the query code.
 
 ## Start a local database
 
-The sample requires Docker, Python 3 and a matching development neoCLR bundle with
-the optional PostgreSQL provider. See [setup](/try/#development) for the toolchain.
+> **Preview availability** — Use a matching development bundle with the optional PostgreSQL provider.
+
+Install Docker and Python 3. See [setup](/try/#development) for the toolchain.
 The current provider supports local IPv4 loopback and trust authentication only.
 
 ```sh

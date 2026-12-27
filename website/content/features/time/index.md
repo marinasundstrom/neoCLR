@@ -1,5 +1,7 @@
 # Dates, times and time zones
 
+> **Preview availability** — The formatting sample uses the development SDK.
+
 A meeting scheduled for 02:30 in Stockholm has a date, a local clock reading and a named zone. To send a reminder, the application also needs an instant. Import `System.Time.*` to work with those values.
 
 ## Choose a specific type
@@ -53,7 +55,7 @@ Fixed offsets support civil years 1–9999 and offsets up to ±18 hours, includi
 
 ## Format and round-trip a timestamp
 
-The formatting sample uses the development SDK. Its formatters can return a string or write into a caller’s UTF-8 destination. Choose the representation according to what the reader or parser needs. [Runnable formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
+The sample formatters can return a string or write into a caller’s UTF-8 destination. Choose the representation according to what the reader or parser needs. [Runnable formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
 
 | Value | Output from the sample | What it preserves |
 | --- | --- | --- |

@@ -1,5 +1,7 @@
 # Logging: typed state and explicit providers
 
+> **Preview availability** — The structured interpolation example requires a matching development SDK.
+
 A logger names the source of an event. A provider decides where to write it.
 For example, a command can send its progress to the console and a web service
 can keep a file of warnings. A new `DefaultLoggerFactory` starts with an
@@ -45,7 +47,7 @@ Disposing the factory releases its providers. [File output and shutdown contract
 
 ## Captured event fields
 
-With a matching development SDK, pass an interpolation directly to
+Pass an interpolation directly to
 `LogStructured` to keep its fields available to the provider:
 
 ```raven

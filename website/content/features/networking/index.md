@@ -1,5 +1,7 @@
 # Networking
 
+> **Preview availability** — The TLS and memory-window examples use the development libraries.
+
 Resolve a host name, connect a TCP socket and exchange bytes. Use these APIs when
 you need a protocol below [HTTP](/features/web/). Socket operations are asynchronous
 and return typed results. The current transport backend supports IPv4.
@@ -44,7 +46,7 @@ timeout, which does not remove shorter transport limits.
 
 ## Secure a connection
 
-Development `SslStream` adds TLS over an owned byte transport, with explicit
+`SslStream` adds TLS over an owned byte transport, with explicit
 certificate credentials and trust. Follow the [TLS guide](/docs/ssl-streams.html)
 for supported hosts, setup and limitations. Each higher-level protocol still owns
 its negotiation; HTTPS support does not enable PostgreSQL TLS automatically.
@@ -57,7 +59,9 @@ its negotiation; HTTPS support does not enable PostgreSQL TLS automatically.
 
 <a id="shared-budgets-development"></a>
 
-### Development memory windows
+<a id="development-memory-windows"></a>
+
+### Memory windows
 
 Socket receives take `Memory<byte>` and sends take `ReadOnlyMemory<byte>`,
 including cancellation and shared-deadline forms. Whole arrays convert implicitly;
@@ -70,7 +74,9 @@ TLS plaintext handling now retains selected managed memory windows across awaits
 and borrows slices for synchronous copy/control operations. The TLS staging buffers
 remain owned arrays; public stream signatures still await coordinated migration.
 
-### Default arguments (development)
+<a id="default-arguments-development"></a>
+
+### Default arguments
 
 Cancellation-aware operations now use `cancellationToken: CancellationToken = default`
 in place of redundant forwarding overloads. Omitting it uses a non-cancellable token;

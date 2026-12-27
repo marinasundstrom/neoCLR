@@ -1,5 +1,7 @@
 # Generics
 
+> **Preview availability** — The generic parsing example uses the development compiler and libraries.
+
 Generics let a type or method describe an operation once while retaining the types
 chosen by each caller. neoCLR materializes generic definitions with their type
 arguments. Reflection on a closed construction exposes the substituted fields,
@@ -49,7 +51,9 @@ constructions of the same declaration with different arguments are different typ
 An open definition may be inspected without pretending it is an instantiable closed
 type. Partially substituted signatures preserve unresolved components.
 
-### Generic parsing (development)
+<a id="generic-parsing-development"></a>
+
+### Generic parsing
 
 A configuration reader can declare `where T: Parsable<E>` and return
 `T.Parse(text, culture)`. Passing a Decimal fallback selects Decimal as the

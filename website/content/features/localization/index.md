@@ -1,5 +1,7 @@
 # Localization: strings for your application
 
+> **Preview availability** — The elapsed-time sample requires a development SDK with request localization.
+
 Use `Neo.Localization` to look up a message by key. A regional catalogue can
 override a single message while the rest come from the language or invariant
 catalogue. The culture used to format numbers and dates stays the same throughout
@@ -67,6 +69,5 @@ The Neo.Web elapsed-time sample offers English and French messages, with US or
 Swedish formatting. A request with `Accept-Language: fr-CH, sv;q=0.8` receives
 `Content-Language: fr` and the body `0:00:01,5 de temps écoulé`. French supplies
 the sentence and Swedish supplies the decimal comma. With US formatting the
-same template yields `0:00:01.5 de temps écoulé`. Run this example with a
-development SDK that supports request localization. [Elapsed-time sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization)
+same template yields `0:00:01.5 de temps écoulé`. [Elapsed-time sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization)
 · [Culture and formatting](/features/globalization/)

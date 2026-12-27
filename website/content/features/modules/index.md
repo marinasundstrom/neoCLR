@@ -1,6 +1,8 @@
 # Modules
 
-**Development foundation · Work in progress.** Modules are neoCLR's named containers
+> **Preview availability** — The module APIs are under development.
+
+Modules are neoCLR's named containers
 for types, functions and constants. They provide the qualified names used by imports.
 Assemblies retain deployment and dependency identity.
 

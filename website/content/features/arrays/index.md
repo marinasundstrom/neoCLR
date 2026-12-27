@@ -1,5 +1,7 @@
 # Managed arrays
 
+> **Preview availability** — The slicing and initialized allocation examples use the development compiler and libraries.
+
 An array is fixed-size managed storage. Assigning it shares the same array; changing an element is visible through its aliases. neoCLR keeps these familiar .NET behaviors while giving arrays a generic API shape and invariant element types.
 
 Arrays have a structural runtime shape and a nominal `Array<T>` representation.
@@ -59,7 +61,7 @@ A byte array is a useful I/O buffer, but being managed does not make it safe for
 
 The API includes Length, Count, indexed access, iteration, Empty and ForEach, with the runtime’s supported element types. The generic shape is not a promise that every possible element signature or .NET Array helper is admitted. Direct array loops use indexed access; Iterable consumers use the declared interface contract.
 
-Development slicing returns `Span<T>`: both `array[range]` and
+Slicing returns `Span<T>`: both `array[range]` and
 `array.Slice(range)` borrow the same storage. Writes through the slice affect the
 array. Request an independent shallow copy with `array[range].ToArray()`.
 Valid empty windows succeed and invalid bounds fault without clamping. Array
@@ -96,7 +98,7 @@ Questions, sample programs and documentation corrections are welcome. See [how t
 
 ## Index and Range
 
-The matching development compiler and native libraries support `values[^1]`,
+The compiler and native libraries support `values[^1]`,
 from-end assignment and half-open slices such as `values[1..^1]` and `values[..]`.
 Each array slice shares storage. ToArray makes an independent shallow copy.
 `^0` describes the end boundary, so it can end a slice but cannot select an element.
@@ -120,7 +122,9 @@ Explicit Interval progressions remain design work.
 
 [Array API reference →](../../docs/api/System/Array%601/index.html)
 
-## Initialized allocation (development)
+<a id="initialized-allocation-development"></a>
+
+## Initialized allocation
 
 Use `System.Array<int>.Create(length)` for a managed array whose elements start at
 their default values. This replaces CheckedStorage.Reserve and uses standard CLI

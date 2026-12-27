@@ -1,8 +1,10 @@
 # Native libraries and foreign functions
 
-**Development:** Raven `extern` functions and static methods can declare native
+> **Preview availability** — The native import examples require a matching development compiler and runtime.
+
+Raven `extern` functions and static methods can declare native
 imports through `System.Runtime.InteropServices` attributes. The interpreter executes
-these imports. Development scalar JIT/AOT profiles also support numeric/pointer
+these imports. Scalar JIT/AOT profiles also support numeric/pointer
 C imports on macOS ARM64; ordinary SDK integration remains open.
 The interface describes native libraries, ABI and value representation on any host.
 
@@ -40,7 +42,7 @@ host, not C's host-dependent wchar_t.
 
 ## Pass a Raven function to C
 
-A development interpreter import can take a structural function type directly:
+An interpreter import can take a structural function type directly:
 
 ```raven
 {{NATIVE_CALLBACK_IMPORT}}
@@ -91,7 +93,7 @@ needs a disposal/lease contract. Neither bridge is implemented yet. Imported
 functions do not need to accept Span or Memory themselves: a library wrapper can
 provide the managed API around a conventional C ABI.
 
-Development interpreter `NativeMemory.Copy` overloads connect byte spans, Memory
+Interpreter `NativeMemory.Copy` overloads connect byte spans, Memory
 windows and String.Utf8Bytes to live tracked native allocations without an
 intermediate managed transfer array. They copy bytes explicitly and do not pin
 managed storage. Native output must be initialized before the call under the current
@@ -136,13 +138,15 @@ metadata for runtime and native consumers. Export stubs and that sidecar format 
 not implemented yet.
 
 
-## Typed pointers in development
+<a id="typed-pointers-in-development"></a>
+
+## Typed pointers
 
 [`System.Ptr<T>`](/docs/typed-pointers.html) wraps a borrowed native `*T`, with
 `T: struct`. It supports typed address equality through `==`, `!=` and `Equals`,
 with consistent value hashing. Copying it copies only the pointer; callers retain
 responsibility for allocation lifetime and the matching release operation.
-In the development interpreter, declare a native parameter or result as
+In the interpreter, declare a native parameter or result as
 `Ptr<T>` and pass the value directly. For example, a C library can lend
 an address to the caller and read it back.
 
@@ -206,7 +210,9 @@ the bounded AOT profile transports raw pointer metadata but does not yet project
 this public wrapper automatically.
 
 
-## Development native execution
+<a id="development-native-execution"></a>
+
+## Native execution
 
 Compiled scalar imports cache their resolved address per import. Warm calls use
 an atomic address load and a native ABI call, avoiding repeated resolver locking
@@ -292,7 +298,7 @@ This executable sample compiles Raven, generates an object and header, links a
 native library, compiles C and C++ callers, and runs the Raven consumer through
 interpreter, scalar JIT and AOT. See the
 [setup and tested compiler pairing](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/aot-native-imports/README.md#attribute-selected-exports-and-headers-2026-10-22).
-It uses a development build, not the published SDK.
+> **Preview availability** — Build this example with the development SDK.
 
 ### Build from an extracted development kit
 
@@ -316,7 +322,9 @@ These explicit profiles support the scalar/pointer contract above. They do not
 enable marshalling, callbacks, GC-managed objects or async work. The default
 managed console/HTTP profiles retain their existing scope.
 
-### Struct layout work in development
+<a id="struct-layout-work-in-development"></a>
+
+### Struct layout work
 
 The macOS ARM64 backend now tests native struct pointers across interpreter, scalar
 JIT and AOT, with generated C/C++ layout assertions. Packed, nested and explicit

@@ -11,7 +11,9 @@ with DNS on the client. HttpClient, HttpServer, request/response types, content 
 handlers live in System.Web.Http. Use async functions and `await` for application
 control flow; handlers and completion adapters can still use callbacks.
 
-Use a matching development toolchain. [Native compilation](../native-compilation/)
+> **Preview availability** — Use a matching development toolchain.
+
+[Native compilation](../native-compilation/)
 explains supported hosts and execution modes.
 
 ## Serve a Markdown page
@@ -27,15 +29,18 @@ The title appears in the browser tab and as the page’s main heading. Under
 Following it opens `/field-notes`, which renders `pages/field-notes.md`.
 Neo.Web serves the stylesheet from `pages/public`. A missing page returns 404.
 
-Run this example with a development SDK that includes
-`System.Web.Markdown` and `System.Data.Yaml`. The renderer writes the page body
+> **Preview availability** — This example requires a development SDK with `System.Web.Markdown` and `System.Data.Yaml`.
+
+The renderer writes the page body
 through `HtmlWriter`, which escapes text and attributes.
 [Open the Field Notes sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/html)
 or see the [Markdown rendering API](/docs/neo-web.html#rendering-markdown-development).
 
 ## Retrying an outbound request
 
-Development after Preview 20 adds opt-in retries for bodyless GET and HEAD.
+> **Preview availability** — Client retries require a build newer than Preview 20.
+
+HttpClient can retry bodyless GET and HEAD requests.
 Set `client.MaxRetries = 2` before sending to allow up to three attempts.
 On a 429 or 503, the client waits between attempts and honors Retry-After within
 its budget. The [client retry reference](/docs/http-messages.html#httpclient-retries-development-after-preview-20)
@@ -65,7 +70,9 @@ The response-returning variant,
 `(HttpServerRequest) -> Task<Result<HttpServerResponse, HttpError>>`, remains available.
 The server admits up to 16 exchanges. While one handler awaits I/O, another request can advance.
 
-Development after Preview 20: a peer that disconnects during accept leaves the
+> **Preview availability** — Accept recovery requires a build newer than Preview 20.
+
+A peer that disconnects during accept leaves the
 listener available to other clients. When socket capacity runs out, the server
 pauses acceptance while existing requests continue. A queued client can receive
 its response on the original connection once capacity returns. See the
@@ -120,10 +127,10 @@ An async entry point awaits the operation and handles its Result:
 | Cancel work | Token overloads cover lookup, connection and transfer |
 | Customize sending | HttpHandler supports forwarding behavior and replacement transports for tests |
 | Upload content | Buffered bytes/text or a known-length InputStream source with explicit ownership |
-| Stream incoming content | Development: Send with ResponseHeadersRead; read Content.TryGetStream and dispose the response |
+| Stream incoming content | Send with ResponseHeadersRead; read Content.TryGetStream and dispose the response |
 
 Import `System.Web.Http.Json.*` for JSON helpers. These are bounded experimental
-HTTP/1.1 APIs. Development HTTPS uses explicit trust/credentials and managed SslStream; connection pooling and HTTP/2/3 remain unsupported. See the [TLS reference](/docs/ssl-streams.html) and limits below.
+HTTP/1.1 APIs. HTTPS uses explicit trust/credentials and managed SslStream; connection pooling and HTTP/2/3 remain unsupported. See the [TLS reference](/docs/ssl-streams.html) and limits below.
 
 [Download the general client example and verifier](/samples/http-client.zip).
 `Overview.rvn` contains the full program. With a matching runtime bundle and SDK,
@@ -169,7 +176,9 @@ complete projects, run instructions and expected responses.
 response headers. `HttpServer.AcceptHeaders()` does the same for incoming requests.
 Use `Content.TryGetStream()` to consume their bytes on demand. The shared reader
 retains a bounded transport block, including read-ahead from header parsing.
-Development after Preview 16 reduces server response copying and uses larger
+> **Preview availability** — The following transfer behavior applies to builds newer than Preview 16.
+
+The server reduces response copying and uses larger
 bounded transfers; buffered responses still preserve their snapshot semantics.
 
 Both client uploads and server responses accept known-length `HttpStreamContent.Create`
@@ -178,9 +187,9 @@ continues to use its existing content helpers. Incoming streaming works with fix
 and chunked framing, plus close-delimited client responses; unknown-length outgoing
 bodies are still unsupported.
 
-[Body ownership, cancellation and limits](/docs/http-body-streams.html). This is
-post-Preview-14 development with local macOS interpreter/JIT/AOT qualification;
-fresh Windows and TLS streaming checks remain open.
+[Body ownership, cancellation and limits](/docs/http-body-streams.html)
+
+> **Preview availability** — Streaming requires a build newer than Preview 14. It has been verified locally on the macOS interpreter, JIT and AOT. Windows and TLS streaming checks remain open.
 
 ## Customize requests
 
@@ -212,7 +221,7 @@ cannot be forcibly interrupted. Transport phases have their own bounds.
 
 ## HTTPS and current limits
 
-Development HTTPS uses explicit certificate credentials and trust through managed
+HTTPS uses explicit certificate credentials and trust through managed
 `SslStream`. Supported HTTPS/JSON workloads include certificate rejection,
 deadlines and cancellation on macOS ARM64 and Windows x64. Backend coverage
 depends on the matching build kit. See the
@@ -226,13 +235,11 @@ pooling, redirects, HTTP/2/3 and WebSocket upgrades are not implemented.
 
 Bodies, headers, URLs and JSON documents have separate size limits. Supported
 admission bounds are not a throughput guarantee; use the [HTTP API reference](/docs/api/System/Web/Http/index.html)
-for exact limits and error behavior. Choose a matching development toolchain for
-the examples rather than assuming every published package has these APIs.
+for exact limits and error behavior.
 
 <a id="json-dom"></a>
 
-JSON can be represented as typed models or explicit JsonValue nodes. Development
-serialization also supports public nongeneric record structs and nested class/record
+JSON can be represented as typed models or explicit JsonValue nodes. Serialization also supports public nongeneric record structs and nested class/record
 properties, with matching interpreter, JIT and AOT behavior. Record deserialization
 remains unsupported. See the
 [JSON guide](/docs/json.html) for nested values, collection mapping and limits.
@@ -254,7 +261,9 @@ Use `HttpContent.CopyTo` to transfer a buffered or streaming body into an
 Dispose the response after the copy completes.
 [Body ownership and streaming limits](/docs/http-body-streams.html).
 
-### Message version and ownership (development)
+<a id="message-version-and-ownership-development"></a>
+
+### Message version and ownership
 
 Requests and responses expose `Version.Major` and `Version.Minor` without creating
 version strings. The current transport supports HTTP/1.1 only. Both messages are
@@ -266,13 +275,15 @@ Client responses expose `StatusCode`, `IsSuccessStatusCode`, `Version` and
 `ReasonPhrase`. The reason text is descriptive; success uses the numeric status.
 Custom HTTP/1.1 phrases are decoded only when read, without consuming body data.
 
-Development `HttpVersion` now implements `EquatableTo<HttpVersion>` and matching
+`HttpVersion` now implements `EquatableTo<HttpVersion>` and matching
 Object equality/hash overrides. Typed and boxed values compare both protocol
 components, and ToString consistently formats major.minor. This also applies to
 versions obtained from requests and responses; supported transport protocols remain
 unchanged. Hashes are execution-local and do not indicate protocol support.
 
-## Media types (development)
+<a id="media-types-development"></a>
+
+## Media types
 
 HTTP content accepts a structured `MediaType`, with predefined values such as
 `MediaTypes.Application.Json` and `MediaTypes.Text.Plain`. Custom types and quoted
@@ -293,7 +304,9 @@ The executable fixtures in
 exercise typed content against independent HTTP peers. Browse the
 [HTTP API reference](/docs/api/System/Web/Http/index.html) for type/member contracts.
 
-## Header collections (development)
+<a id="header-collections-development"></a>
+
+## Header collections
 
 `request.Headers` and `response.Headers` expose `HttpHeaderCollection`. Read all
 values with `headers[HttpHeaderNames.ContentType]`, check presence with `Contains`,
@@ -308,7 +321,9 @@ entries on demand. Message mutation and ownership contracts remain unchanged.
 WebDemo's cache middleware uses this API for its credential and cache-control checks.
 See the [API contract](/docs/http-headers.html) for errors, snapshots and allocation tradeoffs.
 
-### Independent client and server messages (development)
+<a id="independent-client-and-server-messages-development"></a>
+
+### Independent client and server messages
 
 The client uses `HttpClientRequest` and `HttpClientResponse`; the server uses
 `HttpServerRequest` and `HttpServerResponse`. They have independent contracts and
@@ -321,7 +336,11 @@ requiring matching client/server APIs. Both currently retain `HttpContent`; a
 server-specific body API remains future work. The split alone is not a measured
 performance gain. See the [header contract](/docs/http-headers.html).
 
-## Client cookies (development after Preview 20)
+<a id="client-cookies-development-after-preview-20"></a>
+
+## Client cookies
+
+> **Preview availability** — Client cookies require a build newer than Preview 20.
 
 HttpClient keeps server-issued cookies between requests. Each default client has
 its own store. Configure HttpSocketHandler before use to disable automatic cookies

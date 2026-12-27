@@ -1,5 +1,7 @@
 # Globalization: cultures, languages and calendars
 
+> **Preview availability** — The formatter examples use the development SDK.
+
 A culture determines how a value is displayed, including digit shapes, separators and date order. A calendar determines the year, month and day for a date. Choose each independently when preparing text for a reader.
 
 ## A day in two calendars
@@ -49,7 +51,7 @@ Display rounding leaves the stored decimal amount intact. The currency catalog i
 
 ## Write a formatted value into UTF-8
 
-An application-defined `LengthFormatter` passes the number to a decimal formatter, then appends the unit to the same writer. In Swedish the sample renders 2,400 metres as `2,40 km`. If the suffix cannot fit, the writer restores its position to the start of the length. Use `Format` when the caller needs a string. These formatter examples require the development SDK. [FormatWriter and nested formatting](/docs/text-numbers.html#composable-utf-8-formatting-development)
+An application-defined `LengthFormatter` passes the number to a decimal formatter, then appends the unit to the same writer. In Swedish the sample renders 2,400 metres as `2,40 km`. If the suffix cannot fit, the writer restores its position to the start of the length. Use `Format` when the caller needs a string. [FormatWriter and nested formatting](/docs/text-numbers.html#composable-utf-8-formatting-development)
 
 <a id="render-a-captured-reading-in-two-cultures-development"></a>
 

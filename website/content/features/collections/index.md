@@ -1,5 +1,7 @@
 # Collections and queries
 
+> **Preview availability** — The priority queue and query operations shown here use the development libraries.
+
 Choose a collection by the operations you need. Interfaces describe capabilities:
 Sequence supplies count and indexed reads. List adds directional reads.
 MutableSequence supports replacement, and MutableList adds insertion and removal. A read-only view can still observe changes through another alias.
@@ -13,13 +15,15 @@ MutableSequence supports replacement, and MutableList adds insertion and removal
 | Keep unique elements | HashSet | MutableSet / Set |
 | First-in, first-out work | ArrayQueue | Queue |
 | Last-in, first-out work | ArrayStack | Stack |
-| Lowest-priority work (development) | PriorityArrayQueue | Explicit Comparer |
+| Lowest-priority work | PriorityArrayQueue | Explicit Comparer |
 
 These are ordinary mutable collections, not concurrent collections. Struct elements
 are copied; class elements retain shared identity. Collection constructors accept
 iterables for initialization or copying where the contract provides that overload.
 
-## Priority ordering (development)
+<a id="priority-ordering-development"></a>
+
+## Priority ordering
 
 `PriorityArrayQueue<TElement, TPriority>` stores an array-backed min-heap. Supply
 an explicit `Comparer<TPriority>`, or wrap a comparison callback in
@@ -87,7 +91,9 @@ empty and multiple matches.
 [Complete query example](/samples/library-query-names.rvn) ·
 [Query API](xref:System.Linq)
 
-## Observe a query (development)
+<a id="observe-a-query-development"></a>
+
+## Observe a query
 
 Use `Inspect` to log or collect values as they pass a point in the query.
 The following example uses a filtered source and a separate list of seen
@@ -104,7 +110,9 @@ Creating the query leaves `seen` empty. Each successful advance observes
 one item and passes it on. Enumerating again repeats the action. Stopping
 early only observes items reached so far.
 
-## Enumerate positions (development)
+<a id="enumerate-positions-development"></a>
+
+## Enumerate positions
 
 Use `Index()` after filtering to number the remaining items from zero.
 Each `IndexedItem<T>` exposes `Index` and `Item`.
@@ -123,7 +131,9 @@ The two red entries get positions 0 and 1. Blue gets position 2.
 Each new enumeration starts at zero. To keep original positions,
 call `Index()` before filtering.
 
-## Choose the materialized collection (development)
+<a id="choose-the-materialized-collection-development"></a>
+
+## Choose the materialized collection
 
 Each materializer returns a concrete collection. Freezing or materializing an immutable list may reuse an existing result of the same type.
 

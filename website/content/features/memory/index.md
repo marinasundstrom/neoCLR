@@ -1,5 +1,7 @@
 # Spans and memory
 
+> **Preview availability** — The equality rules for memory views describe the development libraries.
+
 Choose a buffer type by the access and lifetime it needs. `Span<T>` and
 `ReadOnlySpan<T>` borrow contiguous storage for immediate work. `Memory<T>` and
 `ReadOnlyMemory<T>` retain a storage owner and a window, so they can be stored in
@@ -79,4 +81,4 @@ checks. Other native element specializations remain unqualified.
 [Reference and value types](../types/) · [Arrays](../arrays/) · [HTTP](../web/) · [Garbage collection](../gc/) ·
 [Implementation and evidence](https://github.com/marinasundstrom/neoCLR/blob/main/docs/memory-view-library-audit.md)
 
-Development Object equality for persistent memory views compares the same backing owner, offset and length, including writable/readonly projections. It does not compare contents. Mutation preserves region hashes, and boxing retains the owner across collection. Inherited Object calls still box; native qualification currently covers byte views. Borrowed slices remain unboxable. See the [Object contract reference](/docs/objects.html#persistent-memory-regions).
+Object equality for persistent memory views compares the same backing owner, offset and length, including writable/readonly projections. It does not compare contents. Mutation preserves region hashes, and boxing retains the owner across collection. Inherited Object calls still box; native qualification currently covers byte views. Borrowed slices remain unboxable. See the [Object contract reference](/docs/objects.html#persistent-memory-regions).

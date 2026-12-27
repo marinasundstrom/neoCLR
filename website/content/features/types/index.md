@@ -1,5 +1,7 @@
 # Reference types and value types
 
+> **Preview availability** — The numeric and Boolean callback examples use the development libraries.
+
 Choose a type by what copying it should mean. A class gives an object a shared
 identity. A struct represents a value whose fields are copied when the value is
 assigned or passed by value. neoCLR follows the .NET reference/value model, with
@@ -17,7 +19,9 @@ Neither kind of assignment performs a deep clone. Copying a struct containing an
 array reference does not copy the array's elements. Readonly access prevents writes
 through that access path; it does not make every referenced object immutable.
 
-## Boolean callbacks (development)
+<a id="boolean-callbacks-development"></a>
+
+## Boolean callbacks
 
 Import `System.*` for `OnTrue` and `OnFalse`. Each runs a parameterless
 action once if the value matches, then returns the original boolean.
@@ -68,7 +72,7 @@ behavior is separate from the runtime's ordinary struct fallback. Default struct
 value equality does not automatically declare `EquatableTo<T>` or add `==` and `!=`
 operators to every ordinary struct.
 
-Development native record-struct display supports the qualified scalar, nested-record
+Native record-struct display supports the qualified scalar, nested-record
 and closed-union shapes. Imported value components can use their declared public
 `ToString()` contract; Index and Range are covered by built-in tests. Generated calls
 avoid component boxing, although returned strings and builder storage allocate.
@@ -102,14 +106,16 @@ rules. `Memory<T>` and `ReadOnlyMemory<T>` retain an owner and can cross asynchr
 suspension. Copying any of these views shares the underlying storage rather than
 copying its contents. See [slices and memory](../memory/).
 
-## Development coverage
+<a id="development-coverage"></a>
+
+## Numeric equality and display
 
 Ordinary struct defaults are development functionality. The example and nested,
 generic, empty and reference-field cases pass interpreter, JIT and AOT checks.
 Floating fields also pass these checks, including NaN and signed-zero equality.
 Int32-backed enum fields use exact enum type and underlying-value equality.
 Enum display now supports names, flags and unnamed numeric values.
-Development `Enum.Parse<TEnum>` returns a typed Result; `TryParse<TEnum>` writes an
+`Enum.Parse<TEnum>` returns a typed Result; `TryParse<TEnum>` writes an
 output value and returns Boolean. Both accept names, signed decimal values and
 comma-separated names, with explicit optional case folding. Int32 storage and ASCII
 member names remain the current boundary. Enum type arguments are checked at runtime;
@@ -123,9 +129,9 @@ tracks execution-mode validation.
 [Object API](../../docs/objects.html) · [Garbage collection](../gc/) ·
 [.NET comparison](../../comparison/)
 
-Development qualification now covers signed, unsigned and native-width integer equality, hashes and decimal display through Object, including narrow sign/zero extension and UInt64 boundaries. These use existing scalar boxes and formatting services; Object conversion still allocates a box. Floating boxed display uses the shared numeric formatting implementation; custom formats and providers remain gaps.
+Tests cover signed, unsigned and native-width integer equality, hashes and decimal display through Object, including narrow sign/zero extension and UInt64 boundaries. These use existing scalar boxes and formatting services; Object conversion still allocates a box. Floating boxed display uses the shared numeric formatting implementation; custom formats and providers remain gaps.
 
-Development primitive interface support preserves each scalar value type's declared
+Primitive interface support preserves each scalar value type's declared
 interfaces when boxed. Interface calls borrow that box's payload and invoke the same
 value method used by direct calls; converting to an interface does not create a second
 box. This includes narrow/unsigned/native-width integers, floating values, Boolean and
@@ -133,7 +139,7 @@ Character. Exact generic arguments remain significant, and the runtime does not 
 undeclared equality interfaces. `Int32` and `Int64` also implement `Formattable` for
 bounded culture-aware D/F/N formatting; other numeric format coverage remains a gap.
 
-The development primitive library explicitly implements `EquatableTo<T>` for all
+The primitive library explicitly implements `EquatableTo<T>` for all
 signed, unsigned and native-width integers, `Single`, `Double`, `Boolean` and `Character`.
 Typed `Equals` calls do not require boxing; storing a value in an interface does.
 Floating `Equals` treats NaNs as equal and positive/negative zero as equal, matching
@@ -147,17 +153,17 @@ validates grouping; ordinary `Parse(text)` stays invariant. See [formatting and
 culture](../time/) for the supported profiles and limitations.
 
 
-Development Single and Double expose `NaN`, `PositiveInfinity`, and
+Single and Double expose `NaN`, `PositiveInfinity`, and
 `NegativeInfinity` as constant fields, plus `IsNaN`, `IsInfinity`,
 `IsPositiveInfinity`, `IsNegativeInfinity`, and `IsFinite`. Use `IsNaN` rather than
 comparing a value with `NaN`. These constants and classification calls do not allocate.
 See the [numeric API guide](/docs/text-numbers.html).
 
-Development `Decimal` adds finite base-ten arithmetic with a 96-bit coefficient
+`Decimal` adds finite base-ten arithmetic with a 96-bit coefficient
 and scale 0–28. It uses ordinary value-type semantics and the existing `Number`,
 `EquatableTo<Decimal>` and `Formattable` contracts. Equality and hashing ignore
 scale differences; general formatting preserves them. Arithmetic uses value-type
-scratch storage rather than temporary arrays. In development builds,
+scratch storage rather than temporary arrays.
 `Decimal.ToSingle()` and `Decimal.ToDouble()` round directly to the chosen
 binary precision. FromSingle and FromDouble return a typed error for nonfinite
 input or finite overflow. See the
@@ -167,4 +173,4 @@ input or finite overflow. See the
 
 See [Generics](../generics/) for type parameters, function constraints,
 return-type projection and methods whose whole signature materializes from a
-function-constrained generic argument. These are development capabilities.
+function-constrained generic argument.
