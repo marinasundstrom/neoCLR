@@ -1665,6 +1665,8 @@ fn expand_validated(
             t.base = None;
             t.implements.clear();
             t.generic_parameters.clear();
+            t.associated_type = None;
+            t.associated_types.clear();
             t.generic_variance.clear();
             t.generic_constraints.clear();
             t.custom_attributes.clear();
@@ -1768,6 +1770,8 @@ fn expand_validated(
             t.custom_attributes
                 .retain(|a| a.target_token.is_none_or(|t| !tokens.contains(&t)));
         }
+        t.associated_type = None;
+        t.associated_types.clear();
         t.generic_variance.clear();
         t.generic_constraints.clear();
         for field in &mut t.fields {

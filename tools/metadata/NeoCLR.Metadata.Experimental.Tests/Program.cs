@@ -286,6 +286,7 @@ if (args is ["--text-overrides"])
     return 0;
 }
 
+if (args is ["--associated-types"]) { AssociatedTypeChecks.Run(); return 0; }
 if (args is ["--memory-views"]) { MemoryViewChecks.Run(); return 0; }
 
 if (args is ["--core-base-types"]) { CoreBaseTypeChecks.Run(); return 0; }

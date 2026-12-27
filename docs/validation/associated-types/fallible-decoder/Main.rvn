@@ -1,0 +1,24 @@
+import System.*
+import System.Result.*
+import System.Optional.*
+import Experiments.Decoding.*
+import Experiments.Filtering.*
+
+func Odd(value: int) -> bool => value % 2 == 1
+
+func Main() {
+    let malformed: byte[] = [(byte)50, (byte)55, (byte)120]
+    let filtered = Where(DigitDecoder(malformed), Odd)
+    let first: Result<Optional<int>, DecodeError> = filtered.Next()
+    if first is not Ok(Some(7)) { Panic("Expected the decoded 7 after skipping 2") }
+    if filtered.Next() is Failure(let error) {
+        if error.Offset != 2 { Panic("Expected malformed byte at offset 2") }
+    } else { Panic("Expected a decoder error") }
+
+    let clean: byte[] = [(byte)51, (byte)52]
+    let other = Where(DigitDecoder(clean), Odd)
+    if other.Next() is not Ok(Some(3)) { Panic("Expected the decoded 3") }
+    if other.Next() is not Ok(None) { Panic("Expected exhaustion after skipping 4") }
+    if other.Next() is not Ok(None) { Panic("Expected exhaustion on the next pull") }
+    Console.WriteLine("Fallible filter verified")
+}

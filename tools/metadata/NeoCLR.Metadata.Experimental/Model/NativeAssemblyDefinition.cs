@@ -11,6 +11,7 @@ public sealed partial class NativeAssemblyDefinition
 {
     private sealed record TypeRow(string Namespace, string Name, string NativeName, TypeVisibility Visibility, bool IsStatic, bool IsInterface, bool IsValueType, JsonElement[] BaseInterfaces, FieldRow[] Fields, string[] GenericNames, (int Parameter, string Bound)[] Constraints, Dictionary<int, TypeParameterConstraints> SpecialConstraints, int DeclaringType)
     {
+        internal AssociatedTypeDeclaration[] AssociatedTypes { get; init; } = [];
         internal MemoryViewKind? MemoryView { get; init; }
         internal bool BeforeFieldInit { get; init; }
         internal GenericVariance[] Variance { get; init; } = [];
@@ -310,6 +311,27 @@ public sealed partial class NativeAssemblyDefinition
                     }).ToArray();
                     Require(enumMembers.Select(m => m.Name).Distinct().Count() == enumMembers.Length && typeNames.Length == 0 && declaringType < 0 && baseInterfaces.Length == 0, "unsupported enum relationships or duplicate members");
                 }
+                var associatedTypes = new List<AssociatedTypeDeclaration>();
+                if (type.TryGetProperty("associated_type", out var single) || type.TryGetProperty("associated_types", out _))
+                {
+                    bool unary = single.ValueKind != JsonValueKind.Undefined;
+                    var field = unary ? "associated_type" : "associated_types";
+                    typeFields.Add(field);
+                    JsonElement[] members = unary ? [single] : Array(type, field, 2).ToArray();
+                    Require(isInterface && members.Length == (unary ? 1 : 2) && typeNames.Length == members.Length,
+                        "invalid associated type declaration");
+                    foreach (var member in members)
+                    {
+                        Shape(member, "name", "parameter");
+                        var memberName = Text(member, "name");
+                        CheckName(memberName);
+                        int slot = associatedTypes.Count;
+                        Require(variance[slot] == GenericVariance.Invariant && member.GetProperty("parameter").GetInt32() == slot
+                            && associatedTypes.All(m => m.Name != memberName) && Encoding.UTF8.GetByteCount(memberName) <= 1024,
+                            "invalid associated type declaration");
+                        associatedTypes.Add(new(memberName, slot));
+                    }
+                }
                 MemoryViewKind? memoryView = null;
                 if (type.TryGetProperty("memory_view", out var memoryViewNode))
                 {
@@ -452,7 +474,7 @@ public sealed partial class NativeAssemblyDefinition
                 nextFieldToken += fieldRows.Count + staticRows.Length + literalRows.Length + (enumMembers?.Length ?? 0);
                 Origin(origin, identityText, identity, ns.Length == 0 ? name : ns + "." + name, 0x02000002 + types.Count);
                 Require(origin.GetProperty("publicly_visible").GetBoolean() == (visibility == TypeVisibility.Public), "native type visibility mismatch");
-                types.Add(new(ns, name, nativeName, visibility, isStatic, isInterface, isValueType, baseInterfaces, fieldRows.ToArray(), typeNames, constraints.ToArray(), specialConstraints, declaringType) { GenericTokens = genericTokens, MemoryView = memoryView, BeforeFieldInit = beforeFieldInit, Variance = variance, StaticFields = staticRows, LiteralFields = literalRows, IsAbstractClass = isAbstractClass, IsObjectRoot = isObjectRoot, IsSealedClass = !isStatic && !isValueType && !isInterface && type.GetProperty("is_sealed").GetBoolean(), IsClosedHierarchy = closedHierarchy, BaseName = type.TryGetProperty("base", out var baseNode) ? ReadBaseName(baseNode) : null, RawBase = type.TryGetProperty("base", out var baseSignatureNode) ? baseSignatureNode.Clone() : null, NativePrimitive = primitive, PrimitiveReference = primitiveReference, NativeGrapheme = isPrimitive && name == "Character", EnumMembers = enumMembers, IsFlagsEnum = enumFlags, AttributeTargets = new[] { "field_tokens", "property_tokens" }.SelectMany(key => origin.TryGetProperty(key, out _) ? Array(origin, key, key == "field_tokens" ? 768 : 256).Select(token => token.GetUInt32()) : []).ToArray(), RawAttributes = type.TryGetProperty("custom_attributes", out _) ? Array(type, "custom_attributes", 4096).Select(a => a.Clone()).ToArray() : [] });
+                types.Add(new(ns, name, nativeName, visibility, isStatic, isInterface, isValueType, baseInterfaces, fieldRows.ToArray(), typeNames, constraints.ToArray(), specialConstraints, declaringType) { AssociatedTypes = associatedTypes.ToArray(), GenericTokens = genericTokens, MemoryView = memoryView, BeforeFieldInit = beforeFieldInit, Variance = variance, StaticFields = staticRows, LiteralFields = literalRows, IsAbstractClass = isAbstractClass, IsObjectRoot = isObjectRoot, IsSealedClass = !isStatic && !isValueType && !isInterface && type.GetProperty("is_sealed").GetBoolean(), IsClosedHierarchy = closedHierarchy, BaseName = type.TryGetProperty("base", out var baseNode) ? ReadBaseName(baseNode) : null, RawBase = type.TryGetProperty("base", out var baseSignatureNode) ? baseSignatureNode.Clone() : null, NativePrimitive = primitive, PrimitiveReference = primitiveReference, NativeGrapheme = isPrimitive && name == "Character", EnumMembers = enumMembers, IsFlagsEnum = enumFlags, AttributeTargets = new[] { "field_tokens", "property_tokens" }.SelectMany(key => origin.TryGetProperty(key, out _) ? Array(origin, key, key == "field_tokens" ? 768 : 256).Select(token => token.GetUInt32()) : []).ToArray(), RawAttributes = type.TryGetProperty("custom_attributes", out _) ? Array(type, "custom_attributes", 4096).Select(a => a.Clone()).ToArray() : [] });
             }
             for (int i = 0; i < types.Count; i++)
             {
@@ -939,8 +961,8 @@ public sealed partial class NativeAssemblyDefinition
                         var structural = rawBound.ValueKind == JsonValueKind.Object &&
                             (rawBound.TryGetProperty("Union", out _) || rawBound.TryGetProperty("Intersection", out _));
                         var bound = ReadType(rawBound, false, allowComposition: structural);
-                        var constructed = bound.ImportedType is { TypeArguments.Count: 1, IsValueType: false } importedBound &&
-                            MethodBuilder.SupportsInterfaceBoundArgument(importedBound.TypeArguments[0], genericArity);
+                        var constructed = bound.ImportedType is { TypeArguments.Count: 1 or 2, IsValueType: false } importedBound &&
+                            importedBound.TypeArguments.All(argument => MethodBuilder.SupportsInterfaceBoundArgument(argument, genericArity));
                         var boundOwner = System.Array.IndexOf(signatureOwners, bound.ClassType);
                         Require(parameter >= 0 && parameter < genericArity &&
                             (constructed || structural || boundOwner >= 0 && !types[boundOwner].IsValueType && !types[boundOwner].IsStatic && types[boundOwner].GenericNames.Length == 0 ||
@@ -1271,6 +1293,8 @@ public sealed partial class NativeAssemblyDefinition
     /// This is compiler reference metadata, never an executable replacement for the native artifact. Per-call MVIDs may differ.</remarks>
     public byte[] CreateReferenceAssembly(AssemblyIdentity coreLibrary)
     {
+        if (types.Any(type => type.AssociatedTypes.Length != 0))
+            throw new NotSupportedException("Associated types require direct native metadata import.");
         if (types.Any(type => type.MemoryView is not null))
             throw new NotSupportedException("memory views require direct native metadata import");
         if (assemblyConstants.Length != 0)

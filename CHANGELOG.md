@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
+- Added native interface associated-type metadata and migrated System.Parsable to an associated Error. Both static Parse overloads preserve NumberParseError on all thirteen numeric implementations. Generic readers can return `Result<T, T::Error>` across assemblies.
+
 - The JIT accepts a reference constructor that copies a freshly initialized local before calling its base constructor. This handles the bootstrap compiler’s default-valued HashMap field initializer.
 
 - Integrated the neoCLR struct receiver requirement for interfaces and verified it across a compiled library boundary, including class rejection and generic forwarding on the interpreter and JIT. Native generic callers can also use an imported closed bound such as `ValueContract<int>`. The cross-assembly fixture now verifies the same guarantee and class rejection through a derived interface. The loader rejects invalid classes from older compilers before execution on both engines. The Generics guide demonstrates the development contract. Recorded the separate associated-type proposal for naming a parsing error.

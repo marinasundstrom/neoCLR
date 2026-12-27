@@ -1,0 +1,29 @@
+module Experiments.Decoding
+
+import System.*
+import System.Result.*
+import System.Optional.*
+import Experiments.Cursors.*
+
+public record DecodeError(Offset: int)
+
+// Each ASCII digit is one item. Offsets count input bytes.
+public class DigitDecoder : Cursor {
+    type Error = DecodeError
+    type Item = int
+
+    private val input: byte[]
+    private var offset = 0
+
+    init(bytes: byte[]) {
+        input = bytes
+    }
+
+    func Next() -> Result<Optional<int>, DecodeError> {
+        if offset == input.Length { return Ok(None) }
+        let digit = input[offset] - 48
+        if digit < 0 || digit > 9 { return Failure(DecodeError(offset)) }
+        offset += 1
+        return Ok(Some(digit))
+    }
+}

@@ -1,5 +1,10 @@
 # Development conversation record
 
+## 2026-12-27 — Integrating associated types through Parsable
+
+The author chose Parsable as the first class-library adoption, requested binary checks on both engines and emphasized that image compatibility can change during active development. The assistant coordinated the bootstrap port with Bootstrapping Raven and tested old and newly compiled consumers separately. The [integration record](raven-cli-bridge.md#native-associated-types-and-parsing) describes the representation and compatibility check.
+
+
 ## 2026-12-27 — Exploring constraints on the implementing type
 
 The author proposed specializing a derived parsing interface for numeric implementers while keeping `Parsable<E>` general. The assistant compared a receiver requirement with ordinary interface inheritance and tested whether generic callers could rely on the requirement. Local Raven/neoCLR probes accepted invalid implementers and rejected the generic comparison. The [proposal and probe findings](proposals/generic-type-relationships.md#exploratory-receiver-constraints-2026-12-27) distinguish these results from proposed language behavior. The author requested exploration. Adoption and backend representation remain open.

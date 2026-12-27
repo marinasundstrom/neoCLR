@@ -53,27 +53,25 @@ The executable report consumer is maintained in
 Byte, Int16, UInt16, Int32, UInt32, Int64, UInt64, Single and Double, plus the
 development native Decimal value type described below. Boolean and
 Character are not numbers. The eleven Number implementations above also implement
-`System.Parsable<NumberParseError>` in development builds after Preview 20.
+`System.Parsable with Error = NumberParseError` in development builds after Preview 20.
 IntPtr (`nint`) and UIntPtr (`nuint`) implement the same parsing contract.
 They use the signed and unsigned native-width ranges, respectively.
 
 <a id="parsable"></a>
 
-### Parsable&lt;TError&gt;
+### Parsable
 
 The two static members return the implementing type through native `Self`:
 
 ```raven
-static func Parse(text: string) -> Result<Self, TError>
-static func Parse(text: string, culture: Globalization.Culture) -> Result<Self, TError>
+static func Parse(text: string) -> Result<Self, Self::Error>
+static func Parse(text: string, culture: Globalization.Culture) -> Result<Self, Self::Error>
 ```
 
 The first overload uses the type's default grammar. For these numbers that
 grammar is invariant. The second overload uses the supplied culture's numeric
 conventions. Invalid input and overflow retain their distinct NumberParseError
-cases. The error parameter is invariant and unconstrained. A generic method
-can call either overload through `T` with `where T: Parsable<E>`. A typed
-fallback determines `T`, and its interface implementation determines `E`.
+cases. Each implementation binds the associated type `Error`. A generic reader with `where T: System.Parsable` can return `Result<T, T::Error>` from either overload.
 See the [configuration reader sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/parsable/Main.rvn).
 
 ### Numeric operations

@@ -75,6 +75,25 @@ fn position(module: &Module, def: &TypeDef, ty: &Type, polarity: i8) -> Result<(
 
 pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
     for def in &module.types {
+        if !def.associated_types.is_empty()
+            && (def.associated_type.is_some() || def.associated_types.len() != 2
+                || def.associated_types[0].name == def.associated_types[1].name)
+        {
+            return Err(Fault::new("invalid associated type declarations"));
+        }
+        let count = def.associated_type.iter().len() + def.associated_types.len();
+        for (index, member) in def.associated_type.iter().chain(&def.associated_types).enumerate() {
+            if def.representation != Representation::Interface
+                || def.generic_parameters.len() != count
+                || member.parameter as usize != index
+                || parameter(def, index) != Variance::Invariant
+                || member.name.trim().is_empty()
+                || member.name.len() > 1024
+                || member.name.chars().any(char::is_control)
+            {
+                return Err(Fault::new("invalid associated type declaration"));
+            }
+        }
         if !def.generic_variance.is_empty()
             && def.generic_variance.len() != def.generic_parameters.len()
         {
@@ -332,5 +351,89 @@ mod tests {
                 assert!(!crate::type_relationships::subclass(&module, &source, &target).unwrap());
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod associated_type_tests {
+    use super::*;
+    use crate::metadata::AssociatedTypeDeclaration;
+
+    #[test]
+    fn associated_bindings_are_unique_per_interface_owner() {
+        let mut module = crate::assembler::parse_module(".module Test\n.references ()\n").unwrap();
+        for name in ["Parser", "Validator"] {
+            module.types.push(serde_json::from_value(serde_json::json!({
+                "name": name, "fields": [], "representation": "Interface",
+                "generic_parameters": ["Witness"], "associated_type": {"name": "Error", "parameter": 0}
+            })).unwrap());
+        }
+        let mut value: TypeDef = serde_json::from_value(serde_json::json!({
+            "name": "Test.Receiver", "fields": [], "representation": "Record"
+        }))
+        .unwrap();
+        let binding = |name: &str, ty| Type::Constructed {
+            definition: name.into(),
+            arguments: vec![ty],
+        };
+        value.implements = vec![
+            binding("Parser", Type::Int32),
+            binding("Validator", Type::String),
+        ];
+        module.types.push(value);
+        crate::interfaces::validate(&module).unwrap();
+        module.types[2]
+            .implements
+            .push(binding("Parser", Type::String));
+        assert!(
+            crate::interfaces::validate(&module)
+                .unwrap_err()
+                .to_string()
+                .contains("conflicting associated type bindings for Parser")
+        );
+    }
+
+    #[test]
+    fn two_associated_members_require_distinct_names_and_ordered_invariant_slots() {
+        let mut module = crate::assembler::parse_module(".module Test\n.references ()\n").unwrap();
+        let cursor: TypeDef = serde_json::from_value(serde_json::json!({
+            "name": "Cursor", "fields": [], "representation": "Interface",
+            "generic_parameters": ["A", "B"],
+            "associated_types": [{"name": "Item", "parameter": 0}, {"name": "Error", "parameter": 1}]
+        })).unwrap();
+        module.types.push(cursor.clone());
+        validate(&module).unwrap();
+        module.types[0].associated_types.swap(0, 1);
+        assert!(validate(&module).is_err());
+        module.types[0] = cursor.clone();
+        module.types[0].associated_types[1].name = "Item".into();
+        assert!(validate(&module).is_err());
+        module.types[0] = cursor;
+        module.types[0].generic_variance = vec![Variance::Invariant, Variance::Covariant];
+        assert!(validate(&module).is_err());
+    }
+
+    #[test]
+    fn associated_declaration_requires_a_single_invariant_interface_witness() {
+        let mut module = crate::assembler::parse_module(".module Test\n.references ()\n").unwrap();
+        let interface: TypeDef = serde_json::from_value(serde_json::json!({
+            "name": "Reader", "fields": [], "representation": "Interface",
+            "generic_parameters": ["Witness"], "associated_type": {"name": "Error", "parameter": 0}
+        }))
+        .unwrap();
+        module.types.push(interface.clone());
+        assert!(validate(&module).is_ok());
+
+        module.types[0].generic_variance = vec![Variance::Covariant];
+        assert!(validate(&module).is_err());
+        module.types[0] = interface.clone();
+        module.types[0].associated_type = Some(AssociatedTypeDeclaration {
+            name: "Error".into(),
+            parameter: 1,
+        });
+        assert!(validate(&module).is_err());
+        module.types[0] = interface;
+        module.types[0].generic_parameters.clear();
+        assert!(validate(&module).is_err());
     }
 }

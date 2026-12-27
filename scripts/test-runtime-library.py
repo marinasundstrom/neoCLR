@@ -351,17 +351,22 @@ ENUM_PARSING_NAMES = [
 
 PRIMITIVE_PARSING_NAMES = [
     'NeoClr.RuntimeTests.Boolean parsing accepts mixed case and rejects numeric aliases',
-    'NeoClr.RuntimeTests.Byte parsing preserves values and reports overflow',
     'NeoClr.RuntimeTests.Byte parsing preserves distinct small values',
+    'NeoClr.RuntimeTests.Byte parsing preserves values and reports overflow',
     'NeoClr.RuntimeTests.Double parsing preserves values and reports overflow',
-    'NeoClr.RuntimeTests.Primitive parsers distinguish invalid format from overflow',
     'NeoClr.RuntimeTests.Int16 parsing preserves values and reports overflow',
     'NeoClr.RuntimeTests.Int32 parsing preserves values and reports overflow',
+    'NeoClr.RuntimeTests.Primitive parsers distinguish invalid format from overflow',
     'NeoClr.RuntimeTests.SByte parsing preserves values and reports overflow',
     'NeoClr.RuntimeTests.Single parsing preserves values and reports overflow',
     'NeoClr.RuntimeTests.UInt16 parsing preserves values and reports overflow',
     'NeoClr.RuntimeTests.UInt32 parsing preserves values and reports overflow',
     'NeoClr.RuntimeTests.UInt64 parsing preserves values and reports overflow',
+    'NeoClr.RuntimeTests.generic parsing dispatches to every supported numeric type',
+    'NeoClr.RuntimeTests.generic parsing preserves an application error payload',
+    'NeoClr.RuntimeTests.generic parsing preserves explicit culture and typed failures',
+    'NeoClr.RuntimeTests.generic parsing preserves native width at the unsigned 64-bit boundary',
+    'NeoClr.RuntimeTests.native integer parsing keeps signedness culture and typed failures through generic calls',
 ]
 PATH_VALUES_NAMES = [
     'NeoClr.RuntimeTests.Path Object equality distinguishes colliding map keys',

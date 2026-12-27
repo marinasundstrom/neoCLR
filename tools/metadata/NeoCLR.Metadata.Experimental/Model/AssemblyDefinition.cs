@@ -487,7 +487,7 @@ public sealed partial class AssemblyDefinition
     internal sealed record MethodRow(uint Token, uint DeclaringToken, string Name, ushort Attributes, ushort ImplementationAttributes, int Arity, byte[] Signature, bool UnsupportedGenericParameters, int[] OutParameters, NativeMethodSignatureRow? NativeSignature = null, string? NativeNamespace = null, bool UnsupportedParameterModes = false, IReadOnlyDictionary<int, string>? ParameterNames = null, MethodConstraintRow[]? InterfaceConstraints = null, int? ParameterArrayIndex = null, IReadOnlyDictionary<int, NullableAnnotation>? NullableAnnotations = null, NativeImportDefinition? NativeImport = null, StructuralMethodConstraintRow[]? StructuralConstraints = null, IReadOnlyDictionary<int, TypeParameterConstraints>? SpecialConstraints = null, IReadOnlyDictionary<int, ParameterDefaultValue>? ParameterDefaults = null, IReadOnlyList<CliExceptionRegion>? ExceptionRegions = null);
     internal sealed record TypeReferenceRow(uint Token, string Namespace, string Name, uint Scope, bool? ExpectedValueType = null);
     internal sealed record ReferenceRow(uint Token, AssemblyIdentity Identity);
-    internal sealed record TypeRow(uint Token, string Namespace, string Name, int Arity, uint DeclaringToken, uint Attributes, bool CanImportReference, bool IsValueType, AssemblyIdentity? ValueTypeCore, NativeSignatureTypeRow[]? NativeInterfaces = null, string[]? NativeGenericNames = null, bool IsEnum = false, PrimitiveType? NativePrimitive = null, bool NativeGrapheme = false, uint BaseTypeToken = 0, bool IsClosedHierarchy = false, bool IsFlagsEnum = false, bool PrimitiveReference = false, GenericVariance[]? NativeVariance = null, NativeSignatureTypeRow? NativeBase = null, IReadOnlyDictionary<int, TypeParameterConstraints>? NativeSpecialConstraints = null, MethodConstraintRow[]? NativeTypeConstraints = null, MemoryViewKind? MemoryView = null);
+    internal sealed record TypeRow(uint Token, string Namespace, string Name, int Arity, uint DeclaringToken, uint Attributes, bool CanImportReference, bool IsValueType, AssemblyIdentity? ValueTypeCore, NativeSignatureTypeRow[]? NativeInterfaces = null, string[]? NativeGenericNames = null, bool IsEnum = false, PrimitiveType? NativePrimitive = null, bool NativeGrapheme = false, uint BaseTypeToken = 0, bool IsClosedHierarchy = false, bool IsFlagsEnum = false, bool PrimitiveReference = false, GenericVariance[]? NativeVariance = null, NativeSignatureTypeRow? NativeBase = null, IReadOnlyDictionary<int, TypeParameterConstraints>? NativeSpecialConstraints = null, MethodConstraintRow[]? NativeTypeConstraints = null, MemoryViewKind? MemoryView = null, AssociatedTypeDeclaration[]? AssociatedTypes = null);
 }
 
 /// <summary>An owned manifest-module definition with local TypeDef lookup.</summary>
@@ -609,6 +609,7 @@ public sealed partial class TypeDefinition
     {
         Module = module;
         MemoryView = row.MemoryView;
+        AssociatedTypes = row.AssociatedTypes ?? [];
         loadedBaseTypeToken = row.BaseTypeToken;
         NativeTypeConstraints = row.NativeTypeConstraints;
         nativeBaseSignature = row.NativeBase is { } signature ? new(() => signature.Materialize(module)) : null;
