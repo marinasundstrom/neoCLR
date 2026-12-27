@@ -13,7 +13,7 @@ from tuples, unions, intersections and functions.
 
 ## Array aliasing and copying
 
-The array holds three readings. A second name changes the same storage, and a Sequence view sees that correction. ToArrayList then copies the integer elements into a separate collection, preserving those readings while the original array changes.
+Follow the reading at each index. Assigning `readings` to `same` gives the same array a second name. After `same[1] = 22`, both `readings[1]` and the read-only sequence view report 22. Calling `ToArrayList()` copies the current elements. When the sample changes `readings[0]` from 18 to 19, the snapshot still reports 18.
 
 ```raven
 {{ARRAY_TOUR}}
@@ -42,18 +42,14 @@ The array holds three readings. A second name changes the same storage, and a Se
 | Helpers | Array.Empty&lt;T&gt;() and static Array.ForEach(array, action). | Array&lt;T&gt;.Empty and instance array.ForEach(action). Empty-array identity caching is not promised. |
 | Dimensions | Vectors, rectangular multidimensional arrays and jagged arrays. | The documented Raven subset is vectors and nested arrays; rectangular multidimensional arrays are outside this subset. |
 
-The generic shape makes the element type and ordinary members available together. Invariance avoids covariant array-store failures, but programs relying on .NET reference-array conversions need adaptation. Separating replacement from growth gives a more precise contract, at the cost of a different interface vocabulary. These are deliberate tradeoffs, not a performance claim or full .NET compatibility.
-
 Comparison references: [Microsoft’s C# array guide](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/arrays) and [.NET 10 System.Array reference](https://learn.microsoft.com/en-us/dotnet/api/system.array?view=net-10.0). See the [neoCLR implementation contract](https://github.com/marinasundstrom/neoCLR/blob/main/docs/generic-managed-arrays.md) for metadata and compiler details.
 
 <a id="ownership"></a>
 
 ## Managed storage, checked by the runtime
-The runtime owns array storage and traces live references through the managed heap. Keeping an array reachable keeps its reference elements reachable too. Byte and integer elements are values; object elements retain references. The ordinary reference-array path supports default null reference slots; dispatch through a null element faults. This does not settle the broader nullability proposal.
+The runtime owns array storage and traces live references through the managed heap. Keeping an array reachable keeps its reference elements reachable too. Byte and integer elements are values; object elements retain references. The ordinary reference-array path supports default null reference slots; dispatch through a null element faults.
 
-Bounds and element compatibility are runtime responsibilities, not just source-language diagnostics. Direct IL tests exercise invalid indices, incompatible elements and references surviving collection. The generic array shape reuses those checks. There is no separate user-allocated object behind Array&lt;T&gt;.
-
-A byte array is a useful I/O buffer, but being managed does not make it safe for a native operation to retain an untracked address. Pending I/O still needs explicit rooting, mutation and cancellation rules. A read-only view does not prove exclusive ownership.
+Array bounds and element compatibility are checked at runtime. For byte buffers passed to asynchronous I/O, use the [memory guide](../memory/#put-the-right-type-at-the-boundary) to choose a view with the required lifetime.
 
 <a id="limits"></a>
 
@@ -64,24 +60,17 @@ The API includes Length, Count, indexed access, iteration, Empty and ForEach, wi
 Slicing returns `Span<T>`: both `array[range]` and
 `array.Slice(range)` borrow the same storage. Writes through the slice affect the
 array. Request an independent shallow copy with `array[range].ToArray()`.
-Valid empty windows succeed and invalid bounds fault without clamping. Array
-no longer implements Sliceable<T[]>; array-specific and owned-result APIs still
-use arrays. This deliberately replaces the former copy-based range contract.
-See the [slice API](../../docs/memory-views.html). Array-backed byte slices also run in native JIT/AOT, including indexing,
-updates, readonly borrowing and nested windows. Memory/ReadOnlyMemory retain
-windows across asynchronous use in the interpreter and native JIT/AOT, including
-collection, socket and TLS completion checks. Borrowed readonly UTF-8 byte views
-also run natively. Other native element specializations remain unqualified. Array size and allocation remain constrained by runtime budgets.
+Valid empty windows succeed and invalid bounds fault without clamping. See the [span and memory reference](../../docs/memory-views.html) for the indexing and lifetime contracts.
 
 Read-only interface views support [reference variance](../collections/#interface-variance); mutable array storage remains invariant.
 
 <a id="direction"></a>
 
-## Buffer experiments and planned work
+<a id="buffer-experiments-and-planned-work"></a>
 
-Socket, TLS and HTTP operations now use byte memory windows with explicit aliasing, completion and cancellation contracts. The [slices and memory guide](../memory/) explains the distinction between immediate borrowed access and retained asynchronous buffers. Shared stream interfaces remain the next integration boundary.
+## Choosing a buffer
 
-[Platform roadmap →](../../proposals/#http-poc) · [Collection capabilities →](../collections/)
+For a window into part of an array, follow the [byte-buffer example](../memory/#share-storage-explicitly). It shows which bytes change through a span and which survive in a copy. For a growable collection, see [lists](../collections/).
 
 <a id="feedback"></a>
 
@@ -127,6 +116,5 @@ Explicit Interval progressions remain design work.
 ## Initialized allocation
 
 Use `System.Array<int>.Create(length)` for a managed array whose elements start at
-their default values. This replaces CheckedStorage.Reserve and uses standard CLI
-`newarr`. See the [factory reference](/docs/arrays.html#initialized-allocation-development-2026-11-21)
-for errors, migration and the tested sample. The extended CLI migration remains in progress.
+their default values. See the [factory reference](/docs/arrays.html#initialized-allocation-development-2026-11-21)
+for errors, migration and the tested sample.

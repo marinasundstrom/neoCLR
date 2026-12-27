@@ -10,22 +10,22 @@ objects and kept across asynchronous operations.
 Call `.Slice(start, length)` to narrow a span. A `ReadOnlySpan<T>`
 stays read-only when sliced.
 
-These are development APIs. Use a matching compiler, runtime and class-library
-bundle; the published preview link does not imply every development capability
-is included in that release.
-
 ## Share storage explicitly
 
-This excerpt comes from the executable native memory-view qualification:
+Start with four bytes. The memory covers all four, the span covers the middle two, and its tail begins at the third byte of the array.
 
 ```raven
 {{MEMORY_WINDOW_SAMPLE}}
 ```
 
-The array, memory window and spans all see the changed byte. Slicing an array
-returns a `Span<T>` without copying. Nested spans narrow the same storage.
-`ReadOnly` prevents writes through that view; it does not freeze other aliases.
-Use `ToArray()` when an independent, shallow copy is required.
+`tail[0] = 99b` changes `data[2]` from 30 to 99. Reading that byte through the read-only span or through a span borrowed from `memory` also gives 99. The sample then copies just that byte and writes through the original window again:
+
+```raven
+    let copy = observed.ToArray()
+    window[1] = 42b
+```
+
+The copy still contains 99. The read-only view now sees 42 because it shares storage with the writer. [See the complete buffer example](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/native-spans/Main.rvn).
 
 | Type | Access | Lifetime |
 | --- | --- | --- |
@@ -57,10 +57,7 @@ where needed. Shared stream interfaces still have array-based contracts; their
 coordinated migration remains open. These integrations reduce specific copies,
 not every allocation in an HTTP or JSON operation.
 
-The benefit is a consistent distinction between storage, access and ownership.
-The cost is migration from older array-range copying and content helpers, plus
-explicit attention to aliases and asynchronous lifetimes. This is not .NET source
-compatibility or a claim of universally faster code.
+Two persistent views of the same owner, offset and length compare equal, even across writable and read-only projections. Changing an element leaves that region identity and its hash intact. See the [Object contract](../../docs/objects.html#persistent-memory-regions).
 
 ## Text keeps its own semantics
 
@@ -80,5 +77,3 @@ checks. Other native element specializations remain unqualified.
 [Type and member reference](../../docs/memory-views.html) ·
 [Reference and value types](../types/) · [Arrays](../arrays/) · [HTTP](../web/) · [Garbage collection](../gc/) ·
 [Implementation and evidence](https://github.com/marinasundstrom/neoCLR/blob/main/docs/memory-view-library-audit.md)
-
-Object equality for persistent memory views compares the same backing owner, offset and length, including writable/readonly projections. It does not compare contents. Mutation preserves region hashes, and boxing retains the owner across collection. Inherited Object calls still box; native qualification currently covers byte views. Borrowed slices remain unboxable. See the [Object contract reference](/docs/objects.html#persistent-memory-regions).
