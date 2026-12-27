@@ -1,109 +1,93 @@
-# Typed options (development)
+# Typed options
 
-Neo.Options provides the .NET-style settings lifetimes below. It is an optional
-extension, with contracts in Neo.Options.Abstractions, implementation/DI registration
-in Neo.Options, and binding/reload integration in Neo.Options.Configuration.
-[Browse types and members](api/Neo/Options/index.html).
+<a id="typed-options-development"></a>
 
-| View | DI lifetime | Value behavior |
+Use `Options<T>` for a setting that should stay fixed after its first read,
+`OptionsSnapshot<T>` for a consistent value during a request or command, and
+`OptionsMonitor<T>` for a long-lived service that should pick up changes.
+[Browse the Neo.Options types](api/Neo/Options/index.html).
+
+## Read a greeting before and after reload
+
+In OptionsIntro, `options.json` supplies `App:Greeting = "Hello from options"`
+and `App:Repeat = 2`. The app binds those settings, then a configuration callback
+sets `Repeat` to `3`. Its greeting service reads the monitor’s `CurrentValue`
+each time it describes the greeting.
+
+The sample reads the default and scoped values, changes `App:Greeting` to
+`"Updated"` in memory, and calls `configuration.Reload()`. Here is what each
+reader sees for the default options name:
+
+| Reader | Before reload | After reload |
 | --- | --- | --- |
-| `Options<T>.Value` | Singleton | Default value, created and cached on first access |
-| `OptionsSnapshot<T>.Value/Get(name)` | Scoped | Independent lazy cache for each name in each scope |
-| `OptionsMonitor<T>.CurrentValue/Get(name)` | Singleton | Named cache replaced on source reload |
-| `OptionsFactory<T>.Create(name)` | Transient | Fresh object followed by ordered configuration |
+| `Options<AppSettings>.Value.Greeting` | `Hello from options` | `Hello from options` |
+| `OptionsSnapshot<AppSettings>.Value.Greeting` in the original scope | `Hello from options` | `Hello from options` |
+| `OptionsMonitor<AppSettings>.CurrentValue.Greeting` | `Hello from options` | `Updated` |
+| Snapshot first read in a new scope after reload | — | `Updated` |
 
-The default name is `""`. Names compare ordinally and case-sensitively. Resolution of
-Snapshot from the root provider returns `RequiredServiceError.Resolution(ServiceResolutionError.ScopeRequired(type))`. Existing scopes
-and singleton Options retain their cached values after reload; a new scope sees
-current configuration. Consumers should treat published settings as read-only.
-Objects are not cloned, deeply immutable, or disposed by their options wrappers.
+The first read matters. A snapshot caches each name on demand. A scope opened
+before reload can still see the updated value for a name it first reads afterwards.
+The monitor replaces its cached object; a caller holding the previous object
+continues to see its original fields.
+
+Run the sample from `samples/extensions` so it can find `options.json`. With
+the checked-in settings and no environment overrides, it prints:
+
+```text
+Initial: Hello from options (3)
+Reloaded: Updated
+Current: Updated (3)
+Cached: Hello from options
+Existing scope: Hello from options
+New scope: Updated
+```
+
+`Reloaded` is printed by the monitor’s change listener. `Repeat` stays at
+three because the app’s callback also runs when binding the replacement.
+[Build and run OptionsIntro](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/README.md#typed-options-introduction)
 
 ## Registration and binding
 
-`ServiceCollection.AddOptions<T>(create, name = "")` returns
-`Result<OptionsBuilder<T>, InvalidServiceRegistrationError>`. Supply a fresh reference-type instance
-factory. Existing registrations are preserved; the first default factory wins.
-`OptionsBuilder.Services` and `Name` expose the registration target. `Configure`
-adds a step for that name; `ConfigureAll` adds a step for every name. Both return
-`Result<unit, InvalidServiceRegistrationError>`. Steps execute in registration order.
+Register a fresh reference-type settings factory with
+`services.AddOptions<T>(create, name = "")`. The default name is the empty
+string. Other names compare ordinally and case-sensitively. Registration returns
+`Result<OptionsBuilder<T>, InvalidServiceRegistrationError>` and preserves the
+first default factory. The builder exposes its `Services` and `Name`.
 
-`OptionsBuilder<T>.Bind(configuration, bind)` adds a configuration step and recurring
-reload source for the builder's name, returning `Result<unit, InvalidServiceRegistrationError>`.
-The explicit typed delegate reads keys and chooses conversion/default/error policy.
-No automatic reflection binder or constructor activation is implied. Bind once per
-configuration source/name to avoid duplicate notifications. The supplied section or
-root must outlive the provider; the adapter never disposes it.
+In the sample, `BindConfiguration("App", bind)` reads the section from the
+configuration root registered in DI. The delegate chooses how to read, convert
+and validate each field. The next step, `Configure(configure)`, applies the
+application’s override. Steps run in registration order. `Configure` applies
+to the builder’s name and `ConfigureAll` applies to every name.
+[Greeting registration and binding](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/src/OptionsIntro/Examples/Extensions/Introductions/Options/GreetingServiceCollectionExtensions.rvn)
 
-The tested [OptionsIntro sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/OptionsIntro)
-encapsulates feature registration in a ServiceCollection extension. The composition
-root registers configuration once and supplies only a configuration lambda to the feature:
-
-```raven
-let services: ServiceCollection = DefaultServiceCollection()
-_ = services.AddGreeting(options => {
-    options.Repeat = 3
-})!
-_ = services.AddConfiguration(configuration)!
-use provider = services.Build()!
-let greeting = provider.GetRequiredService<GreetingService>()!
-```
-
-The extension registers both options and their consumer. DI supplies the monitor
-through GreetingService's constructor; the service does not read configuration or
-locate its own dependencies:
-
-```raven
-internal extension GreetingServiceCollectionExtensions for ServiceCollection {
-    func AddGreeting(configure: (AppSettings) -> Void) -> Result<unit, InvalidServiceRegistrationError> {
-        let options = self.AddOptions<AppSettings>(() => AppSettings())?
-        _ = options.BindConfiguration("App", (section, value) => {
-            value.Greeting = section["Greeting"] ?? "Hello"
-            let repeat = Int32.Parse(section["Repeat"] ?? "1")!
-            value.Repeat = repeat
-            if value.Repeat < 1 { Panic("App:Repeat must be positive") }
-        })?
-        options.Configure(configure)?
-        return self.AddSingleton<GreetingService>(provider => {
-            let options = provider.GetRequiredService<OptionsMonitor<AppSettings>>()?
-            return Ok(GreetingService(options))
-        })
-    }
-}
-```
-
-The lambda runs after binding on every fresh options instance. Here the code setting
-`Repeat = 3` overrides both JSON's `2` and the sample validation's environment value
-`7`, including after reload. Each Configure step applies in registration order.
-Feature registration can expose this callback without adding a new options mechanism.
-
-`BindConfiguration(sectionPath, bind)` resolves the Configuration registered in DI.
-Empty path selects the root. Resolution is deferred until options are resolved;
-missing configuration or invalid lifetimes propagate their dependency lookup error as the factory cause through
-DI resolution. Binding remains typed and explicit. The adapter subscribes to the
-selected section's recurring reload source and preserves the builder's options name.
-Configuration registration may come after feature registration. Neo.Web already
-registers its root during Build, so feature extensions do not receive Configuration
-as a parameter or build an intermediate service provider. Standalone applications
-call AddConfiguration once, as above. Configuration ownership remains with the host.
-This follows [.NET's BindConfiguration contract](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.dependencyinjection.optionsbuilderconfigurationextensions.bindconfiguration).
+Standalone applications call `AddConfiguration` before building the provider.
+Neo.Web registers its configuration root during Build. Configuration resolution
+is deferred until the options are resolved. An empty section path selects the root.
+To bind an existing section directly, use `Bind(configuration, bind)`. Both
+binding methods return registration results. Bind once per source and name to
+avoid duplicate notifications.
 
 ## Reload and ownership
 
-`OptionsMonitor.OnChange((value, name) => ...)` returns a Disposable registration.
-A source notification constructs a fresh value, replaces that name's cache, then
-notifies listeners in registration order. Other names keep their cached instances.
-Previously returned objects are not mutated. A listener added during notification
-starts on the next notification; a disposed listener is skipped. Setting a
-Configuration value alone does not invalidate options: call Reload, or use a
-provider's supported automatic reload. All access/callbacks run on the owner queue;
-this foundation makes no cross-thread synchronization guarantee.
+Resolve `Options<T>` and `OptionsMonitor<T>` from the root provider or a scope.
+Resolve `OptionsSnapshot<T>` from a scope; a root lookup reports a
+`ScopeRequired` resolution error. To create a fresh object on every call, use
+`OptionsFactory<T>.Create(name)`.
 
-DI owns created monitors. Dispose detaches sources/listeners, releases caches and
-factory captures, and is idempotent. Monitor access after disposal faults.
-Configuration, callbacks' other resources and settings remain caller-owned.
-Configuration callback failures propagate as terminal failures; no recoverable
-options validation pipeline is provided in this slice. Callbacks must not recursively
-resolve the same options or recursively trigger their own reload.
+A configuration write alone does not notify the monitor. Call `Reload()` or use
+a configuration provider with automatic reload enabled. For the affected name,
+the monitor constructs and caches a fresh value before invoking listeners in
+registration order. Other names keep their cached values.
+
+Keep the disposable returned by `OnChange` for as long as the consumer needs
+notifications. A listener added during notification starts on the next change;
+a disposed listener is skipped. Callbacks run on the owner queue and must avoid
+recursive reload or resolution of the same options.
+
+DI disposes the monitors it creates and detaches their subscriptions. Keep the
+configuration root alive until the provider is disposed. Treat returned settings
+as read-only: the options wrappers do not clone or dispose the settings object.
 
 ## Direct construction and extension contracts
 
@@ -119,17 +103,12 @@ resolve the same options or recursively trigger their own reload.
   the monitor owns returned handles, not the source.
 - `ConfigurationOptionsChangeSource<T>(configuration, name = "")` adapts SubscribeReload.
 
-## .NET baseline and current gaps
+<a id="net-baseline-and-current-gaps"></a>
 
-Lifetimes, names and instance replacement follow Microsoft.Extensions.Options.
-Explicit factories and binding delegates avoid native reflection requirements at the
-cost of application code. Validation/post-configuration/startup validation, automatic
-binding and public cache controls are not implemented. Construction and registration
-remain immediate operations; they do not need asynchronous names or Tasks.
+## Binding limits
 
-Implementations/builders constrain T to class. The qualified native bridge currently
-rejects constrained generic interface declarations, so interface declarations lack
-that constraint; reference-type settings remain the supported contract. This is a
-provisional metadata gap, not intended value-type support. See the
-[research and tradeoffs](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/options-foundation.md) in the repository and
-[qualification](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/options-20261114/README.md).
+`Neo.Options` supports reference-type settings, explicit factories and typed
+binding delegates. Applications supply their own validation in the binding or
+configuration step. Automatic property binding, startup validation and a
+recoverable options validation pipeline are unavailable. A binding callback
+failure is terminal. [Design and .NET comparison](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/options-foundation.md)

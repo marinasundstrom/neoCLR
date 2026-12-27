@@ -73,8 +73,16 @@ a new snapshot on explicit reload. [Run the watch example](https://github.com/ma
 
 ## Read settings as typed options
 
-Use `Neo.Options` when a consumer needs a settings object. In the
-`OptionsIntro` sample, `Options` retains the initial value,
-`OptionsSnapshot` retains a value within a scope, and `OptionsMonitor` provides
-the replacement value after reload. [Options sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/OptionsIntro)
-· [Options API](/docs/options.html)
+In OptionsIntro, a greeting service reads `OptionsMonitor<AppSettings>.CurrentValue`
+each time it prints a message. The sample reads the singleton and scoped values
+before it edits the configuration, then triggers a reload:
+
+```raven
+{{OPTIONS_RELOAD_SAMPLE}}
+```
+
+Before reload, all three views return `Hello from options`. Afterwards the
+monitor returns `Updated`. The singleton and the snapshot already read in the
+original scope still return `Hello from options`. A snapshot read in a new
+scope returns `Updated`. The edit uses the sample’s in-memory provider, so the
+next run starts with the same JSON file. [Compare the readers and see the full output](/docs/options.html#read-a-greeting-before-and-after-reload)

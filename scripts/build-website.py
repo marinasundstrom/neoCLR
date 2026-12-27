@@ -372,6 +372,7 @@ def main():
         'LOGGING_STRUCTURED_SAMPLE': ('samples/structured-logging/Main.rvn', '    logger.LogStructured(LogLevel.Information, EventId(42', 'D2}]")', True),
         'DI_GREETING_SAMPLE': ('docs/experiments/dependency-injection/sample/Greeting.rvn', 'public func CreateGreeting(', '\n}', True),
         'LOCALIZED_GREETING_SAMPLE': ('samples/extensions/src/ExtensionsDemo/Examples/Extensions/GreetingService.rvn', '    func Greet()', '\n    }', True),
+        'OPTIONS_RELOAD_SAMPLE': ('samples/extensions/src/OptionsIntro/Examples/Extensions/Introductions/Options/Main.rvn', '    configuration["App:Greeting"] =', '    configuration.Reload()', True),
         'CONFIGURATION_PRECEDENCE_SAMPLE': ('samples/extensions/src/ConfigurationIntro/Examples/Extensions/Introductions/Configuration/Main.rvn', 'func Main()', '\n}', True),
         'SQL_PERSON_MODEL': ('docs/experiments/postgresql-people/Main.rvn', 'public class Person', '\n}', True),
         'SQL_POSITIONAL_PEOPLE': ('docs/experiments/postgresql-people/Main.rvn', '    let positional', '\n\n    let parameters', False),
