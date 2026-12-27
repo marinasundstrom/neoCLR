@@ -98,6 +98,10 @@ on failure and never on success. Success values pass through unchanged. Failures
 in user-supplied message factories remain ordinary terminal faults; this API does
 not introduce exception handling.
 
+The formatter reads the diagnostic properties on `System.Error`. Implementers supply those properties and inherit no formatting requirement.
+
+A native Result-returning `Main` calls this formatter when its failure payload implements `System.Error`, including when the declared error type is broader. It writes the resulting text to standard error and exits with status 1.
+
 `ErrorFormattingExtensions.FormatError()` formats the outer message followed by
 `Caused by:` lines and at most one existing stack trace. Traversal stops after 64
 layers and prints a truncation marker if more remain, bounding cyclic custom chains.

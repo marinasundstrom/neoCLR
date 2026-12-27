@@ -9,14 +9,17 @@ class AppError : Error {
     val Message: string => "interface failure"
     val Cause: Optional<Error> => None
     val StackTrace: Optional<StackTrace> => None
-    override func ToString() -> string => Message
+    override func ToString() -> string => "fallback display"
 }
-func Read(fail: bool) -> Result<(), AppError> {
-    if fail { return Failure(AppError()) }
-    return Ok(())
+func OpenSettings() -> Result<(), Error> {
+    return Failure(AppError().WithContext("reading settings").WithContext("starting app"))
 }
 async func Main(args: string[]) -> Task<Result<(), Error>> {
     await Task.CompletedTask
-    Read(args.Length > 0)?
+    if args.Length > 0 {
+        if args[0] == "fail" { return Failure(AppError()) }
+        ErrorDiagnostics.ConfigureStackTraceCapture(args[0] == "trace")
+        OpenSettings()?
+    }
     return Ok(())
 }
