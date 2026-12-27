@@ -125,6 +125,8 @@ See [the changelog workflow](docs/changelog.md) for consolidation and release ha
 
 ## Research-backed platform design
 
+- Review new and revised creation APIs against the [constructor and factory guideline](docs/api-design.md#choosing-a-constructor-or-factory).
+
 - Default to .NET API structure and semantics unless there is a concrete reason
   to diverge (author clarification, 2026-10-10). Internal implementation need not
   copy the CLR. Learn from other frameworks and account for neoCLR’s UTF-8 platform

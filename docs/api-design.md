@@ -39,6 +39,19 @@ See the [recoverability guideline](raven-conventions.md#recoverable-failures-ver
 [error type design](raven-conventions.md#scope-error-types-to-a-recovery-contract)
 and [design comparison policy](design-research.md#required-design-comparison).
 
+### Construction review, 2026-12-27
+
+| Existing API | Review decision and caller impact |
+| --- | --- |
+| [HttpStringContent](../runtime/System.Web/src/System.Web/System/Web/Http/HttpContentTypes.rvn) | First migration candidate. A valid media type can request a charset the UTF-8 writer cannot produce. Prefer `Create(text, contentType)` with a typed unsupported-charset error so a caller can choose another representation. Validate before encoding. Keep the text-only constructor for the default UTF-8 content type. |
+| [HttpMethod](../runtime/System.Web/src/System.Web/System/Web/Http/HttpMethod.rvn) | `Parse` already handles invalid tokens. Narrow its error to the invalid-token failure. The constructor preserves spelling, while parsing known methods canonicalizes their names. Preserve that distinction when reviewing callers and use the already-validated token path for custom methods. |
+| [HttpStreamContent](../runtime/System.Web/src/System.Web/System/Web/Http/HttpContentTypes.rvn) | Both public factories already validate the length before taking ownership. Review their broad `HttpError` return type against the two actual failures, negative length and length above the supported limit. Retain the caller’s stream on failure. |
+| [PriorityArrayQueue](../runtime/System.Runtime/src/System.Runtime/System/Collections/PriorityArrayQueue.rvn) | Keep the constructor that accepts a comparer. A negative initial capacity violates a programming precondition. A configuration provider accepting capacity from a user can validate it where the setting name and recovery action are known. |
+
+The migration candidates above are recommendations. Each API change needs a
+consumer test covering recovery, valid construction and any observable behavior
+such as spelling or resource ownership.
+
 ## Presenting the proof of concept
 
 API feedback is an intended outcome of the POC. Familiar platform principles and
