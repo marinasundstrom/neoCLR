@@ -121,9 +121,10 @@ public class WebApplication : Disposable {
 
     internal func RegisterContext(method: string, pattern: string,
         handler: RequestDelegate, version: string?) -> Result<EndpointBuilder, WebError> {
-        let parsedMethod = HttpMethod.Parse(method)
-        if let Failure(error) = parsedMethod { return Failure(WebError.Transport(error)) }
-        return Register(parsedMethod!, pattern, handler, version)
+        let Ok(parsedMethod) = HttpMethod.Parse(method) else {
+            return Failure(WebError.Transport(HttpError.InvalidRequest("Invalid HTTP method")))
+        }
+        return Register(parsedMethod, pattern, handler, version)
     }
 
     /// Registers a fixed context handler for every HTTP method matching this route pattern.

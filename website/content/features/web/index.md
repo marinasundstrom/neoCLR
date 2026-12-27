@@ -9,6 +9,13 @@ of the listener, see [Neo.Web](/features/neo-web/).
 
 > **Preview availability** — Use a matching development toolchain for these examples.
 
+## Reading an HTTP method
+
+Use `HttpMethod.Parse` when the method comes from text. Parsing `"get"`
+produces the wire spelling `"GET"`, while the custom method `"m-SEARCH"`
+keeps its spelling. Parsing `" GET"` fails and the error’s `Token` property
+contains the original string, including the space. [HttpMethod.Parse](/docs/api/System/Web/Http/HttpMethod/method_Parse.html)
+
 ## HttpClient: call an HTTP service
 
 Use HttpClient on its own to call a service. This example sets a base address and

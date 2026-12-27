@@ -3,6 +3,9 @@ module System.Web.Http
 import System.*
 import System.Result.*
 
+/// The original text rejected by HttpMethod.Parse as an invalid HTTP method token.
+public record class InvalidHttpMethodTokenError(val Token: string)
+
 /// An immutable HTTP method token. Construction preserves spelling, including custom methods.
 /// Equality and hashing are ordinal-ignore-case, matching .NET HttpMethod.
 public class HttpMethod : EquatableTo<HttpMethod> {
@@ -49,10 +52,10 @@ public class HttpMethod : EquatableTo<HttpMethod> {
     static val Query: HttpMethod => HttpMethod("QUERY", true)
 
     /// Parses a method token. Known names are canonicalized case-insensitively;
-    /// custom spelling is retained. Invalid tokens return HttpError.InvalidRequest.
-    static func Parse(method: string) -> Result<HttpMethod, HttpError> {
+    /// custom spelling is retained. On failure, Token contains the original input.
+    static func Parse(method: string) -> Result<HttpMethod, InvalidHttpMethodTokenError> {
         if !Valid(method) {
-            return Failure(HttpError.InvalidRequest("Invalid HTTP method"))
+            return Failure(InvalidHttpMethodTokenError(method))
         }
         if String.CompareOrdinalIgnoreCase(method, "GET") == 0 {
             return Ok(Get)
@@ -84,7 +87,7 @@ public class HttpMethod : EquatableTo<HttpMethod> {
         if String.CompareOrdinalIgnoreCase(method, "QUERY") == 0 {
             return Ok(Query)
         }
-        return Ok(HttpMethod(method))
+        return Ok(FromValidatedToken(method))
     }
 
     internal static func Valid(method: string) -> bool {

@@ -1802,8 +1802,10 @@ completion. Five-second transport phase bounds remain independent limitations.
 HttpMethod and all predefined properties, constructor, Parse, equality, hashing and
 ToString are selected in both references. HttpRequest.Method changes from string to
 HttpMethod, and four Create overloads accept URL/Uri with optional content. Use
-Method.Method for wire text. Parse returns HttpError.InvalidRequest; invalid direct
-construction faults. Predefined values do not promise singleton identity. CONNECT
+Method.Method for wire text. The [native Parse method](/docs/api/System/Web/Http/HttpMethod/method_Parse.html)
+reports [InvalidHttpMethodTokenError](/docs/api/System/Web/Http/InvalidHttpMethodTokenError/index.html)
+with the rejected input in Token. The historical CLI facade uses HttpError.InvalidRequest.
+Invalid direct construction faults. Predefined values do not promise singleton identity. CONNECT
 is a representable token but tunnelling remains unsupported by the socket handler.
 
 

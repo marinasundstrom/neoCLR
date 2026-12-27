@@ -882,7 +882,7 @@ The author now explicitly requests a class with predefined properties, Parse and
 constructor accepting custom tokens. `System.Web.Http.HttpMethod` implements that
 surface, including Get, Head, Post, Put, Patch, Delete, Options, Trace, Connect and Query.
 Construction preserves spelling and faults for invalid ASCII token syntax. Parse
-returns Result<HttpMethod, HttpError>, canonicalizes known names case-insensitively,
+returns `Result<HttpMethod, InvalidHttpMethodTokenError>`, canonicalizes known names case-insensitively,
 and preserves unknown method spelling. Whitespace, controls, separators and non-ASCII
 characters are rejected; input is not trimmed. There is no additional method-length
 limit, though request headers retain their transport quota.
