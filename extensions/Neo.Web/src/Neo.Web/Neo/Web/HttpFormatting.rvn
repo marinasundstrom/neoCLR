@@ -180,7 +180,11 @@ public class TextHttpOutputFormatter : HttpOutputFormatter {
     func CanWrite(type: TypeInfo) -> bool => type.Equals(typeof(string))
     func Write(context: HttpContext, value: Object?, contentType: MediaType) -> Task<Result<HttpContent, WebError>> {
         if value is string text {
-            return Task.FromResult<Result<HttpContent, WebError>>(Result<HttpContent, WebError>.Ok(HttpStringContent(text, contentType)))
+            let result: Result<HttpContent, WebError> = match HttpStringContent.Create(text, contentType) {
+                Ok(let content) => Ok(content)
+                Failure(let error) => Failure(WebError.InvalidOptions("Unsupported text formatter charset: " + error.Charset))
+            }
+            return Task.FromResult<Result<HttpContent, WebError>>(result)
         }
         return Task.FromResult<Result<HttpContent, WebError>>(Result<HttpContent, WebError>.Failure(WebError.InvalidOptions("Text formatter requires a string")))
     }

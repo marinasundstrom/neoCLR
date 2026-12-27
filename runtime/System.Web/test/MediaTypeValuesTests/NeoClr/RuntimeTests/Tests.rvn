@@ -142,10 +142,21 @@ func `Typed HTTP content retains media types without reparsing`() -> Result<unit
     let memory = HttpMemoryContent(default(ReadOnlyMemory<byte>), media)
     let Ok(Some(actual)) = memory.GetContentType() else { return Assert.True(false, "Typed metadata") }
     Assert.True(Object.ReferenceEquals(media, actual), "Typed instance retained")?
-    let text = HttpStringContent("{}", media)
+    let text = HttpStringContent.Create("{}", media)!
     let Ok(Some(textMedia)) = text.GetContentType() else { return Assert.True(false, "Text metadata") }
     Assert.True(Object.ReferenceEquals(media, textMedia), "Text instance retained")?
     Assert.Equal(2, text.Length)?
+    let utf8 = MediaType.Parse("text/plain; profile=notes; charset=UTF-8")!
+    let content = HttpStringContent.Create("茶", utf8)!
+    let Ok(Some(utf8Media)) = content.GetContentType() else { return Assert.True(false, "Missing content type") }
+    Assert.True(Object.ReferenceEquals(utf8, utf8Media), "Retains the supplied media type and its parameters")?
+    Assert.Equal(3, content.Length)?
+    Assert.Equal("茶", HttpStringContent.Read(content).GetResult()!)?
+    let unsupported = MediaType.Parse("text/plain; charset=ISO-8859-1")!
+    let Failure(error) = HttpStringContent.Create("", unsupported) else {
+        return Assert.True(false, "Even an empty body must reject an unsupported charset")
+    }
+    Assert.Equal("iso-8859-1", error.Charset)?
     let source = MemoryStream()
     let Ok(stream) = HttpStreamContent.Create(source, 0, true, media) else { return Assert.True(false, "Stream factory") }
     let Ok(Some(streamMedia)) = stream.GetContentType() else { return Assert.True(false, "Stream metadata") }
@@ -169,7 +180,7 @@ func `Legacy content parsing caches values and distinguishes absence from errors
 
 [Test]
 func `HTTP messages expose actual Content-Type and reject duplicate fields`() -> Result<unit, TestFailure> {
-    let Ok(request) = HttpClientRequest.Post("http://example.test/", HttpStringContent("{}", MediaTypes.Application.Json)) else { return Assert.True(false, "Request construction") }
+    let Ok(request) = HttpClientRequest.Post("http://example.test/", HttpStringContent.Create("{}", MediaTypes.Application.Json)!) else { return Assert.True(false, "Request construction") }
     let Ok(Some(media)) = request.GetContentType() else { return Assert.True(false, "Request content type") }
     Assert.True(Object.ReferenceEquals(media, MediaTypes.Application.Json), "Request retains typed value")?
     let headers = ArrayList<HttpHeader>()

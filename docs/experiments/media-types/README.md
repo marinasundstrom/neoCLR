@@ -24,8 +24,8 @@ System.Web.Http.MediaTypes rather than unsupported native nested static classes.
 - [Wire tests](wire-tests.json): 20 cases across interpreter/native. Independent
   Python peers check typed outbound headers with quoted semicolons, incoming
   boundary case preservation and typed responses. Seven malformed forms fail
-  before DNS; conflicting HttpStringContent charset declarations fault in isolated
-  processes. JIT execution is covered by the contract suite, not the wire harness.
+  before DNS; the current charset probe checks the recoverable error and its charset. The
+  linked historical run predates this factory. JIT execution is covered by the contract suite, not the wire harness.
 - [Snapshot](validation.json): regenerated native reference includes all five new
   public types and changed content/message members. No native exclusions. Four
   native snapshot tests and the legacy reference fingerprint check pass. The
@@ -74,8 +74,7 @@ boundary parsing now use three named NeoClr.Testing cases. The seven invalid inp
 still run in separate client processes. Main explicitly awaits each selected
 lifecycle and reports its Result through TestSuite and ConsoleReporter, returning
 the report's exit code. The server records callback assertions and exposes them
-after ServeOne settles; setup failures and the conflicting-charset probe remain
-terminal. Automatic async/parameterized discovery is not added.
+after ServeOne settles. The charset probe now reports a named test result. Automatic async/parameterized discovery is not added.
 
 Python retains independent request/response header and body checks, the server's
 initial port-line protocol, the charset-conflict subprocess and existing budgets.

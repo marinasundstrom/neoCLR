@@ -257,7 +257,7 @@ parameters can be parsed with `MediaType.Parse`; `WithParameter` returns a modif
 value without mutating the original.
 
 `GetContentType()` distinguishes an absent header from a malformed or duplicate
-one. String content encodes UTF-8 and rejects a conflicting charset.
+one. `HttpStringContent.Create(text, mediaType)` preserves the supplied type and encodes UTF-8. If its charset is incompatible, the factory returns `UnsupportedCharsetError` with the declared charset.
 To select a formatter for a Neo.Web endpoint, see [content negotiation](/features/neo-web/#content-negotiation).
 [Media type contract and limits](/docs/api/System/Web/Http/MediaType/)
 

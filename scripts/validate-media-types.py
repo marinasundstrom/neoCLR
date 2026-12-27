@@ -72,8 +72,8 @@ def main():
         for mode in ('interpreter', 'native'):
             command = commands['Client'][mode]
             record = run_case('conflicting-charset', mode, command, ['charset'])
-            if not record['exitCode'] or 'HttpStringContent requires charset=utf-8' not in record['stderr']:
-                raise RuntimeError('Conflicting charset did not fault')
+            if not passed_test(record, 'Unsupported charset'):
+                raise RuntimeError('Expected typed unsupported-charset failure')
             for invalid in ('not-a-media-type', 'text/plain; x=a; X=b', 'text/*',
                             'text/plain; x =a', 'text/plain; x="unterminated',
                             'text/plain; x="a\r\nb"', 'text/plain; q=0.5'):

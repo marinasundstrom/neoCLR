@@ -953,12 +953,12 @@ cache pattern; reference identity is not a cross-thread initialization contract.
 Iteration can allocate an iterator, and parsing/changed parameters allocate owned
 values. No allocation-free parsing or native throughput claim is made.
 
-Typed overloads exist for HttpMemoryContent and HttpStringContent, and a
-HttpStreamContent.Create overload accepts a MediaType after leaveOpen. They retain
+HttpMemoryContent and HttpStringContent.Create accept typed media types.
+HttpStreamContent.Create accepts a MediaType after leaveOpen. They retain
 the value and its cached wire spelling. String content always encodes UTF-8;
-explicit non-UTF-8 charset declarations fault, while an absent charset is preserved.
-Selecting a media type does not serialize or validate a body. Existing string
-constructors remain supported and parsed values are cached on first access.
+explicit non-UTF-8 charset declarations return `UnsupportedCharsetError` before encoding, while an absent charset is preserved.
+Selecting a media type does not serialize or validate a body. Callers with a raw
+Content-Type string can parse it with MediaType.Parse before creating string content.
 
 `HttpContent.GetContentType` exposes producer metadata as Result<Optional<MediaType>,
 HttpError>. Received message headers are read using HttpRequest/HttpResponse's

@@ -11,7 +11,7 @@ func `Warm media type access performs no managed allocations`() -> Result<unit, 
     let json = MediaTypes.Application.Json
     let Ok(custom) = MediaType.Parse("application/problem+json; charset=utf-8; profile=custom") else { return Assert.True(false, "Custom parse") }
     let Ok(equal) = MediaType.Parse("application/problem+json; profile=custom; charset=UTF-8") else { return Assert.True(false, "Equal parse") }
-    let content = HttpStringContent("{}", json)
+    let content = HttpStringContent.Create("{}", json)!
     _ = content.GetContentType()
     _ = custom.ToString()
     _ = custom.GetHashCode()

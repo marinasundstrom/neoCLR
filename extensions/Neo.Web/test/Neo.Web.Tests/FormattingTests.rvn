@@ -25,7 +25,7 @@ class FormattingEndpoints {
     func Xml() -> Neo.Web.Http.Ok<int> => TypedResults.Ok(42, MediaType.Parse("application/xml")!)
     func Unit() -> unit {}
     func Manual(context: HttpContext) -> Task<Result<unit, WebError>> {
-        context.Response.Respond(HttpStatusCode.OK, HttpStringContent("<b>manual</b>", MediaType.Parse("text/html")!))
+        context.Response.Respond(HttpStatusCode.OK, HttpStringContent.Create("<b>manual</b>", MediaType.Parse("text/html")!)!)
         return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
     }
 }
@@ -40,7 +40,10 @@ class IntegerXmlFormatter : HttpOutputFormatter, Disposable {
     async func Write(context: HttpContext, value: Object?, contentType: MediaType) -> Task<Result<HttpContent, WebError>> {
         _ = await Task.Run(() => 1)
         if counts.Disposed != counts.Created - 1 { return Failure(WebError.InvalidOptions("Formatter disposed before await")) }
-        return Ok(HttpStringContent("<number>" + ((int)value!).ToString() + "</number>", contentType))
+        return match HttpStringContent.Create("<number>" + ((int)value!).ToString() + "</number>", contentType) {
+            Ok(let content) => Ok(content)
+            Failure(let error) => Failure(WebError.InvalidOptions(error.Charset))
+        }
     }
     func Dispose() { counts.Disposed += 1 }
 }
