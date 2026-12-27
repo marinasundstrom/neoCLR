@@ -1,9 +1,22 @@
 # Interfaces
 
-An interface names a set of operations. A class or struct that implements the
-interface promises to provide those operations. For example, a priority queue
-can accept a `Comparer<int>` and call its `Compare` method. The caller chooses
-the ordering, and the queue uses it to decide which item comes out first.
+An interface is a **contract**. It describes the operations available to a caller,
+including the arguments each method takes and the value it returns. A
+class or struct that declares it supports the contract is an **implementing
+type**. Its code provides the **implementation**.
+
+You cannot instantiate an interface on its own. You can construct a concrete
+type and use the resulting value through the interface:
+
+```raven
+let ordering: Comparer<int> = FunctionComparer<int>((left, right) => right.CompareTo(left))
+```
+
+Here `FunctionComparer<int>(...)` creates the object. The declared type of
+`ordering` is `Comparer<int>`, so a priority queue can call
+`ordering.Compare(left, right)` without knowing which class performs the
+comparison. `Comparer.Create<int>(...)` is a factory that does this wrapping
+for the caller.
 
 ## Contracts and shared behavior
 
@@ -11,7 +24,8 @@ As in .NET, an API can accept an interface and call its members without
 knowing the concrete type. An interface method can also have a default
 implementation. In the counter example, the counter implements `Read()` and
 the interface defines `Twice()` by calling `Read()` twice. Code using the
-counter through the interface can call either method. [Runnable counter example](https://github.com/marinasundstrom/neoCLR/blob/main/examples/source/default-interfaces.neo) · [C# interfaces](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface)
+counter through the interface can call either method. The default implementation of
+`Twice()` runs on that same counter instance. [Runnable counter example](https://github.com/marinasundstrom/neoCLR/blob/main/examples/source/default-interfaces.neo) · [C# interfaces](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface)
 
 A second use is to say which operations a generic algorithm needs. For
 example, an algorithm that only adds values can require `AdditionOperators`.
