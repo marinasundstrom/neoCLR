@@ -1,6 +1,9 @@
-//! Exact constructor invocation uses explicit metadata and executable retention.
+//! Bind the reserved call services for retained constructors and methods.
 use neoclr::metadata::{FunctionRef, Instruction as Op, MemberId, Type, TypeDefId, Visibility};
 use serde_json::Value;
+#[path = "reflection_invocation.rs"]
+mod invocation;
+
 type Error = Box<dyn std::error::Error>;
 
 fn reject(body: &mut Vec<Op>, check: bool, status: i32) {
@@ -8,7 +11,7 @@ fn reject(body: &mut Vec<Op>, check: bool, status: i32) {
         body.extend([Op::Int(status), Op::Return]);
     } else {
         body.push(Op::Fault(format!(
-            "reflection constructor invocation rejected: {status}"
+            "reflection invocation rejected: {status}"
         )));
     }
 }
@@ -37,6 +40,10 @@ pub fn bind(
                 f.name.as_str(),
                 "neoCLR.Runtime.ReflectionConstructorInvoke"
                     | "neoCLR.Runtime.ReflectionConstructorInvokeCheck"
+                    | "neoCLR.Runtime.ReflectionConstructArgs"
+                    | "neoCLR.Runtime.ReflectionConstructArgsCheck"
+                    | "neoCLR.Runtime.ReflectionInvoke"
+                    | "neoCLR.Runtime.ReflectionInvokeCheck"
             )
         })
         .map(|(i, _)| i)
@@ -74,8 +81,22 @@ pub fn bind(
             || !f.readonly_parameters.is_empty()
         {
             return Err(
-                "constructor invocation requires exact reserved InternalCall contract".into(),
+                "reflection invocation requires exact reserved InternalCall contract".into(),
             );
+        }
+        if !f
+            .name
+            .starts_with("neoCLR.Runtime.ReflectionConstructorInvoke")
+        {
+            roots.extend(invocation::bind_service(
+                input,
+                index,
+                source,
+                definitions,
+                methods,
+                retention,
+            )?);
+            continue;
         }
         let mut body = vec![];
         for row in retention["types"].as_array().into_iter().flatten() {

@@ -1,0 +1,63 @@
+import System.*
+import System.Introspection.*
+import System.Result.*
+import System.Runtime.Reflection.*
+
+public open class Meter {
+    val Count: int
+    init(count: int) { Count = count }
+    init(left: int, right: int) { Count = left + right }
+    init(text: string?) { Count = 2 }
+    init(value: Object?) { Count = 3 }
+
+    virtual func Read(delta: int) -> int => Count + delta
+    static func Echo(value: string?) -> string? => value
+    func Clear() { }
+    func Identity<T>(value: T) -> T => value
+    private func Hidden() -> int => 0
+}
+
+public class DoubleMeter : Meter {
+    init() : base(20) { }
+    override func Read(delta: int) -> int => Count + delta * 2
+}
+
+func Method(name: string) -> MethodInfo {
+    for method in typeof(Meter).GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic) {
+        if method.Name == name { return method }
+    }
+    Panic("Missing method " + name)
+}
+
+func Check(ok: bool, message: string) {
+    if !ok { Panic(message) }
+}
+
+func Main(arguments: string[]) {
+    if arguments.Length == 1 && arguments[0] == "inspect-only" {
+        Check(Method("Read").Invoke(Meter(20), 11) is Failure(MethodInvocationError.UnboundMetadata), "Metadata-only method")
+        Console.WriteLine("Passed method inspection without invocation")
+        return
+    }
+    let type = typeof(Meter)
+    Check(type.CreateInstance(null) is Failure(ConstructorSearchError.AmbiguousConstructor), "Ambiguous null")
+    Check(type.CreateInstance("text") is Failure(ConstructorSearchError.AmbiguousConstructor), "Ambiguous reference")
+    Check(type.CreateInstance<Meter>(19, 23)!.Count == 42, "Unique constructor")
+    Check(type.CreateInstance(1, 2, 3) is Failure(ConstructorSearchError.MissingConstructor), "Missing arity")
+    Check(type.CreateInstance<string>(1) is Failure(TypedConstructionError.InvalidResultType), "Typed result mismatch")
+    let meter = typeof(DoubleMeter).CreateInstance<DoubleMeter>()!
+    let read = Method("Read")
+    Check(read.Invoke(meter, 11)! is int value && value == 42, "Virtual dispatch and boxed result")
+    Check(read.Invoke(null, 11) is Failure(MethodInvocationError.InvalidReceiver), "Missing receiver")
+    Check(read.Invoke("wrong", 11) is Failure(MethodInvocationError.InvalidReceiver), "Wrong receiver")
+    Check(read.Invoke(meter, "11") is Failure(MethodInvocationError.InvalidArguments), "Wrong boxed argument")
+    Check(read.Invoke(meter) is Failure(MethodInvocationError.InvalidArguments), "Missing argument")
+    let echo = Method("Echo")
+    Check(echo.Invoke(null, null) is Ok(null), "Nullable argument and result")
+    Check(echo.Invoke(null, "value")! is string text && text == "value", "Reference result")
+    Check(echo.Invoke(meter, "value") is Failure(MethodInvocationError.InvalidReceiver), "Static receiver")
+    Check(Method("Clear").Invoke(meter) is Ok(null), "Void result")
+    Check(Method("Identity").Invoke(meter, 1) is Failure(MethodInvocationError.UnsupportedMethod), "Generic method")
+    Check(Method("Hidden").Invoke(meter) is Failure(MethodInvocationError.AccessDenied), "Private method")
+    Console.WriteLine("Passed reflection invocation parity")
+}

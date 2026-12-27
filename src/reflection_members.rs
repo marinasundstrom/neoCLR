@@ -82,6 +82,40 @@ fn shape(module: &Module, f: &Function, constructor: bool, exact: bool) -> bool 
             || f.returns == Type::Void
             || supported_value(module, &f.returns))
 }
+pub(crate) fn search_candidate(module: &Module, owner: &Type, f: &Function) -> bool {
+    f.owner.as_ref() == Some(owner)
+        && f.instance
+        && f.name.ends_with("..ctor")
+        && shape(module, f, true, false)
+        && crate::metadata_origin::reflection_public(module, owner, f)
+        && crate::access::check_call(module, None, f).is_ok()
+}
+
+fn validate_target(
+    module: &Module,
+    owner: &Type,
+    f: &Function,
+    constructor: bool,
+    exact: bool,
+) -> Result<(), Error> {
+    if !shape(module, f, constructor, exact) {
+        return Err(Error::Unsupported);
+    }
+    if !crate::metadata_origin::reflection_public(module, owner, f) {
+        return Err(Error::Access);
+    }
+    crate::access::check_call(module, None, f).map_err(|_| Error::Access)?;
+    crate::access::check_signature(module, None, f).map_err(|_| Error::Access)
+}
+
+pub(crate) fn candidate_status(
+    module: &Module,
+    owner: &Type,
+    f: &Function,
+    constructor: bool,
+) -> i32 {
+    validate_target(module, owner, f, constructor, false).map_or_else(|e| e as i32, |_| 0)
+}
 fn matches(module: &Module, f: &Function, args: &[Value]) -> bool {
     f.parameters.len() == args.len()
         && f.parameters
@@ -256,15 +290,7 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
             let candidates: Vec<_> = module
                 .functions
                 .iter()
-                .filter(|f| {
-                    f.owner.as_ref() == Some(&owner)
-                        && f.name.ends_with("..ctor")
-                        && f.instance
-                        && shape(module, f, true, false)
-                        && matches(module, f, &arguments)
-                        && crate::metadata_origin::reflection_public(module, &owner, f)
-                        && crate::access::check_call(module, None, f).is_ok()
-                })
+                .filter(|f| search_candidate(module, &owner, f) && matches(module, f, &arguments))
                 .collect();
             if candidates.len() > 1 {
                 return Err(Error::Ambiguous);
@@ -308,14 +334,7 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
         } else {
             f
         };
-        if !shape(module, f, constructor, kind == 4) {
-            return Err(Error::Unsupported);
-        }
-        if !crate::metadata_origin::reflection_public(module, &owner, f) {
-            return Err(Error::Access);
-        }
-        crate::access::check_call(module, None, f).map_err(|_| Error::Access)?;
-        crate::access::check_signature(module, None, f).map_err(|_| Error::Access)?;
+        validate_target(module, &owner, f, constructor, kind == 4)?;
         if !matches(module, f, &arguments) {
             return Err(Error::Arguments);
         }

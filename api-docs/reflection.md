@@ -53,9 +53,13 @@ arguments return explicit error cases. Failures raised inside a constructor or a
 remain terminal runtime Faults, including allocation and execution limits. Setters may
 have side effects before a fault; operations are not transactional.
 
-The interpreter supports argument-based constructor search and general method invocation.
-The JIT supports retained exact constructors and property access. A JIT compilation that
-requires the general search or method invocation intrinsic fails during native binding.
+Both engines support argument-based constructor search and method invocation on
+nongeneric reference classes. In a native project’s retention file, use
+`constructors` for constructor search and `invokeMethods` for method invocation.
+Search requires exactly one compatible public constructor. For example, a null
+argument matches both `string` and `Object` parameters and can produce
+`AmbiguousConstructor`. Instance calls use virtual dispatch. A descriptor retained
+only for inspection returns `MethodInvocationError.UnboundMetadata` on invocation.
 
 Only the current loaded program is supported. Dynamic loading, separate execution
 contexts, generic-class invocation remain future work. These

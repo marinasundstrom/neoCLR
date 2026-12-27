@@ -33,9 +33,10 @@ can be combined for the same type or across different types:
 
 | Mode | Retained capability |
 | --- | --- |
-| `constructors` | Public constructor metadata and supported checked constructor invocation, equivalent to `--reflection-constructor-type`. |
+| `constructors` | Public constructor metadata, argument-based overload search on nongeneric classes, and supported exact constructor invocation, equivalent to `--reflection-constructor-type`. |
 | `properties` | The existing object-mapping policy: construction, property metadata, getters and setters, equivalent to `--reflection-type`. It is not metadata-only retention. |
 | `methods` | Declared method inspection, equivalent to `--reflection-method-type`; it does not enable method invocation. |
+| `invokeMethods` | Declared method inspection and checked invocation of supported public methods on nongeneric reference classes. Instance calls honor virtual overrides. |
 | `customAttributes` | Declared type/member/parameter attribute data, without executing attribute constructors or granting constructor/property access. |
 
 Unknown keys/modes, duplicate JSON keys, duplicate names/modes, malformed JSON and
@@ -49,9 +50,9 @@ root resolver. Missing or ambiguous matches fail. Application names take precede
 type selectors do not accept assembly qualifiers. Referenced project libraries are
 included among supplied modules. No wildcards or blanket keep-all mode are supported.
 
-The builder combines declarations into private schema-8 `app.reflection.json` in
+The builder combines declarations into `app.reflection.json` (private schema 9 with `invokeMethods`, otherwise schema 8) in
 its output directory and passes that policy to the backend. Constructor/property
-flags are merged by exact definition identity; method metadata remains separate.
+flags are merged by exact definition identity; method invocation owners are recorded separately from method inspection owners.
 The source file and generated policy are hashed in `build.json`, and the normal
 input-change check runs before executable publication. Do not hand-maintain compiled
 module/revision/index identities in the project file: they can change on rebuild.

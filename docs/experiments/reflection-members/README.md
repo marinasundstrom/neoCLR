@@ -24,3 +24,13 @@ metadata using the interpreter with that bundle's modules. This focused fixture
 avoids unrelated invocation and field-access paths in the older bridge consumer.
 The broader fixture retains explicit TypeInfo assignment/instance assertions too;
 its old CLI harness is not qualification of the current native compiler.
+
+## Interpreter and JIT invocation parity
+
+[Invocation.rvn](Invocation.rvn) exercises unique, missing and ambiguous
+constructor matches, typed result checks, virtual dispatch, static methods,
+nullable references, boxed integers, void results, visibility and invalid
+receivers and arguments. Both engines print `Passed reflection invocation parity`.
+[Invocation.retention.json](Invocation.retention.json) retains executable methods
+on the base class and constructors on both classes. With only `methods` retained
+on `Meter`, passing `inspect-only` checks the JIT’s metadata-only behavior.

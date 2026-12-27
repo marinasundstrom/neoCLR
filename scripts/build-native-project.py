@@ -230,9 +230,9 @@ def project_retention(project, explicit=None):
         if not isinstance(name, str) or not name or name != name.strip() or name in seen:
             raise ValueError('Retention names must be unique nonempty exact metadata names')
         if (not isinstance(modes, list) or not modes
-                or any(not isinstance(mode, str) or mode not in ('constructors', 'properties', 'methods', 'customAttributes') for mode in modes)
+                or any(not isinstance(mode, str) or mode not in ('constructors', 'properties', 'methods', 'invokeMethods', 'customAttributes') for mode in modes)
                 or len(set(modes)) != len(modes)):
-            raise ValueError('retain requires distinct constructors, properties, methods or customAttributes values')
+            raise ValueError('retain requires distinct constructors, properties, methods, invokeMethods or customAttributes values')
         seen.add(name)
     modules = policy.get('modules', [])
     seen_modules = set()
@@ -255,14 +255,18 @@ def resolve_project_retention(runtime, assembly, entries, run, modules, resolver
     policy = dict(schemaVersion=8, types=[], moduleCatalogs=[], moduleFunctions=[],
                   typeCatalogs=[], methodTypes=[])
     roots = {}
-    for mode in ('properties', 'constructors', 'methods', 'customAttributes'):
+    for mode in ('properties', 'constructors', 'methods', 'invokeMethods', 'customAttributes'):
         names = [entry['name'] for entry in entries if 'assembly' not in entry and mode in entry['retain']]
         if not names:
             continue
-        options = {'constructors': True} if mode == 'constructors' else {'methods': True} if mode == 'methods' else {'attributes': True} if mode == 'customAttributes' else {}
+        options = {'constructors': True} if mode == 'constructors' else {'methods': True} if mode in ('methods', 'invokeMethods') else {'attributes': True} if mode == 'customAttributes' else {}
         path = resolver(runtime, assembly, names, run, modules=modules, **options)[1]
         resolved = json.loads(path.read_text())
-        policy['methodTypes'].extend(resolved.get('methodTypes', []))
+        for owner in resolved.get('methodTypes', []):
+            if owner not in policy['methodTypes']:
+                policy['methodTypes'].append(owner)
+        if mode == 'invokeMethods':
+            policy.update(schemaVersion=9, invokeMethodTypes=resolved['methodTypes'])
         for root in resolved['types']:
             key = json.dumps(root['definition'], sort_keys=True)
             target = roots.setdefault(key, dict(definition=root['definition'], **{
