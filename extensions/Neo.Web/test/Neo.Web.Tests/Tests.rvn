@@ -20,23 +20,12 @@ alias Http = Neo.Web.Http
 
 func CheckParsedHeaderView(headers: HttpHeaderCollection) -> Result<unit, TestFailure> {
     Assert.True(headers is not MutableHttpHeaderCollection, "Incoming headers are read-only")?
-    let missing = "x-absent-for-allocation-test"
-    let host = HttpHeaderNames.Host
-    _ = headers.Contains(host)
-    var valid = true
-    var index = 0
-    while index < 32 {
-        valid = valid && !headers.Contains(missing)
-        valid = valid && (headers.GetSingle(missing) is Ok(None))
-        _ = headers.Contains(host)
-        index += 1
-    }
-    Assert.True(valid, "Parsed lookup")?
-    if headers.Count > 0 {
-        let entry = headers[0]
-        Assert.Equal(entry.Value, headers[entry.Name][0])?
-    }
-    return Assert.True(true, "Parsed collection contract")
+    let missing = "x-absent"
+    Assert.True(!headers.Contains(missing), "Missing header is absent")?
+    Assert.True(headers.GetSingle(missing) is Ok(None), "Missing header has no value")?
+    Assert.True(headers.Count > 0, "Parsed headers contain fields")?
+    let entry = headers[0]
+    return Assert.Equal(entry.Value, headers[entry.Name][0])
 }
 
 public class Counts {
@@ -208,10 +197,11 @@ class Handlers {
     }
 }
 
-func ResponseText(response: Result<string, HttpError>) -> Result<string, TestFailure> {
+async func GetResponseText(client: HttpClient, url: string) -> Task<Result<string, TestFailure>> {
+    let response = await client.GetString(url)
     return match response {
         Ok(let text) => Ok(text)
-        Failure(let error) => Failure(TestFailure("HTTP text request failed: " + error.ToString(), "successful response", error.ToString()))
+        Failure(let error) => Failure(TestFailure("GET " + url + " failed: " + error.ToString(), "successful response", error.ToString()))
     }
 }
 
@@ -288,7 +278,7 @@ async func HttpContract() -> Task<Result<unit, TestFailure>> {
 }
 
 async func TerminalChecks(client: HttpClient, secondUrl: string) -> Task<Result<unit, TestFailure>> {
-    Assert.Equal("terminal", ResponseText(await client.GetString(secondUrl + "/missing/path"))?)?
+    Assert.Equal("terminal", (await GetResponseText(client, secondUrl + "/missing/path"))?)?
     use terminalPost = (await client.Send(HttpClientRequest.Create(HttpMethod.Post, secondUrl + "/other")!))!
     Assert.Equal(200, (int)terminalPost.StatusCode)?
     use rejectedPost = (await client.Send(HttpClientRequest.Create(HttpMethod.Post, secondUrl + "/only")!))!
@@ -302,30 +292,30 @@ async func RunningChecks(app: WebApplication, client: HttpClient, url: string, h
     Assert.True(app.RunAsync().GetResult() is Failure(_), "Duplicate run rejected")?
     Assert.True(app.Map("/late-any", Empty) is Failure(_), "All-method registration frozen")?
     Assert.True(app.Run(Empty) is Failure(_), "Terminal registration frozen")?
-    let boundFirst = client.GetString(url + "/bindings/41")
-    let boundSecond = client.GetString(url + "/bindings/42")
-    Assert.Equal("service:41", ResponseText(await boundFirst)?)?
-    Assert.Equal("service:42", ResponseText(await boundSecond)?)?
+    let boundFirst = GetResponseText(client, url + "/bindings/41")
+    let boundSecond = GetResponseText(client, url + "/bindings/42")
+    Assert.Equal("service:41", (await boundFirst)?)?
+    Assert.Equal("service:42", (await boundSecond)?)?
     (await CheckStatus(client, url + "/bindings/nope", 400))?
     Assert.Equal(2, handlers.AnnotatedCalls)?
-    Assert.Equal("literal", ResponseText(await client.GetString(url + "/any/42"))?)?
+    Assert.Equal("literal", (await GetResponseText(client, url + "/any/42"))?)?
     use anyPost = (await client.Send(HttpClientRequest.Create(HttpMethod.Post, url + "/any/42")!))!
     Assert.Equal(200, (int)anyPost.StatusCode)?
-    Assert.Equal("literal", ResponseText(await client.GetString(url + "/items/current"))?)?
-    let first = client.GetString(url + "/items/41")
-    let second = client.GetString(url + "/items/42")
-    Assert.Equal("41", ResponseText(await first)?)?
-    Assert.Equal("42", ResponseText(await second)?)?
+    Assert.Equal("literal", (await GetResponseText(client, url + "/items/current"))?)?
+    let first = GetResponseText(client, url + "/items/41")
+    let second = GetResponseText(client, url + "/items/42")
+    Assert.Equal("41", (await first)?)?
+    Assert.Equal("42", (await second)?)?
     Assert.Equal(2, handlers.Tracker.Created)?
     Assert.Equal(2, handlers.Tracker.Disposed)?
-    let genericFirst = client.GetString(url + "/generic/41")
-    let genericSecond = client.GetString(url + "/generic/42")
-    Assert.Equal("41", ResponseText(await genericFirst)?)?
-    Assert.Equal("42", ResponseText(await genericSecond)?)?
+    let genericFirst = GetResponseText(client, url + "/generic/41")
+    let genericSecond = GetResponseText(client, url + "/generic/42")
+    Assert.Equal("41", (await genericFirst)?)?
+    Assert.Equal("42", (await genericSecond)?)?
     Assert.Equal(4, handlers.Tracker.Created)?
     Assert.Equal(4, handlers.Tracker.Disposed)?
     (await CheckStatus(client, url + "/generic/nope", 400))?
-    Assert.Equal("found", ResponseText(await client.GetString(url + "/choice/42"))?)?
+    Assert.Equal("found", (await GetResponseText(client, url + "/choice/42"))?)?
     (await CheckStatus(client, url + "/choice/7", 404))?
     (await CheckStatus(client, url + "/custom", 202))?
     (await CheckStatus(client, url + "/missing-service", 500))?

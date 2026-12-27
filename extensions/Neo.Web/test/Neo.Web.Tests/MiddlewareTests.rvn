@@ -85,17 +85,17 @@ async func MiddlewareChecks(app: WebApplication, probe: MiddlewareProbe, client:
     Assert.True(RegisterMiddlewareChain(app) is Failure(_), "Chained registration preserves frozen-state failure")?
     Assert.True(app.Use(probe.Outer) is Failure(_), "Middleware registration freezes")?
     Assert.True(app.UseMiddleware<ScopedMiddleware>() is Failure(_), "Typed middleware registration freezes")?
-    Assert.Equal("outer short", ResponseText(await client.GetString(url + "/outer-short"))?)?
+    Assert.Equal("outer short", (await GetResponseText(client, url + "/outer-short"))?)?
     Assert.Equal(0, probe.MiddlewareCreated)?
     Assert.Equal(0, probe.Tracker.Created)?
-    Assert.Equal("42", ResponseText(await client.GetString(url + "/ordered/42"))?)?
+    Assert.Equal("42", (await GetResponseText(client, url + "/ordered/42"))?)?
     Assert.Equal("outer>inner>endpoint<inner<outer", probe.Trace)?
     Assert.Equal(1, probe.Tracker.Created)?
     Assert.Equal(1, probe.Tracker.Disposed)?
     Assert.Equal(1, probe.MiddlewareCreated)?
     Assert.Equal(1, probe.MiddlewareDisposed)?
     probe.Trace = ""
-    Assert.Equal("short", ResponseText(await client.GetString(url + "/short"))?)?
+    Assert.Equal("short", (await GetResponseText(client, url + "/short"))?)?
     Assert.Equal("outer>inner>short<outer", probe.Trace)?
     Assert.Equal(2, probe.Tracker.Disposed)?
     probe.Trace = ""
