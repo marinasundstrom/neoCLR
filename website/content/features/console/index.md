@@ -1,147 +1,94 @@
 # Console
 
-> **Preview availability** — Use the development SDK for the key input and value display examples.
-
-Read a line, write text, or work with the standard streams. Recoverable input errors and end-of-input are separate outcomes.
-
-Console is a static class in System. Standard streams use UTF-8.
+A command-line program can read a UTF-8 line, wait for a single key, or write
+to standard output and standard error. Choose the input method before the
+first read: a line reader consumes a delimiter, while a key reader delivers
+individual key events.
 
 <a id="input"></a>
 
 ## Reading input with Result and Optional
 
-ReadLine returns Result<Optional&lt;string&gt;, TextReadError>> directly. The current host console is synchronous. The question mark propagates a read error to the caller. The Some pattern binds the line; the else branch handles end-of-input and returns. An empty line is a successful value containing an empty string.
+The [console-streams sample](/samples/console-streams.zip) writes `Name: ` and
+calls `Console.ReadLine(128)`. The limit counts UTF-8 bytes. Here is what a
+caller sees on the two output channels:
 
-```raven
-{{CONSOLE_PROPAGATION_SAMPLE}}
-```
+| Input | Standard output | Standard error |
+| --- | --- | --- |
+| `Ada` followed by LF | The prompt, then `Hello, Ada` | `Read one line` |
+| EOF before any input | The prompt, then `End of input` | No diagnostic |
+| Malformed UTF-8 | The prompt | `Could not read a UTF-8 line (maximum 128 bytes)` |
 
-The enclosing Result<…> return type makes propagation explicit. The complete application handles the final error at its entry point. There is no need to match both unions at every call. See [error and optional-result handling in Raven](../outcomes/#handling) for the equivalent if let form and when a match is useful.
-
-[Download the tested samples](../../samples/console-streams.zip) · [Console API guide](../../docs/console.html)
-
-<a id="streams"></a>
-
-## Text and byte streams
-
-Console.In provides a SyncTextReader; Console.Out and Console.Error provide SyncTextWriter instances. OpenStandardInput, OpenStandardOutput and OpenStandardError expose SyncInputStream or SyncOutputStream for byte operations. These interfaces live in System.IO and can also be used with files.
-
-Write and WriteLine are convenient for ordinary output. Use the text writers when a write or flush failure should be returned as a Result. Console.In preserves one shared cursor; output properties create wrappers. Closing a wrapper does not close the process channel.
-
-Async stream wrappers remain separate: StreamReader and StreamWriter accept their
-async byte capabilities; SyncStreamReader and SyncStreamWriter are the explicit
-synchronous escape hatch. All use Result-returning Create factories.
-
-[Console members](../../docs/api/System.Console.html) · [TextReader](../../docs/api/System.IO.TextReader.html) · [TextWriter](../../docs/api/System.IO.TextWriter.html)
-
-<a id="limits"></a>
-
-## Behavior and limits
-
-The shape is familiar from .NET Console: text properties and standard byte-stream factories. The contracts differ: input uses typed Result and Optional values, text is strict UTF-8, and operations have explicit bounds. .NET ReadLine returns null at EOF; this API returns None.
-
-Console operations return directly and can block; they do not manufacture Tasks. ReadLine recognizes the exact configured NewLine string (LF by default), and accepts at most 65,536 UTF-8 bytes per line. The overload accepts a smaller bound. Writers append their configured NewLine string (LF by default) without a BOM and allow at most 65,536 encoded bytes per call, including a newline. SyncStreamWriter completes writes directly; callers flush explicitly. Console redirection setters, colors and cursor controls are not implemented.
-
-Embedding hosts opt into the byte-output hooks. Older hosts, including the current worker and debugger adapters, support legacy WriteLine but return an I/O error for the new output streams. See the [API guide](../../docs/console.html) for ownership and host behavior.
+An empty line is a successful read of an empty string. The same sample then
+writes `Hello, `. See [Optional, Result and propagation](/features/outcomes/#handling)
+for the code that distinguishes a missing line from a read failure.
 
 <a id="key-input-development"></a>
 
 ## Key input
 
-Open a scoped `ConsoleKeyReader` with `Console.OpenKeyInput()` and call `ReadKey()`.
-Use `OpenKeyInput(true)` to receive Ctrl+C as input. Reads block without echo and
-return values containing logical key identity, modifiers and optional Unicode scalar
-text. They create no per-key strings, byte arrays or Tasks. Unicode scalar text is
-distinct from neoCLR's grapheme `Character`.
+> **Preview availability** — Key input requires a development SDK and a supported POSIX terminal host.
 
-A small “press any key to exit” application:
+To react to a keystroke immediately, open a scoped key reader. This example
+requests Ctrl+C as input. Each read waits without echoing. The loop exits
+when the C key arrives with the Control modifier:
 
 ```raven
-import System.*
-import System.Result.*
-import System.Optional.*
-
-func Main() {
-    let Ok(keys) = Console.OpenKeyInput(true) else {
-        Panic("Terminal key input is unavailable")
-    }
-    use input = keys
-    Console.WriteLine("Press any key to exit.")
-    let Ok(Some(_)) = keys.ReadKey() else {
-        Panic("Unable to read a key")
-    }
-}
+{{CONSOLE_CTRL_C}}
 ```
 
-To exit only on Ctrl+C, continue reading until `key.Control` is true and `key.Key`
-is `ConsoleKey.C`. The application chooses whether to exit or keep running. See the
-[compiled Ctrl+C example](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/console-read-key/CtrlC.rvn).
+`use` disposes the reader on return and restores terminal settings. A key
+can have modifiers and an optional Unicode scalar. A grapheme may contain
+several scalars. Open the key reader before starting text reads. Native key
+input must run on the invocation entry thread.
+[Key input and host limits](/docs/console.html#terminal-keys-development)
 
-Close or dispose the reader to restore terminal settings. Current support is POSIX;
-native reads require the invocation entry thread. Open key input before starting
-text reads. Key-to-text switching preserves remaining bytes; the reverse handoff is
-still pending. See the [key API contracts and limitations](../../docs/console.html#terminal-keys-development).
+<a id="streams"></a>
 
-<a id="direction"></a>
+## Text and byte streams
 
-## Future work
+Use `Console.Out` for program output and `Console.Error` for diagnostics.
+The greeting sample writes the greeting to one and its read diagnostic to
+the other, flushing each writer. A caller can redirect the greeting without
+also collecting the diagnostic. Use the writers when the application needs to
+handle a write or flush failure as a `Result`.
 
-Separate text interfaces describe the provider’s actual execution capabilities. Nonblocking console host integration remains future work. The current line rules and bounds are provisional; examples and failure cases will guide their evolution.
-
-Reports with input bytes, expected output and the toolchain revision help us evaluate the contract. See [how to contribute](../../#feedback).
-
-## API reference
-
-[Console](xref:System.Console) · [TextReader](xref:System.IO.SyncTextReader) · [TextWriter](xref:System.IO.SyncTextWriter)
-
-
-## Command-line arguments
-
-The Raven compiler accepts a no-result entry with a string array:
-
-```raven
-import System.*
-import System.Time.*
-
-func Main(arguments: string[]) {
-    for argument in arguments {
-        Console.WriteLine(argument)
-    }
-}
-```
-
-The array contains application arguments, excluding the executable name, as in .NET.
-Without arguments it is empty. Environment.GetCommandLineArgs() includes the
-executable name. Main() without parameters is also supported.
-
-## Displaying values
-
-WriteLine overloads accept Boolean, Character and integer types without
-boxing. WriteLine(object?) is the fallback: it calls the object's ToString override,
-or writes an empty line for null. Integer text uses invariant decimal digits.
-Floating-point numeric formatting and format providers remain future work.
-
-
-> **Preview availability** — The following display behavior requires a build newer than Preview 16.
-
-Object display supports boxed Int64, Boolean
-and closed value records, including generic record carriers. Value overrides run
-against the boxed copy with GC roots retained. Records without an override use the
-type-name default consistently in interpreter, JIT and AOT. This closes native backend gaps;
-installed Preview 16 binaries retain their earlier limits. Floating-point Object formatting remains unsupported. JSON record
-serialization is documented separately in the [JSON guide](/docs/json.html).
+`Console.In` shares a text cursor across reads. For byte-oriented programs,
+`OpenStandardInput`, `OpenStandardOutput` and `OpenStandardError` expose
+synchronous streams. Closing a wrapper leaves the process channel available.
 
 ## Configurable line endings
 
-TextReader, TextWriter and their explicit Sync equivalents expose `NewLine: string`.
-Use `"\r\n"`, `"\n"`, `"\r"`, or a custom sequence. Readers remove that exact
-sequence; writers append it in WriteLine. With LF configured, CR stays in the
-returned text. An empty reader delimiter is an error; an empty writer delimiter
-appends nothing. See the [full contract](../../docs/console.html#configurable-line-delimiters-development).
+Readers consume the exact `NewLine` sequence and omit it from the returned
+text. With the default LF delimiter, a CR immediately before LF remains in
+the string. Set `NewLine` to `"\r\n"` when reading CRLF-delimited lines.
+Writers append their configured delimiter in `WriteLine`.
+[Line delimiter contract](/docs/console.html#configurable-line-delimiters-development)
 
+## Displaying values
 
-Key values support `==`, `!=`, typed and boxed `Equals`, and matching
-`GetHashCode`. Comparisons include every modifier and the optional Unicode scalar's
-case and payload. `None`, `Some(0)` and an uninitialized Optional remain distinct.
-[Validation and allocation scope](https://github.com/marinasundstrom/neoclr/tree/main/docs/experiments/record-unions)
-cover the three execution engines; this does not establish a throughput improvement.
+`Write` leaves the cursor on the same line. `WriteLine` appends the configured
+delimiter. To align values or specify a format, use the
+[composite formatting overloads](/features/strings/#composite-formatting).
+
+## Command-line arguments
+
+Declare `Main(arguments: string[])` to receive the arguments supplied by the
+caller. The array starts with the first application argument and can be empty.
+`Environment.GetCommandLineArgs()` also includes the executable name.
+
+<a id="limits"></a>
+<a id="direction"></a>
+<a id="future-work"></a>
+
+## Behavior and limits
+
+Console reads and writes are synchronous and can block. The default maximum
+is 65,536 UTF-8 bytes per input line or output call. An output call’s budget
+includes its newline. The host must provide the relevant standard-stream or
+key-input capability.
+
+## API reference
+
+[Console](xref:System.Console) · [SyncTextReader](xref:System.IO.SyncTextReader) ·
+[SyncTextWriter](xref:System.IO.SyncTextWriter) · [Console contracts and limits](/docs/console.html)
