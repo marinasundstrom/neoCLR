@@ -1,0 +1,14 @@
+import System.*
+import Experiments.Arithmetic.*
+
+func Main() {
+    let plus: Adder<int> = (left, right) => left + right
+    let times: Multiplier<int> = (left, right) => left * right
+    let functionValue: (int, int) -> int = (left, right) => left - right
+    let difference: Adder<int> = functionValue
+    if difference(11, 4) != 7 || Kind(difference) != "add" { Panic("Function assignment") }
+    if plus(2, 3) != 5 || times(2, 3) != 6 { Panic("Direct invocation") }
+    if Apply(plus, 6, 7) != 13 || Kind(plus) != "add" { Panic("Wrong addition overload") }
+    if Apply(times, 6, 7) != 42 || Kind(times) != "multiply" { Panic("Wrong multiplication overload") }
+    Console.WriteLine("Nominal callable overloads passed")
+}

@@ -10,7 +10,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Migrated native System.Propagatable to associated Output and Residual types. Rebuild clients that reference the previous three-parameter interface. The native metadata library can author and read a method bound on a constructed interface defined in the same assembly.
 
-- Recorded nominal callable declarations as a proposed use case for type declarations.
+- Prototyped nominal callable declarations in an isolated SDK fixture using constrained Adder and Multiplier types, an arithmetic library and a consuming app. Imported primitive arguments can satisfy their native nominal bounds.
 
 - Added a cross-assembly SDK design fixture for formatter injection and typed propagation payloads, with an additional generic extraction probe.
 

@@ -1,0 +1,8 @@
+module Experiments.Arithmetic
+
+import System.*
+
+public func Apply(operation: Adder<int>, left: int, right: int) -> int => operation(left, right)
+public func Apply(operation: Multiplier<int>, left: int, right: int) -> int => operation(left, right)
+public func Kind(operation: Adder<int>) -> string => "add"
+public func Kind(operation: Multiplier<int>) -> string => "multiply"

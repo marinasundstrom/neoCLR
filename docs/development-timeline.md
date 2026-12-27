@@ -1,5 +1,18 @@
 # Development conversation record
 
+## 2026-12-27 — Nominal functions as application contracts
+
+The author asked whether a declaration over a function should inherit its call
+syntax and identified a future Neo.Web RequestDelegate as a use case. The
+assistant proposed target-typed conversion, direct calls and overload selection
+by nominal identity. The [experiment](experiments/nominal-callables/README.md)
+uses two arithmetic operations with identical signatures to exercise that
+distinction across assembly boundaries. Both engines executed direct calls. Raven
+reported both overloads for the bare lambda, and the hover probe recovered the
+callable declarations from the compiled core. The author emphasized that a
+library can opt into this identity without a shared callable base class. The
+production web contract remains open.
+
 ## 2026-12-27 — Nominal callable types as a future declaration case
 
 The author proposed a constrained callable declaration, `type Adder<T> = (left: T, right: T) -> T where T : Number`, as a possible delegate-like use of `type`. The assistant suggested testing two declarations with identical call signatures, overload selection and conversion of a lambda with an expected nominal type. Whether this spelling declares an alias or a distinct callable identity, and how each target would represent it, remain design questions.
