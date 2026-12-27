@@ -11,7 +11,9 @@ distinction across assembly boundaries. Both engines executed direct calls. Rave
 reported both overloads for the bare lambda, and the hover probe recovered the
 callable declarations from the compiled core. The author emphasized that a
 library can opt into this identity without a shared callable base class. The
-production web contract remains open.
+author subsequently chose to keep structural function signatures in the web
+framework and revisit nominal identity if several APIs need to identify one
+request-handler contract. The [RequestDelegate fixture](experiments/nominal-callables/request/README.md) explores that use separately.
 
 ## 2026-12-27 — Nominal callable types as a future declaration case
 

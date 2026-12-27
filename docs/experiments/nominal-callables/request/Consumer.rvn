@@ -1,0 +1,43 @@
+module Experiments.Web
+
+import System.*
+import System.Result.*
+import System.Concurrency.Tasks.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.HttpContext
+
+func Write(context: HttpContext, message: string) -> Task<Result<unit, WebError>> {
+    context.RespondText(message)
+    return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+}
+
+func Named(context: HttpContext) -> Task<Result<unit, WebError>> => Write(context, "function")
+
+func Dispatch(context: HttpContext) -> Task<Result<unit, WebError>> {
+    let handler: RequestDelegate = request => Write(request, "lambda")
+    let callback: (HttpContext) -> Task<Result<unit, WebError>> = Named
+    let namedHandler: RequestDelegate = callback
+    if context.Request.Target == "/lambda" { return handler(context) }
+    return namedHandler(context)
+}
+
+async func Main() -> Task<()> {
+    use builder = WebApplication.CreateBuilder()
+    builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
+    use app = builder.Build()!
+    app.Run(Dispatch)!
+    let lifetime = app.RunAsync()
+    let url = "http://127.0.0.1:" + app.GetLocalPort()!.ToString()
+    use client = HttpClient()
+    let first = await client.GetString(url + "/lambda")
+    let second = await client.GetString(url + "/function")
+    app.Stop()
+    let stopped = await lifetime
+    stopped!
+    let firstBody = first!
+    let secondBody = second!
+    if firstBody != "lambda" || secondBody != "function" { Panic("Wrong request delegate response") }
+    Console.WriteLine("RequestDelegate served lambda and function")
+}

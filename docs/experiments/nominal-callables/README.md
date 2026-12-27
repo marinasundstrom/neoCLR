@@ -25,8 +25,8 @@ After building System.Runtime with the matching experiment compiler and
 installing it in a development SDK, run the fixture with
 `python3 verify.py --sdk SDK_DIRECTORY --compiler PATH_TO_RVNC_DLL`.
 
-A future Neo.Web RequestDelegate could name the callable accepted by a request
-pipeline. Its signature and any change to Neo.Web are separate design decisions.
+The [RequestDelegate experiment](request/README.md) applies the same syntax
+to a non-generic request handler in a separately compiled Neo.Web assembly.
 
 The fixture also checks the compiler diagnostics for an ambiguous bare lambda,
 assignment between the two nominal types and a string argument that violates
