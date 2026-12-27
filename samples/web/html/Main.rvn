@@ -64,7 +64,7 @@ class Pages {
         html.StartElement("body")?
         html.StartElement("header")?
         html.StartElement("a")?
-        html.WriteAttribute("href", "/field-notes")?
+        html.WriteAttribute("href", "/")?
         html.WriteText("Field Notes")?
         html.EndElement()?
         html.StartElement("a")?
@@ -88,7 +88,7 @@ class Pages {
     }
 
     func Serve(context: HttpContext) -> Task<Result<unit, WebError>> {
-        let name = context.RouteValues.Get("page")!
+        let name = context.RouteValues.Get("page").UnwrapOr("index")
         if !ValidName(name) {
             context.Respond(404)
         } else {
@@ -130,6 +130,7 @@ async func Main(args: string[]) -> Task<int> {
     }
     use app = builder.Build()!
     app.UseStaticFiles(Path.Combine(directory, "public"))!
+    app.MapContext("GET", "/", pages.Serve)!
     app.MapContext("GET", "/{page}", pages.Serve)!
     let lifetime = app.RunAsync()
     let Ok(bound) = app.GetLocalPort() else {

@@ -66,7 +66,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Open About page in browser",
+      "label": "Open home page in browser",
       "type": "process",
       "command": "python3",
       "windows": {
@@ -76,7 +76,7 @@
         "-m",
         "webbrowser",
         "-t",
-        "http://127.0.0.1:5080/about"
+        "http://127.0.0.1:5080/"
       ],
       "problemMatcher": []
     }

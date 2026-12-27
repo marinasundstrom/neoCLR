@@ -28,7 +28,7 @@ def verify(port, pages):
         document = (
             '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">'
             '<link rel="stylesheet" href="/site.css">'
-            f'<title>{title}</title></head><body><header><a href="/field-notes">Field Notes</a>'
+            f'<title>{title}</title></head><body><header><a href="/">Field Notes</a>'
             f'<a href="/about">About</a></header><main>{html}</main></body></html>'
         )
         expected = (200, "text/html; charset=utf-8", document.encode("utf-8"))
@@ -42,7 +42,11 @@ def verify(port, pages):
 
     assert fetch(port, "/site.css") == (200, "text/css", (pages / "public/site.css").read_bytes())
     status("/missing.css", 404)
-    assert fetch(port, "/field-notes")[0] == 200
+    page("/", "Field Notes", '<h1>Field Notes</h1><h2>Recent posts</h2><p><a href="/field-notes">A walk before breakfast</a></p>')
+    post_status, _, post = fetch(port, "/field-notes")
+    assert post_status == 200 and b'<header><a href="/">Field Notes</a>' in post
+    (pages / "index.md").unlink()
+    status("/", 404)
     page("/cached", "cached", '<h1>Café &amp; 茶</h1><p>Read <a href="/read?q=茶&amp;page=1">the &lt;guide&gt;</a> on this page.</p>')
     page("/about", "About the sample", "<h1>About the sample</h1><h2>How it works</h2>")
     source = pages / "about.md"
