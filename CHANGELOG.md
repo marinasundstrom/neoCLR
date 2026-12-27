@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
+- The JIT accepts receiver-independent array and constructor initializers staged in locals before a reference base constructor. This enables bootstrap-built buffered text readers. Invalid stack operations and early receiver access are rejected.
+
 - Refreshed 954 API type headers from RavenDoc with public visibility and direct inheritance. The reference now includes generated associated-type sections on Parsable and its sixteen numeric and temporal implementations.
 
 - Renamed the associated member on System.Parsable from `Error` to `ParseError`. Update parsing bounds that project `T::Error` to use `T::ParseError` and rename conformance bindings. Date, TimeOfDay and LocalDateTime now implement both overloads with DateTimeParseError. The thirteen numeric implementations retain NumberParseError.
