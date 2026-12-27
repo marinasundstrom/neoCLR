@@ -1,0 +1,7 @@
+{
+  "raven.metadataPolling": true,
+  "files.exclude": {
+    "**/bin": true,
+    "**/obj": true
+  }
+}
