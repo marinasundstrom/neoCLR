@@ -1,4 +1,4 @@
-# Runtime library API design
+# Runtime library API design and coding conventions
 
 The neoCLR class library uses recurring names, signatures and behaviors so that
 experience with one API helps a developer use the next. When designing an
@@ -10,21 +10,56 @@ These conventions guide API review. When a different shape expresses the domain
 more clearly, explain what callers gain and how they will recognize the
 difference. Familiar .NET semantics are the starting point for that comparison.
 
-The inventory below covers bundled `System`, its Neo projection and the Raven
-target. Type categories determine ordinary value/reference
-behavior, including reference-type arrays. Runtime-library adaptation for Raven is
-ongoing; Neo is outside this experiment and remains unchanged. Descriptions below of explicit `T&` API
-contracts are an implementation inventory, not a requirement to preserve that model.
-Managed byrefs remain distinct slot-access capabilities; raw pointers belong to native
-interop and explicit native storage.
+This guide connects the public contract to the Raven code people write against
+it. Review the declaration alongside a typical call and a call that handles
+failure. The [Raven conventions](raven-conventions.md) cover implementation
+style and language idioms in more detail.
 
-Expected recoverable failures use `Result<T, E>`. Terminal runtime faults are reported
-to the host with diagnostic information, not modeled as a guest Exception class
-hierarchy. Error types in Result are ordinary domain data and need no Exception base.
-See [error policy](errors.md#platform-policy-clarified-2026-09-12).
+## Choosing the outcome
 
-This is a preview design. The inventory below distinguishes implemented contracts
-from follow-up work; it does not imply that every library method has been migrated.
+| What can the caller observe? | Usual return shape |
+| --- | --- |
+| The operation produces a value directly | `T`, or `unit` for an action |
+| A value can legitimately be absent | `Optional<T>` |
+| The caller can handle or propagate a failure | `Result<T, E>` |
+| Success can also mean there is no value | `Result<Optional<T>, E>` |
+
+For example, `SyncTextReader.ReadLine(maxUtf8Bytes)` can produce a line, reach
+end of input, or fail to read it. In a function with a compatible error type,
+`let line = reader.ReadLine(limit)?` propagates the read error. The caller still
+has an `Optional<string>` and can handle end of input separately.
+
+Use a terminal fault for failures outside the supported recovery contract.
+Decide from a realistic caller response. A caller can reject an oversized
+upload and choose a smaller one. A broken internal invariant can terminate
+execution. Document what happens to caller-visible state and resource ownership
+on failure, including whether any work completed.
+
+## Designing the error type
+
+Start with an exhaustive match at the call site. Every alternative should be
+reachable from that operation. Share an error type between operations when they
+offer the same recovery choices.
+
+- Use a record for one data-bearing failure. A caller that receives
+  `JsonDuplicatePropertyError` can read its `Name` directly.
+- Use a union when the caller can act differently on distinct failures.
+  Several diagnostics can share a case when the same recovery action applies.
+  For example, an XPath query over an existing document reports a query error.
+  XML input errors belong to the earlier parsing operation.
+- Compose existing types when an operation crosses boundaries. An ad-hoc union
+  such as `FileReadError | NumberParseError` preserves both causes. Give the
+  outer union a name when its cases explain a stage or role the caller needs.
+  Retain the original typed payload, including causes supplied by callbacks.
+- Use an implicit error conversion sparingly, when the source has one
+  unambiguous meaning in the destination. If that meaning depends on the stage,
+  wrap the cause explicitly where the stage is known.
+- Implement `System.Error` when a reporting consumer needs common diagnostics
+  such as a message or cause chain. Keep the concrete type in the public
+  recovery contract so callers can use its fields and cases.
+
+See [Raven propagation examples](raven-conventions.md#propagating-several-existing-error-types),
+[diagnostic members](../api-docs/error-context.md), and the [runtime fault model](errors.md).
 
 ## Choosing a constructor or factory
 
@@ -44,9 +79,7 @@ A factory can also give callers a convenient way to obtain an interface.
 `Comparer<int>` directly. Wrapping the comparison function has no recoverable
 failure to report. Choose the return type from what the operation can report.
 
-See the [recoverability guideline](raven-conventions.md#recoverable-failures-versus-terminal-failure-2026-10-30),
-[error type design](raven-conventions.md#scope-error-types-to-a-recovery-contract)
-and [design comparison policy](design-research.md#required-design-comparison).
+See [choosing the outcome](#choosing-the-outcome) and [designing the error type](#designing-the-error-type).
 
 ### Construction review, 2026-12-27
 
@@ -62,6 +95,14 @@ consumer test covering recovery, valid construction and any observable behavior
 such as spelling or resource ownership.
 
 ## Presenting the proof of concept
+
+The inventory below covers bundled `System`, its Neo projection and the Raven
+target. Type categories determine ordinary value/reference
+behavior, including reference-type arrays. Runtime-library adaptation for Raven is
+ongoing; Neo is outside this experiment and remains unchanged. Descriptions below of explicit `T&` API
+contracts are an implementation inventory, not a requirement to preserve that model.
+Managed byrefs remain distinct slot-access capabilities; raw pointers belong to native
+interop and explicit native storage.
 
 API feedback is an intended outcome of the POC. Familiar platform principles and
 useful code compatibility guide the design, while neoCLR can define its own APIs.
