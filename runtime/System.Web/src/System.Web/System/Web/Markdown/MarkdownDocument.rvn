@@ -1,0 +1,54 @@
+module System.Web.Markdown
+
+import System.*
+import System.Data.Yaml.*
+import System.Optional.*
+import System.Result.*
+
+/// An opening fence needs a closing fence. InvalidYaml carries the YAML reader's location within the header.
+public union MarkdownParseError {
+    case UnclosedFrontMatter
+    case InvalidYaml(error: YamlParseError)
+}
+
+/// A Markdown body and optional parsed YAML header.
+public class MarkdownDocument {
+    val Body: string
+    val FrontMatter: Optional<YamlDocument>
+
+    private init(body: string, frontMatter: Optional<YamlDocument>) {
+        Body = body
+        FrontMatter = frontMatter
+    }
+
+    private static func AfterNewline(bytes: ReadOnlySpan<byte>, end: int) -> int {
+        var next = end
+        if next < bytes.Length && bytes[next] == 13 { next += 1 }
+        if next < bytes.Length && bytes[next] == 10 { next += 1 }
+        return next
+    }
+
+    /// Recognizes exact triple-dash fence lines at the start of the document and delegates their contents to System.Data.Yaml.
+    static func Parse(source: string) -> Result<MarkdownDocument, MarkdownParseError> {
+        let bytes = source.Utf8Bytes
+        if !source.StartsWithOrdinal("---") || (bytes.Length > 3 && bytes[3] != 10 && bytes[3] != 13) {
+            return Ok(MarkdownDocument(source, None))
+        }
+        let start = AfterNewline(bytes, 3)
+        var line = start
+        while line < bytes.Length {
+            var end = line
+            while end < bytes.Length && bytes[end] != 10 && bytes[end] != 13 { end += 1 }
+            let next = AfterNewline(bytes, end)
+            if end - line == 3 && bytes[line] == 45 && bytes[line + 1] == 45 && bytes[line + 2] == 45 {
+                let header = source.SliceUtf8(start, line - start)!
+                match YamlDocument.Parse(header) {
+                    Ok(let yaml) => return Ok(MarkdownDocument(source.SliceUtf8(next, bytes.Length - next)!, Some(yaml)))
+                    Failure(let error) => return Failure(MarkdownParseError.InvalidYaml(error))
+                }
+            }
+            line = next
+        }
+        return Failure(MarkdownParseError.UnclosedFrontMatter)
+    }
+}

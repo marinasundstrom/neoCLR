@@ -23,9 +23,10 @@ def fetch(port, path):
 
 
 def verify(port, pages):
-    def page(path, html):
+    def page(path, title, html):
         actual = fetch(port, path)
-        expected = (200, "text/html; charset=utf-8", html.encode("utf-8"))
+        document = f"<!doctype html><html><head><title>{title}</title></head><body>{html}</body></html>"
+        expected = (200, "text/html; charset=utf-8", document.encode("utf-8"))
         if actual != expected:
             raise AssertionError(f"{path}: expected {expected!r}, got {actual!r}")
 
@@ -34,17 +35,23 @@ def verify(port, pages):
         if actual != expected:
             raise AssertionError(f"{path}: expected {expected}, got {actual}")
 
-    page("/cached", '<h1>Café &amp; 茶</h1><p>Read <a href="/read?q=茶&amp;page=1">the &lt;guide&gt;</a> on this page.</p>')
-    page("/about", "<h1>About</h1>")
+    page("/cached", "cached", '<h1>Café &amp; 茶</h1><p>Read <a href="/read?q=茶&amp;page=1">the &lt;guide&gt;</a> on this page.</p>')
+    page("/about", "About the sample", "<h1>About the sample</h1><h2>How it works</h2>")
     source = pages / "about.md"
+    source.write_text("---\ntitle: 'Café & </title>'\n---\nBody\n", encoding="utf-8")
+    page("/about", "Café &amp; &lt;/title&gt;", "<h1>Café &amp; &lt;/title&gt;</h1><p>Body</p>")
+    source.write_bytes(b"---\ntitle: 42\n---\n# Own heading\n")
+    page("/about", "about", "<h1>Own heading</h1>")
+    source.write_bytes(b"---\ntitle: [broken\n---\n")
+    status("/about", 500)
     source.write_bytes(b"# Paris\n")
-    page("/about", "<h1>Paris</h1>")
+    page("/about", "about", "<h1>Paris</h1>")
     source.unlink()
     status("/about", 404)
     source.write_bytes(b"\xff")
     status("/about", 500)
     source.write_bytes(b"# Recreated\n")
-    page("/about", "<h1>Recreated</h1>")
+    page("/about", "about", "<h1>Recreated</h1>")
     status("/about.md", 404)
 
 

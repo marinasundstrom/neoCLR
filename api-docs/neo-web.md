@@ -960,6 +960,10 @@ and [HTML syntax](https://html.spec.whatwg.org/multipage/syntax.html#void-elemen
 
 ## Rendering Markdown (development)
 
+Use `System.Web.Markdown.MarkdownDocument.Parse(source)` to read a page with optional YAML front matter. An exact opening `---` line at the beginning and the next exact `---` line enclose one YAML document. The parser accepts LF, CRLF and CR and preserves the remaining body text. `FrontMatter` is an `Optional<YamlDocument>`. With no opening fence, `Body` is the original source. Parsing returns `MarkdownParseError.UnclosedFrontMatter` for a missing closing fence or `InvalidYaml(error)` with the YAML reader's line relative to the header. [YAML reader contract](yaml.md)
+
+The sample reads a string `title` from the mapping, writes it into the head’s `<title>` and the body’s `<h1>`, and escapes both. The Markdown body supplies `##` subheadings and subsequent content. Without a string title, the route page name supplies the browser title and the body can supply its own `#` heading. Other fields remain available to the application. An invalid page produces HTTP 500 before any HTML is sent.
+
 `System.Web.Markdown.MarkdownRenderer.Render(source: string, html: HtmlWriter) -> Result<unit, StreamError>`
 writes a fragment into an existing writer. The caller can open an enclosing element
 before rendering and continue writing after success. A stream failure can leave a

@@ -4,6 +4,8 @@
 
 The author asked for YAML front matter to influence the rendered page, including its title. When asked about the scope of the reader, the author selected a reusable `System.Data.Yaml` data model. The first reader produces scalar, sequence and string-keyed mapping nodes and reports malformed or unsupported syntax with a source line. [YAML API](../api-docs/yaml.md)
 
+The author clarified that Markdown should recognize the header and delegate its contents to YAML. The author specified the HTML title element. The author then clarified that an explicit title should also generate the page’s H1. The sample writes the escaped value in both places and leaves H2 and lower headings in the Markdown body. [Page handler](../samples/web/html/Main.rvn)
+
 ## 2026-12-27 — Static files as independent middleware
 
 The author requested static-file serving as a separate task after simplifying the Markdown sample. The middleware maps GET and HEAD requests to a configured public directory and passes misses to the next stage. [API contract](../api-docs/neo-web.md#static-files-development)

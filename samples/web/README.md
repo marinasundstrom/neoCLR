@@ -414,6 +414,18 @@ python3 scripts/build-native-project.py --profile http \
 target/html-pages/app samples/web/html/pages 5080
 ```
 
+The sample page can set its browser title in YAML front matter:
+
+```markdown
+---
+title: About the sample
+tags: [sample, web]
+---
+## How it works
+```
+
+A string `title` supplies both the browser title and the visible H1. Both are escaped. Start the page content at `##` for subsections. With no string title, the page name supplies the browser title and the Markdown body can supply its own H1. Other metadata stays out of the HTML. Pages without a header render directly, and malformed front matter produces 500.
+
 Open `/about` to read `pages/about.md` as HTML. Each request renders the file as
 it currently exists. A missing page returns 404. Page names may contain lowercase
 ASCII letters, digits and hyphens. The publisher supplies the directory and its

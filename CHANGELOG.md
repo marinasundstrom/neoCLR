@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
+- Added `MarkdownDocument.Parse` to separate YAML front matter from Markdown. The file-backed Neo.Web sample renders its optional title in both the HTML title and first-level heading, escaping both.
+
 - Added `System.Data.Yaml` with a read-only scalar, sequence and string-keyed mapping model and a bounded single-document reader for metadata.
 
 - Added `WebApplication.UseStaticFiles(directory)` to serve GET and HEAD requests for recognized assets and pass missing files to the next middleware. The loopback test stops the server process tree after each run.

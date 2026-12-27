@@ -3,6 +3,8 @@ module Examples.HtmlPages
 import System.*
 import System.Concurrency.Tasks.*
 import System.IO.*
+import System.Data.Yaml.*
+import System.Optional.*
 import System.Result.*
 import System.Storage.*
 import System.Storage.FileText.*
@@ -29,6 +31,42 @@ class Pages {
         return true
     }
 
+    private static func PageTitle(document: MarkdownDocument) -> Optional<string> {
+        if let Some(header) = document.FrontMatter {
+            if header.Root is YamlMapping fields && fields.Find("title") is Some(YamlScalar title) && title.Kind == YamlScalarKind.String {
+                return Some(title.Text)
+            }
+        }
+        return None
+    }
+
+    private func Render(source: string, page: string) -> Result<HttpStreamContent, StreamError | MarkdownParseError> {
+        let document = MarkdownDocument.Parse(source)?
+        let body = MemoryStream()
+        let output: SyncOutputStream = body
+        output.Write("<!doctype html>".Utf8Bytes)?
+        let html = HtmlWriter(output)
+        let title = PageTitle(document)
+        html.StartElement("html")?
+        html.StartElement("head")?
+        html.StartElement("title")?
+        html.WriteText(title.UnwrapOr(page))?
+        html.EndElement()?
+        html.EndElement()?
+        html.StartElement("body")?
+        if let Some(heading) = title {
+            html.StartElement("h1")?
+            html.WriteText(heading)?
+            html.EndElement()?
+        }
+        MarkdownRenderer.Render(document.Body, html)?
+        html.EndElement()?
+        html.EndElement()?
+        let length = (int)body.GetLength()!
+        body.Seek(0)!
+        return Ok(HttpStreamContent.Create(body, length, false, mediaType)!)
+    }
+
     func Serve(context: HttpContext) -> Task<Result<unit, WebError>> {
         let name = context.RouteValues.Get("page")!
         if !ValidName(name) {
@@ -37,11 +75,10 @@ class Pages {
             let path = Path.Combine(directory, name + ".md")
             match ReadAllTextSync(path, 65536) {
                 Ok(let markdown) => {
-                    let body = MemoryStream()
-                    MarkdownRenderer.Render(markdown, HtmlWriter(body))!
-                    let length = (int)body.GetLength()!
-                    body.Seek(0)!
-                    context.Response.Respond(HttpStatusCode.OK, HttpStreamContent.Create(body, length, false, mediaType)!)
+                    match Render(markdown, name) {
+                        Ok(let content) => context.Response.Respond(HttpStatusCode.OK, content)
+                        Failure(_) => context.Respond(500)
+                    }
                 }
                 Failure(FileReadError.NotFound) => context.Respond(404)
                 Failure(FileReadError.NotRegularFile) => context.Respond(404)
