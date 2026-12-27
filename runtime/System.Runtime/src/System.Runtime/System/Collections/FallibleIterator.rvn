@@ -1,0 +1,45 @@
+module System.Collections
+
+import System.*
+import System.Optional.*
+import System.Result.*
+
+/// A pull cursor whose conformance supplies the item and failure types.
+public interface FallibleIterator {
+    /// The value produced by a successful pull.
+    type Item
+    /// The failure reported by a pull.
+    type Error
+
+    /// Returns Some for an item, None for clean exhaustion, or the source's failure.
+    func Next() -> Result<Optional<Self::Item>, Self::Error>
+}
+
+public extension FallibleIteratorExtensions<TItem, TError> for FallibleIterator<TItem, TError> {
+    /// Pulls from the shared source until the predicate accepts an item, the source ends or a pull fails.
+    func Filter(keep: (TItem) -> bool) -> FallibleIterator<TItem, TError> {
+        return FilteredIterator<TItem, TError>(self, keep)
+    }
+}
+
+internal class FilteredIterator<TItem, TError> : FallibleIterator {
+    type Item = TItem
+    type Error = TError
+
+    private val source: FallibleIterator<TItem, TError>
+    private val keep: (TItem) -> bool
+
+    init(source: FallibleIterator<TItem, TError>, keep: (TItem) -> bool) {
+        self.source = source
+        self.keep = keep
+    }
+
+    func Next() -> Result<Optional<TItem>, TError> {
+        var item = source.Next()?
+        while item is Some(let value) {
+            if keep(value) { return Ok(item) }
+            item = source.Next()?
+        }
+        return Ok(item)
+    }
+}

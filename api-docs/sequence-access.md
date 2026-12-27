@@ -27,3 +27,9 @@ Range results are copies, not views. Custom List implementations must implement 
 new indexers and uphold this contract. Safe alternatives are the Get/Slice methods.
 
 [Collection overview](/features/collections/) · [SequenceAccess reference](xref:System.Collections.SequenceAccess)
+
+## Fallible iteration
+
+[`FallibleIterator`](api/System/Collections/FallibleIterator%602/index.html) declares the associated types `Item` and `Error`. Its `Next()` method returns `Result<Optional<Self::Item>, Self::Error>`. A filter pulls until its predicate accepts an item, the source reports exhaustion or a pull fails. It preserves both associated types.
+
+[`SyncTextReader.Lines(maxUtf8Bytes)`](api/System/IO/TextLineExtensions/method_Lines.html) binds `Item` to `string` and `Error` to `TextReadError`. Construction is lazy. Each pull delegates to the borrowed reader’s `ReadLine` and uses its delimiter, limit and recovery rules.

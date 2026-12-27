@@ -291,3 +291,18 @@ constructed base keeps its type arguments across assembly boundaries, so a
 consumer can use the declared interface without knowing the concrete class.
 For supported constraints, virtual methods and cross-assembly limits, see
 [Generics](/features/generics/) and the [variance reference](/docs/interface-variance.html).
+
+## Filtering a fallible source
+
+A text reader can yield a line, reach the end of its input, or report a read failure. A fallible iterator keeps all three outcomes visible. This example borrows a synchronous reader and skips empty lines.
+
+```raven
+let lines = reader.Lines(4).Filter(line => !line.IsEmpty)
+match lines.Next() {
+    Ok(Some(let line)) => Console.WriteLine(line)
+    Ok(None) => Console.WriteLine("End of input")
+    Failure(let error) => Console.WriteLine(error.ToString())
+}
+```
+
+The limit applies to each line in UTF-8 bytes. The predicate sees complete lines. A read failure reaches the caller with its original `TextReadError`, and the caller retains ownership of the reader. [Fallible lines sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/fallible-lines/Main.rvn)
