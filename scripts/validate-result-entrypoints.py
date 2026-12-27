@@ -11,9 +11,11 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / 'runtime/System.Runtime/test/ResultEntryPointTests/ResultEntryPointTests.rvnproj'
+CONTEXT = "starting app\nCaused by: reading settings\nCaused by: interface failure\n"
 CASES = {
     'AsyncInt': [((), 7, ''), (('fail',), 1, 'async int failure\n'), (('null',), 1, '\n')],
-    'AsyncUnit': [((), 0, ''), (('fail',), 1, 'interface failure\n')],
+    'AsyncUnit': [((), 0, ''), (('fail',), 1, 'interface failure\n'),
+                  (('context',), 1, CONTEXT), (('trace',), 1, CONTEXT + 'Stack trace:\n')],
     'SyncInt': [((), 9, ''), (('fail',), 1, 'converted failure\n')],
     'AsyncUnion': [((), 0, ''), (('first',), 1, 'first union failure\n'), (('second',), 1, 'second union failure\n')],
     'SyncUnion': [((), 0, ''), (('first',), 1, 'first union failure\n'), (('second',), 1, 'second union failure\n')],
@@ -55,13 +57,28 @@ def main():
                     '--execution', 'interpreter', '--system', str(lib / 'System.runtime.neox'),
                     '--object-root', str(lib / 'System.Runtime.dll'), '--module', str(lib / 'System.Runtime.dll'), '--'],
             }
+            commands['jit'] = [str(args.runtime.resolve()), 'run', str(build / 'app.dll'),
+                               '--execution', 'jit', '--jit-compiler', str(args.aot.resolve()),
+                               '--system', str(lib / 'System.runtime.neox'), '--object-root', str(lib / 'System.Runtime.dll'),
+                               '--module', str(lib / 'System.Runtime.dll'), '--']
             for mode, command in commands.items():
                 for arguments, expected_code, expected_error in cases:
                     run = subprocess.run([*command, *arguments], cwd=ROOT, env=env,
                         capture_output=True, text=True, timeout=180)
                     key = fixture + '/' + mode + '/' + (arguments[0] if arguments else 'success')
                     report['cases'][key] = dict(exitCode=run.returncode, stdout=run.stdout, stderr=run.stderr)
-                    if (run.returncode, run.stdout, run.stderr) != (expected_code, '', expected_error):
+                    diagnostic = run.stderr
+                    if mode == 'jit':
+                        # The JIT driver may write this analysis notice before starting Main.
+                        diagnostic = diagnostic.removeprefix(
+                            'warning: DAM2004: dynamic-dispatch implementation bodies are not analyzed; '
+                            'reflection inside them may require explicit retention\n')
+                    matches_error = diagnostic == expected_error
+                    if fixture == 'AsyncUnit' and arguments == ('trace',):
+                        matches_error = (diagnostic.startswith(expected_error)
+                                         and diagnostic.count('Stack trace:') == 1
+                                         and 'OpenSettings' in diagnostic[len(expected_error):])
+                    if run.returncode != expected_code or run.stdout or not matches_error:
                         raise RuntimeError(f'{key}: {report["cases"][key]}')
                     print('PASS ' + key, flush=True)
         report['passed'] = True

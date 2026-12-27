@@ -1,10 +1,14 @@
 module NeoClr.RuntimeTests.EntryPoints
 import System.*
 import System.Result.*
-import System.Concurrency.Tasks.*
+import System.Diagnostics.*
+import System.Optional.*
 
-class FirstError {
-    override func ToString() -> string => "first union failure"
+class FirstError : Error {
+    val Message: string => "first union failure"
+    val Cause: Optional<Error> => None
+    val StackTrace: Optional<StackTrace> => None
+    override func ToString() -> string => "fallback display"
 }
 class SecondError {
     override func ToString() -> string => "second union failure"

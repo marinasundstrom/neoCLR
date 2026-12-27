@@ -21870,3 +21870,13 @@ from System.Error. The individual methods retain their recovery types. The
 methods and propagates through Main. This uses existing native union and
 interface representations. The compiler fixture covers structural error union
 alternatives propagated with a standalone question mark.
+
+
+### Reporting a native Result entry-point failure
+
+For the neoCLR Runtime Contract, synchronous and asynchronous Result entry
+points report a runtime `System.Error` through `FormatError()`. Other non-null
+payloads use virtual `ToString()` and null produces an empty line. The adapter
+writes to standard error and returns 1. The error formatter follows causes and
+prints one stored trace. This uses the existing class library and native
+Result adapter. The .NET entry-point adapter retains its own display contract.

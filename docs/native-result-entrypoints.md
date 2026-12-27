@@ -15,15 +15,14 @@ Task class. Only one eligible entry may be declared.
 | --- | --- |
 | Unit or Ok(()) | Exit zero. |
 | int or Ok(int) | Use that integer status, subject to host OS truncation. |
-| Failure(error) | Write normal Object/ToString display and a newline to stderr; exit one. |
+| Failure(error implementing System.Error) | Write `FormatError()` and a newline to stderr, then exit one. |
+| Failure(other non-null value) | Write `ToString()` and a newline to stderr, then exit one. |
 | Null error | Write an empty line to stderr; exit one. |
 | Terminal fault / cancelled or incomplete entry task | Existing runtime fault behavior; not converted to Failure. |
 
 User-defined implicit error conversions and conversion to System.Error remain
 ordinary Raven `?` binding. Entry adaptation does not reinterpret or restrict E
-through a new error interface. Implementing Error does not automatically invoke
-FormatError; override ToString or explicitly format a string error when a richer
-diagnostic is wanted. Normal stdout is unaffected.
+through a new error interface. The reporter checks the runtime value, including the active alternative of a structural union. An Error supplies its message, cause chain and one existing trace through FormatError(). Capture settings apply when context is attached. Reporting never captures another stack.
 
 ## Native implementation and comparison
 
@@ -40,21 +39,18 @@ drives the default queue and registered host operations, then calls GetResult an
 adapts its Result. It retains drain-to-quiescence behavior, not a CLR thread pool or
 blocking Task.GetResult policy. Application-owned private queues remain owner-driven.
 
-The policy matches Raven's
-[entry specification](https://github.com/marinasundstrom/raven/blob/main/docs/lang/spec/top-level-code-and-entry-points.md)
-and its ordinary .NET Result bridge. C# Main provides int/void/Task/Task<int>;
-Result entry returns are a Raven extension, not a System API compatibility claim.
-The CLI-import implementation and historical qualification remain recorded under
-[entry results](experiments/entry-results/README.md). The new change is target-specific
-on Raven codex/neoclr; it requires no general main change or wholesale branch merge.
+Raven defines the process status for Result-returning entry points on both targets.
+The neoCLR target also recognizes its class library's diagnostic interface.
+C# entry points support void, int, Task and Task<int>. The
+[Raven entry specification](https://github.com/marinasundstrom/raven/blob/main/docs/lang/spec/top-level-code-and-entry-points.md)
+describes the supported signatures.
 
 ## Qualification
 
 `runtime/System.Runtime/test/ResultEntryPointTests` contains process fixtures for all
 four Result return forms. These are Main functions rather than test-method attributes
 because process exit status and stderr are the assertions. The runner compiles each
-fixture and checks native/interpreter success/failure statuses and exact separated
-output. It also checks null errors, a user-defined error conversion, Error-interface
+fixture and checks the interpreter, JIT and native executable for process status and output. For a captured trace it checks the attachment frame and a single trace heading. It also checks null errors, a user-defined error conversion, Error-interface
 propagation, and both branches of structural error unions.
 
 ```sh
