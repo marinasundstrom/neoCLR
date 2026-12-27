@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-27 — Nominal callable types as a future declaration case
+
+The author proposed a constrained callable declaration, `type Adder<T> = (left: T, right: T) -> T where T : Number`, as a possible delegate-like use of `type`. The assistant suggested testing two declarations with identical call signatures, overload selection and conversion of a lambda with an expected nominal type. Whether this spelling declares an alias or a distinct callable identity, and how each target would represent it, remain design questions.
+
 ## 2026-12-27 — Naming the parsing failure
 
 While adding the three civil temporal parsers, the author proposed naming the associated member `ParseError`. The assistant identified this as a change to the interface and all its conformances. The author chose `ParseError` throughout Parsable. The [compiled reader fixture](validation/associated-types/README.md) exercises the numeric and temporal bindings.

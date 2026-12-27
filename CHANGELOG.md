@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
+- Recorded nominal callable declarations as a proposed use case for type declarations.
+
 - Added a cross-assembly SDK design fixture for formatter injection and typed propagation payloads, with an additional generic extraction probe.
 
 - Added System.Collections.FallibleIterator with associated Item and Error types, a lazy Filter adapter and SyncTextReader.Lines. The lines sample distinguishes a bounded read failure after an item from clean exhaustion.
