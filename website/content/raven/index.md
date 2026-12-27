@@ -1,5 +1,7 @@
 # Raven language and neoCLR integration
 
+> **Preview availability** — The record examples use the development compiler and runtime.
+
 Raven is a typed, general-purpose language for .NET, influenced by C#, Swift, Rust and Kotlin. It combines modern and familiar programming concepts, with expressive pattern matching, functions, classes and interfaces, and is the first language being adapted to neoCLR.
 
 Raven targets both .NET and neoCLR. Each target has its own libraries and runtime capabilities.
@@ -73,7 +75,9 @@ nullable/pointer conversions and extension/interface mutation operators remain g
 [Operator contracts and supported forms](https://github.com/marinasundstrom/neoclr/tree/main/docs/validation/compound-operators#checked-blocks-and-constant-evaluation)
 provide implementation details.
 
-## Record values in development
+<a id="record-values-in-development"></a>
+
+## Record values
 
 Native positional records now support generated equality and matching hashes for
 qualified components, including canonical String/Character text, integers, Boolean,
@@ -85,8 +89,7 @@ such as `Index` and `Range`, are also supported without boxing their components.
 records the limits and allocation measurements. Typed and boxed record comparisons
 are tested across interpreter, JIT and AOT. Single/Double components use primitive value equality, including NaNs and signed
 zeros, and ordinary Object hashing (currently boxed). Unsupported union payloads
-and broader generated formatting remain gaps;
-this is development support, not full record parity in a published release.
+and broader generated formatting remain gaps.
 Supported nongeneric records automatically implement `EquatableTo<Self>` through
 their generated equality method and ordinary interface dispatch. This includes
 imported ConsoleKeyInfo values and records containing them. Unsupported nongeneric
@@ -94,15 +97,14 @@ component contracts are rejected at declaration. Generic native equality is cove
 below, including its allocation costs and component limits; .NET generic records
 retain their ordinary interface semantics.
 
-Development native record formatting now covers scalar and nested positional record
+Native record formatting covers scalar and nested positional record
 structs, with named members, quoted text and boxed `ToString()` dispatch. It uses
 one builder for nested values and typed scalar formatting; result and builder
 storage still allocate, and the current 65,536 UTF-8-byte builder limit applies.
 Closed declared union components now display their case and payloads through the same
 builder; an uninitialized carrier remains distinct from an empty case. Imported
 values with declared public ToString and floating primitives use direct calls.
-Int32-backed enums reuse Object display with a temporary box. Development compiler
-support also covers type-parameter components in source record structs, preserving
+Int32-backed enums reuse Object display with a temporary box. The compiler also supports type-parameter components in source record structs, preserving
 quoted text and null through ordinary Object dispatch. Generic value components box
 once and nested generic display can allocate intermediate strings. Rebuilt libraries
 include these overrides, including KeyValuePair. Source record classes support
@@ -205,7 +207,9 @@ owners. The [reflection APIs](/features/reflection/) describe readonly/literal f
 type initializers, and execute public static field access through the same initialization
 guards. Ordinary Raven/.NET behavior remains unchanged.
 
-### Generic record equality (development)
+<a id="generic-record-equality-development"></a>
+
+### Generic record equality
 
 Generic positional record structs and classes now have generated equality, hashing
 and `EquatableTo<Self>`, including imported KeyValuePair values. Component equality

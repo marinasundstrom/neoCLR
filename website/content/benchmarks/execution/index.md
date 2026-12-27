@@ -1,5 +1,7 @@
 # General execution benchmarks
 
+> **Preview availability** — The execution-mode and scheduling comparisons below use development builds.
+
 ## Preview 19 — 31 October 2026
 
 Five-round release measurements pass on macOS ARM64 and Windows x64 using the
@@ -14,7 +16,9 @@ compare low-allocation work, object churn, bursts and retained windows under syn
 and concurrent GC. The [standard procedure](/benchmarks/gc/procedure/) supports
 separate benchmark and profiling runs.
 
-## Development: lazy JIT — 26 October 2026
+<a id="development-lazy-jit-26-october-2026"></a>
+
+## Lazy JIT — 26 October 2026
 
 Post-Preview-18 source builds can opt into lazy method lowering and compilation.
 Fresh production-default-codegen measurements on Apple M1/macOS 27.0.1 separate

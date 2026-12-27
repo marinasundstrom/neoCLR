@@ -21,8 +21,9 @@ Use the [setup guide](/try/) for the matching runtime and compiler.
 
 ## Start web applications with Serve
 
-Use `HttpServer.Serve(handler)` for application hosting with a matching development
-toolchain after Preview 16. The canonical callback receives an `HttpContext` and
+> **Preview availability** — This hosting API requires a toolchain newer than Preview 16.
+
+Use `HttpServer.Serve(handler)` to host the application. The canonical callback receives an `HttpContext` and
 returns `Task<Result<unit, HttpError>>`. Configure `context.Response` or use
 `context.Respond` / `context.RespondText`, then return success. The server sends
 the response and owns completion and cleanup; do not call `Complete` inside the
@@ -156,7 +157,9 @@ The client prints `{"accepted":true}`; the server prints `Reports served` after
 completion. The default case uses DOM conversion and one POST in the paired run.
 Use `--mapped` for the flat typed-model variant, which fetches then submits a report.
 
-## Development case: a report with a nested station
+<a id="development-case-a-report-with-a-nested-station"></a>
+
+## A report with a nested station
 
 The report
 exchange carries a station name and a description of where the sensor is
@@ -228,7 +231,9 @@ cycles fail at the depth limit. See [JSON mapping rules](/docs/json.html) for
 construction, error and stream ownership contracts.
 
 
-## Development case: routing with typed parameters
+<a id="development-case-routing-with-typed-parameters"></a>
+
+## Routing with typed parameters
 
 A station is
 addressed by ID: GET `/stations/42/reports` reads its report and POST to the same

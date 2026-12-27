@@ -3,7 +3,9 @@ uid: N:System.Storage.FileText
 ---
 ## Bounded UTF-8 file operations
 
-Development: `AppendAllText` returns `Task<Result<Void, FileWriteError>>` and
+> **Preview availability** — This API uses the development libraries.
+
+`AppendAllText` returns `Task<Result<Void, FileWriteError>>` and
 performs I/O on bounded native workers. It accepts an optional cancellation token.
 `ReadAllTextSync`, `WriteAllTextSync` and `AppendAllTextSync` are the explicit
 blocking alternatives. The Sync renames are breaking changes.

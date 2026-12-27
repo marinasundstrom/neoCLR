@@ -1,6 +1,9 @@
 ---
 uid: T:System.Environment
 ---
+
+> **Preview availability** — This API reference describes the development libraries.
+
 ## Process environment
 
 The static Environment class exposes command-line arguments, the current directory and
@@ -10,7 +13,7 @@ a host-access error through Optional and Result.
 These are host-process services. Check each function's result and documented host
 behavior rather than assuming a variable or directory is available.
 
-Development APIs also expose `GetOperatingSystem()`, `NewLine`,
+Environment also exposes `GetOperatingSystem()`, `NewLine`,
 `ProcessArchitecture` and `OSArchitecture`. Discovery returns a Result; platform
 records retain domain-specific versions and provide readable ToString output.
 Linux distribution details are currently unavailable.

@@ -1,12 +1,14 @@
 # Optional, Result and propagation
 
+> **Preview availability** — The examples use the development spelling of the Result failure case.
+
 Optional represents absence; Result represents recoverable failure. Raven patterns extract case values, and ? propagates an outcome to the caller.
 
 For error unions, handling and propagation, followed by optional diagnostic conventions, see [Error handling](../error-handling/).
 
 <a id="handling"></a>
 
-**Development migration:** the failure case is now `Failure` (formerly `Error`). Rebuild
+> **Migration note** — The failure case is now `Failure` (formerly `Error`). Rebuild
 applications and dependencies with matching libraries; update construction and patterns.
 `Ok(value)` stays short for the common success path. `Failure(error)` names the
 outcome state; the error is its payload. `System.Error` is the optional diagnostic
@@ -17,7 +19,7 @@ its `Some(value)` and `None` cases keep their existing behavior.
 
 A Result or Optional does not require a match at every call. Use `?` when the enclosing function should propagate an error. Use a pattern binding for a value that may be absent. A match is useful when the individual cases need different processing or when the application decides how to report an error.
 
-**Development Console example:** `Console.ReadLine()` returns `Result<Optional<string>, TextReadError>`. The question mark propagates a read failure. The Some pattern binds the input, while the else branch handles EOF and returns. An empty line is still Some containing an empty string.
+For console input, `Console.ReadLine()` returns `Result<Optional<string>, TextReadError>`. The question mark propagates a read failure. The Some pattern binds the input, while the else branch handles EOF and returns. An empty line is still Some containing an empty string.
 
 ```raven
 {{CONSOLE_PROPAGATION_SAMPLE}}
@@ -70,7 +72,7 @@ With imported Result cases and an expected type, write `let failure: Result<int,
 
 ## Preserve several error types
 
-**Development:** an ad-hoc error union makes the possible error types visible in
+An ad-hoc error union makes the possible error types visible in
 the function signature. It avoids a shared base class, interface, or implicit
 converters written only to forward an existing error. This tested configuration
 loader preserves either the file-read error or the numeric parse error:
@@ -156,7 +158,7 @@ Report issues with a small program, the toolchain version, expected behavior and
 
 ## Printing the current call stack
 
-**Development:** `System.Diagnostics.StackTrace()` captures the active guest call
+`System.Diagnostics.StackTrace()` captures the active guest call
 stack at construction. `ToString()` prints readable method names and instruction
 indexes, and retains that snapshot after the original calls return or GC runs.
 It supports interpreter, JIT and native AOT execution; current qualification is on

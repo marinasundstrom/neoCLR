@@ -1,5 +1,7 @@
 # Files, storage and streams
 
+> **Preview availability** — The file watching and default argument examples use the development libraries.
+
 System.Storage describes provider-bound paths, files and directories. System.IO
 supplies asynchronous byte streams, text readers and writers. Await their Task
 results; storage lookup/open operations remain immediate. See [setup](../../try/) for toolchain requirements.
@@ -85,7 +87,9 @@ supports DOM and flat object mapping; it does not change that sample's contract.
 
 <a id="direction"></a>
 
-## Physical file watching (development)
+<a id="physical-file-watching-development"></a>
+
+## Physical file watching
 
 `System.IO.FileSystemWatcher` watches a physical directory and delivers callbacks
 on the invocation completion queue. It supports filename filters, recursive watching,
@@ -123,7 +127,9 @@ Windows/Unix path normalization and broader attributes remain open design work.
 Report a small program, toolchain revision, expected behavior and observed output.
 See [how to contribute](../../#feedback).
 
-### Default arguments (development)
+<a id="default-arguments-development"></a>
+
+### Default arguments
 
 Cancellation-aware operations now use `cancellationToken: CancellationToken = default`
 in place of redundant forwarding overloads. Omitting it uses a non-cancellable token;

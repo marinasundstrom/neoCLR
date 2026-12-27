@@ -1,5 +1,7 @@
 # neoCLR and .NET
 
+> **Preview availability** — The reflection, execution and function-type comparisons describe the development toolchain.
+
 neoCLR explores an independent managed application platform with familiar .NET
 concepts and some different contracts. It is experimental: CLI metadata is a
 compiler boundary, not a promise that existing .NET applications or NuGet packages
@@ -34,7 +36,7 @@ The runtime and System library determine the target contracts.
 | Absence and expected errors | APIs commonly use null, exceptions or `Try` methods. .NET languages and libraries can also model typed outcomes. | [Optional and Result](../features/outcomes/) are the standard library’s explicit outcome model. Callers match or propagate cases; API signatures expose expected failure types. Porting exception-based code requires revisiting those contracts. |
 | Completion without a value | [.NET Void](https://learn.microsoft.com/en-us/dotnet/api/system.void?view=net-10.0) represents a method without a return value. .NET uses separate shapes such as `Action` and `Func<T>`, or `Task` and `Task<T>`. | [Void as a generic argument](../raven/#callbacks) is represented as unit in Raven. `Task<unit>` and `Result<unit, E>` reuse generic families. This requires compiler/import support and is not ordinary .NET binary compatibility. |
 | Async failures | Tasks can complete successfully, be cancelled or become faulted; [exceptions are retained by faulted tasks](https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/exception-handling-task-parallel-library). | [Tasks](../features/tasks/) complete with a value or cancellation. Expected errors belong in `Result`; a terminal Fault is separate and can fail the invocation. This makes expected failures explicit, but changes recovery and supervision assumptions. |
-| Runtime discovery | .NET reflection provides metadata discovery and execution, subject to deployment constraints such as trimming and AOT. | [Introspection](../features/introspection/) exposes descriptors; **Development:** [Reflection](../features/reflection/) adds bounded constructor, method and field execution with typed failures. The separation makes intent explicit, but coverage is smaller and needs checking per operation. |
+| Runtime discovery | .NET reflection provides metadata discovery and execution, subject to deployment constraints such as trimming and AOT. | [Introspection](../features/introspection/) exposes descriptors; [Reflection](../features/reflection/) adds bounded constructor, method and field execution with typed failures. The separation makes intent explicit, but coverage is smaller and needs checking per operation. |
 
 These are design choices, not evidence that neoCLR is universally faster, safer or
 easier to use. A change can simplify one contract while increasing compiler,
@@ -44,10 +46,10 @@ conversion or application work.
 
 | Area | Current neoCLR position |
 | --- | --- |
-| [Execution and GC](../features/gc/) | A Rust interpreter with a nonmoving tracing collector. **Development:** installed [JIT bundles](../features/native-compilation/#jit-investigation) default to JIT on macOS ARM64 and Windows x64, sharing native lowering with AOT. Modern .NET includes JIT and [Native AOT deployment](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/), and a [generational collector](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals). These differences do not establish a performance advantage; comparisons need matched workloads. |
+| [Execution and GC](../features/gc/) | A Rust interpreter with a nonmoving tracing collector. Installed [JIT bundles](../features/native-compilation/#jit-investigation) default to JIT on macOS ARM64 and Windows x64, sharing native lowering with AOT. Modern .NET includes JIT and [Native AOT deployment](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/), and a [generational collector](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals). These differences do not establish a performance advantage; comparisons need matched workloads. |
 | [Toolchain](../try/) | Raven compilation, the import bridge, MSBuild and language tooling use .NET. Guest execution uses neoCLR without a .NET runtime. The importer supports a bounded CLI subset; compile against the matching neoCLR reference library. |
 | Libraries | Collections, queries, text, time, streams, storage, tasks, networking and HTTP/JSON support useful small programs. The [guides](../guides/) and [API reference](../docs/) define the actual surface; familiar names do not imply full .NET API parity. |
-| Work submission | **Development:** `Task.Run` supports shared captures and returns an awaitable task. Guest instruction intervals share a managed graph gate, so this does not promise parallel guest CPU execution. Earlier isolated-worker APIs have different sharing rules. See [Tasks](../features/tasks/#task-run). |
+| Work submission | `Task.Run` supports shared captures and returns an awaitable task. Guest instruction intervals share a managed graph gate, so this does not promise parallel guest CPU execution. Earlier isolated-worker APIs have different sharing rules. See [Tasks](../features/tasks/#task-run). |
 | Web applications | neoCLR supports bounded typed JSON client/server exchanges, nested JSON, typed arrays and routing. Development HTTPS uses managed SslStream with explicit credentials and trust, qualified on macOS ARM64 and Windows x64 in interpreter/JIT/AOT. Bounded HTTP/1.1 and payload handling are not an ASP.NET Core replacement. See the [HTTP guide](../features/web/) and [server case](../cases/http-server/). |
 | Readiness | Experimental contracts and bounded validation. Import coverage, async shapes, terminal-fault cleanup and packaging still need work. This is a platform to investigate through working cases, not a production compatibility layer. |
 
@@ -68,7 +70,9 @@ records the last check, not a release date. Microsoft references above were
 consulted on 27 September 2026. neoCLR execution and HTTPS qualification were
 reviewed on 13 October 2026.
 
-## Function types: delegates evolved (development)
+<a id="function-types-delegates-evolved-development"></a>
+
+## Function types: delegates evolved
 
 [Function types](../features/functions/) preserve the familiar target and receiver
 binding of a single-target delegate while making the callable signature a structural

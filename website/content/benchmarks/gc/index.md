@@ -1,5 +1,7 @@
 # Garbage collector benchmarks
 
+> **Preview availability** — The execution-mode and scheduling comparisons below use development builds.
+
 GC work targets general runtime workloads as well as HTTP. Recent changes remove
 repeated heap walks during allocation and host-handle admission while preserving
 complete validation. Earlier series measure object graphs, roots and scheduler waits.
@@ -343,7 +345,9 @@ not prove every lifetime path is correct. The experiment record links the raw
 profiles and checks. GC pause distributions and Windows allocation-per-request
 measurements are not yet presented as a comparable benchmark series.
 
-## Development: dense collection refinement
+<a id="development-dense-collection-refinement"></a>
+
+## Dense collection refinement
 
 A 2026-10-14 macOS ARM64 comparison reuses validated heap spans when building the
 larger native GC lookup table. Seven alternating pairs with longer timing intervals
@@ -356,7 +360,9 @@ regression check validates 768 responses with overlapping timing ranges.
 [Methodology, correctness checks and raw results](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/gc-index#reuse-validated-spans-for-the-dense-index--2026-10-14)
 are retained separately from published release benchmarks.
 
-## Development: Serve root validation and repeat
+<a id="development-serve-root-validation-and-repeat"></a>
+
+## Serve root validation and repeat
 
 The native root-marker search optimization preserves live descriptor checks and
 root lifetimes. Its clean 400/sec comparison uses 6.5% less CPU per timed completion;
@@ -372,7 +378,9 @@ from capacity qualification. These are HTTP workload observations, not standalon
 collector throughput or pause-distribution measurements.
 [Matched Go controls, full results and profile](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/http-server/serve/gc-return-20261018).
 
-## Development: bounded intern seeding
+<a id="development-bounded-intern-seeding"></a>
+
+## Bounded intern seeding
 
 The native collector now gathers up to 32 intern entries during its existing header
 validation pass. Clean heaps seed those entries directly; stale marks or overflow
@@ -439,7 +447,9 @@ Accept/Serve still closes each exchange; public enablement and the refreshed
 Interpreter/JIT/AOT collector benchmark matrix remain pending.
 
 
-## Fresh execution-mode comparison (development)
+<a id="fresh-execution-mode-comparison-development"></a>
+
+## Fresh execution-mode comparison
 
 The new standalone cohort runs the same six workloads under synchronous/concurrent
 AOT and JIT, with three rounds per cell. All 72 checksums pass and corresponding
@@ -465,7 +475,9 @@ plain/JSON HTTP qualification now passes 600 responses across 30 close/keep-aliv
 pipelined cells. Repeated HTTP measurements are below; pause and worker scheduling profiles remain pending.
 
 
-### Fresh HTTP matrix (development)
+<a id="fresh-http-matrix-development"></a>
+
+### Fresh HTTP matrix
 
 Three rounds across the five supported execution/collector combinations and three
 connection patterns pass 297,504 plaintext/JSON responses. Single-owner native
@@ -489,7 +501,9 @@ Worker scaling, scheduling contention and GC pause profiles are separate work;
 public connection policy and collector defaults remain unchanged.
 
 
-### Worker scheduling experiment (development)
+<a id="worker-scheduling-experiment-development"></a>
+
+### Worker scheduling experiment
 
 Separate shared-heap profiling found thousands of allocation-service round trips
 under an already exclusive execution lease. An opt-in requester-local allocation
@@ -507,7 +521,9 @@ clock overhead and exclude surrounding root and queue work. They support examini
 handoff frequency and resumption bookkeeping before replacing the carrier, without
 establishing a precise task-switch cost or a virtual-thread requirement.
 
-### Additional scheduling attribution (development)
+<a id="additional-scheduling-attribution-development"></a>
+
+### Additional scheduling attribution
 
 Sixteen plain/JSON native HTTP profiles pass 16,640 responses across AOT/JIT and
 both collectors. Root parking and resume preparation/cleanup account for about

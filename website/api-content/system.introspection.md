@@ -1,6 +1,9 @@
 ---
 uid: N:System.Introspection
 ---
+
+> **Preview availability** — This API reference describes the development libraries.
+
 ## Descriptions of the loaded program
 
 AssemblyInfo and ModuleInfo describe the loaded catalog. TypeInfo, MemberInfo and
@@ -20,11 +23,11 @@ including open definitions and their variance annotations. AOT/JIT require expli
 `typeCatalogs` retention; open member/relationship queries remain unsupported.
 See the [reflection reference](/docs/reflection.html).
 
-Development MethodInfo generic-state flags distinguish method definitions from
+MethodInfo generic-state flags distinguish method definitions from
 owner openness. Interpreted GetMethods supports descriptive generic signatures;
 native type-method discovery requires explicit `methodTypes` retention.
 
-Development union introspection adds `NominalTypeInfo.GetUnionCases()` and
+Union introspection adds `NominalTypeInfo.GetUnionCases()` and
 `UnionCaseInfo` for compiler-declared case names, order and scoped case definitions.
 Public constructors/properties describe payloads; generic cases remain open.
 See the [union contract](/docs/unions.html) for Object transport, retention and limits.

@@ -1,5 +1,7 @@
 # Reflection
 
+> **Preview availability** — Use matching development libraries for the reflection examples.
+
 Create objects, invoke methods, and read or write members discovered at runtime.
 
 [Introspection](../introspection/) describes a program's types and members.
@@ -16,7 +18,6 @@ lengths and boxed elements, or construct a vector from a runtime-backed array de
 Reference elements retain identity. These bounded operations use terminal Faults for
 invalid inputs and do not support custom value elements or multidimensional arrays.
 See the [API contract](/docs/reflection.html#dynamic-managed-arrays-development-2026-10-07).
-Use matching development libraries.
 
 ## Construct and invoke
 
@@ -34,7 +35,7 @@ type and metadata identity. Discovery does not execute the constructor.
 
 ## Read and write members
 
-Development property getters also support boxed nongeneric value records. The getter
+Property getters also support boxed nongeneric value records. The getter
 borrows the rooted box, preserving getter side effects while keeping the original
 unboxed value separate. Record-valued properties return boxed copies. Existing public
 visibility and native retention rules apply; value-record setters remain unsupported.
@@ -114,11 +115,11 @@ See the [API contract](/docs/reflection.html#fields-and-type-initializers-develo
 for exact value/owner restrictions and the distinction between Result errors and
 terminal initializer faults.
 
-Development native `TypeInfo.BaseType` queries now use the interpreter's metadata
+Native `TypeInfo.BaseType` queries now use the interpreter's metadata
 recipe for closed type tokens present in the compiled program. The reference-record
 consumer verifies explicit Object ancestry across interpreter, JIT and AOT.
 
-Development builds also preserve imported `ValueType` ancestry for application
+Native builds preserve imported `ValueType` ancestry for application
 structs and record structs, including boxed ancestry tests across interpreter, JIT
 and AOT. Application enum ancestry now also retains the Enum/ValueType/Object chain, with
 exact boxed enum identity across all three modes. Intrinsic primitive and core-enum ancestry are also validated against a rebuilt

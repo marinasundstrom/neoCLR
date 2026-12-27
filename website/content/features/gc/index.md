@@ -1,5 +1,7 @@
 # Garbage collection
 
+> **Preview availability** — The native collector and diagnostic sessions described here use the development toolchain.
+
 Inspect the managed heap and request collection through `System.Runtime.GC`.
 
 neoCLR uses a non-moving tracing collector. It reclaims unreachable objects under
@@ -78,7 +80,7 @@ Generations, byte accounting, finalizers, tuning and no-GC regions are future wo
 
 ## Native collection and suspended operations
 
-Development ARM64 JIT/AOT builds can link a non-moving native collector. The
+ARM64 JIT/AOT builds can link a non-moving native collector. The
 runtime-async profile binds `GC.Collect()` and preserves published roots from
 suspended native stacks. Other public GC counters and controls are not yet bound
 in this profile.
@@ -110,7 +112,7 @@ and scheduler wait intervals; remote profiler attachment remains macOS-specific.
 [GC benchmarks](/benchmarks/gc/) retain application throughput comparisons,
 allocation/reclamation evidence and measurement limits for macOS and Windows.
 
-Native JIT/AOT development builds adapt the collector's address index for dense
+Native JIT/AOT builds adapt the collector's address index for dense
 heaps. The [GC benchmark report](/benchmarks/gc/#dense-object-graphs-2026-10-13)
 records general object-graph gains, small/sparse controls and memory costs. This
 changes lookup work, not managed lifetime semantics or collection frequency.
@@ -125,19 +127,19 @@ retry. Reference-array construction also supports retry before publishing initia
 storage. Lexical path and ordinal replacement helpers retain their string inputs
 through retry. Unicode helpers also retain source strings and partially constructed
 sequences. Process startup retains partially built argument arrays during native
-text conversion. The development POSIX file-input adapter can retry final managed
+text conversion. The POSIX file-input adapter can retry final managed
 allocation after the file is closed. Culture and time-zone text producers retain
 native data while retrying their output allocation. Broader collection pacing remains experimental;
 see the [allocation benchmark and qualification](/benchmarks/gc/#allocation-throughput-2026-10-13).
 
-Development builds also preserve string-intern inputs through allocation retry,
+The collector preserves string-intern inputs through allocation retry,
 including pool identity and entry-reset lifetime. Object construction retains
 arguments and receivers at collecting allocation boundaries and initializes payloads
 before publication. This does not change the public
 API or enable general collection pacing.
 
 Native scheduler acquisition collects before returning idle or pending, retaining
-waiting operations and reclaiming abandoned owners. Development host builds can
+waiting operations and reclaiming abandoned owners. The host can
 opt into bounded collection pacing; installed JIT/AOT hosts retain stress collection
 as the default while managed-workload qualification continues. Short local
 plain-text and JSON HTTP checks reclaim every allocation under both policies;
@@ -145,9 +147,11 @@ pacing greatly reduces full-collection counts, with modestly higher peak arena
 extent. Sustained and concurrent load remain qualification work.
 
 
-## Development: select the collector
+<a id="development-select-the-collector"></a>
 
-The development CLI accepts `--gc mark-sweep` with interpreter or JIT execution.
+## Select the collector
+
+The CLI accepts `--gc mark-sweep` with interpreter or JIT execution.
 This names the existing synchronous collector and preserves the default behavior.
 It is the only public choice; unknown collectors are rejected. Native JIT/AOT
 compilation accepts the same choice with `--native-gc` and `--reference-arena`.
@@ -192,7 +196,9 @@ qualification. HTTP parsing, task completion, encoding and transport must also b
 measured: collection is not assumed to be the entire server bottleneck.
 
 
-## Development diagnostic sessions
+<a id="development-diagnostic-sessions"></a>
+
+## Diagnostic sessions
 
 An opt-in native diagnostics service serves read-only owner-thread GC snapshots
 over a local Unix socket. The standalone profiler can export a versioned session
@@ -205,7 +211,7 @@ python3 tools/profiler/neoclr-profiler.py --socket /private/path/neoclr-PID.sock
 
 Sessions preserve metric units, source identity, snapshot age and unavailable data.
 Large counters and timestamps retain full precision for browser-based viewers.
-This development adapter supports GC metrics; heap objects/root paths and execution
+This adapter supports GC metrics; heap objects/root paths and execution
 timelines are not yet exported through this session format. It neither forces a
 collection nor enables diagnostics in an uninstrumented host.
 

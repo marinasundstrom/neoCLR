@@ -1,5 +1,7 @@
 # Error handling
 
+> **Preview availability** — The error handling examples use the development compiler and libraries.
+
 Raven represents recoverable failures as values. Result makes success and failure
 visible in a function's return type; unions describe the alternatives, patterns
 handle them, and `?` propagates a failure to the caller. These are the foundations
@@ -60,7 +62,7 @@ choice; functions in between can propagate.
 | Errors expressed in your API's domain | Define a domain error, often a named union; translate with `MapError` or a pattern match. |
 | Several existing error types | Expose an ad-hoc union and handle its alternatives explicitly. |
 
-**Development:** this configuration loader preserves file-reading and parsing
+This configuration loader preserves file-reading and parsing
 errors as separate alternatives:
 
 ```raven
@@ -74,7 +76,7 @@ that is independent of lower-level implementation choices.
 
 ## Return an outcome from Main
 
-**Development:** a Raven program can return Result directly from its entry point,
+A Raven program can return Result directly from its entry point,
 including after asynchronous work. Main is static and nongeneric, with either no
 parameters or one `string[]` parameter. Exactly one matching Main is required.
 
@@ -138,7 +140,7 @@ catching or drive application-owned private queues.
 ## Optional diagnostic conventions
 
 Once the error contract is chosen, authors may add a common diagnostic view.
-**Development:** `System.Error` provides a message, an optional cause and an optional
+`System.Error` provides a message, an optional cause and an optional
 existing stack trace. FileReadError, NumberParseError and StreamError are the first
 platform adopters. Classes, structs and nominal unions can opt in; an ad-hoc union
 does not automatically acquire this interface.
@@ -183,7 +185,9 @@ a stored trace never captures another stack.
 [StackTrace API](../../docs/stack-trace.html) ·
 [Outcome operators and propagation](../outcomes/)
 
-### Non-returning functions (development)
+<a id="non-returning-functions-development"></a>
+
+### Non-returning functions
 
 A Raven function declared `-> !` can terminate its caller through `Panic`.
 A returning function can instead use `Result<T, !>` to express that its error

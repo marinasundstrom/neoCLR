@@ -1,6 +1,9 @@
 ---
 uid: N:System.Data.Json
 ---
+
+> **Preview availability** — This API reference describes the development libraries.
+
 ## JSON values and serialization
 
 JsonValue and its object, array and scalar forms represent JSON data. JsonSerializer
@@ -37,14 +40,14 @@ Use `node.ToJsonString()` for compact JSON text. For readable output, pass a
 on `JsonSerializer.SerializeNode` and `Serialize`, including stream overloads.
 [Formatting and limits](/docs/json.html#json-text-and-indentation).
 
-Development DOM output uses `SerializeNodeToUtf8Bytes` for owned UTF-8 bytes.
+DOM output uses `SerializeNodeToUtf8Bytes` for owned UTF-8 bytes.
 Text and byte writes report `JsonWriteLimitError`; stream writes can also return
 the original `StreamError`. Object mapping uses `SerializeToUtf8Bytes`. HTTP content and stream serialization use the same bounded UTF-8 writer,
 avoiding intermediate document strings. Stream input still parses through text.
 See [byte output and ownership](/docs/json.html#utf-8-byte-output-development).
 
 
-Development parsing borrows the source string's UTF-8 bytes and creates owned text
+Parsing borrows the source string's UTF-8 bytes and creates owned text
 only for string values, names and number lexemes. Escaped tokens still need scratch
 storage. DeserializeNode and typed Deserialize also accept `ReadOnlySpan<byte>`;
 buffered HTTP content uses these byte overloads without a document string.
@@ -54,7 +57,9 @@ UTF-8, and stream input can report the text reader’s failure. Overloads taking
 document options identify invalid settings before reading any input.
 [DOM parsing errors](/docs/json.html#dom-parsing-errors).
 
-## Token and converter foundation (development)
+<a id="token-and-converter-foundation-development"></a>
+
+## Token and converter foundation
 
 `JsonNumber.Parse` preserves rejected number text in `JsonInvalidNumberError`.
 `AsInt32` distinguishes integer format from overflow. Adding a converter to
@@ -79,20 +84,20 @@ nongeneric `JsonConverterAttribute` base can override `CreateConverter`.
 See the [complete token/converter contract](/docs/json-converters.html) for precedence,
 options freezing, errors, current limits and null-mapping gaps. Automatic structural/nominal union conversion remains future work.
 
-Development `JsonStringEnumConverter<TEnum>` provides opt-in enum names, flags and
+`JsonStringEnumConverter<TEnum>` provides opt-in enum names, flags and
 optional integer fallback through serializer options or converter attributes.
 See the [converter contract](/docs/json-converters.html) for Int32-backed enum scope
 and current naming-policy and union-mapping gaps.
 
-Development class polymorphism uses explicit `JsonDerivedType` attributes and a
+Class polymorphism uses explicit `JsonDerivedType` attributes and a
 string `$type` discriminator. Derived payloads retain inherited properties; unknown
 types are rejected. Open and closed class hierarchies use the same explicit policy.
 Automatic union/family discovery remains separate work.
 
-Development enums use numeric JSON by default at roots, properties and typed arrays.
+Enums use numeric JSON by default at roots, properties and typed arrays.
 String conversion remains opt-in; numeric input is checked against Int32 bounds.
 
-Development converter and hierarchy attributes also execute in the interpreter.
+Converter and hierarchy attributes also execute in the interpreter.
 Type-valued attribute metadata preserves its scoped descriptor identity without
 executing the attribute constructor during inspection.
 

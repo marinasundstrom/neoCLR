@@ -1,20 +1,23 @@
 # Native compilation
 
+> **Preview availability** — The native compiler examples use matching development tools.
+
 Ahead-of-time compilation turns a supported Raven application into a native
 executable. AOT is the intended deployment path; the development CLI also supports
 JIT execution and an interpreter for testing and constrained environments.
 
 <a id="jit-investigation"></a>
 
-## Development: default method inlining
+<a id="development-default-method-inlining"></a>
+
+## Default method inlining
 
 JIT and AOT enable the backend’s speed optimizations and independently inline small,
 safe integer/Boolean leaf methods. Instruction selection follows the target architecture.
 `MethodImplOptions.NoInlining` opts out; `AggressiveInlining` permits a larger
 candidate budget but cannot bypass safety limits. There is no `Inlining` flag.
 Calls, branches, allocation, virtual dispatch and faulting operations currently
-remain ordinary calls. Small SDK helpers benefit without annotations. These are
-unreleased development changes; see the [contract and validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/inlining-20261028/README.md).
+remain ordinary calls. Small SDK helpers can be inlined without annotations. [Contract and validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/inlining-20261028/README.md).
 
 ## Choose an execution mode
 
@@ -28,9 +31,13 @@ A matching development JIT bundle selects JIT by default. Select interpreter mod
 explicitly when needed. API support in one mode does not automatically establish
 support in every other mode or target.
 
-## Development: lazy JIT
+<a id="development-lazy-jit"></a>
 
-Post-Preview-18 source builds have an opt-in lazy backend (`NEOCLR_JIT_LAZY=1`).
+## Lazy JIT
+
+> **Preview availability** — The lazy backend requires a source build newer than Preview 18.
+
+Set `NEOCLR_JIT_LAZY=1` to enable lazy JIT compilation.
 Method bodies are lowered and compiled to machine code on first call through
 stable trampolines; metadata verification remains eager. This can reduce preparation work but adds cold-call
 latency and retains an indirect call after warmup. Eager compilation and synchronous
@@ -39,7 +46,7 @@ GC remain the defaults. This is not a published Preview 18 capability.
 [Design and matched startup/HTTP measurements](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/lazy-jit-20261026/README.md)
 cover synchronous and concurrent GC separately, including limitations.
 
-The development follow-up uses a bounded arena with system fallback for lazy JIT
+The lazy backend uses a bounded arena with system fallback for lazy JIT
 on macOS ARM64. It improves measured warm HTTP throughput while retaining first-use
 compilation waits. A compiler worker does not yet let other managed tasks proceed
 during that wait. [Profiling and workload tradeoffs](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/lazy-jit-optimization-20261026/README.md)
@@ -93,7 +100,7 @@ also need the types and members they discover at runtime. Development JIT accept
 `--reflection-roots roots.json` to retain them; packaged sample runners prepare the
 appropriate roots. The interpreter does not accept that option.
 
-Development native project builds now read `<project>.retention.json` beside the
+Native project builds read `<project>.retention.json` beside the
 `.rvnproj` file. Each entry declares an exact type name and the capabilities needed:
 
 ```json
@@ -117,7 +124,7 @@ reflection-policy arguments fail the build. Generic definitions retain only the
 supported closed shapes known to compilation. This does not add automatic JIT
 file discovery.
 
-Development `DynamicallyAccessedMembers` analysis can now infer constructor/property
+`DynamicallyAccessedMembers` analysis can now infer constructor/property
 retention from known type tokens passed through annotated `TypeInfo` parameters, returns, fields, properties and method receivers, or supplied to annotated type/method generic parameters. Parameterless constructor/property introspection declares receiver requirements. JSON
 deserialization and DI registration APIs carry corresponding requirements.
 Unknown flows produce diagnostics. Additional member categories, arbitrary closed
@@ -191,7 +198,9 @@ HTTP workloads or establish Windows output sizes.
 
 ## Current limits
 
-Development after Preview 16: the native backend and matching host now admit up to
+> **Preview availability** — This limit applies to builds newer than Preview 16.
+
+The native backend and matching host admit up to
 4,096 selected methods. The rebuilt macOS ARM64 HTTP JSON sample uses 2,055 methods
 and passes server requests and a client/server exchange in both JIT and standalone
 AOT. This is source-build validation; refreshed installed packages and Windows
@@ -234,7 +243,7 @@ explicit verification dependencies. Full managed-program AOT imports,
 managed JIT imports and managed-memory
 pinning remain gaps. [Current scope](/features/native-interop/#development-native-execution).
 
-The development interpreter also provides explicit `NativeMemory.Copy` overloads
+The interpreter also provides explicit `NativeMemory.Copy` overloads
 for slices and tracked native allocations, including Memory windows and UTF-8 byte
 views. These avoid an intermediate managed transfer array; they still copy bytes.
 [Copy contract and limitations](/docs/native-interop.html#native-byte-copies)
@@ -265,7 +274,7 @@ tests cover four active participants, disjoint graph mutation and isolated fault
 Allocation/helpers remain serialized; shared async HTTP and throughput qualification
 remain open. [Development evidence](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/native-worker-pool/README.md#concurrent-compiled-shared-heap--2026-10-23).
 
-Development retention also supports `customAttributes` for handler types. Version 2
+Retention also supports `customAttributes` for handler types. Version 2
 adds exact declared-module selectors for function and parameter annotations, including
 referenced handler libraries. Neo.Web's sample includes this policy; missing metadata
 remains an explicit failure. See the [project retention contract](https://github.com/marinasundstrom/neoCLR/blob/main/docs/native-retention.md)

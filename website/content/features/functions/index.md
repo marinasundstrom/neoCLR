@@ -11,7 +11,7 @@ reference-passing contracts mean the same Function type. Callers can share that
 contract directly, without declaring a named delegate type. A Function value is
 an instance of the signature, bound to a particular target.
 
-**Development API:** use a matching development runtime and Raven toolchain.
+> **Preview availability** — Use a matching development runtime and Raven toolchain.
 
 Native codegen now preserves the runtime's distinction between binding identity and
 callable value equality. Copies share identity; separately created bindings can be
@@ -92,7 +92,7 @@ objects with an Invoke member do not. A function-kind constraint allows storage 
 forwarding but does not supply a callable signature to the generic body.
 Signature bounds such as `where T: () -> T2` remain unsupported.
 
-**Development contract:** a function-typed slot holds a function value. For
+A function-typed slot holds a function value. For
 `MapGet<T: func>(handler: T)`, the matching compiler/runtime exposes the structural
 contract's read-only `Function` property as `handler.Function`, including semantic
 member enumeration and completion. No nominal base or concrete invocation signature
@@ -129,7 +129,9 @@ Functions can be arguments and results of other functions. Reflective invocation
 preserves their signature identity; native metadata retention still determines
 which reflective member queries are available.
 
-### Callback overload inference (development)
+<a id="callback-overload-inference-development"></a>
+
+### Callback overload inference
 
 The neoCLR compiler compares declared structural callback signatures when generic
 overloads accept the same constructed callback type. A function returning
@@ -141,4 +143,4 @@ ambiguous. See the [compiler qualification](https://github.com/marinasundstrom/n
 
 See [Generics](../generics/) for type parameters, function constraints,
 return-type projection and methods whose whole signature materializes from a
-function-constrained generic argument. These are development capabilities.
+function-constrained generic argument.

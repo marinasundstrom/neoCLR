@@ -1,6 +1,9 @@
 ---
 uid: N:System.Web.Http
 ---
+
+> **Preview availability** — This API reference describes the development libraries.
+
 ## HTTP requests, responses and handlers
 
 HttpClient and HttpServer provide the bounded HTTP proof of concept. Requests,
@@ -41,12 +44,14 @@ binding and later option mutations do not affect the server. Existing defaults
 remain 1 MiB bodies, 32 KiB/100 headers and 15-second phase deadlines. Positive
 timeouts through 60 seconds are supported; no infinite deadline is admitted.
 
-Development `HttpServer.Serve(handler)` owns bounded concurrent callback dispatch.
+`HttpServer.Serve(handler)` owns bounded concurrent callback dispatch.
 Its task represents the server lifetime; applications do not await each request in
 an accept loop. See [server-managed callbacks](/docs/http-server.html#server-managed-callbacks)
 for outcome diagnostics, ownership and joined shutdown.
 
-## Media types (development)
+<a id="media-types-development"></a>
+
+## Media types
 
 `MediaType.Parse` provides immutable type/subtype, suffix and parameter structure.
 Use typed presets such as `MediaTypes.Application.Json` and `MediaTypes.Text.Plain`
@@ -60,13 +65,15 @@ and equality preserves case-sensitive boundary/unknown parameter values.
 a body. Content-Type is a concrete media type, not an Accept range or quality weight.
 See the [media type contract](/features/web/#media-types-development) for limits.
 
-Development `HttpServerResponse.SetHeader(name: string, value: string) -> Result<unit, HttpError>`
+`HttpServerResponse.SetHeader(name: string, value: string) -> Result<unit, HttpError>`
 replaces matching fields without replacing the response or its content. Names are
 HTTP tokens; prohibited controls return InvalidRequest without mutation. Response
 framing/content validation still happens on send. Neo.Web uses this to preserve
 response identity while configuring a 405 Allow header.
 
-### Header domain views (development)
+<a id="header-domain-views-development"></a>
+
+### Header domain views
 
 Requests and responses expose `HttpHeaderCollection`. Use
 `headers[HttpHeaderNames.ContentType]` for all raw values, `Contains(name)` for

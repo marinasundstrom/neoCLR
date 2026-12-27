@@ -1,5 +1,7 @@
 # Configuration: providers and hierarchical settings
 
+> **Preview availability** — The Neo.Web settings example uses the development SDK.
+
 A configuration builder reads settings from sources in registration order. When
 two sources supply the same key, the later one wins. Other keys keep their
 values. Consumers read a colon-delimited path such as `Greeting:Name` without
@@ -37,7 +39,7 @@ the application's default when the setting is null or absent.
 
 ## Choose defaults for a web application
 
-With a development SDK, Neo.Web reads optional `appsettings.toml`, optional
+Neo.Web reads optional `appsettings.toml`, optional
 `appsettings.{Environment}.toml`, then unprefixed environment variables.
 The web sample shows how one setting changes across those layers:
 

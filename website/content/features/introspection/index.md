@@ -1,5 +1,7 @@
 # Introspection
 
+> **Preview availability** — The generic type and value metadata examples use the development libraries.
+
 Describe a program's types, members and assemblies without executing the members
 you discover. `System.Introspection.TypeInfo` is the shared description contract.
 Use [reflection](/features/reflection/) when you need to construct objects or invoke them.
@@ -128,14 +130,14 @@ See the [introspection reference](/docs/introspection.html) and
 
 ## Generic state
 
-The development `TypeInfo` API distinguishes `IsGenericType`,
+The `TypeInfo` API distinguishes `IsGenericType`,
 `IsGenericTypeDefinition`, `IsConstructedGenericType` and `IsGenericParameter`.
 `ContainsGenericParameters` checks the whole identity recursively. A closed
 `ArrayList<int>` is constructed and generic, but contains no unbound parameters.
 An inheritance-open class need not be generic: `IsOpen` keeps its inheritance meaning.
 Arrays and structural function types are not nominal generic types.
 
-DI uses this shared contract to reject unbound registrations. The development
+DI uses this shared contract to reject unbound registrations. The
 `MethodInfo` API also exposes `IsGenericMethod`, `IsGenericMethodDefinition` and
 `ContainsGenericParameters`. An ordinary method on an open generic owner can
 contain unbound parameters without itself being generic. Interpreted method
@@ -143,7 +145,7 @@ discovery preserves these signature identities. Native discovery requires explic
 method retention for the inspected declarations. It does not grant reflective
 invocation or runtime generic construction.
 
-Development: [System.Runtime.Value](/docs/value.html) now preserves nominal and structural
+[System.Runtime.Value](/docs/value.html) now preserves nominal and structural
 values through explicit packing and exact extraction. Its Type property describes
 the represented type. Existing reflection execution APIs still take Object; their
 migration to Value is subsequent work. Ordinary object references remain implicit.

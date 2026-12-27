@@ -1,5 +1,7 @@
 # Console
 
+> **Preview availability** — Use the development SDK for the key input and value display examples.
+
 Read a line, write text, or work with the standard streams. Recoverable input errors and end-of-input are separate outcomes.
 
 Console is a static class in System. Standard streams use UTF-8.
@@ -42,7 +44,9 @@ Console operations return directly and can block; they do not manufacture Tasks.
 
 Embedding hosts opt into the byte-output hooks. Older hosts, including the current worker and debugger adapters, support legacy WriteLine but return an I/O error for the new output streams. See the [API guide](../../docs/console.html) for ownership and host behavior.
 
-## Key input (development)
+<a id="key-input-development"></a>
+
+## Key input
 
 Open a scoped `ConsoleKeyReader` with `Console.OpenKeyInput()` and call `ReadKey()`.
 Use `OpenKeyInput(true)` to receive Ctrl+C as input. Reads block without echo and
@@ -93,7 +97,7 @@ Reports with input bytes, expected output and the toolchain revision help us eva
 
 ## Command-line arguments
 
-The development Raven toolchain accepts a no-result entry with a string array:
+The Raven compiler accepts a no-result entry with a string array:
 
 ```raven
 import System.*
@@ -118,11 +122,13 @@ or writes an empty line for null. Integer text uses invariant decimal digits.
 Floating-point numeric formatting and format providers remain future work.
 
 
-Development after Preview 16 also supports Object display of boxed Int64, Boolean
+> **Preview availability** — The following display behavior requires a build newer than Preview 16.
+
+Object display supports boxed Int64, Boolean
 and closed value records, including generic record carriers. Value overrides run
 against the boxed copy with GC roots retained. Records without an override use the
 type-name default consistently in interpreter, JIT and AOT. This closes native backend gaps;
-installed Preview 16 binaries retain their earlier limits. Floating-point Object formatting remains unsupported. Development JSON record
+installed Preview 16 binaries retain their earlier limits. Floating-point Object formatting remains unsupported. JSON record
 serialization is documented separately in the [JSON guide](/docs/json.html).
 
 ## Configurable line endings
@@ -134,7 +140,7 @@ returned text. An empty reader delimiter is an error; an empty writer delimiter
 appends nothing. See the [full contract](../../docs/console.html#configurable-line-delimiters-development).
 
 
-Development key values support `==`, `!=`, typed and boxed `Equals`, and matching
+Key values support `==`, `!=`, typed and boxed `Equals`, and matching
 `GetHashCode`. Comparisons include every modifier and the optional Unicode scalar's
 case and payload. `None`, `Some(0)` and an uninitialized Optional remain distinct.
 [Validation and allocation scope](https://github.com/marinasundstrom/neoclr/tree/main/docs/experiments/record-unions)
