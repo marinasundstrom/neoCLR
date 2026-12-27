@@ -47,11 +47,18 @@ union Attempt : Outcome<string, int> {
     static func FromResidual(reason: string) -> Attempt => Rejected(reason)
 }
 
+func Increment(value: Attempt) -> Attempt {
+    let output = value?
+    return Attempt.Accepted(output + 1)
+}
+
 func Main() {
     if PriceAdapter(PriceFormatter()).Format(12.5m, "F2", Culture.SwedishSweden) != "12,50" { Panic("Unexpected price") }
     let success: Attempt = Attempt.Accepted(42)
     let failure: Attempt = Attempt.Rejected("invalid")
-    if Extract(success) is not Ok(42) { Panic("Unexpected output") }
-    if Extract(failure) is not Failure("invalid") { Panic("Unexpected residual") }
+    if Forward(success) is not Ok(42) { Panic("Unexpected output") }
+    if Forward(failure) is not Failure("invalid") { Panic("Unexpected residual") }
+    if Increment(success) is not Attempt.Accepted(43) { Panic("Expected propagated output") }
+    if Increment(failure) is not Attempt.Rejected("invalid") { Panic("Expected reconstructed residual") }
     Console.WriteLine("Formatter injection and outcome extraction passed")
 }

@@ -1,0 +1,21 @@
+import System.*
+import System.Optional.*
+import System.Result.*
+
+func Label(value: Result<int, string>) -> Result<string, string> {
+    let count = value?
+    return Ok(count.ToString())
+}
+
+func Increment(value: Optional<int>) -> Optional<int> {
+    let count = value?
+    return Some(count + 1)
+}
+
+func Main() {
+    if Label(Ok(42)) is not Ok("42") { Panic("Expected a converted output") }
+    if Label(Failure("invalid")) is not Failure("invalid") { Panic("Expected the original residual") }
+    if Increment(Some(42)) is not Some(43) { Panic("Expected optional output") }
+    if Increment(None) is not None { Panic("Expected the unit residual to reconstruct None") }
+    Console.WriteLine("Result and Optional propagation passed")
+}

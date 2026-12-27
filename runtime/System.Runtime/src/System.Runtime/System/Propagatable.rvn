@@ -1,6 +1,14 @@
 module System
 
-public interface Propagatable<TSelf, TOutput, TResidual> {
-    func TryGetOutput(out output: TOutput) -> bool
-    func TryGetResidual(out residual: TResidual) -> bool
+/// Supplies the value or residual consumed by Raven's propagation operator.
+public interface Propagatable {
+    /// The value produced when propagation succeeds.
+    type Output
+    /// The value passed to the enclosing carrier's FromResidual factory on failure.
+    type Residual
+
+    /// Returns true and writes the successful value when present.
+    func TryGetOutput(out output: Self::Output) -> bool
+    /// Returns true and writes the residual when present.
+    func TryGetResidual(out residual: Self::Residual) -> bool
 }

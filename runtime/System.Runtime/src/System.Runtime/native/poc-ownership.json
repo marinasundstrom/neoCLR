@@ -207,7 +207,7 @@
         "System.Optional`1",
         "System.Parsable`1",
         "System.OverflowError",
-        "System.Propagatable`3",
+        "System.Propagatable`2",
         "System.Result`2",
         "System.Runtime.RuntimeContext",
         "System.SByte",
@@ -254,7 +254,7 @@
   },
   "propagation": {
     "assemblyName": "Numbers",
-    "interfaceTypeName": "System.Propagatable`3"
+    "interfaceTypeName": "System.Propagatable`2"
   },
   "unit": {
     "assemblyName": "NeoCLR.CoreProbe",
