@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
-- Added a Raven guide to neoCLR interfaces, `Self` and associated types with built-in contracts, default behavior, and parallel sections on the implementing type and associated types. Examples cover queue ordering, configuration parsing and fallible iteration, with concrete return types for date and byte parsing.
+- Added a Raven guide to neoCLR interfaces, `Self` and associated types distinguishing contracts from concrete implementations, with built-in examples, default behavior, and parallel sections on the implementing type and associated types. Examples cover queue ordering, configuration parsing and fallible iteration, with concrete return types for date and byte parsing.
 
 - Replace `HttpStringContent(text, contentType)` with `HttpStringContent.Create(text, contentType)` and handle `UnsupportedCharsetError`. The text-only constructor keeps its UTF-8 default. The reference shows parameter descriptions for the factory.
 
