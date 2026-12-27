@@ -22,8 +22,11 @@ with tempfile.TemporaryDirectory() as temporary:
         shutil.copytree(source / project, work / project, ignore=shutil.ignore_patterns("bin", "obj"))
 
     def build(project, *, check=True):
-        return subprocess.run(["dotnet", compiler, "neoclr", "--project", project],
-                              cwd=work, env=env, text=True, capture_output=True, check=check)
+        result = subprocess.run(["dotnet", compiler, "neoclr", "--project", project],
+                              cwd=work, env=env, text=True, capture_output=True)
+        if check and result.returncode:
+            raise RuntimeError(result.stdout + result.stderr)
+        return result
 
     build("library/ReceiverContracts.rvnproj")
     library = work / "library/bin/neoclr/ReceiverContracts.dll"
@@ -39,6 +42,15 @@ with tempfile.TemporaryDirectory() as temporary:
     build("forwarding/Forwarding.rvnproj")
     forwarder = work / "forwarding/bin/neoclr/Forwarding.dll"
     (work / "forwarding/Forward.rvn").unlink()
+    shutil.copyfile(source / "InvalidDerived.rvn", work / "app/Main.rvn")
+    invalid_derived = build("app/Consumer.rvnproj", check=False)
+    diagnostic = invalid_derived.stdout + invalid_derived.stderr
+    if invalid_derived.returncode == 0 or not all(word in diagnostic for word in
+            ("RAV0320", "InvalidDerived", "Self", "struct", "ReadingContract")):
+        raise AssertionError(diagnostic)
+    print("Class rejected at derived-interface conformance", flush=True)
+
+    shutil.copyfile(source / "app/Main.rvn", work / "app/Main.rvn")
     result = build("app/Consumer.rvnproj", check=False)
     if result.returncode:
         raise RuntimeError(result.stdout + result.stderr)
@@ -47,9 +59,9 @@ with tempfile.TemporaryDirectory() as temporary:
                               "--execution", engine, "--system", sdk / "lib/System.runtime.neox",
                               "--object-root", core, "--module", core, "--module", library, "--module", forwarder],
                              text=True, capture_output=True)
-        if run.returncode or run.stdout != "42\n73\n":
+        if run.returncode or run.stdout != "42\n73\n91\n":
             raise AssertionError((engine, run.returncode, run.stdout, run.stderr))
-        print(f"{engine}: forwarded 42 with ValueContract<E> and 73 with ValueContract<int>", flush=True)
+        print(f"{engine}: forwarded 42 with ValueContract<E>, 73 with ValueContract<int>, and 91 with ReadingContract", flush=True)
 
     shutil.copyfile(source / "WrongArgument.rvn", work / "app/Main.rvn")
     wrong = build("app/Consumer.rvnproj", check=False)
