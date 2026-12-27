@@ -1,0 +1,41 @@
+import System.*
+import System.Introspection.*
+import System.Runtime.*
+import System.Runtime.Reflection.*
+
+public class CarrierProbe {
+    static func ReadCarrier(argument: Object) -> int {
+        if argument is Value carrier {
+            if carrier.Is<int | bool>() {
+                let choice = (int | bool)carrier
+                if choice is int number { return number }
+                if choice is bool flag && !flag { return -1 }
+            }
+        }
+        return 0
+    }
+}
+
+// Boxing through T emits box T, preserving the carrier as the object payload.
+func Box<T>(item: T) -> Object => item
+
+func Main() {
+    for method in typeof(CarrierProbe).GetMethods(BindingFlags.Public | BindingFlags.Static) {
+        if method.Name == "ReadCarrier" {
+            let number = Box(Value.From<int | bool>(42))
+            let flag = Box(Value.From<int | bool>(false))
+            if method.Invoke(null, number)! is not int recovered || recovered != 42 {
+                Panic("Expected a carrier containing the integer alternative")
+            }
+            if method.Invoke(null, flag)! is not int marker || marker != -1 {
+                Panic("Expected a carrier containing the false alternative")
+            }
+            if method.Invoke(null, 42)! is not int ordinary || ordinary != 0 {
+                Panic("A boxed integer must not match a Value carrier")
+            }
+            Console.WriteLine("Passed boxed carrier invocation")
+            return
+        }
+    }
+    Panic("ReadCarrier method missing")
+}

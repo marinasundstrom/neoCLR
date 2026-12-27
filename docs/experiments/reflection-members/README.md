@@ -34,3 +34,7 @@ receivers and arguments. The `Choice` constructor receives both alternatives of 
 [Invocation.retention.json](Invocation.retention.json) retains executable methods
 on the base class and constructors on all three classes. With only `methods` retained
 on `Meter`, passing `inspect-only` checks the JIT’s metadata-only behavior.
+
+## Boxed carrier argument
+
+[BoxedCarrier.rvn](BoxedCarrier.rvn) calls a reflected method with an `Object` parameter through boxed `Invoke`. The generic `Box<T>` helper emits ordinary boxing with `T = Value`. The method checks for the carrier, unpacks its declared `int | bool`, and distinguishes both alternatives from a plain boxed integer. The interpreter passes. The JIT currently rejects boxing `Value` during code generation, before the method executes.
