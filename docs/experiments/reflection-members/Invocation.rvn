@@ -44,18 +44,18 @@ func Check(ok: bool, message: string) {
 
 func Main(arguments: string[]) {
     if arguments.Length == 1 && arguments[0] == "inspect-only" {
-        Check(Method("Read").Invoke(Meter(20), Value.From(11)) is Failure(MethodInvocationError.UnboundMetadata), "Metadata-only method")
+        Check(Method("Read").InvokeValues(Meter(20), Value.From(11)) is Failure(MethodInvocationError.UnboundMetadata), "Metadata-only method")
         Console.WriteLine("Passed method inspection without invocation")
         return
     }
     let constructor = typeof(Choice).GetConstructors()[0]
-    let created: Object = constructor.Invoke(Value.From<int | bool>(42))!
+    let created: Object = constructor.InvokeValues(Value.From<int | bool>(42))!
     Check(created is Choice choice && choice.Selected is int selected && selected == 42, "Constructor receives union integer")
     let values = System.Collections.ArrayList<Value>()
     values.Add(Value.From<int | bool>(false))
-    let second = (Choice)constructor.Invoke(values)!
+    let second = (Choice)constructor.InvokeValues(values)!
     Check(second.Selected is bool flag && !flag, "Sequence passes union boolean")
-    Check(constructor.Invoke(Value.From(42)) is Failure(ConstructorInvocationError.InvalidArguments), "Constructor requires declared union type")
+    Check(constructor.InvokeValues(Value.From(42)) is Failure(ConstructorInvocationError.InvalidArguments), "Constructor requires declared union type")
     Check(typeof(Choice).CreateInstance(42) is Failure(ConstructorSearchError.MissingConstructor), "Boxed search skips a value union")
     let type = typeof(Meter)
     Check(type.CreateInstance(null) is Failure(ConstructorSearchError.AmbiguousConstructor), "Ambiguous null")
@@ -63,29 +63,46 @@ func Main(arguments: string[]) {
     Check(type.CreateInstance<Meter>(19, 23)!.Count == 42, "Unique constructor")
     Check(type.CreateInstance(1, 2, 3) is Failure(ConstructorSearchError.MissingConstructor), "Missing arity")
     Check(type.CreateInstance<string>(1) is Failure(TypedConstructionError.InvalidResultType), "Typed result mismatch")
+    for candidate in type.GetConstructors() {
+        let parameters = candidate.GetParameters()
+        if parameters.Count == 2 {
+            Check(candidate.Invoke(19, 23)! is Meter pair && pair.Count == 42, "Boxed constructor arguments")
+            let boxedArgs = System.Collections.ArrayList<Object?>()
+            boxedArgs.Add(20)
+            boxedArgs.Add(22)
+            Check(candidate.Invoke(boxedArgs)! is Meter fromSequence && fromSequence.Count == 42, "Boxed constructor sequence")
+        }
+    }
     let meter = typeof(DoubleMeter).CreateInstance<DoubleMeter>()!
+    let defaultCtor = typeof(DoubleMeter).GetConstructors()[0]
+    Check(defaultCtor.Invoke()! is DoubleMeter, "Parameterless boxed construction")
+    Check(defaultCtor.InvokeValues()! is DoubleMeter, "Parameterless exact construction")
     let read = Method("Read")
-    Check((int)read.Invoke(meter, Value.From(11))! == 42, "Virtual dispatch and integer result")
-    Check(read.Invoke(null, Value.From(11)) is Failure(MethodInvocationError.InvalidReceiver), "Missing receiver")
-    Check(read.Invoke("wrong", Value.From(11)) is Failure(MethodInvocationError.InvalidReceiver), "Wrong receiver")
-    Check(read.Invoke(meter, Value.From("11")) is Failure(MethodInvocationError.InvalidArguments), "Wrong represented argument type")
-    Check(read.Invoke(meter) is Failure(MethodInvocationError.InvalidArguments), "Missing argument")
+    Check(read.Invoke(meter, 11)! is int boxed && boxed == 42, "Boxed virtual call")
+    Check(read.Invoke(meter, "bad") is Failure(MethodInvocationError.InvalidArguments), "Invalid boxed argument")
+    Check(Method("Clear").Invoke(meter)! is null, "Boxed void result")
+    Check(Method("Echo").Invoke(null, "value")! is string text && text == "value", "Boxed reference result")
+    Check((int)read.InvokeValues(meter, Value.From(11))! == 42, "Virtual dispatch and integer result")
+    Check(read.InvokeValues(null, Value.From(11)) is Failure(MethodInvocationError.InvalidReceiver), "Missing receiver")
+    Check(read.InvokeValues("wrong", Value.From(11)) is Failure(MethodInvocationError.InvalidReceiver), "Wrong receiver")
+    Check(read.InvokeValues(meter, Value.From("11")) is Failure(MethodInvocationError.InvalidArguments), "Wrong represented argument type")
+    Check(read.InvokeValues(meter) is Failure(MethodInvocationError.InvalidArguments), "Missing argument")
     let echo = Method("Echo")
-    let missing = echo.Invoke(null, Value.From<string?>(null))!
+    let missing = echo.InvokeValues(null, Value.From<string?>(null))!
     Check(missing.Is<string?>() && (string?)missing is null, "Typed null argument and result")
-    Check((string)echo.Invoke(null, Value.From("value"))! == "value", "Reference result")
-    Check(echo.Invoke(meter, Value.From("value")) is Failure(MethodInvocationError.InvalidReceiver), "Static receiver")
-    Check(Method("Clear").Invoke(meter)!.Is<System.Void>(), "Void result")
-    Check(Method("Identity").Invoke(meter, Value.From(1)) is Failure(MethodInvocationError.UnsupportedMethod), "Generic method")
-    Check(Method("Hidden").Invoke(meter) is Failure(MethodInvocationError.AccessDenied), "Private method")
+    Check((string)echo.InvokeValues(null, Value.From("value"))! == "value", "Reference result")
+    Check(echo.InvokeValues(meter, Value.From("value")) is Failure(MethodInvocationError.InvalidReceiver), "Static receiver")
+    Check(Method("Clear").InvokeValues(meter)!.Is<System.Void>(), "Void result")
+    Check(Method("Identity").InvokeValues(meter, Value.From(1)) is Failure(MethodInvocationError.UnsupportedMethod), "Generic method")
+    Check(Method("Hidden").InvokeValues(meter) is Failure(MethodInvocationError.AccessDenied), "Private method")
     let choose = Method("Choose")
     let answer = Value.From<int | bool>(42)
     let other = Value.From<int | bool>(false)
     let args: Value[] = [Value.From(true), answer, other]
-    let result = choose.Invoke(null, args)!
+    let result = choose.InvokeValues(null, args)!
     Check(result.Type.Equals(typeof(int | bool)) && !result.Is<int>(), "Declared return type")
     let restored = (int | bool)result
     Check(restored is int number && number == 42, "Active integer")
-    Check(choose.Invoke(null, Value.From(true), Value.From(42), other) is Failure(MethodInvocationError.InvalidArguments), "Active alternative alone is not the parameter type")
+    Check(choose.InvokeValues(null, Value.From(true), Value.From(42), other) is Failure(MethodInvocationError.InvalidArguments), "Active alternative alone is not the parameter type")
     Console.WriteLine("Passed reflection invocation parity")
 }

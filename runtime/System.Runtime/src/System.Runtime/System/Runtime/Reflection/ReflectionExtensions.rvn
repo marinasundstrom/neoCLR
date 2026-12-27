@@ -185,8 +185,26 @@ public extension PropertyReflectionExtensions for PropertyInfo {
 }
 
 public extension MethodReflectionExtensions for MethodInfo {
+    /// Invokes the method with boxed arguments. A void method returns null.
+    func Invoke(receiver: Object?, params arguments: Object?[]) -> Result<Object?, MethodInvocationError> {
+        if self is RuntimeMethodInfo implementation {
+            if let Some(owner) = implementation.DeclaringType {
+                if owner is RuntimeNominalTypeInfo runtimeOwner && implementation.DefinitionIndex is Some(let index) {
+                    let handle = runtimeOwner.ExecutionHandle
+                    let status = neoCLR.Runtime.ReflectionInvokeBoxedCheck(handle, index, receiver, arguments)
+                    if status == 0 {
+                        let value = neoCLR.Runtime.ReflectionInvokeBoxed(handle, index, receiver, arguments)
+                        return Ok(value)
+                    }
+                    return Failure(InvocationError(status))
+                }
+            }
+        }
+        return Failure(MethodInvocationError.UnboundMetadata)
+    }
+
     /// Invokes the method with exact typed arguments and packs its declared result, including unit.
-    func Invoke(receiver: Object?, params arguments: System.Runtime.Value[]) -> Result<System.Runtime.Value, MethodInvocationError> {
+    func InvokeValues(receiver: Object?, params arguments: System.Runtime.Value[]) -> Result<System.Runtime.Value, MethodInvocationError> {
         if self is RuntimeMethodInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner && implementation.DefinitionIndex is Some(let index) {
@@ -196,28 +214,22 @@ public extension MethodReflectionExtensions for MethodInfo {
                         let value = neoCLR.Runtime.ReflectionInvoke(handle, index, receiver, arguments)
                         return Ok(value)
                     }
-                    if status == 1 {
-                        return Failure(MethodInvocationError.UnboundMetadata)
-                    }
-                    if status == 2 {
-                        return Failure(MethodInvocationError.UnsupportedMethod)
-                    }
-                    if status == 3 {
-                        return Failure(MethodInvocationError.AccessDenied)
-                    }
-                    if status == 4 {
-                        return Failure(MethodInvocationError.UnsupportedMethod)
-                    }
-                    if status == 6 {
-                        return Failure(MethodInvocationError.InvalidReceiver)
-                    }
-                    if status == 8 {
-                        return Failure(MethodInvocationError.InvalidArguments)
-                    }
+                    return Failure(InvocationError(status))
                 }
             }
         }
         return Failure(MethodInvocationError.UnboundMetadata)
+    }
+
+    private static func InvocationError(status: int) -> MethodInvocationError {
+        return match status {
+            2 => MethodInvocationError.UnsupportedMethod
+            3 => MethodInvocationError.AccessDenied
+            4 => MethodInvocationError.UnsupportedMethod
+            6 => MethodInvocationError.InvalidReceiver
+            8 => MethodInvocationError.InvalidArguments
+            _ => MethodInvocationError.UnboundMetadata
+        }
     }
 }
 
@@ -288,16 +300,24 @@ public extension FieldReflectionExtensions for FieldInfo {
 }
 
 public extension ConstructorReflectionExtensions for ConstructorInfo {
-    func Invoke(arguments: System.Collections.Sequence<System.Runtime.Value>) -> Result<Object, ConstructorInvocationError> {
-        let snapshot = System.Array<System.Runtime.Value>.Create(arguments.Count)
+    func Invoke(arguments: System.Collections.Sequence<Object?>) -> Result<Object, ConstructorInvocationError> {
+        let snapshot = System.Array<Object?>.Create(arguments.Count)
         for index in 0..arguments.Count {
             snapshot[index] = arguments[index]
         }
         return self.Invoke(snapshot)
     }
 
+    func InvokeValues(arguments: System.Collections.Sequence<System.Runtime.Value>) -> Result<Object, ConstructorInvocationError> {
+        let snapshot = System.Array<System.Runtime.Value>.Create(arguments.Count)
+        for index in 0..arguments.Count {
+            snapshot[index] = arguments[index]
+        }
+        return self.InvokeValues(snapshot)
+    }
+
     /// <summary>Invokes the selected constructor with arguments packed at its declared parameter types.</summary>
-    func Invoke(params arguments: System.Runtime.Value[]) -> Result<Object, ConstructorInvocationError> {
+    func InvokeValues(params arguments: System.Runtime.Value[]) -> Result<Object, ConstructorInvocationError> {
         if self is RuntimeConstructorInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {
@@ -320,7 +340,7 @@ public extension ConstructorReflectionExtensions for ConstructorInfo {
     }
 
     /// <summary>Invokes the selected constructor with boxed arguments from an object-based provider.</summary>
-    func InvokeBoxed(params arguments: Object?[]) -> Result<Object, ConstructorInvocationError> {
+    func Invoke(params arguments: Object?[]) -> Result<Object, ConstructorInvocationError> {
         if self is RuntimeConstructorInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {

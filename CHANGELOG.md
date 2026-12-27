@@ -8,9 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
-- `ConstructorInfo.Invoke` accepts `Value[]` or `Sequence<Value>` and returns the constructed `Object`. Rebuild callers and pack each argument at its declared parameter type. Object-based providers can pass boxed arguments to `InvokeBoxed`.
-
-- `MethodInfo.Invoke` takes `Value` arguments and returns a `Value` packed with the declared return type, including structural unions and unit. Rebuild callers and pack each argument at its declared parameter type. The receiver remains `Object?`.
+- `MethodInfo.Invoke` and `ConstructorInfo.Invoke` take boxed arguments. Use `InvokeValues` for exact `Value` carriers, including structural unions. Both constructor forms return `Object`. A void method returns null through `Invoke` and a unit carrier through `InvokeValues`. Rebuild clients and rename calls that supplied carriers.
+- Native metadata authoring and reading admit up to 8,192 methods per assembly so the expanded core can be rebuilt and imported. The CLI profile retains its 4,096-method limit.
 
 - Native reflection adapters use canonical type tokens for retained primitive declarations. With constructor metadata retained for `System.Int32`, `typeof(int).CreateInstance()` returns `DefaultConstructionError.UnsupportedType` on the JIT, matching the interpreter.
 

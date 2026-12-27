@@ -60,11 +60,11 @@ func Exercise() -> Result<(), ReflectionError> {
     let model = type.CreateInstance<Model>(17).MapError(error => error.ToReflectionError())?
     Check(type.IsInstanceOfType(model))
     Check(model.Count == 17)
-    let added = Method("Add").Invoke(model, Value.From(25)).MapError(error => error.ToReflectionError())?
-    Check(added.Is<int>() && (int)added == 42)
+    let added = Method("Add").Invoke(model, 25).MapError(error => error.ToReflectionError())?
+    Check(added is int sum && sum == 42)
     Check(Model.Twice(21) == 42)
-    let doubled = Method("Twice").Invoke(null, Value.From(21)).MapError(error => error.ToReflectionError())?
-    Check(doubled.Is<int>() && (int)doubled == 42)
+    let doubled = Method("Twice").Invoke(null, 21).MapError(error => error.ToReflectionError())?
+    Check(doubled is int product && product == 42)
     let _ = Field("Count").SetValue(model, 41).MapError(error => error.ToReflectionError())?
     let count = Field("Count").GetValue(model).MapError(error => error.ToReflectionError())?
     Check(count.Is<int>() && (int)count == 41)
@@ -91,12 +91,12 @@ func Exercise() -> Result<(), ReflectionError> {
     Check(Field("Fixed").SetValue(model, 9) is Failure(FieldWriteError.AccessDenied))
     Check(Field("secret").GetValue(model) is Failure(FieldReadError.AccessDenied))
     Check(Field("secret").IsPrivate)
-    Check(Method("Add").Invoke(null, Value.From(1)) is Failure(MethodInvocationError.InvalidReceiver))
-    Check(Method("Add").Invoke(model, Value.From("wrong")) is Failure(MethodInvocationError.InvalidArguments))
+    Check(Method("Add").Invoke(null, 1) is Failure(MethodInvocationError.InvalidReceiver))
+    Check(Method("Add").Invoke(model, "wrong") is Failure(MethodInvocationError.InvalidArguments))
     Check(type.CreateInstance<string>(17) is Failure(TypedConstructionError.InvalidResultType))
     Check(type.CreateInstance("wrong") is Failure(ConstructorSearchError.MissingConstructor))
     let cleared = Method("Clear").Invoke(model).MapError(error => error.ToReflectionError())?
-    Check(cleared.Is<System.Void>() && model.Count == 0)
+    Check(cleared is null && model.Count == 0)
     return Ok(())
 }
 

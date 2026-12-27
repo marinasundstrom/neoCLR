@@ -25,7 +25,7 @@ public sealed partial class AssemblyBuilder
 
     private byte[] WriteNativeCore(int maxImageSize)
     {
-        var methods = ValidateGraph();
+        var methods = ValidateGraph(methodRowLimit: DefinitionLimits.NativeMethodRows);
         foreach (var owner in types)
             if (owner.Definition.CallableSignature is { } signature &&
                 (owner.Fields.Count != 1 || owner.Fields[0].FieldType != signature ||

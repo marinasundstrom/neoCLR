@@ -11,7 +11,8 @@ promise an executable target in the current RuntimeContext.
 | Area | API |
 | --- | --- |
 | Introspection | `TypeInfo.GetConstructors()` and `GetConstructors(BindingFlags)` return `Sequence<ConstructorInfo>` |
-| Reflection | `MethodInfo.Invoke(receiver: Object?, params arguments: Value[]) -> Result<Value, MethodInvocationError>` |
+| Reflection | `MethodInfo.Invoke(receiver: Object?, params arguments: Object?[]) -> Result<Object?, MethodInvocationError>` |
+| Reflection | `MethodInfo.InvokeValues(receiver: Object?, params arguments: Value[]) -> Result<Value, MethodInvocationError>` |
 | Reflection | `FieldInfo.GetValue(receiver: Object?) -> Result<Value, FieldReadError>` |
 | Reflection | `FieldInfo.SetValue<T>(receiver: Object?, value: T) -> Result<(), FieldWriteError>` |
 | Reflection | `FieldInfo.SetValue(receiver: Object?, value: Value) -> Result<(), FieldWriteError>` |
@@ -43,7 +44,7 @@ Fields include public instance storage, static storage and readable Int32 litera
 
 Field reads pack the declared field type into `System.Runtime.Value`. The generic setter packs the static argument type, including a structural union. An existing `Value` goes directly to the carrier overload. Both setters require the represented type to match the field.
 
-Method arguments use `Value` carriers whose represented types must match the declared parameters. For example, pass `Value.From<int | bool>(42)` for a union parameter or `Value.From<string?>(null)` for a nullable string. The returned carrier preserves the declared return type.
+`Invoke` accepts boxed arguments and returns a boxed result. Arguments to `InvokeValues` use `Value` carriers whose represented types must match the declared parameters. For example, pass `Value.From<int | bool>(42)` for a union parameter or `Value.From<string?>(null)` for a nullable string. The returned carrier preserves the declared return type.
 
 Constructor **search** arguments support references/null and exact boxed built-in scalars. No numeric widening, string conversion, optional-argument
 completion or recursive params expansion is performed by reflection. The facade's
@@ -60,7 +61,7 @@ object is invalid, distinct from an empty array or an array containing null.
 Typed CreateInstance validates assignability of the described type to T **before**
 constructor execution, then delegates to the same selection policy. T describes the
 result view; it does not override the receiver TypeInfo or select its constructor.
-Void-returning method invocation succeeds with a carrier representing unit. Field assignment
+For a void method, `Invoke` returns null and `InvokeValues` returns a carrier representing unit. Field assignment
 succeeds with unit. Invocation/assignment side effects are not transactional.
 
 Source field access and read-only flags are retained separately from widened
@@ -78,7 +79,7 @@ Primary contracts reviewed 2026-09-27:
   that distinction and uses its existing Sequence contract instead of an array API.
 - [.NET 10 MethodBase.Invoke](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.methodbase.invoke?view=net-10.0)
   and [Activator.CreateInstance](https://learn.microsoft.com/en-us/dotnet/api/system.activator.createinstance?view=net-10.0)
-  offer substantially broader binding and invocation. neoCLR method invocation uses `Value` so structural types survive a call.
+  offer substantially broader binding and invocation. neoCLR also provides `InvokeValues` so structural types survive a call.
   Callers pack arguments at their declared parameter types and receive validation errors through `Result`.
 - [.NET 10 FieldInfo.SetValue](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.fieldinfo.setvalue?view=net-10.0)
   has binder/access restrictions and behavior beyond this checkpoint. neoCLR denies
@@ -148,7 +149,7 @@ TypeInfo.CreateInstance and method/property/field contracts remain unchanged.
 The [.NET ConstructorInfo.Invoke contract](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.constructorinfo.invoke?view=net-10.0)
 (reviewed 2026-09-27) is the ergonomic baseline: select a constructor and invoke it
 with an argument array. neoCLR uses explicit Result validation errors and exact
-represented types. Pack arguments to `Invoke` at their parameter types with `Value.From<T>`. A structural union retains its active alternative and declared type. The constructed result is an `Object`. Use `InvokeBoxed` when an object-based provider supplies the arguments.
+represented types. Pack arguments to `InvokeValues` at their parameter types with `Value.From<T>`. A structural union retains its active alternative and declared type. The constructed result is an `Object`. Use `Invoke` when an object-based provider supplies the arguments.
 
 Application value constructors were previously imported only as CLI lowering
 helpers. The bridge now also emits checked instance constructor wrappers retaining
@@ -163,5 +164,5 @@ newobj constructors, as it already does for reference constructors.
 carrier constructors discovered via route attributes, constructs independent values
 and recovers an ordinary Raven union. The [runtime mapper](experiments/runtime-route-mapper/README.md) now composes these
 constructors with cached patterns and capture conversions. Its dynamic argument
-collections use the Sequence<Value> Invoke overload, which copies arguments before
+collections use the Sequence<Value> InvokeValues overload, which copies arguments before
 applying the existing exact-type checks. JSON enum/Uuid/Optional work stays pending.

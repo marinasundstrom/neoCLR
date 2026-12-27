@@ -47,7 +47,7 @@ internal static class NativeReaderChecks
         foreach (Action<JsonNode> mutate in new Action<JsonNode>[] {
             n => n["format"] = 4,
             n => n["types"] = new JsonArray(Enumerable.Range(0, 257).Select(_ => n["types"]![0]!.DeepClone()).ToArray()),
-            n => n["functions"] = new JsonArray(Enumerable.Range(0, 4097).Select(_ => n["functions"]![0]!.DeepClone()).ToArray()),
+            n => n["functions"] = new JsonArray(Enumerable.Range(0, DefinitionLimits.NativeMethodRows + 1).Select(_ => n["functions"]![0]!.DeepClone()).ToArray()),
             n => n["functions"]![1]!["parameters"] = new JsonArray(Enumerable.Range(0, 257).Select(_ => JsonValue.Create("Int32") as JsonNode).ToArray()),
             n => n["name"] = "Wrong",
             n => n["revision"] = "9.0.0.0",

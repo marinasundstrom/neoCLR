@@ -85,6 +85,13 @@ pub fn has_boxed_constructor_view(module: &Module, ty: &Type) -> bool {
     !matches!(ty, Type::Union(parts) if parts.iter().any(|part| !module.is_object_reference_type(part)))
 }
 
+pub fn supports_boxed_method(module: &Module, method: &Function) -> bool {
+    let supported =
+        |ty: &Type| supported_value(module, ty) && has_boxed_constructor_view(module, ty);
+    method.parameters.iter().all(supported)
+        && (method.returns == Type::Void || supported(&method.returns))
+}
+
 fn shape(module: &Module, f: &Function, constructor: bool, exact: bool) -> bool {
     f.generic_parameters.is_empty()
         && (!f.receiver_byref || exact && constructor)
@@ -145,7 +152,7 @@ fn matches(module: &Module, f: &Function, args: &[Value]) -> bool {
             .all(|(t, v)| value_matches(module, v, t))
 }
 // kind: 0 selects a class constructor, 1 invokes a method, 2/3 access fields,
-// 4/5 invoke a retained constructor with Value/boxed arguments.
+// 4/5 invoke a retained constructor with Value/boxed arguments; 6 invokes a boxed method.
 fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
     let owner =
         crate::reflection_execution::bound_type(module, &args[0]).map_err(|_| Error::Unbound)?;
@@ -267,7 +274,7 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
         }
     } else {
         let constructor = kind == 0 || exact_constructor;
-        let boxed_arguments = matches!(kind, 0 | 5);
+        let boxed_arguments = matches!(kind, 0 | 5 | 6);
         let element_type = if boxed_arguments {
             object()
         } else {
@@ -345,6 +352,9 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
             f
         };
         validate_target(module, &owner, f, constructor, exact_constructor)?;
+        if kind == 6 && !supports_boxed_method(module, f) {
+            return Err(Error::Unsupported);
+        }
         if kind == 5
             && f.parameters
                 .iter()
@@ -400,6 +410,21 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
             } else {
                 Op::BoxValue(owner.clone())
             });
+        } else if boxed_arguments {
+            if f.returns == Type::Void {
+                if !f.no_result {
+                    body.push(Op::Pop);
+                }
+                body.extend([
+                    Op::LocalAddress(0),
+                    Op::InitializeObject(object()),
+                    Op::Load(0),
+                ]);
+            } else if module.is_object_reference_type(&f.returns) {
+                body.push(Op::CastClass(object()));
+            } else {
+                body.push(Op::BoxValue(f.returns.clone()));
+            }
         } else {
             if f.no_result {
                 body.push(Op::Void);
@@ -423,7 +448,7 @@ pub(crate) fn adapter(
         .map_err(|e| Fault::new(format!("reflection member execution rejected: {e:?}")))?;
     let mut f = service.clone();
     f.impl_flags = 0;
-    f.locals.clear();
+    f.locals = if kind == 6 { vec![object()] } else { vec![] };
     f.body = plan.body;
     Ok(f)
 }

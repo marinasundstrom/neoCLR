@@ -46,6 +46,8 @@ pub fn bind(
                     | "neoCLR.Runtime.ReflectionConstructArgsCheck"
                     | "neoCLR.Runtime.ReflectionInvoke"
                     | "neoCLR.Runtime.ReflectionInvokeCheck"
+                    | "neoCLR.Runtime.ReflectionInvokeBoxed"
+                    | "neoCLR.Runtime.ReflectionInvokeBoxedCheck"
             )
         })
         .map(|(i, _)| i)
@@ -54,7 +56,10 @@ pub fn bind(
     for index in services {
         let f = &input.functions[index];
         let check = f.name.ends_with("Check");
-        let payload = if f.name.starts_with("neoCLR.Runtime.ReflectionInvoke") {
+        let payload = if matches!(
+            f.name.as_str(),
+            "neoCLR.Runtime.ReflectionInvoke" | "neoCLR.Runtime.ReflectionInvokeCheck"
+        ) {
             Type::Value
         } else {
             object.clone()

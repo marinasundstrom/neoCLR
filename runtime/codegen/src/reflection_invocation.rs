@@ -15,7 +15,7 @@ fn match_arguments(
     body: &mut Vec<Op>,
     source: &Module,
     parameters: &[Type],
-    constructor: bool,
+    boxed_arguments: bool,
 ) -> Vec<usize> {
     body.extend([
         Op::Arg(3),
@@ -27,7 +27,7 @@ fn match_arguments(
     let mut misses = vec![body.len()];
     body.push(Op::BranchFalse(0));
     for (index, ty) in parameters.iter().enumerate() {
-        if !constructor {
+        if !boxed_arguments {
             argument(body, index, Type::Value);
             body.push(Op::IsValue(ty.clone()));
             misses.push(body.len());
@@ -64,7 +64,13 @@ fn finish_misses(body: &mut [Op], misses: Vec<usize>) {
     }
 }
 
-fn call(body: &mut Vec<Op>, source: &Module, f: &Function, constructor: bool) {
+fn call(
+    body: &mut Vec<Op>,
+    source: &Module,
+    f: &Function,
+    constructor: bool,
+    boxed_arguments: bool,
+) {
     let owner = f.owner.clone().unwrap();
     let object = Type::from_name("System.Object");
     if !constructor && f.instance {
@@ -74,13 +80,13 @@ fn call(body: &mut Vec<Op>, source: &Module, f: &Function, constructor: bool) {
         argument(
             body,
             index,
-            if constructor {
+            if boxed_arguments {
                 object.clone()
             } else {
                 Type::Value
             },
         );
-        body.push(if !constructor {
+        body.push(if !boxed_arguments {
             Op::UnpackValue(ty.clone())
         } else if source.is_object_reference_type(ty) {
             Op::CastClass(ty.clone())
@@ -106,6 +112,21 @@ fn call(body: &mut Vec<Op>, source: &Module, f: &Function, constructor: bool) {
     });
     if constructor {
         body.push(Op::CastClass(object));
+    } else if boxed_arguments {
+        if f.returns == Type::Void {
+            if !f.no_result {
+                body.push(Op::Pop);
+            }
+            body.extend([
+                Op::LocalAddress(0),
+                Op::InitializeObject(object),
+                Op::Load(0),
+            ]);
+        } else if source.is_object_reference_type(&f.returns) {
+            body.push(Op::CastClass(object));
+        } else {
+            body.push(Op::BoxValue(f.returns.clone()));
+        }
     } else {
         if f.no_result {
             body.push(Op::Void);
@@ -123,6 +144,7 @@ pub(super) fn bind_service(
     retention: &Value,
 ) -> Result<Vec<usize>, Error> {
     let search = input.functions[index].name.contains("ConstructArgs");
+    let boxed_method = input.functions[index].name.contains("InvokeBoxed");
     let check = input.functions[index].name.ends_with("Check");
     let mut body = Vec::new();
     let mut roots = vec![];
@@ -179,6 +201,14 @@ pub(super) fn bind_service(
                     && (f.name.ends_with("..ctor") == search)
             }) {
                 let status = neoclr::native_metadata::invocation_status(source, &owner, f, search);
+                let status = if status == 0
+                    && boxed_method
+                    && !neoclr::native_metadata::supports_boxed_method(source, f)
+                {
+                    2
+                } else {
+                    status
+                };
                 if search {
                     if !neoclr::native_metadata::constructor_search_candidate(source, &owner, f) {
                         continue;
@@ -200,7 +230,8 @@ pub(super) fn bind_service(
                     if status != 0 {
                         reject(&mut body, check, status);
                     } else {
-                        let misses = match_arguments(&mut body, source, &f.parameters, false);
+                        let misses =
+                            match_arguments(&mut body, source, &f.parameters, boxed_method);
                         body.push(Op::Arg(2));
                         if f.instance {
                             body.extend([
@@ -216,7 +247,7 @@ pub(super) fn bind_service(
                         if check {
                             body.push(Op::Int(0));
                         } else {
-                            call(&mut body, source, &input.functions[fi], false);
+                            call(&mut body, source, &input.functions[fi], false, boxed_method);
                             roots.push(fi);
                         }
                         body.push(Op::Return);
@@ -239,7 +270,7 @@ pub(super) fn bind_service(
                         if check {
                             body.push(Op::Int(0));
                         } else {
-                            call(&mut body, source, &input.functions[fi], true);
+                            call(&mut body, source, &input.functions[fi], true, true);
                             roots.push(fi);
                         }
                         body.push(Op::Return);
@@ -253,7 +284,13 @@ pub(super) fn bind_service(
     }
     reject(&mut body, check, 1);
     let service = &mut input.functions[index];
-    service.locals = if search { vec![Type::Int32] } else { vec![] };
+    service.locals = if search {
+        vec![Type::Int32]
+    } else if boxed_method && !check {
+        vec![Type::from_name("System.Object")]
+    } else {
+        vec![]
+    };
     service.body = body;
     service.impl_flags = 0;
     Ok(roots)

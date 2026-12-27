@@ -76,5 +76,5 @@ internal class ConstructorPlan {
 
     internal func ParameterType(index: int) -> TypeInfo => storedParameters[index].ParameterType
 
-    internal func Invoke(arguments: Object?[]) -> Result<Object, ConstructorInvocationError> => constructor.InvokeBoxed(arguments)
+    internal func Invoke(arguments: Object?[]) -> Result<Object, ConstructorInvocationError> => constructor.Invoke(arguments)
 }

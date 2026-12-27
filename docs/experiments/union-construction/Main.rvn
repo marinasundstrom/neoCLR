@@ -59,8 +59,8 @@ public class ItemRouteFactory {
     }
 
     func Create(id: int) -> Result<CatalogRoutes, ReflectionError> {
-        let payload = caseConstructor.Invoke(Value.From(id)).MapError(error => error.ToReflectionError())?
-        let route = unionConstructor.InvokeBoxed(payload).MapError(error => error.ToReflectionError())?
+        let payload = caseConstructor.InvokeValues(Value.From(id)).MapError(error => error.ToReflectionError())?
+        let route = unionConstructor.Invoke(payload).MapError(error => error.ToReflectionError())?
         if route is CatalogRoutes value {
             return Ok(value)
         }
@@ -96,18 +96,18 @@ func Main() {
     }
     Check(first == 42 && second == -7, "Independent union values")
     let constructor = typeof(Product).GetConstructors()[0]
-    let Ok(value) = constructor.Invoke(Value.From(19)) else {
+    let Ok(value) = constructor.InvokeValues(Value.From(19)) else {
         Panic("Reference constructor failed")
         return
     }
     Check(((Product)value).Id == 19, "Reference construction")
-    Check(constructor.Invoke(Value.From("19")) is Failure(ConstructorInvocationError.InvalidArguments), "Exact argument type")
+    Check(constructor.InvokeValues(Value.From("19")) is Failure(ConstructorInvocationError.InvalidArguments), "Exact argument type")
     Check(constructor.Invoke() is Failure(ConstructorInvocationError.InvalidArguments), "Exact arity")
-    Check(constructor.Invoke(Value.From<Object?>(null)) is Failure(ConstructorInvocationError.InvalidArguments), "Null value rejected")
+    Check(constructor.InvokeValues(Value.From<Object?>(null)) is Failure(ConstructorInvocationError.InvalidArguments), "Null value rejected")
     let denied = typeof(Locked).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic)[0]
     Check(denied.Invoke() is Failure(ConstructorInvocationError.AccessDenied), "Private constructor rejected")
     let caseConstructor = typeof(TextRoutes.Item).GetConstructors()[0]
-    let Ok(payload) = caseConstructor.Invoke(Value.From("catalog"), Value.From(23)) else {
+    let Ok(payload) = caseConstructor.InvokeValues(Value.From("catalog"), Value.From(23)) else {
         Panic("Mixed case constructor failed")
         return
     }
@@ -115,7 +115,7 @@ func Main() {
     for carrier in typeof(TextRoutes).GetConstructors() {
         let parameters = carrier.GetParameters()
         if parameters.Count == 1 && parameters[0].ParameterType.Equals(typeof(TextRoutes.Item)) {
-            let Ok(boxed) = carrier.InvokeBoxed(payload) else {
+            let Ok(boxed) = carrier.Invoke(payload) else {
                 Panic("Mixed carrier constructor failed")
                 return
             }
