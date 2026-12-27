@@ -143,7 +143,7 @@ Reviewed in the Raven `neoclr` checkout on 2026-09-19, revision `9b2a558ae`:
 Those links identify the reviewed source revision, which may remain local until
 pushed. They document language guidance, not a claim that every Raven/.NET feature
 is admitted by neoCLR's preview importer. Examples below use the neoCLR contracts;
-for example its Result error case is named `Error`.
+for example its Result failure case is named `Failure`.
 
 ## Bindings, properties and layout
 
@@ -161,11 +161,19 @@ contract, not require explicit `field` syntax in the source. This author clarifi
 was recorded on 2026-09-24; it does not require rewriting every existing storage
 declaration at once.
 
-Prefer an expression-bodied property for a single getter expression:
+Use an initialized read-only property when each instance should retain the value set at construction. Use the short optional cases `None` and `Some(value)` when the declared type and imports resolve them.
 
 ```raven
-val DeclaringType: Optional<TypeInfo> => Some(StoredDeclaringType)
+import System.*
+import System.Optional.*
+
+class PageSettings {
+    val Title: Optional<string> = None
+    val Language: Optional<string> = Some("en")
+}
 ```
+
+Use an expression-bodied getter when a read should compute or forward a value. For example, Neo.Web's `CanRegister` reads the application's current startup and disposal flags. Storing that expression at construction would leave the property stale.
 
 Use properties for contextual state or identity, such as TaskQueue.Current and
 TaskQueue.Default, including internal Raven-facing runtime-service accessors. Native
@@ -193,38 +201,25 @@ func FindPrice(product: int) -> Optional<int> {
     if product == 7 {
         return Some(42)
     }
-    return None()
+    return None
 }
 
 let price: Optional<int> = Some(42)
 ```
 
-Imported cases also avoid qualified Result factories when the expected carrier is
-known:
+When an expected union type and the imported case names are unambiguous, use the short case name. A return type, parameter type, or annotated binding can supply the expected type. In neoCLR, `System.Result` declares `Ok` and `Failure`.
 
 ```raven
 import System.*
 import System.Result.*
 
-let failure: Result<int, string> = Failure("Unavailable")
+func ReadCount(available: bool) -> Result<int, string> {
+    if available { return Ok(42) }
+    return Failure("Unavailable")
+}
 ```
 
-Prefer this to repeating `Result<int, string>.Failure("Unavailable")` on the right.
-The same rule applies to Optional and other imported union cases throughout runtime
-code, samples, tests and website content. Keep qualification when required to
-resolve a name or provide type information that cannot otherwise be inferred.
-
-The development library removes the legacy `System.Error` message wrapper that
-collided with this case name. Rebuild the reference library and callers together;
-older SDK/reference bundles can still require qualification.
-
-The return type or annotation supplies the carrier type. Keep that context: an
-unannotated case construction can infer the case type instead of the intended
-carrier. Qualify a constructor when required to disambiguate a name. The desired
-`Optional<T>.Some(value)` spelling is not currently exposed by this target's Optional
-reference contract; imported `Some(value)` works and is the tested spelling here.
-Do not add explicit carrier wrappers merely to compensate for a missing expected
-type. Payload-free construction currently uses `None()` in these target samples.
+The same convention applies to application-defined union cases. Keep qualification when names collide or when type inference needs it. An unannotated binding can infer an individual case type when the caller intended the union.
 
 For a typed binding in a match arm, prefer `Type name => ...` (for example,
 `string text => ...`). Raven also supports `let name: Type => ...`; the author

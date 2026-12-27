@@ -26756,3 +26756,7 @@ The author asked for initialized read-only properties on the closed-registration
 error because all three diagnostic values are fixed at construction. The
 implementation uses `val ... = ...`. The native image contains private backing
 fields and getter-only properties for `Message`, `Cause`, and `StackTrace`.
+
+The author requested this as a general convention and noted that target typing
+also makes short optional and result cases readable. The guides use `None`,
+`Some(value)`, `Ok(value)`, and neoCLR's declared failure case, `Failure(error)`.
