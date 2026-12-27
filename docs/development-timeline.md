@@ -4,6 +4,8 @@
 
 The author asked for factual feature explanations, examples where possible and a reason for each development note. The assistant used the Field Notes home page to demonstrate Markdown and removed HTTP implementation history from the feature guide. The author requested a commit and push with deployment on hold. [Editorial rules](design/feature-pages.md#editing-a-platform-page)
 
+During the WebDemo output caching pass, the author asked for preview availability to appear in notes or badges. The assistant updated the editorial rules and separated SDK and feature availability from the Neo.Web walkthroughs.
+
 The author also suggested revisiting Field Notes to generate navigation and article lists from the available pages. The author suggested a YAML file for the main navigation. The assistant proposed using it to specify menu labels, order and paths, with article lists derived separately from page metadata. Both remain future work. The sample currently keeps its recent-post links in the authored `pages/index.md`.
 
 ## 2026-12-27 — YAML metadata for Markdown pages

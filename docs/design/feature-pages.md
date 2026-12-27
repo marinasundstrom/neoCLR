@@ -15,6 +15,9 @@ development-only behavior and proposals visibly separate.
   revise its explanation in place. Put build history, compiler workarounds
   for maintainers, test runs and branch details in the repository. Link to a
   benchmark page when measurements help a reader make a choice.
+- Put preview availability in a separate note or badge. Use a page-level note
+  for a shared SDK requirement and a local note for a feature with a different
+  release boundary. Keep feature headings and explanations focused on behavior.
 - Keep a development note when it changes the reader’s decision: which SDK
   to install, what runs on their platform, what input is supported, or how
   they must handle a failure. Put it beside the affected example. One note

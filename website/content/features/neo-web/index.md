@@ -1,8 +1,12 @@
-# Neo.Web experimental web framework
+# Neo.Web web framework
+
+<a id="neo.web-experimental-web-framework"></a>
 
 Neo.Web builds on `System.Web.Http.HttpServer`. Use `WebApplicationBuilder` to
 configure services, then register middleware and routes on the built application.
-WebDemo uses a matching development SDK. [Run the reference application](/cases/neo-web/)
+[Run the reference application](/cases/neo-web/)
+
+> **Preview availability** — These examples use the development SDK with the matching Neo.Web library.
 
 ## Follow a greeting request
 
@@ -37,11 +41,13 @@ endpoint are never called.
 
 ## Static files
 
-Development builds can serve assets with `app.UseStaticFiles("public")!`. A GET for `/images/logo.png` serves the bytes in `public/images/logo.png`. Missing files continue through the pipeline. [Supported file types and limits](/docs/neo-web.html#static-files-development)
+Serve static assets with `app.UseStaticFiles("public")!`. A GET for `/images/logo.png` serves the bytes in `public/images/logo.png`. Missing files continue through the pipeline. [Supported file types and limits](/docs/neo-web.html#static-files-development)
 
 ## Request localization
 
-Development after Preview 20 adds opt-in `UseRequestLocalization`. An endpoint can choose its message with `context.UILanguage` and format its values with `context.Culture`. Applications configure the supported values and defaults for each. The [elapsed-time sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization) loads English and French JSON catalogues at startup. The French template puts its duration first and uses the decimal separator selected for that request. [API reference](/docs/neo-web.html#request-localization-development-after-preview-20)
+> **Preview availability** — Request localization requires a development SDK newer than Preview 20.
+
+Enable request localization with `UseRequestLocalization`. An endpoint can choose its message with `context.UILanguage` and format its values with `context.Culture`. Applications configure the supported values and defaults for each. The [elapsed-time sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization) loads English and French JSON catalogues at startup. The French template puts its duration first and uses the decimal separator selected for that request. [API reference](/docs/neo-web.html#request-localization-development-after-preview-20)
 
 ## Start with one request handler
 
@@ -116,7 +122,9 @@ pipeline, including middleware work after the endpoint returns. WebDemo installs
 {{NEO_WEB_MIDDLEWARE}}
 ```
 
-### Typed middleware (development)
+<a id="typed-middleware-development"></a>
+
+### Typed middleware
 
 Register a middleware class in DI before building the application, then add it
 to the pipeline with `UseMiddleware<T>()`. Its `InvokeAsync` method receives the
@@ -126,17 +134,44 @@ the middleware when the request reaches that stage. WebDemo registers
 
 ## Response caching example
 
-Development builds include [OutputCacheMiddleware](/docs/api/Neo/Web/OutputCacheMiddleware/).
-Apps opt public paths in and invalidate a path when its source changes. The middleware applies HTTP
-eligibility rules and owns response bytes. Applications can also use the generic
-keyed cache independently of HTTP.
+WebDemo maps two paths to the same handler. Each call to `Computed` increments
+an execution counter and produces the same text. A third endpoint reads the counters.
 
-The [initial measurements](/benchmarks/neo-web/) show both saved handler executions
-and cache overhead, with startup and warmed request times kept separate.
+```raven
+{{NEO_WEB_CACHE_ENDPOINTS}}
+```
+
+WebDemo includes only `/cached` in its [OutputCacheMiddleware](/docs/api/Neo/Web/OutputCacheMiddleware/)
+configuration. Start a fresh WebDemo process on port 8080. Suppress curl’s default
+`Accept` header because requests with that header bypass the output cache.
+
+```sh
+for path in cached cached uncached uncached; do
+  curl -si -H 'Accept:' "http://127.0.0.1:8080/$path"
+  echo
+  curl -s -H 'Accept:' http://127.0.0.1:8080/cache-stats
+  echo
+done
+```
+
+The counters start at zero. Each row shows the totals reported by
+`/cache-stats` immediately after the request.
+
+| Request | How the response is produced | Hits | Misses | Executions |
+| --- | --- | ---: | ---: | ---: |
+| First `GET /cached` | `Computed` runs and the middleware stores its response bytes. | 0 | 1 | 1 |
+| Second `GET /cached` | The middleware serves the stored bytes. | 1 | 1 | 1 |
+| First `GET /uncached` | `Computed` runs. | 1 | 1 | 2 |
+| Second `GET /uncached` | `Computed` runs again. | 1 | 1 | 3 |
+
+All four requests return `Computed 894`. WebDemo enables the `Cache-Status` header,
+so the second response also reports `NeoWeb; hit`. Reading `/cache-stats` leaves
+all three counters unchanged. The [benchmark](/benchmarks/neo-web/) measures
+the cost of these two paths separately from startup.
 
 ## Request cancellation
 
-Development request cancellation binds `CancellationToken` to
+Neo.Web binds `CancellationToken` to
 `HttpContext.RequestAborted`. Peer closure/error and server shutdown cancel it;
 successful response completion does not. Monitoring is lazy and nonconsuming,
 although unread socket data delays disconnect detection. WebDemo's
@@ -258,7 +293,9 @@ A domain object became a download
 The endpoint supplies the file data; the mapper owns the attachment header and
 choice of HTTP result. [WebDemo mapper implementations](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/src/WebDemo.Logic/ResultMapping.rvn)
 
-## Route groups (development)
+<a id="route-groups-development"></a>
+
+## Route groups
 
 Use [MapGroup](/docs/neo-web.html#route-groups-development) when several
 endpoints share a prefix. Groups can nest. In WebDemo, the parent supplies
