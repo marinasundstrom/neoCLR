@@ -25,8 +25,7 @@ instance, so its receiver is `null`.
 {{REFLECTION_FIELD_SAMPLE}}
 ```
 
-Setting `Count` changes the instance itself. Reading it back returns a
-`Value` containing the integer `41`. Reading or writing a property calls its
+Setting `Count` changes the instance itself. Reading it back with `GetValue` returns the boxed integer `41`. For a structural field or property, use `GetExactValue` and `SetExactValue` to preserve its declared type. Reading or writing a property calls its
 getter or setter and can execute application code.
 
 ## Explicit failures
@@ -43,7 +42,7 @@ also reject the supplied value. Invoking a selected constructor reports
 | Assign a string to the integer field | `FieldWriteError.InvalidValue` |
 | Write to the readonly field or read the private field | `AccessDenied` |
 
-For an `int | bool` field or property, declare `let answer: int | bool = 42` and call `choice.SetValue(model, answer)`. The carrier returned by `GetValue` retains the union type, so extracting the union also recovers its active integer.
+For an `int | bool` field or property, declare `let answer: int | bool = 42` and call `choice.SetExactValue(model, answer)`. The carrier returned by `GetExactValue` retains the union type, so extracting the union also recovers its active integer.
 
 A descriptor can reveal a private field without granting permission to read
 it. Constructor selection accepts exact scalar types or assignable references.

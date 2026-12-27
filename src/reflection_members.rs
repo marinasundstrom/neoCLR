@@ -24,26 +24,28 @@ fn object() -> Type {
     Type::from_name("System.Object")
 }
 /// Field reflection transports supported scalars, references and structural unions as exact Values.
-pub fn supported_field_value(module: &Module, ty: &Type) -> bool {
-    crate::reflection_properties::supported_value(module, ty) || matches!(ty, Type::Union(_))
+pub fn supported_field_value(module: &Module, ty: &Type, exact: bool) -> bool {
+    (exact || has_boxed_view(module, ty))
+        && (supported_value(module, ty) || matches!(ty, Type::Union(_)))
 }
 
 /// Runtime and retained field adapters share the same intrinsic signatures.
-pub fn field_signature(setter: bool, check: bool) -> (Vec<Type>, Type) {
+pub fn field_signature(setter: bool, check: bool, exact: bool) -> (Vec<Type>, Type) {
     let mut parameters = vec![
         Type::RuntimeTypeHandle,
         Type::Int32,
         Type::from_name("System.Object"),
     ];
+    let payload = if exact { Type::Value } else { object() };
     if setter {
-        parameters.push(Type::Value);
+        parameters.push(payload.clone());
     }
     (
         parameters,
         if check || setter {
             Type::Int32
         } else {
-            Type::Value
+            payload
         },
     )
 }
@@ -81,13 +83,12 @@ fn target(f: &Function) -> FunctionRef {
     }
 }
 /// Object-based invocation can only supply a union through its reference view.
-pub fn has_boxed_constructor_view(module: &Module, ty: &Type) -> bool {
+pub fn has_boxed_view(module: &Module, ty: &Type) -> bool {
     !matches!(ty, Type::Union(parts) if parts.iter().any(|part| !module.is_object_reference_type(part)))
 }
 
 pub fn supports_boxed_method(module: &Module, method: &Function) -> bool {
-    let supported =
-        |ty: &Type| supported_value(module, ty) && has_boxed_constructor_view(module, ty);
+    let supported = |ty: &Type| supported_value(module, ty) && has_boxed_view(module, ty);
     method.parameters.iter().all(supported)
         && (method.returns == Type::Void || supported(&method.returns))
 }
@@ -102,7 +103,7 @@ fn shape(module: &Module, f: &Function, constructor: bool, exact: bool) -> bool 
             if !constructor || exact {
                 crate::reflection_properties::supported_property_value(module, t, true)
             } else {
-                has_boxed_constructor_view(module, t) && supported_value(module, t)
+                has_boxed_view(module, t) && supported_value(module, t)
             }
         })
         && (constructor
@@ -158,7 +159,7 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
         crate::reflection_execution::bound_type(module, &args[0]).map_err(|_| Error::Unbound)?;
     let d = module.type_definition(&owner).ok_or(Error::Unsupported)?;
     let exact_constructor = matches!(kind, 4 | 5);
-    if (!d.is_reference_type && !exact_constructor && !matches!(kind, 2 | 3))
+    if (!d.is_reference_type && !exact_constructor && !matches!(kind, 2 | 3 | 7 | 8))
         || d.representation != Representation::Record
         || (!d.generic_parameters.is_empty() && !exact_constructor)
     {
@@ -174,7 +175,32 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
         return Err(Error::Missing);
     };
     let mut body = Vec::new();
-    if kind == 2 || kind == 3 {
+    if matches!(kind, 2 | 3 | 7 | 8) {
+        let setter = matches!(kind, 3 | 8);
+        let exact = kind < 7;
+        let matches_payload = |value: &Value, ty: &Type| {
+            if exact {
+                matches!(value, Value::Erased(v) if v.ty() == *ty)
+            } else {
+                value_matches(module, value, ty)
+            }
+        };
+        let unpack = |ty: &Type| {
+            if exact {
+                Op::UnpackValue(ty.clone())
+            } else {
+                convert(module, ty)
+            }
+        };
+        let pack = |ty: Type| {
+            if exact {
+                Op::PackValue(ty)
+            } else if module.is_object_reference_type(&ty) {
+                Op::CastClass(object())
+            } else {
+                Op::BoxValue(ty)
+            }
+        };
         let index = usize::try_from(index).map_err(|_| Error::Missing)?;
         if index >= d.fields.len() {
             if d.visibility != Visibility::Public {
@@ -182,32 +208,32 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
             }
             let slot = index - d.fields.len();
             if let Some(field) = d.static_fields.get(slot) {
-                if field.visibility != Visibility::Public || kind == 3 && field.readonly {
+                if field.visibility != Visibility::Public || setter && field.readonly {
                     return Err(Error::Access);
                 }
-                if !supported_field_value(module, &field.ty) {
+                if !supported_field_value(module, &field.ty, exact) {
                     return Err(Error::Unsupported);
                 }
-                if kind == 3 {
-                    if !matches!(&args[3], Value::Erased(v) if v.ty() == field.ty) {
+                if setter {
+                    if !matches_payload(&args[3], &field.ty) {
                         return Err(Error::Value);
                     }
                     body.extend([
                         Op::Arg(3),
-                        Op::UnpackValue(field.ty.clone()),
+                        unpack(&field.ty),
                         Op::SetStaticField { owner, index: slot },
                         Op::Int(0),
                     ]);
                 } else {
                     body.push(Op::StaticField { owner, index: slot });
-                    body.push(Op::PackValue(field.ty.clone()));
+                    body.push(pack(field.ty.clone()));
                 }
             } else {
                 let literal = d
                     .literal_fields
                     .get(slot - d.static_fields.len())
                     .ok_or(Error::Missing)?;
-                if literal.visibility != Visibility::Public || kind == 3 {
+                if literal.visibility != Visibility::Public || setter {
                     return Err(Error::Access);
                 }
                 body.extend([
@@ -215,7 +241,7 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
                         .value
                         .instruction()
                         .map_err(|_| Error::Unsupported)?,
-                    Op::PackValue(literal.value.ty()),
+                    pack(literal.value.ty()),
                 ]);
             }
             body.push(Op::Return);
@@ -225,7 +251,7 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
             return Err(Error::Unsupported);
         }
         let field = d.fields.get(index).ok_or(Error::Missing)?;
-        if !supported_field_value(module, &field.ty) {
+        if !supported_field_value(module, &field.ty, exact) {
             return Err(Error::Unsupported);
         }
         if field.visibility != Visibility::Public
@@ -235,7 +261,7 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
         {
             return Err(Error::Access);
         }
-        if kind == 3
+        if setter
             && (d
                 .origin
                 .as_ref()
@@ -249,7 +275,7 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
         if !module.reference_assignable(&receiver.concrete_type(), &owner) {
             return Err(Error::Receiver);
         }
-        if kind == 3 && !matches!(&args[3], Value::Erased(v) if v.ty() == field.ty) {
+        if setter && !matches_payload(&args[3], &field.ty) {
             return Err(Error::Value);
         }
         let offset = crate::inheritance::fields(module, &owner)
@@ -261,16 +287,16 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
             return Err(Error::Access);
         }
         body.extend([Op::Arg(2), Op::CastClass(owner)]);
-        if kind == 3 {
+        if setter {
             body.extend([
                 Op::Arg(3),
-                Op::UnpackValue(field.ty.clone()),
+                unpack(&field.ty),
                 Op::SetField(offset),
                 Op::Int(0),
             ]);
         } else {
             body.push(Op::Field(offset));
-            body.push(Op::PackValue(field.ty.clone()));
+            body.push(pack(field.ty.clone()));
         }
     } else {
         let constructor = kind == 0 || exact_constructor;
@@ -355,11 +381,7 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
         if kind == 6 && !supports_boxed_method(module, f) {
             return Err(Error::Unsupported);
         }
-        if kind == 5
-            && f.parameters
-                .iter()
-                .any(|t| !has_boxed_constructor_view(module, t))
-        {
+        if kind == 5 && f.parameters.iter().any(|t| !has_boxed_view(module, t)) {
             return Err(Error::Unsupported);
         }
         let valid_arguments = if boxed_arguments {

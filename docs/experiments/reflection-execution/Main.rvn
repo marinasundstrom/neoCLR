@@ -47,7 +47,7 @@ func CreateReport() -> Result<Object, ReflectionError> {
     let report = typeof(Report).CreateInstance().MapError(error => error.ToReflectionError())?
     let count = Property("Count")
     let initial = count.GetValue(report).MapError(error => error.ToReflectionError())?
-    Check(initial.Is<int>() && (int)initial == 7)
+    Check(initial is int initialCount && initialCount == 7)
     let _ = count.SetValue(report, 41).MapError(error => error.ToReflectionError())?
     let _ = Property("Name").SetValue(report, "Café").MapError(error => error.ToReflectionError())?
     return Ok(report)
@@ -59,12 +59,12 @@ func Main() {
     if let Ok(report) = CreateReport() {
         let count = Property("Count")
         if let Ok(value) = count.GetValue(report) {
-            Check(value.Is<int>() && (int)value == 42)
+            Check(value is int n && n == 42)
         } else {
             Panic("Property read failed")
         }
         Check(count.SetValue(report, "wrong") is Failure(PropertyWriteError.InvalidValue))
-        Check(count.SetValue<string?>(report, null) is Failure(PropertyWriteError.InvalidValue))
+        Check(count.SetExactValue<string?>(report, null) is Failure(PropertyWriteError.InvalidValue))
         Check(count.GetValue(null) is Failure(PropertyReadError.InvalidReceiver))
         Check(Property("ReadOnly").SetValue(report, 1) is Failure(PropertyWriteError.MissingAccessor))
         let restricted = Property("Restricted")
@@ -77,23 +77,26 @@ func Main() {
         }
         Check(restricted.SetValue(report, 1) is Failure(PropertyWriteError.AccessDenied))
         let name = Property("Name")
-        Check(name.SetValue<string?>(report, null) is Ok(_))
-        if let Ok(nullableValue) = name.GetValue(report) {
+        Check(name.SetExactValue<string?>(report, null) is Ok(_))
+        if let Ok(nullableValue) = name.GetExactValue(report) {
             Check(nullableValue.Is<string?>() && (string?)nullableValue is null)
         } else {
             Panic("Nullable property read failed")
         }
+        Check(name.GetValue(report)! is null)
         let choice = Property("Choice")
+        Check(choice.GetValue(report) is Failure(PropertyReadError.UnsupportedProperty))
+        Check(choice.SetValue(report, 7) is Failure(PropertyWriteError.UnsupportedProperty))
         let answer: int | bool = 42
-        choice.SetValue(report, answer)!
-        Check(choice.SetValue(report, 7) is Failure(PropertyWriteError.InvalidValue))
-        let packed = choice.GetValue(report)!
+        choice.SetExactValue(report, answer)!
+        Check(choice.SetExactValue(report, 7) is Failure(PropertyWriteError.InvalidValue))
+        let packed = choice.GetExactValue(report)!
         Check(packed.Type.Equals(typeof(int | bool)) && !packed.Is<int>())
         let first = (int | bool)packed
         Check(first is int n && n == 42)
         let replacement = Value.From<int | bool>(true)
-        choice.SetValue(report, replacement)!
-        let second = (int | bool)choice.GetValue(report)!
+        choice.SetExactValue(report, replacement)!
+        let second = (int | bool)choice.GetExactValue(report)!
         Check(second is bool flag && flag)
         Console.WriteLine("Reflection checks passed")
     } else {

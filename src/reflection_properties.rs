@@ -47,9 +47,10 @@ pub(crate) fn supported_value(module: &Module, ty: &Type) -> bool {
 
 /// Payload shapes accepted by the interpreter and native property adapters.
 pub fn supported_property_value(module: &Module, ty: &Type, exact: bool) -> bool {
-    supported_value(module, ty)
-        || module.is_boxable_record_property(ty)
-        || exact && matches!(ty, Type::Union(_))
+    (exact || crate::reflection_members::has_boxed_view(module, ty))
+        && (supported_value(module, ty)
+            || module.is_boxable_record_property(ty)
+            || exact && matches!(ty, Type::Union(_)))
 }
 
 pub(crate) fn value_matches(module: &Module, value: &Value, target: &Type) -> bool {

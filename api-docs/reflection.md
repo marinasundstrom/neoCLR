@@ -9,9 +9,9 @@ See the separate [Reflection feature page](/features/reflection/) for a walkthro
 
 - `TypeInfo.CreateInstance() -> Result<Object, DefaultConstructionError>` invokes a public
   parameterless constructor on a concrete, nongeneric reference class.
-- `PropertyInfo.GetValue(receiver: Object?) -> Result<Value, PropertyReadError>` invokes the getter and packs its declared return type.
-- `PropertyInfo.SetValue<T>(receiver: Object?, value: T)` packs the static argument type. The overload taking `Value` uses its represented type directly. Both return `Result<(), PropertyWriteError>`.
-- `GetBoxedValue(receiver: Object?) -> Result<Object?, PropertyReadError>` and `SetBoxedValue(receiver: Object?, value: Object?) -> Result<(), PropertyWriteError>` serve mappers that work with boxed scalars and compatible object references.
+- `PropertyInfo.GetExactValue(receiver: Object?) -> Result<Value, PropertyReadError>` invokes the getter and packs its declared return type.
+- `PropertyInfo.SetExactValue<T>(receiver: Object?, value: T)` packs the static argument type. The overload taking `Value` uses its represented type directly. Both return `Result<(), PropertyWriteError>`.
+- `GetValue(receiver: Object?) -> Result<Object?, PropertyReadError>` and `SetValue(receiver: Object?, value: Object?) -> Result<(), PropertyWriteError>` serve mappers that work with boxed scalars and compatible object references.
 
 Parameterless construction on a retained primitive such as `typeof(int)` returns
 `DefaultConstructionError.UnsupportedType`. For JIT execution, select
@@ -42,15 +42,15 @@ Compatible derived receivers are supported, and ordinary virtual dispatch select
 the implementation. Getters and setters execute user code; reflection does not
 read or overwrite a backing field directly.
 
-A getter returns one [Value](value.md) with its declared type. If the property
+`GetExactValue` returns a [Value](value.md) carrying the declared property type. If the property
 type is known, extract it with `TryGet<T>()`. If it is discovered at runtime,
 inspect the carrier’s `Type`. For example, a consumer of an `int | bool`
 property can write and read the union directly.
 
 ```raven
 let answer: int | bool = 42
-property.SetValue(model, answer)!
-let packed = property.GetValue(model)!
+property.SetExactValue(model, answer)!
+let packed = property.GetExactValue(model)!
 if let Some(choice) = packed.TryGet<int | bool>() {
     if choice is int number { Console.WriteLine(number) }
 }
@@ -58,7 +58,7 @@ if let Some(choice) = packed.TryGet<int | bool>() {
 
 Passing a bare integer returns `PropertyWriteError.InvalidValue` before the setter runs. The same exact-type
 rule applies to supported scalar, reference, enum and value-record properties.
-Use `SetValue<string?>(receiver, null)` to supply a typed null.
+Use `SetExactValue<string?>(receiver, null)` to supply a typed null.
 
 The boxed accessors preserve reference assignability and exact scalar boxes for
 object-based mappers. Use the Value accessors for structural union properties.
@@ -123,8 +123,8 @@ Use null for static methods and a compatible non-null object for instance method
 Pack each argument using its declared parameter type. For example, `Value.From<int | bool>(42)` passes an integer as a structural union. A successful call packs the declared return type, including unit for a void method and the reference type for a null result. Virtual calls dispatch normally.
 
 [FieldReflectionExtensions](xref:System.Runtime.Reflection.FieldReflectionExtensions)
-adds `GetValue(Object?) -> Result<Value, FieldReadError>` and
-`SetValue(Object?, Value) -> Result<(), FieldWriteError>`. Fields must be public instance or static fields (including readable literals);
+adds `GetValue(Object?) -> Result<Object?, FieldReadError>` and
+`SetValue(Object?, Object?) -> Result<(), FieldWriteError>`. Fields must be public instance or static fields (including readable literals);
 source read-only and literal fields cannot be assigned. Private helper visibility
 does not grant permission. New origins retain field_access and field_readonly arrays;
 old imported fields without those admission flags cannot execute through reflection.
@@ -279,15 +279,15 @@ This descriptor does not grant direct invocation of a runtime-owned initializer.
 
 Field `GetValue`/`SetValue` support public instance fields of nongeneric reference
 classes and public static fields of nongeneric nominal records. Static operations
-ignore the receiver, like .NET FieldInfo. Reads return `Result<Value, FieldReadError>`, preserving the declared type of
+ignore the receiver, like .NET FieldInfo. The boxed getter returns `Result<Object?, FieldReadError>`. Exact reads return `Result<Value, FieldReadError>`, preserving the declared type of
 supported scalar, reference and structural union fields. For example, reading an
 `int | bool` field that contains 42 produces a carrier whose `Is<int | bool>()`
-returns true. The generic `SetValue<T>` packs the argument using its static type.
+returns true. The generic `SetExactValue<T>` packs the argument using its static type.
 For an `int | bool` field, declare `let answer: int | bool = 42` and call
-`field.SetValue(model, answer)`. Passing a bare `42` packs an `int` and
-returns `FieldWriteError.InvalidValue`. Use `SetValue<Model?>(model, null)`
+`field.SetExactValue(model, answer)`. Passing a bare `42` packs an `int` and
+returns `FieldWriteError.InvalidValue`. Use `SetExactValue<Model?>(model, null)`
 to supply a typed null. Passing an existing [Value](value.md) selects the
-carrier overload and preserves its represented type. The receiver parameter remains `Object?`.
+carrier overload and preserves its represented type. Read the carrier with `GetExactValue(receiver)`. Use `GetValue` and `SetValue` for boxed arguments and results. Both paths use an `Object?` receiver.
 Writes return `Result<(), FieldWriteError>`. Both operations can report
 `UnboundMetadata`, `UnsupportedField`, `AccessDenied` or `InvalidReceiver`.
 A readonly or literal write reports `AccessDenied`. A write with an incompatible

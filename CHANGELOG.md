@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- Fields and properties use `GetValue` and `SetValue` for boxed access. Rename exact carrier calls to `GetExactValue` or `SetExactValue`. The generic exact setter preserves the argument’s static type. Existing boxed property callers can drop `Boxed` from the method names.
+
 - `MethodInfo.Invoke` and `ConstructorInfo.Invoke` take boxed arguments. Use `InvokeValues` for exact `Value` carriers, including structural unions. Both constructor forms return `Object`. A void method returns null through `Invoke` and a unit carrier through `InvokeValues`. Rebuild clients and rename calls that supplied carriers.
 - Native metadata authoring and reading admit up to 8,192 methods per assembly so the expanded core can be rebuilt and imported. The CLI profile retains its 4,096-method limit.
 

@@ -7,6 +7,7 @@ import System.Result.*
 
 public class Model {
     field Count: int = 0
+    field Peer: Model? = null
     field Choice: int | bool = false
     readonly field Fixed: int = 8
     private var secret: int = 19
@@ -67,24 +68,32 @@ func Exercise() -> Result<(), ReflectionError> {
     Check(doubled is int product && product == 42)
     let _ = Field("Count").SetValue(model, 41).MapError(error => error.ToReflectionError())?
     let count = Field("Count").GetValue(model).MapError(error => error.ToReflectionError())?
-    Check(count.Is<int>() && (int)count == 41)
-    let read: Result<Value, FieldReadError> = Field("Count").GetValue(null)
+    Check(count is int stored && stored == 41)
+    let read: Result<Object?, FieldReadError> = Field("Count").GetValue(null)
     Check(read is Failure(FieldReadError.InvalidReceiver))
     let write: Result<unit, FieldWriteError> = Field("Count").SetValue("wrong receiver", 3)
     Check(write is Failure(FieldWriteError.InvalidReceiver))
     Check(Field("Count").SetValue(model, "wrong") is Failure(FieldWriteError.InvalidValue))
     Check(model.Count == 41)
+    let peer = Field("Peer")
+    Check(peer.GetValue(model)! is null)
+    peer.SetValue(model, model)!
+    Check(peer.GetValue(model)! is Model shared && shared.Count == 41)
+    peer.SetValue(model, null)!
+    Check(peer.GetValue(model)! is null)
     let choice = Field("Choice")
+    Check(choice.GetValue(model) is Failure(FieldReadError.UnsupportedField))
+    Check(choice.SetValue(model, 7) is Failure(FieldWriteError.UnsupportedField))
     let answer: int | bool = 42
-    choice.SetValue(model, answer).MapError(error => error.ToReflectionError())?
-    Check(choice.SetValue(model, 7) is Failure(FieldWriteError.InvalidValue))
-    let packed = choice.GetValue(model).MapError(error => error.ToReflectionError())?
+    choice.SetExactValue(model, answer).MapError(error => error.ToReflectionError())?
+    Check(choice.SetExactValue(model, 7) is Failure(FieldWriteError.InvalidValue))
+    let packed = choice.GetExactValue(model).MapError(error => error.ToReflectionError())?
     Check(packed.Type.Equals(typeof(int | bool)) && !packed.Is<int>())
     let restored = (int | bool)packed
     Check(restored is int number && number == 42)
     let replacement = Value.From<int | bool>(true)
-    choice.SetValue(model, replacement).MapError(error => error.ToReflectionError())?
-    let reread = choice.GetValue(model).MapError(error => error.ToReflectionError())?
+    choice.SetExactValue(model, replacement).MapError(error => error.ToReflectionError())?
+    let reread = choice.GetExactValue(model).MapError(error => error.ToReflectionError())?
     Check(reread.Is<int | bool>())
     let updated = (int | bool)reread
     Check(updated is bool flag && flag)

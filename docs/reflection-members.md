@@ -13,9 +13,11 @@ promise an executable target in the current RuntimeContext.
 | Introspection | `TypeInfo.GetConstructors()` and `GetConstructors(BindingFlags)` return `Sequence<ConstructorInfo>` |
 | Reflection | `MethodInfo.Invoke(receiver: Object?, params arguments: Object?[]) -> Result<Object?, MethodInvocationError>` |
 | Reflection | `MethodInfo.InvokeValues(receiver: Object?, params arguments: Value[]) -> Result<Value, MethodInvocationError>` |
-| Reflection | `FieldInfo.GetValue(receiver: Object?) -> Result<Value, FieldReadError>` |
-| Reflection | `FieldInfo.SetValue<T>(receiver: Object?, value: T) -> Result<(), FieldWriteError>` |
-| Reflection | `FieldInfo.SetValue(receiver: Object?, value: Value) -> Result<(), FieldWriteError>` |
+| Reflection | `FieldInfo.GetValue(receiver: Object?) -> Result<Object?, FieldReadError>` |
+| Reflection | `FieldInfo.SetValue(receiver: Object?, value: Object?) -> Result<(), FieldWriteError>` |
+| Reflection | `FieldInfo.GetExactValue(receiver: Object?) -> Result<Value, FieldReadError>` |
+| Reflection | `FieldInfo.SetExactValue<T>(receiver: Object?, value: T) -> Result<(), FieldWriteError>` |
+| Reflection | `FieldInfo.SetExactValue(receiver: Object?, value: Value) -> Result<(), FieldWriteError>` |
 | Reflection | `TypeInfo.CreateInstance(params arguments: Object?[]) -> Result<Object, ConstructorSearchError>` |
 | Reflection | `TypeInfo.CreateInstance<T>(params arguments: Object?[]) -> Result<T, TypedConstructionError>` |
 
@@ -42,7 +44,7 @@ open-generic and byref/out signatures remain outside this slice.
 Abstract/interface method descriptors are not independently invocable in this slice.
 Fields include public instance storage, static storage and readable Int32 literals. Static field access ignores the receiver and uses normal initialization guards; readonly/literal writes are denied. See the [field and initializer contract](../api-docs/reflection.md#fields-and-type-initializers-development).
 
-Field reads pack the declared field type into `System.Runtime.Value`. The generic setter packs the static argument type, including a structural union. An existing `Value` goes directly to the carrier overload. Both setters require the represented type to match the field.
+`GetExactValue` packs the declared field type into `System.Runtime.Value`. The generic setter packs the static argument type, including a structural union. An existing `Value` goes directly to the carrier overload. Both setters require the represented type to match the field.
 
 `Invoke` accepts boxed arguments and returns a boxed result. Arguments to `InvokeValues` use `Value` carriers whose represented types must match the declared parameters. For example, pass `Value.From<int | bool>(42)` for a union parameter or `Value.From<string?>(null)` for a nullable string. The returned carrier preserves the declared return type.
 
