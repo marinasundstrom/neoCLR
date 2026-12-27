@@ -134,13 +134,9 @@ although unread socket data delays disconnect detection. WebDemo's
 `/wait-for-abort` endpoint demonstrates an awaited handler responding to client
 closure; its logic test supplies an ordinary cancelled token without a server.
 
-The division between System.Networking, System.Web.Http and Neo.Web remains provisional. Later
-platform work will revisit which primitives and abstractions belong at each level,
-informed by real consumers; the current namespaces are not a permanent layering
-commitment. Public APIs aim for familiar .NET structure and ergonomics, with
-deliberate adaptations to neoCLR’s architecture.
+<a id="default-application-settings-development-2026-11-13"></a>
 
-## Default application settings (development, 2026-11-13)
+## Default application settings
 
 `WebApplication.CreateBuilder(environmentName: string? = null)` and
 `WebApplicationBuilder(environmentName: string? = null)` expose the selected
@@ -151,34 +147,31 @@ or NUL fault. The default provider order is optional `appsettings.toml`, optiona
 `appsettings.{ENVIRONMENT}.toml`, then unprefixed environment variables. Later
 sources override earlier keys; caller-added sources follow these defaults.
 Files are relative to the working directory and are not watched implicitly.
-Malformed existing JSON still faults. `Logging__File__Path` addresses
+An existing settings file must contain valid TOML. `Logging__File__Path` addresses
 `Logging:File:Path`; dots in category names remain literal.
 
 Build applies the root's Logging section to its owned default logging factory.
 Providers remain explicit (AddConsole/AddFile); caller-supplied factory overrides
-keep their own configuration policy. This changes the previous empty-source
-builder default. Command-line configuration, user secrets, content-root resolution,
+keep their own configuration policy. Command-line configuration, user secrets, content-root resolution,
 and options binding are outside this foundation. Logging filters now update
 automatically when the configuration reloads; the default files still do not
 watch for edits unless reloadOnChange is explicitly enabled.
 The [reference sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web)
-loads both JSON layers, logs to console and file, and reads its Greeting through
+reads the TOML settings files, logs to console and file, and reads its Greeting through
 injected configuration. Environment selection follows the WebApplication ordering
 in the [.NET hosting guide](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/environments?view=aspnetcore-10.0).
 
 ## Server settings through options
 
-Development (2026-11-14): the existing endpoint-based application binds Address,
-Port and Backlog from the `Server` configuration section, then applies ordered
+Neo.Web reads `Address`, `Port` and `Backlog` from the `Server` configuration section, then applies ordered
 `builder.Services.ConfigureWebServer(options => { ... })` callbacks. The framework
 resolves typed options through DI and captures validated settings at Build. A reload
-does not rebind a running listener. This uses the existing builder and endpoint model.
+does not rebind a running listener.
 See the [server options API](/docs/neo-web.html#webserveroptions) and the reference app.
 
 ## Server selection and pipeline testing
 
-Development: Neo.Web resolves a WebServer provider through DI. HttpWebServer wraps
-the existing HttpServer by default and consumes typed server options. A replacement
+Neo.Web resolves its `WebServer` through DI. The default provider runs an HTTP listener with the configured server options. A replacement
 can invoke the same endpoint pipeline in-process without sockets: routing, middleware,
 request scopes and response handling remain framework behavior. Server request and
 response messages cross the provider boundary; the concrete listener does not.

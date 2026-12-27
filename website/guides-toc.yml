@@ -128,6 +128,10 @@
       href: docs/json.md
     - name: "JSON converters"
       href: docs/json-converters.md
+    - name: "TOML documents"
+      href: docs/toml.md
+    - name: "YAML documents"
+      href: docs/yaml.md
     - name: "XML serialization"
       href: docs/xml.md
     - name: "Streams"

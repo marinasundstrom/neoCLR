@@ -6,11 +6,6 @@ title: Web and HTTP
 For application composition, see [experimental Neo.Web hosting](/features/neo-web/)
 and its [reference app](/cases/neo-web/). The HTTP APIs below remain independently usable.
 
-Development builds include [System.Web.Html.HtmlWriter](/docs/api/System/Web/Html/HtmlWriter/).
-The [Markdown renderer](/docs/api/System/Web/Markdown/MarkdownRenderer/) writes headings, paragraphs, unordered lists and links through that writer.
-The [Markdown pages sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/html)
-serves a directory of Markdown files. Each GET renders the corresponding file as HTML or returns 404 if it is missing. A string `title` in YAML front matter sets both the HTML title and the visible H1. [Markdown document API](/docs/neo-web.html#rendering-markdown-development)
-
 Raven client and server applications exchange UTF-8 content through neoCLR TCP sockets,
 with DNS on the client. HttpClient, HttpServer, request/response types, content and
 handlers live in System.Web.Http. Use async functions and `await` for application
@@ -18,6 +13,25 @@ control flow; handlers and completion adapters can still use callbacks.
 
 Use a matching development toolchain. [Native compilation](../native-compilation/)
 explains supported hosts and execution modes.
+
+## Serve a Markdown page
+
+Field Notes serves `pages/index.md` at `/`. Here is its home page source:
+
+```markdown
+{{FIELD_NOTES_INDEX}}
+```
+
+The title appears in the browser tab and as the page’s main heading. Under
+**Recent posts**, the visitor sees a bulleted link to **A walk before breakfast**.
+Following it opens `/field-notes`, which renders `pages/field-notes.md`.
+Neo.Web serves the stylesheet from `pages/public`. A missing page returns 404.
+
+Run this example with a development SDK that includes
+`System.Web.Markdown` and `System.Data.Yaml`. The renderer writes the page body
+through `HtmlWriter`, which escapes text and attributes.
+[Open the Field Notes sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/html)
+or see the [Markdown rendering API](/docs/neo-web.html#rendering-markdown-development).
 
 ## Retrying an outbound request
 
@@ -49,9 +63,7 @@ configured response after the handler succeeds, and owns completion and cleanup.
 The handler must not call Complete or retain the context after returning.
 The response-returning variant,
 `(HttpServerRequest) -> Task<Result<HttpServerResponse, HttpError>>`, remains available.
-The server observes the original task in both variants; the context callback adds
-no per-request Promise mapping wrapper. Development after Preview 16
-admits up to 16 exchanges; suspended async handlers allow other requests to advance.
+The server admits up to 16 exchanges. While one handler awaits I/O, another request can advance.
 
 Development after Preview 20: a peer that disconnects during accept leaves the
 listener available to other clients. When socket capacity runs out, the server
@@ -212,23 +224,6 @@ HTTP/1.1 responses support fixed-length, chunked and connection-close framing.
 The server buffers a request and closes its connection after the exchange. Connection
 pooling, redirects, HTTP/2/3 and WebSocket upgrades are not implemented.
 
-Development incoming requests now validate Host and Target directly, retaining
-string properties without constructing an intermediate URI. The existing input
-validation and size limits remain in force; client URL/Uri overloads are unchanged.
-A fresh local Serve comparison records 7.1% fewer allocations and 6.4% lower CPU
-per completion in its final 60-second pair, but worse tail latency and missed
-arrivals prevent a sustained throughput claim. See the
-[complete experiment and Go controls](https://github.com/marinasundstrom/neoCLR/blob/main/benchmarks/http-server/serve/incoming-url-20261018/README.md).
-
-A subsequent development change replaces blind async idle sleeps with bounded
-socket-readiness waits. After removing a busy background process, all eight
-60-second control/candidate/Go runs complete every arrival at 300 requests/sec.
-Readiness reduces median latency by 25–29% and p99 by 12–19% versus URI removal
-alone; CPU changes are mixed. Unchanged controls also pass, so the admission
-recovery cannot be attributed solely to the fix. Go still uses substantially less
-CPU per request; maximum capacity remains unmeasured. See the
-[readiness investigation and full evidence](https://github.com/marinasundstrom/neoCLR/blob/main/benchmarks/http-server/serve/admission-followup-20261018/README.md).
-
 Bodies, headers, URLs and JSON documents have separate size limits. Supported
 admission bounds are not a throughput guarantee; use the [HTTP API reference](/docs/api/System/Web/Http/index.html)
 for exact limits and error behavior. Choose a matching development toolchain for
@@ -250,48 +245,14 @@ remains unsupported. See the
 - [HTTP benchmarks](/benchmarks/http/) — workload matrix and measurement status.
 
 
-## Memory-view integration in development
+<a id="memory-view-integration-in-development"></a>
 
-HTTP request parsing now borrows readonly byte slices, and pending body reads retain
-managed memory windows. Fixed-length and chunked server bodies and streaming client
-responses are checked in interpreter, JIT and AOT modes, including collection,
-cancellation and destination boundaries. Public stream signatures still use array
-ranges until the coordinated stream API migration. Socket transfers already use
-Memory/ReadOnlyMemory; no AsSlice adapter is required.
+## Copy a response body
 
-
-The current memory-view cohort has a local two-collector HTTP comparison: the
-experimental concurrent collector improves 8 KiB overload throughput and tail
-latency at 100 requests/sec, while tiny-response overload throughput is lower.
-The [matched workload results](https://github.com/marinasundstrom/neoCLR/blob/main/benchmarks/http-server/serve/memory-gc-20261019/README.md)
-retain misses, CPU/memory diagnostics and all trials. These plain-HTTP AOT results
-do not establish HTTPS or production maximum capacity.
-
-The development [Promise storage follow-up](https://github.com/marinasundstrom/neoCLR/blob/main/benchmarks/http-server/serve/promise-result-20261019/README.md)
-removes one allocation per Promise while retaining array-backed result storage.
-Matched local tests reduce CPU per completion, with variable bulk tail latency;
-this does not establish higher server capacity. A runtime completion bridge to
-avoid Promise wrappers in HTTP operations is under investigation.
-
-In development, JSON HTTP content and output streams serialize directly into bounded
-UTF-8 byte storage. `SerializeToUtf8Bytes` exposes an owned byte result; text-returning
-APIs still return text. InputStream deserialization remains available and currently
-materializes text before parsing. The parser now borrows that text’s UTF-8 storage,
-avoiding repeated encoding and temporary quoted-token strings. Buffered HTTP JSON
-now parses byte windows directly, validating UTF-8 without creating a document string.
-Non-array sequences still require one contiguous snapshot. See [JSON contracts](/docs/json.html).
-
-Development `HttpContent.CopyTo` transfers buffered or streaming bodies into an
-`OutputStream`, awaiting destination writes before reading further. It uses direct
-array writes or bounded staging, propagates cancellation and stream errors, and
-leaves resource disposal explicit. See the [body-stream contract](/docs/http-body-streams.html).
-The development content API now has an abstract HttpContent base, memory-backed
-HttpMemoryContent, one-shot HttpStreamContent and UTF-8 HttpStringContent. Arrays
-convert to readonly memory; selected windows retain their owner without copying.
-Use HttpStringContent.Read for generic text consumption; streamed reads decode
-incrementally without first collecting the entire body into a byte array. Base storage getters and
-construction helpers have been removed rather than retained as compatibility layers.
-The [API guide](/docs/http-body-streams.html) records migration and current streaming limits.
+Use `HttpContent.CopyTo` to transfer a buffered or streaming body into an
+`OutputStream`. It waits for each destination write before reading more data.
+Dispose the response after the copy completes.
+[Body ownership and streaming limits](/docs/http-body-streams.html).
 
 ### Message version and ownership (development)
 
