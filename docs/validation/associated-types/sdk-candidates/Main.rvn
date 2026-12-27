@@ -1,0 +1,57 @@
+import System.*
+import System.Globalization.*
+import System.Result.*
+import Experiments.Contracts.*
+
+class PriceFormatter : Formatting {
+    type Value = decimal
+    type Options = string
+
+    func Write(value: decimal, options: string, culture: Culture, writer: FormatWriter) -> bool {
+        return writer.TryFormat(value, options, culture, DecimalFormatter())
+    }
+}
+
+class PriceAdapter : Formatter<decimal, string> {
+    private val source: Formatting<decimal, string>
+
+    init(formatter: Formatting<decimal, string>) { source = formatter }
+
+    func TryFormat(value: decimal, options: string, culture: Culture, writer: FormatWriter) -> bool {
+        return source.Write(value, options, culture, writer)
+    }
+}
+
+union Attempt : Outcome<string, int> {
+    case Accepted(int)
+    case Rejected(string)
+
+    func TryGetOutput(out value: int) -> bool {
+        value = 0
+        if self is Accepted(let item) {
+            value = item
+            return true
+        }
+        return false
+    }
+
+    func TryGetResidual(out error: string) -> bool {
+        error = ""
+        if self is Rejected(let reason) {
+            error = reason
+            return true
+        }
+        return false
+    }
+
+    static func FromResidual(reason: string) -> Attempt => Rejected(reason)
+}
+
+func Main() {
+    if PriceAdapter(PriceFormatter()).Format(12.5m, "F2", Culture.SwedishSweden) != "12,50" { Panic("Unexpected price") }
+    let success: Attempt = Attempt.Accepted(42)
+    let failure: Attempt = Attempt.Rejected("invalid")
+    if Extract(success) is not Ok(42) { Panic("Unexpected output") }
+    if Extract(failure) is not Failure("invalid") { Panic("Unexpected residual") }
+    Console.WriteLine("Formatter injection and outcome extraction passed")
+}

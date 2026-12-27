@@ -1,0 +1,19 @@
+module Experiments.Contracts
+
+import System.*
+import System.Globalization.*
+
+public interface Formatting {
+    type Value
+    type Options
+
+    func Write(value: Self::Value, options: Self::Options, culture: Culture, writer: FormatWriter) -> bool
+}
+
+public interface Outcome {
+    type Residual
+    type Output
+
+    func TryGetOutput(out value: Self::Output) -> bool
+    func TryGetResidual(out error: Self::Residual) -> bool
+}
