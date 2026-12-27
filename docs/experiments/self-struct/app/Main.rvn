@@ -1,4 +1,5 @@
 import System.*
+import Forwarding.*
 import ReceiverContracts.*
 
 struct Reading : ValueContract<int> {
@@ -13,5 +14,7 @@ func Forward<T, E>(value: T) -> T where T: ValueContract<E> => RequireStruct<T>(
 func Main() -> int {
     let count = Forward<Reading, int>(Reading(42)).Count
     Console.WriteLine(count)
-    return count - 42
+    let second = ForwardInt(Reading(73)).Count
+    Console.WriteLine(second)
+    return if count == 42 && second == 73 { 0 } else { 1 }
 }

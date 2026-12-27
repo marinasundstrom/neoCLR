@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>Forwarding</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="ReceiverContracts">
+      <HintPath>../library/bin/neoclr/ReceiverContracts.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

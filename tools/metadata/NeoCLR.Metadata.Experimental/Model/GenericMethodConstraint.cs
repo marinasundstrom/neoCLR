@@ -142,13 +142,17 @@ public sealed partial class MethodBuilder
         Definition.AuthoredTypeConstraints.Add(new(parameterIndex, bound));
     }
 
-    /// <summary>Adds an imported unary interface bound whose argument is a method type parameter.</summary>
+    internal static bool SupportsInterfaceBoundArgument(SignatureType argument, int methodArity)
+        => argument.MethodParameterIndex is { } index && index < methodArity ||
+           argument.Primitive is not (null or PrimitiveType.Void or PrimitiveType.Value or PrimitiveType.RuntimeTypeHandle);
+
+    /// <summary>Adds an imported unary interface bound whose argument is a method type parameter or a concrete primitive.</summary>
     public void AddConstructedInterfaceConstraint(int parameterIndex, SignatureType bound)
     {
         ArgumentNullException.ThrowIfNull(bound);
         if (bound.ImportedType is not { TypeArguments.Count: 1 } contract ||
             !ReferenceEquals(contract.Owner, Assembly) ||
-            !contract.TypeArguments.All(t => t.MethodParameterIndex is not null) ||
+            !SupportsInterfaceBoundArgument(contract.TypeArguments[0], Signature.GenericParameterNames.Count) ||
             parameterIndex < 0 || parameterIndex >= Signature.GenericParameterNames.Count ||
             Definition.SpecialConstraints.GetValueOrDefault(parameterIndex) == TypeParameterConstraints.FunctionType ||
             Definition.SpecialConstraints.Count + Definition.TypeConstraints.Count >= 128 ||

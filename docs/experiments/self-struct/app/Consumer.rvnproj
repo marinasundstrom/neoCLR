@@ -9,5 +9,8 @@
     <Reference Include="ReceiverContracts">
       <HintPath>../library/bin/neoclr/ReceiverContracts.dll</HintPath>
     </Reference>
+    <Reference Include="Forwarding">
+      <HintPath>../forwarding/bin/neoclr/Forwarding.dll</HintPath>
+    </Reference>
   </ItemGroup>
 </Project>

@@ -940,7 +940,7 @@ public sealed partial class NativeAssemblyDefinition
                             (rawBound.TryGetProperty("Union", out _) || rawBound.TryGetProperty("Intersection", out _));
                         var bound = ReadType(rawBound, false, allowComposition: structural);
                         var constructed = bound.ImportedType is { TypeArguments.Count: 1, IsValueType: false } importedBound &&
-                            importedBound.TypeArguments.All(t => t.MethodParameterIndex is { } index && index < genericArity);
+                            MethodBuilder.SupportsInterfaceBoundArgument(importedBound.TypeArguments[0], genericArity);
                         var boundOwner = System.Array.IndexOf(signatureOwners, bound.ClassType);
                         Require(parameter >= 0 && parameter < genericArity &&
                             (constructed || structural || boundOwner >= 0 && !types[boundOwner].IsValueType && !types[boundOwner].IsStatic && types[boundOwner].GenericNames.Length == 0 ||

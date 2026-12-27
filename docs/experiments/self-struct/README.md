@@ -11,12 +11,17 @@ function takes just the interface bound:
 func Forward<T, E>(value: T) -> T where T: ValueContract<E> => RequireStruct<T>(value)
 ```
 
-The verifier builds the library, removes its Raven source, and starts separate
-compiler processes for each consumer. The negative library must fail with
-RAV0320 naming InvalidReading, Self, struct and ValueContract. The app passes a
-Reading carrying 42 through Forward and checks the value on the interpreter and
-the JIT. An unmodified SDK accepted the class and rejected forwarding T to the
-struct-only helper.
+A second library imports only the compiled contract and fixes the interface argument to `int`:
+
+```raven
+public func ForwardInt<T>(value: T) -> T where T: ValueContract<int> => RequireStruct<T>(value)
+```
+
+The verifier removes each library's source after building it. The app forwards
+`Reading(42)` through the open bound and `Reading(73)` through the imported
+closed bound. Both the interpreter and JIT must print 42 and 73. A class declaring
+the interface must fail with RAV0320 at conformance. A struct implementing
+`ValueContract<string>` must also fail when passed to the imported `ForwardInt`.
 
 Run with a matching development SDK and a Raven compiler containing the
 experiment's neoCLR backend:
@@ -32,8 +37,6 @@ method. The marker has no independent loader enforcement: an older compiler or a
 different producer can emit a class claiming the interface. A platform contract
 would require verifier/import policy for such artifacts.
 
-The example uses a method type parameter E for the constructed interface bound.
-The current native emitter rejected a forwarder with a single closed bound
-`ValueContract<int>` (NEOMETA001). The experiment covers the neoCLR target and
-the struct receiver requirement. Numeric receiver bounds and .NET projection
-remain separate design questions.
+The native method-bound encoding supports an imported unary interface whose
+argument is a method parameter or a supported primitive. This fixture exercises
+`int`. Numeric receiver constraints and .NET projection remain open.
