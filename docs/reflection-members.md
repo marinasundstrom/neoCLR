@@ -12,8 +12,8 @@ promise an executable target in the current RuntimeContext.
 | --- | --- |
 | Introspection | `TypeInfo.GetConstructors()` and `GetConstructors(BindingFlags)` return `Sequence<ConstructorInfo>` |
 | Reflection | `MethodInfo.Invoke(receiver: Object?, params arguments: Object?[]) -> Result<Object?, MethodInvocationError>` |
-| Reflection | `FieldInfo.GetValue(receiver: Object?) -> Result<Object?, FieldReadError>` |
-| Reflection | `FieldInfo.SetValue(receiver: Object?, value: Object?) -> Result<(), FieldWriteError>` |
+| Reflection | `FieldInfo.GetValue(receiver: Object?) -> Result<Value, FieldReadError>` |
+| Reflection | `FieldInfo.SetValue(receiver: Object?, value: Value) -> Result<(), FieldWriteError>` |
 | Reflection | `TypeInfo.CreateInstance(params arguments: Object?[]) -> Result<Object, ConstructorSearchError>` |
 | Reflection | `TypeInfo.CreateInstance<T>(params arguments: Object?[]) -> Result<T, TypedConstructionError>` |
 
@@ -40,7 +40,9 @@ open-generic, byref/out and custom-value signatures remain outside this slice.
 Abstract/interface method descriptors are not independently invocable in this slice.
 Fields include public instance storage, static storage and readable Int32 literals. Static field access ignores the receiver and uses normal initialization guards; readonly/literal writes are denied. See the [field and initializer contract](../api-docs/reflection.md#fields-and-type-initializers-development).
 
-Values support references/null and the same exact boxed built-in scalar types as
+Field reads pack the declared field type into `System.Runtime.Value`. For a write, pack the same type with `Value.From<T>(value)`, including when the field contains a structural union or a typed null.
+
+Method and constructor arguments support references/null and the same exact boxed built-in scalar types as
 property execution. No numeric widening, string conversion, optional-argument
 completion or recursive params expansion is performed by reflection. The facade's
 params syntax packages arguments at the call site; a reflected target that itself

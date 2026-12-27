@@ -1,5 +1,6 @@
 import System.*
 import System.Introspection.*
+import System.Runtime.*
 import System.Runtime.Reflection.*
 import System.Result.*
 import System.Optional.*
@@ -41,19 +42,19 @@ func Main() -> int {
             if token == 0 { return 22 }
         } else { return 23 }
         if member.Name == "Answer" {
-            match member.SetValue(null, 9) {
+            match member.SetValue(null, Value.From(9)) {
                 Failure(FieldWriteError.AccessDenied) => ()
                 _ => return 25
             }
         }
         if member.Name == "Literal" {
             match member.GetValue(null) {
-                Ok(int number) => {
-                    if number != 42 { return 26 }
+                Ok(let value) => {
+                    if !value.Is<int>() || (int)value != 42 { return 26 }
                 }
                 _ => return 27
             }
-            match member.SetValue(null, 9) {
+            match member.SetValue(null, Value.From(9)) {
                 Failure(FieldWriteError.AccessDenied) => ()
                 _ => return 28
             }
@@ -77,20 +78,20 @@ func Main() -> int {
                 Ok(let value) => value
                 Failure(_) => return 12
             }
-            if value is int number {
+            if value.TryGet<int>() is Some(let number) {
                 if number != 42 || Counter.Count != 1 { return 13 }
             } else { return 13 }
-            match member.SetValue(null, 9) {
+            match member.SetValue(null, Value.From(9)) {
                 Failure(FieldWriteError.AccessDenied) => ()
                 _ => return 14
             }
         }
         if member.Name == "Mutable" {
-            match member.SetValue("ignored static receiver", 7) {
+            match member.SetValue("ignored static receiver", Value.From(7)) {
                 Ok(_) => ()
                 Failure(_) => return 15
             }
-            match member.SetValue(null, "wrong") {
+            match member.SetValue(null, Value.From("wrong")) {
                 Failure(FieldWriteError.InvalidValue) => ()
                 _ => return 16
             }
@@ -100,7 +101,7 @@ func Main() -> int {
     let instance = State()
     for member in info.GetFields(BindingFlags.Public | BindingFlags.Instance) {
         if !member.IsInitOnly { return 18 }
-        match member.SetValue(instance, 4) {
+        match member.SetValue(instance, Value.From(4)) {
             Failure(FieldWriteError.AccessDenied) => ()
             _ => return 30
         }
@@ -112,7 +113,7 @@ func Main() -> int {
             Ok(let value) => value
             Failure(_) => return 19
         }
-        if value is int number {
+        if value.TryGet<int>() is Some(let number) {
             if number != 3 { return 20 }
         } else { return 20 }
     }

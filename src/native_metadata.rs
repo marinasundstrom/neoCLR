@@ -17,6 +17,8 @@ pub fn assignable(module: &Module, source: &Type, target: &Type) -> Result<bool,
     crate::type_relationships::assignable(module, source, target)
 }
 
+pub use crate::reflection_members::{field_signature, supported_field_value};
+
 /// Whether constructor overload resolution considers this declaration.
 pub fn constructor_search_candidate(
     module: &Module,

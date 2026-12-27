@@ -479,16 +479,20 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
             continue;
         }
         let object = Type::from_name("System.Object");
-        let expected = vec![
-            Type::RuntimeTypeHandle,
-            Type::Int32,
-            object.clone(),
-            Type::ArrayRef(Box::new(object.clone())),
-        ];
-        if function.parameters != expected
-            || function.returns != if check { Type::Int32 } else { object }
-            || function.no_result
-        {
+        let (expected, returns) = if matches!(kind, 2 | 3) {
+            crate::reflection_members::field_signature(kind == 3, check)
+        } else {
+            (
+                vec![
+                    Type::RuntimeTypeHandle,
+                    Type::Int32,
+                    object.clone(),
+                    Type::ArrayRef(Box::new(object.clone())),
+                ],
+                if check { Type::Int32 } else { object },
+            )
+        };
+        if function.parameters != expected || function.returns != returns || function.no_result {
             return Err(Fault::new("reflection member signature mismatch"));
         }
         return Ok(if check {

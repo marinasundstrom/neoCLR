@@ -14,7 +14,7 @@ composite values in addition to existing inline primitive/string payloads. Old c
 below that all native support is unspecified describe the original prototype, not
 current support. The default carrier represents unit/Void so generic containers can
 initialize inactive fields. No stable erased-storage ABI, mutable box identity
-or borrowed-lifetime extension is introduced. Reflection migration remains future work.
+or borrowed-lifetime extension is introduced. Field reflection uses this carrier for reads and writes.
 
 ## Historical prototype contract
 
