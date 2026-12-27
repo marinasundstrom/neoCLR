@@ -1,0 +1,69 @@
+module System.Data.Yaml
+
+import System.*
+import System.Collections.*
+import System.Optional.*
+import System.Result.*
+
+/// An invalid or unsupported construct, with a one-based source line.
+public record class YamlParseError(val Line: int, val Message: string)
+
+/// The three node shapes are scalar, sequence and mapping.
+public sealed class YamlNode {
+    protected init() { }
+}
+
+public enum YamlScalarKind { String, Null, Boolean, Integer, Float }
+
+/// Decoded string content or the scalar's source spelling. Numeric precision is retained.
+public class YamlScalar : YamlNode {
+    val Kind: YamlScalarKind
+    val Text: string
+    internal init(kind: YamlScalarKind, text: string) { Kind = kind; Text = text }
+}
+
+/// An ordered collection of child nodes.
+public class YamlSequence : YamlNode, Sequence<YamlNode> {
+    private val items = ArrayList<YamlNode>()
+    internal init() { }
+    val Count: int => items.Count
+    val self[index: int]: YamlNode => items[index]
+    func GetIterator() -> Iterator<YamlNode> => items.GetIterator()
+    internal func Add(value: YamlNode) { items.Add(value) }
+}
+
+/// A mapping with string keys. Iteration follows source order and lookup is ordinal.
+public class YamlMapping : YamlNode, Map<string, YamlNode> {
+    private val entries = ArrayList<KeyValuePair<string, YamlNode>>()
+    internal init() { }
+    val Count: int => entries.Count
+    val self[index: int]: KeyValuePair<string, YamlNode> => entries[index]
+    val self[key: string]: YamlNode => Find(key)!
+    val Keys: Sequence<string> {
+        get {
+            let keys = ArrayList<string>(entries.Count)
+            for entry in entries { keys.Add(entry.Key) }
+            return keys
+        }
+    }
+    func Find(key: string) -> Optional<YamlNode> {
+        for entry in entries {
+            if String.CompareOrdinal(entry.Key, key) == 0 { return Some(entry.Value) }
+        }
+        return None
+    }
+    func ContainsKey(key: string) -> bool => Find(key) is Some(_)
+    func GetIterator() -> Iterator<KeyValuePair<string, YamlNode>> => entries.GetIterator()
+    internal func Add(key: string, value: YamlNode) { entries.Add(KeyValuePair<string, YamlNode>(key, value)) }
+}
+
+/// A single YAML document with a scalar, sequence or mapping root.
+public class YamlDocument {
+    val Root: YamlNode
+    private init(root: YamlNode) { Root = root }
+    /// Reads the single-document metadata subset. Unsupported syntax returns its source line.
+    static func Parse(text: string) -> Result<YamlDocument, YamlParseError> {
+        let root = YamlReader().Read(text)?
+        return Ok(YamlDocument(root))
+    }
+}

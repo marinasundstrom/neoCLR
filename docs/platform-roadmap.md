@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**YAML documents (2026-12-27).** At the author’s request the development class library reads structured page metadata. [YAML node model and reader limits](../api-docs/yaml.md)
+
 **Static files (2026-12-27).** At the author's request, development Neo.Web adds opt-in middleware for public assets. [Contract and limits](../api-docs/neo-web.md#static-files-development)
 
 **Keyed caching (2026-12-27).** The development core supports in-process keyed storage and explicit invalidation. Neo.Web applies HTTP policy in output-cache middleware.

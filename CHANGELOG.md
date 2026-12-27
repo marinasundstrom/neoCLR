@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
+- Added `System.Data.Yaml` with a read-only scalar, sequence and string-keyed mapping model and a bounded single-document reader for metadata.
+
 - Added `WebApplication.UseStaticFiles(directory)` to serve GET and HEAD requests for recognized assets and pass missing files to the next middleware.
 
 - Added macOS ARM64 JIT support for regular-file input, including offset reads into byte memory, position, seek and close. Remaining file handles close at invocation teardown.

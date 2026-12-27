@@ -1,0 +1,47 @@
+module Tests.Yaml
+
+import System.*
+import System.Data.Yaml.*
+import System.Result.*
+
+func CheckScalar(value: YamlNode, kind: YamlScalarKind, text: string) {
+    if value is YamlScalar scalar && scalar.Kind == kind && scalar.Text == text { return }
+    Panic("Unexpected YAML scalar: " + text)
+}
+
+func Invalid(source: string, line: int) {
+    if let Failure(error) = YamlDocument.Parse(source) {
+        if error.Line == line { return }
+    }
+    Panic("Expected YAML diagnostic for " + source)
+}
+
+func Main() {
+    let source = "---\r\ntitle: 'Café: 茶' # comment\r\nauthor:\n  name: \"A\\nB\"\ntags: [web, 'it''s, ok']\nflags:\n  - draft: false\n    count: +03\n  - ~\nempty: []\nprice: -.5e2\n...\n"
+    let root = YamlDocument.Parse(source)!.Root
+    if root is YamlMapping map {
+        CheckScalar(map["title"], YamlScalarKind.String, "Café: 茶")
+        if map["author"] is YamlMapping author { CheckScalar(author["name"], YamlScalarKind.String, "A\nB") }
+        else { Panic("Expected author mapping") }
+        if map["tags"] is YamlSequence tags && tags.Count == 2 { CheckScalar(tags[1], YamlScalarKind.String, "it's, ok") }
+        else { Panic("Expected two tags") }
+        if map["flags"] is YamlSequence flags && flags.Count == 2 {
+            if flags[0] is YamlMapping item {
+                CheckScalar(item["draft"], YamlScalarKind.Boolean, "false")
+                CheckScalar(item["count"], YamlScalarKind.Integer, "+03")
+            } else { Panic("Expected a mapping item") }
+            CheckScalar(flags[1], YamlScalarKind.Null, "~")
+        } else { Panic("Expected block sequence") }
+        CheckScalar(map["price"], YamlScalarKind.Float, "-.5e2")
+    } else { Panic("Expected a mapping") }
+    CheckScalar(YamlDocument.Parse("0xff")!.Root, YamlScalarKind.Integer, "0xff")
+    CheckScalar(YamlDocument.Parse("'true'")!.Root, YamlScalarKind.String, "true")
+    CheckScalar(YamlDocument.Parse("# empty")!.Root, YamlScalarKind.Null, "")
+    Invalid("x: 1\nx: 2", 2)
+    Invalid("x: &anchor value", 1)
+    Invalid("x: [one,,two]", 1)
+    Invalid("x: 'open", 1)
+    Invalid("x: yes\n  extra: value", 2)
+    Invalid("x:\n\tbad: 2", 2)
+    Console.WriteLine("YAML node checks passed")
+}
