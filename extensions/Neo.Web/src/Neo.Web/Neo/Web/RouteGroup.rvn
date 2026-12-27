@@ -79,24 +79,20 @@ public class RouteGroup {
 
     /// Registers a typed GET handler at the composed route.
     func MapGet<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError> {
-        if !application.CanRegister { return Failure(EndpointRegistrationError.RegistrationClosed) }
-        let path = ComposePattern(pattern)
-        if let Failure(reason) = path { return Failure(EndpointRegistrationError.InvalidPattern(pattern, reason)) }
-        return application.RegisterHandler(HttpMethod.Get, path!, handler, ApiVersion)
+        return Map(HttpMethod.Get, pattern, handler)
     }
 
     /// Registers a typed POST handler at the composed route.
-    func MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, WebError> {
+    func MapPost<T: func>(pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError> {
         return Map(HttpMethod.Post, pattern, handler)
     }
 
     /// Registers a typed handler for the supplied HTTP method.
-    func Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, WebError> {
-        let path = Combine(pattern)?
-        return match application.RegisterHandler(method, path, handler, ApiVersion) {
-            Ok(let endpoint) => Ok(endpoint)
-            Failure(let error) => Failure(error.ToWebError())
-        }
+    func Map<T: func>(method: HttpMethod, pattern: string, handler: T) -> Result<EndpointBuilder, EndpointRegistrationError> {
+        if !application.CanRegister { return Failure(EndpointRegistrationError.RegistrationClosed) }
+        let path = ComposePattern(pattern)
+        if let Failure(reason) = path { return Failure(EndpointRegistrationError.InvalidPattern(pattern, reason)) }
+        return application.RegisterHandler(method, path!, handler, ApiVersion)
     }
 
     /// Registers a context handler for every method at this route.

@@ -65,7 +65,7 @@ The same Run handler can still serve unmatched paths.
 
 ## Typed endpoint handlers
 
-`MapGet` and `MapPost` accept ordinary Raven functions. Registering a function
+`MapGet`, `MapPost`, and `Map(method, pattern, handler)` accept ordinary Raven functions. All three return `EndpointRegistrationError` on registration failure, on both the application and a route group. Registering a function
 establishes how its arguments will be supplied. On each request, route and query
 values come from that request and scoped dependencies come from its provider.
 An asynchronous handler can await work before returning its `HttpResult`; its
