@@ -1,8 +1,7 @@
 # Website structure and feature maintenance
 
 Direction recorded **2026-09-19**. The site describes the product's current state
-and provides a place to discuss its direction. A feature page may be a short
-implementation note; it need not be an exhaustive guide. Keep working behavior,
+and provides a place to discuss its direction. A feature page can be short. Its purpose is to help a developer use the platform. Keep working behavior,
 development-only behavior and proposals visibly separate.
 
 ## Editing a platform page
@@ -26,8 +25,34 @@ development-only behavior and proposals visibly separate.
   to install, what runs on their platform, what input is supported, or how
   they must handle a failure. Put it beside the affected example. One note
   can cover several examples with the same requirement.
-- During review, follow the example from input to output, check it against
-  the linked sample, and keep existing links and anchors usable. Preserve
+### A worked example
+
+WebDemo maps `/cached` and `/uncached` to the same handler. Both return
+`Computed 894`. Reporting the response body alone would leave the reader
+guessing whether the cache worked. The [output caching walkthrough](../../website/content/features/neo-web/index.md#response-caching-example)
+starts with a fresh process, gives the requests in order and shows the
+`/cache-stats` readings. The second cached request raises the hit count while
+the execution count stays at one. Two uncached requests raise executions to
+three. The instruction to suppress curl’s `Accept` header belongs beside the
+command because it determines whether the reader sees those results.
+
+Use this approach when a feature’s effect is hidden. For a simpler feature,
+one input and its visible output may be enough. An overview can instead lead
+with a decision, as the [native compilation guide](../../website/content/features/native-compilation/index.md#choose-an-execution-mode)
+does for JIT, interpreter and AOT.
+
+### Article review checklist
+
+- Can a reader identify what they can do or decide from the opening paragraph?
+- Can they follow the example from its prerequisites to an observable result?
+  Check commands, output, error cases and platform scope against the source
+  example or its recorded validation. Run a focused check when an example
+  changes or the evidence leaves a claim uncertain.
+- Are SDK availability and proposals clearly identified? Keep ownership,
+  cancellation and input limits beside the operation they affect.
+- If shortening a page, can a reader still reach the contract, measurements
+  or history that supplied an important qualification? Keep existing bookmarks
+  working and check the rendered headings, links and navigation. Preserve
   published release notes as the record of what shipped.
 
 ## Editorial direction — 2026-09-23
