@@ -88,6 +88,14 @@ offer the same recovery choices.
   such as a message or cause chain. Keep the concrete type in the public
   recovery contract so callers can use its fields and cases.
 
+At a boundary that handles several failures the same way, it is appropriate
+to accept or return `System.Error` or an interface derived from it. Choose
+the narrowest contract the receiving code needs. For example, an application
+setup routine could return a domain interface such as
+`WebApplicationError : Error`, while a diagnostic reporter can accept any `Error`. Pass the original
+failure through so its concrete type, message and cause remain available.
+Keep an operation’s specific error type where callers make recovery decisions.
+
 See [Raven propagation examples](raven-conventions.md#propagating-several-existing-error-types),
 [diagnostic members](../api-docs/error-context.md), and the [runtime fault model](errors.md).
 

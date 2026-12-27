@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
-- Added a Raven guide to neoCLR interfaces. It shows the `List<T>` and `MutableList<T>` views of an `ArrayList<T>`, then shows how `Self` relates addition operands to their result and how an associated type preserves each parser’s error in a generic configuration reader. The API design guidelines use these list interfaces to illustrate choosing parameter types by the operations a function needs. The guidelines distinguish public capability contracts from concrete collections shared by private helpers.
+- Added a Raven guide to neoCLR interfaces. It shows the `List<T>` and `MutableList<T>` views of an `ArrayList<T>`, then shows how `Self` relates addition operands to their result and how an associated type preserves each parser’s error in a generic configuration reader. The API design guidelines use these list interfaces to illustrate choosing parameter types by the operations a function needs. The guidelines distinguish public capability contracts from concrete collections shared by private helpers. They also describe when a boundary can expose `System.Error` or a domain-specific error interface while preserving the original failure.
 
 - `HttpMethod.Parse` now returns `Result<HttpMethod, InvalidHttpMethodTokenError>`. Rebuild consumers and read `error.Token` for the rejected input. Known methods use canonical uppercase spelling and valid custom tokens retain their spelling.
 
