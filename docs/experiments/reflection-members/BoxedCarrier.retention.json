@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "types": [
+    { "name": "CarrierProbe", "retain": ["invokeMethods"] }
+  ]
+}
