@@ -42,7 +42,7 @@ def verify(port, pages):
 
     assert fetch(port, "/site.css") == (200, "text/css", (pages / "public/site.css").read_bytes())
     status("/missing.css", 404)
-    page("/", "Field Notes", '<h1>Field Notes</h1><h2>Recent posts</h2><p><a href="/field-notes">A walk before breakfast</a></p>')
+    page("/", "Field Notes", '<h1>Field Notes</h1><h2>Recent posts</h2><ul><li><a href="/field-notes">A walk before breakfast</a></li></ul>')
     post_status, _, post = fetch(port, "/field-notes")
     assert post_status == 200 and b'<header><a href="/">Field Notes</a>' in post
     (pages / "index.md").unlink()

@@ -8,7 +8,7 @@
 
 **HTML production (2026-12-26).** At the author's request, development builds
 include a forward-only UTF-8 writer in `System.Web.Html`. The [Neo.Web
-sample](../samples/web/html/Main.rvn) renders the requested Markdown file as HTML. The first System.Web.Markdown renderer supports headings, paragraphs and inline links. A CMS remains a future design topic.
+sample](../samples/web/html/Main.rvn) renders the requested Markdown file as HTML. The first System.Web.Markdown renderer supports headings, paragraphs, unordered lists and inline links. A CMS remains a future design topic.
 
 **Decimal and binary floating-point conversions (2026-12-26).** The development core exposes nearest-even conversions between Decimal and both Single and Double. Callers can use explicit casts or handle the two failure cases returned by FromSingle and FromDouble. See the [numeric reference](../api-docs/text-numbers.md#decimal-development).
 

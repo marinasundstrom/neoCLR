@@ -59,11 +59,12 @@ public static class MarkdownRenderer {
         return Ok(())
     }
 
-    /// Writes headings, paragraphs and inline links into the caller's writer. Propagates destination failures.
+    /// Writes headings, paragraphs, flat unordered lists and inline links into the caller's writer. Propagates destination failures.
     static func Render(source: string, html: HtmlWriter) -> Result<unit, StreamError> {
         let bytes = source.Utf8Bytes
         var next = 0
         var paragraph = false
+        var listMarker = 0
         while next < bytes.Length {
             var start = next
             while next < bytes.Length && bytes[next] != 10 && bytes[next] != 13 { next += 1 }
@@ -76,12 +77,31 @@ public static class MarkdownRenderer {
             let level = content - start
             let heading = level >= 1 && level <= 6 && (content == end || Space(bytes[content]))
             while end > start && Space(bytes[end - 1]) { end -= 1 }
-            if paragraph && (start == end || heading) {
+            var marker = 0
+            if start < end && (bytes[start] == 45 || bytes[start] == 43 || bytes[start] == 42) &&
+                (start + 1 == end || Space(bytes[start + 1])) {
+                marker = bytes[start]
+            }
+            if listMarker != 0 && marker != listMarker {
+                html.EndElement()?
+                listMarker = 0
+            }
+            if paragraph && (start == end || heading || marker != 0) {
                 html.EndElement()?
                 paragraph = false
             }
             if start == end { continue }
-            if heading {
+            if marker != 0 {
+                if listMarker == 0 {
+                    html.StartElement("ul")?
+                    listMarker = marker
+                }
+                content = start + 1
+                while content < end && Space(bytes[content]) { content += 1 }
+                html.StartElement("li")?
+                Inline(bytes, content, end, html)?
+                html.EndElement()?
+            } else if heading {
                 while content < end && Space(bytes[content]) { content += 1 }
                 html.StartElement("h" + level.ToString())?
                 Inline(bytes, content, end, html)?
@@ -95,7 +115,7 @@ public static class MarkdownRenderer {
                 Inline(bytes, start, end, html)?
             }
         }
-        if paragraph { return html.EndElement() }
+        if paragraph || listMarker != 0 { return html.EndElement() }
         return Ok(())
     }
 }
