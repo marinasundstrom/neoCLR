@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
+- Added a Raven guide to neoCLR interfaces, `Self` and associated types using the parsing and fallible iteration contracts.
+
 - Replace `HttpStringContent(text, contentType)` with `HttpStringContent.Create(text, contentType)` and handle `UnsupportedCharsetError`. The text-only constructor keeps its UTF-8 default. The reference shows parameter descriptions for the factory.
 
 - Added `System.Collections.Comparer.Create<T>` to create a reusable ordering policy from a lambda, including for `PriorityArrayQueue`. The API design guide describes recurring patterns as conventions, explains when construction should return a typed failure and records the first HTTP and collection API review. It now consolidates outcome and error type conventions with their Raven call-site idioms.

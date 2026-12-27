@@ -15,6 +15,16 @@ it. Review the declaration alongside a typical call and a call that handles
 failure. The [Raven conventions](raven-conventions.md) cover implementation
 style and language idioms in more detail.
 
+## Designing an interface
+
+Start with the operations a consumer needs. Keep an ordinary type parameter
+when the consumer chooses the type, as a queue does with `Comparer<TPriority>`.
+Consider an associated type when the implementation determines the type and
+generic callers need to preserve it, as a reader does with `T::ParseError`.
+Use `Self` when a contract refers to the implementing type itself.
+See the [interface guide](../website/content/features/interfaces/index.md) for
+both declarations and their call sites.
+
 ## Choosing the outcome
 
 | What can the caller observe? | Usual return shape |
