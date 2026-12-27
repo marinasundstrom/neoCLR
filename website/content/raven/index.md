@@ -47,6 +47,10 @@ label `Café & <茶>` becomes `Café &amp; &lt;茶&gt;` in the HTML source.
 
 The macro runs on the compiler’s .NET host. The emitted calls run inline on neoCLR and use the local `html` writer each time the home page renders.
 
+Raven also uses HTML-shaped macros on .NET. Its Blazor sample expands
+`markup!` into a `RenderFragment` and exposes embedded expressions to the
+editor. [Explore Raven’s HTML component showcase](https://marinasundstrom.github.io/raven/showcases/html-components.html).
+
 <a id="patterns"></a>
 
 ## Pattern matching

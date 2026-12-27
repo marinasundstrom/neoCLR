@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
-- The experimental Markdown home page renders a post list from YAML front matter with a host-generated HtmlWriter template.
+- The experimental Markdown home page renders a post list from YAML front matter with an inline Raven macro that emits HtmlWriter calls. The Raven language guide links the analogous Blazor showcase.
 
 - Fields and properties use `GetValue` and `SetValue` for boxed access. Rename exact carrier calls to `GetExactValue` or `SetExactValue`. The generic exact setter preserves the argument’s static type. Existing boxed property callers can drop `Boxed` from the method names.
 
