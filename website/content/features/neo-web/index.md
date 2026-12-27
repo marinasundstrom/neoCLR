@@ -171,12 +171,30 @@ the cost of these two paths separately from startup.
 
 ## Request cancellation
 
-Neo.Web binds `CancellationToken` to
-`HttpContext.RequestAborted`. Peer closure/error and server shutdown cancel it;
-successful response completion does not. Monitoring is lazy and nonconsuming,
-although unread socket data delays disconnect detection. WebDemo's
-`/wait-for-abort` endpoint demonstrates an awaited handler responding to client
-closure; its logic test supplies an ordinary cancelled token without a server.
+An endpoint can take a `CancellationToken` and pass it to cancellable work.
+Neo.Web supplies the token from `HttpContext.RequestAborted`. WebDemo’s
+`GET /wait-for-abort` handler uses it to signal a promise when the client disconnects:
+
+```raven
+{{NEO_WEB_WAIT_FOR_ABORT}}
+```
+
+With WebDemo running, start the request in a second terminal:
+
+```sh
+curl http://127.0.0.1:8080/wait-for-abort
+```
+
+When the **server** prints `WAITING FOR REQUEST ABORT`, press Ctrl+C in the
+**curl** terminal. Closing the connection cancels the token. The callback
+completes the promise, the handler resumes and the server prints
+`REQUEST ABORT OBSERVED`. The client has already disconnected when the handler
+returns its result. While WebDemo is still running, a new request to
+`/hello/Ada` receives the usual greeting.
+
+Successful responses leave the request token uncancelled. Server shutdown
+cancels tokens for active requests. Disconnect monitoring starts on demand,
+and unread socket data can delay detection.
 
 <a id="default-application-settings-development-2026-11-13"></a>
 

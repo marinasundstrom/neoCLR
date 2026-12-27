@@ -74,10 +74,7 @@ under `extensions/Neo.Web/test`.
 
 ## Request cancellation
 
-`GET /wait-for-abort` waits on an injected `CancellationToken`. Closing the client
-connection makes the handler log `REQUEST ABORT OBSERVED` and finish. The HTTP
-validator opens a real TCP connection, waits for handler entry and then closes it;
-the separate logic test supplies a cancelled token directly. Neither requires a
-special web testing framework. Successful responses leave their request token
-uncancelled, while server shutdown cancels active requests and joins the handlers.
-Unread socket data can delay disconnect detection in this experimental provider.
+[Disconnect a waiting client](/features/neo-web/#request-cancellation) to see
+how WebDemo observes cancellation during a request. To exercise the handler
+directly, the WebDemo logic test cancels a token, passes it to `WaitForAbort`
+and checks the returned payload.
