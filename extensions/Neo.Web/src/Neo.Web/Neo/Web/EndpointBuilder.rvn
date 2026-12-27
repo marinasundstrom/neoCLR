@@ -38,8 +38,8 @@ public class EndpointBuilder {
     }
 
     /// Replaces the short summary shown in endpoint descriptions.
-    func WithSummary(summary: string) -> Result<EndpointBuilder, WebError> {
-        if !application.CanRegister { return Failure(WebError.InvalidState) }
+    func WithSummary(summary: string) -> Result<EndpointBuilder, EndpointRegistrationClosedError> {
+        if !application.CanRegister { return Failure(EndpointRegistrationClosedError()) }
         if endpoint.Summary is string current && String.CompareOrdinal(current, summary) == 0 { return Ok(self) }
         endpoint.Summary = summary
         MetadataChanged()
@@ -47,8 +47,8 @@ public class EndpointBuilder {
     }
 
     /// Replaces the detailed description of the operation.
-    func WithDescription(description: string) -> Result<EndpointBuilder, WebError> {
-        if !application.CanRegister { return Failure(WebError.InvalidState) }
+    func WithDescription(description: string) -> Result<EndpointBuilder, EndpointRegistrationClosedError> {
+        if !application.CanRegister { return Failure(EndpointRegistrationClosedError()) }
         if endpoint.Description is string current && String.CompareOrdinal(current, description) == 0 { return Ok(self) }
         endpoint.Description = description
         MetadataChanged()

@@ -1,7 +1,7 @@
 # Endpoint setup errors
 
 The consumer imports Neo.Web and registers a GET handler. Its configuration
-helper returns `Result<EndpointBuilder, WebApplicationError>`. A duplicate
+helper chains naming, summary and description calls and returns `Result<EndpointBuilder, WebApplicationError>`. After disposal both text setters report `EndpointRegistrationClosedError`. A failed summary skips evaluation of the description argument. A duplicate
 route skips the naming argument. A duplicate name preserves the registered
 endpoint and carries the name to the caller. The program also checks group
 registration and the registration boundary after disposal. POST and PUT can share a path with GET. Registering the same method again reports the conflicting path, including the group prefix.
@@ -21,8 +21,6 @@ with status 1.
 
 ## Other configuration contracts to review
 
-* `WithSummary` and `WithDescription` each fail only when registration is
-  closed. A shared, concrete closed-registration error would describe both.
 * `WithTags` also rejects blank tags. Its contract needs both that input
   failure and the closed-registration failure.
 
