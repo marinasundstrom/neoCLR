@@ -47,14 +47,37 @@ The queue serves `"urgent"`, `"follow-up"`, then `"routine"`. Reversing the
 arguments to `CompareTo` puts larger numbers first. The same constructor also
 accepts a class that implements `Comparer<int>`. [Priority queue sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/priority-queue)
 
+## Self
+
+`Self` means the concrete type implementing the interface. Use it when an
+operation takes or returns another value of that same type. For example,
+`AdditionOperators` declares:
+
+```raven
+static func +(left: Self, right: Self) -> Self
+```
+
+For `Int32`, both operands and the result are `Int32`. Another numeric type
+uses its own type in all three positions. One interface signature expresses
+that relationship for every implementation. An interface can also require
+`where Self: struct` when only a value type can fulfill its contract.
+[Struct implementer example](../generics/#require-a-struct-implementer)
+
 <a id="who-chooses-the-type"></a>
 <a id="using-the-contract-in-generic-code"></a>
 
 ### Associated types
 
-An **associated type** names a type that each implementation supplies. The
-`Parsable` interface declares `type ParseError`. Its culture-aware overload
-shows how that name fits into a signature:
+Suppose a configuration reader knows what type it needs to parse. How can it
+tell its caller which error to handle? A date parser and a numeric parser
+report different failures. Combining both sets of errors would ask a caller
+reading a byte to handle date errors it could never receive.
+Taking a separate error type parameter would make the reader carry a choice
+the parser has already made.
+
+An **associated type** gives that choice a name in the interface. `Parsable`
+declares `type ParseError`, and each implementing type binds it once. Both
+`Parse` overloads can then use it:
 
 ```raven
 static func Parse(text: string, culture: Globalization.Culture) -> Result<Self, Self::ParseError>
@@ -85,5 +108,4 @@ error and the distinction between an item and end of input. [Line filter sample]
 <a id="for-readers-coming-from-rust-or-net"></a>
 
 Native `Self` and associated types in these examples belong to Raven’s neoCLR
-target. An interface can also constrain the implementer itself with
-`where Self: struct`. [Struct implementer example](../generics/#require-a-struct-implementer)
+target.
