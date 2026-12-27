@@ -480,6 +480,7 @@ def main():
     tour = raven + 'library-introspection-tour.rvn'
     samples.update({
         'TOUR_ACQUISITION': (tour, '    let widget:', '\n    let assembly', False),
+        'METADATA_TOUR_METHODS': (tour, '    let methods: Sequence<MethodInfo>', '\n    let flags', False),
         'TOUR_DISCOVERY': (tour, '    let assembly', '\n    if let Some(token) = description.MetadataToken', False),
         'TOUR_TOKENS': (tour, '    if let Some(token) = description.MetadataToken', '\n    let methods:', False),
         'TOUR_SEQUENCES': (tour, '    let methods:', '\n    let flags', False),
