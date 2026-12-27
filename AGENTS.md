@@ -69,15 +69,9 @@
   test IDs, name filters and discovery order; update active expectations and callers
   without rewriting historical validation evidence.
 
-- Choose `Result` when an API should signal recoverable failures; use terminal
-  failure for errors outside its supported recovery contract. Overflow and rarity
-  alone do not determine that choice. Propagation, unwrap-or-fail and error
-  conversions are consumption tools, not reasons to make an API fallible. Follow
-  [the failure convention](docs/raven-conventions.md#recoverable-failures-versus-terminal-failure-2026-10-30).
-
-- Scope public error types to failures the operation can report. Use a record for
-  one data-bearing failure form, a union for distinct alternatives, and compose
-  typed causes where contracts meet. Use implicit conversion extensions sparingly. Follow the [error design guideline](docs/raven-conventions.md#scope-error-types-to-a-recovery-contract).
+- Follow the public API conventions for [choosing the outcome](docs/api-design.md#choosing-the-outcome)
+  and [designing the error type](docs/api-design.md#designing-the-error-type).
+  Review the caller’s recovery options and the state left after failure.
 
 - Use `await` by default for asynchronous work, including async `Main`. Reserve
   explicit `OnCompleted` for a documented adapter, outcome-observation or callback-test purpose.

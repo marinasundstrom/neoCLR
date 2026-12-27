@@ -6,7 +6,10 @@ The author clarified that API design guidelines are conventions. Developers
 should be able to recognize a pattern from one API and apply it in another.
 The assistant updated the [design guide](api-design.md) and repository review
 instructions to use existing conventions as the starting point and explain
-deliberate exceptions in terms of the caller’s experience.
+deliberate exceptions in terms of the caller’s experience. The author then asked
+to combine API design and coding conventions, including error design. The guide
+now pairs each outcome with its caller experience and collects the error type
+conventions in one place.
 
 ## 2026-12-27 — One request delegate from middleware to dispatch
 

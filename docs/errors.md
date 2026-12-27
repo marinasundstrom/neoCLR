@@ -26,17 +26,21 @@ cleanup and future async failure boundaries still need explicit contracts; this 
 does not claim they are solved. An external host may have its own exceptions without
 making them neoCLR guest objects.
 
+For public signatures, follow the [outcome and error type conventions](api-design.md#choosing-the-outcome).
+The current `System.Error` interface provides optional diagnostics for ordinary
+error values. The migration below concerns an earlier message-wrapper type.
+
 ## Ordinary error payloads
 
 The development library retires `System.Error`, the message wrapper from before the
-union convention. `Result.Error(...)` is a union case, not that old type. There is
+union convention. `Result.Failure(...)` is a union case, not that old type. There is
 no common error base type and Task treats a Result as an ordinary payload.
 
 ```raven
 import System.*
 import System.Result.*
 
-let failure: Result<int, string> = Error("Unavailable")
+let failure: Result<int, string> = Failure("Unavailable")
 ```
 
 This is a breaking development change after Preview 8: replace message-wrapper

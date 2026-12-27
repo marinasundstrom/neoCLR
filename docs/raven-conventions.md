@@ -444,50 +444,15 @@ when inner propagation is intended. Use a matching compiler when verifying sampl
 
 ## Scope error types to a recovery contract
 
-Choose the error type of a public `Result<T, E>` from the failures a caller can
-actually recover from at that entry point. Share an error union across operations
-when they have the same recovery contract. Membership in the same namespace or
-data format is insufficient reason to share it. A useful review question is
-whether an exhaustive match at a call site needs branches the operation cannot
-produce.
-
-For example, selecting nodes from an existing XML tree can reject the XPath
-expression or namespace bindings. An XML input or DTO mapping failure belongs
-to the operation that parses or maps the document. Within one query API,
-several syntax diagnostics can share an invalid-expression case when callers
-recover from them the same way. Separate cases when a caller can act differently.
-
-Use a record when the error has one meaningful form and carries data. For
-example, an invalid query expression can carry its diagnostic message in a
-record. Callers can read the message directly after matching `Failure`.
-Use a union when the contract has distinct alternatives. Functions can share
-a record or a union when each reports the failures that type represents.
-
-When an operation spans contracts, compose their errors at that boundary.
-Use a union of existing types when the original causes are sufficient. A named
-outer union with a typed cause is useful when the caller must distinguish
-stages or roles, such as reading a document and then querying it. Preserve
-the original payload. Choose these public types before considering how `?`
-propagates between them. Use an implicit conversion extension sparingly, when
-the source error has one unambiguous meaning in the destination contract. If
-the same cause can mean different things at different stages, wrap it explicitly
-where the stage is known.
-See [propagating several existing error types](#propagating-several-existing-error-types).
+Use the [API design guide](api-design.md#designing-the-error-type) to select a
+record, union or composition of causes. For Raven call-site examples, see
+[propagating several existing error types](#propagating-several-existing-error-types).
 
 ### When to implement System.Error
 
-Choose the concrete recovery type first. Implement `System.Error` when a
-reporting boundary needs to handle that type alongside other errors, for
-example to format a diagnostic, attach context, or follow its cause. Public
-visibility or membership in a named error category invites this question but
-does not by itself justify implementing the interface.
-
-A file reader can return `FileReadError` for precise recovery while a logger
-formats it through `System.Error`. For a duplicate JSON property, a caller
-can recover directly from the record's `Name`. Keep that record simple until
-a consumer needs common diagnostics. An ad-hoc union can expose independent
-causes directly. `Result` and propagation work with all of these shapes.
-[Diagnostic members and context attachment](../api-docs/error-context.md).
+The [error type convention](api-design.md#designing-the-error-type) covers the
+decision to implement the diagnostic interface. See the [diagnostic API
+reference](../api-docs/error-context.md) for its members and context attachment.
 
 ## Propagating several existing error types
 
@@ -656,26 +621,10 @@ was active.
 
 ## Recoverable failures versus terminal failure (2026-10-30)
 
-Author direction: choose Result when the API should signal a recoverable failure
-that callers can handle or propagate. Use terminal failure when the failure is
-outside the operation's supported recovery contract. Decide from the meaning of
-the failure and realistic caller responses, not merely from the availability of
-`?`, `!`, error unions or implicit error conversions.
-
-An overflow does not automatically require Result: exceeding an internal bound
-may be a terminal failure, while exceeding a caller-controlled quota may warrant
-recovery such as rejecting input or choosing another strategy. Rarity alone does
-not determine recoverability. Do not make every potentially failing operation
-return Result, or convert recoverable failures into terminal failures merely for
-shorter call sites.
-
-For a recoverable API, document the error cases and the state left after failure,
-including partial progress or mutation guarantees. Operators and error conversions
-help consume that contract; they do not establish it. A caller may deliberately
-choose `!` when its own context treats a recoverable failure as terminal. Add a
-separate recoverable operation only when a concrete use case warrants it; this
-convention does not mandate Try variants or a blanket migration of existing APIs.
-See the [StringBuilder discussion](design/string-building.md#result-returning-appends-reconsidered--2026-10-30-proposal).
+See [choosing the outcome](api-design.md#choosing-the-outcome) for API design.
+At the call site, `?` propagates a recoverable failure and `!` treats it as
+terminal in the caller’s context. The [StringBuilder discussion](design/string-building.md#result-returning-appends-reconsidered--2026-10-30-proposal)
+illustrates how to evaluate a proposed recoverable alternative.
 
 Console input is a concrete use case: a small interactive program may choose `!`
 on a Result-returning read when it cannot usefully continue after an I/O failure,
