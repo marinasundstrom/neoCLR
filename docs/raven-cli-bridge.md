@@ -21859,3 +21859,12 @@ The unchanged configuration binary also ran on both engines with the bootstrap-b
 Native System.Runtime selects `System.Propagatable` with metadata arity two in its ownership manifest. Result binds Output to T and Residual to E. Optional binds Output to T and Residual to System.Void. The carrier supplies a static FromResidual factory returning itself. Rebuild consumers that refer to the former native three-parameter interface. The existing CLI bridge selects its original three-parameter contract from NeoCLR.CoreProbe.
 
 The [cross-assembly fixture](validation/associated-types/README.md#other-sdk-contracts) exercises same-file method bounds, imported projections and name-based propagation with distinct payload types.
+
+### Nominal callable declarations
+
+On the neoCLR target, a named function declaration owns a native TypeDef with
+a structural `callable_signature` in the owner's generic scope. The native
+loader checks that the by-value carrier contains one matching private function
+field. Raven emits a checked function conversion and a forwarding Invoke method.
+Binding and reflection consume the typed metadata. Boxing uses the ordinary
+nominal identity. The .NET target diagnoses the declaration as unsupported.

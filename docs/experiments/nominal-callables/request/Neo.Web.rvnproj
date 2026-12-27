@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>Neo.Web</AssemblyName>
+    <RavenNeoClrRuntimeAsyncHelper></RavenNeoClrRuntimeAsyncHelper>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Remove="Neo.Web" />
+    <Compile Include="../../../../extensions/Neo.Web/src/Neo.Web/Neo/**/*.rvn" />
+    <Compile Include="RequestDelegate.rvn" />
+  </ItemGroup>
+</Project>

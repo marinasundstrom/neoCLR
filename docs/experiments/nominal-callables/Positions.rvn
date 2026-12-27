@@ -1,0 +1,17 @@
+import System.*
+import Experiments.Arithmetic.*
+
+func RequireShape(f: (int, int) -> int) -> int => f(2, 3)
+func RequireAdder(f: Adder<int>) -> int => f(2, 3)
+func ReturnShape(f: Adder<int>) -> (int, int) -> int => f
+func WrongArity(f: (int) -> int) -> Adder<int> => f
+func ChangeIdentity(f: Adder<int>) -> Multiplier<int> => f
+
+func Main() {
+    let plus: Adder<int> = (x, y) => x + y
+    let raw: (int, int) -> int = (x, y) => x + y
+    let rejectedArgument = RequireShape(plus)
+    let acceptedArgument = RequireAdder(raw)
+    let rejectedConstraint = Keep(plus)
+    let acceptedConstraint = Keep(raw)
+}

@@ -475,6 +475,7 @@ pub fn bind(
                     | "neoCLR.Runtime.AssemblyTypes"
                     | "neoCLR.Runtime.ModuleTypes"
                     | "neoCLR.Runtime.TypeElementType"
+                    | "neoCLR.Runtime.TypeCallableSignature"
                     | "neoCLR.Runtime.TypeBaseType"
                     | "neoCLR.Runtime.MemberCustomAttributes"
                     | "neoCLR.Runtime.ModuleMemberCustomAttributes"
@@ -506,7 +507,7 @@ pub fn bind(
     let mut tokens = vec![];
     for op in input.functions.iter().flat_map(|f| &f.body) {
         let token = match op {
-            Op::LoadTypeToken(t) => Some(t),
+            Op::LoadTypeToken(t) | Op::BoxValue(t) => Some(t),
             _ => super::reflection_arrays::retained_array_type(op),
         };
         if let Some(t) = token {
@@ -589,6 +590,7 @@ pub fn bind(
         let union_cases = f.name == "neoCLR.Runtime.TypeUnionCases";
         let modules = f.name.ends_with("TypeModule");
         let declaring = f.name.ends_with("TypeDeclaringType");
+        let callable = f.name == "neoCLR.Runtime.TypeCallableSignature";
         let base_type = f.name == "neoCLR.Runtime.TypeBaseType";
         let module_assembly = f.name.ends_with("ModuleAssembly");
         let assembly_name = f.name.ends_with("AssemblyName");
@@ -983,9 +985,9 @@ pub fn bind(
                 "native declaring-type metadata was not retained; configure --reflection-roots"
                     .into(),
             ));
-        } else if base_type {
+        } else if base_type || callable {
             let Type::Constructed { arguments, .. } = &expected else {
-                return Err("TypeBaseType requires scoped Optional<TypeInfo>".into());
+                return Err("type descriptor query requires scoped Optional<TypeInfo>".into());
             };
             if !matches!(
                 name(source, &expected),
@@ -993,9 +995,9 @@ pub fn bind(
             ) || arguments.len() != 1
                 || name(source, &arguments[0]) != Some("System.Introspection.TypeInfo")
             {
-                return Err("TypeBaseType requires scoped Optional<TypeInfo>".into());
+                return Err("type descriptor query requires scoped Optional<TypeInfo>".into());
             }
-            for t in &base_tokens {
+            for t in if callable { &method_tokens } else { &base_tokens } {
                 let branch = factory.body.len() + 3;
                 factory.body.extend([
                     Op::Arg(0),
@@ -1003,23 +1005,26 @@ pub fn bind(
                     Op::Equal,
                     Op::BranchFalse(0),
                 ]);
-                if matches!(t, Type::Union(_) | Type::Intersection(_)) {
+                if !callable && matches!(t, Type::Union(_) | Type::Intersection(_)) {
                     // Retaining a structural token must not eagerly execute an
                     // unsupported nominal query from an unselected runtime branch.
                     factory.body.push(Op::Fault(
                         "composition member and hierarchy queries are not supported".into(),
                     ));
                 } else {
-                    factory.emit(
-                        &neoclr::native_metadata::base_type(source, t).map_err(|e| e.to_string())?,
-                        &expected,
-                    )?;
+                    let recipe = if callable {
+                        neoclr::native_metadata::callable_signature(source, t)
+                    } else {
+                        neoclr::native_metadata::base_type(source, t)
+                    }.map_err(|e| e.to_string())?;
+                    factory.emit(&recipe, &expected)?;
                     factory.body.push(Op::Return);
                 }
                 factory.body[branch] = Op::BranchFalse(factory.body.len());
             }
             factory.body.push(Op::Fault(
-                "native base-type query requires a retained type token".into(),
+                if callable { "native callable-signature query requires a retained type token" }
+                else { "native base-type query requires a retained type token" }.into(),
             ));
         } else if modules {
             if name(source, &expected) != Some("System.Introspection.ModuleInfo") {

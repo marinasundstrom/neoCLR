@@ -252,6 +252,9 @@ fn normalize_module_profile(
         )?;
     }
     for definition in &mut result.types {
+        if let Some(signature) = &mut definition.callable_signature {
+            *signature = normalize_type_profile(context, signature, preserve_array_views)?;
+        }
         crate::constraints::map_types(&mut definition.generic_constraints, |ty| {
             normalize_type_profile(context, ty, preserve_array_views)
         })?;

@@ -10,6 +10,18 @@ signature rather than a nominal declaration. Their values retain the bound targe
 and environment. Value identity does not depend on allocating a separate object; that does not impose reference semantics on tuples or unions.
 See [all structural families](structural-types.md).
 
+## Nominal callables
+
+A Raven declaration such as `type Adder<T> = (left: T, right: T) -> T`
+introduces a distinct nominal type. Assign a compatible function value or
+lambda to `Adder<int>` and invoke it with `adder(left, right)`.
+
+`NominalTypeInfo.CallableSignature: Optional<FunctionTypeInfo>` returns the
+structural invocation signature with the owner's generic arguments applied.
+For a boxed `Adder<int>`, `GetType()` identifies `Adder<int>` and
+`CallableSignature` contains `(int, int) -> int`. Ordinary nominal types
+return `None`.
+
 ## Members
 
 | Member | Contract |
@@ -179,8 +191,8 @@ static func Invoke(function: Object?, arguments: Object?[])
     -> Result<Object?, ReflectionError>
 ```
 
-The argument is an existing native structural function reference, retaining its bound
-receiver/captures. Supply a non-null argument array, including an empty array for a
+Pass a structural function or a boxed nominal callable. Both retain their bound
+receiver and captures. Supply a non-null argument array, including an empty array for a
 zero-parameter function. A successful call returns `Ok` with the boxed scalar or supported value-record result,
 original reference, or null for a no-result call. Null reference arguments/results
 are supported when the signature admits reference values.

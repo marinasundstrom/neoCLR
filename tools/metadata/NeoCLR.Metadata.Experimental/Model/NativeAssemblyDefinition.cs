@@ -24,6 +24,8 @@ public sealed partial class NativeAssemblyDefinition
         internal bool IsAbstractClass { get; init; }
         internal bool IsFlagsEnum { get; init; }
         internal string? BaseName { get; init; }
+        internal JsonElement? RawCallable { get; init; }
+        internal SignatureType? CallableSignature { get; set; }
         internal JsonElement? RawBase { get; init; }
         internal SignatureType? BaseSignature { get; set; }
         internal int BaseIndex { get; set; } = -1;
@@ -311,6 +313,8 @@ public sealed partial class NativeAssemblyDefinition
                     }).ToArray();
                     Require(enumMembers.Select(m => m.Name).Distinct().Count() == enumMembers.Length && typeNames.Length == 0 && declaringType < 0 && baseInterfaces.Length == 0, "unsupported enum relationships or duplicate members");
                 }
+                var callable = type.TryGetProperty("callable_signature", out var signatureNode) ? (JsonElement?)signatureNode.Clone() : null;
+                if (callable is not null) typeFields.Add("callable_signature");
                 var associatedTypes = new List<AssociatedTypeDeclaration>();
                 if (type.TryGetProperty("associated_type", out var single) || type.TryGetProperty("associated_types", out _))
                 {
@@ -474,7 +478,7 @@ public sealed partial class NativeAssemblyDefinition
                 nextFieldToken += fieldRows.Count + staticRows.Length + literalRows.Length + (enumMembers?.Length ?? 0);
                 Origin(origin, identityText, identity, ns.Length == 0 ? name : ns + "." + name, 0x02000002 + types.Count);
                 Require(origin.GetProperty("publicly_visible").GetBoolean() == (visibility == TypeVisibility.Public), "native type visibility mismatch");
-                types.Add(new(ns, name, nativeName, visibility, isStatic, isInterface, isValueType, baseInterfaces, fieldRows.ToArray(), typeNames, constraints.ToArray(), specialConstraints, declaringType) { AssociatedTypes = associatedTypes.ToArray(), GenericTokens = genericTokens, MemoryView = memoryView, BeforeFieldInit = beforeFieldInit, Variance = variance, StaticFields = staticRows, LiteralFields = literalRows, IsAbstractClass = isAbstractClass, IsObjectRoot = isObjectRoot, IsSealedClass = !isStatic && !isValueType && !isInterface && type.GetProperty("is_sealed").GetBoolean(), IsClosedHierarchy = closedHierarchy, BaseName = type.TryGetProperty("base", out var baseNode) ? ReadBaseName(baseNode) : null, RawBase = type.TryGetProperty("base", out var baseSignatureNode) ? baseSignatureNode.Clone() : null, NativePrimitive = primitive, PrimitiveReference = primitiveReference, NativeGrapheme = isPrimitive && name == "Character", EnumMembers = enumMembers, IsFlagsEnum = enumFlags, AttributeTargets = new[] { "field_tokens", "property_tokens" }.SelectMany(key => origin.TryGetProperty(key, out _) ? Array(origin, key, key == "field_tokens" ? 768 : 256).Select(token => token.GetUInt32()) : []).ToArray(), RawAttributes = type.TryGetProperty("custom_attributes", out _) ? Array(type, "custom_attributes", 4096).Select(a => a.Clone()).ToArray() : [] });
+                types.Add(new(ns, name, nativeName, visibility, isStatic, isInterface, isValueType, baseInterfaces, fieldRows.ToArray(), typeNames, constraints.ToArray(), specialConstraints, declaringType) { RawCallable = callable, AssociatedTypes = associatedTypes.ToArray(), GenericTokens = genericTokens, MemoryView = memoryView, BeforeFieldInit = beforeFieldInit, Variance = variance, StaticFields = staticRows, LiteralFields = literalRows, IsAbstractClass = isAbstractClass, IsObjectRoot = isObjectRoot, IsSealedClass = !isStatic && !isValueType && !isInterface && type.GetProperty("is_sealed").GetBoolean(), IsClosedHierarchy = closedHierarchy, BaseName = type.TryGetProperty("base", out var baseNode) ? ReadBaseName(baseNode) : null, RawBase = type.TryGetProperty("base", out var baseSignatureNode) ? baseSignatureNode.Clone() : null, NativePrimitive = primitive, PrimitiveReference = primitiveReference, NativeGrapheme = isPrimitive && name == "Character", EnumMembers = enumMembers, IsFlagsEnum = enumFlags, AttributeTargets = new[] { "field_tokens", "property_tokens" }.SelectMany(key => origin.TryGetProperty(key, out _) ? Array(origin, key, key == "field_tokens" ? 768 : 256).Select(token => token.GetUInt32()) : []).ToArray(), RawAttributes = type.TryGetProperty("custom_attributes", out _) ? Array(type, "custom_attributes", 4096).Select(a => a.Clone()).ToArray() : [] });
             }
             for (int i = 0; i < types.Count; i++)
             {
@@ -518,6 +522,17 @@ public sealed partial class NativeAssemblyDefinition
             var signatureOwners = DefineTypes(signatureGraph, types);
             for (int i = 0; i < types.Count; i++)
             {
+                if (types[i].RawCallable is { } rawCallable)
+                {
+                    typeArity = types[i].GenericNames.Length;
+                    var signature = ReadType(rawCallable, false);
+                    Require(types[i].IsValueType && types[i].EnumMembers is null && types[i].NativePrimitive is null &&
+                        types[i].MemoryView is null && signature.FunctionSignature is not null &&
+                        types[i].Fields is [{ Visibility: FieldVisibility.Private } field] &&
+                        JsonElement.DeepEquals(field.Type, rawCallable), "invalid nominal callable declaration");
+                    types[i].CallableSignature = signature;
+                    typeArity = 0;
+                }
                 if (types[i].RawBase is not { } rawBase) continue;
                 typeArity = types[i].GenericNames.Length;
                 types[i].BaseSignature = ReadType(rawBase, false);
@@ -1292,6 +1307,8 @@ public sealed partial class NativeAssemblyDefinition
     /// This is compiler reference metadata, never an executable replacement for the native artifact. Per-call MVIDs may differ.</remarks>
     public byte[] CreateReferenceAssembly(AssemblyIdentity coreLibrary)
     {
+        if (types.Any(type => type.CallableSignature is not null))
+            throw new NotSupportedException("Callable declarations require native metadata.");
         if (types.Any(type => type.AssociatedTypes.Length != 0))
             throw new NotSupportedException("Associated types require direct native metadata import.");
         if (types.Any(type => type.MemoryView is not null))

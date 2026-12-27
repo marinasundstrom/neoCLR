@@ -111,6 +111,18 @@ pub fn element_type(module: &Module, owner: &Type) -> Result<Value, Fault> {
     )
 }
 
+/// Return the optional nominal callable signature descriptor recipe.
+pub fn callable_signature(module: &Module, owner: &Type) -> Result<Value, Fault> {
+    crate::reflection::Query::CallableSignature.invoke_profile(
+        module,
+        &[Value::RuntimeTypeHandle(Box::new(
+            crate::type_identity::describe_loaded(module, owner)?,
+        ))],
+        &Limits::default(),
+        true,
+    )
+}
+
 /// Query the verified fieldless ValueType ancestry contract, including private native root renaming.
 /// The renamed root proof is compiler-owned and cannot be supplied in serialized metadata.
 pub fn has_value_type_base(module: &Module, owner: &Type) -> bool {

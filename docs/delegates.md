@@ -9,7 +9,7 @@ See the [Function API reference](../api-docs/functions.md) and
 
 Raven callbacks use `(P0, ...) -> R`. Native artifacts use `fn<P0,...,R>` and
 `function.bind`; `.delegate`, `delegate.bind`, the serialized Delegate representation
-and named callable declaration admission are removed. Rebuild older applications
+are removed. Rebuild older applications
 with matching compiler, reference, library and runtime artifacts. CLI Func/Action
 metadata remains importer transport, not nominal neoCLR types.
 
@@ -32,7 +32,21 @@ identity. Function shapes inherit Object while remaining structural. Object view
 retain the shape, support casts back, and dispatch value equality/hash and qualified
 target ToString. Copies retain reference identity; separate equal bindings are
 reference-distinct. Function: MethodInfo describes the bound target. No multicast or native function-pointer contract is added.
-Named function types remain possible future work.
+## Naming a function signature
+
+The [nominal callable sample](experiments/nominal-callables/README.md)
+supports both a constrained generic declaration such as `Adder<T>` and a
+non-generic declaration such as the following request-handler type.
+
+```raven
+type RequestDelegate = (context: HttpContext) -> Task<Result<unit, WebError>>
+```
+
+A matching function value or target-typed lambda can supply the implementation.
+The value retains its declared type for overload resolution and can be called
+directly with `handler(context)`. Use a structural function parameter when the
+signature alone expresses the contract. The [request example](experiments/nominal-callables/request/README.md)
+illustrates this design choice for Neo.Web.
 
 Examples: [method groups](../examples/source/function-objects.neo),
 [callbacks](../examples/source/func-callbacks.neo), and

@@ -1,5 +1,31 @@
 # Development conversation record
 
+## 2026-12-27 — Nominal identity for boxed callables
+
+The author asked that a boxed Adder retain its constructed type and expose
+its underlying function signature separately. The cross-assembly consumer
+checked both on the interpreter and JIT, including casting the box back and
+calling the recovered value. The author also asked how this should interact
+with a func constraint. The proposed rule treats the invocation signature
+as a capability of the nominal type while preserving its type argument identity.
+The RequestDelegate example remains isolated from Neo.Web's public API.
+See the [consumer and reproduction instructions](experiments/nominal-callables/README.md).
+
+## 2026-12-27 — Nominal functions as application contracts
+
+The author asked whether a declaration over a function should inherit its call
+syntax and identified a future Neo.Web RequestDelegate as a use case. The
+assistant proposed target-typed conversion, direct calls and overload selection
+by nominal identity. The [experiment](experiments/nominal-callables/README.md)
+uses two arithmetic operations with identical signatures to exercise that
+distinction across assembly boundaries. Both engines executed direct calls. Raven
+reported both overloads for the bare lambda, and the hover probe recovered the
+callable declarations from the compiled core. The author emphasized that a
+library can opt into this identity without a shared callable base class. The
+author subsequently chose to keep structural function signatures in the web
+framework and revisit nominal identity if several APIs need to identify one
+request-handler contract. The [RequestDelegate fixture](experiments/nominal-callables/request/README.md) explores that use separately.
+
 ## 2026-12-27 — Nominal callable types as a future declaration case
 
 The author proposed a constrained callable declaration, `type Adder<T> = (left: T, right: T) -> T where T : Number`, as a possible delegate-like use of `type`. The assistant suggested testing two declarations with identical call signatures, overload selection and conversion of a lambda with an expected nominal type. Whether this spelling declares an alias or a distinct callable identity, and how each target would represent it, remain design questions.

@@ -5474,6 +5474,8 @@ fn interpret_instructions_with_dispatch(
                                 {
                                     let shapes = match &args[0] {
                                         Value::Function(function) => vec![function.ty.clone()],
+                                        Value::ObjectReference(reference) if module.type_definition(&reference.concrete_type())
+                                            .is_some_and(|owner| owner.callable_signature.is_some()) => vec![reference.concrete_type()],
                                         _ => vec![],
                                     };
                                     crate::function_invocation::lower(module, &callee, &shapes)?

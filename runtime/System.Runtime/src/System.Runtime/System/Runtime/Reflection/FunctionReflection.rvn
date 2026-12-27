@@ -4,13 +4,13 @@ import System.*
 import System.Result.*
 import System.Runtime.CompilerServices.*
 
-/// <summary>Checked dynamic invocation of native structural function values.</summary>
+/// <summary>Checked dynamic invocation of structural functions and boxed nominal callables.</summary>
 /// <remarks>Provisional development API. Target faults propagate; this API does not catch them.
 /// Exact boxed scalars, owned value records and compatible references are supported.
 /// No coercion, ref/out copyback or borrowed-view marshalling is provided.</remarks>
 public static class FunctionReflection {
     /// <summary>Validates arguments and invokes a bound function.</summary>
-    /// <param name="function">The function value, including its bound receiver or captures.</param>
+    /// <param name="function">The function value or boxed nominal callable, including its bound receiver or captures.</param>
     /// <param name="arguments">Arguments in signature order; use an empty array for no parameters.</param>
     /// <returns>Ok containing the boxed result, reference or null for a no-result call.
     /// InvalidReceiver indicates null or a non-function; InvalidArguments indicates an

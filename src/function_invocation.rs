@@ -50,11 +50,44 @@ pub fn lower(module: &Module, service: &Function, shapes: &[Type]) -> Result<Fun
         body.insert(4, Op::Return);
         body[2] = Op::BranchFalse(5);
     }
+    // A nominal receiver boxes the value that owns the function binding. Project
+    // that binding before applying the ordinary argument and result contracts.
+    let mut signatures = Vec::new();
+    let mut nominal = Vec::new();
+    for receiver in shapes {
+        if matches!(receiver, Type::Function(_)) {
+            signatures.push(receiver.clone());
+        } else if let Some(signature) = module.type_definition(receiver)
+            .and_then(|owner| owner.callable_signature.as_ref())
+        {
+            let arguments = match receiver {
+                Type::Constructed { arguments, .. } | Type::Scoped { arguments, .. } => arguments.as_slice(),
+                _ => &[],
+            };
+            signatures.push(signature.substitute_type_parameters(arguments)?);
+            if !nominal.contains(receiver) { nominal.push(receiver.clone()); }
+        } else {
+            return Err(Fault::new("expected a callable receiver"));
+        }
+    }
+    let receiver = if nominal.is_empty() {
+        Op::Arg(0)
+    } else {
+        result.projects_callable_binding = true;
+        result.locals.push(object.clone());
+        result.local_names.push(None);
+        body.extend([Op::Arg(0), Op::Store(1)]);
+        for owner in nominal {
+            let skip = body.len() + 9;
+            body.extend([Op::Arg(0), Op::IsInstance(owner.clone()), Op::ReferenceIsNull,
+                Op::BranchTrue(skip), Op::Arg(0), Op::UnboxAny(owner), Op::Field(0),
+                Op::CastClass(object.clone()), Op::Store(1)]);
+        }
+        Op::Load(1)
+    };
     let mut seen = vec![];
-    for ty in shapes {
-        let Type::Function(shape) = ty else {
-            return Err(Fault::new("expected a function shape"));
-        };
+    for ty in &signatures {
+        let Type::Function(shape) = ty else { return Err(Fault::new("invalid callable signature")); };
         if seen.contains(ty) {
             continue;
         }
@@ -62,7 +95,7 @@ pub fn lower(module: &Module, service: &Function, shapes: &[Type]) -> Result<Fun
         shape.validate()?;
         let branch = body.len() + 3;
         body.extend([
-            Op::Arg(0),
+            receiver.clone(),
             Op::IsInstance(ty.clone()),
             Op::ReferenceIsNull,
             Op::BranchTrue(0),
@@ -121,7 +154,7 @@ pub fn lower(module: &Module, service: &Function, shapes: &[Type]) -> Result<Fun
                 Op::Equal,
                 Op::BranchTrue(arity_ok),
                 Op::Fault("function argument count mismatch".into()),
-                Op::Arg(0),
+                receiver.clone(),
                 Op::CastClass(ty.clone()),
             ]);
             for (i, parameter) in shape.parameters.iter().enumerate() {

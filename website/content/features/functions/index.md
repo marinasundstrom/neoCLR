@@ -20,6 +20,28 @@ integer. The same `Apply` function can call either one.
 produce 42. The type `(int) -> int` describes how to call the function.
 [Complete callback sample](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/function-types/Callbacks.rvn)
 
+## Give a function signature a name and identity
+
+> **Development API**
+
+Use a `type` declaration when two operations have the same signature and an
+API needs to distinguish them. A target type supplies the lambda parameter
+types. Call the resulting value with ordinary function syntax.
+
+```raven
+type Adder<T> = (left: T, right: T) -> T where T : Number
+
+let plus: Adder<int> = (left, right) => left + right
+let sum = plus(6, 7)
+```
+
+Here `sum` is 13. An existing `(int, int) -> int` function value can also be
+assigned to `Adder<int>`. If an API overloads on `Adder<int>` and
+`Multiplier<int>`, passing `plus` selects the addition overload. Passing a bare
+lambda that fits both signatures is ambiguous. Boxing preserves the chosen type.
+Use `NominalTypeInfo.CallableSignature` to inspect its invocation signature.
+[Callable declaration and overload examples](https://github.com/marinasundstrom/neoCLR/tree/main/docs/experiments/nominal-callables)
+
 ## Value bindings and target inspection
 
 A closure can retain a reference to an object and update its state. In the

@@ -354,6 +354,9 @@ pub struct TypeDef {
     /// Ordered witness slots for an interface with multiple associated members.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub associated_types: Vec<AssociatedTypeDeclaration>,
+    /// Structural invocation contract of a nominal callable value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub callable_signature: Option<Type>,
     /// Empty means invariant; otherwise one entry per generic parameter.
     /// Non-invariant entries are admitted only on verified interface declarations.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -571,6 +574,9 @@ pub struct Function {
     /// Trusted execution-only fallback slot; never accepted from source metadata.
     #[serde(skip)]
     pub(crate) value_default_slot: Option<String>,
+    /// Trusted dynamic-invocation adapter. Only its validated callable payload may be read.
+    #[serde(skip)]
+    pub(crate) projects_callable_binding: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub origin: Option<crate::metadata_origin::MetadataOrigin>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

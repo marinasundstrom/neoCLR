@@ -1,0 +1,6 @@
+module Experiments.Arithmetic
+
+import System.*
+
+public type Adder<T> = (left: T, right: T) -> T where T : Number
+public type Multiplier<T> = (left: T, right: T) -> T where T : Number

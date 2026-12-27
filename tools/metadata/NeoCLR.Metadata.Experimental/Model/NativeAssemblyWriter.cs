@@ -26,6 +26,11 @@ public sealed partial class AssemblyBuilder
     private byte[] WriteNativeCore(int maxImageSize)
     {
         var methods = ValidateGraph();
+        foreach (var owner in types)
+            if (owner.Definition.CallableSignature is { } signature &&
+                (owner.Fields.Count != 1 || owner.Fields[0].FieldType != signature ||
+                 owner.Fields[0].Visibility != FieldVisibility.Private))
+                throw new InvalidDataException("A nominal callable requires one private field with its declared function signature.");
         if (methods.Any(m => m.Definition.Body.FinallyRegions.Count != 0))
             throw new InvalidDataException("finally regions require CLI output");
         if (importedReferences.Values.Any(r => r.ExtendedCli))
@@ -521,7 +526,8 @@ public sealed partial class AssemblyBuilder
                 type.Properties.Count == 0 ? null : type.Properties.Select(p => (object)new NativeProperty(p.Name, !p.IsStatic, p.ParameterTypes.Select(SignatureValue).ToArray(), SignatureValue(p.PropertyType), Accessor(p.GetMethod), Accessor(p.SetMethod), p.Definition.IsInitOnly)).ToArray(), type.GenericParameterNames.Count == 0 ? null : type.GenericParameterNames.ToArray(), type.Definition.GenericParameterVariance?.Any(v => v != GenericVariance.Invariant) == true ? type.Definition.GenericParameterVariance.Select(v => v.ToString().ToLowerInvariant()).ToArray() : null, Constraints(type), type.Definition.DeclaringType is { } parent ? new { module = ModuleName(this), revision = Identity.Version.ToString(), index = types.IndexOf(parent.Producer!) } : null, TypeAttributes(type), type.IsEnum ? new { underlying = "Int32", flags = type.IsFlagsEnum, members = type.MetadataFields.Where(f => f.Definition.IsLiteral).Select(f => new { name = f.Name, value = f.Definition.Constant! }).ToArray() } : null,
                 type.StaticFields.Count == 0 ? null : type.StaticFields.Select(f => (object)new { name = f.Name, ty = SignatureValue(f.FieldType), visibility = f.Visibility.ToString().ToLowerInvariant(), @readonly = f.IsReadOnly }).ToArray(), type.IsEnum || !type.MetadataFields.Any(f => f.Definition.IsLiteral) ? null : type.MetadataFields.Where(f => f.Definition.IsLiteral).Select(f => (object)new { name = f.Name, value = LiteralConstant.Encode(f.Definition.Constant!), visibility = f.Visibility.ToString().ToLowerInvariant() }).ToArray(), type.Definition.IsBeforeFieldInit, type.Definition.MemoryView switch { MemoryViewKind.Span => "slice", MemoryViewKind.ReadOnlySpan => "read_only_slice", MemoryViewKind.Memory => "memory", MemoryViewKind.ReadOnlyMemory => "read_only_memory", _ => null },
                 type.Definition.AssociatedType is { } member ? new { name = member.Name, parameter = member.Parameter } : null,
-                type.Definition.AssociatedTypes.Count > 1 ? type.Definition.AssociatedTypes.Select(m => new { name = m.Name, parameter = m.Parameter }).ToArray() : null)).ToArray(),
+                type.Definition.AssociatedTypes.Count > 1 ? type.Definition.AssociatedTypes.Select(m => new { name = m.Name, parameter = m.Parameter }).ToArray() : null,
+                type.Definition.CallableSignature is { } callable ? SignatureValue(callable) : null)).ToArray(),
             functions = methods.Select((method, index) => new NativeMethodRow(
                 FunctionName(method), Owner(method), Parameters(method),
                 method.Locals.Select(local => SignatureValue(local.SignatureType)).ToArray(),
@@ -616,6 +622,8 @@ public sealed partial class AssemblyBuilder
         [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         object? associated_type,
         [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-        object? associated_types);
+        object? associated_types,
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        object? callable_signature);
 
 }

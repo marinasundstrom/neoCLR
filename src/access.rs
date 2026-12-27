@@ -134,6 +134,15 @@ pub(crate) fn check_field(
             .map(|_| ())
             .ok_or_else(|| Fault::new("tuple element index out of range"));
     }
+    if caller.projects_callable_binding && index == 0
+        && module.type_definition(owner).is_some_and(|definition| {
+            definition.callable_signature.as_ref().is_some_and(|signature|
+                matches!(signature, Type::Function(_)) && definition.fields.len() == 1
+                && definition.fields[0].ty == *signature)
+        })
+    {
+        return Ok(());
+    }
     // Runtime-owned defaults may inspect their own instance fields, including
     // private source fields. The marker is nonserialized and cannot be supplied
     // by a caller; ordinary source/member checks below remain unchanged.
