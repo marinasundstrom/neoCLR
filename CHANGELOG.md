@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
+- Refreshed 954 API type headers from RavenDoc with public visibility and direct inheritance. The reference now includes generated associated-type sections on Parsable and its sixteen numeric and temporal implementations.
+
 - Renamed the associated member on System.Parsable from `Error` to `ParseError`. Update parsing bounds that project `T::Error` to use `T::ParseError` and rename conformance bindings. Date, TimeOfDay and LocalDateTime now implement both overloads with DateTimeParseError. The thirteen numeric implementations retain NumberParseError.
 
 - Added native interface associated-type metadata and migrated System.Parsable to an associated Error. Both static Parse overloads preserve NumberParseError on all thirteen numeric implementations. Generic readers can return `Result<T, T::Error>` across assemblies.

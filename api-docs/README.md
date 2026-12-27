@@ -38,6 +38,8 @@ primitive-only generic specialization limits. The development native reference
 includes System.Parsable with both static Parse overloads and the thirteen
 numeric conformances, including IntPtr and UIntPtr, plus Date, TimeOfDay and LocalDateTime with DateTimeParseError. See [the parsing contract](text-numbers.md#parsable).
 
+Type-page signatures and associated-type sections come from RavenDoc’s native metadata renderer. The snapshot manifest records the renderer revision and core image hash for this refresh.
+
 The cached route-mapper slice adds documented RoutePattern.GetParameterNames/Overlaps,
 TypeInfo.IsVisible and the ConstructorInfo.Invoke Sequence<Object?> overload. All
 use existing selected types; the matching reference and snapshot include their members.
