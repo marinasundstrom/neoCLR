@@ -26783,3 +26783,5 @@ snapshot and skips evaluation of the next setter's argument.
 ## 2026-12-28 — Structural types at reflection boundaries
 
 While reviewing constructor invocation, the author noted that structural types complicate runtime APIs and distinguished the object hierarchy from a carrier that can hold values outside it. The assistant proposed keeping the declared argument type explicit at the reflection boundary. In the [constructor fixture](experiments/reflection-members/Invocation.rvn), ordinary code can construct `Choice(42)`, while reflection uses `Value.From<int | bool>(42)` to preserve the same parameter type. The author also raised the alternative of retaining object-based signatures and introducing separately named carrier APIs. The constructor slice uses distinct names for exact and boxed invocation.
+
+The author then chose boxed `Invoke` as the default on both descriptors and `InvokeValues` for operations that preserve declared types. Either constructor call returns an object. For a parameterless void method the name determines whether callers receive null or a carrier containing unit.

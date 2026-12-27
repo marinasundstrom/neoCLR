@@ -848,7 +848,7 @@ public sealed partial class NativeAssemblyDefinition
             var parameterTokens = new HashSet<int>();
             var counts = new Dictionary<int, int>();
             var seenMethods = new HashSet<(int Owner, string Namespace, string Name, string Parameters)>();
-            foreach (var method in Array(root, "functions", 4096))
+            foreach (var method in Array(root, "functions", DefinitionLimits.NativeMethodRows))
             {
                 var fields = new List<string> { "name", "owner", "parameters", "returns", "no_result", "origin", "body" };
                 if (method.TryGetProperty("function_type", out _)) fields.Add("function_type");

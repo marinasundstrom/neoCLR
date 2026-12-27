@@ -12,7 +12,7 @@ func Main() {
     let ctor = owner.GetConstructors()[0]
     let created: Result<Object, ConstructorInvocationError> = ctor.Invoke()
     let Ok(entry) = created else { Panic("Expected a constructed entry") }
-    if ctor.Invoke(System.Runtime.Value.From(1)) is not Failure(ConstructorInvocationError.InvalidArguments) {
+    if ctor.InvokeValues(System.Runtime.Value.From(1)) is not Failure(ConstructorInvocationError.InvalidArguments) {
         Panic("An exact constructor checks arity")
     }
     let property = owner.GetProperties()[0]

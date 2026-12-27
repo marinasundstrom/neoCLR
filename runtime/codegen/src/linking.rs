@@ -459,6 +459,8 @@ pub fn prepare(
                     | "neoCLR.Runtime.ReflectionConstructArgsCheck"
                     | "neoCLR.Runtime.ReflectionInvoke"
                     | "neoCLR.Runtime.ReflectionInvokeCheck"
+                    | "neoCLR.Runtime.ReflectionInvokeBoxed"
+                    | "neoCLR.Runtime.ReflectionInvokeBoxedCheck"
                     | "neoCLR.Runtime.ReflectionPropertyGet"
                     | "neoCLR.Runtime.ReflectionPropertyGetCheck"
                     | "neoCLR.Runtime.ReflectionPropertySet"

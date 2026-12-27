@@ -78,7 +78,7 @@ public sealed partial class AssemblyBuilder
         return definition.Producer!;
     }
 
-    internal MethodBuilder[] ValidateGraph(bool validateBodies = true)
+    internal MethodBuilder[] ValidateGraph(bool validateBodies = true, int methodRowLimit = 4096)
     {
         ValidateAuthoredCompositionBounds();
         ValidateAuthoredTuples();
@@ -92,7 +92,7 @@ public sealed partial class AssemblyBuilder
             throw new InvalidDataException("assembly string literal limit exceeded");
         if (types.Sum(type => type.Properties.Count) > 4096) throw new InvalidDataException("too many properties");
         if (types.Sum(type => type.MetadataFields.Count()) > 4096) throw new InvalidDataException("too many fields");
-        if (methods.Length > 4096) throw new InvalidDataException("too many methods");
+        if (methods.Length > methodRowLimit) throw new InvalidDataException("too many methods");
         if (EntryPoint is not null && (!methods.Contains(EntryPoint) || EntryPoint.IsTypeInitializer || EntryPoint.Definition.NativeImport is not null || (EntryPoint.Definition.ImplementationAttributes & ~0x108) != 0 || !EntryPoint.IsStatic || EntryPoint.Signature.GenericParameterNames.Count != 0 || EntryPoint.DeclaringType?.GenericParameterNames.Count > 0 || (EntryPoint.ParameterCount != 0 && EntryPoint.Signature.ParameterTypes is not [{ ArrayElement.Primitive: PrimitiveType.String }]) || EntryPoint.Signature.ReturnType.Primitive is not (PrimitiveType.Int32 or PrimitiveType.Void)))
             throw new InvalidDataException("entry point must be a local Int32 or no-result method with no parameters or one String vector");
         var importedTargets = importedReferences.Values.Concat(authoredCallableReferences).Select(reference => reference.Target).ToHashSet();

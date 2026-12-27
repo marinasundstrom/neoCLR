@@ -50,11 +50,11 @@ class BoundRoute {
                 arguments.Add(Value.From(value))
             }
         }
-        let payload = match constructor.Invoke(arguments) {
+        let payload = match constructor.InvokeValues(arguments) {
             Ok(let value) => value
             Failure(_) => return Failure(RouteMappingError.ConstructionFailed("Case construction failed"))
         }
-        return match carrier.InvokeBoxed(payload) {
+        return match carrier.Invoke(payload) {
             Ok(let value) => Ok(value)
             Failure(_) => Failure(RouteMappingError.ConstructionFailed("Union construction failed"))
         }

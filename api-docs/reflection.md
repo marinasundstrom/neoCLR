@@ -116,7 +116,9 @@ adds `CreateInstance(params Object?[])` and `CreateInstance<T>(params Object?[])
 constructed; T is a checked result view, validated before invoking user code.
 
 [MethodReflectionExtensions](xref:System.Runtime.Reflection.MethodReflectionExtensions)
-adds `Invoke(receiver: Object?, params arguments: Value[]) -> Result<Value, MethodInvocationError>`.
+adds `Invoke(receiver: Object?, params arguments: Object?[]) -> Result<Object?, MethodInvocationError>` for boxed arguments and results. A void return produces null.
+
+Use `InvokeValues(receiver: Object?, params arguments: Value[]) -> Result<Value, MethodInvocationError>`.
 Use null for static methods and a compatible non-null object for instance methods.
 Pack each argument using its declared parameter type. For example, `Value.From<int | bool>(42)` passes an integer as a structural union. A successful call packs the declared return type, including unit for a void method and the reference type for a null result. Virtual calls dispatch normally.
 
@@ -138,15 +140,15 @@ and UnsupportedField distinguish unsupported metadata shapes. User Faults stay t
 
 ## Retained constructor invocation
 
-`ConstructorReflectionExtensions.Invoke(self: ConstructorInfo, params arguments: Value[])
+`ConstructorReflectionExtensions.Invoke(self: ConstructorInfo, params arguments: Object?[])
 -> Result<Object, ConstructorInvocationError>` invokes the selected constructor directly.
 Import `System.Runtime.Reflection.*` and call `constructor.Invoke(arguments)`.
 Keep the descriptor after startup discovery to avoid overload selection on each call.
 
 This extension supports concrete nongeneric reference classes and value records,
-including admitted standard union cases and carriers. Pack each argument at its declared parameter type. For example, `constructor.Invoke(Value.From<int | bool>(42))` passes the integer alternative of a structural union. Passing `Value.From(42)` to the same constructor yields `InvalidArguments`. The result is the constructed object, boxed for a value record.
+including admitted standard union cases and carriers. Use `InvokeValues` to pack each argument at its declared parameter type. For example, `constructor.InvokeValues(Value.From<int | bool>(42))` passes the integer alternative of a structural union. Passing `Value.From(42)` to the same constructor yields `InvalidArguments`. The result is the constructed object, boxed for a value record.
 
-Use `InvokeBoxed(params arguments: Object?[])` when the source supplies boxed objects, as in dependency injection. It accepts compatible references, nulls and exact boxed scalar or record values. No implicit boxed case-to-carrier conversion,
+Use `Invoke(params arguments: Object?[])` when the source supplies boxed objects, as in dependency injection. It accepts compatible references, nulls and exact boxed scalar or record values. No implicit boxed case-to-carrier conversion,
 coercion, enum construction, generic value construction, optional defaults, byref/out
 arguments or private execution is supplied. The TypeInfo.CreateInstance overloads
 retain their existing reference-class-only contract.
@@ -159,7 +161,7 @@ This retains constructor selection, not a compiled execution plan.
 See the [tested union construction case](/features/reflection/#development-case-preparing-union-constructors-for-routes).
 
 
-`ConstructorInfo.Invoke(arguments: Sequence<Value>)` copies a dynamic argument
+Each sequence overload, `Invoke(Sequence<Object?>)` or `InvokeValues(Sequence<Value>)`, copies a dynamic argument
 collection before using the same retained-constructor invocation contract. This
 supports cached route bindings without exposing private array-allocation services.
 The caller controls collection mutation while it is copied. It adds no overload

@@ -470,6 +470,7 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         "FieldSet",
         "ConstructorInvoke",
         "ConstructorInvokeBoxed",
+        "InvokeBoxed",
     ]
     .iter()
     .enumerate()

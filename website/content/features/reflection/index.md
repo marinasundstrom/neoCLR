@@ -16,8 +16,7 @@ Reading these descriptions leaves the constructor unexecuted.
 ```
 
 `CreateInstance<Model>(17)` executes the constructor. The sample’s `Method`
-helper finds a descriptor by name. Passing `Value.From(25)` to `Add` on the constructed
-instance returns a `Value` containing the integer `42`. Pack each argument at the method’s declared parameter type, including when that type is a structural union. The static method `Twice` needs no
+helper finds a descriptor by name. Passing `25` to `Add` on the constructed instance returns the boxed integer `42`. For a parameter declared as `int | bool`, call `InvokeValues` and pack its argument with `Value.From<int | bool>`. The static method `Twice` needs no
 instance, so its receiver is `null`.
 
 ## Read and write members
@@ -66,7 +65,7 @@ Each request can construct an ordinary union and dispatch with `match`:
 {{UNION_CONSTRUCTION_SAMPLE}}
 ```
 
-`ConstructorInfo.Invoke` executes the exact retained constructor and returns the constructed object. Pack arguments with `Value.From<T>` using the declared parameter type. The sample uses `InvokeBoxed` to pass the constructed case object to the carrier constructor. Nongeneric value
+`ConstructorInfo.Invoke` executes the exact retained constructor and returns the constructed object. For `InvokeValues`, pack arguments with `Value.From<T>` using the declared parameter type. The sample uses `Invoke` to pass the constructed case object to the carrier constructor. Nongeneric value
 records, including admitted union cases and carriers, are supported through this
 extension. Access and argument checks run on every invocation; discovery and overload
 selection do not. TypeInfo activation keeps its reference-class-only contract.
