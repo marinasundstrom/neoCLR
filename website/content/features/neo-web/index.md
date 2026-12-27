@@ -221,83 +221,93 @@ The endpoint descriptor shows the full pattern `/teams/{team}/items/{id}`.
 Groups share the application's routing, precedence and duplicate checks.
 An empty child pattern maps the prefix itself.
 
-## Route versions (development)
+<a id="route-versions-development"></a>
 
-WebDemo maps different handlers to the same template with
-[WithApiVersion](/docs/neo-web.html#route-versions-development).
+## Route versions
 
-```raven
-let api = app.MapGroup("/api/{apiVersion}")?
-let first = api.WithApiVersion("1")?
-let second = api.WithApiVersion("2")?
-first.MapGet("/items/{id}", Item)?
-second.MapGet("/items/{id}", VersionedItem)?
-second.MapPost("/items/{id}", VersionedItem)?
-```
+WebDemo groups its item routes under `/api/{apiVersion}`. It maps GET in
+version 1 and both GET and POST in version 2. A request to
+`GET /api/1/items/42` returns `The answer`. The version 2 GET returns
+`Version 2 item 42`. The version constraint belongs to the endpoint and is
+also available to the document generator. [Route version API](/docs/neo-web.html#route-versions-development)
 
-`GET /api/1/items/42` returns `The answer`. `GET /api/2/items/42` returns
-`Version 2 item 42`. Each endpoint descriptor carries the exact version.
-Without an explicit constraint, `{apiVersion}` is an ordinary capture.
+<a id="endpoint-metadata-development"></a>
 
-## Endpoint metadata (development)
+## Describe an operation
 
-Chain [endpoint metadata](/docs/neo-web.html#endpoint-metadata-development)
-directly on a mapping call. WebDemo configures the version 2 GET above
-with one final `?` to propagate any error.
+Here is the complete registration for the two groups. Only the version 2 GET
+is named and tagged, even though its POST uses the same handler:
 
 ```raven
-second.MapGet("/items/{id}", VersionedItem)?
-    .WithName("ReadItemV2")?
-    .WithSummary("Read an item")?
-    .WithDescription("Return the item identifier and API version.")?
-    .WithTags(["Items"])?
+{{NEO_WEB_VERSIONED_ITEMS}}
 ```
 
-Raven reads `?` before a continued dot as `?.`. A failure skips later
-calls and their arguments. Earlier metadata stays in place. Only the
-final `?` propagates the error to the enclosing function.
+`WithName` supplies the OpenAPI `operationId`. The summary, description and
+tags become the corresponding fields of that operation. Names are unique
+across the application. [Endpoint metadata API](/docs/neo-web.html#endpoint-metadata-development)
 
-Names are unique across the application. Descriptors expose the name,
-summary, description and tags. Replacing tags preserves their order and leaves
-previously captured descriptors intact. Configuration freezes at startup.
+<a id="endpoint-discovery-development"></a>
 
-## Endpoint discovery (development)
+## Inspect the registered endpoints
 
-Run WebDemo with `--list-endpoints` to see the registered methods, paths and
-declared response alternatives without opening a listener. For example,
-`GET /items/{id} 200 400 404` reflects the handler's typed result union.
-A question mark indicates that the actual status depends on runtime behavior.
+Run WebDemo with `--list-endpoints` to print the descriptors without opening a
+listener. The version 2 GET appears as:
 
-Each descriptor describes a mapped endpoint and its handler.
-[WebApplication.GetEndpoints](/docs/neo-web.html#endpoint-discovery-development)
-exposes binding sources, parameter aliases and known payload types. OpenAPI
-documents for different versions reuse the same frozen descriptor list. Mapping a
-route or editing endpoint metadata makes the next read publish a new list. During a
-request, `context.GetEndpoint()` describes the selected endpoint. It returns
-null before routing and in the terminal fallback. Inspection does not call
-handlers or resolve request services. See
-[versioning proposals](/proposals/#endpoint-groups-and-api-versions).
+```text
+GET /api/{apiVersion}/items/{id} version=2 200 name=ReadItemV2
+```
 
-## OpenAPI (development)
+The descriptor keeps the route template, version constraint, handler bindings
+and declared response types. `app.GetEndpoints()` makes these available without
+calling the handlers. During a request, `context.GetEndpoint()` identifies the
+selected endpoint after routing. [Endpoint discovery](/docs/neo-web.html#endpoint-discovery-development)
 
-In the document, `POST /greetings/echo` uses the same
-`#/components/schemas/GreetingInput` reference for the request body and
-the typed HTTP 200 response. Inspect `components.schemas.GreetingInput`
-to see the Name property.
+<a id="openapi-development"></a>
 
-WebDemo also shows `POST /outcomes/echo` with Result and Optional inside a
-JSON message. OpenAPI describes their configured payload alternatives with
-anyOf. Parsed JSON bodies can be queried with [JSONPath selectors](/docs/json.html#jsonpath-selection-development). [JSON union contracts](/docs/json.html#json-union-contracts-development).
+## Compare the OpenAPI documents
 
-WebDemo also serves `/openapi/items-v2.json`. Its `apiVersion: "2"` mapping
-includes the version 2 item operations and every shared endpoint.
+WebDemo registers document generation with
+`builder.Services.AddOpenApi("WebDemo", "1.0")` before building the app. It
+then maps two document endpoints:
 
-WebDemo calls `builder.Services.AddOpenApi("WebDemo", "1.0")` before Build and
-`app.MapOpenApi()` during route setup. Fetch `/openapi/v1.json` or run WebDemo
-with `--openapi` for offline export. Both describe the mapped endpoints,
-including the named `ReadItemV2` operation at `/api/2/items/{id}`.
-[OpenAPI 3.1.1 generation](/docs/neo-web.html#openapi-development) uses
-provisional schemas and a default response for runtime outcomes.
+```raven
+{{NEO_WEB_OPENAPI_ROUTES}}
+```
+
+| Document | `info.version` | `/api/1/items/{id}` | `/api/2/items/{id}` | Shared `/items/{id}` |
+| --- | --- | --- | --- | --- |
+| `/openapi/v1.json` | `"1.0"` | GET | GET, POST | GET |
+| `/openapi/items-v2.json` | `"2"` | Absent | GET, POST | GET |
+
+The default document URL contains `v1`, but its mapping has no version filter:
+it includes both groups. The second mapping selects endpoints constrained to
+`"2"` and includes shared endpoints. Both documents use OpenAPI 3.1.1.
+
+With WebDemo listening on its default port, inspect the version 2 GET:
+
+```sh
+curl -fsS http://127.0.0.1:8080/openapi/items-v2.json |
+  jq '.paths["/api/2/items/{id}"].get | {operationId, summary, description, tags}'
+```
+
+```json
+{
+  "operationId": "ReadItemV2",
+  "summary": "Read an item",
+  "description": "Return the item identifier and API version.",
+  "tags": ["Items"]
+}
+```
+
+The generated path has a literal `2` where the descriptor had `{apiVersion}`.
+Only `id` remains as a required integer path parameter. The GET declares a
+200 response. In the full document the version 1 GET declares 200, 400 and 404,
+matching the alternatives of its `Item` handler.
+
+For a body schema, inspect the shared `POST /greetings/echo`. Its JSON request
+and 200 response both reference `#/components/schemas/GreetingInput`.
+WebDemo’s `--openapi` argument exports the full document without starting a
+listener. [OpenAPI generation and schema limits](/docs/neo-web.html#openapi-development)
 
 <a id="negotiated-output-development"></a>
 

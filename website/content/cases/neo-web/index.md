@@ -33,7 +33,8 @@ the structural function contract and caches bindings.
 WebDemo uses a [route group](/features/neo-web/#route-groups-development) for
 both greetings under `/hello`. Nested groups contribute the team and items
 prefixes to `/teams/{team}/items/{id}`. Run with `--list-endpoints` to see the
-effective routes before opening a listener.
+effective routes before opening a listener. To see the versioned item paths, compare
+[WebDemo’s full and version 2 OpenAPI documents](/features/neo-web/#compare-the-openapi-documents).
 
 | Request | Result |
 | --- | --- |
