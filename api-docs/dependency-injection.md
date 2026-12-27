@@ -226,7 +226,7 @@ includes matching closed and open registrations in registration order.
 
 Caches and cycle detection are per registration and closed service identity;
 keys and lifetimes retain their existing rules. Invalid closure returns
-`ServiceResolutionError.InvalidRegistration`. Constructor selection reports `Constructor(ServiceBuildError)`, and invocation reports `Invocation(type, ReflectionError)`. Native programs
+`ServiceResolutionError.InvalidRegistration`. Constructor selection reports `Constructor(ServiceBuildError)`, and invocation reports `Invocation(type, ConstructorInvocationError)`. Native programs
 must retain the generic implementation constructors and the required closed
 service shapes. Unretained construction is an explicit failure, not dynamic code
 generation. Collection injection and keyed constructor annotations remain gaps.

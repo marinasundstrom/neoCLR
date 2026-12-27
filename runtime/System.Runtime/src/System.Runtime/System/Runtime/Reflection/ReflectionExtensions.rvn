@@ -7,54 +7,48 @@ import System.Result.*
 import System.Runtime.CompilerServices.*
 
 public extension TypeReflectionExtensions for TypeInfo {
-    func CreateInstance(params arguments: Object?[]) -> Result<Object, ReflectionError> {
+    func CreateInstance(params arguments: Object?[]) -> Result<Object, ConstructorSearchError> {
         if self is RuntimeNominalTypeInfo implementation {
             let handle = implementation.ExecutionHandle
             let status = neoCLR.Runtime.ReflectionConstructArgsCheck(handle, 0, null, arguments)
             if status == 0 {
                 return Ok(neoCLR.Runtime.ReflectionConstructArgs(handle, 0, null, arguments))
             }
-                    if status == 1 {
-                        return Failure(ReflectionError.UnboundMetadata)
-                    }
-                    if status == 2 {
-                        return Failure(ReflectionError.UnsupportedType)
-                    }
-                    if status == 3 {
-                        return Failure(ReflectionError.AccessDenied)
-                    }
-                    if status == 4 {
-                        return Failure(ReflectionError.MissingConstructor)
-                    }
-                    if status == 6 {
-                        return Failure(ReflectionError.InvalidReceiver)
-                    }
-                    if status == 7 {
-                        return Failure(ReflectionError.InvalidValue)
-                    }
-                    if status == 8 {
-                        return Failure(ReflectionError.InvalidArguments)
-                    }
-                    if status == 9 {
-                        return Failure(ReflectionError.AmbiguousConstructor)
-                    }
+            if status == 1 {
+                return Failure(ConstructorSearchError.UnboundMetadata)
+            }
+            if status == 2 {
+                return Failure(ConstructorSearchError.UnsupportedType)
+            }
+            if status == 3 {
+                return Failure(ConstructorSearchError.AccessDenied)
+            }
+            if status == 4 {
+                return Failure(ConstructorSearchError.MissingConstructor)
+            }
+            if status == 8 {
+                return Failure(ConstructorSearchError.InvalidArguments)
+            }
+            if status == 9 {
+                return Failure(ConstructorSearchError.AmbiguousConstructor)
+            }
         }
-        return Failure(ReflectionError.UnboundMetadata)
+        return Failure(ConstructorSearchError.UnboundMetadata)
     }
 
-    func CreateInstance<T>(params arguments: Object?[]) -> Result<T, ReflectionError> {
+    func CreateInstance<T>(params arguments: Object?[]) -> Result<T, TypedConstructionError> {
         if self is RuntimeNominalTypeInfo implementation {
             if !self.AssignableTo(typeof(T)) {
-                return Failure(ReflectionError.InvalidResultType)
+                return Failure(TypedConstructionError.InvalidResultType)
             }
-            let instance = self.CreateInstance(arguments)?
+            let instance = self.CreateInstance(arguments).MapError(error => TypedConstructionError.Construction(error))?
             return Ok((T)instance)
         }
-        return Failure(ReflectionError.UnboundMetadata)
+        return Failure(TypedConstructionError.Construction(ConstructorSearchError.UnboundMetadata))
     }
 
 
-    func CreateInstance() -> Result<Object, ReflectionError> {
+    func CreateInstance() -> Result<Object, DefaultConstructionError> {
         if self is RuntimeNominalTypeInfo implementation {
             let handle = implementation.ExecutionHandle
             let status = NativeReflection.ReflectionConstructionCheck(handle)
@@ -62,22 +56,22 @@ public extension TypeReflectionExtensions for TypeInfo {
                 return Ok(NativeReflection.ReflectionConstruct(handle))
             }
             if status == 1 {
-                return Failure(ReflectionError.UnboundMetadata)
+                return Failure(DefaultConstructionError.UnboundMetadata)
             }
             if status == 2 {
-                return Failure(ReflectionError.UnsupportedType)
+                return Failure(DefaultConstructionError.UnsupportedType)
             }
             if status == 3 {
-                return Failure(ReflectionError.AccessDenied)
+                return Failure(DefaultConstructionError.AccessDenied)
             }
-            return Failure(ReflectionError.MissingConstructor)
+            return Failure(DefaultConstructionError.MissingConstructor)
         }
-        return Failure(ReflectionError.UnboundMetadata)
+        return Failure(DefaultConstructionError.UnboundMetadata)
     }
 }
 
 public extension PropertyReflectionExtensions for PropertyInfo {
-    func GetValue(receiver: Object?) -> Result<Object?, ReflectionError> {
+    func GetValue(receiver: Object?) -> Result<Object?, PropertyReadError> {
         if self is RuntimePropertyInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {
@@ -88,25 +82,25 @@ public extension PropertyReflectionExtensions for PropertyInfo {
                         return Ok(value)
                     }
                     if status == 1 {
-                        return Failure(ReflectionError.UnboundMetadata)
+                        return Failure(PropertyReadError.UnboundMetadata)
                     }
                     if status == 3 {
-                        return Failure(ReflectionError.AccessDenied)
+                        return Failure(PropertyReadError.AccessDenied)
                     }
                     if status == 5 {
-                        return Failure(ReflectionError.MissingAccessor)
+                        return Failure(PropertyReadError.MissingAccessor)
                     }
                     if status == 6 {
-                        return Failure(ReflectionError.InvalidReceiver)
+                        return Failure(PropertyReadError.InvalidReceiver)
                     }
-                    return Failure(ReflectionError.UnsupportedProperty)
+                    return Failure(PropertyReadError.UnsupportedProperty)
                 }
             }
         }
-        return Failure(ReflectionError.UnboundMetadata)
+        return Failure(PropertyReadError.UnboundMetadata)
     }
 
-    func SetValue(receiver: Object?, value: Object?) -> Result<(), ReflectionError> {
+    func SetValue(receiver: Object?, value: Object?) -> Result<(), PropertyWriteError> {
         if self is RuntimePropertyInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {
@@ -117,30 +111,30 @@ public extension PropertyReflectionExtensions for PropertyInfo {
                         return Ok(())
                     }
                     if status == 1 {
-                        return Failure(ReflectionError.UnboundMetadata)
+                        return Failure(PropertyWriteError.UnboundMetadata)
                     }
                     if status == 3 {
-                        return Failure(ReflectionError.AccessDenied)
+                        return Failure(PropertyWriteError.AccessDenied)
                     }
                     if status == 5 {
-                        return Failure(ReflectionError.MissingAccessor)
+                        return Failure(PropertyWriteError.MissingAccessor)
                     }
                     if status == 6 {
-                        return Failure(ReflectionError.InvalidReceiver)
+                        return Failure(PropertyWriteError.InvalidReceiver)
                     }
                     if status == 7 {
-                        return Failure(ReflectionError.InvalidValue)
+                        return Failure(PropertyWriteError.InvalidValue)
                     }
-                    return Failure(ReflectionError.UnsupportedProperty)
+                    return Failure(PropertyWriteError.UnsupportedProperty)
                 }
             }
         }
-        return Failure(ReflectionError.UnboundMetadata)
+        return Failure(PropertyWriteError.UnboundMetadata)
     }
 }
 
 public extension MethodReflectionExtensions for MethodInfo {
-    func Invoke(receiver: Object?, params arguments: Object?[]) -> Result<Object?, ReflectionError> {
+    func Invoke(receiver: Object?, params arguments: Object?[]) -> Result<Object?, MethodInvocationError> {
         if self is RuntimeMethodInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner && implementation.DefinitionIndex is Some(let index) {
@@ -151,33 +145,27 @@ public extension MethodReflectionExtensions for MethodInfo {
                         return Ok(value)
                     }
                     if status == 1 {
-                        return Failure(ReflectionError.UnboundMetadata)
+                        return Failure(MethodInvocationError.UnboundMetadata)
                     }
                     if status == 2 {
-                        return Failure(ReflectionError.UnsupportedMethod)
+                        return Failure(MethodInvocationError.UnsupportedMethod)
                     }
                     if status == 3 {
-                        return Failure(ReflectionError.AccessDenied)
+                        return Failure(MethodInvocationError.AccessDenied)
                     }
                     if status == 4 {
-                        return Failure(ReflectionError.UnsupportedMethod)
+                        return Failure(MethodInvocationError.UnsupportedMethod)
                     }
                     if status == 6 {
-                        return Failure(ReflectionError.InvalidReceiver)
-                    }
-                    if status == 7 {
-                        return Failure(ReflectionError.InvalidValue)
+                        return Failure(MethodInvocationError.InvalidReceiver)
                     }
                     if status == 8 {
-                        return Failure(ReflectionError.InvalidArguments)
-                    }
-                    if status == 9 {
-                        return Failure(ReflectionError.AmbiguousConstructor)
+                        return Failure(MethodInvocationError.InvalidArguments)
                     }
                 }
             }
         }
-        return Failure(ReflectionError.UnboundMetadata)
+        return Failure(MethodInvocationError.UnboundMetadata)
     }
 }
 
@@ -263,7 +251,7 @@ public extension FieldReflectionExtensions for FieldInfo {
 }
 
 public extension ConstructorReflectionExtensions for ConstructorInfo {
-    func Invoke(arguments: System.Collections.Sequence<Object?>) -> Result<Object, ReflectionError> {
+    func Invoke(arguments: System.Collections.Sequence<Object?>) -> Result<Object, ConstructorInvocationError> {
         let snapshot = System.Array<Object?>.Create(arguments.Count)
         for index in 0..arguments.Count {
             snapshot[index] = arguments[index]
@@ -271,7 +259,7 @@ public extension ConstructorReflectionExtensions for ConstructorInfo {
         return self.Invoke(snapshot)
     }
 
-    func Invoke(params arguments: Object?[]) -> Result<Object, ReflectionError> {
+    func Invoke(params arguments: Object?[]) -> Result<Object, ConstructorInvocationError> {
         if self is RuntimeConstructorInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner {
@@ -281,21 +269,21 @@ public extension ConstructorReflectionExtensions for ConstructorInfo {
                         return Ok(neoCLR.Runtime.ReflectionConstructorInvoke(handle, implementation.DefinitionIndex, null, arguments))
                     }
                     if status == 1 {
-                        return Failure(ReflectionError.UnboundMetadata)
+                        return Failure(ConstructorInvocationError.UnboundMetadata)
                     }
                     if status == 2 {
-                        return Failure(ReflectionError.UnsupportedType)
+                        return Failure(ConstructorInvocationError.UnsupportedType)
                     }
                     if status == 3 {
-                        return Failure(ReflectionError.AccessDenied)
+                        return Failure(ConstructorInvocationError.AccessDenied)
                     }
                     if status == 4 {
-                        return Failure(ReflectionError.MissingConstructor)
+                        return Failure(ConstructorInvocationError.MissingConstructor)
                     }
-                    return Failure(ReflectionError.InvalidArguments)
+                    return Failure(ConstructorInvocationError.InvalidArguments)
                 }
             }
         }
-        return Failure(ReflectionError.UnboundMetadata)
+        return Failure(ConstructorInvocationError.UnboundMetadata)
     }
 }

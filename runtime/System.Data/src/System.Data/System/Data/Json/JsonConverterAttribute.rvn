@@ -35,7 +35,7 @@ public open class JsonConverterAttribute : Attribute {
             if constructor.IsPublic && !constructor.IsStatic && constructor.GetParameters().Count == 0 {
                 let instance = match constructor.Invoke() {
                     Ok(let value) => value
-                    Failure(let error) => return Failure(JsonConverterFactoryError.Reflection(error))
+                    Failure(let error) => return Failure(JsonConverterFactoryError.Reflection(error.ToReflectionError()))
                 }
                 if instance is JsonConverter converter { return Ok(converter) }
                 return Failure(JsonConverterFactoryError.InvalidOptions("Invalid converter instance"))
@@ -92,7 +92,7 @@ internal class JsonConverterResolver {
                     if arguments.Count != 0 { return Failure(JsonConverterFactoryError.InvalidOptions("Custom converter attributes must be parameterless")) }
                     instance = match attribute.AttributeType.CreateInstance() {
                         Ok(let value) => value
-                        Failure(let reason) => return Failure(JsonConverterFactoryError.Reflection(reason))
+                        Failure(let reason) => return Failure(JsonConverterFactoryError.Reflection(reason.ToReflectionError()))
                     }
                 }
                 if instance is JsonConverterAttribute factory {

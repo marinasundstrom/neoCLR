@@ -32,6 +32,11 @@ getter or setter and can execute application code.
 
 ## Explicit failures
 
+The return type follows the operation. For example, `PropertyReadError` can
+identify a missing getter or an invalid receiver. `PropertyWriteError` can
+also reject the supplied value. Invoking a selected constructor reports
+`ConstructorInvocationError`. Ambiguity belongs to constructor search.
+
 | Attempt in the sample | Failure |
 | --- | --- |
 | Call `Add` with a null receiver | `InvalidReceiver` |
@@ -42,7 +47,7 @@ getter or setter and can execute application code.
 A descriptor can reveal a private field without granting permission to read
 it. Constructor selection accepts exact scalar types or assignable references.
 An unsupported conversion fails before invocation. Faults inside the target
-remain terminal. Native builds must retain the members they access this way.
+remain terminal. The interpreter supports the method and constructor-search examples above. The JIT supports retained exact constructors and properties.
 [Reflection contract and supported types](/docs/reflection.html) ·
 [Retaining metadata for native execution](/features/native-compilation/#retain-metadata-used-dynamically)
 

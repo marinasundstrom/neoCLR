@@ -34,3 +34,5 @@ path supports one materialized argument. The nullable String property starts wit
 empty string; null assignment is exercised through reflection. Direct source null-to-String
 field initialization remains outside the importer's supported conversion path. These
 limits are not claims about the intended Raven language or final platform contract.
+
+`OperationErrors.rvn` is a standalone consumer of exact constructor invocation and property access. It checks argument count, receiver and assigned value, then writes and reads an integer. For JIT execution retain the constructors, properties, getters and setters of `LedgerEntry`.

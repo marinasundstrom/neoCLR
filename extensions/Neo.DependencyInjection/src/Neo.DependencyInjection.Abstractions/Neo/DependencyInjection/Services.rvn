@@ -52,7 +52,7 @@ public union ServiceResolutionError {
     case Factory(type: TypeInfo, cause: ServiceFactoryError)
     case InvalidRegistration(type: TypeInfo)
     case Constructor(cause: ServiceBuildError)
-    case Invocation(type: TypeInfo, cause: ReflectionError)
+    case Invocation(type: TypeInfo, cause: ConstructorInvocationError)
     case Cycle(type: TypeInfo)
     case ScopeRequired(type: TypeInfo)
     case InvalidFactoryResult(type: TypeInfo)

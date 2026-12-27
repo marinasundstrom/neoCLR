@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
+- Reflection now scopes errors to default construction, constructor search, typed construction, exact constructor invocation, method invocation, property reads and property writes. Rebuild consumers and match the operation’s union. Use `ToReflectionError()` at mixed-operation boundaries. SQL, XML and dependency injection retain the scoped cause.
+
 - SQL parameter and DTO mapping now expose named member failures and unsupported positional arguments as typed causes. PostgreSQL provider deadlines distinguish startup from command execution. Replace matches on `PostgresTransportError.TimedOut` with the applicable deadline case. Socket timeouts still carry their operation and `SocketError.TimedOut`.
 
 - Buffered SQL integer getters now include the requested integer type in conversion failures. Update matches on `SqlIntegerError.Number(name, cause)` to `Number(name, targetType, cause)`.

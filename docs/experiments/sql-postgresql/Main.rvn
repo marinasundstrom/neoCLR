@@ -34,7 +34,7 @@ func CheckConstructorCause(rows: SqlResult) {
     let reflection = (SqlReflectionError)cause
     let SqlReflectionError.Constructor(target, reason) = reflection else { Panic("Expected construction failure") }
     Check(target.Equals(typeof(NeedsArgument)), "Mapping retains the target type")
-    Check(reason is ReflectionError.MissingConstructor, "Mapping retains the constructor failure")
+    Check(reason is DefaultConstructionError.MissingConstructor, "Mapping retains the constructor failure")
 }
 
 async func Exercise(connection: SqlConnection) -> Task<Result<unit, SqlError>> {

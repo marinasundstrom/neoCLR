@@ -7,14 +7,22 @@ runtime-backed `System.Introspection` descriptors. Introspection itself remains
 descriptive. These provisional extensions also support the existing bounded JSON object mapper.
 See the separate [Reflection feature page](/features/reflection/) for a walkthrough.
 
-- `TypeInfo.CreateInstance() -> Result<Object, ReflectionError>` invokes a public
+- `TypeInfo.CreateInstance() -> Result<Object, DefaultConstructionError>` invokes a public
   parameterless constructor on a concrete, nongeneric reference class.
-- `PropertyInfo.GetValue(receiver: Object?) -> Result<Object?, ReflectionError>`
+- `PropertyInfo.GetValue(receiver: Object?) -> Result<Object?, PropertyReadError>`
   invokes a public instance getter and boxes scalar values.
-- `PropertyInfo.SetValue(receiver: Object?, value: Object?) -> Result<(), ReflectionError>`
+- `PropertyInfo.SetValue(receiver: Object?, value: Object?) -> Result<(), PropertyWriteError>`
   invokes a public instance setter. It returns completion after the setter finishes.
 
-Use Result propagation when the caller should return the same expected failure.
+An exact constructor checks its arguments and can report a missing constructor.
+Only constructor search can report an ambiguous match. Typed construction additionally
+checks the requested result type and wraps search failures in `TypedConstructionError.Construction`.
+A getter can reject its receiver or accessor. Only a setter can reject an assigned value.
+A method checks both the receiver and arguments.
+
+Use `?` to propagate an operation’s error. At a boundary that deliberately combines
+reflection operations, `.MapError(error => error.ToReflectionError())` preserves
+the failure category in the general reflection union.
 The [Type extensions](xref:System.Runtime.Reflection.TypeReflectionExtensions),
 [Property extensions](xref:System.Runtime.Reflection.PropertyReflectionExtensions)
 and [ReflectionError](xref:System.Runtime.Reflection.ReflectionError) document the
@@ -44,6 +52,10 @@ shapes, access restrictions, missing constructors/accessors and invalid receiver
 arguments return explicit error cases. Failures raised inside a constructor or accessor
 remain terminal runtime Faults, including allocation and execution limits. Setters may
 have side effects before a fault; operations are not transactional.
+
+The interpreter supports argument-based constructor search and general method invocation.
+The JIT supports retained exact constructors and property access. A JIT compilation that
+requires the general search or method invocation intrinsic fails during native binding.
 
 Only the current loaded program is supported. Dynamic loading, separate execution
 contexts, generic-class invocation remain future work. These
@@ -79,11 +91,11 @@ Adding ConstructorInfo extends the closed MemberInfo family: update exhaustive m
 
 [TypeReflectionExtensions](xref:System.Runtime.Reflection.TypeReflectionExtensions)
 adds `CreateInstance(params Object?[])` and `CreateInstance<T>(params Object?[])` returning
-`Result<Object, ReflectionError>` and `Result<T, ReflectionError>`. The described type is
+`Result<Object, ConstructorSearchError>` and `Result<T, TypedConstructionError>`. The described type is
 constructed; T is a checked result view, validated before invoking user code.
 
 [MethodReflectionExtensions](xref:System.Runtime.Reflection.MethodReflectionExtensions)
-adds `Invoke(Object? receiver, params Object?[] arguments) -> Result<Object?, ReflectionError>`.
+adds `Invoke(Object? receiver, params Object?[] arguments) -> Result<Object?, MethodInvocationError>`.
 Use null for static methods and a compatible non-null object for instance methods.
 Void-returning methods produce a successful null. Virtual calls dispatch normally.
 
@@ -106,7 +118,7 @@ and UnsupportedField distinguish unsupported metadata shapes. User Faults stay t
 ## Retained constructor invocation
 
 `ConstructorReflectionExtensions.Invoke(self: ConstructorInfo, params arguments: Object?[])
--> Result<Object, ReflectionError>` invokes the selected constructor directly.
+-> Result<Object, ConstructorInvocationError>` invokes the selected constructor directly.
 Import `System.Runtime.Reflection.*` and call `constructor.Invoke(arguments)`.
 Keep the descriptor after startup discovery to avoid overload selection on each call.
 
