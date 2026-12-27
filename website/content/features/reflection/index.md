@@ -1,82 +1,50 @@
 # Reflection
 
-> **Preview availability** — Use matching development libraries for the reflection examples.
-
-Create objects, invoke methods, and read or write members discovered at runtime.
-
-[Introspection](../introspection/) describes a program's types and members.
-Import `System.Runtime.Reflection.*` to add execution extensions to those descriptions.
-Expected validation failures are `Result` values, so callers can inspect an error or
-propagate it with `?`.
-
-<a id="development-dynamic-arrays"></a>
-
-## Dynamic arrays
-
-Separately compiled JSON mapping can use `ArrayReflection` to read managed vector
-lengths and boxed elements, or construct a vector from a runtime-backed array descriptor.
-Reference elements retain identity. These bounded operations use terminal Faults for
-invalid inputs and do not support custom value elements or multidimensional arrays.
-See the [API contract](/docs/reflection.html#dynamic-managed-arrays-development-2026-10-07).
+The [reflection sample](/samples/reflection-members.rvn) constructs a `Model`
+with a count of 17 and calls its `Add` method with 25. The application discovers
+the constructor and method from their descriptions at runtime.
 
 ## Construct and invoke
 
-This excerpt comes from the executable reflection consumer. `Model` has a public
-constructor taking an integer, an instance `Add` method and a static `Twice` method.
-Typed construction checks the requested result type before executing the constructor.
+Start with `typeof(Model).GetConstructors()`. The sample finds one public
+instance constructor and checks that its single parameter is an `int`.
+Reading these descriptions leaves the constructor unexecuted.
+[Discover types and members](/features/introspection/)
 
 ```raven
 {{REFLECTION_CONSTRUCTION_SAMPLE}}
 ```
 
-`TypeInfo.GetConstructors()` returns descriptions of declared public instance
-constructors. Each `ConstructorInfo` exposes parameters, accessibility, its declaring
-type and metadata identity. Discovery does not execute the constructor.
+`CreateInstance<Model>(17)` executes the constructor. The sample’s `Method`
+helper finds a descriptor by name. Invoking `Add` with the constructed
+instance returns the boxed integer `42`. The static method `Twice` needs no
+instance, so its receiver is `null`.
 
 ## Read and write members
-
-Property getters also support boxed nongeneric value records. The getter
-borrows the rooted box, preserving getter side effects while keeping the original
-unboxed value separate. Record-valued properties return boxed copies. Existing public
-visibility and native retention rules apply; value-record setters remain unsupported.
-
-
-Fields access object storage. Properties execute their getter or setter, preserving
-ordinary virtual dispatch and application behavior. Both use nullable object values
-and exact boxed scalar types.
 
 ```raven
 {{REFLECTION_FIELD_SAMPLE}}
 ```
 
-The sample's `Field` and `Method` helpers select descriptors by name. The complete
-[downloadable consumer](../../samples/reflection-members.rvn) includes their definitions,
-imports, model and rejection checks. Follow the [development setup guide](../../try/#development)
-to compile and run it.
+Setting `Count` changes the instance itself. Reading it back returns an
+object containing the integer `41`. Reading or writing a property calls its
+getter or setter and can execute application code.
 
 ## Explicit failures
 
-Invalid receivers, incompatible arguments, ambiguous constructors and denied access
-produce `ReflectionError` cases. Read-only field writes and private execution are denied.
-An invoked method returning no value succeeds with a null object result; field writes
-return unit. Faults raised by application code remain terminal, and mutations are not
-rolled back.
+| Attempt in the sample | Failure |
+| --- | --- |
+| Call `Add` with a null receiver | `InvalidReceiver` |
+| Pass a string where `Add` requires an integer | `InvalidArguments` |
+| Assign a string to the integer field | `InvalidValue` |
+| Write to the readonly field or read the private field | `AccessDenied` |
 
-Method and instance-member execution supports public IL methods and fields/properties on nongeneric
-reference classes, with references and built-in scalar values. Constructor selection
-requires exact scalar types or assignable references; it does not rank multiple matches.
-There is no binder coercion, optional-argument completion, byref/out support or arbitrary value-type execution. Generic method/instance-member execution and independent execution contexts remain
-future work. Static fields have the separate owner restrictions described below.
-
-[Read the API guide](../../docs/reflection.html) ·
-[Type extensions](xref:System.Runtime.Reflection.TypeReflectionExtensions) ·
-[Method extensions](xref:System.Runtime.Reflection.MethodReflectionExtensions) ·
-[Field extensions](xref:System.Runtime.Reflection.FieldReflectionExtensions)
-
-Attribute inspection belongs to [Introspection](../introspection/#development-case-inspecting-route-declarations-at-startup):
-MemberInfo and ParameterInfo expose constructor data without executing attribute
-constructors. Read it once during startup and cache the validated mapping.
-
+A descriptor can reveal a private field without granting permission to read
+it. Constructor selection accepts exact scalar types or assignable references.
+An unsupported conversion fails before invocation. Faults inside the target
+remain terminal. Native builds must retain the members they access this way.
+[Reflection contract and supported types](/docs/reflection.html) ·
+[Retaining metadata for native execution](/features/native-compilation/#retain-metadata-used-dynamically)
 
 <a id="development-case-preparing-union-constructors-for-routes"></a>
 
@@ -106,24 +74,17 @@ for signatures and limitations.
 
 ## Fields and type initialization
 
-Field descriptions include instance/static storage and Int32 constants, with
-`IsInitOnly`, `IsLiteral` and `ConstantValue`. `TypeInfo.TypeInitializer` and
-`IsBeforeFieldInit` describe initialization without running it. Public static field
-reflection uses normal initialization guards; readonly writes return AccessDenied.
-JIT/AOT use explicitly retained metadata and operations (reflection-roots schema 7).
-See the [API contract](/docs/reflection.html#fields-and-type-initializers-development)
-for exact value/owner restrictions and the distinction between Result errors and
-terminal initializer faults.
+Inspect `IsInitOnly`, `IsLiteral` and `ConstantValue` to distinguish readonly
+fields and constants. Inspecting `TypeInitializer` does not run it. Accessing a
+public static field uses the normal initialization guards.
+[Field and initializer contracts](/docs/reflection.html#fields-and-type-initializers-development)
 
-Native `TypeInfo.BaseType` queries now use the interpreter's metadata
-recipe for closed type tokens present in the compiled program. The reference-record
-consumer verifies explicit Object ancestry across interpreter, JIT and AOT.
+<a id="development-dynamic-arrays"></a>
 
-Native builds preserve imported `ValueType` ancestry for application
-structs and record structs, including boxed ancestry tests across interpreter, JIT
-and AOT. Application enum ancestry now also retains the Enum/ValueType/Object chain, with
-exact boxed enum identity across all three modes. Intrinsic primitive and core-enum ancestry are also validated against a rebuilt
-source library set. All numeric primitive kinds, Boolean and Character retain exact boxed
-identity and ValueType ancestry in matched interpreter/JIT/AOT checks. Default Object
-display for the additional primitive box kinds and ordinary local value-record authoring
-remain separate work.
+## Dynamic arrays
+
+`ArrayReflection` lets an object mapper read a vector’s length and boxed
+elements or construct a vector from a runtime array description. Check the
+supported element types before using this path. [Array reflection limits](/docs/reflection.html#dynamic-managed-arrays-development-2026-10-07)
+
+> **Preview availability** — Use matching development libraries for these reflection examples.
