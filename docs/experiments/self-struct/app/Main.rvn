@@ -2,7 +2,7 @@ import System.*
 import Forwarding.*
 import ReceiverContracts.*
 
-struct Reading : ValueContract<int> {
+struct Reading : ReadingContract {
     val Count: int
     init(count: int) {
         Count = count
@@ -11,10 +11,14 @@ struct Reading : ValueContract<int> {
 
 func Forward<T, E>(value: T) -> T where T: ValueContract<E> => RequireStruct<T>(value)
 
+func ForwardReading<T>(value: T) -> T where T: ReadingContract => RequireStruct<T>(value)
+
 func Main() -> int {
     let count = Forward<Reading, int>(Reading(42)).Count
     Console.WriteLine(count)
     let second = ForwardInt(Reading(73)).Count
     Console.WriteLine(second)
-    return if count == 42 && second == 73 { 0 } else { 1 }
+    let inherited = ForwardReading(Reading(91)).Count
+    Console.WriteLine(inherited)
+    return if count == 42 && second == 73 && inherited == 91 { 0 } else { 1 }
 }

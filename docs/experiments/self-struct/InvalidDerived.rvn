@@ -1,0 +1,6 @@
+import Forwarding.*
+
+class InvalidDerived : ReadingContract {
+}
+
+func Main() {}

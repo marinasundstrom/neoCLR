@@ -3,3 +3,6 @@ module Forwarding
 import ReceiverContracts.*
 
 public func ForwardInt<T>(value: T) -> T where T: ValueContract<int> => RequireStruct<T>(value)
+
+public interface ReadingContract : ValueContract<int> {
+}

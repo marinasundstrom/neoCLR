@@ -4,8 +4,7 @@ Experiment branches in neoCLR and Raven: `experiment/self-struct`.
 
 The library defines `ValueContract<E> where Self: struct` and an independent
 `RequireStruct<T>` helper whose parameter has the ordinary `struct` constraint.
-A consumer declares `Reading : ValueContract<int>`. Its generic forwarding
-function takes just the interface bound:
+The app can forward a value using the open interface bound:
 
 ```raven
 func Forward<T, E>(value: T) -> T where T: ValueContract<E> => RequireStruct<T>(value)
@@ -17,11 +16,25 @@ A second library imports only the compiled contract and fixes the interface argu
 public func ForwardInt<T>(value: T) -> T where T: ValueContract<int> => RequireStruct<T>(value)
 ```
 
-The verifier removes each library's source after building it. The app forwards
-`Reading(42)` through the open bound and `Reading(73)` through the imported
-closed bound. Both the interpreter and JIT must print 42 and 73. A class declaring
-the interface must fail with RAV0320 at conformance. A struct implementing
-`ValueContract<string>` must also fail when passed to the imported `ForwardInt`.
+That second library also derives a named interface from the imported contract:
+
+```raven
+public interface ReadingContract : ValueContract<int> {
+}
+```
+
+The app declares `Reading : ReadingContract`. Its third forwarder relies on
+the inherited receiver requirement:
+
+```raven
+func ForwardReading<T>(value: T) -> T where T: ReadingContract => RequireStruct<T>(value)
+```
+
+The verifier removes each library's source after building it. Both engines
+must print 42 through the open bound, 73 through the closed bound and 91
+through the derived interface. Classes declaring either interface must fail
+with RAV0320 at conformance. A struct implementing `ValueContract<string>`
+must also fail when passed to the imported `ForwardInt`.
 
 Run with a matching development SDK and a Raven compiler containing the
 experiment's neoCLR backend:
