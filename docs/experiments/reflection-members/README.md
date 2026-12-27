@@ -29,7 +29,7 @@ its old CLI harness is not qualification of the current native compiler.
 
 [Invocation.rvn](Invocation.rvn) exercises unique, missing and ambiguous
 constructor matches, typed result checks, virtual dispatch, static methods,
-nullable references, boxed integers, void results, visibility and invalid
+typed nulls, integer and structural-union arguments and results, unit results, visibility and invalid
 receivers and arguments. Both engines print `Passed reflection invocation parity`.
 [Invocation.retention.json](Invocation.retention.json) retains executable methods
 on the base class and constructors on both classes. With only `methods` retained

@@ -482,14 +482,15 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         let (expected, returns) = if matches!(kind, 2 | 3) {
             crate::reflection_members::field_signature(kind == 3, check)
         } else {
+            let payload = if kind == 1 { Type::Value } else { object.clone() };
             (
                 vec![
                     Type::RuntimeTypeHandle,
                     Type::Int32,
                     object.clone(),
-                    Type::ArrayRef(Box::new(object.clone())),
+                    Type::ArrayRef(Box::new(payload.clone())),
                 ],
-                if check { Type::Int32 } else { object },
+                if check { Type::Int32 } else { payload },
             )
         };
         if function.parameters != expected || function.returns != returns || function.no_result {

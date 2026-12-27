@@ -116,18 +116,18 @@ adds `CreateInstance(params Object?[])` and `CreateInstance<T>(params Object?[])
 constructed; T is a checked result view, validated before invoking user code.
 
 [MethodReflectionExtensions](xref:System.Runtime.Reflection.MethodReflectionExtensions)
-adds `Invoke(Object? receiver, params Object?[] arguments) -> Result<Object?, MethodInvocationError>`.
+adds `Invoke(receiver: Object?, params arguments: Value[]) -> Result<Value, MethodInvocationError>`.
 Use null for static methods and a compatible non-null object for instance methods.
-Void-returning methods produce a successful null. Virtual calls dispatch normally.
+Pack each argument using its declared parameter type. For example, `Value.From<int | bool>(42)` passes an integer as a structural union. A successful call packs the declared return type, including unit for a void method and the reference type for a null result. Virtual calls dispatch normally.
 
 [FieldReflectionExtensions](xref:System.Runtime.Reflection.FieldReflectionExtensions)
-adds `GetValue(Object?) -> Result<Object?, ReflectionError>` and
-`SetValue(Object?, Object?) -> Result<(), ReflectionError>`. Fields must be public instance or static fields (including readable literals);
+adds `GetValue(Object?) -> Result<Value, FieldReadError>` and
+`SetValue(Object?, Value) -> Result<(), FieldWriteError>`. Fields must be public instance or static fields (including readable literals);
 source read-only and literal fields cannot be assigned. Private helper visibility
 does not grant permission. New origins retain field_access and field_readonly arrays;
 old imported fields without those admission flags cannot execute through reflection.
 
-Arguments require exact boxed built-in scalars or assignable references/null. No numeric
+Constructor arguments require exact boxed built-in scalars or assignable references/null. No numeric
 coercion, optional defaults, byref/out, generic-class execution, custom value payloads or
 params expansion of the selected target is provided. Multiple compatible constructors
 return AmbiguousConstructor; none returns MissingConstructor. Invalid method arguments

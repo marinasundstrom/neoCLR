@@ -185,14 +185,15 @@ public extension PropertyReflectionExtensions for PropertyInfo {
 }
 
 public extension MethodReflectionExtensions for MethodInfo {
-    func Invoke(receiver: Object?, params arguments: Object?[]) -> Result<Object?, MethodInvocationError> {
+    /// Invokes the method with exact typed arguments and packs its declared result, including unit.
+    func Invoke(receiver: Object?, params arguments: System.Runtime.Value[]) -> Result<System.Runtime.Value, MethodInvocationError> {
         if self is RuntimeMethodInfo implementation {
             if let Some(owner) = implementation.DeclaringType {
                 if owner is RuntimeNominalTypeInfo runtimeOwner && implementation.DefinitionIndex is Some(let index) {
                     let handle = runtimeOwner.ExecutionHandle
                     let status = neoCLR.Runtime.ReflectionInvokeCheck(handle, index, receiver, arguments)
                     if status == 0 {
-                        let value: Object? = neoCLR.Runtime.ReflectionInvoke(handle, index, receiver, arguments)
+                        let value = neoCLR.Runtime.ReflectionInvoke(handle, index, receiver, arguments)
                         return Ok(value)
                     }
                     if status == 1 {

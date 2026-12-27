@@ -11,7 +11,7 @@ promise an executable target in the current RuntimeContext.
 | Area | API |
 | --- | --- |
 | Introspection | `TypeInfo.GetConstructors()` and `GetConstructors(BindingFlags)` return `Sequence<ConstructorInfo>` |
-| Reflection | `MethodInfo.Invoke(receiver: Object?, params arguments: Object?[]) -> Result<Object?, MethodInvocationError>` |
+| Reflection | `MethodInfo.Invoke(receiver: Object?, params arguments: Value[]) -> Result<Value, MethodInvocationError>` |
 | Reflection | `FieldInfo.GetValue(receiver: Object?) -> Result<Value, FieldReadError>` |
 | Reflection | `FieldInfo.SetValue<T>(receiver: Object?, value: T) -> Result<(), FieldWriteError>` |
 | Reflection | `FieldInfo.SetValue(receiver: Object?, value: Value) -> Result<(), FieldWriteError>` |
@@ -37,14 +37,15 @@ Execution supports runtime-owned descriptors for nongeneric reference classes.
 Construction requires a concrete publicly accessible class. Instance methods and
 fields require a compatible non-null receiver; static methods require null.
 Public IL methods are supported, including ordinary virtual dispatch. Native,
-open-generic, byref/out and custom-value signatures remain outside this slice.
+open-generic and byref/out signatures remain outside this slice.
 Abstract/interface method descriptors are not independently invocable in this slice.
 Fields include public instance storage, static storage and readable Int32 literals. Static field access ignores the receiver and uses normal initialization guards; readonly/literal writes are denied. See the [field and initializer contract](../api-docs/reflection.md#fields-and-type-initializers-development).
 
 Field reads pack the declared field type into `System.Runtime.Value`. The generic setter packs the static argument type, including a structural union. An existing `Value` goes directly to the carrier overload. Both setters require the represented type to match the field.
 
-Method and constructor arguments support references/null and the same exact boxed built-in scalar types as
-property execution. No numeric widening, string conversion, optional-argument
+Method arguments use `Value` carriers whose represented types must match the declared parameters. For example, pass `Value.From<int | bool>(42)` for a union parameter or `Value.From<string?>(null)` for a nullable string. The returned carrier preserves the declared return type.
+
+Constructor arguments support references/null and exact boxed built-in scalars. No numeric widening, string conversion, optional-argument
 completion or recursive params expansion is performed by reflection. The facade's
 params syntax packages arguments at the call site; a reflected target that itself
 has a params array does not acquire a binder expansion rule.
@@ -59,7 +60,7 @@ object is invalid, distinct from an empty array or an array containing null.
 Typed CreateInstance validates assignability of the described type to T **before**
 constructor execution, then delegates to the same selection policy. T describes the
 result view; it does not override the receiver TypeInfo or select its constructor.
-Void-returning method invocation succeeds with a null object result. Field assignment
+Void-returning method invocation succeeds with a carrier representing unit. Field assignment
 succeeds with unit. Invocation/assignment side effects are not transactional.
 
 Source field access and read-only flags are retained separately from widened
@@ -77,9 +78,8 @@ Primary contracts reviewed 2026-09-27:
   that distinction and uses its existing Sequence contract instead of an array API.
 - [.NET 10 MethodBase.Invoke](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.methodbase.invoke?view=net-10.0)
   and [Activator.CreateInstance](https://learn.microsoft.com/en-us/dotnet/api/system.activator.createinstance?view=net-10.0)
-  offer substantially broader binding and invocation. neoCLR retains object-shaped
-  arguments/results but makes validation errors Result values. Exact scalar matching
-  reduces implicit conversion policy, at the cost of compatibility and convenience.
+  offer substantially broader binding and invocation. neoCLR method invocation uses `Value` so structural types survive a call.
+  Callers pack arguments at their declared parameter types and receive validation errors through `Result`.
 - [.NET 10 FieldInfo.SetValue](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.fieldinfo.setvalue?view=net-10.0)
   has binder/access restrictions and behavior beyond this checkpoint. neoCLR denies
   every source read-only field write; no visibility bypass or privileged public API

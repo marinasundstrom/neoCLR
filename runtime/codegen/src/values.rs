@@ -2360,6 +2360,7 @@ fn compile_with_driver<M: Module>(
                     Op::PackValue(_)
                         | Op::ReserveArray(
                             neoclr::metadata::Type::Named(_)
+                                | neoclr::metadata::Type::Value
                                 | neoclr::metadata::Type::Tuple(_)
                                 | neoclr::metadata::Type::Union(_)
                                 | neoclr::metadata::Type::Intersection(_)
@@ -2387,7 +2388,7 @@ fn compile_with_driver<M: Module>(
     let default_record_array_service = if references
         && input.functions.iter().any(|f| {
             f.body.iter().any(|op|
-            matches!(op, Op::NewArray(t) if p.ty(t).is_ok_and(|ty| matches!(ty, Ty::Record(_)))))
+            matches!(op, Op::NewArray(t) if p.ty(t).is_ok_and(|ty| matches!(ty, Ty::Erased | Ty::Record(_)))))
         }) {
         let mut sig = module.make_signature();
         sig.params
@@ -5616,6 +5617,7 @@ fn compile_with_driver<M: Module>(
                             if matches!(
                                 t,
                                 neoclr::metadata::Type::Named(_)
+                                    | neoclr::metadata::Type::Value
                                     | neoclr::metadata::Type::Tuple(_)
                                     | neoclr::metadata::Type::Union(_)
                                     | neoclr::metadata::Type::Intersection(_)
@@ -5763,6 +5765,7 @@ fn compile_with_driver<M: Module>(
                             if matches!(
                                 t,
                                 neoclr::metadata::Type::Named(_)
+                                    | neoclr::metadata::Type::Value
                                     | neoclr::metadata::Type::Tuple(_)
                                     | neoclr::metadata::Type::Union(_)
                                     | neoclr::metadata::Type::Intersection(_)

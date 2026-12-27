@@ -48,7 +48,7 @@ pub fn field_signature(setter: bool, check: bool) -> (Vec<Type>, Type) {
     )
 }
 
-fn values(value: &Value) -> Result<Vec<Value>, Error> {
+fn values(value: &Value, element_type: &Type) -> Result<Vec<Value>, Error> {
     let Value::ObjectReference(array) = value else {
         return Err(Error::Arguments);
     };
@@ -57,7 +57,7 @@ fn values(value: &Value) -> Result<Vec<Value>, Error> {
     else {
         return Err(Error::Arguments);
     };
-    if element != object() {
+    if element != *element_type {
         return Err(Error::Arguments);
     }
     Ok(elements)
@@ -96,7 +96,9 @@ fn shape(module: &Module, f: &Function, constructor: bool, exact: bool) -> bool 
         && f.pinvoke.is_none()
         && !crate::interfaces::is_bodyless(module, f)
         && f.parameters.iter().all(|t| {
-            if exact {
+            if !constructor {
+                crate::reflection_properties::supported_property_value(module, t, true)
+            } else if exact {
                 constructor_value(module, t)
             } else {
                 supported_value(module, t)
@@ -105,7 +107,7 @@ fn shape(module: &Module, f: &Function, constructor: bool, exact: bool) -> bool 
         && (constructor
             || f.no_result
             || f.returns == Type::Void
-            || supported_value(module, &f.returns))
+            || crate::reflection_properties::supported_property_value(module, &f.returns, true))
 }
 pub(crate) fn search_candidate(module: &Module, owner: &Type, f: &Function) -> bool {
     f.owner.as_ref() == Some(owner)
@@ -169,7 +171,7 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
     let Value::Int32(index) = args[1] else {
         return Err(Error::Missing);
     };
-    let mut body = vec![Op::LocalAddress(0), Op::InitializeObject(object())];
+    let mut body = Vec::new();
     if kind == 2 || kind == 3 {
         let index = usize::try_from(index).map_err(|_| Error::Missing)?;
         if index >= d.fields.len() {
@@ -269,8 +271,9 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
             body.push(Op::PackValue(field.ty.clone()));
         }
     } else {
-        let arguments = values(&args[3])?;
         let constructor = kind == 0 || kind == 4;
+        let element_type = if constructor { object() } else { Type::Value };
+        let arguments = values(&args[3], &element_type)?;
         if constructor && d.is_abstract {
             return Err(Error::Unsupported);
         }
@@ -342,7 +345,16 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
             f
         };
         validate_target(module, &owner, f, constructor, kind == 4)?;
-        if !matches(module, f, &arguments) {
+        let valid_arguments = if constructor {
+            matches(module, f, &arguments)
+        } else {
+            arguments.len() == f.parameters.len()
+                && arguments
+                    .iter()
+                    .zip(&f.parameters)
+                    .all(|(value, ty)| matches!(value, Value::Erased(v) if v.ty() == *ty))
+        };
+        if !valid_arguments {
             return Err(Error::Arguments);
         }
         if !constructor && f.instance {
@@ -360,8 +372,12 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
             body.extend([
                 Op::Arg(3),
                 Op::Int(i as i32),
-                Op::ArrayElement(object()),
-                convert(module, ty),
+                Op::ArrayElement(element_type.clone()),
+                if constructor {
+                    convert(module, ty)
+                } else {
+                    Op::UnpackValue(ty.clone())
+                },
             ]);
         }
         body.push(if constructor {
@@ -377,16 +393,11 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
             } else {
                 Op::BoxValue(owner.clone())
             });
-        } else if f.no_result {
-            body.push(Op::Load(0));
-        } else if f.returns == Type::Void {
-            body.extend([Op::Pop, Op::Load(0)]);
         } else {
-            body.push(if module.is_object_reference_type(&f.returns) {
-                Op::CastClass(object())
-            } else {
-                Op::BoxValue(f.returns.clone())
-            });
+            if f.no_result {
+                body.push(Op::Void);
+            }
+            body.push(Op::PackValue(f.returns.clone()));
         }
     }
     body.push(Op::Return);
@@ -405,7 +416,7 @@ pub(crate) fn adapter(
         .map_err(|e| Fault::new(format!("reflection member execution rejected: {e:?}")))?;
     let mut f = service.clone();
     f.impl_flags = 0;
-    f.locals = vec![object()];
+    f.locals.clear();
     f.body = plan.body;
     Ok(f)
 }

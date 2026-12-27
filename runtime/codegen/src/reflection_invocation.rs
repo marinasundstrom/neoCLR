@@ -6,16 +6,17 @@ use neoclr::metadata::{
 };
 use serde_json::Value;
 
-fn argument(body: &mut Vec<Op>, index: usize) {
-    body.extend([
-        Op::Arg(3),
-        Op::Int(index as i32),
-        Op::ArrayElement(Type::from_name("System.Object")),
-    ]);
+fn argument(body: &mut Vec<Op>, index: usize, element: Type) {
+    body.extend([Op::Arg(3), Op::Int(index as i32), Op::ArrayElement(element)]);
 }
 
 // All mismatches branch to the next constructor or to an invalid-arguments return.
-fn match_arguments(body: &mut Vec<Op>, source: &Module, parameters: &[Type]) -> Vec<usize> {
+fn match_arguments(
+    body: &mut Vec<Op>,
+    source: &Module,
+    parameters: &[Type],
+    constructor: bool,
+) -> Vec<usize> {
     body.extend([
         Op::Arg(3),
         Op::ArrayLength,
@@ -26,8 +27,15 @@ fn match_arguments(body: &mut Vec<Op>, source: &Module, parameters: &[Type]) -> 
     let mut misses = vec![body.len()];
     body.push(Op::BranchFalse(0));
     for (index, ty) in parameters.iter().enumerate() {
+        if !constructor {
+            argument(body, index, Type::Value);
+            body.push(Op::IsValue(ty.clone()));
+            misses.push(body.len());
+            body.push(Op::BranchFalse(0));
+            continue;
+        }
         let skip = if source.is_object_reference_type(ty) {
-            argument(body, index);
+            argument(body, index, Type::from_name("System.Object"));
             body.push(Op::ReferenceIsNull);
             let skip = body.len();
             body.push(Op::BranchTrue(0));
@@ -35,7 +43,7 @@ fn match_arguments(body: &mut Vec<Op>, source: &Module, parameters: &[Type]) -> 
         } else {
             None
         };
-        argument(body, index);
+        argument(body, index, Type::from_name("System.Object"));
         body.extend([Op::IsInstance(ty.clone()), Op::ReferenceIsNull]);
         misses.push(body.len());
         body.push(Op::BranchTrue(0));
@@ -63,8 +71,18 @@ fn call(body: &mut Vec<Op>, source: &Module, f: &Function, constructor: bool) {
         body.extend([Op::Arg(2), Op::CastClass(owner.clone())]);
     }
     for (index, ty) in f.parameters.iter().enumerate() {
-        argument(body, index);
-        body.push(if source.is_object_reference_type(ty) {
+        argument(
+            body,
+            index,
+            if constructor {
+                object.clone()
+            } else {
+                Type::Value
+            },
+        );
+        body.push(if !constructor {
+            Op::UnpackValue(ty.clone())
+        } else if source.is_object_reference_type(ty) {
             Op::CastClass(ty.clone())
         } else {
             Op::UnboxAny(ty.clone())
@@ -86,15 +104,13 @@ fn call(body: &mut Vec<Op>, source: &Module, f: &Function, constructor: bool) {
     } else {
         Op::Call(target)
     });
-    if constructor || source.is_object_reference_type(&f.returns) && !f.no_result {
+    if constructor {
         body.push(Op::CastClass(object));
-    } else if f.no_result || f.returns == Type::Void {
-        if !f.no_result {
-            body.push(Op::Pop);
-        }
-        body.push(Op::Load(1)); // Initialized null Object for a void result.
     } else {
-        body.push(Op::BoxValue(f.returns.clone()));
+        if f.no_result {
+            body.push(Op::Void);
+        }
+        body.push(Op::PackValue(f.returns.clone()));
     }
 }
 
@@ -108,8 +124,7 @@ pub(super) fn bind_service(
 ) -> Result<Vec<usize>, Error> {
     let search = input.functions[index].name.contains("ConstructArgs");
     let check = input.functions[index].name.ends_with("Check");
-    let object = Type::from_name("System.Object");
-    let mut body = vec![Op::LocalAddress(1), Op::InitializeObject(object.clone())];
+    let mut body = Vec::new();
     let mut roots = vec![];
     let owners: Vec<(&Value, bool)> = if search {
         retention["types"]
@@ -168,7 +183,7 @@ pub(super) fn bind_service(
                     if !neoclr::native_metadata::constructor_search_candidate(source, &owner, f) {
                         continue;
                     }
-                    let misses = match_arguments(&mut body, source, &f.parameters);
+                    let misses = match_arguments(&mut body, source, &f.parameters, true);
                     body.extend([Op::Load(0), Op::Int(-1), Op::Equal]);
                     require(&mut body, check, 9);
                     body.extend([Op::Int(fi as i32), Op::Store(0)]);
@@ -185,7 +200,7 @@ pub(super) fn bind_service(
                     if status != 0 {
                         reject(&mut body, check, status);
                     } else {
-                        let misses = match_arguments(&mut body, source, &f.parameters);
+                        let misses = match_arguments(&mut body, source, &f.parameters, false);
                         body.push(Op::Arg(2));
                         if f.instance {
                             body.extend([
@@ -238,7 +253,7 @@ pub(super) fn bind_service(
     }
     reject(&mut body, check, 1);
     let service = &mut input.functions[index];
-    service.locals = vec![Type::Int32, object.clone()];
+    service.locals = if search { vec![Type::Int32] } else { vec![] };
     service.body = body;
     service.impl_flags = 0;
     Ok(roots)

@@ -321,7 +321,8 @@ impl Specializer<'_> {
             Type::ArrayRef(t)
                 if matches!(
                     **t,
-                    Type::Function(_)
+                    Type::Value
+                        | Type::Function(_)
                         | Type::ArrayRef(_)
                         | Type::Named(_)
                         | Type::Constructed { .. }
