@@ -1,5 +1,8 @@
 # API reference maintenance
 
+The native reference lists `System.Collections.Comparer` alongside `Comparer<T>`.
+Its [Create method](/docs/api/System/Collections/Comparer/method_Create.html) adapts an ordering callback.
+
 The native development reference includes System.Caching.KeyedCache, MemoryCache, HashMap.Remove and Neo.Web.OutputCacheMiddleware. See the [cache contracts](neo-web.md#keyed-storage-and-output-caching-development).
 
 The native System.Web reference includes `System.Web.Markdown.MarkdownRenderer.Render`. See the [Markdown grammar and stream contract](neo-web.md#rendering-markdown-development).

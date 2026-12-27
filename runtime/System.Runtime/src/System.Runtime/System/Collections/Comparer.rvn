@@ -4,3 +4,10 @@ module System.Collections
 public interface Comparer<in T> {
     func Compare(left: T, right: T) -> int
 }
+
+/// Creates ordering policies from comparison functions.
+public static class Comparer {
+    /// Returns a comparer that calls compare. A negative result orders left first,
+    /// zero gives both values equal priority, and a positive result orders right first.
+    static func Create<T>(compare: (T, T) -> int) -> Comparer<T> => FunctionComparer<T>(compare)
+}

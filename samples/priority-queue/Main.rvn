@@ -1,0 +1,15 @@
+import System.*
+import System.Collections.*
+import System.Optional.*
+
+func Main() {
+    let highestFirst = Comparer.Create<int>((left, right) => right.CompareTo(left))
+    let work = PriorityArrayQueue<string, int>(highestFirst)
+    work.Enqueue("routine", 1)
+    work.Enqueue("urgent", 10)
+    work.Enqueue("follow-up", 5)
+
+    while work.Dequeue() is Some(let item) {
+        Console.WriteLine(item)
+    }
+}

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-27
 
+- Added `System.Collections.Comparer.Create<T>` to create a reusable ordering policy from a lambda, including for `PriorityArrayQueue`.
+
 - Migrated native System.Propagatable to associated Output and Residual types. Rebuild clients that reference the previous three-parameter interface. The native metadata library can author and read a method bound on a constructed interface defined in the same assembly.
 
 - Native nominal callable declarations carry their structural invocation signature on the TypeDef. A boxed callable preserves its constructed type and exposes the closed signature through NominalTypeInfo.CallableSignature. FunctionReflection.Invoke accepts the boxed value and checks its arguments. Neo.Web uses RequestDelegate for terminal handlers, middleware continuations and endpoint dispatch. Recompile middleware with the new next parameter. Generic route handlers still use the structural function constraint. The JIT retains invocation-adapter field access when verifying modules with byte-memory views. Imported primitive arguments can satisfy their native nominal bounds.

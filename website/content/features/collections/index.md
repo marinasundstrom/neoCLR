@@ -27,22 +27,23 @@ keep positions or [freeze a set](#freeze-a-set-for-membership-checks) to test me
 
 ## Priority ordering
 
-`PriorityArrayQueue<TElement, TPriority>` stores an array-backed min-heap. Supply
-an explicit `Comparer<TPriority>`, or wrap a comparison callback in
-`FunctionComparer<TPriority>`. `Peek` and `Dequeue` return `Optional<TElement>`;
-`PeekPriority` exposes the leading priority. Equal priorities have unspecified order.
+`PriorityArrayQueue<TElement, TPriority>` stores an array-backed min-heap. Pass a
+`Comparer<TPriority>` to choose which priority comes first. This example uses a
+lambda to put larger priorities first.
 
 ```raven
-let queue = PriorityArrayQueue<int, int>(
-    FunctionComparer<int>((left, right) => left.CompareTo(right)))
-queue.Enqueue(30, 30)
-queue.Enqueue(10, 10)
-let next = queue.Dequeue() // Some(10)
+let highestFirst = Comparer.Create<int>((left, right) => right.CompareTo(left))
+let work = PriorityArrayQueue<string, int>(highestFirst)
+work.Enqueue("routine", 1)
+work.Enqueue("urgent", 10)
+work.Enqueue("follow-up", 5)
 ```
 
-The comparer places priority `10` ahead of `30`, so the first dequeue returns
-`Some(10)`. Enqueuing and dequeuing each take O(log n) comparisons.
-[Priority queue API](/docs/api/System/Collections/PriorityArrayQueue%602/index.html)
+Successive calls to `Dequeue()` return `Some("urgent")`, `Some("follow-up")`,
+`Some("routine")`, then `None`. Equal priorities have unspecified order.
+Enqueuing and dequeuing each take O(log n) comparisons.
+
+[Runnable priority queue sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/priority-queue) · [Priority queue API](/docs/api/System/Collections/PriorityArrayQueue%602/index.html)
 
 ## Use capabilities
 

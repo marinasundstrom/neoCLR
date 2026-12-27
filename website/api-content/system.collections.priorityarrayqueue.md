@@ -9,8 +9,9 @@ uid: T:System.Collections.PriorityArrayQueue`2
 ## Priority queue
 
 `PriorityArrayQueue<TElement, TPriority>` is an unsynchronized binary min-heap.
-Pass a `Comparer<TPriority>` to the constructor; `FunctionComparer<TPriority>`
-adapts a callback. Comparison uses the sign of its result. Lowest priorities leave
+Pass a `Comparer<TPriority>` to the constructor. Use
+`Comparer.Create<int>((left, right) => right.CompareTo(left))` to serve larger
+integer priorities first. Comparison uses the sign of its result. Lowest priorities leave
 first; reversing the comparer produces a max-heap. Equal priorities have no FIFO
 promise. The comparer and queued priority values must retain a consistent ordering.
 
