@@ -25,6 +25,9 @@ typedef struct neoclr_socket_scope {
 #ifdef NEOCLR_FILE_WATCH
     int64_t file_watches[64];
 #endif
+#if defined(__APPLE__) && defined(NEOCLR_NATIVE_GC)
+    struct { int32_t id; int descriptor; } input_files[64];
+#endif
     struct neoclr_socket_scope *previous;
     struct { uint64_t id; neoclr_socket_descriptor descriptor; int listener;
 #ifdef NEOCLR_HTTPS_SERVER

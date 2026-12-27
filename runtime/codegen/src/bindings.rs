@@ -623,6 +623,56 @@ pub fn file_input(
                 "neoclr_file_read_utf8_v1",
                 "bounded blocking UTF-8 file input; ordinary host permissions; preflight before open",
             ),
+            "neoCLR.Runtime.FileOpenRead" if storage => (
+                vec![Type::String],
+                Type::Value,
+                "input-file-open-v1",
+                "neoclr_input_file_open_v1",
+                "invocation-owned regular file input",
+            ),
+            "neoCLR.Runtime.FileReadInto" if storage => {
+                let index = row["compiledIndex"]
+                    .as_u64()
+                    .ok_or("missing compiled index")? as usize;
+                let memory = input.functions[index]
+                    .parameters
+                    .get(1)
+                    .ok_or("missing file destination")?;
+                if !input.type_definition(memory).is_some_and(|t| {
+                    crate::memory_views::byte_memory(t)
+                        && t.memory_view == Some(neoclr::metadata::MemoryViewKind::Memory)
+                }) {
+                    return Err("FileReadInto requires writable byte memory".into());
+                }
+                (
+                    vec![Type::Int32, memory.clone()],
+                    Type::Value,
+                    "input-file-read-v1",
+                    "neoclr_input_file_read_v1",
+                    "invocation-owned regular file input",
+                )
+            }
+            "neoCLR.Runtime.FileSeek" if storage => (
+                vec![Type::Int32, Type::Int64],
+                Type::Value,
+                "input-file-seek-v1",
+                "neoclr_input_file_seek_v1",
+                "invocation-owned regular file input",
+            ),
+            "neoCLR.Runtime.FilePosition" if storage => (
+                vec![Type::Int32],
+                Type::Value,
+                "input-file-position-v1",
+                "neoclr_input_file_position_v1",
+                "invocation-owned regular file input",
+            ),
+            "neoCLR.Runtime.FileClose" if storage => (
+                vec![Type::Int32],
+                Type::Value,
+                "input-file-close-v1",
+                "neoclr_input_file_close_v1",
+                "invocation-owned regular file input",
+            ),
             "neoCLR.Runtime.StorageList" if storage => (
                 vec![Type::String, Type::Int32],
                 Type::Value,
