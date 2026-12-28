@@ -4,7 +4,7 @@ The `Neo.*` modules provide application services and web hosting. Start with the
 
 | Application concern | Module |
 | --- | --- |
-| Numeric ordinals | [Neo.Humanizer](/docs/api/Neo/Humanizer/) |
+| Number words and ordinals | [Neo.Humanizer](/docs/api/Neo/Humanizer/) |
 | Physical quantities and unit formatting | [Neo.Units](/docs/api/Neo/Units/) |
 | Hosting and endpoints | [Neo.Web](/docs/api/Neo/Web/) · [Neo.Web.Http](/docs/api/Neo/Web/Http/) |
 | Configuration and typed options | [Neo.Configuration](/docs/api/Neo/Configuration/) · [Neo.Options](/docs/api/Neo/Options/) |
