@@ -1,7 +1,7 @@
 module Neo.Humanizer
 
 /// Holds the one and other forms of a noun in the caller's language.
-/// Gender selects the form of Swedish number words and defaults to neuter.
+/// Gender controls Swedish en/ett and French un/une. The default yields ett or un.
 public struct CountedNoun {
     /// Noun form for the cardinal category one.
     val One: string
@@ -10,10 +10,15 @@ public struct CountedNoun {
     /// Gender used when spelling the number.
     val Gender: GrammaticalGender
 
+    /// Optional noun phrase following an exact French million or milliard, such as d’arbres.
+    /// An empty value selects de followed by Other.
+    val AfterMillion: string
+
     /// Uses the default neuter form for number words.
     init(one: string, other: string) {
         One = one
         Other = other
+        AfterMillion = ""
         Gender = GrammaticalGender.Neuter
     }
 
@@ -21,6 +26,15 @@ public struct CountedNoun {
     init(one: string, other: string, gender: GrammaticalGender) {
         One = one
         Other = other
+        AfterMillion = ""
         Gender = gender
+    }
+
+    /// Supplies a lexical phrase for French nouns requiring elision after a million or milliard.
+    init(one: string, other: string, gender: GrammaticalGender, afterMillion: string) {
+        One = one
+        Other = other
+        Gender = gender
+        AfterMillion = afterMillion
     }
 }

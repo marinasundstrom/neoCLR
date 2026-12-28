@@ -8,6 +8,7 @@ func Check(actual: string, expected: string) {
 }
 
 func Main() {
+    CheckFrenchQuantities()
     CheckQuantities()
     CheckGender()
     CheckIdentifiers()
@@ -164,4 +165,34 @@ func CheckQuantities() {
     Check(21.ToQuantity(letters, sv, words), "tjugoett brev")
     Check((-1).ToQuantity(files, sv), "-1 fil")
     Check((-2147483647 - 1).ToQuantity(people, en), "-2147483648 people")
+}
+
+func CheckFrenchQuantities() {
+    let fr = Culture.FrenchFrance
+    let ch = Culture.FrenchSwitzerland
+    let files = CountedNoun("fichier", "fichiers", GrammaticalGender.Masculine)
+    let letters = CountedNoun("lettre", "lettres", GrammaticalGender.Feminine)
+    let trees = CountedNoun("arbre", "arbres", GrammaticalGender.Masculine, "d’arbres")
+    let words = QuantityDisplay.Words
+    for culture in [fr, ch] {
+        Check(0.ToQuantity(files, culture), "0 fichier")
+        Check(1.ToQuantity(files, culture, words), "un fichier")
+        Check((-1).ToQuantity(letters, culture, words), "moins une lettre")
+        Check(21.ToQuantity(letters, culture, words), "vingt-et-une lettres")
+        Check(1000000.ToQuantity(trees, culture, words), "un million d’arbres")
+        Check(1000000.ToQuantity(files, culture, words), "un million de fichiers")
+    }
+    Check(fr.NumberFormat.NumberDecimalSeparator, ",")
+    Check(fr.NumberFormat.NumberGroupSeparator, " ")
+    Check(fr.NumberFormat.CurrencyDecimalSeparator, ",")
+    Check(ch.NumberFormat.CurrencyDecimalSeparator, ".")
+    Check(SystemCultureProvider.FromPreference("fr_FR.UTF-8").Current.Name, fr.Name)
+    Check(71.ToQuantity(letters, fr, words), "soixante-et-onze lettres")
+    Check(71.ToQuantity(letters, ch, words), "septante-et-une lettres")
+    Check(80.ToWords(fr), "quatre-vingts")
+    Check(80.ToWords(ch), "huitante")
+    Check(91.ToWords(fr), "quatre-vingt-onze")
+    Check(91.ToWords(ch), "nonante-et-un")
+    Check(280000.ToWords(fr), "deux cent quatre-vingt mille")
+    Check(200000000.ToWords(fr), "deux cents millions")
 }

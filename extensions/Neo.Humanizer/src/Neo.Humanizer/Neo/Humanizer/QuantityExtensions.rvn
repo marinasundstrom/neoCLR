@@ -10,7 +10,7 @@ public enum QuantityDisplay {
     Words
 }
 
-/// Renders counted noun phrases in English and Swedish.
+/// Renders counted noun phrases in English, Swedish and French.
 public extension QuantityExtensions for int {
     /// Displays the count in digits followed by the selected noun form.
     func ToQuantity(noun: CountedNoun, culture: Culture) -> string =>
@@ -22,6 +22,10 @@ public extension QuantityExtensions for int {
         let category = PluralRules.Cardinal(Decimal(self), 0, culture)
         let form = if category == "one" { noun.One } else { noun.Other }
         let count = if display == QuantityDisplay.Words { self.ToWords(culture, noun.Gender) } else { self.ToString("D", culture) }
+        if display == QuantityDisplay.Words && culture.Language.Code == "fr" && self != 0 && self % 1000000 == 0 {
+            let phrase = if noun.AfterMillion == "" { "de " + noun.Other } else { noun.AfterMillion }
+            return count + " " + phrase
+        }
         return count + " " + form
     }
 }

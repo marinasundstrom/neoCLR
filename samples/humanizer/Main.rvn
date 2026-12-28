@@ -45,6 +45,11 @@ func Main() {
     Console.WriteLine(2.ToQuantity(people, Culture.EnglishUnitedStates, QuantityDisplay.Words))
     Console.WriteLine(21.ToQuantity(files, sv, QuantityDisplay.Words))
 
+    let letters = CountedNoun("lettre", "lettres", GrammaticalGender.Feminine)
+    for culture in [Culture.FrenchFrance, Culture.FrenchSwitzerland] {
+        Console.WriteLine(71.ToQuantity(letters, culture, QuantityDisplay.Words))
+    }
+
     let identifier = "HTTPServerResponseID"
     Console.WriteLine(identifier.Humanize())
     Console.WriteLine(identifier.ToPascalCase())

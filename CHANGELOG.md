@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Added French cardinal spellout and masculine/feminine counted nouns for France and Switzerland. The new FrenchFrance numeric profile uses EUR and a decimal comma for currency.
+
 - Added ToQuantity for signed integer counts with explicit noun forms, gender and digits or words in English and Swedish. Neo.Humanizer now references Neo.Localization.Abstractions for its cardinal plural rules.
 
 - Added ToWords(culture, gender) in Neo.Humanizer for Swedish common and neuter cardinal forms, including compounds such as tjugoen and tjugoett. The existing overload keeps standalone ett.

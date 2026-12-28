@@ -1,0 +1,74 @@
+module Neo.Humanizer
+
+internal static class FrenchCardinals {
+    static func Render(value: int, swiss: bool, feminine: bool) -> string {
+        let signed: long = value
+        let magnitude = if signed < 0 { -signed } else { signed }
+        let words = Group(magnitude, swiss, feminine, false)
+        return if signed < 0 { "moins " + words } else { words }
+    }
+
+    private static func Group(number: long, swiss: bool, feminine: bool, beforeMille: bool) -> string {
+        if number < 100 { return Small((int)number, swiss, feminine, beforeMille) }
+        let scale = if number >= 1000000000 { 1000000000 } else if number >= 1000000 { 1000000 } else if number >= 1000 { 1000 } else { 100 }
+        let multiplier = number / scale
+        let remainder = number % scale
+        var name = match scale {
+            100 => "cent"
+            1000 => "mille"
+            1000000 => "million"
+            _ => "milliard"
+        }
+        if multiplier > 1 && (scale >= 1000000 || (scale == 100 && remainder == 0 && !beforeMille)) { name += "s" }
+        if multiplier > 1 || scale >= 1000000 {
+            name = Group(multiplier, swiss, false, scale == 1000) + " " + name
+        }
+        if remainder == 0 { return name }
+        return name + " " + Group(remainder, swiss, feminine, beforeMille)
+    }
+
+    private static func Small(number: int, swiss: bool, feminine: bool, beforeMille: bool) -> string {
+        if number < 17 {
+            return match number {
+                0 => "zéro"
+                1 => if feminine { "une" } else { "un" }
+                2 => "deux"
+                3 => "trois"
+                4 => "quatre"
+                5 => "cinq"
+                6 => "six"
+                7 => "sept"
+                8 => "huit"
+                9 => "neuf"
+                10 => "dix"
+                11 => "onze"
+                12 => "douze"
+                13 => "treize"
+                14 => "quatorze"
+                15 => "quinze"
+                _ => "seize"
+            }
+        }
+        if number < 20 { return "dix-" + Small(number - 10, swiss, feminine, false) }
+        let decade = number / 10
+        var rest = number % 10
+        var tens = match decade {
+            2 => "vingt"
+            3 => "trente"
+            4 => "quarante"
+            5 => "cinquante"
+            6 => "soixante"
+            7 => "septante"
+            8 => "huitante"
+            _ => "nonante"
+        }
+        if !swiss && decade >= 7 {
+            tens = if decade == 7 { "soixante" } else { "quatre-vingt" }
+            if decade == 7 || decade == 9 { rest += 10 }
+            if number == 80 && !beforeMille { return "quatre-vingts" }
+        }
+        if rest == 0 { return tens }
+        let joiner = if (rest == 1 || number == 71) && (swiss || number < 80) { "-et-" } else { "-" }
+        return tens + joiner + Small(rest, swiss, feminine, false)
+    }
+}

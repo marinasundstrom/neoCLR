@@ -57,6 +57,7 @@ public class SystemCultureProvider : CultureProvider {
                 }
                 if french {
                     if System.String.CompareOrdinalIgnoreCase(region, "CH") == 0 { return Culture.FrenchSwitzerland }
+                    if System.String.CompareOrdinalIgnoreCase(region, "FR") == 0 { return Culture.FrenchFrance }
                     return Culture.Invariant
                 }
                 if arabic {
