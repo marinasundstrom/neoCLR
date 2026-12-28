@@ -52,8 +52,7 @@ public class Dns {
         if code == 6 {
             return DnsError.LookupFailed()
         }
-        Panic("invalid native DNS error")
-        return DnsError.LookupFailed()
+        return Panic("invalid native DNS error")
     }
 }
 

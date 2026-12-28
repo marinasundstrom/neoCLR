@@ -54,6 +54,7 @@ Use an initialized `val` for a value an instance owns from construction. For exa
 | What can the caller observe? | Usual return shape |
 | --- | --- |
 | The operation produces a value directly | `T`, or `unit` for an action |
+| No execution path returns to the caller | `!` (Never), as in `Panic(message)` |
 | A value can legitimately be absent | `Optional<T>` |
 | The caller can handle or propagate a failure | `Result<T, E>` |
 | Success can also mean there is no value | `Result<Optional<T>, E>` |
@@ -68,6 +69,23 @@ Decide from a realistic caller response. A caller can reject an oversized
 upload and choose a smaller one. A broken internal invariant can terminate
 execution. Document what happens to caller-visible state and resource ownership
 on failure, including whether any work completed.
+
+### Expressing an impossible outcome
+
+Use `-> !` when every path through the operation is terminal. A method that
+returns a value on some paths keeps its ordinary return type. In a terminal
+branch, a call to `Panic` can satisfy the expected type directly. Omit any
+placeholder value after that call.
+
+When an existing generic contract requires an error type, an implementation
+whose failure case is impossible can use `!`. A caller matching
+`Result<T, !>` needs only the `Ok` arm. For a standalone infallible operation,
+return `T` directly. Keep a concrete error type when callers can encounter it,
+however rarely.
+
+Look at the entire payload when deciding whether a case is possible.
+`Result<T, Optional<!>>` can contain `Failure(None)`. Likewise, `unit` has
+one value and can represent successful completion or a residual with no data.
 
 ## Designing the error type
 

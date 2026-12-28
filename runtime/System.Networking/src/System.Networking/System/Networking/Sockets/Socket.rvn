@@ -246,8 +246,7 @@ public class Socket {
             return SocketError.AddressInUse()
         }
         if code == 14 { return SocketError.ResourcePressure() }
-        Panic("invalid native socket error")
-        return SocketError.IoFailure()
+        return Panic("invalid native socket error")
     }
 }
 
