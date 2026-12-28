@@ -1,7 +1,6 @@
 import System.*
 import System.Globalization.*
 import Neo.Units.*
-import Parcel.Units.*
 
 func Display<T>(quantity: T, unit: T::Unit) -> string where T: Neo.Units.Quantity =>
     quantity.ToString(unit, UnitDisplay.Symbol, Culture.Invariant)
@@ -15,6 +14,8 @@ func CheckMass() {
     if Mass.Parse(" -2 lb ", us)! != Mass.FromPounds(-2m) { Panic("Signed pounds") }
     if !(Mass.Parse("1 oz", us) is .Failure(.UnsupportedUnit("oz"))) { Panic("Unknown unit") }
     if !(Mass.Parse("bad kg", us) is .Failure(.InvalidNumber(.InvalidFormat))) { Panic("Invalid magnitude") }
+    let grams = String.Format(us, "{0:g}", pound)
+    if grams != pound.ToString(MassUnit.Grams, UnitDisplay.Symbol, us) || !grams.EndsWith(" g") { Panic("Gram symbol: " + grams) }
     if Display(pound, MassUnit.Pounds) != "1 lb" { Panic("Associated unit") }
     if String.Format(us, "{0:lb:name:F0}", Mass.FromPounds(1.4m)) != "1 pound" { Panic("Singular after rounding") }
     if String.Format(us, "{0:lb:name:F2}", pound) != "1.00 pounds" { Panic("Plural with visible decimals") }

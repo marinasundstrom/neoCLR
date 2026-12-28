@@ -1,6 +1,6 @@
 import System.*
 import System.Data.Json.*
-import Parcel.Units.*
+import Neo.Units.*
 
 func CheckShipmentJson(options: JsonSerializerOptions) {
     let precise = "{\"Weight\":{\"value\":9007199254740993.123456789012,\"unit\":\"kg\"}}"

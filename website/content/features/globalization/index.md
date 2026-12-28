@@ -90,10 +90,9 @@ For a room at 20 °C and a cellar at 10 °C, the Fahrenheit placeholder
 `{0:°F:F0}` displays the cellar as `50 °F` and the difference as `18 °F`.
 The difference uses only the scale factor. [Formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
 
-### Ship a quantity from another library
+### Print shipping labels in kilograms and pounds
 
-The shipping-label sample defines `Mass` in a library that uses the public
-`Quantity` and `Formattable` contracts. Its app reads 1250 grams and passes
+The shipping-label sample uses [Mass](/docs/api/Neo/Units/Mass/) from Neo.Units. It reads 1250 grams and passes
 the quantity to two translations of the same key. Swedish prints
 `Paketets vikt: 1,25 kg`. US English prints `Shipping weight: 2.8 pounds`.
 The resource chooses the unit and precision. The app registers a JSON converter

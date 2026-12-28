@@ -77,11 +77,10 @@ and its visible fractional digits. Omit the precision to keep the usual display.
 The typed overload uses `UnitDisplay.FullName` for the same display.
 Plain interpolation uses the invariant parameterless display.
 
-### A separate quantity library
+### Format a parcel mass
 
-The [shipping-label sample](../../samples/shipping-labels/) defines `Mass` in
-a separate assembly. It binds `Quantity.Unit` to `MassUnit` and implements
-`System.Formattable`. The app passes a single value to Swedish and US English
+`Neo.Units.Mass` stores decimal kilograms and converts to grams and international pounds. It binds `Quantity.Unit` to `MassUnit` and implements
+`System.Formattable`. The [shipping-label sample](../../samples/shipping-labels/) passes a single value to Swedish and US English
 resources, which choose kilograms and pounds respectively.
 
 ### Convention for additional quantities

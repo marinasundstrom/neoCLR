@@ -3,7 +3,7 @@ import System.Data.Json.*
 import System.Globalization.*
 import System.Introspection.*
 import System.Result.*
-import Parcel.Units.*
+import Neo.Units.*
 
 public class Shipment {
     init() { }
