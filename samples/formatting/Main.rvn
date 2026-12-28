@@ -35,6 +35,13 @@ func Main() {
     Console.WriteLine(average.ToString(SpeedUnit.KilometersPerHour, UnitDisplay.Symbol, Culture.Invariant))
     Console.WriteLine(formatter.Format(travelled, kilometers, Culture.Invariant))
 
+    if Length.Parse("1,5 km", Culture.SwedishSweden) is .Ok(let lengthReading) {
+        Console.WriteLine(lengthReading.ToString())
+    }
+    if Speed.Parse("36 km/h", Culture.Invariant) is .Ok(let speedReading) {
+        Console.WriteLine(speedReading.ToString())
+    }
+
     let price = Money(1234.5m, Currency.USD)
     let symbol = MoneyFormatter()
     let code = MoneyFormatter(CurrencyDisplay.Code)

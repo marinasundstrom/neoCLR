@@ -71,6 +71,13 @@ Console.WriteLine(FormatQuantity(speed, SpeedUnit.KilometersPerHour, Culture.Eng
 
 The helper accepts either quantity. Its associated unit type requires a `SpeedUnit` for a speed and a `LengthUnit` for a length. The two lines print `10 m/s` and `36.0 kilometres per hour`. For a road speed, `Speed.FromKilometersPerHour(96.56064m)` displays as `60 mph` with `SpeedUnit.MilesPerHour`, or `60 miles per hour` with British English full names. Length and Speed are record structs. Equality uses the stored SI quantity, so 36 km/h compares equal to 10 m/s. A length follows the same convention: `Length(2.50m).ToString()` prints `2.50 m`. [Neo.Units API](/docs/api/Neo/Units/) · [Formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
 
+### Read a quantity
+
+`Length.Parse("1,5 km", Culture.SwedishSweden)` reads a decimal comma and
+returns 1500 metres. `Speed.Parse("36 km/h", Culture.Invariant)` returns
+10 metres per second. Match the result to distinguish an invalid number
+from an unsupported unit symbol. [Neo.Units API](/docs/api/Neo/Units/)
+
 <a id="render-a-captured-reading-in-two-cultures-development"></a>
 
 ## Render a captured reading in two cultures

@@ -9,6 +9,19 @@ import Neo.Localization.*
 public record struct Speed(val MetersPerSecond: Decimal) : Quantity {
     type Unit = SpeedUnit
 
+    /// Parses a localized decimal and a case-sensitive unit symbol (m/s, km/h or mph).
+    static func Parse(text: string, culture: Culture) -> Result<Speed, QuantityParseError> {
+        var symbol = ""
+        let number = QuantityParsing.Split(text, culture, out symbol)
+        if symbol != "m/s" && symbol != "km/h" && symbol != "mph" {
+            return Failure(QuantityParseError.UnsupportedUnit(symbol))
+        }
+        let amount = QuantityParsing.Amount(number, culture)?
+        if symbol == "km/h" { return Ok(FromKilometersPerHour(amount)) }
+        if symbol == "mph" { return Ok(FromMilesPerHour(amount)) }
+        return Ok(Speed(amount))
+    }
+
     /// Converts kilometres per hour to metres per second using Decimal precision.
     static func FromKilometersPerHour(value: Decimal) -> Speed => Speed(value / 3.6m)
 

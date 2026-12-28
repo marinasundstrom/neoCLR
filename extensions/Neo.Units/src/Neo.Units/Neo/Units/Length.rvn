@@ -10,6 +10,22 @@ public record struct Length(val Meters: Decimal) : Quantity {
 
     private static val MetersPerMile: Decimal => 1609.344m
 
+    /// Parses a localized decimal and a case-sensitive unit symbol (m, km or mi).
+    static func Parse(text: string, culture: Culture) -> Result<Length, QuantityParseError> {
+        var symbol = ""
+        let number = QuantityParsing.Split(text, culture, out symbol)
+        if symbol != "m" && symbol != "km" && symbol != "mi" {
+            return Failure(QuantityParseError.UnsupportedUnit(symbol))
+        }
+        let amount = QuantityParsing.Amount(number, culture)?
+        if symbol == "m" { return Ok(Length(amount)) }
+        let factor = if symbol == "km" { 1000m } else { MetersPerMile }
+        if Decimal.Abs(amount) > Decimal.MaxValue / factor {
+            return Failure(QuantityParseError.InvalidNumber(NumberParseError.Overflow()))
+        }
+        return Ok(Length(amount * factor))
+    }
+
     /// Constructs a length from decimal kilometres, storing the result in metres.
     static func FromKilometers(value: Decimal) -> Length => Length(value * 1000m)
 
