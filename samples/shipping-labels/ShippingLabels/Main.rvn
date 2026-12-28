@@ -1,0 +1,14 @@
+import System.*
+import System.Globalization.*
+import Neo.Localization.*
+import Parcel.Units.*
+
+func Main(args: string[]) {
+    if args.Length == 1 && args[0] == "--check" { CheckMass() }
+    let weight = Mass.Parse("1250 g", Culture.Invariant)!
+    let provider = JsonLocalizerProvider("resources")
+    let swedish = provider.Load(Culture.SwedishSweden)!
+    let english = provider.Load(Culture.EnglishUnitedStates)!
+    Console.WriteLine(swedish["ParcelMass", weight])
+    Console.WriteLine(english["ParcelMass", weight])
+}

@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-28 — Extend quantities from a separate assembly
+
+The author asked for a quantity that another library could implement entirely through public APIs. The assistant proposed mass and a shipping label. The author chose kilograms, grams and pounds with Swedish and US English labels. The [sample](../samples/shipping-labels/) reuses the public quantity, formatting, decimal parsing and localizer contracts. The library supplies its own symbol parsing, placeholder syntax and names. Extending an existing quantity’s unit set remains a separate question.
+
 ## 2026-12-28 — Parse concrete quantities
 
 The author chose culture-explicit parsing on Length and Speed and observed that a Result lets callers test success and inspect failures through the same Parse method. The author also wants libraries to be able to supply new units and quantity types, and raised serialization as a separate design concern. A future parser should be tried with a third-party unit for an existing quantity as well as a new quantity. A wire format and its precision and round-trip requirements remain open. The [formatting sample](../samples/formatting/) reads a localized distance and a speed with explicit unit symbols.

@@ -83,6 +83,14 @@ shows 1.4 miles as `1 mile` in US English.
 Plain interpolation keeps the invariant
 decimal point. [Neo.Units formatting examples](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
 
+### Ship a quantity from another library
+
+The shipping-label sample defines `Mass` in a library that uses the public
+`Quantity` and `Formattable` contracts. Its app reads 1250 grams and passes
+the quantity to two translations of the same key. Swedish prints
+`Paketets vikt: 1,25 kg`. US English prints `Shipping weight: 2.8 pounds`.
+The resource chooses the unit and precision. [Shipping-label sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/shipping-labels)
+
 ### Read a quantity
 
 `Length.Parse("1,5 km", Culture.SwedishSweden)` reads a decimal comma and

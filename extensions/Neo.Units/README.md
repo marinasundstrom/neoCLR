@@ -77,6 +77,13 @@ and its visible fractional digits. Omit the precision to keep the usual display.
 The typed overload uses `UnitDisplay.FullName` for the same display.
 Plain interpolation uses the invariant parameterless display.
 
+### A separate quantity library
+
+The [shipping-label sample](../../samples/shipping-labels/) defines `Mass` in
+a separate assembly. It binds `Quantity.Unit` to `MassUnit` and implements
+`System.Formattable`. The app passes a single value to Swedish and US English
+resources, which choose kilograms and pounds respectively.
+
 ### Convention for additional quantities
 
 Each quantity owns its symbol vocabulary. When adding a unit, use the same
