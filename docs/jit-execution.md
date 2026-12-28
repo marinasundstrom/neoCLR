@@ -67,8 +67,11 @@ The default remains external-heap behavior. Preparation removes inherited owners
 defines from reused recipes unless `--owned-heap` is selected, and records
 `jit.heapOwnership` as `exclusive-thread` or `external` in the manifest. The option
 is currently rejected on Windows; its default behavior is unchanged. Ownership
-does not select GC pacing: the passing recipe's `NEOCLR_GC_PACED` setting remains
-independent. The previous HTTP gain was measured with pacing enabled.
+and collection policy are independent. Supply `--gc-policy paced` to prepare a
+host that schedules collections by allocation and boundary budgets, or
+`--gc-policy stress` to collect at each eligible boundary during lifetime
+testing. Omitting the option preserves the recipe's setting. The preparer
+records an explicit choice in `jit.collectionPolicy`.
 [Host qualification, tests and packaging limitations](../benchmarks/execution/owned-jit-host/README.md).
 
 The runtime launches the optional compiler backend with inherited standard streams.
