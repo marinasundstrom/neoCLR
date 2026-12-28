@@ -13,12 +13,10 @@ drafts.Add("Field notes")
 let title = Latest(drafts)
 ```
 
-`Latest` reads the last title, `"Field notes"`. It also accepts a nonempty
-`FrozenList<string>`. For a caller that needs to add or remove items,
-accept `MutableList<T>`. That interface extends `List<T>`, and
-`ArrayList<T>` implements it. The same array list can therefore cross one API
-boundary as a `List<T>` and another as a `MutableList<T>`. A frozen list
-shares the read contract without deriving from `ArrayList<T>`.
+`Latest` returns `"Field notes"`. It can also read a nonempty frozen list.
+A function that adds or removes titles should take `MutableList<string>`.
+The same array list can satisfy either contract. [List](/docs/api/System/Collections/List%601/index.html) ·
+[MutableList](/docs/api/System/Collections/MutableList%601/index.html)
 
 As in .NET, an interface can supply default behavior. For example, a counter
 that implements `Read()` can use the interface’s `Twice()` method, which calls

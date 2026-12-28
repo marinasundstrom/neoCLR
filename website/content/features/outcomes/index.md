@@ -54,24 +54,15 @@ another outcome. Use `OrElse` when absence or failure should trigger a fallback:
 
 <a id="operator-list"></a>
 
-## The current operator set
-| Operation | Optional | Result |
-| --- | --- | --- |
-| Transform a value | Map | Map |
-| Chain an outcome | Then | Then |
-| Keep a matching value | Filter | — |
-| Transform an error | — | MapError |
-| Recover with an outcome | OrElse (None) | OrElse (Failure) |
-| Extract with a fallback | UnwrapOr, UnwrapOrElse | UnwrapOr, UnwrapOrElse |
-| Handle both branches | Match | Match |
-| Run a branch action | Tap, TapNone | Tap, TapError |
-| Convert to zero/one elements | ToIterable | ToIterable |
-| Convert absence to an error | OkOr (value or factory), MapResult, ThenResult | — |
-| Remove one nested layer | Flatten | — |
+<a id="the-current-operator-set"></a>
 
-Callbacks run on the matching branch. `UnwrapOr` takes an already evaluated
-fallback. `UnwrapOrElse` evaluates its factory only when needed. Converting a
-failure with `ToIterable` drops its error payload.
+### Choose a fallback
+
+Use `UnwrapOr` for a value you already have. Use `UnwrapOrElse` when computing
+the fallback should happen only on absence or failure. If the caller needs
+the reason for a failure, keep the `Result`; converting it to an iterable
+drops the error. [Optional operators](/docs/api/System/OptionalOperators/index.html) ·
+[Result operators](/docs/api/System/ResultOperators/index.html)
 
 <a id="error-payloads"></a>
 <a id="errors-are-ordinary-values"></a>

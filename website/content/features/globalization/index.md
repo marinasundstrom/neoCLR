@@ -22,7 +22,7 @@ The last line uses Latin digits but still contains Hebrew calendar fields. To se
 
 ## Explicit preferences or system discovery
 
-Pass a `Culture` to a formatter when the application knows the reader’s preferences. For host defaults, `Culture.Current` resolves the system preference to one of eight built-in profiles: invariant, Swedish (Sweden), Hebrew (Israel), English (UK and US), Hindi (India), Arabic (Egypt), and French (Switzerland). A `SystemCultureProvider` exposes the reported name and whether the selected profile is a fallback. Use a `FixedCultureProvider` for repeatable output. [Culture API](/docs/api/System/Globalization/Culture/)
+Pass a `Culture` to the formatter for an explicit choice. Use `Culture.Current` for the host preference or a fixed provider for repeatable output. [Culture API](/docs/api/System/Globalization/Culture/)
 
 <a id="monetary-values-development"></a>
 
@@ -39,7 +39,9 @@ A price of 1234.5 US dollars keeps its denomination when the reader changes lang
 | English (US) | `$1,234.50` | `USD 1,234.50` |
 | Swedish (Sweden) | `1 234,50 US$` | `1 234,50 USD` |
 
-Display rounding leaves the stored decimal amount intact. The currency catalog includes SEK, ILS, GBP, USD, EUR, JPY, INR, EGP and CHF, with XXX for an unspecified currency. Exchange rates and cash rounding are outside its scope. [Formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting) · [Monetary API](/docs/text-numbers.html)
+Both rows display the same US dollar amount. Rounding the display preserves
+the stored amount; changing the culture does not convert currencies.
+[Formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting) · [Monetary API](/docs/text-numbers.html)
 
 ## Read numbers as your users do
 

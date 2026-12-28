@@ -106,11 +106,8 @@ which reflective member queries are available.
 
 ### Callback overload inference
 
-The neoCLR compiler compares declared structural callback signatures when generic
-overloads accept the same constructed callback type. A function returning
-`Task<T>` selects Task.Run's async-unwrapping overload without an explicit result
-type, matching ordinary .NET delegate selection. Conflicting specificity remains
-ambiguous. See the [compiler qualification](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/task-overload-20261028/README.md).
+When a callback already returns a task, `Task.Run` can infer the overload
+that awaits its completion. The caller awaits one task. [Tasks and async](../tasks/)
 
 ## Generic capabilities
 

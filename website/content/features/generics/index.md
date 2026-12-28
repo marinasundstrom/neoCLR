@@ -53,18 +53,10 @@ retain payload types across their cases; see [Outcomes](../outcomes/).
 
 ## Generic methods and inference
 
-A generic function or method has its own type parameters, separate from those of
-its containing type. A function can accept and return the same `T`, or transform
-one type into another. Raven can infer method type arguments from supported call
-arguments; callers can also supply them explicitly. Constraints check whether the
-chosen arguments are valid, rather than selecting a different runtime type on the
-caller's behalf. Constructor inference and advanced inference cases have their own
-compiler limits; an explicit construction such as `ArrayList<string>()` is clear.
-
-Generic arguments are retained in metadata and runtime type identity. Two closed
-constructions of the same declaration with different arguments are different types.
-An open definition may be inspected without pretending it is an instantiable closed
-type. Partially substituted signatures preserve unresolved components.
+In `ReadSetting`, the fallback argument supplies `T`. Passing `(byte)3`
+makes the success value a byte, even though the configuration source contains
+strings. Supply the type argument explicitly when the arguments do not
+determine it.
 
 ## Constraints describe what a body may rely on
 
@@ -83,9 +75,8 @@ public open class ReferenceBox<T> where T: class {
 }
 ```
 
-Runtime construction and generic call resolution also validate constraints; metadata
-import must preserve them across assembly boundaries. Constraints do not promise
-that every .NET generic operation or constraint combination is implemented.
+The `class` bound admits reference types. By contrast, the reader’s
+`Parsable` bound gives its body an operation it can call: `T.Parse`.
 
 ### Require a struct implementer
 
@@ -117,12 +108,9 @@ for supported combinations and open reflection limits.
 
 ## Reflection and execution
 
-Generic definitions retain parameter identities, constraints and declared member
-signatures. Closed reflection substitutes the relevant owner and method arguments.
-The runtime and native compilation paths materialize the concrete signatures and
-storage they need; this is not a promise of the CLR's exact code-sharing strategy
-or allocation/performance behavior. Open generic relationship/member queries and
-native execution still have documented profile limits.
+Reflection distinguishes a generic definition from a constructed type.
+For example, inspecting a list of strings gives the element type selected
+by its caller. [Introspection](../introspection/) · [Reflection](../reflection/)
 
 ## Function types as generic arguments
 
@@ -151,30 +139,15 @@ A generic definition can declare `func name: T with args`. The name is ordinary;
 `T` supplies the complete public signature when the containing type closes. The
 implementation binds `args` as an owned `object?[]`, excluding the receiver.
 
-The initial profile supports nonvirtual methods whose signature comes from a
-function-constrained parameter of the declaring type. The open body must produce
-`ReturnType<T>`; it cannot assume an arbitrary value or unit is valid for every T.
-An explicit `default(ReturnType<T>)` is available for libraries that establish
-their own result policy.
-
-`MethodInfo.FunctionType: TypeInfo` exposes the authoritative signature type.
-An open whole-signature declaration exposes its constrained parameter. Once closed,
-it exposes a `FunctionTypeInfo`, and ordinary parameter/result reflection works.
-Querying unresolved parameters or results fails rather than inventing an empty
-parameter list. This differs from .NET's fixed generic method parameter-list shape.
+This form supports nonvirtual methods. The body must return the result
+type of the function signature. When inspecting a closed type, use
+`MethodInfo.FunctionType` to see the substituted parameter and return types.
+[Function-dependent method contracts](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/generic-function-methods.md)
 
 ### Library consumers
 
-The separate experimental `Neo.Signals` extension uses these capabilities to expose
-subscription-only `Signal<T>` properties while retaining a `SignalSource<T>` for
-publishing. It accepts unit-returning handlers, preserves registration order and
-returns disposable subscription handles. No event metadata is needed. Its eventual
-inclusion in the runtime has not been decided.
-
-The implementation currently pays for an argument array, boxing where needed and
-reflection dispatch. JIT/AOT optimizations and richer signature constraints remain
-future work. Completion, reactive errors and Task behavior belong to separate
-library policies.
+The experimental signals library uses this distinction to give subscribers
+a typed callback while reserving publication for the signal’s owner.
 
 See [function types](../functions/), [introspection](../introspection/) and the
 [design and validation record](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/generic-function-methods.md).

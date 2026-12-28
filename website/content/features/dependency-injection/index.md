@@ -58,10 +58,10 @@ function. A lookup with an unknown key cannot use the unkeyed registration.
 
 ## Supply defaults without replacing application choices
 
-Use `TryAddSingleton`, `TryAddScoped` or `TryAddTransient` when registering
-a library default. The result is `Ok(true)` if added and `Ok(false)` when the
+Use a `TryAdd` registration for a library default so the application can
+supply its own service. The result is `Ok(true)` if added and `Ok(false)` when the
 service type and key already have a registration. The check does not invoke
-a factory.
+a factory. [Registration API](/docs/api/Neo/DependencyInjection/ServiceCollection/method_TryAdd.html)
 
 <a id="current-boundaries"></a>
 

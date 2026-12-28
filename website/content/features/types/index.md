@@ -66,12 +66,9 @@ func Report(code: int) -> bool {
 
 > **Preview availability** — The numeric and Boolean callback examples use the development libraries.
 
-Numeric values retain their type when boxed. Use each type’s equality and
-formatting contracts when comparing or displaying values. `Decimal` compares
-by numeric value while preserving its scale for display. Converting a finite
-decimal to `Single` or `Double` rounds directly to the chosen binary precision.
-The reverse conversions report nonfinite input or overflow as typed failures.
-[Numeric reference](/docs/text-numbers.html) · [Enum parsing](/docs/reference-support.html#enum-parsing-development)
+Boxing a number preserves its numeric type. A decimal can compare equal to
+another decimal while displaying a different number of fractional digits:
+its scale affects display. [Numeric equality, conversions and formatting](/docs/text-numbers.html)
 
 ## Generic capabilities
 

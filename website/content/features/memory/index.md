@@ -44,18 +44,9 @@ Use a span when the callee needs the buffer only during the call. Use memory
 when it must retain the buffer. Arrays convert implicitly to both. APIs that
 need an owned array can still declare an array parameter.
 
-Borrowed views keep immediate parsers and codecs from creating temporary arrays.
-Persistent views let asynchronous socket and TLS operations retain exactly the
-selected bytes and their owner. Callers must keep borrowed input stable until an
-operation finishes and avoid competing writes to pending receive destinations.
-GC reachability provides lifetime, not exclusive access.
-
-HTTP memory content retains `ReadOnlyMemory<byte>`; response construction retains
-the supplied content producer instead of converting a sequence into a new body.
-JSON byte parsing and UTF-8 decoding borrow slices, materializing owned results
-where needed. Shared stream interfaces still have array-based contracts; their
-coordinated migration remains open. These integrations reduce specific copies,
-not every allocation in an HTTP or JSON operation.
+For example, an asynchronous socket read can retain a window into the caller’s
+byte array. Keep that region available until the read finishes and avoid
+writing to it while the operation is pending. [Socket buffer example](../networking/#memory-windows)
 
 Two persistent views of the same owner, offset and length compare equal, even across writable and read-only projections. Changing an element leaves that region identity and its hash intact. See the [Object contract](../../docs/objects.html#persistent-memory-regions).
 
@@ -68,12 +59,6 @@ array; it does not change the string's grapheme indexing contract.
 
 ## Qualified scope
 
-The interpreter supports all four view types. Current native JIT/AOT qualification
-covers byte windows, checked indexing and mutation, nested ranges, readonly UTF-8
-views, owner retention through collection, and persistent views across suspension.
-Socket and TLS integration includes completion, cancellation and selected-window
-checks. Other native element specializations remain unqualified.
-
-[Type and member reference](../../docs/memory-views.html) ·
-[Reference and value types](../types/) · [Arrays](../arrays/) · [HTTP](../web/) · [Garbage collection](../gc/) ·
-[Implementation and evidence](https://github.com/marinasundstrom/neoCLR/blob/main/docs/memory-view-library-audit.md)
+The interpreter supports all four views. Native JIT and AOT coverage is
+established for byte windows. Check the [memory view reference](../../docs/memory-views.html)
+before relying on other native element types.

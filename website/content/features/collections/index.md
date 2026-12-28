@@ -84,10 +84,9 @@ Import the query operators to compose iterable work:
 {{QUERY_NAMES_SAMPLE}}
 ```
 
-Filter and Map correspond to .NET LINQ's Where and Select. Lazy operators defer work
-until iteration; ToArrayList and ToHashMap materialize a new collection. Any and All
-short-circuit. First and Last return Optional; Single returns a Result that distinguishes
-empty and multiple matches.
+The loop prints `10` and `30`. Filtering skips 2, then mapping multiplies
+each remaining value by 10. The loop performs the work as it advances.
+Call `ToArrayList()` when you want to keep those results.
 
 [Complete query example](/samples/library-query-names.rvn) ·
 [Query API](xref:System.Linq)
@@ -136,17 +135,10 @@ call `Index()` before filtering.
 
 ## Choose the materialized collection
 
-Each materializer returns a concrete collection. Freezing or materializing an immutable list may reuse an existing result of the same type.
-
-| Materializer | Result | Read interface for a consumer |
-| --- | --- | --- |
-| `ToArrayList()` | `ArrayList<T>` | `Sequence<T>` or `List<T>` |
-| `ToFrozenList()` | `FrozenList<T>` | `Sequence<T>` or `List<T>` |
-| `ToImmutableList()` | `ImmutableList<T>` | `Sequence<T>` or `List<T>` |
-| `ToFrozenSet()` | `FrozenSet<T>` | `Set<T>` |
-| `ToHashSet()` | `HashSet<T>` | `Set<T>` |
-| `ToFrozenMap(comparer)` | `FrozenMap<K, V>` | `Map<K, V>` |
-| `ToHashMap(…)` | `HashMap<K, V>` | `Map<K, V>` |
+Use `ToArrayList()` when the next step edits the collection. Use
+`ToImmutableList()` to keep successive versions, or `ToFrozenList()` for a
+snapshot that will be read repeatedly. For keyed lookup or membership, select
+a map or set. [Query operators](xref:System.Linq)
 
 ```raven
 let words: string[] = ["Red", "red", "Blue"]
@@ -160,15 +152,10 @@ Local code can use the concrete ArrayList returned by ToArrayList. Across a
 boundary, accept MutableList for structural edits or MutableSequence for
 replacement, so callers can supply other implementations.
 
-The original list still has three entries. Sets ignore duplicates under
-the comparer. Map operations accept pairs or key and value selectors.
-Both map forms fault on duplicate keys. Call `items.ToHashSet()` or
-`pairs.ToHashMap()` to use the default equality comparer. Omission and explicit
-null select the same policy. Strings compare by canonical Unicode equality.
-For example, materialize a set that treats "Red" and "red" as equal with
-`items.ToHashSet(StringComparer.OrdinalIgnoreCase)`. A key/value pair sequence
-can use `pairs.ToHashMap(StringComparer.OrdinalIgnoreCase)`. The concrete result
-can be passed to any consumer accepting the corresponding read or mutable interface.
+Here `edits` grows to four entries and `list` keeps its original three.
+Pass a comparer when the meaning of a duplicate depends on the application:
+`items.ToHashSet(StringComparer.OrdinalIgnoreCase)` treats `"Red"` and
+`"red"` as one entry. When building a map, duplicate keys fault.
 
 ## Keep a version when editing
 
@@ -257,33 +244,17 @@ and hashing. Avoid changing a key in ways that affect equality while it is store
 
 ## Structural data composition
 
-Tuples combine values, unions represent alternatives, and intersections describe
-simultaneous nominal contracts. These are runtime types with native signatures and
-introspection, not implicit interface conformance. Tuple element names are retained,
-while compatibility remains positional. Arrays have a structural runtime shape and
-a nominal `Array<T>` representation of the same storage.
-
-When composing generic types, check the supported storage and call shapes in
-the relevant type reference. [Function types](/features/functions/) describe
-callable values.
-
-[Structural families](../../docs/structural-types.html) ·
-[Tuple contract](../../docs/tuples.html) · [Union contract](../../docs/unions.html) ·
-[Intersection contract](../../docs/intersections.html)
+A map entry can be deconstructed into its key and value in a loop.
+For other ways to group values or express alternatives, see
+[structural types](../../docs/structural-types.html).
 
 <a id="interface-variance-development"></a>
 
 ## Interface variance
 
-`Iterable<out T>`, `Iterator<out T>`, `Collection<out T>` and `Sequence<out T>`
-permit compatible reference views. AsyncIterable and AsyncIterator also declare
-`out T`. `Comparer<in T>` and `EqualityComparer<in T>` consume compatible reference
-arguments. A mutable collection can expose a wider read-only interface while its
-writable interface stays invariant.
-
-A wider read view preserves the same elements. Writable interfaces stay
-invariant so callers cannot insert an incompatible value. See the
-[variance reference](/docs/interface-variance.html) for the conversion rules.
+A read-only interface can expose a sequence of derived objects as a sequence
+of base objects. The same conversion on a writable list would let a caller
+insert an incompatible value. [Interface variance and supported conversions](/docs/interface-variance.html)
 
 ## Generic inheritance and constraints
 

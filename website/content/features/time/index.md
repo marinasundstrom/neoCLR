@@ -17,7 +17,7 @@ A meeting scheduled for 02:30 in Stockholm has a date, a local clock reading and
 
 ## Mapping a local time
 
-On October 27, 2024, the clocks in Stockholm went back. The first 02:30 had offset +02:00 and the second had offset +01:00. Both are valid answers to the question “When is the meeting?” `TimeZone.MapLocal` gives the application both candidates in chronological order. At a spring-forward gap it returns `Skipped`; an ordinary clock reading yields `Unique`.
+On October 27, 2024, the clocks in Stockholm went back. The first 02:30 had offset +02:00 and the second had offset +01:00. Both are valid answers to the question “When is the meeting?” [`TimeZone.MapLocal`](/docs/api/System/Time/TimeZone/method_MapLocal.html) gives the application both candidates in chronological order. At a spring-forward gap it returns `Skipped`; an ordinary clock reading yields `Unique`.
 
 ```raven
 {{TIME_ZONE_SAMPLE}}
@@ -43,7 +43,10 @@ Adding a `Duration` to an `Instant` advances the elapsed tick count. Adding 24 e
 
 ## Data and limits
 
-Named-zone conversions use bundled IANA 2025b rules for UTC and local years 1900–2099. `TimeZone.Find` accepts case-sensitive IANA names and aliases. An unknown name is available as `UnknownTimeZoneError.Id`. A conversion outside the supported years returns `TimeZoneRangeError`; a gap or overlap within those years is a successful mapping. [Zone lookup and mapping errors](/docs/time-zone-mappings.html#named-zone-errors-development)
+Named-zone conversions cover 1900–2099 using bundled IANA rules. An unknown
+zone name or an out-of-range conversion is an error. A skipped or repeated
+local time is a successful mapping that the application must interpret.
+[Lookup and mapping errors](/docs/time-zone-mappings.html#named-zone-errors-development)
 
 Fixed offsets support civil years 1–9999 and offsets up to ±18 hours, including historical offsets expressed in seconds. Precision is 100 ns. Leap seconds are unsupported. For deployments that rely on the host’s zone, check the [backend and system-discovery coverage](https://github.com/marinasundstrom/neoCLR/blob/main/docs/time-zones.md).
 
