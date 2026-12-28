@@ -77,6 +77,12 @@ published.Humanize(today, Culture.SwedishSweden) // "i går"
 
 For timestamps, compare two instants to express elapsed time, such as “3 hours ago”. Supply a culture to display a duration. For example, 125 minutes reads as “2 hours, 5 minutes” in English and “2 timmar, 5 minuter” in Swedish. [Runnable sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Date](/docs/api/Neo/Humanizer/DateHumanization/) · [Instant](/docs/api/Neo/Humanizer/InstantHumanization/) · [Duration](/docs/api/Neo/Humanizer/DurationHumanization/)
 
+## Turn an identifier into a label
+
+With `Neo.Humanizer.*` imported, `"HTTPServerResponseID".Humanize()` produces “HTTP server response ID”. The splitter recognizes the start of “Server” after “HTTP” and keeps both acronyms visible in the label.
+
+Use the same words for a route segment with `ToKebabCase()` (`http-server-response-id`) or a field name with `ToSnakeCase()` (`http_server_response_id`). PascalCase and camelCase conversions are available too. [Sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Identifier casing API](/docs/api/Neo/Humanizer/IdentifierCasing/)
+
 ## Write a formatted value into UTF-8
 
 The optional Neo.Units library uses the same writer for a quantity and its unit. In Swedish, 2,400.5 metres displays as `2,40 km`. For full names, British English displays whole kilometres as `1 kilometre` or `2 kilometres`. The formatter selects the name after rounding to the requested precision. Supply a Neo.Localization localizer to override individual unit patterns. Missing translations fall back to the packaged catalogue for the requested culture.

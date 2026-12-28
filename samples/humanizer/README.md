@@ -1,4 +1,4 @@
-# Humanize numbers and time
+# Humanize numbers, time and identifiers
 
 The [sample](Main.rvn) displays the same integer in three forms for each language.
 
@@ -17,12 +17,19 @@ yesterday
 i går
 för 3 timmar sedan
 2 timmar, 5 minuter
+HTTP server response ID
+HttpServerResponseId
+httpServerResponseId
+http_server_response_id
+http-server-response-id
 ```
 
 For the ranking, the app passes `HumanizedInteger(2)` to both localizers. The [English catalogue](resources/en-US.json) uses `{0:ordinal}` and the [Swedish catalogue](resources/sv.json) uses `{0:ordinal-words}`.
 
 For the file count, `GetPlural("Files", count)` selects the complete sentence from `Files.one` or `Files.other`.
 
-The last six lines compare two dates across leap day, compare two UTC instants, and describe a 125-minute duration. The sample supplies the reference date and instant so the output is repeatable.
+The temporal examples compare two dates across leap day, compare two UTC instants, and describe a 125-minute duration. The sample supplies the reference date and instant so the output is repeatable.
+
+The last five lines turn `HTTPServerResponseID` into a label and four identifier styles. The label keeps HTTP and ID in capitals.
 
 Build a development SDK with `--with-humanizer`, set `NeoClrBundleRoot` to that SDK and put its matching `rvnc` and `neoclr` on your path. Run `./run.sh interpreter` or `./run.sh jit` from this folder. [Neo.Humanizer](../../extensions/Neo.Humanizer/)

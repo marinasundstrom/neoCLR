@@ -34,4 +34,11 @@ func Main() {
         Console.WriteLine(start.Humanize(asOf, culture))
         Console.WriteLine(elapsed.Humanize(culture))
     }
+
+    let identifier = "HTTPServerResponseID"
+    Console.WriteLine(identifier.Humanize())
+    Console.WriteLine(identifier.ToPascalCase())
+    Console.WriteLine(identifier.ToCamelCase())
+    Console.WriteLine(identifier.ToSnakeCase())
+    Console.WriteLine(identifier.ToKebabCase())
 }

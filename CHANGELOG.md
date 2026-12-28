@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Added string extensions to Neo.Humanizer for sentence-case labels and PascalCase, camelCase, snake_case and kebab-case identifiers. They share word boundaries for acronym runs, ASCII digit runs and separators.
+
 - Added culture-explicit Humanize extensions to Neo.Humanizer for relative calendar dates, relative instants and signed durations in English and Swedish. Callers supply the reference date or instant.
 
 - Fixed JIT constructor lookup for retained open generic registrations such as DefaultLocalizer<T>. Constructor search compares the open definition by metadata identity and constructs the registered closed adapters through their retained constructors. JIT preparation reuses metadata lookup indexes while building function reflection snapshots.

@@ -48,6 +48,22 @@ Pass a comparison value to describe when something happened. Pass a duration on 
 
 `Duration` lists each nonzero component from days through seconds. It truncates fractional seconds toward zero and prefixes a negative amount with a single minus sign. Invariant culture uses English. Other languages fall back to the date's localized display, the instant's UTC text or the duration's short `g` format. The overloads follow the distinction between calendar dates and elapsed time in [Humanizer’s temporal scenarios](https://humanizr.net/docs/scenarios/dates-times-durations-and-age/).
 
+## Turn identifiers into labels and names
+
+Import `Neo.Humanizer.*` to use these string extensions. Given `HTTPServerResponseID`, choose the output to suit its destination.
+
+| Method | Output |
+| --- | --- |
+| `Humanize()` | HTTP server response ID |
+| `ToPascalCase()` | HttpServerResponseId |
+| `ToCamelCase()` | httpServerResponseId |
+| `ToSnakeCase()` | http_server_response_id |
+| `ToKebabCase()` | http-server-response-id |
+
+A lowercase-to-uppercase transition begins a word. When an uppercase run meets a lowercase letter, its last capital starts the next word, as in `XMLHttpRequest` → `XML Http Request`. A run of ASCII digits forms one word. Whitespace, underscores and hyphens separate words; leading, trailing and repeated separators disappear. An empty or separator-only input produces an empty string.
+
+Labels preserve words written entirely in capitals. Identifier conversions apply their target casing to every word. Casing uses invariant Unicode mappings and reads complete graphemes, including letters with combining marks. These operations transform spelling; adjacent acronyms without a word boundary are treated as a single word. [Humanizer's string scenarios](https://humanizr.net/docs/scenarios/strings-and-casing/)
+
 Include `--with-humanizer` when building the native library bundle. The [consumer tests](tests/Main.rvn) exercise the extensions through a compiled library.
 
 The name follows Humanizer's distinction between numeric ordinals, cardinal words and ordinal words. The suffix rules follow CLDR's English and Swedish ordinal categories. [Humanizer number scenarios](https://humanizr.net/docs/scenarios/numbers-in-words-and-ordinals/) · [CLDR language rules](https://www.unicode.org/cldr/charts/49/supplemental/language_plural_rules.html)
