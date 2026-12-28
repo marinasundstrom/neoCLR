@@ -1,5 +1,7 @@
 # Neo.Units
 
+Neo.Units draws inspiration from [UnitsNet](https://github.com/angularsen/UnitsNet) for modeling measurements as typed quantities. Its public API follows Raven conventions. For example, dividing a length by a duration gives a speed whose type Raven infers from the operands. A positional record struct keeps equality tied to the stored SI quantity even when the caller uses a different unit for display.
+
 `Length` stores decimal metres, and `Speed` stores decimal metres per second. Convert a speed with `Speed.FromKilometersPerHour(value)` and read `MetersPerSecond`, `KilometersPerHour` or `MilesPerHour`. Use `Speed.FromMilesPerHour(value)` for a reading already in mph. One international mile per hour is exactly 0.44704 metres per second. Conversions follow Decimal precision, including rounding when a quotient has a repeating decimal expansion.
 
 Call `ToString()` for an invariant SI reading in metres or metres per second. It preserves the stored decimal scale, including trailing zeros. Pass a unit, display style and culture for localized output. The packaged translations are available without configuration.
