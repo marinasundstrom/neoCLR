@@ -248,13 +248,13 @@
   items:
     - name: "Architecture"
       href: architecture/index.md
+    - name: "Modules"
+      href: features/modules/index.md
+    - name: "Library modules"
+      href: docs/namespaces.md
     - name: "Metadata and compiled libraries"
       href: metadata/index.md
     - name: "Compiled library format reference"
       href: metadata/format-details.md
     - name: "neoCLR and .NET"
       href: comparison/index.md
-    - name: "Modules"
-      href: features/modules/index.md
-    - name: "Library modules"
-      href: docs/namespaces.md

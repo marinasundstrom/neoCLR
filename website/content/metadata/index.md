@@ -14,9 +14,9 @@ the assemblies it references, and the types it finds in each of its modules:
 {{TOUR_DISCOVERY}}
 ```
 
-A reference names a dependency. A module groups declarations owned by this
-assembly. Two assemblies can contribute to the same module name, so a tool
-needs the owning assembly as well as the name to identify the declaration.
+Use the reference list to see which libraries this assembly depends on. Use
+the module list to see what the assembly itself declares. For the source-level
+view of the same ownership, see [Raven declarations and imports](/features/modules/#raven-declarations-and-imports).
 
 ## From a type to its members
 
@@ -27,18 +27,17 @@ classifies the first descriptor as `Method` and lists that method’s parameter 
 {{METADATA_TOUR_METHODS}}
 ```
 
-Reading a signature does not call the method. An editor can use the name and
-parameter list for completion. The compiler can check a call against the
-signature. At execution time the runtime must still resolve the method in the
-supplied libraries and verify the code. [Inspect members](/features/introspection/#inspect-members) ·
-[Invoke a member through reflection](/features/reflection/)
+The method name and parameter list are enough for an editor to offer completion.
+A tool that needs to call the method can use [reflection](/features/reflection/).
+For descriptor identity and member lookup, see the [introspection contracts](/docs/introspection.html).
 
 ## Read a compiled file
 
-A tool reading a file first identifies the metadata format, then resolves the
-references it needs. A PE wrapper alone cannot tell the tool which instructions
-it can execute. The [format reference](format-details.html) explains the CLI
-tables and signatures, neoCLR extensions, and the NEOX payload in a `#Neo` stream.
+When implementing a reader, start with the [artifact layers](format-details.html#the-existing-native-artifact-layers)
+to distinguish the PE container, CLI tables and neoCLR payload. If a library is
+rejected, check [compatibility and validation](format-details.html#compatibility-and-validation).
+The [reader and writer contract](format-details.html#implementing-a-reader-or-writer)
+describes which representation supplies each piece of information.
 
 > **Preview availability** — The extended CLI profiles in the format reference describe the development toolchain.
 
