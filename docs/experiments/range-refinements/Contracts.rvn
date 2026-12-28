@@ -1,0 +1,7 @@
+module Demo.Progress
+
+public type Percentage = int is 0..=100
+
+public class Progress {
+    static func Read(value: Percentage) -> int => value
+}

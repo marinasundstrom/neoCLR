@@ -21901,3 +21901,7 @@ The prototype exercises an inline statement macro inside the page renderer.
 Its internal monotonic clock returns signed 100-nanosecond ticks. Native calls
 use a status and a caller-owned output slot. Timing a block through a host
 macro requires the same public framework API as handwritten Raven code.
+
+## Experimental integer range declarations
+
+The [Percentage experiment](experiments/range-refinements/README.md) uses existing native struct metadata to transport inclusive bounds. Raven owns the static checks. It adds no CLI bridge encoding or runtime contract setting.

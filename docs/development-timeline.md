@@ -1,5 +1,15 @@
 # Development conversation record
 
+## 2026-12-28 — Test constraints on values across assemblies
+
+The author asked to prototype a named Percentage range on experiment branches,
+including narrowing, reassignment, semantic import and both native execution
+engines. The assistant used a struct carrying constant bounds to test separate
+compilation with existing metadata. This representation leaves structural
+identity and enforcement at unchecked entry points open. The
+[executable experiment](experiments/range-refinements/README.md) records the
+accepted and rejected cases. This work does not change the platform roadmap.
+
 ## 2026-12-28 — Name and organize the API reference
 
 The author asked for separate reference sections like Raven’s, with links between them. They pointed out that “class library” suggests APIs revolve around classes. The assistant chose **Standard library** for the built-in types and `System.*` modules. **Neo framework** identifies the application services, alongside **Macros** and **Other libraries**. See the [API reference](../api-docs/index.md).

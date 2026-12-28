@@ -1,0 +1,25 @@
+import System.*
+import Demo.Progress.*
+
+func ReadIfInRange(input: int) -> int {
+    var current = input
+    var unrelated = 0
+    if current is 0..=100 {
+        unrelated = 11
+        return Progress.Read(current)
+    }
+    current = 25
+    if current is 20..=30 {
+        return Progress.Read(current)
+    }
+    return -1
+}
+
+func Main() -> int {
+    let lower: Percentage = 0
+    if Progress.Read(lower) != 0 { return 1 }
+    if Progress.Read(100) != 100 { return 2 }
+    if ReadIfInRange(37) != 37 { return 3 }
+    if ReadIfInRange(150) != 25 { return 4 }
+    return 0
+}
