@@ -1,0 +1,128 @@
+namespace System.Data.PostgreSql.Macros
+
+import System.*
+import System.Collections.Immutable.*
+import System.Text.RegularExpressions.*
+import Raven.CodeAnalysis.Macros.*
+import Raven.CodeAnalysis.Syntax.*
+import Raven.CodeAnalysis.Syntax.SyntaxFactory.*
+import Raven.CodeAnalysis.Text.*
+
+/// Builds a parameterized PostgreSQL SELECT projection.
+[MacroAlias("sql")]
+public macro Sql(context: TokenTreeMacroContext) -> ExpressionSyntax
+    highlighting by ClassifySqlToken
+    fragments by GetSqlFragments
+    completion by CompleteSql
+{
+    expand PgProjection(context).Expand()
+}
+
+func ClassifySqlToken(context: TokenTreeMacroContext, token: SyntaxToken) -> MacroTokenClassification {
+    if PgProjection(context).InHole(token.SpanStart) { return MacroTokenClassification.Default }
+    return match token.Text.ToUpperInvariant() {
+        "SELECT" or "AS" or "INT" or "TEXT" or "BOOL" => MacroTokenClassification.Keyword
+        _ => MacroTokenClassification.Default
+    }
+}
+
+func GetSqlFragments(context: TokenTreeMacroContext) -> ImmutableArray<MacroFragmentRegion> {
+    let parser = PgProjection(context)
+    var regions: ImmutableArray<MacroFragmentRegion> = []
+    let holes = parser.Holes()
+    for index in 0..holes.Count {
+        let hole = holes[index]
+        let expr = hole.Groups["expr"]
+        regions = regions.Add(context.CreateFragmentRegion(MacroFragmentKind.Expression, TextSpan(expr.Index, expr.Length)))
+    }
+    return regions
+}
+
+func CompleteSql(context: TokenTreeMacroContext, position: int) -> ImmutableArray<MacroCompletionItem> {
+    let parser = PgProjection(context)
+    if parser.InHole(position) { return [] }
+    let body = context.GetBodyText()
+    let prefix = Regex.Match(body.Substring(0, position), "[A-Za-z_]*$")
+    let before = body.Substring(0, prefix.Index).TrimEnd()
+    let words: string[] = if before.Length == 0 { ["SELECT"] }
+        else if before.EndsWith("::") { ["int", "text", "bool"] }
+        else if Regex.IsMatch(before, "(?i)::\\s*(int|text|bool)$") { ["AS"] }
+        else { [] }
+    var items: ImmutableArray<MacroCompletionItem> = []
+    for word in words {
+        if word.StartsWith(prefix.Value, StringComparison.OrdinalIgnoreCase) {
+            items = items.Add(MacroCompletionItem(word, word, TextSpan(prefix.Index, prefix.Length)))
+        }
+    }
+    return items
+}
+
+[LocalMacro]
+class PgProjection(val context: TokenTreeMacroContext) {
+    private val body = context.GetBodyText()
+    private val holePattern = "\\$\\{(?<expr>[^{}]*)\\}"
+    private var pos = 0
+
+    func Holes() -> MatchCollection => Regex.Matches(body, holePattern)
+
+    func InHole(position: int) -> bool {
+        let holes = Holes()
+        for index in 0..holes.Count {
+            let hole = holes[index]
+            let expr = hole.Groups["expr"]
+            if position >= expr.Index && position <= expr.Index + expr.Length { return true }
+        }
+        return false
+    }
+
+    private func Take(pattern: string) -> Match {
+        let token = Regex("\\G\\s*(?:" + pattern + ")", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Match(body, pos)
+        if token.Success { pos = token.Index + token.Length }
+        return token
+    }
+
+    private func Expected(message: string) -> FreestandingMacroExpansionResult {
+        while pos < body.Length && Char.IsWhiteSpace(body[pos]) { pos += 1 }
+        return FreestandingMacroExpansionResult.FromDiagnostic(context.CreateBodyDiagnostic(TextSpan(pos, Math.Min(1, body.Length - pos)), message, code: "PGSQL001"))
+    }
+
+    func Expand() -> FreestandingMacroExpansionResult {
+        if !Take("SELECT\\b").Success { return Expected("Expected SELECT.") }
+        var sql = "SELECT "
+        let local = context.CreateUniqueName("parameters")
+        var values = "{\nlet " + local + " = System.Collections.ArrayList<System.Data.Sql.SqlValue>()\n"
+        var ordinal = 0
+        var maps: ImmutableArray<MacroExpansionSourceMap> = []
+        while true {
+            let hole = Take(holePattern)
+            if !hole.Success { return Expected("Expected a braced parameter expression.") }
+            let expr = hole.Groups["expr"]
+            let span = TextSpan(expr.Index, expr.Length)
+            let parsed = context.ParseExpressionResult(span)
+            if parsed.Diagnostics.Length > 0 { return FreestandingMacroExpansionResult.FromDiagnostics(parsed.Diagnostics) }
+            if !Take("::").Success { return Expected("Expected :: and a PostgreSQL parameter type.") }
+            let cast = Take("(?<type>int|text|bool)\\b")
+            if !cast.Success { return Expected("Expected int, text or bool.") }
+            let typeName = cast.Groups["type"].Value.ToLowerInvariant()
+            if !Take("AS\\b").Success { return Expected("Expected AS before the column alias.") }
+            let alias = Take("(?<name>[A-Za-z_][A-Za-z0-9_]*)")
+            if !alias.Success { return Expected("Expected an unquoted column alias.") }
+            if ordinal > 0 { sql += ", " }
+            ordinal += 1
+            sql += "$" + ordinal.ToString() + "::" + typeName + " AS " + alias.Groups["name"].Value
+            let factory = match typeName {
+                "int" => "Integer"
+                "bool" => "Boolean"
+                _ => "Text"
+            }
+            values += local + ".Add(System.Data.Sql.SqlValue." + factory + "("
+            maps = maps.Add(MacroExpansionSourceMap(TextSpan(values.Length, expr.Length), span))
+            values += expr.Value + "))\n"
+            if !Take(",").Success { break }
+        }
+        if !Take("\\z").Success { return Expected("Expected a comma or the end of the SELECT.") }
+        let source = values + "System.Data.Sql.SqlStatement(\"" + sql + "\", " + local + ")\n}"
+        let expansion = ParseExpression(source, context.Syntax.SyntaxTree?.Options)
+        return FreestandingMacroExpansionResult.FromExpression(context.WithOrigins(expansion, maps))
+    }
+}

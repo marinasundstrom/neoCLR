@@ -39,3 +39,7 @@ docker stop neoclr-people
 This provider currently supports local IPv4 loopback and trust authentication only.
 It does not yet provide SQL TLS, passwords, pooling or streaming. Do not expose
 this trust-authenticated development container to other machines.
+
+The [PostgreSQL macro prototype](../../../samples/postgresql-people/README.md)
+runs the same people projection with SQL structure checked by the compiler and
+Raven values supplied as positional parameters.
