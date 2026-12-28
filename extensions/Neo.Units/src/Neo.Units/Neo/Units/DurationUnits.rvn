@@ -1,0 +1,9 @@
+module Neo.Units
+
+import System.*
+import System.Time.*
+
+internal class DurationUnits {
+    // One tick is exactly 100 ns, including for negative and subsecond durations.
+    static func InSeconds(value: Duration) -> Decimal => Decimal(value.Ticks) * 0.0000001m
+}

@@ -57,7 +57,7 @@ The optional Neo.Units library uses the same writer for a quantity and its unit.
 
 A distance created with `Length.FromKilometers(5m)` displays as `3.11 mi` with `LengthUnit.Miles` and two fractional digits. Read its `Miles` property to use the conversion in a calculation.
 
-A speed carries its unit through conversion. The same value can be displayed in kilometres per hour or metres per second.
+Divide a `Length` by a `Duration` to calculate a `Speed`. Multiplying that speed by a duration gives a `Length`. A speed carries its unit through conversion. The same value can be displayed in kilometres per hour or metres per second.
 
 ```raven
 let speed = Speed.FromKilometersPerHour(36m)

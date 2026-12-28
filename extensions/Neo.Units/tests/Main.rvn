@@ -2,6 +2,7 @@ import Neo.Units.*
 import Neo.Localization.*
 import System.*
 import System.Globalization.*
+import System.Time.*
 
 func CheckName(value: decimal, digits: int, culture: Culture, expected: string) {
     let options = LengthFormat.Create(LengthUnit.Meters, UnitDisplay.FullName, digits)!
@@ -9,7 +10,11 @@ func CheckName(value: decimal, digits: int, culture: Culture, expected: string) 
     if actual != expected { Panic("Expected " + expected + ", got " + actual) }
 }
 
-func Main() {
+func Main(args: string[]) {
+    if args.Length == 1 && args[0] == "divide-by-zero" {
+        let invalid = Length(1m) / Duration.FromTicks(0L)
+        Panic("Unexpected speed: " + invalid.ToString())
+    }
     CheckName(1.4m, 0, Culture.Invariant, "1 meter")
     CheckName(-1m, 0, Culture.Invariant, "-1 meter")
     CheckName(1.5m, 0, Culture.Invariant, "2 meters")
@@ -93,5 +98,15 @@ func Main() {
     let localizedMph = SpeedFormatter(UnitDisplay.FullName, mphNames)
     if localizedMph.Format(oneMph, SpeedUnit.MilesPerHour, uk) != "reading 1!" { Panic("Custom mph pattern") }
     if localizedMph.Format(roadSpeed, SpeedUnit.MilesPerHour, uk) != "60 miles per hour" { Panic("Mph catalogue fallback") }
+    let elapsed = Duration.FromTicks(25000000L)
+    let average: Speed = Length(12.5m) / elapsed
+    let covered: Length = average * elapsed
+    if average.MetersPerSecond != 5m || covered.Meters != 12.5m { Panic("Dimensional arithmetic") }
+    let tick = Duration.FromTicks(1L)
+    if (Length(0.0000001m) / tick).MetersPerSecond != 1m { Panic("Single-tick division") }
+    if (Speed(1m) * tick).Meters != 0.0000001m { Panic("Single-tick multiplication") }
+    let backwards = Duration.FromTicks(-25000000L)
+    if (Length(12.5m) / backwards).MetersPerSecond != -5m || (average * backwards).Meters != -12.5m { Panic("Signed duration") }
+    if (average * Duration.FromTicks(0L)).Meters != 0m { Panic("Zero-duration distance") }
     Console.WriteLine("Units checks passed")
 }

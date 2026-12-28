@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
-- Added optional Neo.Units quantities and UTF-8 formatters for length and speed. Length supports kilometre and international-mile factories, conversion to miles, unit symbols and localized names from packaged JSON catalogues or a caller-supplied Neo.Localization localizer. Speed converts between metres per second, kilometres per hour and international miles per hour, with unit symbols by default or localized full names through the same localizer. Both quantities expose invariant SI readings through `ToString()` and accept a unit, display style and culture for localized output. Build the library bundle with `--with-units`.
+- Added optional Neo.Units quantities and UTF-8 formatters for length and speed. Length supports kilometre and international-mile factories, conversion to miles, unit symbols and localized names from packaged JSON catalogues or a caller-supplied Neo.Localization localizer. Speed converts between metres per second, kilometres per hour and international miles per hour, with unit symbols by default or localized full names through the same localizer. Dividing a length by a duration produces a speed, and multiplying a speed by a duration produces a length. Zero-duration division follows the Decimal panic contract. Both quantities expose invariant SI readings through `ToString()` and accept a unit, display style and culture for localized output. Build the library bundle with `--with-units`.
 
 - Added revision-pinned declaration lines and individual overload links to the native API reference using Raven’s compiler-generated documentation maps.
 
