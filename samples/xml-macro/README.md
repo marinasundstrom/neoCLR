@@ -1,6 +1,6 @@
 # Query an XML literal
 
-Build a contact, select its work phone with XPath, and serialize the element. The sample checks that the ampersand in its value is escaped in the XML output.
+Build a contact in `urn:contacts`, query its work phone with a different XPath prefix, and print its text and serialized XML. The sample reads the XML back and checks the element names and unqualified ID attribute.
 
 From this directory, with `NeoClrBundleRoot` set to the development bundle, run
 

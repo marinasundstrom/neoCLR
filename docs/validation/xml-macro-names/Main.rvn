@@ -1,0 +1,25 @@
+import Raven.Macros.*
+import System.Data.Xml.*
+
+func Main() -> int {
+    let root = xml! {
+        <root p:id="outer" id="plain" xmlns='urn:default' xmlns:p="urn:one&amp;two">
+            <branch p:id="inner" xmlns:p="urn:inner">
+                <p:leaf xml:lang="en"/>
+                <bare xmlns=""><item/></bare>
+            </branch>
+            <p:leaf/>
+        </root>
+    }
+    let copy = XmlSerializer.DeserializeNode(XmlSerializer.SerializeNode(root)!)!
+    let outerId = XmlName.Create("id", "urn:one&two")!
+    let branch = copy.Element(XmlName.Create("branch", "urn:default")!)!
+    if copy.Name != XmlName.Create("root", "urn:default")! { return 1 }
+    if copy.AttributeValue(outerId)! != "outer" || copy.AttributeValue("id")! != "plain" { return 2 }
+    if branch.AttributeValue(XmlName.Create("id", "urn:inner")!)! != "inner" { return 3 }
+    let leaf = branch.Element(XmlName.Create("leaf", "urn:inner")!)!
+    if leaf.AttributeValue(XmlName.Create("lang", "http://www.w3.org/XML/1998/namespace")!)! != "en" { return 4 }
+    if branch.Element("bare")!.Element("item")!.Name.NamespaceUri != "" { return 5 }
+    if copy.Element(XmlName.Create("leaf", "urn:one&two")!)!.Name.NamespaceUri != "urn:one&two" { return 6 }
+    return 0
+}

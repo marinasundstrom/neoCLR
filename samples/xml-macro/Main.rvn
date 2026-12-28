@@ -1,18 +1,26 @@
 import Raven.Macros.*
 import System.*
+import System.Collections.*
 import System.Data.Xml.*
 
 func Main() -> int {
     let name = "Ada & Co."
     let kind = "Work"
     let contact = xml! {
-        <contact><phone type="$kind">$name</phone></contact>
+        <c:contact id="42" xmlns:c="urn:contacts">
+            <c:phone type="$kind">$name</c:phone>
+        </c:contact>
     }
-    let phones = contact.XPathSelectElements("phone[@type='Work']")!
+    let bindings = HashMap<string, string>(StringComparer.Ordinal)
+    bindings.TryAdd("p", "urn:contacts")
+    let phones = contact.XPathSelectElements("p:phone[@type='Work']", bindings)!
     if phones.Count != 1 || phones[0].Value != name { return 1 }
     Console.WriteLine(phones[0].Value)
     let text = XmlSerializer.SerializeNode(contact)!
     Console.WriteLine(text)
-    if text != "<contact><phone type=\"Work\">Ada &amp; Co.</phone></contact>" { return 2 }
+    let copy = XmlSerializer.DeserializeNode(text)!
+    if copy.Name != XmlName.Create("contact", "urn:contacts")! { return 2 }
+    if copy.AttributeValue("id")! != "42" { return 3 }
+    if copy.Element(XmlName.Create("phone", "urn:contacts")!)!.Value != name { return 4 }
     return 0
 }

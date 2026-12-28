@@ -18,10 +18,12 @@ text. JSON property names are literal. The expansion parses the assembled JSON
 into a new tree, so splicing an existing node copies its JSON representation.
 
 [XmlMacroDemo](../../../samples/xml-macro/) uses `xml!` to construct a
-`System.Data.Xml.XmlElement` from a single unqualified root. Attributes
+`System.Data.Xml.XmlElement` from a single root. Attributes
 interpolate text, and element content can include strings and detached elements.
-The XML writer escapes text when serializing the resulting tree. Namespace
-declarations, comments, declarations and CDATA are outside the macro grammar.
+The XML writer escapes text when serializing the resulting tree. Literal `xmlns` and `xmlns:prefix` declarations scope names to a subtree.
+Namespace URIs must be known at compile time. Serialization preserves expanded
+names and may choose fresh prefixes. Comments, XML declarations and CDATA are
+outside the macro grammar.
 
 Both macros diagnose malformed literal syntax during compilation. The expansions
 use checked extraction for runtime operations. For input that can exceed document

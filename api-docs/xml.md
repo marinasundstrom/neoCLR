@@ -13,21 +13,27 @@ and DTOs, ordered collections, string-keyed maps and editable element trees. Eac
 ## Query an XML literal
 
 Reference the `Raven.Macros.NeoClr` project and import `Raven.Macros.*`.
-`xml!` constructs a `XmlElement` that you can query with the usual node APIs.
+`xml!` constructs an `XmlElement`. Declare a prefix or a default namespace
+with a literal URI. Raven resolves element and attribute names at compile time.
 
 ```raven
 let name = "Ada & Co."
 let kind = "Work"
 let contact = xml! {
-    <contact><phone type="$kind">$name</phone></contact>
+    <c:contact id="42" xmlns:c="urn:contacts">
+        <c:phone type="$kind">$name</c:phone>
+    </c:contact>
 }
-let phones = contact.XPathSelectElements("phone[@type='Work']")!
+let bindings = HashMap<string, string>(StringComparer.Ordinal)
+bindings.TryAdd("p", "urn:contacts")
+let phones = contact.XPathSelectElements("p:phone[@type='Work']", bindings)!
 Console.WriteLine(phones[0].Value)
-let text = XmlSerializer.SerializeNode(contact)!
-Console.WriteLine(text)
 ```
 
-The XPath predicate selects the phone by its attribute. Its text value is `Ada & Co.`. Serializing the same element writes `Ada &amp; Co.` in the markup. [Runnable XML sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/xml-macro)
+The literal uses `c` and the XPath query uses `p`. Both refer to `urn:contacts`,
+so the query finds the phone and prints `Ada & Co.`. Its unprefixed `type`
+attribute has an empty namespace URI. The serializer chooses prefixes for the
+expanded names when writing the tree. [Runnable XML sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/xml-macro)
 
 ## Operations
 
