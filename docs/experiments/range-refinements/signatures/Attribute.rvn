@@ -1,0 +1,9 @@
+module Raven.Experimental
+import System.*
+import System.Introspection.*
+
+[AttributeUsage(AttributeTargets.Parameter | AttributeTargets.ReturnValue)]
+public class Int32RangeAttribute : Attribute {
+    init(minimum: int, maximum: int) {}
+    init(minimum: int, maximum: int, declaration: TypeInfo) {}
+}

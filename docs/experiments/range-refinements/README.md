@@ -28,3 +28,37 @@ check for entry paths outside the prototype's static analysis. Only inclusive
 Int32 ranges containing zero are admitted, so default initialization is valid.
 Structural erasure, an official metadata encoding, and proofs across arbitrary
 calls or control-flow joins are open design questions.
+
+## Erased method signatures
+
+The [signature fixture](signatures/Contracts.rvn) compares two declarations:
+
+```raven
+static func Named(value: Percentage) -> Percentage => value
+static func Inline(value: int is 0..=100) -> int is 0..=100 => value
+```
+
+Both methods take and return an ordinary Int32. Each parameter and return slot
+has its own `Raven.Experimental.Int32RangeAttribute`. Both forms carry inclusive
+bounds. The named form adds a type operand identifying the declared Percentage
+in its defining assembly. Inline ranges have no public declaration. Raven checks
+the logical return and imported call arguments. Reflection checks the supplied
+integer before invoking the target and reports `MethodInvocationError.InvalidArguments`
+for an out-of-range value, including through `InvokeValues`.
+
+Build the experiment's runtime and code generator with
+`cargo build -p neoclr -p neoclr-codegen`. On macOS ARM64, use the matching
+native Raven compiler, probe and SDK:
+
+```sh
+python3 docs/experiments/range-refinements/signatures/verify.py \
+  --compiler /path/to/rvnc.dll --probe /path/to/Probe.dll \
+  --sdk /path/to/sdk-bundle --bin target/debug
+```
+
+The runner supplies the experimental metadata attribute from a separate assembly
+and opts the native project compiler into signature lowering. The test only
+covers by-value Int32 method parameters and results. The named declaration
+continues to use the earlier marker struct for its identity. This experiment
+does not define erasure for fields, generic arguments, or overloads differing
+only by their refinements.

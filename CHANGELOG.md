@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
-- Prototyped cross-assembly Int32 range refinements on the experiment branch. The Percentage fixture exercises compiler diagnostics, semantic import and native execution.
+- Prototyped cross-assembly Int32 range refinements on the experiment branch. The Percentage fixture exercises compiler diagnostics, semantic import and native execution. An opt-in signature fixture preserves named and inline contracts on Int32 parameters and returns, with checked reflective invocation.
 
 - Organized the API reference into Standard library, Neo framework, Macros and Other libraries, with section-specific navigation and stable symbol URLs.
 

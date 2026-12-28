@@ -10,6 +10,14 @@ identity and enforcement at unchecked entry points open. The
 [executable experiment](experiments/range-refinements/README.md) records the
 accepted and rejected cases. This work does not change the platform roadmap.
 
+The author then asked how named and inline annotations lower into ordinary
+Raven, and requested an Int32 calling convention that retains both declared
+forms. The assistant implemented an opt-in two-pass signature experiment.
+A named slot carries its declaration as a type operand, while an inline slot
+carries only its bounds. The separately compiled consumer exercises reflective
+invocation at both endpoints and outside the range. Erasure in generic
+arguments and the permanent metadata encoding remain open.
+
 ## 2026-12-28 — Name and organize the API reference
 
 The author asked for separate reference sections like Raven’s, with links between them. They pointed out that “class library” suggests APIs revolve around classes. The assistant chose **Standard library** for the built-in types and `System.*` modules. **Neo framework** identifies the application services, alongside **Macros** and **Other libraries**. See the [API reference](../api-docs/index.md).

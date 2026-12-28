@@ -14,9 +14,10 @@ fn argument(body: &mut Vec<Op>, index: usize, element: Type) {
 fn match_arguments(
     body: &mut Vec<Op>,
     source: &Module,
-    parameters: &[Type],
+    f: &Function,
     boxed_arguments: bool,
 ) -> Vec<usize> {
+    let parameters = &f.parameters;
     body.extend([
         Op::Arg(3),
         Op::ArrayLength,
@@ -32,23 +33,37 @@ fn match_arguments(
             body.push(Op::IsValue(ty.clone()));
             misses.push(body.len());
             body.push(Op::BranchFalse(0));
-            continue;
-        }
-        let skip = if source.is_object_reference_type(ty) {
-            argument(body, index, Type::from_name("System.Object"));
-            body.push(Op::ReferenceIsNull);
-            let skip = body.len();
-            body.push(Op::BranchTrue(0));
-            Some(skip)
         } else {
-            None
-        };
-        argument(body, index, Type::from_name("System.Object"));
-        body.extend([Op::IsInstance(ty.clone()), Op::ReferenceIsNull]);
-        misses.push(body.len());
-        body.push(Op::BranchTrue(0));
-        if let Some(skip) = skip {
-            body[skip] = Op::BranchTrue(body.len());
+            let skip = if source.is_object_reference_type(ty) {
+                argument(body, index, Type::from_name("System.Object"));
+                body.push(Op::ReferenceIsNull);
+                let skip = body.len();
+                body.push(Op::BranchTrue(0));
+                Some(skip)
+            } else {
+                None
+            };
+            argument(body, index, Type::from_name("System.Object"));
+            body.extend([Op::IsInstance(ty.clone()), Op::ReferenceIsNull]);
+            misses.push(body.len());
+            body.push(Op::BranchTrue(0));
+            if let Some(skip) = skip {
+                body[skip] = Op::BranchTrue(body.len());
+            }
+        }
+        if let Some((min, max)) = neoclr::native_metadata::parameter_int32_range(source, f, index) {
+            for (bound, outside) in [(min, Op::Less), (max, Op::Greater)] {
+                if boxed_arguments {
+                    argument(body, index, Type::from_name("System.Object"));
+                    body.push(Op::UnboxAny(Type::Int32));
+                } else {
+                    argument(body, index, Type::Value);
+                    body.push(Op::UnpackValue(Type::Int32));
+                }
+                body.extend([Op::Int(bound), outside]);
+                misses.push(body.len());
+                body.push(Op::BranchTrue(0));
+            }
         }
     }
     misses
@@ -213,7 +228,7 @@ pub(super) fn bind_service(
                     if !neoclr::native_metadata::constructor_search_candidate(source, &owner, f) {
                         continue;
                     }
-                    let misses = match_arguments(&mut body, source, &f.parameters, true);
+                    let misses = match_arguments(&mut body, source, f, true);
                     body.extend([Op::Load(0), Op::Int(-1), Op::Equal]);
                     require(&mut body, check, 9);
                     body.extend([Op::Int(fi as i32), Op::Store(0)]);
@@ -230,8 +245,7 @@ pub(super) fn bind_service(
                     if status != 0 {
                         reject(&mut body, check, status);
                     } else {
-                        let misses =
-                            match_arguments(&mut body, source, &f.parameters, boxed_method);
+                        let misses = match_arguments(&mut body, source, f, boxed_method);
                         body.push(Op::Arg(2));
                         if f.instance {
                             body.extend([

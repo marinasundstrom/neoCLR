@@ -1,0 +1,25 @@
+import Demo.Progress.*
+import System.*
+import System.Introspection.*
+import System.Result.*
+import System.Runtime.*
+import System.Runtime.Reflection.*
+
+func Main() {
+    if Progress.Inline(Progress.Named(42)) != 42 { Panic("Imported range evidence") }
+    var checked = 0
+    for method in typeof(Progress).GetMethods(BindingFlags.Public | BindingFlags.Static) {
+        if method.Name == "Named" || method.Name == "Inline" {
+            if !method.ReturnType.Equals(typeof(int)) || !method.GetParameters()[0].ParameterType.Equals(typeof(int)) {
+                Panic("Expected Int32 parameter and return")
+            }
+            if method.Invoke(null, 0)! is not int lower || lower != 0 { Panic("lower bound") }
+            if method.Invoke(null, 100)! is not int upper || upper != 100 { Panic("upper bound") }
+            if method.Invoke(null, 101) is not Failure(MethodInvocationError.InvalidArguments) { Panic("above range") }
+            if method.InvokeValues(null, Value.From<int>(101)) is not Failure(MethodInvocationError.InvalidArguments) { Panic("exact value above range") }
+            if method.InvokeValues(null, Value.From<int>(-1)) is not Failure(MethodInvocationError.InvalidArguments) { Panic("below range") }
+            checked += 1
+        }
+    }
+    if checked != 2 { Panic("Missing reflected methods") }
+}

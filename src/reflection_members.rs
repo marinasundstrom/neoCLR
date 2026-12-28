@@ -64,6 +64,47 @@ fn values(value: &Value, element_type: &Type) -> Result<Vec<Value>, Error> {
     }
     Ok(elements)
 }
+/// Parameter refinements are attached to a parameter token, independently of the return.
+pub fn parameter_int32_range(module: &Module, f: &Function, index: usize) -> Option<(i32, i32)> {
+    use crate::metadata::AttributeArgument as A;
+    if f.parameters.get(index)? != &Type::Int32 {
+        return None;
+    }
+    let token = *f.origin.as_ref()?.parameter_tokens.get(index)?;
+    f.custom_attributes.iter().find_map(|attribute| {
+        if attribute.target_token != Some(token) {
+            return None;
+        }
+        let owner = module
+            .type_definition(attribute.constructor.owner.as_ref()?)?
+            .origin
+            .as_ref()?;
+        if owner.module != "RangeMetadata.dll"
+            || owner.name != "Raven.Experimental.Int32RangeAttribute"
+        {
+            return None;
+        }
+        match attribute.arguments.as_slice() {
+            [A::Int32(min), A::Int32(max)] | [A::Int32(min), A::Int32(max), A::Type(_)] => {
+                Some((*min, *max))
+            }
+            _ => None,
+        }
+    })
+}
+
+fn in_parameter_range(module: &Module, f: &Function, index: usize, argument: &Value) -> bool {
+    let Some((min, max)) = parameter_int32_range(module, f, index) else {
+        return true;
+    };
+    let value = match argument {
+        Value::Erased(payload) => Some(payload.as_ref().clone()),
+        Value::ObjectReference(object) => object.reference.read().ok(),
+        _ => None,
+    };
+    matches!(value, Some(Value::Int32(n)) if min <= n && n <= max)
+}
+
 fn convert(module: &Module, ty: &Type) -> Op {
     if module.is_object_reference_type(ty) {
         Op::CastClass(ty.clone())
@@ -393,7 +434,12 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
                     .zip(&f.parameters)
                     .all(|(value, ty)| matches!(value, Value::Erased(v) if v.ty() == *ty))
         };
-        if !valid_arguments {
+        if !valid_arguments
+            || !arguments
+                .iter()
+                .enumerate()
+                .all(|(i, v)| in_parameter_range(module, f, i, v))
+        {
             return Err(Error::Arguments);
         }
         if !constructor && f.instance {

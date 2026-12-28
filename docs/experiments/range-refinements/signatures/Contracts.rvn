@@ -1,0 +1,8 @@
+module Demo.Progress
+
+public type Percentage = int is 0..=100
+
+public class Progress {
+    static func Named(value: Percentage) -> Percentage => value
+    static func Inline(value: int is 0..=100) -> int is 0..=100 => value
+}
