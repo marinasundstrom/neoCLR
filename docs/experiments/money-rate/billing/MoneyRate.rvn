@@ -1,0 +1,23 @@
+module Example.Billing
+
+import System.*
+import System.Globalization.*
+import System.Time.*
+
+/// An hourly rate in its original currency.
+public record struct MoneyRate(val PerHour: Money)
+
+public extension BillingRates for Money {
+    static func /(fee: Money, period: Duration) -> MoneyRate {
+        if period.Ticks == 0L { Panic("A money rate requires a nonzero period") }
+        let amount = fee.Amount * 36000000000m / Decimal(period.Ticks)
+        return MoneyRate(Money(amount, fee.Currency))
+    }
+}
+
+public extension BillingCharges for MoneyRate {
+    static func *(rate: MoneyRate, elapsed: Duration) -> Money {
+        let amount = rate.PerHour.Amount * Decimal(elapsed.Ticks) / 36000000000m
+        return Money(amount, rate.PerHour.Currency)
+    }
+}

@@ -1,0 +1,56 @@
+diff --git a/src/Raven.CodeAnalysis.NeoClr/Int32Emitter.cs b/src/Raven.CodeAnalysis.NeoClr/Int32Emitter.cs
+index dff435bfbf..0517234421 100644
+--- a/src/Raven.CodeAnalysis.NeoClr/Int32Emitter.cs
++++ b/src/Raven.CodeAnalysis.NeoClr/Int32Emitter.cs
+@@ -123,6 +123,15 @@ internal static class Int32Emitter
+                     foreach (var extensionMember in extension.Members)
+                     {
+                         diagnosticSyntax = extensionMember;
++                        if (extensionMember is OperatorDeclarationSyntax op && (op.Body is not null || op.ExpressionBody is not null) &&
++                            op.AttributeLists.Count == 0 && op.Modifiers.All(m => m.Kind is SyntaxKind.PublicKeyword or SyntaxKind.StaticKeyword) &&
++                            model.GetDeclaredSymbol(op) is IMethodSymbol { IsStatic: true, MethodKind: MethodKind.UserDefinedOperator } methodOperator &&
++                            methodOperator.Parameters.Length == 2 && SymbolEqualityComparer.Default.Equals(
++                                methodOperator.Parameters[0].Type, ((SourceNamedTypeSymbol)extensionSymbol).ExtensionReceiverType))
++                        {
++                            plans.Add(GetPlan(methodOperator));
++                            continue;
++                        }
+                         if (extensionMember is ConversionOperatorDeclarationSyntax conversion && (conversion.Body is not null || conversion.ExpressionBody is not null) &&
+                             conversion.AttributeLists.Count == 0 && conversion.Modifiers.All(m => m.Kind is SyntaxKind.PublicKeyword or SyntaxKind.InternalKeyword or SyntaxKind.StaticKeyword) &&
+                             model.GetDeclaredSymbol(conversion) is IMethodSymbol { IsStatic: true, MethodKind: MethodKind.Conversion } conversionMethod)
+diff --git a/src/Raven.CodeAnalysis.NeoClr/NativeNamedTypeSymbol.cs b/src/Raven.CodeAnalysis.NeoClr/NativeNamedTypeSymbol.cs
+index 9f97faa766..abdd14c7ef 100644
+--- a/src/Raven.CodeAnalysis.NeoClr/NativeNamedTypeSymbol.cs
++++ b/src/Raven.CodeAnalysis.NeoClr/NativeNamedTypeSymbol.cs
+@@ -10,7 +10,7 @@ namespace Raven.CodeAnalysis.NeoClr;
+
+ // Native declarations retain their own generic parameter scopes.
+ // Keep unsupported categories at the reader boundary rather than manufacturing members.
+-internal partial class NativeNamedTypeSymbol : Symbol, INamedTypeSymbol, IArrayTypeProvider, IImportedSelfConstraint, IImportedAssociatedType, IImportedNominalCallable
++internal partial class NativeNamedTypeSymbol : Symbol, INamedTypeSymbol, IArrayTypeProvider, IImportedSelfConstraint, IImportedAssociatedType, IImportedNominalCallable, IExtensionTypeInfo
+ {
+     public override Raven.CodeAnalysis.Documentation.DocumentationComment? GetDocumentationComment() => NativeDocumentation.Get(this);
+     private readonly Compilation compilation;
+@@ -152,6 +152,8 @@ internal partial class NativeNamedTypeSymbol : Symbol, INamedTypeSymbol, IArrayT
+         return declared.Add(new AttributeData(marker, constructor, [], [], null));
+     }
+     internal void AddNestedType(INamedTypeSymbol type) => members = members.Add(type);
++    ITypeSymbol? IExtensionTypeInfo.ExtensionReceiverType => null;
++    bool IExtensionTypeInfo.HasMemberLevelExtensions => isExtensionContainer;
+     internal bool IsExtensionContainer => isExtensionContainer;
+     private bool ReadExtensionContainer()
+     {
+diff --git a/src/Raven.CodeAnalysis/SymbolExtensions.cs b/src/Raven.CodeAnalysis/SymbolExtensions.cs
+index f345dfef54..8afc46c9dc 100644
+--- a/src/Raven.CodeAnalysis/SymbolExtensions.cs
++++ b/src/Raven.CodeAnalysis/SymbolExtensions.cs
+@@ -405,5 +405,9 @@ public static partial class SymbolExtensions
+         {
+             get
+             {
++                if (method.MethodKind == MethodKind.UserDefinedOperator && method.IsStatic &&
++                    method.ContainingType?.HasStaticExtensionMembers == true)
++                    return Raven.CodeAnalysis.ExtensionMemberKind.Static;
++
+                 if (IsInstanceExtensionMemberCore(method))
+                     return Raven.CodeAnalysis.ExtensionMemberKind.Instance;
