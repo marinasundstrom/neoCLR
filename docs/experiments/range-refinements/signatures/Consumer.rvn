@@ -15,12 +15,14 @@ func CheckField(member: FieldInfo, receiver: Object?) {
 }
 
 func Main() {
-    if Progress.Inline(Progress.Named(42)) != 42 { Panic("Imported range evidence") }
+    let percentage: Percentage = 42
+    let inferred = Progress.Named(percentage)
+    if (int)inferred != 42 { Panic("Imported range evidence") }
     let progress = Progress()
     if progress.InlineField != 17 { Panic("Inline field initializer") }
     progress.NamedField = 42
-    progress.InlineField = progress.NamedField
-    if Progress.Named(progress.InlineField) != 42 { Panic("Imported field range evidence") }
+    progress.InlineField = 42
+    if (int)Progress.Named(progress.InlineField) != 42 { Panic("Imported field range evidence") }
     var fields = 0
     for member in typeof(Progress).GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public) {
         if member.Name == "NamedField" || member.Name == "InlineField" || member.Name == "SharedField" {
@@ -31,16 +33,23 @@ func Main() {
             }
             fields += 1
         }
+        if member.Name == "Travelled" {
+            if !member.FieldType.Equals(typeof(long)) { Panic("Expected Int64 storage") }
+            member.SetValue(progress, 5000000000L)!
+            if member.SetExactValue(progress, 5000000001L) is not Failure(FieldWriteError.InvalidValue) { Panic("Accepted invalid Int64") }
+            if (long)progress.Travelled != 5000000000L { Panic("Rejected write changed Int64 field") }
+            fields += 1
+        }
         if member.Name == "PlainField" {
             member.SetValue(progress, 101)!
             if progress.PlainField != 101 { Panic("Plain Int32 field") }
             fields += 1
         }
     }
-    if fields != 4 { Panic("Missing reflected fields") }
+    if fields != 5 { Panic("Missing reflected fields") }
     progress.NamedLevel = 42
-    progress.InlineLevel = progress.NamedLevel
-    if Progress.Named(progress.InlineLevel) != 42 { Panic("Imported property range evidence") }
+    progress.InlineLevel = 42
+    if (int)Progress.Named(progress.InlineLevel) != 42 { Panic("Imported property range evidence") }
     var properties = 0
     for property in typeof(Progress).GetProperties() {
         if property.Name == "NamedLevel" || property.Name == "InlineLevel" {

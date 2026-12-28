@@ -20,6 +20,12 @@ enum Error {
 struct Plan {
     body: Vec<Op>,
 }
+impl Plan {
+    fn checked(mut guards: Vec<Op>) -> Self {
+        guards.extend([Op::Int(0), Op::Return]);
+        Self { body: guards }
+    }
+}
 fn object() -> Type {
     Type::from_name("System.Object")
 }
@@ -64,75 +70,82 @@ fn values(value: &Value, element_type: &Type) -> Result<Vec<Value>, Error> {
     }
     Ok(elements)
 }
-/// Parameter refinements are attached to a parameter token, independently of the return.
-pub fn parameter_int32_range(module: &Module, f: &Function, index: usize) -> Option<(i32, i32)> {
-    if f.parameters.get(index)? != &Type::Int32 {
-        return None;
-    }
+/// A validator is ordinary managed code with the slot's storage type as its only argument.
+pub fn parameter_validator(
+    module: &Module,
+    executable: &Module,
+    f: &Function,
+    index: usize,
+) -> Option<Op> {
     let token = *f.origin.as_ref()?.parameter_tokens.get(index)?;
-    slot_range(module, &f.custom_attributes, token)
+    slot_validator(
+        module,
+        executable,
+        &f.custom_attributes,
+        token,
+        f.parameters.get(index)?,
+    )
 }
 
-pub fn field_int32_range(
+pub fn field_validator(
     module: &Module,
+    executable: &Module,
     owner: &crate::metadata::TypeDef,
     ordinal: usize,
     ty: &Type,
-) -> Option<(i32, i32)> {
-    if *ty != Type::Int32 {
-        return None;
-    }
+) -> Option<Op> {
     let token = *owner.origin.as_ref()?.field_tokens.get(ordinal)?;
-    slot_range(module, &owner.custom_attributes, token)
+    slot_validator(module, executable, &owner.custom_attributes, token, ty)
 }
 
-fn slot_range(
+fn slot_validator(
     module: &Module,
+    executable: &Module,
     attributes: &[crate::metadata::CustomAttribute],
     token: u32,
-) -> Option<(i32, i32)> {
-    use crate::metadata::AttributeArgument as A;
-    attributes.iter().find_map(|attribute| {
-        if attribute.target_token != Some(token) {
-            return None;
-        }
-        let owner = module
-            .type_definition(attribute.constructor.owner.as_ref()?)?
-            .origin
-            .as_ref()?;
-        if owner.module != "RangeMetadata.dll"
-            || owner.name != "Raven.Experimental.Int32RangeAttribute"
-        {
-            return None;
-        }
-        match attribute.arguments.as_slice() {
-            [A::Int32(min), A::Int32(max)] | [A::Int32(min), A::Int32(max), A::Type(_)] => {
-                Some((*min, *max))
-            }
-            _ => None,
-        }
+    ty: &Type,
+) -> Option<Op> {
+    let attribute = attributes.iter().find(|a| {
+        a.target_token == Some(token)
+            && a.constructor
+                .owner
+                .as_ref()
+                .and_then(|owner| module.type_definition(owner))
+                .and_then(|owner| owner.origin.as_ref())
+                .is_some_and(|o| {
+                    o.module == "RangeMetadata.dll"
+                        && o.name == "Raven.Experimental.RefinementValidatorAttribute"
+                })
+    })?;
+    let invalid = || Op::Fault("Invalid refinement validator".into());
+    let Some(crate::metadata::AttributeArgument::Type(owner)) = attribute.arguments.first() else {
+        return Some(invalid());
+    };
+    let mut candidates = module.functions.iter().enumerate().filter(|(_, f)| {
+        f.owner.as_ref() == Some(owner)
+            && f.origin.as_ref().is_some_and(|o| o.name == "Validate")
+            && !f.instance
+            && f.generic_parameters.is_empty()
+            && f.parameters.as_slice() == std::slice::from_ref(ty)
+            && f.returns == Type::Boolean
+    });
+    let first = candidates.next();
+    Some(match (first, candidates.next()) {
+        (Some((index, _)), None) => Op::Call(target(&executable.functions[index])),
+        _ => invalid(),
     })
 }
 
-pub(crate) fn in_parameter_range(
-    module: &Module,
-    f: &Function,
-    index: usize,
-    argument: &Value,
-) -> bool {
-    in_range(argument, parameter_int32_range(module, f, index))
-}
-
-fn in_range(argument: &Value, range: Option<(i32, i32)>) -> bool {
-    let Some((min, max)) = range else {
-        return true;
-    };
-    let value = match argument {
-        Value::Erased(payload) => Some(payload.as_ref().clone()),
-        Value::ObjectReference(object) => object.reference.read().ok(),
-        _ => None,
-    };
-    matches!(value, Some(Value::Int32(n)) if min <= n && n <= max)
+pub(crate) fn guard_validator(body: &mut Vec<Op>, validator: Op, status: i32, check: bool) {
+    body.push(validator);
+    if check {
+        body.extend([Op::BranchTrue(body.len() + 3), Op::Int(status), Op::Return]);
+    } else {
+        body.extend([
+            Op::BranchTrue(body.len() + 2),
+            Op::Fault("Invalid reflected value".into()),
+        ]);
+    }
 }
 
 fn convert(module: &Module, ty: &Type) -> Op {
@@ -225,7 +238,7 @@ fn matches(module: &Module, f: &Function, args: &[Value]) -> bool {
 }
 // kind: 0 selects a class constructor, 1 invokes a method, 2/3 access fields,
 // 4/5 invoke a retained constructor with Value/boxed arguments; 6 invokes a boxed method.
-fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
+fn plan(module: &Module, args: &[Value], kind: u8, check: bool) -> Result<Plan, Error> {
     let owner =
         crate::reflection_execution::bound_type(module, &args[0]).map_err(|_| Error::Unbound)?;
     let d = module.type_definition(&owner).ok_or(Error::Unsupported)?;
@@ -251,18 +264,23 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
         let exact = kind < 7;
         let index = usize::try_from(index).map_err(|_| Error::Missing)?;
         let matches_payload = |value: &Value, ty: &Type| {
-            let compatible = if exact {
+            if exact {
                 matches!(value, Value::Erased(v) if v.ty() == *ty)
             } else {
                 value_matches(module, value, ty)
-            };
-            compatible && in_range(value, field_int32_range(module, d, index, ty))
+            }
         };
         let unpack = |ty: &Type| {
             if exact {
                 Op::UnpackValue(ty.clone())
             } else {
                 convert(module, ty)
+            }
+        };
+        let validate = |body: &mut Vec<Op>, ty: &Type| {
+            if let Some(validator) = field_validator(module, module, d, index, ty) {
+                body.extend([Op::Arg(3), unpack(ty)]);
+                guard_validator(body, validator, Error::Value as i32, check);
             }
         };
         let pack = |ty: Type| {
@@ -290,6 +308,10 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
                     if !matches_payload(&args[3], &field.ty) {
                         return Err(Error::Value);
                     }
+                    validate(&mut body, &field.ty);
+                    if check {
+                        return Ok(Plan::checked(body));
+                    }
                     body.extend([
                         Op::Arg(3),
                         unpack(&field.ty),
@@ -315,6 +337,9 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
                         .map_err(|_| Error::Unsupported)?,
                     pack(literal.value.ty()),
                 ]);
+            }
+            if check {
+                return Ok(Plan::checked(Vec::new()));
             }
             body.push(Op::Return);
             return Ok(Plan { body });
@@ -357,6 +382,12 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
             + index;
         if d.visibility != Visibility::Public {
             return Err(Error::Access);
+        }
+        if setter {
+            validate(&mut body, &field.ty);
+        }
+        if check {
+            return Ok(Plan::checked(body));
         }
         body.extend([Op::Arg(2), Op::CastClass(owner)]);
         if setter {
@@ -465,13 +496,23 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
                     .zip(&f.parameters)
                     .all(|(value, ty)| matches!(value, Value::Erased(v) if v.ty() == *ty))
         };
-        if !valid_arguments
-            || !arguments
-                .iter()
-                .enumerate()
-                .all(|(i, v)| in_parameter_range(module, f, i, v))
-        {
+        if !valid_arguments {
             return Err(Error::Arguments);
+        }
+        for (index, ty) in f.parameters.iter().enumerate() {
+            if let Some(validator) = parameter_validator(module, module, f, index) {
+                body.extend([
+                    Op::Arg(3),
+                    Op::Int(index as i32),
+                    Op::ArrayElement(element_type.clone()),
+                    if boxed_arguments {
+                        convert(module, ty)
+                    } else {
+                        Op::UnpackValue(ty.clone())
+                    },
+                ]);
+                guard_validator(&mut body, validator, Error::Arguments as i32, check);
+            }
         }
         if !constructor && f.instance {
             let Value::ObjectReference(receiver) = &args[2] else {
@@ -480,9 +521,14 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
             if !module.reference_assignable(&receiver.concrete_type(), &owner) {
                 return Err(Error::Receiver);
             }
-            body.extend([Op::Arg(2), Op::CastClass(owner.clone())]);
         } else if !matches!(args[2], Value::NullObjectReference(_)) {
             return Err(Error::Receiver);
+        }
+        if check {
+            return Ok(Plan::checked(body));
+        }
+        if !constructor && f.instance {
+            body.extend([Op::Arg(2), Op::CastClass(owner.clone())]);
         }
         for (i, ty) in f.parameters.iter().enumerate() {
             body.extend([
@@ -534,17 +580,24 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
     body.push(Op::Return);
     Ok(Plan { body })
 }
-pub(crate) fn check(module: &Module, args: &[Value], kind: u8) -> i32 {
-    plan(module, args, kind).map_or_else(|e| e as i32, |_| 0)
-}
 pub(crate) fn adapter(
     module: &Module,
     service: &Function,
     args: &[Value],
     kind: u8,
+    check: bool,
 ) -> Result<Function, Fault> {
-    let plan = plan(module, args, kind)
-        .map_err(|e| Fault::new(format!("reflection member execution rejected: {e:?}")))?;
+    let plan = match plan(module, args, kind, check) {
+        Ok(plan) => plan,
+        Err(e) if check => Plan {
+            body: vec![Op::Int(e as i32), Op::Return],
+        },
+        Err(e) => {
+            return Err(Fault::new(format!(
+                "reflection member execution rejected: {e:?}"
+            )));
+        }
+    };
     let mut f = service.clone();
     f.impl_flags = 0;
     f.locals = if kind == 6 { vec![object()] } else { vec![] };

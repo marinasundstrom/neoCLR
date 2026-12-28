@@ -3,7 +3,6 @@ import System.*
 import System.Introspection.*
 
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property | AttributeTargets.Parameter | AttributeTargets.ReturnValue)]
-public class Int32RangeAttribute : Attribute {
-    init(minimum: int, maximum: int) {}
-    init(minimum: int, maximum: int, declaration: TypeInfo) {}
+public class RefinementValidatorAttribute : Attribute {
+    init(validator: TypeInfo, named: bool, minimum: string, maximum: string) {}
 }

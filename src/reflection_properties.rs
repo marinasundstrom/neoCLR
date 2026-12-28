@@ -17,6 +17,7 @@ enum Error {
 }
 
 struct Accessor {
+    validator: Option<Op>,
     owner: Type,
     value_type: Type,
     target: FunctionRef,
@@ -133,12 +134,16 @@ fn resolve(module: &Module, args: &[Value], setter: bool, exact: bool) -> Result
         } else {
             value_matches(module, &args[3], &property.ty)
         };
-        if !valid || !crate::reflection_members::in_parameter_range(module, &method, 0, &args[3]) {
+        if !valid {
             return Err(Error::InvalidValue);
         }
     }
+    let validator = setter
+        .then(|| crate::reflection_members::parameter_validator(module, module, &method, 0))
+        .flatten();
     target.definition = method.definition;
     Ok(Accessor {
+        validator,
         owner,
         value_type: property.ty.clone(),
         target,
@@ -147,21 +152,52 @@ fn resolve(module: &Module, args: &[Value], setter: bool, exact: bool) -> Result
     })
 }
 
-pub(crate) fn check(module: &Module, args: &[Value], setter: bool, exact: bool) -> i32 {
-    resolve(module, args, setter, exact).map_or_else(|error| error as i32, |_| 0)
-}
-
 pub(crate) fn adapter(
     module: &Module,
     service: &Function,
     args: &mut [Value],
     setter: bool,
     exact: bool,
+    check: bool,
 ) -> Result<Function, Fault> {
-    let accessor = resolve(module, args, setter, exact)
-        .map_err(|error| Fault::new(format!("reflection property access rejected: {error:?}")))?;
+    let mut adapter = service.clone();
+    adapter.impl_flags = 0;
+    let accessor = match resolve(module, args, setter, exact) {
+        Ok(a) => a,
+        Err(e) if check => {
+            adapter.body = vec![Op::Int(e as i32), Op::Return];
+            return Ok(adapter);
+        }
+        Err(e) => {
+            return Err(Fault::new(format!(
+                "reflection property access rejected: {e:?}"
+            )));
+        }
+    };
     let reference_value = module.is_object_reference_type(&accessor.value_type);
-    let mut body = vec![Op::Arg(2)];
+    let mut body = Vec::new();
+    if let Some(validator) = accessor.validator {
+        body.extend([
+            Op::Arg(3),
+            if exact {
+                Op::UnpackValue(accessor.value_type.clone())
+            } else {
+                Op::UnboxAny(accessor.value_type.clone())
+            },
+        ]);
+        crate::reflection_members::guard_validator(
+            &mut body,
+            validator,
+            Error::InvalidValue as i32,
+            check,
+        );
+    }
+    if check {
+        body.extend([Op::Int(0), Op::Return]);
+        adapter.body = body;
+        return Ok(adapter);
+    }
+    body.push(Op::Arg(2));
     if accessor.value_receiver {
         let Value::ObjectReference(receiver) = &args[2] else {
             unreachable!()
@@ -201,7 +237,6 @@ pub(crate) fn adapter(
         });
     }
     body.push(Op::Return);
-    let mut adapter = service.clone();
     if accessor.value_receiver {
         adapter.parameters[2] = Type::ByRef(Box::new(accessor.owner));
     }

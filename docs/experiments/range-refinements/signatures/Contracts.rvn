@@ -2,9 +2,12 @@ module Demo.Progress
 
 public type Percentage = int is 0..=100
 
+public type Distance = long is 0..=5000000000L
+
 public class Progress {
     field NamedField: Percentage
     field InlineField: int is 0..=100 = 17
+    field Travelled: Distance
     field PlainField: int
     static field SharedField: int is 0..=100
 

@@ -1619,12 +1619,6 @@ impl Binding {
             (Self::ReflectionAssignable, args) => Ok(Value::Boolean(
                 crate::reflection_members::assignable(module, args),
             )),
-            (Self::ReflectionMemberCheck(kind), args) => Ok(Value::Int32(
-                crate::reflection_members::check(module, args, *kind),
-            )),
-            (Self::ReflectionPropertyCheck(setter, exact), args) => Ok(Value::Int32(
-                crate::reflection_properties::check(module, args, *setter, *exact),
-            )),
             (Self::ReflectionConstructionCheck, [handle]) => Ok(Value::Int32(
                 crate::reflection_execution::check(module, handle),
             )),

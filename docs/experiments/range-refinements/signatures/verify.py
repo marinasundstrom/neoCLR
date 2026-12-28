@@ -49,22 +49,29 @@ with tempfile.TemporaryDirectory() as tmp:
         "BadFieldInitializer": "public class BadFieldInitializer { field Level: int is 0..=100 = 101 }",
         "BadCompound": "func Raise(p: Progress) { p.NamedLevel += 1 }",
         "BadInlineProperty": "func Reset(p: Progress) { p.InlineLevel = -1 }",
-        "BadNamed": "func BadNamed() -> int => Progress.Named(101)",
+        "BadNamed": "func BadNamed() -> Percentage => Progress.Named(101)",
         "BadInline": "func BadInline() -> int => Progress.Inline(101)",
         "BadTail": "public class BadTail { static func Invalid() -> int is 0..=100 { 101 } }",
         "BadExplicit": "public class BadExplicit { static func Invalid() -> int is 0..=100 { return 101 } }",
         "BadReturn": "public class BadReturn { static func Invalid() -> int is 0..=100 => 101 }",
     }
     sources = {f"{name}.rvn": "import Demo.Progress.*\n" + body for name, body in rejected.items()}
+    sources["BadReference.rvn"] = "import Demo.Progress.*\nfunc Replace(ref n: int) { n = 101 }\nfunc Escape(p: Progress) { Replace(ref p.NamedField) }"
+    sources["ImplicitExtraction.rvn"] = "import Demo.Progress.*\nfunc Extract(p: Progress) -> int => p.NamedField"
+    sources["ImplicitReturnExtraction.rvn"] = "import Demo.Progress.*\nfunc ExtractResult() -> int => Progress.Named(42)"
     try:
         build(args.compiler, args.sdk, work, "Rejected", sources, [marker, library], capture_output=True)
     except subprocess.CalledProcessError as error:
         diagnostics = re.findall(r"/(\w+)\.rvn\(\d+,\d+\): error (\w+):", error.stdout + error.stderr)
-        if set(diagnostics) != {(name, "RAVX102") for name in rejected}:
+        expected = {(name, "RAVX102") for name in rejected if name not in ("BadCompound", "BadCompoundField")}
+        expected.update({("BadCompound", "RAV0024"), ("BadCompoundField", "RAV0024"),
+                         ("BadReference", "RAVX103"), ("ImplicitExtraction", "RAV1503"),
+                         ("ImplicitReturnExtraction", "RAV1503")})
+        if set(diagnostics) != expected:
             raise AssertionError(error.stdout + error.stderr) from error
     else:
         raise AssertionError("Invalid input or result unexpectedly compiled")
-    print(f"Verified {len(rejected)} rejected calls, writes, initializers and results")
+    print(f"Verified {len(expected)} rejected calls, writes, initializers and results")
 
     core = args.sdk / "lib/System.Runtime.dll"
     scripts = here.parents[3] / "scripts"

@@ -1,5 +1,14 @@
 # Development conversation record
 
+## 2026-12-28 — Separate reflection from range semantics
+
+The author questioned whether the runtime should implement ranges and requested
+compiler-emitted validators on the experiment branches. The prototype gives
+reflection a managed method to call for a storage slot. The compiler retains
+the interval for separate compilation and rejects writable references to refined
+fields. The author also specified that a named refinement has its own identity and extracting its underlying value requires an explicit cast. The [fixture](experiments/range-refinements/signatures/verify.py)
+exercises the proposed boundary.
+
 ## 2026-12-28 — Test constraints on values across assemblies
 
 The author asked to prototype a named Percentage range on experiment branches,

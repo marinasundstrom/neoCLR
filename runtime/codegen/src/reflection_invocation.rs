@@ -14,6 +14,7 @@ fn argument(body: &mut Vec<Op>, index: usize, element: Type) {
 fn match_arguments(
     body: &mut Vec<Op>,
     source: &Module,
+    input: &Module,
     f: &Function,
     boxed_arguments: bool,
 ) -> Vec<usize> {
@@ -51,19 +52,19 @@ fn match_arguments(
                 body[skip] = Op::BranchTrue(body.len());
             }
         }
-        if let Some((min, max)) = neoclr::native_metadata::parameter_int32_range(source, f, index) {
-            for (bound, outside) in [(min, Op::Less), (max, Op::Greater)] {
-                if boxed_arguments {
-                    argument(body, index, Type::from_name("System.Object"));
-                    body.push(Op::UnboxAny(Type::Int32));
-                } else {
-                    argument(body, index, Type::Value);
-                    body.push(Op::UnpackValue(Type::Int32));
-                }
-                body.extend([Op::Int(bound), outside]);
-                misses.push(body.len());
-                body.push(Op::BranchTrue(0));
+        if let Some(validator) =
+            neoclr::native_metadata::parameter_validator(source, input, f, index)
+        {
+            if boxed_arguments {
+                argument(body, index, Type::from_name("System.Object"));
+                body.push(Op::UnboxAny(ty.clone()));
+            } else {
+                argument(body, index, Type::Value);
+                body.push(Op::UnpackValue(ty.clone()));
             }
+            body.push(validator);
+            misses.push(body.len());
+            body.push(Op::BranchFalse(0));
         }
     }
     misses
@@ -228,7 +229,7 @@ pub(super) fn bind_service(
                     if !neoclr::native_metadata::constructor_search_candidate(source, &owner, f) {
                         continue;
                     }
-                    let misses = match_arguments(&mut body, source, f, true);
+                    let misses = match_arguments(&mut body, source, input, f, true);
                     body.extend([Op::Load(0), Op::Int(-1), Op::Equal]);
                     require(&mut body, check, 9);
                     body.extend([Op::Int(fi as i32), Op::Store(0)]);
@@ -245,7 +246,7 @@ pub(super) fn bind_service(
                     if status != 0 {
                         reject(&mut body, check, status);
                     } else {
-                        let misses = match_arguments(&mut body, source, f, boxed_method);
+                        let misses = match_arguments(&mut body, source, input, f, boxed_method);
                         body.push(Op::Arg(2));
                         if f.instance {
                             body.extend([

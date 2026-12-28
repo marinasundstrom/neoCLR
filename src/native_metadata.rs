@@ -17,8 +17,8 @@ pub fn assignable(module: &Module, source: &Type, target: &Type) -> Result<bool,
     crate::type_relationships::assignable(module, source, target)
 }
 
-pub use crate::reflection_members::{field_int32_range, field_signature, supported_field_value};
-pub use crate::reflection_members::{has_boxed_view, parameter_int32_range, supports_boxed_method};
+pub use crate::reflection_members::{field_validator, field_signature, supported_field_value};
+pub use crate::reflection_members::{has_boxed_view, parameter_validator, supports_boxed_method};
 pub use crate::reflection_properties::supported_property_value;
 
 /// Whether constructor overload resolution considers this declaration.

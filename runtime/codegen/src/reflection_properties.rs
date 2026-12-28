@@ -274,21 +274,25 @@ pub fn bind(
                         }
                         let i = target_index.unwrap();
                         if setter
-                            && let Some((min, max)) = neoclr::native_metadata::parameter_int32_range(
+                            && let Some(validator) = neoclr::native_metadata::parameter_validator(
                                 source,
+                                input,
                                 &source.functions[i],
                                 0,
                             )
                         {
-                            for (bound, outside) in [(min, Op::Less), (max, Op::Greater)] {
-                                let unpack = if exact {
-                                    Op::UnpackValue(Type::Int32)
+                            body.extend([
+                                Op::Arg(3),
+                                if exact {
+                                    Op::UnpackValue(p.ty.clone())
                                 } else {
-                                    Op::UnboxAny(Type::Int32)
-                                };
-                                body.extend([Op::Arg(3), unpack, Op::Int(bound), outside]);
-                                guard(&mut body, check, 7);
-                            }
+                                    Op::UnboxAny(p.ty.clone())
+                                },
+                                validator,
+                                Op::Bool(false),
+                                Op::Equal,
+                            ]);
+                            guard(&mut body, check, 7);
                         }
                         let retained = row[if setter { "setters" } else { "getters" }] == true;
                         if retained && !roots.contains(&i) {

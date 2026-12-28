@@ -5435,6 +5435,8 @@ fn interpret_instructions_with_dispatch(
                                 | crate::native::Binding::ReflectionEnum(false)
                                 | crate::native::Binding::ReflectionMember(_)
                                 | crate::native::Binding::ReflectionProperty(..)
+                                | crate::native::Binding::ReflectionPropertyCheck(..)
+                                | crate::native::Binding::ReflectionMemberCheck(_)
                         ) {
                             if frames.len() >= limits.frames {
                                 return Err(Fault::coded(
@@ -5443,10 +5445,12 @@ fn interpret_instructions_with_dispatch(
                                 ));
                             }
                             let adapter =
-                                if let crate::native::Binding::ReflectionProperty(setter, exact) = binding
+                                if let crate::native::Binding::ReflectionProperty(setter, exact)
+                                    | crate::native::Binding::ReflectionPropertyCheck(setter, exact) = binding
                                 {
                                     crate::reflection_properties::adapter(
                                         module, &callee, &mut args, setter, exact,
+                                        matches!(binding, crate::native::Binding::ReflectionPropertyCheck(..)),
                                     )?
                                 } else if let crate::native::Binding::ReflectionArray(kind) =
                                     binding
@@ -5464,11 +5468,12 @@ fn interpret_instructions_with_dispatch(
                                     crate::reflection_collections::adapter(
                                         module, &callee, &args, kind,
                                     )?
-                                } else if let crate::native::Binding::ReflectionMember(kind) =
-                                    binding
+                                } else if let crate::native::Binding::ReflectionMember(kind)
+                                    | crate::native::Binding::ReflectionMemberCheck(kind) = binding
                                 {
                                     crate::reflection_members::adapter(
                                         module, &callee, &args, kind,
+                                        matches!(binding, crate::native::Binding::ReflectionMemberCheck(_)),
                                     )?
                                 } else if matches!(binding, crate::native::Binding::InvokeFunction)
                                 {

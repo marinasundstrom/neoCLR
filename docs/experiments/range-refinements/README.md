@@ -1,7 +1,7 @@
 # Percentage across assemblies (experiment)
 
 The Contracts library declares a named inclusive range. Its public method accepts
-a Percentage and widens it to int on return. The consumer sees only the compiled
+a Percentage and explicitly extracts its integer on return. The consumer sees only the compiled
 library. It supplies both endpoints, narrows a mutable local with a pattern,
 and establishes a new range after reassigning the local.
 
@@ -25,7 +25,7 @@ The experiment emits a small struct with two constant bounds and uses existing
 native struct conversions. Reflection and generic instantiation therefore see a
 distinct type. The generated narrowing conversion retains a defensive range
 check for entry paths outside the prototype's static analysis. Only inclusive
-Int32 ranges containing zero are admitted, so default initialization is valid.
+integer ranges containing zero are admitted, so default initialization is valid.
 Structural erasure, an official metadata encoding, and proofs across arbitrary
 calls or control-flow joins are open design questions.
 
@@ -39,12 +39,23 @@ static func Inline(value: int is 0..=100) -> int is 0..=100 => value
 ```
 
 Both methods take and return an ordinary Int32. Each parameter and return slot
-has its own `Raven.Experimental.Int32RangeAttribute`. Both forms carry inclusive
-bounds. The named form adds a type operand identifying the declared Percentage
-in its defining assembly. Inline ranges have no public declaration. Raven checks
+has its own `Raven.Experimental.RefinementValidatorAttribute`. Each attribute
+references the type carrying the compiler-generated static `Validate` method.
+The named flag and bounds describe the range to importing compilers. Reflection
+unpacks the physical value and calls the validator. Raven checks
 the logical return and imported call arguments. Reflection checks the supplied
 integer before invoking the target and reports `MethodInvocationError.InvalidArguments`
 for an out-of-range value, including through `InvokeValues`.
+
+When the app imports `Progress.Named`, its logical return is `Percentage`.
+The physical return remains `int` for reflection. The consumer can use an
+explicit cast when it needs the underlying integer:
+
+```raven
+let percentage: Percentage = 42
+let inferred = Progress.Named(percentage)
+let value = (int)inferred
+```
 
 Build the experiment's runtime and code generator with
 `cargo build -p neoclr -p neoclr-codegen`. On macOS ARM64, use the matching
@@ -58,7 +69,7 @@ python3 docs/experiments/range-refinements/signatures/verify.py \
 
 The runner supplies the experimental metadata attribute from a separate assembly
 and opts the native project compiler into signature lowering. The test only
-covers by-value Int32 method parameters, results, properties and explicit fields. The named declaration
+covers by-value Int32 method parameters, results, properties and fields, plus an Int64 field with a bound above Int32.MaxValue. The named declaration
 continues to use the earlier marker struct for its identity. This experiment
 does not define erasure for generic arguments or overloads differing
 only by their refinements.
@@ -86,16 +97,17 @@ field InlineField: int is 0..=100 = 17
 ```
 
 Both fields store an Int32 directly. Their field metadata records the bounds;
-the named field also records the Percentage declaration. A separately compiled application can assign one field to the other:
+the named field also records the Percentage declaration. A separately compiled application can keep the declared type or explicitly extract its integer:
 
 ```raven
 let progress = Progress()
 progress.NamedField = 42
-progress.InlineField = progress.NamedField
+let percentage = progress.NamedField
+let value = (int)percentage
 ```
 
 The [consumer](signatures/Consumer.rvn) also writes through
 `FieldInfo.SetValue` and `SetExactValue`. An out-of-range write returns
 `FieldWriteError.InvalidValue` and leaves the stored integer intact.
-The fixture covers instance fields and a static field. Writes through raw
-addresses and by-reference aliases are outside this experiment's qualification.
+The fixture covers instance fields and a static field. The compiler rejects a writable reference to the imported Percentage field.
+Unsafe or hand-authored bytecode remains outside the experiment.
