@@ -2,7 +2,20 @@
 .site-logo { flex: 0 0 auto; }
 .page-context { display: none; }
 .api-content { max-width: 78ch; }
-.api-content pre { overflow-x: auto; }
+/* Inline identifiers should remain legible as links and distinct from prose. */
+.api-content :not(pre) > code {
+  background: var(--article-code-bg);
+  border: 1px solid var(--raven-line);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.api-content a > code { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
+.api-content pre {
+  overflow-x: auto;
+  background: var(--article-code-bg);
+  border-inline-start: 3px solid var(--raven-accent);
+}
+.api-content pre > code { background: transparent; }
 .api-signature.with-copy-code { padding-inline-end: 5rem; }
 .api-content table { display: block; overflow-x: auto; }
 .api-content a { overflow-wrap: anywhere; }
@@ -52,16 +65,16 @@ a[id] { scroll-margin-top: 2rem; }
 .layout-landing .api-content > * { max-width: none; }
 .landing-hero { background: var(--hero-bg); color: var(--hero-ink); box-shadow: 0 0 0 100vmax var(--hero-bg); clip-path: inset(0 -100vmax); margin-bottom: 2rem; }
 /* Restrained project palette, separate from Raven's purple documentation theme. */
-:root { --hero-ink: #202a37; --hero-muted: #657080; --hero-link: #3664a0; --hero-bg: #e8eef6; --hero-code-bg: #edf2f8; --raven-bg: #f7f8fa; --raven-surface: #fff; --raven-surface-raised: #eef1f5; --raven-ink: #202a37; --raven-muted: #657080; --raven-line: #dfe4eb; --raven-accent: #3664a0; --raven-accent-strong: #244d83; --raven-header-bg: rgba(255,255,255,.95); }
+:root { --article-code-bg: #fafafa; --hero-ink: #202a37; --hero-muted: #657080; --hero-link: #3664a0; --hero-bg: #e8eef6; --hero-code-bg: #edf2f8; --raven-bg: #f7f8fa; --raven-surface: #fff; --raven-surface-raised: #eef1f5; --raven-ink: #202a37; --raven-muted: #657080; --raven-line: #dfe4eb; --raven-accent: #3664a0; --raven-accent-strong: #244d83; --raven-header-bg: rgba(255,255,255,.95); }
 .release-notice { margin: 0 auto; padding: .45rem 1.5rem; max-width: 1280px; border: 0; background: transparent; color: var(--raven-muted); font-size: .78rem; }
 .release-notice a { margin-left: .5rem; }
 .layout-landing .documentation-shell { padding-top: 0; }
 .landing-hero .primary-action, .api-content .primary-action { background: #3d6db0; color: #fff; }
 .landing-hero .landing-example > .landing-eyebrow { color: var(--raven-muted); }
 .landing-example { box-shadow: 0 14px 45px #0002; }
-:root[data-theme="dark"]:not([data-bs-theme="light"]) { --hero-ink: #f7f9fc; --hero-muted: #bdcad9; --hero-link: #b6d3f5; --hero-bg: #182332; --hero-code-bg: #111923; --raven-bg: #141a23; --raven-surface: #1c2531; --raven-surface-raised: #222e3b; --raven-ink: #e8edf4; --raven-muted: #a5b2c2; --raven-line: #344151; --raven-accent: #9fc3f2; --raven-header-bg: rgba(20,26,35,.95); }
+:root[data-theme="dark"]:not([data-bs-theme="light"]) { --article-code-bg: var(--raven-surface-raised); --hero-ink: #f7f9fc; --hero-muted: #bdcad9; --hero-link: #b6d3f5; --hero-bg: #182332; --hero-code-bg: #111923; --raven-bg: #141a23; --raven-surface: #1c2531; --raven-surface-raised: #222e3b; --raven-ink: #e8edf4; --raven-muted: #a5b2c2; --raven-line: #344151; --raven-accent: #9fc3f2; --raven-header-bg: rgba(20,26,35,.95); }
 @media (prefers-color-scheme: dark) {
-:root:not([data-theme]) { --hero-ink: #f7f9fc; --hero-muted: #bdcad9; --hero-link: #b6d3f5; --hero-bg: #182332; --hero-code-bg: #111923; --raven-bg: #141a23; --raven-surface: #1c2531; --raven-surface-raised: #222e3b; --raven-ink: #e8edf4; --raven-muted: #a5b2c2; --raven-line: #344151; --raven-accent: #9fc3f2; --raven-header-bg: rgba(20,26,35,.95); }
+:root:not([data-theme]) { --article-code-bg: var(--raven-surface-raised); --hero-ink: #f7f9fc; --hero-muted: #bdcad9; --hero-link: #b6d3f5; --hero-bg: #182332; --hero-code-bg: #111923; --raven-bg: #141a23; --raven-surface: #1c2531; --raven-surface-raised: #222e3b; --raven-ink: #e8edf4; --raven-muted: #a5b2c2; --raven-line: #344151; --raven-accent: #9fc3f2; --raven-header-bg: rgba(20,26,35,.95); }
 }
 
 /* Keep the highlighted code inset distinct from its surrounding example card. */

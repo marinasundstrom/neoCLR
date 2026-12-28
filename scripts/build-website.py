@@ -361,6 +361,7 @@ def main():
     samples = {
         'POST_LIST_TEMPLATE': ('samples/web/html/Main.rvn', '            html! {', '\n            }', True),
         'FIELD_NOTES_INDEX': ('samples/web/html/pages/index.md', '---', '## Recent posts', True),
+        'NEO_WEB_HELLO_PROGRAM': ('samples/web/hello/Main.rvn', 'import System.*', '\n}', True),
         'NEO_WEB_TYPED_ITEM': ('samples/web/src/WebDemo.Logic/Endpoints.rvn', 'public func Item(', '\n}', True),
         'NEO_WEB_MAPPED_ITEM': ('samples/web/src/WebDemo.Logic/ResultMapping.rvn', 'public func MappedItem(', '\n}', True),
         'NEO_WEB_MAPPER_REGISTRATIONS': ('samples/web/src/WebDemo/Main.rvn', '    _ = builder.Services.AddKeyedSingleton<HttpResultMapper>', '\n    builder.Services.AddSingleton<XmlHttpInputFormatter>', False),

@@ -1,0 +1,13 @@
+import System.*
+import System.Concurrency.Tasks.*
+import Neo.Web.*
+
+func Greet(name: string) -> string => "Hello, " + name + "!"
+
+async func Main() -> Task<Result<(), Error>> {
+    use builder = WebApplication.CreateBuilder()
+    use app = builder.Build()?
+    app.MapGet("/hello/{name}", Greet)?
+    (await app.RunAsync())?
+    return Ok(())
+}
