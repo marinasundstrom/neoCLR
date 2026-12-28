@@ -31,3 +31,7 @@ the literal. The expansions
 use checked extraction for runtime operations. For input that can exceed document
 limits, fail object mapping or violate XML content rules, use the underlying
 serializer or node factories directly to handle their typed failures.
+
+[QueryMacroDemo](../../../samples/query-macro/) uses `query!` to filter and project
+an in-memory iterable. It shares the `from … in … [where …] select …` grammar
+with Raven’s .NET macro and expands to neoCLR’s deferred `Filter` and `Map` operators.
