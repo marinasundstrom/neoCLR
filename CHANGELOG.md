@@ -10,7 +10,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Fixed JIT constructor lookup for retained open generic registrations such as DefaultLocalizer<T>. Constructor search compares the open definition by metadata identity and constructs the registered closed adapters through their retained constructors. JIT preparation reuses metadata lookup indexes while building function reflection snapshots.
 
-- Added Localizer.GetPlural for whole-message selection from integer counts. Neo.Localization and Neo.Units now share cardinal plural rules. The file-count sample supplies English and Swedish templates.
+- Added Localizer.GetPlural for whole-message selection from integer counts. Neo.Localization and Neo.Units now share cardinal plural rules. The file-count sample supplies English and Swedish templates. Recorded the proposed Neo.Humanizer sequence for temporal phrases, identifier casing and later grammar support.
 
 - Added the optional Neo.Humanizer library with Int32.Ordinalize overloads for invariant English and culture-aware numeric ordinals. English and Swedish have suffix rules. ToWords and ToOrdinalWords spell signed Int32 values in English and Swedish, including British English conjunctions. Other languages retain the localized number. HumanizedInteger lets composite formats and localization catalogues select `ordinal`, `words` or `ordinal-words` for the same argument.
 

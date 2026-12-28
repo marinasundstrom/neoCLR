@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-29 — Humanize dates and elapsed time before identifiers
+
+The author asked to adapt Humanizer's temporal scenarios to neoCLR's date and time API, then consider identifier and casing transformations. Grammar and platform formatting are later design inputs. The proposed examples take the culture explicitly. Compare two Date values for “yesterday” and two Instant values for “three hours ago”. Express an elapsed Duration in hours and minutes. For zoned values, compare dates in the chosen zone when the wording depends on midnight. A birthday needs two dates and a calendar rule for leap-day anniversaries. Spoken clock times belong with TimeOfDay. These are proposed scenarios for Neo.Humanizer. [Temporal scenarios](https://humanizr.net/docs/scenarios/dates-times-durations-and-age/) · [Strings and casing](https://humanizr.net/docs/scenarios/strings-and-casing/) · [Grammar and platform formatting](https://humanizr.net/docs/languages/grammar-and-platform-formatting/)
+
 ## 2026-12-29 — Start Neo.Humanizer with numeric ordinals
 
 The author chose the Humanizer library name and asked for fundamental extension methods first, with format strings as a possible follow-up. The first [consumer](../extensions/Neo.Humanizer/tests/Main.rvn) calls Ordinalize on integers directly. The parameterless overload gives a repeatable English result. The explicit culture overload supports English and Swedish suffixes and preserves localized digits for other languages. Cardinal words and ordinal words are distinct future operations. [Humanizer scenarios](https://humanizr.net/docs/scenarios/numbers-in-words-and-ordinals/)
