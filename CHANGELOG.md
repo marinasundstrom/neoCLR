@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- Added optional Neo.Units quantities and UTF-8 formatters for length and speed. Length supports SI symbols and localized names. Speed converts between metres per second and kilometres per hour. Build the library bundle with `--with-units`.
+
 - Added revision-pinned declaration lines and individual overload links to the native API reference using Raven’s compiler-generated documentation maps.
 
 - Restored GitHub declaration-file links in the API reference, including the Neo.Web `WebApplication` type and its members. The publisher now indexes the Neo.Web and Neo.Options source directories.

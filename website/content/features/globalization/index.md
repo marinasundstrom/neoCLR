@@ -53,7 +53,18 @@ the stored amount; changing the culture does not convert currencies.
 
 ## Write a formatted value into UTF-8
 
-An application-defined `LengthFormatter` passes the number to a decimal formatter, then appends the unit to the same writer. In Swedish the sample renders 2,400 metres as `2,40 km`. If the suffix cannot fit, the writer restores its position to the start of the length. Use `Format` when the caller needs a string. [FormatWriter and nested formatting](/docs/text-numbers.html#composable-utf-8-formatting-development)
+The optional Neo.Units library uses the same writer for a quantity and its unit. In Swedish, 2,400.5 metres displays as `2,40 km`. For full names, British English displays whole kilometres as `1 kilometre` or `2 kilometres`. The formatter selects the name after rounding to the requested precision.
+
+A speed carries its unit through conversion. The same value can be displayed in kilometres per hour or metres per second.
+
+```raven
+let speed = Speed.FromKilometersPerHour(36m)
+let speeds = SpeedFormatter()
+Console.WriteLine(speeds.Format(speed, SpeedUnit.KilometersPerHour, Culture.Invariant))
+Console.WriteLine(speeds.Format(speed, SpeedUnit.MetersPerSecond, Culture.Invariant))
+```
+
+The two lines print `36.0 km/h` and `10 m/s`. [Neo.Units API](/docs/api/Neo/Units/) · [Formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
 
 <a id="render-a-captured-reading-in-two-cultures-development"></a>
 

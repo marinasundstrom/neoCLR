@@ -8,6 +8,5 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.rvn" />
-    <Compile Include="../../../../samples/formatting/Length.rvn" />
   </ItemGroup>
 </Project>

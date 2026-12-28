@@ -1,0 +1,58 @@
+module Neo.Units
+
+import System.*
+import System.Globalization.*
+
+/// Formats lengths into a shared UTF-8 destination using the requested culture.
+public class LengthFormatter : Formatter<Length, LengthFormat> {
+    private val numbers: Formatter<Decimal, string>
+
+    /// Uses the standard decimal formatter.
+    init() { numbers = DecimalFormatter() }
+
+    /// Uses a numeric formatter that honors the supplied fixed-point precision and culture.
+    init(numbers: Formatter<Decimal, string>) { self.numbers = numbers }
+
+    /// Selects the name from the displayed quantity after rounding. Use writer.TryFormat for rollback.
+    func TryFormat(value: Length, options: LengthFormat, culture: Culture, writer: FormatWriter) -> bool {
+        let km = options.Unit == LengthUnit.Kilometers
+        let amount = if km { value.Kilometers } else { value.Meters }
+        if options.Display == UnitDisplay.Symbol {
+            return writer.TryFormat(amount, options.NumberFormat, culture, numbers) && writer.TryWrite(if km { " km" } else { " m" })
+        }
+        let rounded = Decimal.Round(amount, options.FractionDigits)
+        let language = culture.Name
+        if language == "ar-EG" && !km && rounded == 1m { return writer.TryWrite("متر") }
+        let suffix = NameSuffix(km, Decimal.Abs(rounded), options.FractionDigits, culture)
+        return writer.TryFormat(amount, options.NumberFormat, culture, numbers) && writer.TryWrite(suffix)
+    }
+
+    private static func NameSuffix(km: bool, magnitude: Decimal, digits: int, culture: Culture) -> string {
+        let language = culture.Name
+        if language == "sv-SE" { return if km { " kilometer" } else { " meter" } }
+        if language == "hi-IN" { return if km { " किलोमीटर" } else { " मीटर" } }
+        if language == "fr-CH" {
+            if magnitude < 2m { return if km { " kilomètre" } else { " mètre" } }
+            return if km { " kilomètres" } else { " mètres" }
+        }
+        let one = digits == 0 && magnitude == 1m
+        if language == "he-IL" {
+            if one || (digits > 0 && magnitude < 1m) { return if km { " קילומטר" } else { " מטר" } }
+            return if km { " קילומטרים" } else { " מטרים" }
+        }
+        if language == "ar-EG" {
+            if magnitude == Decimal.Truncate(magnitude) {
+                let last = magnitude % 100m
+                if last >= 3m && last <= 10m { return if km { " كيلومترات" } else { " أمتار" } }
+                if last >= 11m && last <= 99m { return if km { " كيلومترًا" } else { " مترًا" } }
+            }
+            return if km { " كيلومتر" } else { " متر" }
+        }
+        if culture.Name == "en-GB" {
+            if one { return if km { " kilometre" } else { " metre" } }
+            return if km { " kilometres" } else { " metres" }
+        }
+        if one { return if km { " kilometer" } else { " meter" } }
+        return if km { " kilometers" } else { " meters" }
+    }
+}
