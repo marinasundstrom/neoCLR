@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Added the optional Neo.Humanizer library with Int32.Ordinalize overloads for invariant English and culture-aware numeric ordinals. English and Swedish have suffix rules. Other languages retain the localized number.
+
 - Moved Mass and MassUnit into Neo.Units. Shipping applications can replace the Parcel.Units import and project reference with Neo.Units. The lowercase `g` placeholder selects grams and uppercase `G` selects default kilograms.
 
 - Added an opt-in Mass JSON converter to the shipping-label sample. Shipment DTOs read decimal kg, g or lb amounts, reject inexact input or conversion, and write kilograms independently of label culture.

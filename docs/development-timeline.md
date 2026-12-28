@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-29 — Start Neo.Humanizer with numeric ordinals
+
+The author chose the Humanizer library name and asked for fundamental extension methods first, with format strings as a possible follow-up. The first [consumer](../extensions/Neo.Humanizer/tests/Main.rvn) calls Ordinalize on integers directly. The parameterless overload gives a repeatable English result. The explicit culture overload supports English and Swedish suffixes and preserves localized digits for other languages. Cardinal words and ordinal words are distinct future operations. [Humanizer scenarios](https://humanizr.net/docs/scenarios/numbers-in-words-and-ordinals/)
+
 ## 2026-12-29 — Bring the shipping quantity into Neo.Units
 
 After proving an external library could implement Quantity, the author asked to move the separate units into Neo.Units and pause quantity work. The assistant moved the mass checks into the library’s consumer fixture, then moved Mass and MassUnit. The shipping app owns its JSON representation and label templates. The MoneyRate operator experiment remains on its separate branch.

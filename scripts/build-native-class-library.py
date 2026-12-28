@@ -30,8 +30,9 @@ def main():
     parser.add_argument('--with-postgresql', action='store_true', help='Include the optional local PostgreSQL development provider')
     parser.add_argument('--with-web', action='store_true', help='Include the development Neo.Web hosting extension')
     parser.add_argument('--with-units', action='store_true', help='Include quantities and unit formatters')
+    parser.add_argument('--with-humanizer', action='store_true', help='Include localized ordinal extensions')
     args = parser.parse_args()
-    names = NAMES + (('System.Data.PostgreSql',) if args.with_postgresql else ()) + (('Neo.Web',) if args.with_web else ()) + (('Neo.Units',) if args.with_units else ())
+    names = NAMES + (('System.Data.PostgreSql',) if args.with_postgresql else ()) + (('Neo.Web',) if args.with_web else ()) + (('Neo.Units',) if args.with_units else ()) + (('Neo.Humanizer',) if args.with_humanizer else ())
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     seed = output / 'System.runtime.neox'

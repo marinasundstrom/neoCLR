@@ -51,6 +51,10 @@ the stored amount; changing the culture does not convert currencies.
 
 <a id="composable-utf-8-formatting-development"></a>
 
+## Display a position
+
+Import `Neo.Humanizer.*` to display an integer as a numeric ordinal. `2.Ordinalize()` returns `2nd`. Pass the reader’s culture to select the suffix, as in `3.Ordinalize(Culture.SwedishSweden)`, which returns `3:e`. English and Swedish have suffix rules. Other languages display the localized number. [Ordinalize overloads](/docs/api/Neo/Humanizer/IntegerOrdinals/method_Ordinalize.html)
+
 ## Write a formatted value into UTF-8
 
 The optional Neo.Units library uses the same writer for a quantity and its unit. In Swedish, 2,400.5 metres displays as `2,40 km`. For full names, British English displays whole kilometres as `1 kilometre` or `2 kilometres`. The formatter selects the name after rounding to the requested precision. Supply a Neo.Localization localizer to override individual unit patterns. Missing translations fall back to the packaged catalogue for the requested culture.

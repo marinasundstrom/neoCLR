@@ -1,0 +1,36 @@
+module Neo.Humanizer
+
+import System.*
+import System.Globalization.*
+
+/// Displays integer positions using the ordinal conventions of a language.
+public extension IntegerOrdinals for int {
+    /// Returns an English numeric ordinal using invariant digits.
+    func Ordinalize() -> string => self.Ordinalize(Culture.Invariant)
+
+    /// Formats the signed integer with English or Swedish ordinal suffixes.
+    /// Other languages receive the integer formatted in the supplied culture.
+    func Ordinalize(culture: Culture) -> string {
+        let number = self.ToString("D", culture)
+        // The remainder fits even when the magnitude of the original integer does not.
+        let remainder = self % 100
+        let lastTwo = if remainder < 0 { -remainder } else { remainder }
+        let last = lastTwo % 10
+        let language = culture.Language.Code
+        if language == "sv" {
+            let suffix = if (last == 1 || last == 2) && lastTwo != 11 && lastTwo != 12 { ":a" } else { ":e" }
+            return number + suffix
+        }
+        if language == "en" || culture.Name == "" {
+            if lastTwo >= 11 && lastTwo <= 13 { return number + "th" }
+            let suffix = match last {
+                1 => "st"
+                2 => "nd"
+                3 => "rd"
+                _ => "th"
+            }
+            return number + suffix
+        }
+        return number
+    }
+}
