@@ -13,7 +13,21 @@ for name in System.Runtime System.Data Neo.Localization.Abstractions Neo.Depende
     modules+=(--module "$lib/$name.dll")
 done
 execution=(--execution "$engine")
-if [[ $engine == interpreter ]]; then execution+=(--instructions 1000000000); fi
-"$runtime" run ShippingLabels/bin/neoclr/ShippingLabels.dll "${execution[@]}" \
+app=ShippingLabels/bin/neoclr/ShippingLabels.dll
+if [[ $engine == interpreter ]]; then
+    execution+=(--instructions 1000000000)
+elif [[ $engine == jit ]]; then
+    python3 - "$runtime" "$app" <<'PYROOTS'
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+
+resolve = runpy.run_path("../../scripts/run-native-sample.py")["reflection_roots"]
+resolve(sys.argv[1], Path(sys.argv[2]), ["Shipment"], subprocess.check_call, json_mapping=True)
+PYROOTS
+    execution+=(--reflection-roots "${app%.dll}.reflection.json")
+fi
+"$runtime" run "$app" "${execution[@]}" \
     "${modules[@]}" --module Parcel.Units/bin/neoclr/Parcel.Units.dll \
     --system "$lib/System.runtime.neox" --object-root "$lib/System.Runtime.dll" -- --check

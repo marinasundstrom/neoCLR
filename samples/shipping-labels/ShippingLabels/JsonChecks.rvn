@@ -1,0 +1,36 @@
+import System.*
+import System.Data.Json.*
+import Parcel.Units.*
+
+func CheckShipmentJson(options: JsonSerializerOptions) {
+    let precise = "{\"Weight\":{\"value\":9007199254740993.123456789012,\"unit\":\"kg\"}}"
+    let shipment = JsonSerializer.Deserialize<Shipment>(precise, options)!
+    if shipment.Weight.Kilograms != 9007199254740993.123456789012m { Panic("Lost decimal precision reading shipment") }
+    if JsonSerializer.Serialize<Shipment>(shipment, options)! != precise { Panic("Lost decimal precision writing shipment") }
+
+    let pound = JsonSerializer.Deserialize<Mass>("{\"unit\":\"lb\",\"value\":1}", options)!
+    if JsonSerializer.Serialize<Mass>(pound, options)! != "{\"value\":0.45359237,\"unit\":\"kg\"}" { Panic("Canonical pound output") }
+    let grams = JsonSerializer.Deserialize<Mass>("{\"value\":1.25e3,\"extra\":[1,2],\"unit\":\"g\"}", options)!
+    if grams.Kilograms != 1.25m { Panic("Gram conversion") }
+    let tiny = JsonSerializer.Deserialize<Mass>("{\"value\":-1e-28,\"unit\":\"kg\"}", options)!
+    if tiny.Kilograms != -0.0000000000000000000000000001m { Panic("Smallest decimal place") }
+    let zero = JsonSerializer.Deserialize<Mass>("{\"unit\":\"kg\",\"value\":0}", options)!
+    if JsonSerializer.Serialize<Mass>(zero, options)! != "{\"value\":0,\"unit\":\"kg\"}" { Panic("Zero needs both fields") }
+
+    let missing = JsonSerializer.Deserialize<Mass>("{\"value\":0}", options)
+    if !(missing is .Failure(JsonReadMappingError missingError) && missingError is JsonReadMappingError.MissingField("unit")) { Panic("Missing unit cause") }
+    let unknown = JsonSerializer.Deserialize<Mass>("{\"value\":1,\"unit\":\"oz\"}", options)
+    if !(unknown is .Failure(JsonReadMappingError unknownError) && unknownError is JsonReadMappingError.ConverterFailure(JsonError.Converter("Unsupported mass unit: oz"))) { Panic("Unknown unit cause") }
+    let rounded = JsonSerializer.Deserialize<Mass>("{\"value\":1e-29,\"unit\":\"kg\"}", options)
+    if !(rounded is .Failure(JsonReadMappingError roundedError) && roundedError is JsonReadMappingError.ConverterFailure(JsonError.NumberOutOfRange)) { Panic("Decimal range cause") }
+
+    for invalid in ["{}", "{\"value\":1}", "{\"unit\":\"kg\"}", "null", "[]",
+        "{\"value\":\"1.2\",\"unit\":\"kg\"}", "{\"value\":1,\"unit\":0}",
+        "{\"value\":1,\"unit\":\"oz\"}", "{\"value\":1,\"unit\":\"KG\"}",
+        "{\"value\":1,\"value\":2,\"unit\":\"kg\"}", "{\"value\":1e80,\"unit\":\"kg\"}",
+        "{\"value\":1e-29,\"unit\":\"kg\"}", "{\"value\":1e-28,\"unit\":\"g\"}",
+        "{\"value\":1e-28,\"unit\":\"lb\"}"] {
+        let wire = "{\"Weight\":" + invalid + "}"
+        if JsonSerializer.Deserialize<Shipment>(wire, options) is .Ok(_) { Panic("Accepted invalid shipment: " + wire) }
+    }
+}

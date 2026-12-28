@@ -5,7 +5,10 @@ two catalogues. Swedish selects kilograms with two decimal places. US English
 selects pounds with one decimal place and a full name.
 
 ```raven
-let weight = Mass.Parse("1250 g", Culture.Invariant)!
+let options = JsonSerializerOptions()
+options.Converters.Add(MassJsonConverter())!
+let shipment = JsonSerializer.Deserialize<Shipment>("{\"Weight\":{\"value\":1250,\"unit\":\"g\"}}", options)!
+let weight = shipment.Weight
 Console.WriteLine(swedish["ParcelMass", weight])
 Console.WriteLine(english["ParcelMass", weight])
 ```
@@ -15,13 +18,34 @@ Console.WriteLine(english["ParcelMass", weight])
 | Swedish | `Paketets vikt: {0:kg:F2}` | `Paketets vikt: 1,25 kg` |
 | US English | `Shipping weight: {0:lb:name:F1}` | `Shipping weight: 2.8 pounds` |
 
+## Send a shipment as JSON
+
+The sample first prints the shipment in kilograms:
+
+```json
+{"Weight":{"value":1.25,"unit":"kg"}}
+```
+
+[MassJsonConverter](ShippingLabels/Shipment.rvn) belongs to the application.
+Register it on the serializer options before their first use. Both lowercase
+properties are required, in either order. The unit is a case-sensitive
+`kg`, `g` or `lb`. Numeric input can use decimal or exponent notation.
+The magnitude and its conversion to stored kilograms must be exactly
+representable as Decimal. A missing field, wrong JSON type, unknown unit or
+out-of-range number returns a mapping failure. The JSON parser rejects
+duplicate fields. Extra properties are skipped.
+
+Output always includes a JSON number and `"unit":"kg"`, including for zero.
+The converter reads and writes number text directly. Display culture, label
+rounding and the caller’s original unit do not participate in serialization.
+
 ## Run it
 
 Set `NeoClrBundleRoot` to an absolute development SDK path with Neo.Units
 included (`--with-units`). Put the matching `rvnc` and `neoclr` executables on
 your path, or set `RVNC` and `NEOCLR` to their paths. From this folder, run
 `./run.sh interpreter` or `./run.sh jit`. The script compiles the library and
-app separately and checks the public contracts before printing both labels.
+app separately, checks JSON round trips and invalid inputs, and prints the canonical shipment and both labels. The JIT run uses Python 3 to resolve the shipment DTO’s reflection roots against the freshly built assembly.
 
 ## Use the library
 

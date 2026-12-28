@@ -1,11 +1,18 @@
 import System.*
 import System.Globalization.*
+import System.Data.Json.*
 import Neo.Localization.*
-import Parcel.Units.*
 
 func Main(args: string[]) {
-    if args.Length == 1 && args[0] == "--check" { CheckMass() }
-    let weight = Mass.Parse("1250 g", Culture.Invariant)!
+    let options = JsonSerializerOptions()
+    options.Converters.Add(MassJsonConverter())!
+    if args.Length == 1 && args[0] == "--check" {
+        CheckMass()
+        CheckShipmentJson(options)
+    }
+    let shipment = JsonSerializer.Deserialize<Shipment>("{\"Weight\":{\"value\":1250,\"unit\":\"g\"}}", options)!
+    let weight = shipment.Weight
+    Console.WriteLine(JsonSerializer.Serialize<Shipment>(shipment, options)!)
     let provider = JsonLocalizerProvider("resources")
     let swedish = provider.Load(Culture.SwedishSweden)!
     let english = provider.Load(Culture.EnglishUnitedStates)!

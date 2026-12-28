@@ -1,0 +1,85 @@
+import System.*
+import System.Data.Json.*
+import System.Globalization.*
+
+// The reader has already validated JSON number syntax. Decimal.Parse accepts
+// fixed-point text and can round. Accept only exactly representable magnitudes.
+internal static class MassNumber {
+    static func RangeError() -> JsonReadMappingError =>
+        JsonReadMappingError.ConverterFailure(JsonError.NumberOutOfRange)
+
+    // Count fractional places, discounting trailing zeros even in the integer part.
+    static func MinimumScale(value: Decimal) -> int {
+        let bytes = value.ToString("G", Culture.Invariant).Utf8Bytes
+        var scale: int = value.Scale
+        var i = bytes.Length
+        while i > 0 {
+            i -= 1
+            if bytes[i] == 46 { continue }
+            if bytes[i] != 48 { break }
+            scale -= 1
+        }
+        return scale
+    }
+
+    static func Read(text: string) -> Result<Decimal, JsonReadMappingError> {
+        let bytes = text.Utf8Bytes
+        let first = if bytes[0] == 45 { 1 } else { 0 }
+        var end = first
+        var point = -1
+        while end < bytes.Length && bytes[end] != 69 && bytes[end] != 101 {
+            if bytes[end] == 46 { point = end }
+            end += 1
+        }
+        if point < 0 { point = end }
+        let fractionStart = if point == end { end } else { point + 1 }
+        var digits = text[first..point] + text[fractionStart..end]
+        let coefficient = digits.Utf8Bytes
+        var start = 0
+        while start < coefficient.Length && coefficient[start] == 48 { start += 1 }
+        if start == coefficient.Length && end == bytes.Length {
+            return Decimal.Parse(text).MapError(error => RangeError())
+        }
+        if start == coefficient.Length { return Ok(0m) }
+
+        var exponent = 0
+        if end < bytes.Length {
+            var i = end + 1
+            let negative = bytes[i] == 45
+            if negative || bytes[i] == 43 { i += 1 }
+            while i < bytes.Length {
+                // A larger exponent cannot be cancelled by this mantissa.
+                if exponent > bytes.Length + 28 { return Failure(RangeError()) }
+                exponent = exponent * 10 + bytes[i] - 48
+                i += 1
+            }
+            if negative { exponent = -exponent }
+        }
+
+        var scale = end - fractionStart - exponent
+        var last = coefficient.Length
+        // Preserve the supplied scale whenever Decimal can hold it.
+        while (scale > 28 || last - start > 29) && scale > 0 && coefficient[last - 1] == 48 {
+            last -= 1
+            scale -= 1
+        }
+        digits = digits[start..last]
+        if scale > 28 || digits.Length > 29 || digits.Length - scale > 29 { return Failure(RangeError()) }
+        while scale < 0 {
+            digits += "0"
+            scale += 1
+        }
+        // Decimal's coefficient is an unsigned 96-bit integer. At 29 digits,
+        // Parse may otherwise round a fractional digit to fit that coefficient.
+        if digits.Length == 29 && String.CompareOrdinal(digits, "79228162514264337593543950335") > 0 {
+            if scale == 0 || !digits.EndsWith("0") { return Failure(RangeError()) }
+            digits = digits[0..28]
+            scale -= 1
+        }
+        while digits.Length <= scale { digits = "0" + digits }
+        let split = digits.Length - scale
+        var fixedPoint = if scale == 0 { digits } else { digits[0..split] + "." + digits[split..digits.Length] }
+        if first == 1 { fixedPoint = "-" + fixedPoint }
+        return Decimal.Parse(fixedPoint).MapError(error => RangeError())
+    }
+}
