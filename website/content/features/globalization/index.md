@@ -63,6 +63,8 @@ Import `Neo.Humanizer.*` and choose the form your reader needs. The sample displ
 
 Omit the culture for invariant English or pass a culture such as `Culture.SwedishSweden`. Languages without spellout rules display localized digits. [Number words sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Word extensions](/docs/api/Neo/Humanizer/IntegerWordExtensions/) · [Ordinalize overloads](/docs/api/Neo/Humanizer/IntegerOrdinals/method_Ordinalize.html)
 
+For a translated ranking, pass `HumanizedInteger(2)` to the localizer. The English resource uses `You finished {0:ordinal}.` and prints “You finished 2nd.” The Swedish resource uses `Du kom på {0:ordinal-words} plats.` and prints “Du kom på andra plats.” A resource can also use `{0:words}` for a count such as “two” or “två”. [HumanizedInteger API](/docs/api/Neo/Humanizer/HumanizedInteger/)
+
 ## Write a formatted value into UTF-8
 
 The optional Neo.Units library uses the same writer for a quantity and its unit. In Swedish, 2,400.5 metres displays as `2,40 km`. For full names, British English displays whole kilometres as `1 kilometre` or `2 kilometres`. The formatter selects the name after rounding to the requested precision. Supply a Neo.Localization localizer to override individual unit patterns. Missing translations fall back to the packaged catalogue for the requested culture.

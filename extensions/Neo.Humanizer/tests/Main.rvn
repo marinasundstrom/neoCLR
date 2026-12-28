@@ -51,4 +51,10 @@ func Main() {
     Check(2147483647.ToOrdinalWords(), "two billion one hundred forty-seven million four hundred eighty-three thousand six hundred forty-seventh")
     Check(dozen.ToWords(ar), dozen.ToString("D", ar))
     Check(dozen.ToOrdinalWords(ar), dozen.ToString("D", ar))
+    let rank = HumanizedInteger(2)
+    let forms = "{0:ordinal} / {0:words} / {0:ordinal-words}"
+    Check(String.Format(Culture.EnglishUnitedStates, forms, rank), "2nd / two / second")
+    Check(String.Format(sv, forms, rank), "2:a / två / andra")
+    Check(String.Format(sv, "{0} / {0:D3}", rank), "2 / 002")
+    Check(String.Format(ar, forms, HumanizedInteger(dozen)), dozen.ToString("D", ar) + " / " + dozen.ToString("D", ar) + " / " + dozen.ToString("D", ar))
 }

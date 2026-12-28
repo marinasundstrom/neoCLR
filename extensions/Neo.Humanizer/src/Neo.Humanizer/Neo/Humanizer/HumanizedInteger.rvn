@@ -1,0 +1,19 @@
+module Neo.Humanizer
+
+import System.*
+import System.Globalization.*
+
+/// Carries an integer until a format string selects how to display it.
+public record struct HumanizedInteger(val Value: int) : Formattable {
+    /// Displays the integer using invariant digits.
+    override func ToString() -> string => Value.ToString()
+
+    /// Accepts ordinal, words and ordinal-words using the supplied culture.
+    /// Empty and standard integer formats use the usual Int32 formatting rules.
+    func ToString(format: string, culture: Culture) -> string => match format {
+        "ordinal" => Value.Ordinalize(culture)
+        "words" => Value.ToWords(culture)
+        "ordinal-words" => Value.ToOrdinalWords(culture)
+        _ => Value.ToString(format, culture)
+    }
+}
