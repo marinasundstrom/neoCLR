@@ -40,12 +40,12 @@ a repeating region.
 {{POST_LIST_TEMPLATE}}
 ```
 
-The `@for` clause generates a Raven loop over the local `posts` collection. Each iteration writes one list item.
+The list comprehension generates a Raven loop over the local `posts` collection. Each iteration writes one list item.
 The macro translates the `href` binding into an `HtmlWriter.WriteAttribute`
 call and the label binding into `HtmlWriter.WriteText`. For example, the
 label `Café & <茶>` becomes `Café &amp; &lt;茶&gt;` in the HTML source.
 
-The macro runs on the compiler’s .NET host. The emitted calls run inline on neoCLR and use the local `html` writer each time the home page renders.
+The current Raven compiler is written in C# and hosts macros on .NET. At build time, the macro uses Raven’s .NET compiler API to generate code. At request time, that code runs on neoCLR and writes to the page’s `HtmlWriter`. The Raven bootstrap project is porting the compiler to run natively on neoCLR.
 
 Raven also uses HTML-shaped macros on .NET. Its Blazor sample expands
 `markup!` into a `RenderFragment` and exposes embedded expressions to the

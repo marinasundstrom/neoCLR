@@ -1,5 +1,7 @@
 import System.*
 import System.Collections.Generic.*
+import System.Collections.Immutable.*
+import Raven.CodeAnalysis.Syntax.*
 import System.Text.StringBuilder
 import System.Text.RegularExpressions.Regex
 import Raven.CodeAnalysis.Macros.*
@@ -8,19 +10,86 @@ import Raven.CodeAnalysis.Text.TextSpan
 
 [assembly: RavenCompilerPlugin(typeof(HtmlMacro))]
 
-public class HtmlMacro : IMacroDefinition {
+public class HtmlMacro : IMacroDefinition, IMacroCompletionProvider, IMacroFragmentProvider, IMacroEmbeddedLanguageProvider, IMacroTokenClassifier {
     val Name: string => "html"
     val InvocationTargets: MacroInvocationTargets => MacroInvocationTargets.Statement
 
-    // The grammar only admits identifiers and member paths in binding positions.
     private static val tokens = Regex(
-        "\\G(?:@for\\s+(?<item>[A-Za-z_]\\w*)\\s+in\\s+(?<items>[A-Za-z_]\\w*)\\s*\\{" +
-        "|(?<end>\\})" +
+        "\\G(?:\\{\\s*\\[\\s*for\\s+(?<item>[A-Za-z_]\\w*)\\s+in\\s+(?<items>[A-Za-z_]\\w*)\\s*=>\\s*html!\\s*\\{" +
+        "|(?<end>\\}\\s*\\]\\s*\\})" +
         "|</(?<close>h1|h2|ul|li|a)>" +
-        "|<(?<open>h1|h2|ul|li|a)(?:\\s+href=\"@(?<href>[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*)\")?>" +
-        "|@(?<value>[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*)" +
-        "|(?<text>[^<@}]+))"
+        "|<(?<open>h1|h2|ul|li|a)(?:\\s+href=\\{(?<href>[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*)\\})?>" +
+        "|\\{(?<value>[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*)\\}" +
+        "|(?<text>[^<{}]+))"
     )
+
+    // Also recognize incomplete member access while the user is typing.
+    private static val bindings = Regex(
+        "\\{\\s*\\[\\s*for\\s+(?<item>[A-Za-z_]\\w*)\\s+in\\s+(?<items>[A-Za-z_]\\w*)\\s*=>\\s*html!\\s*\\{" +
+        "|(?<end>\\}\\s*\\]\\s*\\})|\\{(?<value>[A-Za-z_]\\w*(?:\\.\\w*)*)\\}?"
+    )
+
+    func GetEmbeddedLanguageProjection(context: TokenTreeMacroContext) -> MacroEmbeddedLanguageProjection? {
+        let body = context.GetBodyText()
+        let projected = StringBuilder(body)
+        let matches = bindings.Matches(body)
+        for n in 0..matches.Count {
+            let part = matches[n]
+            for i in part.Index..(part.Index + part.Length) {
+                if body[i] != '\r' && body[i] != '\n' { projected[i] = ' ' }
+            }
+        }
+        return context.CreateEmbeddedLanguageProjection("html", projected.ToString())
+    }
+
+    func GetFragmentRegions(context: TokenTreeMacroContext) -> ImmutableArray<MacroFragmentRegion> {
+        var regions: ImmutableArray<MacroFragmentRegion> = []
+        var locals: ImmutableArray<MacroFragmentLocal> = []
+        let matches = bindings.Matches(context.GetBodyText())
+        for n in 0..matches.Count {
+            let part = matches[n]
+            let item = part.Groups["item"]
+            let source = part.Groups["items"]
+            let value = part.Groups["value"]
+            if item.Success {
+                let span = TextSpan(source.Index, source.Length)
+                regions = regions.Add(context.CreateFragmentRegion(MacroFragmentKind.Expression, span, locals))
+                locals = locals.Add(context.CreateSequenceElementLocal(item.Value, span, TextSpan(item.Index, item.Length)))
+            } else if value.Success {
+                regions = regions.Add(context.CreateFragmentRegion(MacroFragmentKind.Expression, TextSpan(value.Index, value.Length), locals))
+            } else if locals.Length > 0 {
+                locals = locals.RemoveAt(locals.Length - 1)
+            }
+        }
+        return regions
+    }
+
+    func GetCompletions(context: TokenTreeMacroContext, bodyRelativePosition: int) -> ImmutableArray<MacroCompletionItem> {
+        let prefix = context.GetBodyText().Substring(0, bodyRelativePosition)
+        let tag = Regex.Match(prefix, "</?(?<prefix>[a-z0-9]*)$")
+        let attribute = Regex.Match(prefix, "<a\\s+(?<prefix>[a-z]*)$")
+        if !tag.Success && !attribute.Success { return [] }
+        let typed = if tag.Success { tag.Groups["prefix"] } else { attribute.Groups["prefix"] }
+        let names: string[] = if tag.Success { ["h1", "h2", "ul", "li", "a"] } else { ["href"] }
+        var result: ImmutableArray<MacroCompletionItem> = []
+        for name in names {
+            if name.StartsWith(typed.Value, StringComparison.Ordinal) {
+                result = result.Add(MacroCompletionItem(name, name, TextSpan(typed.Index, typed.Length)))
+            }
+        }
+        return result
+    }
+
+    func ClassifyToken(context: TokenTreeMacroContext, token: SyntaxToken) -> MacroTokenClassification {
+        let body = context.GetBodyText()
+        let start = token.Span.Start
+        if start > 0 && (body[start - 1] == '<' || body[start - 1] == '/') && token.Kind == SyntaxKind.IdentifierToken {
+            return MacroTokenClassification.Keyword
+        }
+        if token.ValueText == "for" || token.ValueText == "in" || token.ValueText == "html" { return MacroTokenClassification.Keyword }
+        if token.Kind == SyntaxKind.IdentifierToken { return MacroTokenClassification.Identifier }
+        return MacroTokenClassification.Default
+    }
 
     func Expand(context: TokenTreeMacroContext) -> FreestandingMacroExpansionResult {
         let body = context.GetBodyText()
@@ -29,11 +98,11 @@ public class HtmlMacro : IMacroDefinition {
         var index = 0
         while index < body.Length {
             let token = tokens.Match(body, index)
-            if !token.Success { return Invalid(context, index, "Expected an HTML tag, @binding, or @for loop.") }
+            if !token.Success { return Invalid(context, index, "Expected an HTML tag, {binding}, or a list comprehension.") }
             let parts = token.Groups
             if parts["item"].Success {
                 code.AppendLine("for " + parts["item"].Value + " in " + parts["items"].Value + " {")
-                scopes.Push("@for")
+                scopes.Push("for")
             } else if parts["open"].Success {
                 let tag = parts["open"].Value
                 code.AppendLine("html.StartElement(\"" + tag + "\")?")
@@ -43,11 +112,11 @@ public class HtmlMacro : IMacroDefinition {
                     code.AppendLine("html.WriteAttribute(\"href\", " + parts["href"].Value + ")?")
                 }
             } else if parts["close"].Success || parts["end"].Success {
-                let closing = if parts["end"].Success { "@for" } else { parts["close"].Value }
+                let closing = if parts["end"].Success { "for" } else { parts["close"].Value }
                 if scopes.Count == 0 || scopes.Pop() != closing {
                     return Invalid(context, index, "Mismatched closing tag or loop.")
                 }
-                code.AppendLine(if closing == "@for" { "}" } else { "html.EndElement()?" })
+                code.AppendLine(if closing == "for" { "}" } else { "html.EndElement()?" })
             } else if parts["value"].Success {
                 code.AppendLine("html.WriteText(" + parts["value"].Value + ")?")
             } else {

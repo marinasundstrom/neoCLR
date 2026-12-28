@@ -8,6 +8,14 @@ assistant used a Raven plugin running on the .NET compiler host to generate a
 native link renderer. The author clarified that the template itself should express
 the markup and repetition. The prototype translates a small HTML-shaped template
 inline in the page renderer. An `@for` clause and post bindings compile to ordinary writer calls.
+The author then pointed to Raven’s Blazor showcase and proposed its brace-delimited
+bindings and list-comprehension syntax for the inline view. The sample now uses that syntax.
+After the author reported a missing binding on an edit, the assistant exercised
+the language server with an unsaved edit and its reversal. Each version resolved
+`posts.Add` to the same local. Hover, member completion and the loop variable’s
+type hint resolve the post model. The author requested an explicit explanation
+that the macro uses the C# compiler’s .NET API today and that the bootstrap
+project is porting the compiler to run on neoCLR.
 The author requested website coverage for Raven macros
 and a later feature on the Markdown CMS. See the [navigation prototype](experiments/navigation-macro/README.md).
 
