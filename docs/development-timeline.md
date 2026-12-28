@@ -11,6 +11,24 @@ The provider would supply its placeholder syntax. A macro could check SQL gramma
 at compile time. Checking tables and columns would also require a schema.
 The interpolation API, dialect checks and schema source remain open design questions.
 
+The author also suggested that each provider could ship analyzers to warn about
+potential SQL injection in ordinary calls as well as macro use. One candidate
+diagnostic is an interpolated string rendered before it reaches a SQL API.
+Where a hole represents a value, a fix could preserve it as a bound parameter.
+Identifiers and other SQL syntax need separate handling. A warning about how
+command text is built answers a different question from whether that text parses.
+
+The author clarified that the macro’s primary purpose is SQL authoring: check the
+structure of the command and provide syntax highlighting and completion while
+writing it. A provider could offer keyword completion using its dialect alone,
+then add table and column completion when a schema is available.
+
+The author pointed to Raven’s existing LINQ-style
+[`query!` macro](https://github.com/marinasundstrom/Raven/blob/main/src/Raven.Macros/Query.rvn)
+as a precedent. Its editor tests cover keyword classification, member completion
+and hover inside embedded Raven expressions. A SQL provider could reuse that
+editor integration while emitting a parameterized statement for its own dialect.
+
 ## 2026-12-28 — Organize Guides by the reader’s question
 
 The author identified repetition in the inherited site navigation and asked for
