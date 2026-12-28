@@ -1,6 +1,6 @@
 # Formatting a length into UTF-8
 
-LengthDemo uses the optional Neo.Units library. It displays 2,400.5 metres as `2,40 km` in Swedish, then shows whole kilometres as `2 kilometres` and `1 kilometre` in British English. The length also displays as `2400.5 m` through its parameterless `ToString()`. A speed entered as 36 kilometres per hour displays as `10 m/s` by default. Passing the unit, full-name display and British English culture produces `36.0 kilometres per hour`.
+LengthDemo uses the optional Neo.Units library. It displays 2,400.5 metres as `2,40 km` in Swedish, then shows whole kilometres as `2 kilometres` and `1 kilometre` in British English. The length also displays as `2400.5 m` through its parameterless `ToString()`. A 5 km distance displays as `3.11 mi` at two decimal places. Its `Miles` property retains the conversion at Decimal precision. A speed entered as 36 kilometres per hour displays as `10 m/s` by default. Passing the unit, full-name display and British English culture produces `36.0 kilometres per hour`.
 
 Build the native library bundle with `scripts/build-native-class-library.py --with-units` alongside the usual build arguments. Point `NeoClrBundleRoot` at the SDK containing that library bundle before building LengthDemo.rvnproj. Both length and speed delegate numeric formatting to the same UTF-8 destination. [Formatting contract](../../api-docs/text-numbers.md#composable-utf-8-formatting-development)
 

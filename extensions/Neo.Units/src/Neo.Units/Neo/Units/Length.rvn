@@ -8,10 +8,21 @@ public struct Length {
     /// Constructs a length from whole or fractional metres.
     init(meters: Decimal) { Meters = meters }
 
+    private static val MetersPerMile: Decimal => 1609.344m
+
+    /// Constructs a length from decimal kilometres, storing the result in metres.
+    static func FromKilometers(value: Decimal) -> Length => Length(value * 1000m)
+
+    /// Constructs a length in international miles. One mile is exactly 1609.344 metres.
+    static func FromMiles(value: Decimal) -> Length => Length(value * MetersPerMile)
+
     /// The original quantity in metres.
     val Meters: Decimal
     /// The quantity in kilometres, subject to Decimal precision.
     val Kilometers: Decimal => Meters * 0.001m
+
+    /// The quantity in international miles, rounded to the available Decimal precision.
+    val Miles: Decimal => Meters / MetersPerMile
 
     /// Displays metres with the SI symbol and invariant decimal formatting.
     override func ToString() -> string => ToString(LengthUnit.Meters, UnitDisplay.Symbol, Culture.Invariant)
@@ -22,13 +33,17 @@ public struct Length {
         return LengthFormatter().Format(self, LengthFormat(unit, display, amount.Scale), culture)
     }
 
-    internal func InUnit(unit: LengthUnit) -> Decimal => if unit == LengthUnit.Kilometers { Kilometers } else { Meters }
+    internal func InUnit(unit: LengthUnit) -> Decimal {
+        if unit == LengthUnit.Miles { return Miles }
+        if unit == LengthUnit.Kilometers { return Kilometers }
+        return Meters
+    }
 }
 
 /// Selects the unit used to display a length.
-public enum LengthUnit { Meters, Kilometers }
+public enum LengthUnit { Meters, Kilometers, Miles }
 
-/// Selects an SI symbol or a localized full unit name.
+/// Selects a unit symbol or a localized full unit name.
 public enum UnitDisplay { Symbol, FullName }
 
 /// Carries the supplied fraction-digit count when it falls outside 0–28.
