@@ -306,6 +306,80 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    #[test]
+    fn constructor_search_rejects_retained_open_adapter_by_its_definition() {
+        let source = neoclr::assemble(
+            ".module OpenAdapter
+.type class System.Object
+.end
+.type class Adapter<T>
+.end
+.function neoCLR.Runtime.ReflectionConstructArgsCheck(RuntimeTypeHandle,Int32,System.Object,arrayref<System.Object>) -> Int32
+.methodimpl InternalCall
+.end
+.entry Main
+.function Main() -> Int32
+ldc.i4 0
+ret
+.end",
+        )
+        .unwrap();
+        let definitions: Vec<_> = source
+            .types
+            .iter()
+            .map(|t| t.definition.clone().unwrap())
+            .collect();
+        let methods: Vec<_> = source
+            .functions
+            .iter()
+            .map(|f| f.definition.clone().unwrap())
+            .collect();
+        let id = &definitions[1];
+        let mut projected = source.clone();
+        let token =
+            neoclr::native_metadata::retain_definition_token(&mut projected, &source, id, None)
+                .unwrap();
+        let roots = bind(
+            &mut projected,
+            &source,
+            &definitions,
+            &methods,
+            &json!({"types":[{"definition":id,"constructors":true,"construct":true}]}),
+        )
+        .unwrap();
+        assert!(roots.is_empty());
+        let check = &projected.functions[0];
+        let call = FunctionRef {
+            import: None,
+            definition: check.definition.clone(),
+            name: check.name.clone(),
+            owner: None,
+            instance: false,
+            parameters: check.parameters.clone(),
+            generic_arguments: vec![],
+        };
+        let object = Type::from_name("System.Object");
+        let main = &mut projected.functions[1];
+        main.locals = vec![object.clone()];
+        main.body = vec![
+            token,
+            Op::Int(0),
+            Op::LocalAddress(0),
+            Op::InitializeObject(object.clone()),
+            Op::Load(0),
+            Op::Int(0),
+            Op::NewArray(object),
+            Op::Call(call),
+            Op::Return,
+        ];
+        let program = neoclr::LoadedProgram::new(&projected).unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program.run(neoclr::Limits::default()).unwrap().value,
+            neoclr::Value::Int32(2)
+        );
+    }
+
     fn execute(
         check: bool,
         retained: bool,

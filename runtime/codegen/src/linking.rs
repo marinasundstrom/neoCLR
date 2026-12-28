@@ -516,13 +516,15 @@ pub fn prepare(
     }
     let function_snapshot_start = joined.functions.len();
     let mut function_projections = vec![];
-    let function_roots = super::reflection_snapshots::bind_functions(
-        &mut joined,
-        &source_metadata,
-        &mut function_projections,
-        root,
-        &reflection_roots,
-    )?;
+    let function_roots = source_metadata.with_metadata_lookups(|source| {
+        super::reflection_snapshots::bind_functions(
+            &mut joined,
+            source,
+            &mut function_projections,
+            root,
+            &reflection_roots,
+        )
+    })?;
     reflection_roots.extend(function_roots);
     if !function_projections.is_empty() {
         let retention =
