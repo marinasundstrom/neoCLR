@@ -4,21 +4,26 @@ import System.*
 import System.Globalization.*
 
 internal static class IntegerWords {
-    static func Render(value: int, culture: Culture, ordinal: bool) -> string {
+    static func Render(value: int, culture: Culture, ordinal: bool, gender: GrammaticalGender) -> string {
         let swedish = culture.Language.Code == "sv"
         if !swedish && culture.Language.Code != "en" && culture.Name != "" { return value.ToString("D", culture) }
         let signed: long = value
         let magnitude = if signed < 0 { -signed } else { signed }
-        let words = Group(magnitude, ordinal, swedish, culture.Name == "en-GB")
+        let words = Group(magnitude, ordinal, swedish, culture.Name == "en-GB", gender)
         return if signed < 0 { "minus " + words } else { words }
     }
 
-    private static func Group(number: long, ordinal: bool, swedish: bool, british: bool) -> string {
-        if number < 100 { return Small((int)number, ordinal, swedish) }
+    private static func Group(number: long, ordinal: bool, swedish: bool, british: bool, gender: GrammaticalGender) -> string {
+        if number < 100 { return Small((int)number, ordinal, swedish, gender) }
         let scale = if number >= 1000000000 { 1000000000 } else if number >= 1000000 { 1000000 } else if number >= 1000 { 1000 } else { 100 }
         let count = number / scale
         let rest = number % scale
-        let multiple = Group(count, false, swedish, british)
+        // The scale supplies the gender of its multiplier. The remainder
+        // agrees with the noun supplied by the caller.
+        let scaleGender = if scale >= 1000000 { GrammaticalGender.Common }
+            else if scale == 1000 && count > 1 { gender }
+            else { GrammaticalGender.Neuter }
+        let multiple = Group(count, false, swedish, british, scaleGender)
         var prefix = ""
         if swedish {
             if scale == 100 { prefix = multiple + "hundra" }
@@ -27,8 +32,7 @@ internal static class IntegerWords {
                 prefix = if multiple.EndsWith("ett") { multiple[0..(multiple.Length - 1)] + "tusen" } else { multiple + "tusen" }
             } else {
                 let swedishNoun = if scale == 1000000 { "miljon" } else { "miljard" }
-                let common = if multiple.EndsWith("ett") { multiple[0..(multiple.Length - 3)] + "en" } else { multiple }
-                prefix = common + " " + swedishNoun
+                prefix = multiple + " " + swedishNoun
                 if count > 1 && !(ordinal && rest == 0) { prefix += "er" }
             }
             if rest == 0 {
@@ -36,7 +40,7 @@ internal static class IntegerWords {
                 return prefix + (if scale >= 1000000 { "te" } else { "de" })
             }
             let separator = if scale == 100 && !ordinal { "" } else { " " }
-            return prefix + separator + Group(rest, ordinal, true, false)
+            return prefix + separator + Group(rest, ordinal, true, false, gender)
         }
         let noun = match scale {
             100 => "hundred"
@@ -47,12 +51,16 @@ internal static class IntegerWords {
         prefix = multiple + " " + noun
         if rest == 0 { return if ordinal { prefix + "th" } else { prefix } }
         let joiner = if british && rest < 100 { " and " } else { " " }
-        return prefix + joiner + Group(rest, ordinal, false, british)
+        return prefix + joiner + Group(rest, ordinal, false, british, gender)
     }
 
-    private static func Small(number: int, ordinal: bool, swedish: bool) -> string {
+    private static func Small(number: int, ordinal: bool, swedish: bool, gender: GrammaticalGender) -> string {
         if number < 20 {
-            if swedish { return if ordinal { SwedishOrdinal(number) } else { SwedishCardinal(number) } }
+            if swedish {
+                if ordinal { return SwedishOrdinal(number) }
+                if number == 1 && gender == GrammaticalGender.Common { return "en" }
+                return SwedishCardinal(number)
+            }
             return if ordinal { EnglishOrdinal(number) } else { EnglishCardinal(number) }
         }
         let decade = number / 10
@@ -62,7 +70,7 @@ internal static class IntegerWords {
             if !ordinal { return tens }
             return if swedish { tens + "nde" } else { tens[0..(tens.Length - 1)] + "ieth" }
         }
-        return tens + (if swedish { "" } else { "-" }) + Small(ones, ordinal, swedish)
+        return tens + (if swedish { "" } else { "-" }) + Small(ones, ordinal, swedish, gender)
     }
 
     private static func EnglishCardinal(index: int) -> string => match index {

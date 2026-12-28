@@ -1,0 +1,9 @@
+module Neo.Humanizer
+
+/// Selects the grammatical gender of the noun that a number modifies.
+public enum GrammaticalGender {
+    /// Swedish en nouns, such as fil.
+    Common
+    /// Swedish ett nouns, such as brev.
+    Neuter
+}
