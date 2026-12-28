@@ -24,5 +24,11 @@
   "mile.two": "ميلان",
   "mile.few": "{0} أميال",
   "mile.many": "{0} ميلاً",
-  "mile.other": "{0} ميل"
+  "mile.other": "{0} ميل",
+  "mile-per-hour.zero": "{0} ميل في الساعة",
+  "mile-per-hour.one": "{0} ميل في الساعة",
+  "mile-per-hour.two": "{0} ميل في الساعة",
+  "mile-per-hour.few": "{0} ميل في الساعة",
+  "mile-per-hour.many": "{0} ميل في الساعة",
+  "mile-per-hour.other": "{0} ميل في الساعة"
 }

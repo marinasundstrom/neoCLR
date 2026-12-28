@@ -8,5 +8,7 @@
   "kilometer-per-hour.one": "{0} kilometre per hour",
   "kilometer-per-hour.other": "{0} kilometres per hour",
   "mile.one": "{0} mile",
-  "mile.other": "{0} miles"
+  "mile.other": "{0} miles",
+  "mile-per-hour.one": "{0} mile per hour",
+  "mile-per-hour.other": "{0} miles per hour"
 }

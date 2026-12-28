@@ -13,5 +13,9 @@
   "kilometer-per-hour.other": "{0} קילומטר לשעה",
   "mile.one": "{0} מייל",
   "mile.two": "{0} מייל",
-  "mile.other": "{0} מייל"
+  "mile.other": "{0} מייל",
+  "mile-per-hour.one": "{0} מייל לשעה",
+  "mile-per-hour.two": "{0} מייל לשעה",
+  "mile-per-hour.many": "{0} מייל לשעה",
+  "mile-per-hour.other": "{0} מייל לשעה"
 }

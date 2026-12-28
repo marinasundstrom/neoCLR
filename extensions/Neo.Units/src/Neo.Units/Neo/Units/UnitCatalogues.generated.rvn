@@ -44,6 +44,12 @@ internal class UnitCatalogues : Localizer {
         if key == "mile.few" { return Some("{0} أميال") }
         if key == "mile.many" { return Some("{0} ميلاً") }
         if key == "mile.other" { return Some("{0} ميل") }
+        if key == "mile-per-hour.zero" { return Some("{0} ميل في الساعة") }
+        if key == "mile-per-hour.one" { return Some("{0} ميل في الساعة") }
+        if key == "mile-per-hour.two" { return Some("{0} ميل في الساعة") }
+        if key == "mile-per-hour.few" { return Some("{0} ميل في الساعة") }
+        if key == "mile-per-hour.many" { return Some("{0} ميل في الساعة") }
+        if key == "mile-per-hour.other" { return Some("{0} ميل في الساعة") }
         return None
     }
 
@@ -58,6 +64,8 @@ internal class UnitCatalogues : Localizer {
         if key == "kilometer-per-hour.other" { return Some("{0} kilometres per hour") }
         if key == "mile.one" { return Some("{0} mile") }
         if key == "mile.other" { return Some("{0} miles") }
+        if key == "mile-per-hour.one" { return Some("{0} mile per hour") }
+        if key == "mile-per-hour.other" { return Some("{0} miles per hour") }
         return None
     }
 
@@ -72,6 +80,8 @@ internal class UnitCatalogues : Localizer {
         if key == "kilometer-per-hour.other" { return Some("{0} kilomètres par heure") }
         if key == "mile.one" { return Some("{0} mile") }
         if key == "mile.other" { return Some("{0} miles") }
+        if key == "mile-per-hour.one" { return Some("{0} mile par heure") }
+        if key == "mile-per-hour.other" { return Some("{0} miles par heure") }
         return None
     }
 
@@ -91,6 +101,10 @@ internal class UnitCatalogues : Localizer {
         if key == "mile.one" { return Some("{0} מייל") }
         if key == "mile.two" { return Some("{0} מייל") }
         if key == "mile.other" { return Some("{0} מייל") }
+        if key == "mile-per-hour.one" { return Some("{0} מייל לשעה") }
+        if key == "mile-per-hour.two" { return Some("{0} מייל לשעה") }
+        if key == "mile-per-hour.many" { return Some("{0} מייל לשעה") }
+        if key == "mile-per-hour.other" { return Some("{0} מייל לשעה") }
         return None
     }
 
@@ -105,6 +119,8 @@ internal class UnitCatalogues : Localizer {
         if key == "kilometer-per-hour.other" { return Some("{0} किलोमीटर प्रति घंटा") }
         if key == "mile.one" { return Some("{0} मील") }
         if key == "mile.other" { return Some("{0} मील") }
+        if key == "mile-per-hour.one" { return Some("{0} मील प्रति घंटा") }
+        if key == "mile-per-hour.other" { return Some("{0} मील प्रति घंटा") }
         return None
     }
 
@@ -119,6 +135,8 @@ internal class UnitCatalogues : Localizer {
         if key == "kilometer-per-hour.other" { return Some("{0} kilometers per hour") }
         if key == "mile.one" { return Some("{0} mile") }
         if key == "mile.other" { return Some("{0} miles") }
+        if key == "mile-per-hour.one" { return Some("{0} mile per hour") }
+        if key == "mile-per-hour.other" { return Some("{0} miles per hour") }
         return None
     }
 
@@ -133,6 +151,8 @@ internal class UnitCatalogues : Localizer {
         if key == "kilometer-per-hour.other" { return Some("{0} kilometer per timme") }
         if key == "mile.one" { return Some("{0} mile") }
         if key == "mile.other" { return Some("{0} mile") }
+        if key == "mile-per-hour.one" { return Some("{0} mile per timme") }
+        if key == "mile-per-hour.other" { return Some("{0} mile per timme") }
         return None
     }
 
