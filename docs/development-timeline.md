@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-28 — Quantity records and billing period constraints
+
+The author asked to keep the arithmetic and display APIs when making Length and Speed record structs. The [units checks](../extensions/Neo.Units/tests/Main.rvn) compare equal SI quantities constructed in different units and exercise formatting and duration arithmetic. Discussing a separate billing-rate prototype, the author clarified that a billing period would require a value greater than zero and deferred implementing that constraint. The signed Length and Speed contracts retain zero and negative quantities.
+
 ## 2026-12-28 — Use quantities to exercise formatting
 
 The author asked for a reusable length type and localized unit names, then proposed kilometres per hour and metres per second as a conversion example. They suggested that measurement and future humanization APIs could share lower-level formatting services. The first [Neo.Units sample](../samples/formatting/) uses the existing runtime formatter and culture contracts. The author then chose the existing localization abstraction for unit names, with JSON as the first storage format. The formatter accepts a localizer and ships default catalogues. The author deferred deciding which data belongs in System.Runtime globalization until more uses emerge.
