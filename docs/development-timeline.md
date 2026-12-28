@@ -1,5 +1,12 @@
 # Development conversation record
 
+## 2026-12-28 — Stopwatch and host macro demos
+
+The author requested an elapsed-time API for tests and a renamed stopwatch macro
+as a demo, then proposed collecting target-specific macros in a shared project.
+The stopwatch runs independently on neoCLR. The [macro project](../tools/macros/Raven.Macros.NeoClr/README.md)
+runs on the .NET compiler host. JSON and XML were suggested as later candidates.
+
 ## 2026-12-28 — Never as an API contract
 
 The author asked where Never could simplify control flow and exhaustive matches

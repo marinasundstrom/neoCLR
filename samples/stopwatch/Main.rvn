@@ -1,0 +1,11 @@
+import Raven.Macros.*
+import System.*
+
+func Main() {
+    let label = "Sum"
+    stopwatch! "$label took {time}" {
+        var sum = 0
+        for n in 1..10 { sum += n }
+        Console.WriteLine(sum)
+    }
+}
