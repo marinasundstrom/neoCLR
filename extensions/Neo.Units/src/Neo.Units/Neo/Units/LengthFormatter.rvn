@@ -1,7 +1,6 @@
 module Neo.Units
 
 import System.*
-import System.Optional.*
 import System.Globalization.*
 import Neo.Localization.*
 
@@ -9,19 +8,25 @@ import Neo.Localization.*
 public class LengthFormatter : Formatter<Length, LengthFormat> {
     private val numbers: Formatter<Decimal, string>
 
-    private val names: Optional<Localizer> = None
+    private val names: UnitNames
 
     /// Uses translations supplied by a localizer, with built-in fallback for missing keys.
     init(names: Localizer) {
         numbers = DecimalFormatter()
-        self.names = Some(names)
+        self.names = UnitNames(names)
     }
 
     /// Uses the standard decimal formatter.
-    init() { numbers = DecimalFormatter() }
+    init() {
+        numbers = DecimalFormatter()
+        names = UnitNames()
+    }
 
     /// Uses a numeric formatter that honors the supplied fixed-point precision and culture.
-    init(numbers: Formatter<Decimal, string>) { self.numbers = numbers }
+    init(numbers: Formatter<Decimal, string>) {
+        self.numbers = numbers
+        names = UnitNames()
+    }
 
     /// Selects the name from the displayed quantity after rounding. Use writer.TryFormat for rollback.
     func TryFormat(value: Length, options: LengthFormat, culture: Culture, writer: FormatWriter) -> bool {
@@ -31,39 +36,7 @@ public class LengthFormatter : Formatter<Length, LengthFormat> {
             return writer.TryFormat(amount, options.NumberFormat, culture, numbers) && writer.TryWrite(if km { " km" } else { " m" })
         }
         let rounded = Decimal.Round(amount, options.FractionDigits)
-        let category = Category(rounded, options.FractionDigits, culture)
-        let key = (if km { "kilometer." } else { "meter." }) + category
-        let pattern = Pattern(key, culture)
-        let bytes = pattern.Utf8Bytes
-        for i in 0..(bytes.Length - 2) {
-            if bytes[i] == 123 && bytes[i + 1] == 48 && bytes[i + 2] == 125 {
-                return writer.TryWrite(pattern.SliceUtf8(0, i)!) &&
-                    writer.TryFormat(amount, options.NumberFormat, culture, numbers) &&
-                    writer.TryWrite(pattern.SliceUtf8(i + 3, bytes.Length - i - 3)!)
-            }
-        }
-        return writer.TryWrite(pattern)
-    }
-
-    private func Pattern(key: string, culture: Culture) -> string {
-        if names is .Some(let supplied) && supplied.Find(key) is .Some(let pattern) { return pattern }
-        return LengthCatalogues(culture)[key]
-    }
-
-    private static func Category(rounded: Decimal, digits: int, culture: Culture) -> string {
-        let magnitude = Decimal.Abs(rounded)
-        let language = culture.Language.Code
-        if language == "ar" {
-            if rounded == 1m { return "one" }
-            if magnitude == Decimal.Truncate(magnitude) {
-                let last = magnitude % 100m
-                if last >= 3m && last <= 10m { return "few" }
-                if last >= 11m && last <= 99m { return "many" }
-            }
-            return "other"
-        }
-        if language == "fr" { return if magnitude < 2m { "one" } else { "other" } }
-        if language == "he" && digits > 0 && magnitude < 1m { return "one" }
-        return if digits == 0 && magnitude == 1m { "one" } else { "other" }
+        let unit = if km { "kilometer" } else { "meter" }
+        return names.TryWrite(unit, amount, rounded, options.FractionDigits, options.NumberFormat, culture, numbers, writer)
     }
 }

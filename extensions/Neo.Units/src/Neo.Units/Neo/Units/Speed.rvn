@@ -2,6 +2,7 @@ module Neo.Units
 
 import System.*
 import System.Globalization.*
+import Neo.Localization.*
 
 /// A speed expressed in decimal metres per second.
 public struct Speed {
@@ -20,14 +21,39 @@ public struct Speed {
 /// Selects the speed unit and its SI symbol.
 public enum SpeedUnit { MetersPerSecond, KilometersPerHour }
 
-/// Writes a localized number followed by the SI speed symbol.
+/// Formats a speed using an SI symbol or a localized compound unit name.
 public class SpeedFormatter : Formatter<Speed, SpeedUnit> {
     private val numbers: DecimalFormatter = DecimalFormatter()
+
+    private val display: UnitDisplay
+    private val names: UnitNames
+
+    /// Uses SI symbols with the requested numeric culture.
+    init() {
+        display = UnitDisplay.Symbol
+        names = UnitNames()
+    }
+
+    /// Selects SI symbols or localized names from the packaged unit catalogues.
+    init(display: UnitDisplay) {
+        self.display = display
+        names = UnitNames()
+    }
+
+    /// Uses the supplied translations for full names, with packaged fallback per key.
+    init(display: UnitDisplay, names: Localizer) {
+        self.display = display
+        self.names = UnitNames(names)
+    }
 
     /// Formats the speed with general decimal precision in the requested culture.
     func TryFormat(value: Speed, options: SpeedUnit, culture: Culture, writer: FormatWriter) -> bool {
         let km = options == SpeedUnit.KilometersPerHour
         let amount = if km { value.KilometersPerHour } else { value.MetersPerSecond }
+        if display == UnitDisplay.FullName {
+            let unit = if km { "kilometer-per-hour" } else { "meter-per-second" }
+            return names.TryWrite(unit, amount, amount, amount.Scale, "G", culture, numbers, writer)
+        }
         if !writer.TryFormat(amount, "G", culture, numbers) { return false }
         return writer.TryWrite(if km { " km/h" } else { " m/s" })
     }

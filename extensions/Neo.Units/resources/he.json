@@ -2,5 +2,13 @@
   "meter.one": "{0} מטר",
   "meter.other": "{0} מטרים",
   "kilometer.one": "{0} קילומטר",
-  "kilometer.other": "{0} קילומטרים"
+  "kilometer.other": "{0} קילומטרים",
+  "meter-per-second.one": "{0} מטר לשנייה",
+  "meter-per-second.two": "{0} מטר לשנייה",
+  "meter-per-second.many": "{0} מטר לשנייה",
+  "meter-per-second.other": "{0} מטר לשנייה",
+  "kilometer-per-hour.one": "{0} קילומטר לשעה",
+  "kilometer-per-hour.two": "{0} קילומטר לשעה",
+  "kilometer-per-hour.many": "{0} קילומטר לשעה",
+  "kilometer-per-hour.other": "{0} קילומטר לשעה"
 }

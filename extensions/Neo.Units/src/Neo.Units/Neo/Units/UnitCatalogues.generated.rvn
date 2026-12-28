@@ -1,0 +1,129 @@
+// Generated from Neo.Units/resources by generate-catalogues.py.
+module Neo.Units
+
+import Neo.Localization.*
+import System.*
+import System.Globalization.*
+import System.Optional.*
+
+internal class UnitCatalogues : Localizer {
+    init(culture: Culture) { Culture = culture }
+    val Culture: Culture
+
+    val self[key: string]: string {
+        get {
+            if Find(key) is Some(let value) { return value }
+            return key
+        }
+    }
+
+    private static func FindAr(key: string) -> Optional<string> {
+        if key == "meter.one" { return Some("متر") }
+        if key == "meter.other" { return Some("{0} متر") }
+        if key == "kilometer.one" { return Some("{0} كيلومتر") }
+        if key == "kilometer.other" { return Some("{0} كيلومتر") }
+        if key == "meter.few" { return Some("{0} أمتار") }
+        if key == "meter.many" { return Some("{0} مترًا") }
+        if key == "kilometer.few" { return Some("{0} كيلومترات") }
+        if key == "kilometer.many" { return Some("{0} كيلومترًا") }
+        if key == "meter-per-second.zero" { return Some("{0} متر في الثانية") }
+        if key == "meter-per-second.one" { return Some("{0} متر في الثانية") }
+        if key == "meter-per-second.two" { return Some("{0} متر في الثانية") }
+        if key == "meter-per-second.few" { return Some("{0} متر في الثانية") }
+        if key == "meter-per-second.many" { return Some("{0} متر في الثانية") }
+        if key == "meter-per-second.other" { return Some("{0} متر في الثانية") }
+        if key == "kilometer-per-hour.zero" { return Some("{0} كيلومتر في الساعة") }
+        if key == "kilometer-per-hour.one" { return Some("{0} كيلومتر في الساعة") }
+        if key == "kilometer-per-hour.two" { return Some("{0} كيلومتر في الساعة") }
+        if key == "kilometer-per-hour.few" { return Some("{0} كيلومتر في الساعة") }
+        if key == "kilometer-per-hour.many" { return Some("{0} كيلومتر في الساعة") }
+        if key == "kilometer-per-hour.other" { return Some("{0} كيلومتر في الساعة") }
+        return None
+    }
+
+    private static func FindEnGb(key: string) -> Optional<string> {
+        if key == "meter.one" { return Some("{0} metre") }
+        if key == "meter.other" { return Some("{0} metres") }
+        if key == "kilometer.one" { return Some("{0} kilometre") }
+        if key == "kilometer.other" { return Some("{0} kilometres") }
+        if key == "meter-per-second.one" { return Some("{0} metre per second") }
+        if key == "meter-per-second.other" { return Some("{0} metres per second") }
+        if key == "kilometer-per-hour.one" { return Some("{0} kilometre per hour") }
+        if key == "kilometer-per-hour.other" { return Some("{0} kilometres per hour") }
+        return None
+    }
+
+    private static func FindFr(key: string) -> Optional<string> {
+        if key == "meter.one" { return Some("{0} mètre") }
+        if key == "meter.other" { return Some("{0} mètres") }
+        if key == "kilometer.one" { return Some("{0} kilomètre") }
+        if key == "kilometer.other" { return Some("{0} kilomètres") }
+        if key == "meter-per-second.one" { return Some("{0} mètre par seconde") }
+        if key == "meter-per-second.other" { return Some("{0} mètres par seconde") }
+        if key == "kilometer-per-hour.one" { return Some("{0} kilomètre par heure") }
+        if key == "kilometer-per-hour.other" { return Some("{0} kilomètres par heure") }
+        return None
+    }
+
+    private static func FindHe(key: string) -> Optional<string> {
+        if key == "meter.one" { return Some("{0} מטר") }
+        if key == "meter.other" { return Some("{0} מטרים") }
+        if key == "kilometer.one" { return Some("{0} קילומטר") }
+        if key == "kilometer.other" { return Some("{0} קילומטרים") }
+        if key == "meter-per-second.one" { return Some("{0} מטר לשנייה") }
+        if key == "meter-per-second.two" { return Some("{0} מטר לשנייה") }
+        if key == "meter-per-second.many" { return Some("{0} מטר לשנייה") }
+        if key == "meter-per-second.other" { return Some("{0} מטר לשנייה") }
+        if key == "kilometer-per-hour.one" { return Some("{0} קילומטר לשעה") }
+        if key == "kilometer-per-hour.two" { return Some("{0} קילומטר לשעה") }
+        if key == "kilometer-per-hour.many" { return Some("{0} קילומטר לשעה") }
+        if key == "kilometer-per-hour.other" { return Some("{0} קילומטר לשעה") }
+        return None
+    }
+
+    private static func FindHi(key: string) -> Optional<string> {
+        if key == "meter.one" { return Some("{0} मीटर") }
+        if key == "meter.other" { return Some("{0} मीटर") }
+        if key == "kilometer.one" { return Some("{0} किलोमीटर") }
+        if key == "kilometer.other" { return Some("{0} किलोमीटर") }
+        if key == "meter-per-second.one" { return Some("{0} मीटर प्रति सेकंड") }
+        if key == "meter-per-second.other" { return Some("{0} मीटर प्रति सेकंड") }
+        if key == "kilometer-per-hour.one" { return Some("{0} किलोमीटर प्रति घंटा") }
+        if key == "kilometer-per-hour.other" { return Some("{0} किलोमीटर प्रति घंटा") }
+        return None
+    }
+
+    private static func FindInvariant(key: string) -> Optional<string> {
+        if key == "meter.one" { return Some("{0} meter") }
+        if key == "meter.other" { return Some("{0} meters") }
+        if key == "kilometer.one" { return Some("{0} kilometer") }
+        if key == "kilometer.other" { return Some("{0} kilometers") }
+        if key == "meter-per-second.one" { return Some("{0} meter per second") }
+        if key == "meter-per-second.other" { return Some("{0} meters per second") }
+        if key == "kilometer-per-hour.one" { return Some("{0} kilometer per hour") }
+        if key == "kilometer-per-hour.other" { return Some("{0} kilometers per hour") }
+        return None
+    }
+
+    private static func FindSv(key: string) -> Optional<string> {
+        if key == "meter.one" { return Some("{0} meter") }
+        if key == "meter.other" { return Some("{0} meter") }
+        if key == "kilometer.one" { return Some("{0} kilometer") }
+        if key == "kilometer.other" { return Some("{0} kilometer") }
+        if key == "meter-per-second.one" { return Some("{0} meter per sekund") }
+        if key == "meter-per-second.other" { return Some("{0} meter per sekund") }
+        if key == "kilometer-per-hour.one" { return Some("{0} kilometer per timme") }
+        if key == "kilometer-per-hour.other" { return Some("{0} kilometer per timme") }
+        return None
+    }
+
+    func Find(key: string) -> Optional<string> {
+        if Culture.Name == "en-GB" { return FindEnGb(key) }
+        if Culture.Language.Code == "ar" { return FindAr(key) }
+        if Culture.Language.Code == "fr" { return FindFr(key) }
+        if Culture.Language.Code == "he" { return FindHe(key) }
+        if Culture.Language.Code == "hi" { return FindHi(key) }
+        if Culture.Language.Code == "sv" { return FindSv(key) }
+        return FindInvariant(key)
+    }
+}

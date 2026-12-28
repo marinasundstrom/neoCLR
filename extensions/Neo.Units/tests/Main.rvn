@@ -44,5 +44,17 @@ func Main() {
     let speed = Speed.FromKilometersPerHour(36m)
     if speed.MetersPerSecond != 10m || speed.KilometersPerHour != 36m { Panic("Speed conversion") }
     if SpeedFormatter().Format(Speed(2.5m), SpeedUnit.MetersPerSecond, Culture.SwedishSweden) != "2,5 m/s" { Panic("Speed display") }
+    let speeds = SpeedFormatter(UnitDisplay.FullName)
+    let uk = Culture.EnglishUnitedKingdom
+    if speeds.Format(speed, SpeedUnit.KilometersPerHour, uk) != "36.0 kilometres per hour" { Panic("Kilometres per hour") }
+    if speeds.Format(Speed(1m), SpeedUnit.MetersPerSecond, uk) != "1 metre per second" { Panic("Singular speed") }
+    if speeds.Format(Speed(1.0m), SpeedUnit.MetersPerSecond, uk) != "1.0 metres per second" { Panic("Visible fraction") }
+    if speeds.Format(Speed(2.5m), SpeedUnit.MetersPerSecond, Culture.FrenchSwitzerland) != "2,5 mètres par seconde" { Panic("French speed") }
+    if speeds.Format(Speed(3m), SpeedUnit.MetersPerSecond, Culture.ArabicEgypt) != "٣ متر في الثانية" { Panic("Arabic speed") }
+    let translations = JsonLocalizerProvider.Create("{\"meter-per-second.one\":\"reading {0}!\"}")!
+    let customSpeeds = SpeedFormatter(UnitDisplay.FullName, translations)
+    if customSpeeds.Format(Speed(1m), SpeedUnit.MetersPerSecond, uk) != "reading 1!" { Panic("Custom speed pattern") }
+    if customSpeeds.Format(speed, SpeedUnit.MetersPerSecond, uk) != "10 metres per second" { Panic("Speed fallback") }
+    if writer.TryFormat(speed, SpeedUnit.MetersPerSecond, uk, speeds) || writer.BytesWritten != 1 { Panic("Speed rollback") }
     Console.WriteLine("Units checks passed")
 }

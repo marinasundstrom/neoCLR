@@ -1,0 +1,62 @@
+module Neo.Units
+
+import System.*
+import System.Optional.*
+import System.Globalization.*
+import Neo.Localization.*
+
+internal class UnitNames {
+    private val names: Optional<Localizer> = None
+
+    init() { }
+    init(names: Localizer) { self.names = Some(names) }
+
+    func TryWrite(unit: string, amount: Decimal, rounded: Decimal, digits: int, format: string,
+        culture: Culture, numbers: Formatter<Decimal, string>, writer: FormatWriter) -> bool {
+        // The Arabic singular metre pattern omits the number. Retain the sign for negative metres.
+        let category = if unit == "meter" && culture.Language.Code == "ar" && rounded == -1m {
+            "other"
+        } else {
+            Category(rounded, digits, culture)
+        }
+        let key = unit + "." + category
+        let pattern = Pattern(unit, key, culture)
+        let bytes = pattern.Utf8Bytes
+        for i in 0..(bytes.Length - 2) {
+            if bytes[i] == 123 && bytes[i + 1] == 48 && bytes[i + 2] == 125 {
+                return writer.TryWrite(pattern.SliceUtf8(0, i)!) &&
+                    writer.TryFormat(amount, format, culture, numbers) &&
+                    writer.TryWrite(pattern.SliceUtf8(i + 3, bytes.Length - i - 3)!)
+            }
+        }
+        return writer.TryWrite(pattern)
+    }
+
+    private func Pattern(unit: string, key: string, culture: Culture) -> string {
+        if names is .Some(let supplied) && supplied.Find(key) is .Some(let pattern) { return pattern }
+        let packaged = UnitCatalogues(culture)
+        if packaged.Find(key) is Some(let pattern) { return pattern }
+        return packaged[unit + ".other"]
+    }
+
+    private static func Category(rounded: Decimal, digits: int, culture: Culture) -> string {
+        let magnitude = Decimal.Abs(rounded)
+        let language = culture.Language.Code
+        if language == "ar" {
+            if magnitude == 0m { return "zero" }
+            if magnitude == 1m { return "one" }
+            if magnitude == 2m { return "two" }
+            if magnitude == Decimal.Truncate(magnitude) {
+                let last = magnitude % 100m
+                if last >= 3m && last <= 10m { return "few" }
+                if last >= 11m && last <= 99m { return "many" }
+            }
+            return "other"
+        }
+        if language == "fr" { return if magnitude < 2m { "one" } else { "other" } }
+        if language == "hi" { return if magnitude < 1m || magnitude == 1m { "one" } else { "other" } }
+        if language == "he" && digits == 0 && magnitude == 2m { return "two" }
+        if language == "he" && digits > 0 && magnitude < 1m { return "one" }
+        return if digits == 0 && magnitude == 1m { "one" } else { "other" }
+    }
+}

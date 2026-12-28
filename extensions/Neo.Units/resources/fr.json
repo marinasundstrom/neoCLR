@@ -2,5 +2,9 @@
   "meter.one": "{0} mètre",
   "meter.other": "{0} mètres",
   "kilometer.one": "{0} kilomètre",
-  "kilometer.other": "{0} kilomètres"
+  "kilometer.other": "{0} kilomètres",
+  "meter-per-second.one": "{0} mètre par seconde",
+  "meter-per-second.other": "{0} mètres par seconde",
+  "kilometer-per-hour.one": "{0} kilomètre par heure",
+  "kilometer-per-hour.other": "{0} kilomètres par heure"
 }
