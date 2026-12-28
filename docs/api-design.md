@@ -64,11 +64,21 @@ end of input, or fail to read it. In a function with a compatible error type,
 `let line = reader.ReadLine(limit)?` propagates the read error. The caller still
 has an `Optional<string>` and can handle end of input separately.
 
-Use a terminal fault for failures outside the supported recovery contract.
-Decide from a realistic caller response. A caller can reject an oversized
-upload and choose a smaller one. A broken internal invariant can terminate
-execution. Document what happens to caller-visible state and resource ownership
-on failure, including whether any work completed.
+### Choosing between Failure and Panic
+
+Use `Result<T, E>` when a caller can reasonably encounter the condition through
+inputs, configuration or the environment. Recovery can mean choosing another
+input, reporting the cause, or propagating it to a boundary that decides what
+to do. A command-line app may exit on an invalid URL while a web app invites
+the user to correct it. Both can use the same typed `HttpError.InvalidUri`.
+Document any partial progress and who owns resources after a failure.
+
+Reserve `Panic` for a broken invariant that prevents the implementation from
+honoring its contract. For example, `HttpClient` propagates a URI parser's
+`Failure`. If that internal parser produces neither `Ok` nor `Failure`, the
+client cannot attribute the problem to the URL. A terminal diagnostic identifies
+the broken contract. When the type system proves a case impossible, omit the
+case entirely.
 
 ### Expressing an impossible outcome
 
