@@ -29,6 +29,14 @@ func Main() -> int {
 
 [Complete sample project](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/LocalizationIntro) · [Build and run instructions](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/README.md#introductory-examples)
 
+## Select a whole message by count
+
+`strings.GetPlural("Files", count)` selects a complete template and formats `{0}` with the signed integer count. Use flat keys such as `Files.one` and `Files.other`. A translation can include the count anywhere or omit it.
+
+The localizer’s culture selects the cardinal category and formats the number. For English and Swedish integers, 1 and −1 select `one`, and all other counts select `other`. Each lookup searches the normal catalogue layers for the exact key. If the category is missing, lookup tries `Files.other`, then the unsuffixed `Files` template. An empty translation stops lookup. If all forms are absent, the ordinary missing-key behavior applies and the key is returned literally. [GetPlural](/docs/api/Neo/Localization/LocalizerFormatting/method_GetPlural.html)
+
+Quantity formatters use the same [cardinal rules](/docs/api/Neo/Localization/PluralRules/method_Cardinal.html) with the rounded value and its visible fraction digits. In English, a quantity displayed as `1.0` selects `other` even though an integer count of 1 selects `one`.
+
 ## JSON provider
 
 `Neo.Localization.Abstractions.dll` owns the lookup/factory contracts, typed adapter,
@@ -84,7 +92,7 @@ Each file is a flat JSON object of strings:
 
 Dots are literal key characters. This is the simple JSON format supported by
 localization tools, not full i18next or ICU MessageFormat. Nested objects, arrays,
-numbers, booleans and null values are rejected. Plural selection, named interpolation,
+numbers, booleans and null values are rejected. Named interpolation,
 ambient culture, reload watching and resource discovery are not implemented.
 Each file is limited to 65536 UTF-8 bytes and 4096 entries; JSON escapes and
 surrogate pairs are validated. Duplicate names are checked after escape decoding.
@@ -152,7 +160,7 @@ factory and open transient `Localizer<> -> DefaultLocalizer<>` mapping. Existing
 explicit registrations win. Different resource types need no separate registration.
 Each resolution creates a small typed adapter; the JSON factory reuses catalogues.
 Retain DefaultLocalizer's constructors for native activation, as well as consumer
-constructors. No ambient culture, reload or plural rules are introduced.
+constructors. Culture selection remains explicit.
 
 For a native project, add the adapter retention alongside your consumer roots:
 

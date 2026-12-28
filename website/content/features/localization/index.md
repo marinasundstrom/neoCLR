@@ -28,6 +28,17 @@ invariant file, but the localizer still formats the amount with the Swedish
 decimal comma. Without a scope, the same search uses `sv-SE.json`, `sv.json`
 and `invariant.json`. [Browse the example catalogues](https://github.com/marinasundstrom/neoCLR/tree/main/extensions/Neo.Localization/test/Neo.Localization.Tests/resources)
 
+## Select a message for a file count
+
+Call `strings.GetPlural("Files", count)`. Each resource contains a whole sentence, so both the noun and verb can change. The localizer supplies the count to `{0}`.
+
+| Resource key | English resource | Swedish resource |
+| --- | --- | --- |
+| `Files.one` | `{0} file is ready.` | `{0} fil är klar.` |
+| `Files.other` | `{0} files are ready.` | `{0} filer är klara.` |
+
+With a count of 2 the Swedish message reads “2 filer är klara.” Zero uses the same form. [Runnable example](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Plural lookup and fallback](/docs/localization.html#select-a-whole-message-by-count)
+
 <a id="lookup-first-then-format"></a>
 <a id="small-json-catalogues"></a>
 

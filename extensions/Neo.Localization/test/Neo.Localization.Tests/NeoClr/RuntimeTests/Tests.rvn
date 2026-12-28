@@ -260,3 +260,16 @@ func `Localizer integrates typed JSON resources with scoped constructor injectio
 }
 
 public class OtherPage { }
+
+[Test]
+func `Plural messages select the whole translation and keep the signed count`() -> Result<unit, TestFailure> {
+    let labels = JsonLocalizerProvider.Create("{\"Files.one\":\"{0} file is ready\",\"Files.other\":\"Ready: {0} files\",\"Empty.one\":\"\",\"Empty.other\":\"fallback\",\"Only.other\":\"Count: {0}\",\"Base\":\"Base {0}\"}")!
+    Assert.Equal("1 file is ready", labels.GetPlural("Files", 1))?
+    Assert.Equal("-1 file is ready", labels.GetPlural("Files", -1))?
+    Assert.Equal("Ready: 2 files", labels.GetPlural("Files", 2))?
+    Assert.Equal("Ready: 0 files", labels.GetPlural("Files", 0))?
+    Assert.Equal("", labels.GetPlural("Empty", 1))?
+    Assert.Equal("Count: 1", labels.GetPlural("Only", 1))?
+    Assert.Equal("Base 2", labels.GetPlural("Base", 2))?
+    return Assert.Equal("Missing {0}", labels.GetPlural("Missing {0}", 2))
+}

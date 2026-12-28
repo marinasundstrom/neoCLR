@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Added Localizer.GetPlural for whole-message selection from integer counts. Neo.Localization and Neo.Units now share cardinal plural rules. The file-count sample supplies English and Swedish templates.
+
 - Added the optional Neo.Humanizer library with Int32.Ordinalize overloads for invariant English and culture-aware numeric ordinals. English and Swedish have suffix rules. ToWords and ToOrdinalWords spell signed Int32 values in English and Swedish, including British English conjunctions. Other languages retain the localized number. HumanizedInteger lets composite formats and localization catalogues select `ordinal`, `words` or `ordinal-words` for the same argument.
 
 - Moved Mass and MassUnit into Neo.Units. Shipping applications can replace the Parcel.Units import and project reference with Neo.Units. The lowercase `g` placeholder selects grams and uppercase `G` selects default kilograms.

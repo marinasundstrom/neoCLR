@@ -1,0 +1,30 @@
+module Neo.Localization
+
+import System.*
+import System.Globalization.*
+
+/// Selects cardinal plural categories for the platform's supported culture profiles.
+public static class PluralRules {
+    /// Returns the resource suffix for a displayed value, such as one, few or other.
+    /// Pass the rounded value and the number of visible fractional digits (zero for integer counts).
+    static func Cardinal(value: Decimal, visibleFractionDigits: int, culture: Culture) -> string {
+        let magnitude = Decimal.Abs(value)
+        let language = culture.Language.Code
+        if language == "ar" {
+            if magnitude == 0m { return "zero" }
+            if magnitude == 1m { return "one" }
+            if magnitude == 2m { return "two" }
+            if magnitude == Decimal.Truncate(magnitude) {
+                let last = magnitude % 100m
+                if last >= 3m && last <= 10m { return "few" }
+                if last >= 11m && last <= 99m { return "many" }
+            }
+            return "other"
+        }
+        if language == "fr" { return if magnitude < 2m { "one" } else { "other" } }
+        if language == "hi" { return if magnitude < 1m || magnitude == 1m { "one" } else { "other" } }
+        if language == "he" && visibleFractionDigits == 0 && magnitude == 2m { return "two" }
+        if language == "he" && visibleFractionDigits > 0 && magnitude < 1m { return "one" }
+        return if visibleFractionDigits == 0 && magnitude == 1m { "one" } else { "other" }
+    }
+}
