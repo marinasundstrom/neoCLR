@@ -73,7 +73,10 @@ The helper accepts either quantity. Its associated unit type requires a `SpeedUn
 
 Pass a length or speed directly to a translated placeholder. With the Swedish template
 `Sträcka: {0}, fart: {1}`, a length of 2.50 metres and speed of 1.5 metres per second
-display as `Sträcka: 2,50 m, fart: 1,5 m/s`. Plain interpolation keeps the invariant
+display as `Sträcka: 2,50 m, fart: 1,5 m/s`. A translation can also select
+the display unit. For a one-mile trip, Swedish `Sträcka: {0:km}` prints
+`Sträcka: 1,609344 km` and US English `Distance: {0:mi}` prints `Distance: 1 mi`.
+Plain interpolation keeps the invariant
 decimal point. [Neo.Units formatting examples](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
 
 ### Read a quantity
