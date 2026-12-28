@@ -4,17 +4,32 @@ title: Web and HTTP
 # Web and HTTP
 
 Use `System.Web.Http` to call a service with `HttpClient` or to listen for
-requests with `HttpServer`. For route binding, middleware and endpoints on top
-of the listener, see [Neo.Web](/features/neo-web/).
+requests with `HttpServer`. [Neo.Web](/features/neo-web/) builds routing and
+middleware on top of the listener.
+
+## Read a greeting
+
+Start the [Neo.Web greeting app](/features/neo-web/#build-a-greeting-app)
+first. This client requests plain text and prints `Hello, Ada!`.
+
+```raven
+import System.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.Web.Http.*
+
+async func Main() -> Task<Result<(), HttpError>> {
+    use client = HttpClient()
+    let headers = ArrayList<HttpHeader>()
+    headers.Add(HttpHeader("Accept", "text/plain"))
+    client.DefaultRequestHeaders = headers
+    let greeting = (await client.GetString("http://127.0.0.1:8080/hello/Ada"))?
+    Console.WriteLine(greeting)
+    return Ok(())
+}
+```
 
 > **Preview availability** — Use a matching development toolchain for these examples.
-
-## Reading an HTTP method
-
-Use `HttpMethod.Parse` when the method comes from text. Parsing `"get"`
-produces the wire spelling `"GET"`, while the custom method `"m-SEARCH"`
-keeps its spelling. Parsing `" GET"` fails and the error’s `Token` property
-contains the original string, including the space. [HttpMethod.Parse](/docs/api/System/Web/Http/HttpMethod/method_Parse.html)
 
 ## HttpClient: call an HTTP service
 
@@ -25,8 +40,7 @@ an Accept header, then fetches a UTF-8 greeting with cancellation support:
 {{HTTP_CLIENT_OVERVIEW_SAMPLE}}
 ```
 
-Calling `GreetingClient().Read("http://localhost:8080/", token)` requests
-`http://localhost:8080/greeting`. It returns a Task containing either the response
+The client requests `/greeting` relative to the supplied base address. It returns a Task containing either the response
 text or a structured HttpError. `GetString` rejects non-success statuses and
 invalid UTF-8. Acknowledged cancellation cancels the task instead of returning an
 HTTP error. Use `CancellationToken.None` when no cancellation is needed.
@@ -35,6 +49,13 @@ An async entry point awaits the operation and handles its Result:
 
 ```raven
 {{HTTP_CLIENT_MAIN_SAMPLE}}
+```
+
+With the sample server, the program prints:
+
+```text
+HTTP 200
+Café 🌍
 ```
 
 ### What the client offers
@@ -64,9 +85,29 @@ python3 verify.py --overview --case "fragmented UTF-8" \
 ```
 
 It starts an independent local service, verifies the Accept header and runs the
-client against a fragmented response. The program prints `HTTP 200` and `Café 🌍`.
+client against a fragmented response.
 
-## Retrying an outbound request
+### Customize requests
+
+Use `HttpClientRequest`, headers and content when a convenience method is not enough.
+`Send` returns the response even for non-success status codes; `GetString` and
+`GetFromJson<T>` check success before decoding. Method values allow custom names.
+
+Derive from `DelegatingHandler` to observe or modify an exchange, then await
+`base.Send(request, cancellationToken)`. The handler pipeline can also replace
+transport for tests. It owns its inner handlers and freezes after sending begins.
+
+[HTTP API and handler contracts](/docs/api/System/Web/Http/index.html) ·
+[HttpClient](xref:System.Web.Http.HttpClient)
+
+### Reading an HTTP method
+
+Use `HttpMethod.Parse` when the method comes from text. Parsing `"get"`
+produces the wire spelling `"GET"`, while the custom method `"m-SEARCH"`
+keeps its spelling. Parsing `" GET"` fails and the error’s `Token` property
+contains the original string, including the space. [HttpMethod.Parse](/docs/api/System/Web/Http/HttpMethod/method_Parse.html)
+
+### Retrying an outbound request
 
 > **Availability** — Client retries are available in Preview 21 for macOS ARM64.
 
@@ -82,7 +123,7 @@ one second and sends a second GET. The endpoint returns 200 with the report.
 
 <a id="client-cookies-development-after-preview-20"></a>
 
-## Client cookies
+### Client cookies
 
 > **Availability** — Client cookies are available in Preview 21 for macOS ARM64.
 
@@ -134,31 +175,6 @@ next context makes a loop sequential.
 See the [server lifetime reference](/docs/http-server.html) and
 [server application walkthrough](/cases/http-server/) for ownership and examples.
 
-<a id="case-building-a-http-server-app"></a>
-
-## Exchange a station report
-
-A report service accepts a station report and returns `{"accepted":true}`. Its
-server reads the model and constructs an acknowledgement:
-
-```raven
-{{HTTP_NESTED_READ_SAMPLE}}
-```
-
-The client fetches a report from the service, submits it, and reads the reply:
-
-```raven
-{{HTTP_MAPPED_CLIENT_SAMPLE}}
-```
-
-The server's POST handler uses the first operation to respond with 201; malformed
-reports receive 400. `ReadReply` checks the response status and reads its JSON.
-The full case includes the nested station model.
-
-[Run the station report sample](/cases/http-server/)
-The walkthrough includes the shared models, routing, client connection setup,
-complete projects, run instructions and expected responses.
-
 <a id="streaming-bodies--development"></a>
 
 ## Streaming bodies
@@ -183,19 +199,6 @@ Use `HttpContent.CopyTo` to transfer a buffered or streaming body into an
 `OutputStream`. It waits for each destination write before reading more data.
 Dispose the response after the copy completes.
 [Body ownership and streaming limits](/docs/http-body-streams.html).
-
-## Customize requests
-
-Use `HttpClientRequest`, headers and content when a convenience method is not enough.
-`Send` returns the response even for non-success status codes; `GetString` and
-`GetFromJson<T>` check success before decoding. Method values allow custom names.
-
-Derive from `DelegatingHandler` to observe or modify an exchange, then await
-`base.Send(request, cancellationToken)`. The handler pipeline can also replace
-transport for tests. It owns its inner handlers and freezes after sending begins.
-
-[HTTP API and handler contracts](/docs/api/System/Web/Http/index.html) ·
-[HttpClient](xref:System.Web.Http.HttpClient)
 
 <a id="own-an-http-exchange"></a>
 
@@ -247,13 +250,6 @@ Bodies, headers, URLs and JSON documents have separate size limits. Supported
 admission bounds are not a throughput guarantee; use the [HTTP API reference](/docs/api/System/Web/Http/index.html)
 for exact limits and error behavior.
 
-<a id="json-dom"></a>
-
-JSON can be represented as typed models or explicit JsonValue nodes. Serialization also supports public nongeneric record structs and nested class/record
-properties, with matching interpreter, JIT and AOT behavior. Record deserialization
-remains unsupported. See the
-[JSON guide](/docs/json.html) for nested values, collection mapping and limits.
-
 <a id="media-types-development"></a>
 
 ## Media types
@@ -288,6 +284,38 @@ The client uses `HttpClientRequest` and `HttpClientResponse`; the server uses
 implementations. Incoming headers expose the read-only `HttpHeaderCollection`
 interface; outgoing headers expose `MutableHttpHeaderCollection`. Both share the
 existing `HttpHeaderNames` catalog. Use `HttpHeaderCollection.Empty` for no fields.
+
+<a id="case-building-a-http-server-app"></a>
+
+## Exchange a station report
+
+A report service accepts a station report and returns `{"accepted":true}`. Its
+server reads the model and constructs an acknowledgement:
+
+```raven
+{{HTTP_NESTED_READ_SAMPLE}}
+```
+
+The client fetches a report from the service, submits it, and reads the reply:
+
+```raven
+{{HTTP_MAPPED_CLIENT_SAMPLE}}
+```
+
+The server's POST handler uses the first operation to respond with 201; malformed
+reports receive 400. `ReadReply` checks the response status and reads its JSON.
+The full case includes the nested station model.
+
+[Run the station report sample](/cases/http-server/)
+The walkthrough includes the shared models, routing, client connection setup,
+complete projects, run instructions and expected responses.
+
+<a id="json-dom"></a>
+
+JSON can be represented as typed models or explicit JsonValue nodes. Serialization also supports public nongeneric record structs and nested class/record
+properties, with matching interpreter, JIT and AOT behavior. Record deserialization
+remains unsupported. See the
+[JSON guide](/docs/json.html) for nested values, collection mapping and limits.
 
 ## Serve a Markdown page
 

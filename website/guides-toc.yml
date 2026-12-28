@@ -12,7 +12,7 @@
       href: cases/http-server/index.md
 - name: Build applications
   items:
-    - name: "Neo.Web experimental hosting"
+    - name: "Neo Web framework"
       href: features/neo-web/index.md
     - name: "Web and HTTP"
       href: features/web/index.md
