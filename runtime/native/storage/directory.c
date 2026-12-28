@@ -1,4 +1,4 @@
-/* Private macOS JIT transport. A listing is a managed UTF-8 string of sorted,
+/* Private macOS JIT and AOT transport. A listing is a managed UTF-8 string of sorted,
  * NUL-terminated names. POSIX names cannot contain NUL. The existing text tag
  * keeps the snapshot traced across the two managed calls. */
 #include "../gc/native-gc.h"

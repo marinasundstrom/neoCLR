@@ -450,6 +450,12 @@ fn run_internal(
     if bind_file_output && !compile_system {
         return Err("--bind-file-output requires --compile-system".into());
     }
+    let storage_count = args.iter().filter(|arg| *arg == "--bind-storage").count();
+    if storage_count > 1 {
+        return Err("duplicate --bind-storage option".into());
+    }
+    let bind_storage = storage_count != 0;
+    args.retain(|arg| arg != "--bind-storage");
     let file_input_count = args.iter().filter(|a| *a == "--bind-file-input").count();
     if file_input_count > 1 {
         return Err("duplicate --bind-file-input option".into());
@@ -695,6 +701,11 @@ fn run_internal(
     if bind_file_watch && !reference_arena {
         return Err("--bind-file-watch requires --reference-arena".into());
     }
+    if bind_storage
+        && !(compile_system && native_gc && reference_arena && target == compiler::Target::MacosArm64)
+    {
+        return Err("--bind-storage requires the macOS ARM64 managed storage host, --compile-system, --native-gc and --reference-arena".into());
+    }
     if bind_file_input && !reference_arena {
         return Err("--bind-file-input requires --reference-arena".into());
     }
@@ -829,7 +840,8 @@ fn run_internal(
                 bind_paths,
                 bind_file_output,
                 bind_file_input,
-                bind_storage: managed_jit == 1 && target == compiler::Target::MacosArm64,
+                bind_storage: (bind_storage || managed_jit == 1)
+                    && target == compiler::Target::MacosArm64,
                 bind_character_text,
                 bind_system_culture,
                 bind_environment_platform,
