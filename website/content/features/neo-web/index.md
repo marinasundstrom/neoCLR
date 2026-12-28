@@ -2,9 +2,15 @@
 
 <a id="neo.web-experimental-web-framework"></a>
 
-Start with one route and one Raven function. This complete program serves a
-greeting at `GET /hello/{name}`. Neo.Web passes the name from the URL to
-`Greet` and writes the returned string to the response.
+Neo.Web is neoCLR’s framework for building HTTP applications in Raven. You
+map an HTTP method and URL pattern to a handler. The framework binds request
+values to the handler’s parameters and turns its return value into a response.
+
+## Build a greeting app
+
+This program serves one route, `GET /hello/{name}`. For a request to
+`/hello/Ada`, Neo.Web passes `"Ada"` to `Greet` and sends the greeting back
+to the client.
 
 ```raven
 {{NEO_WEB_HELLO_PROGRAM}}

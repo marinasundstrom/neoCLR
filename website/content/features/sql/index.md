@@ -1,36 +1,46 @@
 # SQL databases
 
-Write SQL, pass plain values, and map rows to ordinary Raven objects.
-`System.Data.Sql` provides common connections, statements and the `SqlMapper`;
-`System.Data.PostgreSql` supplies the optional PostgreSQL provider.
-
-The provider is currently for local development: IPv4 loopback and trust
-authentication. Password authentication, TLS, remote servers, pooling and streaming
-are not implemented.
-
-> **Preview availability** — Use a matching development bundle containing the PostgreSQL provider.
+Use `System.Data.Sql` to map query results to Raven objects. The PostgreSQL
+provider opens the connection and binds parameters. This example needs a local
+server with the user and database `postgres` and loopback trust authentication.
+The [PostgreSQL walkthrough](/cases/postgresql/) shows how to start a disposable
+server. Use its published port in place of `5432` below.
 
 ## Query objects with PostgreSQL
 
-This model matches the returned column names:
-
 ```raven
-{{SQL_PERSON_MODEL}}
+import System.*
+import System.Concurrency.Tasks.*
+import System.Data.PostgreSql.*
+import System.Data.Sql.*
+
+public class Person {
+    init() { }
+    var id: int { get; set; } = 0
+    var name: string { get; set; } = ""
+}
+
+async func Main() -> Task<Result<(), SqlError>> {
+    use connection = (await PostgresDatabase("postgres", "postgres", 5432, 60000).Open())?
+    let people = (await SqlMapper.Query<Person>(connection,
+        "SELECT $1::int AS id, $2::text AS name", 42, "Café team"))?
+    for person in people {
+        Console.WriteLine(person.id.ToString() + ": " + person.name)
+    }
+    return Ok(())
+}
 ```
 
-Pass positional values alongside the SQL. `Query<Person>` returns a task containing
-a Result; `?` propagates a `SqlError` to the enclosing async function.
+The program prints `42: Café team`. The query returns the two supplied
+parameters as a row. Its column names match the properties on `Person`, so
+the mapper can populate the object. No table setup is required.
 
-```raven
-{{SQL_POSITIONAL_PEOPLE}}
-```
-
-Values are bound separately from SQL text, including quotes and Unicode. The mapper
-copies columns to scalar properties; it does not generate SQL or track changes.
+> **Preview availability** — Use a matching development bundle with the PostgreSQL provider.
 
 ## Use named parameters
 
-A plain object can supply the values for `@name` placeholders:
+The walkthrough adds an `active: bool` property to `Person`. It also uses a
+`Person` instance to supply values for named placeholders:
 
 ```raven
 {{SQL_NAMED_PEOPLE}}
@@ -43,7 +53,9 @@ selected provider without imposing PostgreSQL syntax on other database engines.
 The walkthrough includes connection setup, a disposable Docker database and the
 complete downloadable source.
 
-## Connections, errors and transactions
+<a id="connections-errors-and-transactions"></a>
+
+## Open a connection and handle failures
 
 Open a connection with `await database.Open()` and own it with `use`. Query results
 are buffered snapshots and remain readable after the connection closes.
@@ -55,6 +67,11 @@ requests `@id` and the supplied object has no readable `id` property.
 
 PostgreSQL socket failures identify the operation (connect, send or receive) and
 carry the original socket error. Server errors retain SQLSTATE.
+
+The provider supports local IPv4 loopback with trust authentication. Remote servers,
+password authentication, TLS, pooling and streaming are unsupported.
+
+## Finish a transaction
 
 Transactions support awaited commit and rollback. Explicit rollback permits
 connection reuse. Disposing an active transaction closes the connection, allowing

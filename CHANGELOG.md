@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- The Build applications guides introduce each feature with a complete program and its observable result. The “Neo Web framework” navigation item opens the Neo.Web greeting service example, which can run alongside the HTTP client example. The editorial checklist describes how later sections should build on the opening example.
+
 - The Neo.Web overview opens with a complete one-route application, its request and its response before tracing middleware in WebDemo. API links accompany the example, and documentation code uses themed backgrounds and borders.
 
 - Element construction with content now returns the sealed `XmlConstructionError : Error` family. `XmlAttribute.Create` keeps `XmlValidationError`. The two former positional error records are diagnostic classes retaining `Message` or `Index`. Rebuild consumers and update explicit result signatures and positional record patterns.

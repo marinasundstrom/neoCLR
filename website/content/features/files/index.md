@@ -1,19 +1,38 @@
 # Files, storage and streams
 
-> **Preview availability** — The file watching and default argument examples use the development libraries.
+Use `System.Storage` to read and write files. For a small UTF-8 file, a single
+call can read its text and enforce a size limit.
 
-System.Storage describes provider-bound paths, files and directories. System.IO
-supplies asynchronous byte streams, text readers and writers. Await their Task
-results; storage lookup/open operations remain immediate. See [setup](../../try/) for toolchain requirements.
+## Read a message
+
+Save `Hello, värld!` in `message.txt` in the program’s working directory.
+This program prints the greeting. A missing file or one larger than 4096 bytes
+produces a `FileReadError`.
+
+```raven
+import System.*
+import System.Storage.*
+import System.Storage.FileText.*
+
+func Main() -> Result<(), FileReadError> {
+    let message = ReadAllTextSync("message.txt", 4096)?
+    Console.WriteLine(message)
+    return Ok(())
+}
+```
 
 <a id="example"></a>
 
 ## Resolve a directory and work with files
 
-The [storage sample](../../docs/storage-poc.html) opens the root of a host-backed directory, creates `message.txt`, and reads back `Hello, värld!`. The same provider interfaces also work with the [in-memory provider](../../docs/storage-experiment.html).
+To create the file as well, the [storage sample](../../docs/storage-poc.html)
+opens a directory through `FileSystem("storage-demo")` and passes it to
+`Explore`. The same operations work with the
+[in-memory provider](../../docs/storage-experiment.html). The sample prints:
 
-```raven
-{{STORAGE_POC_SAMPLE}}
+```text
+Created message.txt
+Read: Hello, värld!
 ```
 
 Inside `Explore`, three operations answer different questions:
@@ -23,6 +42,9 @@ Inside `Explore`, three operations answer different questions:
 | `directory.FileAt("message.txt")` | Returns a file address even before the file exists. An invalid child name yields `InvalidPathError`. |
 | `file.CreateNew()` | Opens an output stream for a new file. The sample's second attempt fails and preserves the existing message. |
 | `directory.GetFile("missing.txt")` | Checks the provider and returns a lookup failure. A successful lookup of an existing file still leaves open errors for the caller to handle. |
+
+Storage lookup and open operations are immediate. Reading and writing stream
+content is asynchronous. [Toolchain setup](../../try/)
 
 ## Paths and lookup
 
@@ -60,6 +82,12 @@ After `file.OpenRead()` succeeds, the sample borrows its input stream:
 
 <a id="selected-text-encodings-development"></a>
 
+<a id="default-arguments-development"></a>
+
+### Default arguments
+
+Omitting the cancellation token uses a non-cancellable default. Pass a token when the caller needs to cancel a pending operation. See the [parameter defaults reference](https://github.com/marinasundstrom/neoCLR/blob/main/docs/parameter-defaults.md#runtime-api-consolidation-2026-10-30).
+
 ## Selected text encodings
 
 StreamReader and StreamWriter accept an [Encoding](xref:System.Text.Encoding), with
@@ -86,6 +114,8 @@ different bounds and supported operations.
 <a id="physical-file-watching-development"></a>
 
 ## Physical file watching
+
+> **Preview availability** — The file watching and default argument examples use the development libraries.
 
 `System.IO.FileSystemWatcher` watches a physical directory and delivers callbacks
 on the invocation completion queue. It supports filename filters, recursive watching,
@@ -117,9 +147,3 @@ Windows/Unix path normalization and broader attributes remain open design work.
 
 Report a small program, toolchain revision, expected behavior and observed output.
 See [how to contribute](../../#feedback).
-
-<a id="default-arguments-development"></a>
-
-### Default arguments
-
-Omitting the cancellation token uses a non-cancellable default. Pass a token when the caller needs to cancel a pending operation. See the [parameter defaults reference](https://github.com/marinasundstrom/neoCLR/blob/main/docs/parameter-defaults.md#runtime-api-consolidation-2026-10-30).

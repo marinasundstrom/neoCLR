@@ -1,8 +1,7 @@
 # Tasks and async
 
-A `Task<T>` represents an operation and its eventual result. It does not imply a
-thread. Use `await` to continue when the operation completes, including in `Main`.
-Import `System.Concurrency.Tasks.*` for Task and Promise.
+Use `await` when the next step needs an operation to finish. In this program,
+`Main` waits for a callback to print `completed` before it returns.
 
 ## Start and await work
 
@@ -10,7 +9,7 @@ Import `System.Concurrency.Tasks.*` for Task and Promise.
 {{TASK_RUN_SAMPLE}}
 ```
 
-This prints `completed`. `Task.Run` submits work and returns its completion task.
+`Task.Run` submits work and returns its completion task.
 A value-producing callback returns `Task<T>`; a task-producing callback is unwrapped.
 Captured objects retain their identity, so shared updates need coordination.
 
@@ -63,7 +62,6 @@ loops, with locals and cleanup retained across suspension. The SDK selects
 runtime-await and supplies private providers for async functions and generators.
 Native suspension supports macOS ARM64 and Windows x64 with matching runtime/JIT
 helpers. Compiler state machines remain an explicit project option.
-This does not promise parallel guest execution or unrestricted portable green threads.
 
 ## Read further
 

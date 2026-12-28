@@ -13,6 +13,12 @@ Choose one reader question and give the page a clear job.
 | Tutorial | A goal, the prerequisites to try it, and the first runnable step. Run the example and show its output before explaining the parts, as in the Rust book. [Hello, World!](https://doc.rust-lang.org/book/ch01-02-hello-world.html) |
 | API reference | The signature, what callers supply and what they receive. Group cases and methods for lookup and put examples beside the operation they illustrate. [Rust Option reference](https://doc.rust-lang.org/std/option/enum.Option.html) |
 
+For a **Build applications** guide, introduce the feature and what someone would
+use it for in a few sentences. Then show a small, complete application with its
+imports, entry point and expected output. Give the app its own heading when that
+helps navigation. Use later sections to explain a choice the app makes or show
+how it changes when the reader needs another capability.
+
 ### A worked example
 
 The [Neo.Web overview](../../website/content/features/neo-web/index.md) starts

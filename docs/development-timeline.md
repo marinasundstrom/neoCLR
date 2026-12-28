@@ -1,5 +1,14 @@
 # Development conversation record
 
+## 2026-12-28 — Introduce application guides through a working program
+
+The author asked for a short introduction to each feature before showing a basic
+application, with later topics tied back to that example. The assistant revised
+the [Neo.Web overview](../website/content/features/neo-web/index.md) to define
+the framework before its greeting app and applied the same pattern to the other
+Build applications guides. The [editorial checklist](design/feature-pages.md#editing-a-platform-page)
+records the distinction between an application guide and an API reference.
+
 ## 2026-12-28 — Stopwatch and host macro demos
 
 The author requested an elapsed-time API for tests and a renamed stopwatch macro
