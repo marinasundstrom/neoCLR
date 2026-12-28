@@ -6,6 +6,8 @@ import Neo.Units.*
 func Main() {
     let formatter = LengthFormatter()
     let length = Length(2400.5m)
+    Console.WriteLine(length.ToString())
+    Console.WriteLine(length.ToString(LengthUnit.Meters, UnitDisplay.FullName, Culture.EnglishUnitedKingdom))
     let kilometers = LengthFormat.Create(LengthUnit.Kilometers, UnitDisplay.Symbol, 2)!
     let lengthNames = LengthFormat(LengthUnit.Kilometers, UnitDisplay.FullName)
     Console.WriteLine(formatter.Format(length, kilometers, Culture.SwedishSweden))
@@ -13,13 +15,8 @@ func Main() {
     Console.WriteLine(formatter.Format(Length(1000m), lengthNames, Culture.EnglishUnitedKingdom))
 
     let speed = Speed.FromKilometersPerHour(36m)
-    let speeds = SpeedFormatter()
-    Console.WriteLine(speeds.Format(speed, SpeedUnit.KilometersPerHour, Culture.Invariant))
-    Console.WriteLine(speeds.Format(speed, SpeedUnit.MetersPerSecond, Culture.Invariant))
-
-    let speedNames = SpeedFormatter(UnitDisplay.FullName)
-    Console.WriteLine(speedNames.Format(speed, SpeedUnit.KilometersPerHour, Culture.EnglishUnitedKingdom))
-    Console.WriteLine(speedNames.Format(speed, SpeedUnit.MetersPerSecond, Culture.EnglishUnitedKingdom))
+    Console.WriteLine(speed.ToString())
+    Console.WriteLine(speed.ToString(SpeedUnit.KilometersPerHour, UnitDisplay.FullName, Culture.EnglishUnitedKingdom))
 
     let price = Money(1234.5m, Currency.USD)
     let symbol = MoneyFormatter()

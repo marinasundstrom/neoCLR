@@ -2,6 +2,14 @@
 
 `Length` stores decimal metres, and `Speed` stores decimal metres per second. Convert a speed with `Speed.FromKilometersPerHour(value)` and read either `MetersPerSecond` or `KilometersPerHour`. Conversions follow Decimal precision, including rounding when a quotient has a repeating decimal expansion.
 
+Call `ToString()` for an invariant SI reading in metres or metres per second. It preserves the stored decimal scale, including trailing zeros. Pass a unit, display style and culture for localized output. The packaged translations are available without configuration.
+
+```raven
+let speed = Speed.FromKilometersPerHour(36m)
+Console.WriteLine(speed.ToString()) // 10 m/s
+Console.WriteLine(speed.ToString(SpeedUnit.KilometersPerHour, UnitDisplay.FullName, Culture.EnglishUnitedKingdom)) // 36.0 kilometres per hour
+```
+
 Use `LengthFormat` to choose metres or kilometres and a symbol or full name. The constructor displays whole units. `LengthFormat.Create` accepts 0–28 fractional places. Formatting preserves the original quantity. Symbols use a space followed by `m`, `km`, `m/s` or `km/h`.
 
 Full length and speed names follow the built-in culture and the displayed quantity. For example, US English distinguishes `1 meter`, `1.0 meters`, and `2 meters`. In Swedish the same word serves for singular and plural. The invariant culture uses US English names. The length patterns and plural categories are based on [Unicode CLDR unit data](https://github.com/unicode-org/cldr-json/tree/main/cldr-json/cldr-units-full/main) and [cardinal plural rules](https://github.com/unicode-org/cldr-json/blob/main/cldr-json/cldr-core/supplemental/plurals.json).

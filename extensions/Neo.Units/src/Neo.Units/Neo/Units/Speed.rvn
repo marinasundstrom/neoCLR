@@ -16,6 +16,13 @@ public struct Speed {
     val MetersPerSecond: Decimal
     /// Speed in kilometres per hour.
     val KilometersPerHour: Decimal => MetersPerSecond * 3.6m
+
+    /// Displays metres per second with the SI symbol and invariant decimal formatting.
+    override func ToString() -> string => ToString(SpeedUnit.MetersPerSecond, UnitDisplay.Symbol, Culture.Invariant)
+
+    /// Formats the speed with the chosen unit, display style and culture.
+    func ToString(unit: SpeedUnit, display: UnitDisplay, culture: Culture) -> string =>
+        SpeedFormatter(display).Format(self, unit, culture)
 }
 
 /// Selects the speed unit and its SI symbol.
