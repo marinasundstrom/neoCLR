@@ -65,7 +65,7 @@ Console.WriteLine(speed.ToString())
 Console.WriteLine(speed.ToString(SpeedUnit.KilometersPerHour, UnitDisplay.FullName, Culture.EnglishUnitedKingdom))
 ```
 
-The two lines print `10 m/s` and `36.0 kilometres per hour`. A length follows the same convention: `Length(2.50m).ToString()` prints `2.50 m`. [Neo.Units API](/docs/api/Neo/Units/) · [Formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
+The two lines print `10 m/s` and `36.0 kilometres per hour`. For a road speed, `Speed.FromKilometersPerHour(96.56064m)` displays as `60 mph` with `SpeedUnit.MilesPerHour`, or `60 miles per hour` with British English full names. A length follows the same convention: `Length(2.50m).ToString()` prints `2.50 m`. [Neo.Units API](/docs/api/Neo/Units/) · [Formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
 
 <a id="render-a-captured-reading-in-two-cultures-development"></a>
 

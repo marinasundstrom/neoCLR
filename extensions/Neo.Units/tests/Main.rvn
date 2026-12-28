@@ -79,5 +79,19 @@ func Main() {
     if formatter.Format(distance, mileNames, Culture.FrenchSwitzerland) != "3 miles" { Panic("French miles") }
     if formatter.Format(Length.FromMiles(2m), mileNames, Culture.ArabicEgypt) != "ميلان" { Panic("Arabic dual miles") }
     if distance.ToString(LengthUnit.Miles, UnitDisplay.Symbol, Culture.Invariant) != distance.Miles.ToString() + " mi" { Panic("Value-level miles") }
+    let roadSpeed = Speed.FromKilometersPerHour(96.56064m)
+    if roadSpeed.MilesPerHour != 60m { Panic("Kilometres per hour to mph") }
+    if roadSpeed.ToString(SpeedUnit.MilesPerHour, UnitDisplay.Symbol, Culture.Invariant) != "60 mph" { Panic("Mph symbol") }
+    let oneMph = Speed.FromMilesPerHour(1m)
+    if oneMph.MetersPerSecond != 0.44704m || oneMph.KilometersPerHour != 1.609344m { Panic("International mph") }
+    if Speed.FromMilesPerHour(-0.5m).MilesPerHour != -0.5m || Speed.FromMilesPerHour(0m).MilesPerHour != 0m { Panic("Signed mph") }
+    if oneMph.ToString(SpeedUnit.MilesPerHour, UnitDisplay.FullName, uk) != "1 mile per hour" { Panic("Singular mph") }
+    if speeds.Format(roadSpeed, SpeedUnit.MilesPerHour, uk) != "60 miles per hour" { Panic("Plural mph") }
+    let halfMph = Speed.FromMilesPerHour(0.5m)
+    if speeds.Format(halfMph, SpeedUnit.MilesPerHour, Culture.FrenchSwitzerland) != "0,5 mile par heure" { Panic("French mph") }
+    let mphNames = JsonLocalizerProvider.Create("{\"mile-per-hour.one\":\"reading {0}!\"}")!
+    let localizedMph = SpeedFormatter(UnitDisplay.FullName, mphNames)
+    if localizedMph.Format(oneMph, SpeedUnit.MilesPerHour, uk) != "reading 1!" { Panic("Custom mph pattern") }
+    if localizedMph.Format(roadSpeed, SpeedUnit.MilesPerHour, uk) != "60 miles per hour" { Panic("Mph catalogue fallback") }
     Console.WriteLine("Units checks passed")
 }

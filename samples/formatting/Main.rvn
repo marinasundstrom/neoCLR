@@ -22,6 +22,9 @@ func Main() {
     Console.WriteLine(speed.ToString())
     Console.WriteLine(speed.ToString(SpeedUnit.KilometersPerHour, UnitDisplay.FullName, Culture.EnglishUnitedKingdom))
 
+    let roadSpeed = Speed.FromKilometersPerHour(96.56064m)
+    Console.WriteLine(roadSpeed.ToString(SpeedUnit.MilesPerHour, UnitDisplay.Symbol, Culture.Invariant))
+
     let price = Money(1234.5m, Currency.USD)
     let symbol = MoneyFormatter()
     let code = MoneyFormatter(CurrencyDisplay.Code)

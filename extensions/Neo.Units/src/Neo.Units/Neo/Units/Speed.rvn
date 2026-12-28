@@ -12,12 +12,21 @@ public struct Speed {
     /// Converts kilometres per hour to metres per second using Decimal precision.
     static func FromKilometersPerHour(value: Decimal) -> Speed => Speed(value / 3.6m)
 
+    // One international mile (1609.344 metres) divided by 3600 seconds.
+    private static val MetersPerSecondPerMph: Decimal => 0.44704m
+
+    /// Constructs a speed in international miles per hour, storing metres per second.
+    static func FromMilesPerHour(value: Decimal) -> Speed => Speed(value * MetersPerSecondPerMph)
+
     /// Speed in metres per second.
     val MetersPerSecond: Decimal
     /// Speed in kilometres per hour.
     val KilometersPerHour: Decimal => MetersPerSecond * 3.6m
 
-    /// Displays metres per second with the SI symbol and invariant decimal formatting.
+    /// Speed in international miles per hour, subject to Decimal precision.
+    val MilesPerHour: Decimal => MetersPerSecond / MetersPerSecondPerMph
+
+    /// Displays metres per second with the unit symbol and invariant decimal formatting.
     override func ToString() -> string => ToString(SpeedUnit.MetersPerSecond, UnitDisplay.Symbol, Culture.Invariant)
 
     /// Formats the speed with the chosen unit, display style and culture.
@@ -25,23 +34,23 @@ public struct Speed {
         SpeedFormatter(display).Format(self, unit, culture)
 }
 
-/// Selects the speed unit and its SI symbol.
-public enum SpeedUnit { MetersPerSecond, KilometersPerHour }
+/// Selects the speed unit and its unit symbol.
+public enum SpeedUnit { MetersPerSecond, KilometersPerHour, MilesPerHour }
 
-/// Formats a speed using an SI symbol or a localized compound unit name.
+/// Formats a speed using a unit symbol or a localized compound unit name.
 public class SpeedFormatter : Formatter<Speed, SpeedUnit> {
     private val numbers: DecimalFormatter = DecimalFormatter()
 
     private val display: UnitDisplay
     private val names: UnitNames
 
-    /// Uses SI symbols with the requested numeric culture.
+    /// Uses unit symbols with the requested numeric culture.
     init() {
         display = UnitDisplay.Symbol
         names = UnitNames()
     }
 
-    /// Selects SI symbols or localized names from the packaged unit catalogues.
+    /// Selects unit symbols or localized names from the packaged unit catalogues.
     init(display: UnitDisplay) {
         self.display = display
         names = UnitNames()
@@ -55,13 +64,19 @@ public class SpeedFormatter : Formatter<Speed, SpeedUnit> {
 
     /// Formats the speed with general decimal precision in the requested culture.
     func TryFormat(value: Speed, options: SpeedUnit, culture: Culture, writer: FormatWriter) -> bool {
-        let km = options == SpeedUnit.KilometersPerHour
-        let amount = if km { value.KilometersPerHour } else { value.MetersPerSecond }
+        if options == SpeedUnit.MilesPerHour {
+            return WriteUnit(value.MilesPerHour, " mph", "mile-per-hour", culture, writer)
+        }
+        if options == SpeedUnit.KilometersPerHour {
+            return WriteUnit(value.KilometersPerHour, " km/h", "kilometer-per-hour", culture, writer)
+        }
+        return WriteUnit(value.MetersPerSecond, " m/s", "meter-per-second", culture, writer)
+    }
+
+    private func WriteUnit(amount: Decimal, symbol: string, unit: string, culture: Culture, writer: FormatWriter) -> bool {
         if display == UnitDisplay.FullName {
-            let unit = if km { "kilometer-per-hour" } else { "meter-per-second" }
             return names.TryWrite(unit, amount, amount, amount.Scale, "G", culture, numbers, writer)
         }
-        if !writer.TryFormat(amount, "G", culture, numbers) { return false }
-        return writer.TryWrite(if km { " km/h" } else { " m/s" })
+        return writer.TryFormat(amount, "G", culture, numbers) && writer.TryWrite(symbol)
     }
 }
