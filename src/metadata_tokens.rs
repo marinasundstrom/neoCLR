@@ -27,6 +27,13 @@ pub(crate) fn definition<'a>(module: &'a Module, identity: &TypeIdentity) -> Opt
         | TypeIdentity::ReadOnlyByRef(t)
         | TypeIdentity::InterfaceRef(t) => return definition(module, t),
     };
+    definition_by_id(module, id)
+}
+
+pub(crate) fn definition_by_id<'a>(
+    module: &'a Module,
+    id: &crate::metadata::TypeDefId,
+) -> Option<&'a TypeDef> {
     if let Some(row) = crate::runtime_lookup::definition_row(module, id) {
         return row.map(|row| &module.types[row]);
     }

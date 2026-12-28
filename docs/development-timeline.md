@@ -28,6 +28,12 @@ use the same rendering contract. The assistant proposed caching compiled
 templates by their source and rendered output by the inputs that affect it.
 File-backed template compilation and output cache policy remain open.
 
+When the author reported a roughly 400 ms stylesheet request, the assistant
+profiled the static-file path separately from Markdown rendering. The author
+suggested slots or fragments for partial reuse and asked whether they belonged
+in the writer. The assistant proposed keeping any fragment cache in the template
+layer. The author chose to keep the current whole-page byte cache for Field Notes.
+
 ## 2026-12-27 — Familiar patterns across the class library
 
 The author clarified that API design guidelines are conventions. Developers
