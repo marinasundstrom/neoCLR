@@ -94,7 +94,8 @@
       "extensions/Neo.Configuration/src",
       "extensions/Neo.Options/src",
       "extensions/Neo.Web/src",
-      "extensions/Neo.Units/src"
+      "extensions/Neo.Units/src",
+      "extensions/Neo.Humanizer/src"
     ]
   },
   "moduleTerminology": true,

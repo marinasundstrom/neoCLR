@@ -1,0 +1,28 @@
+import Neo.Humanizer.*
+import System.*
+import System.Globalization.*
+
+func Check(actual: string, expected: string) {
+    if actual != expected { Panic("Expected " + expected + ", got " + actual) }
+}
+
+func Main() {
+    Check(2.Ordinalize(), "2nd")
+    let sv = Culture.SwedishSweden
+    Check(3.Ordinalize(sv), "3:e")
+    Check(0.Ordinalize(), "0th")
+    Check(11.Ordinalize(), "11th")
+    Check(112.Ordinalize(), "112th")
+    Check(113.Ordinalize(), "113th")
+    Check(21.Ordinalize(Culture.EnglishUnitedKingdom), "21st")
+    Check(23.Ordinalize(Culture.EnglishUnitedStates), "23rd")
+    Check(21.Ordinalize(sv), "21:a")
+    Check(22.Ordinalize(sv), "22:a")
+    Check(111.Ordinalize(sv), "111:e")
+    Check(112.Ordinalize(sv), "112:e")
+    Check((-21).Ordinalize(), "-21st")
+    Check((-2147483647 - 1).Ordinalize(), "-2147483648th")
+    let ar = Culture.ArabicEgypt
+    let dozen = 12
+    Check(dozen.Ordinalize(ar), dozen.ToString("D", ar))
+}
