@@ -200,22 +200,32 @@ DTO mapping also supports collection properties.
 [XmlName](/docs/api/System/Data/Xml/XmlName/) values. The local name and
 namespace URI together determine ordinal equality and hashing. An empty URI
 denotes an unqualified name. A string converts implicitly to an unqualified
-name. Use `XmlName.Create(localName, namespaceUri)` when the namespace is
-known, or `XmlName.Create(text)` to validate external input and handle
-`XmlValidationError`. The implicit conversion requires a valid local name.
+name. Use [XmlNamespace](/docs/api/System/Data/Xml/XmlNamespace/) when building
+several names with one URI. The contacts sample creates names for both elements
+and reuses the phone name to read the child after serialization.
 
 ```raven
-let contactName = XmlName.Create("Contact", "urn:contacts")!
-let id: XmlName = "id"
-let entry = XmlElement.Create(contactName, [XmlAttribute.Create(id, "42")!])!
+let vocabulary = XmlNamespace.Create("urn:contacts")!
+let contactName = vocabulary.GetName("Contact")!
+let phoneName = vocabulary.GetName("Phone")!
+let entry = XmlElement.Create(contactName, [
+    XmlAttribute.Create("id", "42")!,
+    XmlElement.Create(phoneName, ["206-555-0144"])!
+])!
 let xml = XmlSerializer.SerializeNode(entry)!
 let copy = XmlSerializer.DeserializeNode(xml)!
+let number = copy.Element(phoneName)!.Value
 ```
 
-Here the root has namespace URI `urn:contacts`, and its `id` attribute
-has the empty URI. Use the same expanded names to filter children, set
-attributes or remove values. `LocalName` returns the plain spelling.
-`ToString()` displays a qualified name as `{namespaceUri}localName`.
+Here `number` is `"206-555-0144"`. The two elements belong to `urn:contacts`,
+and the unprefixed `id` attribute has the empty namespace URI.
+`XmlNamespace.Create(uri)` checks for invalid XML characters and the reserved
+`xmlns` namespace URI. An empty URI is valid. `GetName(localName)` checks
+the ASCII local name. Both operations return `XmlValidationError` on failure.
+Namespaces compare and hash by their exact URI text. For a single name,
+`XmlName.Create(localName, namespaceUri)` applies the same checks.
+`XmlName.LocalName` gives the local spelling, and `ToString()` displays a
+qualified name as `{namespaceUri}localName`.
 
 Declarations apply to the entire start tag and its descendants. A default
 namespace applies to element names, while unprefixed attributes remain

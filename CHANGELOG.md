@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
-- Ported the `json!` and `xml!` literal macros to Raven.Macros.NeoClr. The JSON and XML guides use runnable samples to query the resulting native nodes with JSONPath and XPath. XML literals resolve scoped default and prefixed namespaces, including qualified attributes, to native expanded names at compile time.
+- Ported the `json!` and `xml!` literal macros to Raven.Macros.NeoClr. The JSON and XML guides use runnable samples to query the resulting native nodes with JSONPath and XPath. XML literals resolve scoped default and prefixed namespaces, including qualified attributes, to native expanded names at compile time. Handwritten XML can reuse a validated URI with `XmlNamespace.Create(uri)` and `GetName(localName)`.
 
 - Added `System.Diagnostics.Stopwatch` with monotonic interval timing, pause and resume, reset, restart and elapsed duration. The demo `stopwatch!` macro lives in the shared Raven.Macros.NeoClr compiler plugin project and reports on normal fall-through.
 

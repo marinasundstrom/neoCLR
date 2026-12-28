@@ -18,7 +18,12 @@ public class XmlName : EquatableTo<XmlName> {
 
     /// Creates a name or returns a validation error for an unsupported spelling.
     static func Create(localName: string, namespaceUri: string = "") -> Result<XmlName, XmlValidationError> {
-        if !IsValid(localName) || !ElementReader.Valid(namespaceUri) || namespaceUri == NamespaceScope.XmlnsUri { return Failure(XmlValidationError("Invalid XML name")) }
+        if !XmlNamespace.ValidUri(namespaceUri) { return Failure(XmlValidationError("Invalid XML name")) }
+        return FromValidatedNamespace(localName, namespaceUri)
+    }
+
+    internal static func FromValidatedNamespace(localName: string, namespaceUri: string) -> Result<XmlName, XmlValidationError> {
+        if !IsValid(localName) { return Failure(XmlValidationError("Invalid XML name")) }
         return Ok(XmlName(localName, namespaceUri))
     }
 
