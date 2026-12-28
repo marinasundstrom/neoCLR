@@ -17,4 +17,9 @@ func Main() {
     let swedish = labels.Load(Culture.SwedishSweden)!
     Console.WriteLine(english["Ranking", rank])
     Console.WriteLine(swedish["Ranking", rank])
+
+    for count in [1, 2] {
+        Console.WriteLine(english.GetPlural("Files", count))
+        Console.WriteLine(swedish.GetPlural("Files", count))
+    }
 }

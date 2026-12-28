@@ -17,7 +17,7 @@ internal class UnitNames {
         let category = if culture.Language.Code == "ar" && ((unit == "meter" && rounded == -1m) || (unit == "mile" && (rounded == -1m || rounded == -2m))) {
             "other"
         } else {
-            Category(rounded, digits, culture)
+            PluralRules.Cardinal(rounded, digits, culture)
         }
         let key = unit + "." + category
         let pattern = Pattern(unit, key, culture)
@@ -37,26 +37,5 @@ internal class UnitNames {
         let packaged = UnitCatalogues(culture)
         if packaged.Find(key) is Some(let pattern) { return pattern }
         return packaged[unit + ".other"]
-    }
-
-    private static func Category(rounded: Decimal, digits: int, culture: Culture) -> string {
-        let magnitude = Decimal.Abs(rounded)
-        let language = culture.Language.Code
-        if language == "ar" {
-            if magnitude == 0m { return "zero" }
-            if magnitude == 1m { return "one" }
-            if magnitude == 2m { return "two" }
-            if magnitude == Decimal.Truncate(magnitude) {
-                let last = magnitude % 100m
-                if last >= 3m && last <= 10m { return "few" }
-                if last >= 11m && last <= 99m { return "many" }
-            }
-            return "other"
-        }
-        if language == "fr" { return if magnitude < 2m { "one" } else { "other" } }
-        if language == "hi" { return if magnitude < 1m || magnitude == 1m { "one" } else { "other" } }
-        if language == "he" && digits == 0 && magnitude == 2m { return "two" }
-        if language == "he" && digits > 0 && magnitude < 1m { return "one" }
-        return if digits == 0 && magnitude == 1m { "one" } else { "other" }
     }
 }

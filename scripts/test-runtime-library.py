@@ -446,6 +446,7 @@ LOCALIZATION_NAMES = [
     'NeoClr.RuntimeTests.Localizer invariant fallback is configurable and typed scope is explicit',
     'NeoClr.RuntimeTests.Localizer resolves templates before formatting arguments',
     'NeoClr.RuntimeTests.Localizer integrates typed JSON resources with scoped constructor injection',
+    'NeoClr.RuntimeTests.Plural messages select the whole translation and keep the signed count',
 ]
 
 DECONSTRUCTION_NAMES = [
