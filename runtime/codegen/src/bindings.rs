@@ -16,17 +16,20 @@ pub fn user_fault(input: &mut neoclr::Module, selection: &Value) -> Result<Value
         if !legacy && !source_owned {
             continue;
         }
-        let f = &mut input.functions[row["compiledIndex"]
+        let index = row["compiledIndex"]
             .as_u64()
-            .ok_or("missing compiled index")? as usize];
+            .ok_or("missing compiled index")? as usize;
+        let never = input.is_core_never(&input.functions[index].returns);
+        let f = &mut input.functions[index];
+        let valid_return = (f.returns == Type::Void && (!source_owned || f.no_result))
+            || (source_owned && never && !f.no_result);
         if f.name != row["name"].as_str().unwrap()
             || f.owner.is_some()
             || f.instance
             || f.receiver_byref
             || f.receiver_readonly
             || f.parameters != [Type::String]
-            || f.returns != Type::Void
-            || (source_owned && !f.no_result)
+            || !valid_return
             || f.impl_flags != 0x1000
             || f.pinvoke.is_some()
             || !f.body.is_empty()
@@ -42,7 +45,7 @@ pub fn user_fault(input: &mut neoclr::Module, selection: &Value) -> Result<Value
             || !f.out_when_true.is_empty()
             || !f.readonly_parameters.is_empty()
         {
-            return Err("native UserFault binding requires exact neoCLR.Runtime.Fault(String) -> void (legacy value returns pending migration) or neoCLR.Runtime.Fail(String) -> void InternalCall contract".into());
+            return Err("native UserFault binding requires exact neoCLR.Runtime.Fault(String) -> void (legacy value returns pending migration) or neoCLR.Runtime.Fail(String) -> Never (previously void) InternalCall contract".into());
         }
         // The supplied String remains a normal argument. Diagnostic lowering uses
         // the explicit binding index to capture that message at the terminal site.

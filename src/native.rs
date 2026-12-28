@@ -169,6 +169,16 @@ pub(crate) enum Binding {
 /// Bind descriptor signatures against their actual source-owned nominal identity.
 /// Other services retain their existing exact physical-signature contract.
 pub(crate) fn bind_in(module: &crate::Module, function: &Function) -> Result<Binding, Fault> {
+    if function.name == "neoCLR.Runtime.Fail"
+        && !function.no_result
+        && module.is_core_never(&function.returns)
+    {
+        // Both ABIs raise UserFault before a result can reach the caller.
+        let mut contract = function.clone();
+        contract.returns = Type::Void;
+        contract.no_result = true;
+        return bind(&contract);
+    }
     if function.name == "neoCLR.Runtime.TypeModule"
         && function.returns != Type::from_name("System.Introspection.ModuleInfo")
     {

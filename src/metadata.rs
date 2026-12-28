@@ -1283,6 +1283,20 @@ impl Module {
         })
     }
 
+    /// Recognize the native core's bottom type after scoped type names have been linked.
+    pub fn is_core_never(&self, ty: &Type) -> bool {
+        matches!(ty, Type::Named(_))
+            && self
+                .type_definition(ty)
+                .and_then(|definition| definition.origin.as_ref())
+                .is_some_and(|origin| {
+                    origin.name == "System.Never"
+                        && self.assemblies.iter().any(|assembly| {
+                            assembly.full_name == origin.assembly && assembly.name == "System.Runtime"
+                        })
+                })
+    }
+
     pub fn type_definition(&self, ty: &Type) -> Option<&TypeDef> {
         if matches!(ty, Type::ArrayRef(_)) {
             if let Some(backing) = self.array_backing() {

@@ -15,7 +15,8 @@ class Gate {
 }
 
 func Main() {
-    if Gate.ReadKnown() is Ok(let value) {
-        Console.WriteLine(value)
+    let value = match Gate.ReadKnown() {
+        Ok(let number) => number
     }
+    Console.WriteLine(value)
 }
