@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-28 — Represent each quantity's unit choice in its contract
+
+The author asked to prototype a Quantity interface and identified representation and generalization as opportunities for Raven and neoCLR. The [prototype](../extensions/Neo.Units/README.md#experiment-formatting-a-quantity-in-its-own-unit) uses an associated unit type in a formatter parameter. The app supplies only its quantity and chosen unit alongside the display culture. Length and Speed keep their own conversions and reuse their existing localization code.
+
 ## 2026-12-28 — Quantity records and billing period constraints
 
 The author asked to keep the arithmetic and display APIs when making Length and Speed record structs. The [units checks](../extensions/Neo.Units/tests/Main.rvn) compare equal SI quantities constructed in different units and exercise formatting and duration arithmetic. Discussing a separate billing-rate prototype, the author clarified that a billing period would require a value greater than zero and deferred implementing that constraint. The signed Length and Speed contracts retain zero and negative quantities.

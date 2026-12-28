@@ -1,0 +1,9 @@
+module Neo.Units
+
+import System.Globalization.*
+
+/// A quantity that can be displayed in one of its own units.
+public interface Quantity {
+    type Unit
+    func ToString(unit: Self::Unit, display: UnitDisplay, culture: Culture) -> string
+}

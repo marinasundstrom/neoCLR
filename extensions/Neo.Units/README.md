@@ -52,3 +52,21 @@ let localized = LengthFormatter(custom)
 let full = LengthFormat(LengthUnit.Meters, UnitDisplay.FullName)
 Console.WriteLine(localized.Format(Length(1m), full, Culture.Invariant)) // reading 1!
 ```
+
+## Experiment: formatting a quantity in its own unit
+
+`Quantity` associates each implementing type with its own `Unit`. A generic
+caller can use the existing localized display operation and let Raven infer
+the unit type from the quantity.
+
+```raven
+func FormatQuantity<T>(value: T, unit: T::Unit, culture: Culture) -> string where T: Neo.Units.Quantity {
+    return value.ToString(unit, UnitDisplay.FullName, culture)
+}
+```
+
+With British English, passing `Length.FromMiles(1m)` and `LengthUnit.Miles`
+returns `1 mile`. Passing `Speed(1m)` and `SpeedUnit.MetersPerSecond` returns
+`1 metre per second`. The [consumer checks](tests/Main.rvn) use a compiled
+Neo.Units library. The [negative fixture](fixtures/MismatchedUnits/Main.rvn)
+swaps the two unit enums and should produce RAV0320 at each call.

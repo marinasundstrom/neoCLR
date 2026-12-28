@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- Prototyped a Quantity interface associating Length and Speed with their respective display unit enums. A generic formatter accepts the unit of its quantity across a native assembly boundary.
+
 - Added optional Neo.Units quantities and UTF-8 formatters for length and speed. Length supports kilometre and international-mile factories, conversion to miles, unit symbols and localized names from packaged JSON catalogues or a caller-supplied Neo.Localization localizer. Speed converts between metres per second, kilometres per hour and international miles per hour, with unit symbols by default or localized full names through the same localizer. Dividing a length by a duration produces a speed, and multiplying a speed by a duration produces a length. Zero-duration division follows the Decimal panic contract. Length and Speed are positional record structs with equality and hashing based on their stored SI quantity. Their API reference includes the generated equality, hashing and deconstruction members. Both quantities expose invariant SI readings through `ToString()` and accept a unit, display style and culture for localized output. Build the library bundle with `--with-units`. The library README and development timeline explain how UnitsNet and Raven informed the API design.
 
 - Added revision-pinned declaration lines and individual overload links to the native API reference using Raven’s compiler-generated documentation maps.
