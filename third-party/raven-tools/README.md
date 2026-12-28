@@ -4,7 +4,7 @@ These notices accompany the Raven compiler bridge, SDK and language server and t
 VS Code extension JavaScript shipped with neoCLR. They supplement Raven's own MIT
 license and upstream THIRD-PARTY-NOTICES.txt; they do not replace those files.
 
-Preview 21 uses Raven revision `92be184023b7c9c7f60c3a2b9ea95473b563436c`.
+Preview 22 uses Raven revision `3a8af4092455eb76aa8f3e615487885b5fc2be58`.
 The SDK notice inventory covers its NuGet package dependencies. The npm
 inventory follows the production esbuild input graph for the packaged extension.
 Framework-provided .NET assemblies are external prerequisites, not bundled here.

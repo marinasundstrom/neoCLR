@@ -1,5 +1,5 @@
 {
-  "scope": "Preview 21 macOS ARM64 Raven SDK, language server and VS Code extension. NuGet packages are identified from dependency manifests and npm packages from the production esbuild input graph. Framework-provided .NET assemblies are external prerequisites.",
+  "scope": "Preview 22 macOS ARM64 Raven SDK, language server and VS Code extension. NuGet packages are identified from dependency manifests and npm packages from the production esbuild input graph. Framework-provided .NET assemblies are external prerequisites.",
   "packages": [
     {
       "package": "Markdig/0.44.0",

@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
-- Prepared the macOS ARM64 runtime version for Preview 22 qualification.
+- Prepared the macOS ARM64 runtime version and matching Raven toolchain attributions for Preview 22 qualification.
 
 - Added an active experiment list to the README and a documentation example for native integer range refinements, with direct links to the published experiment branch and sample.
 
