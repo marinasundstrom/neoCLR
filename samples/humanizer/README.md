@@ -19,6 +19,9 @@ för 3 timmar sedan
 2 timmar, 5 minuter
 en fil
 ett brev
+2 people
+two people
+tjugoen filer
 HTTP server response ID
 HttpServerResponseId
 httpServerResponseId
@@ -33,6 +36,8 @@ For the file count, `GetPlural("Files", count)` selects the complete sentence fr
 The temporal examples compare two dates across leap day, compare two UTC instants, and describe a 125-minute duration. The sample supplies the reference date and instant so the output is repeatable.
 
 The sample supplies the common gender for `fil` and the neuter gender for `brev`.
+
+The counted-noun examples supply the English pair `person/people` and the Swedish pair `fil/filer`. Changing the display to words keeps the same plural form.
 
 The last five lines turn `HTTPServerResponseID` into a label and four identifier styles. The label keeps HTTP and ID in capitals.
 

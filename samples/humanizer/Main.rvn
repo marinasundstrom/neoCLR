@@ -39,6 +39,12 @@ func Main() {
     Console.WriteLine(1.ToWords(sv, GrammaticalGender.Common) + " fil")
     Console.WriteLine(1.ToWords(sv, GrammaticalGender.Neuter) + " brev")
 
+    let people = CountedNoun("person", "people")
+    let files = CountedNoun("fil", "filer", GrammaticalGender.Common)
+    Console.WriteLine(2.ToQuantity(people, Culture.EnglishUnitedStates))
+    Console.WriteLine(2.ToQuantity(people, Culture.EnglishUnitedStates, QuantityDisplay.Words))
+    Console.WriteLine(21.ToQuantity(files, sv, QuantityDisplay.Words))
+
     let identifier = "HTTPServerResponseID"
     Console.WriteLine(identifier.Humanize())
     Console.WriteLine(identifier.ToPascalCase())

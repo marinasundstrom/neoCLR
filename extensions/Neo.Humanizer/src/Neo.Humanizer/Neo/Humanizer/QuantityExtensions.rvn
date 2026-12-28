@@ -1,0 +1,27 @@
+module Neo.Humanizer
+
+import System.*
+import System.Globalization.*
+import Neo.Localization.*
+
+/// Selects how an integer count appears before the noun.
+public enum QuantityDisplay {
+    Digits
+    Words
+}
+
+/// Renders counted noun phrases in English and Swedish.
+public extension QuantityExtensions for int {
+    /// Displays the count in digits followed by the selected noun form.
+    func ToQuantity(noun: CountedNoun, culture: Culture) -> string =>
+        self.ToQuantity(noun, culture, QuantityDisplay.Digits)
+
+    /// Selects the supplied one or other noun form using the culture's cardinal plural rule.
+    /// Displays the signed count in digits by default. Words use the noun's gender.
+    func ToQuantity(noun: CountedNoun, culture: Culture, display: QuantityDisplay) -> string {
+        let category = PluralRules.Cardinal(Decimal(self), 0, culture)
+        let form = if category == "one" { noun.One } else { noun.Other }
+        let count = if display == QuantityDisplay.Words { self.ToWords(culture, noun.Gender) } else { self.ToString("D", culture) }
+        return count + " " + form
+    }
+}

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Added ToQuantity for signed integer counts with explicit noun forms, gender and digits or words in English and Swedish. Neo.Humanizer now references Neo.Localization.Abstractions for its cardinal plural rules.
+
 - Added ToWords(culture, gender) in Neo.Humanizer for Swedish common and neuter cardinal forms, including compounds such as tjugoen and tjugoett. The existing overload keeps standalone ett.
 
 - Added string extensions to Neo.Humanizer for sentence-case labels and PascalCase, camelCase, snake_case and kebab-case identifiers. They share word boundaries for acronym runs, ASCII digit runs and separators.
