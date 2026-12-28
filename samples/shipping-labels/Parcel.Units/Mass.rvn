@@ -1,0 +1,104 @@
+module Parcel.Units
+
+import System.*
+import System.Globalization.*
+import System.Result.*
+import Neo.Units.*
+
+/// Units supported by the parcel library.
+public enum MassUnit { Kilograms, Grams, Pounds }
+
+/// A signed mass in kilograms. One international pound equals exactly 0.45359237 kg.
+public record struct Mass(val Kilograms: Decimal) : Quantity, Formattable {
+    type Unit = MassUnit
+    private static val KilogramsPerPound: Decimal => 0.45359237m
+
+    /// Constructs a mass from decimal grams.
+    static func FromGrams(value: Decimal) -> Mass => Mass(value / 1000m)
+    /// Converts international pounds to kilograms.
+    static func FromPounds(value: Decimal) -> Mass => Mass(value * KilogramsPerPound)
+    /// Returns the mass in grams.
+    val Grams: Decimal => Kilograms * 1000m
+    /// Returns the mass in international pounds at Decimal precision.
+    val Pounds: Decimal => Kilograms / KilogramsPerPound
+
+    /// Reads a localized decimal followed by kg, g or lb, with optional separating whitespace.
+    static func Parse(text: string, culture: Culture) -> Result<Mass, QuantityParseError> {
+        let input = text.Trim()
+        var boundary = input.Length
+        while boundary > 0 {
+            let suffix = input[(boundary - 1)].ToString()
+            if String.IsNullOrWhiteSpace(suffix) || Decimal.Parse(suffix, culture) is .Ok(_) { break }
+            boundary -= 1
+        }
+        let symbol = input[boundary..input.Length]
+        if symbol != "g" && symbol != "kg" && symbol != "lb" { return Failure(QuantityParseError.UnsupportedUnit(symbol)) }
+        let number = Decimal.Parse(input[0..boundary].TrimEnd(), culture)
+        let amount = match number {
+            Ok(let value) => value
+            Failure(let error) => return Failure(QuantityParseError.InvalidNumber(error))
+        }
+        if symbol == "g" { return Ok(FromGrams(amount)) }
+        if symbol == "lb" { return Ok(FromPounds(amount)) }
+        return Ok(Mass(amount))
+    }
+
+    /// Displays kilograms with the invariant numeric culture.
+    override func ToString() -> string => ToString(MassUnit.Kilograms, UnitDisplay.Symbol, Culture.Invariant)
+
+    /// Displays the selected unit using the supplied culture.
+    func ToString(unit: MassUnit, display: UnitDisplay, culture: Culture) -> string =>
+        Format(unit, display, -1, culture)
+
+    /// Formats kg, g or lb with an optional :name and final :F0 through :F28.
+    func ToString(format: string, culture: Culture) -> string {
+        if format == "" || format == "G" || format == "g" {
+            return ToString(MassUnit.Kilograms, UnitDisplay.Symbol, culture)
+        }
+        var end = format.Length
+        var digits = -1
+        let bytes = format.Utf8Bytes
+        var i = bytes.Length
+        while i > 0 && bytes[i - 1] >= 48 && bytes[i - 1] <= 57 { i -= 1 }
+        if i >= 2 && bytes[i - 2] == 58 && bytes[i - 1] == 70 {
+            let count = bytes.Length - i
+            if count == 0 || count > 2 { Panic("Mass precision requires F0 through F28") }
+            digits = 0
+            for index in i..bytes.Length { digits = digits * 10 + bytes[index] - 48 }
+            if digits > 28 { Panic("Mass precision requires F0 through F28") }
+            end -= count + 2
+        }
+        let label = format[0..end]
+        let unit = match label {
+            "kg" | "kg:name" => MassUnit.Kilograms
+            "g" | "g:name" => MassUnit.Grams
+            "lb" | "lb:name" => MassUnit.Pounds
+            _ => Panic("Unsupported Mass format")
+        }
+        let display = if label.EndsWith(":name") { UnitDisplay.FullName } else { UnitDisplay.Symbol }
+        return Format(unit, display, digits, culture)
+    }
+
+    private func Format(unit: MassUnit, display: UnitDisplay, precision: int, culture: Culture) -> string {
+        let amount = match unit {
+            .Grams => Grams
+            .Pounds => Pounds
+            _ => Kilograms
+        }
+        let numberFormat = if precision < 0 { "G" } else { "F" + precision.ToString() }
+        let number = amount.ToString(numberFormat, culture)
+        if display == UnitDisplay.Symbol {
+            let symbol = if unit == MassUnit.Grams { "g" } else if unit == MassUnit.Pounds { "lb" } else { "kg" }
+            return number + " " + symbol
+        }
+        let swedish = culture.Language.Code == "sv"
+        let noun = match unit {
+            .Grams => "gram"
+            .Pounds => if swedish { "pund" } else { "pound" }
+            _ => "kilogram"
+        }
+        let digits: int = if precision < 0 { amount.Scale } else { precision }
+        let singular = digits == 0 && Decimal.Abs(Decimal.Round(amount, digits)) == 1m
+        return number + " " + noun + (if swedish || singular { "" } else { "s" })
+    }
+}

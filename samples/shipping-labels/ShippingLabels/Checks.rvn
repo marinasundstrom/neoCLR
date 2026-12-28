@@ -1,0 +1,22 @@
+import System.*
+import System.Globalization.*
+import Neo.Units.*
+import Parcel.Units.*
+
+func Display<T>(quantity: T, unit: T::Unit) -> string where T: Neo.Units.Quantity =>
+    quantity.ToString(unit, UnitDisplay.Symbol, Culture.Invariant)
+
+func CheckMass() {
+    let us = Culture.EnglishUnitedStates
+    let sweden = Culture.SwedishSweden
+    let pound = Mass.FromPounds(1m)
+    if pound.Kilograms != 0.45359237m || pound.Grams != 453.59237m || pound.Pounds != 1m { Panic("Pound conversion") }
+    if Mass.Parse("1,25kg", sweden)! != Mass.FromGrams(1250m) { Panic("Swedish kilograms") }
+    if Mass.Parse(" -2 lb ", us)! != Mass.FromPounds(-2m) { Panic("Signed pounds") }
+    if !(Mass.Parse("1 oz", us) is .Failure(.UnsupportedUnit("oz"))) { Panic("Unknown unit") }
+    if !(Mass.Parse("bad kg", us) is .Failure(.InvalidNumber(.InvalidFormat))) { Panic("Invalid magnitude") }
+    if Display(pound, MassUnit.Pounds) != "1 lb" { Panic("Associated unit") }
+    if String.Format(us, "{0:lb:name:F0}", Mass.FromPounds(1.4m)) != "1 pound" { Panic("Singular after rounding") }
+    if String.Format(us, "{0:lb:name:F2}", pound) != "1.00 pounds" { Panic("Plural with visible decimals") }
+    if String.Format(sweden, "{0:g:name:F1}", pound) != "453,6 gram" { Panic("Swedish full name") }
+}
