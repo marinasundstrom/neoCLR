@@ -285,8 +285,7 @@ public struct Decimal : Number, Parsable, EquatableTo<Decimal>, Formattable {
 
     private static func Require(value: Result<Decimal, NumberParseError>) -> Decimal {
         let Ok(result) = value else {
-            Panic("Decimal overflow")
-            return Zero
+            return Panic("Decimal overflow")
         }
         return result
     }

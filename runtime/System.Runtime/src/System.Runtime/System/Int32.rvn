@@ -23,8 +23,7 @@ public struct Int32 : Number, Parsable, EquatableTo<int>, Formattable {
         if status == 2 {
             return Failure(NumberParseError.Overflow())
         }
-        Panic("invalid native parse status")
-        return Failure(NumberParseError.InvalidFormat())
+        return Panic("invalid native parse status")
     }
 
     static func Divide(dividend: int, divisor: int) -> System.Result<int, IntegerDivisionError> {
