@@ -68,6 +68,12 @@ symbol after the colon. Length accepts `m`, `km` and `mi`. Speed accepts
 For example, the US English template `Distance: {0:mi:name}` gives
 `Distance: 1 mile` or `Distance: 2 miles` according to the displayed value.
 The same suffix works for compound units such as `{0:km/h:name}`.
+Append `:F0` through `:F28` after the unit or its `:name` suffix to set the
+number of fractional digits. Conversion happens before rounding. English
+`{0:mi:name:F0}` displays 1.4 miles as `1 mile`, while `{0:mi:name:F2}`
+displays one mile as `1.00 miles`. Plural selection uses the rounded quantity
+and its visible fractional digits. Omit the precision to keep the usual display.
+
 The typed overload uses `UnitDisplay.FullName` for the same display.
 Plain interpolation uses the invariant parameterless display.
 
