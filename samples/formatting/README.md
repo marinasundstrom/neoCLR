@@ -4,6 +4,9 @@ LengthDemo uses the optional Neo.Units library. It displays 2,400.5 metres as `2
 
 For the same one-mile trip, the Swedish template `Sträcka: {0:km}` prints `Sträcka: 1,609344 km`, and the US English template `Distance: {0:mi}` prints `Distance: 1 mi`. Adding `:name` in the round-trip template prints `Outbound: 1 mile. Round trip: 2 miles.`
 
+The precision example prints `Sträcka: 1,61 km` for one mile with `{0:km:F2}`.
+A reading of 1.4 miles prints `About 1 mile` with `{0:mi:name:F0}`.
+
 Swedish composite placeholders print `Sträcka: 2400,5 m, fart: 1,5 m/s`. Plain interpolation of the same quantities prints `2400.5 m, 1.5 m/s`.
 
 The parsing example reads `1,5 km` using Swedish culture and `36 km/h` using invariant culture. It matches each successful result and prints its default SI reading.

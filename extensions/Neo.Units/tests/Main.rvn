@@ -21,6 +21,7 @@ class TripResources : Localizer {
     init(culture: Culture) { Culture = culture }
 
     func Find(key: string) -> Optional<string> {
+        if key == "RoundedTrip" { return Some("{0:mi:name:F0}, {1:mph:name:F2}") }
         if key == "TripDetails" {
             if Culture.Name == "sv-SE" { return Some("Sträcka: {0:km:name}, fart: {1:m/s:name}") }
             return Some("Distance: {0:mi:name}, speed: {1:mph:name}")
@@ -48,6 +49,10 @@ func CheckPlaceholders() {
     let mile = Length.FromMiles(1m)
     let us: Localizer = TripResources(Culture.EnglishUnitedStates)
     let oneMph = Speed.FromMilesPerHour(1m)
+    if us["RoundedTrip", Length.FromMiles(1.4m), oneMph] != "1 mile, 1.00 miles per hour" { Panic("Rounded localized names") }
+    if String.Format(Culture.EnglishUnitedStates, "{0:mi:name:F2}, {1:mph:name:F0}", mile, Speed.FromMilesPerHour(1.4m)) != "1.00 miles, 1 mile per hour" { Panic("Plural from visible precision") }
+    if String.Format(Culture.SwedishSweden, "{0:km:F2}, {1:km/h:F1}", mile, Speed(1.25m)) != "1,61 km, 4,5 km/h" { Panic("Convert before rounding") }
+    if String.Format(Culture.Invariant, "{0:m:F28}", Length(1m)) != "1.0000000000000000000000000000 m" { Panic("Maximum precision") }
     if us["TripDetails", mile, oneMph] != "Distance: 1 mile, speed: 1 mile per hour" { Panic("Singular unit names") }
     if us["TripDetails", Length.FromMiles(2m), Speed.FromMilesPerHour(2m)] != "Distance: 2 miles, speed: 2 miles per hour" { Panic("Plural unit names") }
     if resources["TripDetails", mile, speed] != "Sträcka: 1,609344 kilometer, fart: 1,5 meter per sekund" { Panic("Swedish unit names") }

@@ -1,0 +1,27 @@
+module Neo.Units
+
+import System.*
+
+internal static class UnitPlaceholder {
+    // Split a final :F<n> from the unit format. -1 keeps the original display precision.
+    internal static func SplitPrecision(format: string, out digits: int) -> string {
+        digits = -1
+        let bytes = format.Utf8Bytes
+        var start = bytes.Length
+        while start > 0 && bytes[start - 1] >= 48 && bytes[start - 1] <= 57 {
+            start -= 1
+        }
+        if start < 2 || bytes[start - 2] != 58 || bytes[start - 1] != 70 { return format }
+        let count = bytes.Length - start
+        if count == 0 || count > 2 { Panic("Unit precision requires F0 through F28") }
+        var precision = 0
+        for index in start..bytes.Length {
+            precision = precision * 10 + (int)bytes[index] - 48
+        }
+        if precision > 28 { Panic("Unit precision requires F0 through F28") }
+        let unit = format[0..(format.Length - count - 2)]
+        if unit == "" || unit == "G" || unit == "g" { Panic("Unit precision requires a unit symbol") }
+        digits = precision
+        return unit
+    }
+}

@@ -47,15 +47,19 @@ public record struct Length(val Meters: Decimal) : Quantity, Formattable {
 
     /// Uses the supplied numeric culture and a unit symbol (m, km, mi).
     /// Append :name to a unit symbol (for example mi:name) to use its localized full name.
+    /// An optional final :F0 through :F28 sets fractional digits after unit conversion.
     /// Empty, G and g use the default SI unit. Unit symbols are case-sensitive and unknown formats fault.
     func ToString(format: string, culture: Culture) -> string {
-        let unit = match format {
+        var digits = -1
+        let unitFormat = UnitPlaceholder.SplitPrecision(format, out digits)
+        let unit = match unitFormat {
             "" | "G" | "g" | "m" | "m:name" => LengthUnit.Meters
             "km" | "km:name" => LengthUnit.Kilometers
             "mi" | "mi:name" => LengthUnit.Miles
             _ => Panic("Unsupported Length format")
         }
-        let display = if format.EndsWith(":name") { UnitDisplay.FullName } else { UnitDisplay.Symbol }
+        let display = if unitFormat.EndsWith(":name") { UnitDisplay.FullName } else { UnitDisplay.Symbol }
+        if digits >= 0 { return LengthFormatter().Format(self, LengthFormat(unit, display, digits), culture) }
         return ToString(unit, display, culture)
     }
 

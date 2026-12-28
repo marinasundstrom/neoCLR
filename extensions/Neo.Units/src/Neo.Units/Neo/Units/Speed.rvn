@@ -46,16 +46,19 @@ public record struct Speed(val MetersPerSecond: Decimal) : Quantity, Formattable
 
     /// Uses the supplied numeric culture and a unit symbol (m/s, km/h, mph).
     /// Append :name to a unit symbol (for example mph:name) to use its localized full name.
+    /// An optional final :F0 through :F28 sets fractional digits after unit conversion.
     /// Empty, G and g use the default SI unit. Unit symbols are case-sensitive and unknown formats fault.
     func ToString(format: string, culture: Culture) -> string {
-        let unit = match format {
+        var digits = -1
+        let unitFormat = UnitPlaceholder.SplitPrecision(format, out digits)
+        let unit = match unitFormat {
             "" | "G" | "g" | "m/s" | "m/s:name" => SpeedUnit.MetersPerSecond
             "km/h" | "km/h:name" => SpeedUnit.KilometersPerHour
             "mph" | "mph:name" => SpeedUnit.MilesPerHour
             _ => Panic("Unsupported Speed format")
         }
-        let display = if format.EndsWith(":name") { UnitDisplay.FullName } else { UnitDisplay.Symbol }
-        return ToString(unit, display, culture)
+        let display = if unitFormat.EndsWith(":name") { UnitDisplay.FullName } else { UnitDisplay.Symbol }
+        return SpeedFormatter(display, digits).Format(self, unit, culture)
     }
 
     /// Formats the speed with the chosen unit, display style and culture.
@@ -70,6 +73,7 @@ public enum SpeedUnit { MetersPerSecond, KilometersPerHour, MilesPerHour }
 public class SpeedFormatter : Formatter<Speed, SpeedUnit> {
     private val numbers: DecimalFormatter = DecimalFormatter()
 
+    private val fractionDigits: int = -1
     private val display: UnitDisplay
     private val names: UnitNames
 
@@ -83,6 +87,12 @@ public class SpeedFormatter : Formatter<Speed, SpeedUnit> {
     init(display: UnitDisplay) {
         self.display = display
         names = UnitNames()
+    }
+
+    internal init(display: UnitDisplay, digits: int) {
+        self.display = display
+        names = UnitNames()
+        fractionDigits = digits
     }
 
     /// Uses the supplied translations for full names, with packaged fallback per key.
@@ -103,9 +113,12 @@ public class SpeedFormatter : Formatter<Speed, SpeedUnit> {
     }
 
     private func WriteUnit(amount: Decimal, symbol: string, unit: string, culture: Culture, writer: FormatWriter) -> bool {
+        let format = if fractionDigits < 0 { "G" } else { "F" + fractionDigits.ToString() }
         if display == UnitDisplay.FullName {
-            return names.TryWrite(unit, amount, amount, amount.Scale, "G", culture, numbers, writer)
+            let digits = if fractionDigits < 0 { (int)amount.Scale } else { fractionDigits }
+            let rounded = Decimal.Round(amount, digits)
+            return names.TryWrite(unit, amount, rounded, digits, format, culture, numbers, writer)
         }
-        return writer.TryFormat(amount, "G", culture, numbers) && writer.TryWrite(symbol)
+        return writer.TryFormat(amount, format, culture, numbers) && writer.TryWrite(symbol)
     }
 }

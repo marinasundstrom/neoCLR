@@ -46,6 +46,8 @@ func Main() {
     Console.WriteLine(String.Format(Culture.SwedishSweden, "Sträcka: {0:km}", tripLength))
     Console.WriteLine(String.Format(Culture.EnglishUnitedStates, "Distance: {0:mi}", tripLength))
 
+    Console.WriteLine(String.Format(Culture.SwedishSweden, "Sträcka: {0:km:F2}", tripLength))
+    Console.WriteLine(String.Format(Culture.EnglishUnitedStates, "About {0:mi:name:F0}", Length.FromMiles(1.4m)))
     let returnTrip = Length.FromMiles(2m)
     Console.WriteLine(String.Format(Culture.EnglishUnitedStates, "Outbound: {0:mi:name}. Round trip: {1:mi:name}.", tripLength, returnTrip))
 
