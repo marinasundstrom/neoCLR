@@ -1,0 +1,74 @@
+module System.Web.Http
+
+import System.*
+import System.Time.*
+import System.Optional.*
+
+/// Metadata validators for a regular file. The weak entity tag incorporates its byte
+/// length and modification time. HTTP dates have whole-second precision.
+public class HttpFileValidators {
+    val EntityTag: string
+    val LastModified: string
+    private val modifiedSeconds: long
+
+    /// Creates validators for a nonnegative byte count and a date in years 0001 through 9999.
+    static func Create(length: long, modified: Instant) -> Optional<HttpFileValidators> {
+        if length < 0L || modified.UnixTimeTicks < -621355968000000000L ||
+            modified.UnixTimeTicks > 2534023007999999999L { return None }
+        return Some(HttpFileValidators(length, modified))
+    }
+
+    private init(length: long, modified: Instant) {
+        let ticks = modified.UnixTimeTicks
+        let civil = ticks + 621355968000000000L
+        modifiedSeconds = civil / 10000000L - 62135596800L
+        EntityTag = "W/\"" + length.ToString() + "-" + ticks.ToString() + "\""
+        let date = Date.FromDayNumber((int)(civil / 864000000000L))!
+        let seconds = (int)(civil % 864000000000L / 10000000L)
+        let days: string[] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        let months: string[] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        LastModified = days[date.DayNumber % 7] + ", " + Two(date.Day) + " " + months[date.Month - 1] +
+            " " + Two(date.Year / 100) + Two(date.Year % 100) + " " + Two(seconds / 3600) + ":" +
+            Two(seconds / 60 % 60) + ":" + Two(seconds % 60) + " GMT"
+    }
+
+    private static func Two(value: int) -> string {
+        if value < 10 { return "0" + value.ToString() }
+        return value.ToString()
+    }
+
+    private func MatchesTagList(text: string) -> bool {
+        let bytes = text.Utf8Bytes
+        var start = 0
+        var quoted = false
+        for index in 0..(bytes.Length + 1) {
+            if index == bytes.Length || (bytes[index] == 44 && !quoted) {
+                var end = index
+                while start < end && (bytes[start] == 32 || bytes[start] == 9) { start += 1 }
+                while end > start && (bytes[end - 1] == 32 || bytes[end - 1] == 9) { end -= 1 }
+                let candidate = text.SliceUtf8(start, end - start)!
+                if candidate == "*" || candidate == EntityTag || "W/" + candidate == EntityTag { return true }
+                start = index + 1
+            } else if bytes[index] == 34 { quoted = !quoted }
+        }
+        return false
+    }
+
+    /// Evaluates If-None-Match first, then If-Modified-Since, for a GET or HEAD.
+    func IsNotModified(request: HttpServerRequest) -> bool {
+        let tags = request.GetHeaderValues("If-None-Match")
+        if tags.Count > 0 {
+            for tagField in tags {
+                if MatchesTagList(tagField) { return true }
+            }
+            return false
+        }
+        let dates = request.GetHeaderValues("If-Modified-Since")
+        if dates.Count != 1 { return false }
+        let now = SystemClock().Now.UnixTimeTicks
+        let parsed = HttpRetryAfter.DateTicks(dates[0], HttpText.Encode(dates[0]), now)
+        if parsed < 0L { return false }
+        let since = (parsed - 621355968000000000L) / 10000000L
+        return since >= modifiedSeconds && since <= now / 10000000L
+    }
+}

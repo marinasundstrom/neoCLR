@@ -42,6 +42,12 @@
 .function neoCLR.Runtime.FilePosition(Int32 handle) -> Value
     .methodimpl InternalCall
 .end
+.function neoCLR.Runtime.FileOpenLength(Int32 handle) -> Value
+    .methodimpl InternalCall
+.end
+.function neoCLR.Runtime.FileOpenModified(Int32 handle) -> Value
+    .methodimpl InternalCall
+.end
 .function neoCLR.Runtime.FileSeek(Int32 handle,Int64 position) -> Value
     .methodimpl InternalCall
 .end

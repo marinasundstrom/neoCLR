@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- Static files stream once on GET and expose their length on HEAD. ETag and Last-Modified support conditional GET and HEAD, including If-None-Match precedence. FileInputStream exposes the byte length and modification instant captured at open.
+
 - JIT bundles can select paced or stress collection explicitly during host preparation. The manifest records an explicitly selected policy.
 
 - The interpreter reuses indexed metadata when checking private access and selecting interface implementations. This reduces repeated lookups on HTTP requests, including static files.

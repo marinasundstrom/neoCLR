@@ -4,7 +4,11 @@ import System.*
 import System.Concurrency.*
 import System.Concurrency.Tasks.*
 import System.Result.*
+import System.Time.*
 import System.Runtime.CompilerServices.*
+
+/// Describes the opened version of a regular file. Length is in bytes and LastModified is a UTC instant.
+public record struct FileReadMetadata(val Length: long, val LastModified: Instant)
 
 public class FileInputStream : InputStream, SeekableStream {
     private field handle: int
@@ -45,6 +49,20 @@ public class FileInputStream : InputStream, SeekableStream {
             return Failure(DecodeError(neoCLR.Runtime.UnpackValue<byte>(payload)))
         }
         return Ok(neoCLR.Runtime.UnpackValue<int>(payload))
+    }
+
+    /// Returns the byte length and UTC modification time captured when this handle was opened.
+    func GetOpenMetadata() -> Result<FileReadMetadata, StreamError> {
+        if closed { return Failure(StreamError.Closed()) }
+        let length = neoCLR.Runtime.FileOpenLength(handle)
+        if neoCLR.Runtime.IsValue<byte>(length) {
+            return Failure(DecodeError(neoCLR.Runtime.UnpackValue<byte>(length)))
+        }
+        let modified = neoCLR.Runtime.FileOpenModified(handle)
+        if neoCLR.Runtime.IsValue<byte>(modified) {
+            return Failure(DecodeError(neoCLR.Runtime.UnpackValue<byte>(modified)))
+        }
+        return Ok(FileReadMetadata(neoCLR.Runtime.UnpackValue<long>(length), Instant.FromUnixTimeTicks(neoCLR.Runtime.UnpackValue<long>(modified))))
     }
 
     func GetPosition() -> Result<long, StreamError> {

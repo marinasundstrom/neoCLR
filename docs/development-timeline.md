@@ -1,5 +1,21 @@
 # Development conversation record
 
+## 2026-12-28 — Field Notes request latency and static files
+
+The author reported multi-second loads for both a Markdown page and its small
+stylesheet and asked to examine the HTTP pipeline and runtime. They decided to
+keep the existing page byte cache and defer rendered HTML fragments. Paired
+measurements identified interpreter metadata lookups and stress collection in
+the macOS JIT host. The assistant compared both host policies on the same
+responses and recorded the [warm-request measurements](../benchmarks/neo-web/README.md).
+
+The author asked how ASP.NET Core serves physical files and chose single-pass
+GET, metadata-only HEAD and validation with ETag and Last-Modified for Neo.Web.
+Byte ranges are deferred. The reference middleware evaluates conditions from
+file metadata before asking the response implementation to transfer content.
+[ASP.NET Core static file context](https://github.com/dotnet/aspnetcore/blob/main/src/Middleware/StaticFiles/src/StaticFileContext.cs)
+
+
 ## 2026-12-28 — Compile-time templates for the Markdown site
 
 The author asked whether macros could generate HtmlWriter code before Raven is

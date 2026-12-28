@@ -98,6 +98,8 @@ pub(crate) enum Operation {
     CreateDirectory,
     List,
     Position,
+    OpenLength,
+    OpenModified,
     Seek,
 }
 
@@ -129,6 +131,7 @@ impl From<std::io::Error> for Error {
     }
 }
 struct OpenFile {
+    metadata: std::fs::Metadata,
     file: File,
     writable: bool,
 }
@@ -183,11 +186,19 @@ impl Files {
                 .write(writable)
                 .open(path)?
         };
-        if !file.metadata()?.is_file() {
+        let metadata = file.metadata()?;
+        if !metadata.is_file() {
             return Err(Error::WrongKind);
         }
         self.issued.insert(id);
-        self.open.insert(id, OpenFile { file, writable });
+        self.open.insert(
+            id,
+            OpenFile {
+                file,
+                writable,
+                metadata,
+            },
+        );
         Ok(id)
     }
     fn get(&mut self, id: i32, writable: bool) -> Result<&mut File, Error> {
@@ -469,6 +480,25 @@ impl Files {
                     Err(Error::WrongKind)
                 }
             }),
+            (Operation::OpenLength, [Value::Int32(id)]) => {
+                self.open.get(id).ok_or(Error::Closed).and_then(|entry| {
+                    i64::try_from(entry.metadata.len())
+                        .map(Value::Int64)
+                        .map_err(|_| Error::Io)
+                })
+            }
+            (Operation::OpenModified, [Value::Int32(id)]) => {
+                self.open.get(id).ok_or(Error::Closed).and_then(|entry| {
+                    let timestamp = entry.metadata.modified()?;
+                    let ticks = match timestamp.duration_since(std::time::UNIX_EPOCH) {
+                        Ok(duration) => (duration.as_nanos() / 100) as i128,
+                        Err(error) => -((error.duration().as_nanos().div_ceil(100)) as i128),
+                    };
+                    i64::try_from(ticks)
+                        .map(Value::Int64)
+                        .map_err(|_| Error::Io)
+                })
+            }
             (Operation::Position, [Value::Int32(id)]) => self.position(*id).map(Value::Int64),
             (Operation::Seek, [Value::Int32(id), Value::Int64(position)]) => {
                 self.seek(*id, *position).map(Value::Int64)
@@ -700,6 +730,34 @@ mod tests {
         assert!(!handles.contains(&next));
         assert_eq!(files.read(handles[0], 1), Err(Error::Closed));
     }
+    #[test]
+    fn open_metadata_describes_the_opened_version_without_moving_the_cursor() {
+        let fixture = Fixture::new();
+        let path = fixture.path("data");
+        std::fs::write(&path, b"abc").unwrap();
+        let mut files = Files::default();
+        let id = files.open(&path, Operation::OpenRead).unwrap();
+        let inspect = |files: &mut Files, operation| {
+            files
+                .invoke(operation, &[Value::Int32(id)], &Limits::default())
+                .unwrap()
+        };
+        let modified = inspect(&mut files, Operation::OpenModified);
+        assert!(matches!(modified, Value::Erased(ref ticks) if matches!(**ticks, Value::Int64(_))));
+        std::fs::write(&path, b"larger").unwrap();
+        assert_eq!(
+            inspect(&mut files, Operation::OpenLength),
+            Value::Erased(Box::new(Value::Int64(3)))
+        );
+        assert_eq!(inspect(&mut files, Operation::OpenModified), modified);
+        assert_eq!(files.position(id), Ok(0));
+        files.close(id).unwrap();
+        assert_eq!(
+            inspect(&mut files, Operation::OpenLength),
+            Value::Erased(Box::new(Value::Byte(6)))
+        );
+    }
+
     #[test]
     fn metadata_does_not_use_handles_or_advance_readers() {
         let fixture = Fixture::new();
