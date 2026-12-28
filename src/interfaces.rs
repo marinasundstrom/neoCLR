@@ -221,6 +221,19 @@ fn has_self_contract(module: &Module, interface: &Type) -> Result<bool, Fault> {
         }))
 }
 
+fn methods_on<'a>(module: &'a Module, owner: &Type) -> impl Iterator<Item = &'a Function> {
+    module
+        .type_definition(owner)
+        .into_iter()
+        .flat_map(move |owner| {
+            crate::runtime_lookup::functions_for_owner(module, owner).filter(move |method| {
+                method.owner.as_ref()
+                    .and_then(|ty| module.type_definition(ty))
+                    .is_some_and(|definition| std::ptr::eq(definition, owner))
+            })
+        })
+}
+
 fn member(
     module: &Module,
     concrete: &Type,
@@ -253,15 +266,8 @@ fn member(
     let mut selected = None;
     let mut explicit = false;
     for owner in &chain[anchor..] {
-        for method in &module.functions {
-            if method.interface_implementations.is_empty()
-                || !method
-                    .owner
-                    .as_ref()
-                    .and_then(|t| module.type_definition(t))
-                    .zip(module.type_definition(owner))
-                    .is_some_and(|(a, b)| std::ptr::eq(a, b))
-            {
+        for method in methods_on(module, owner) {
+            if method.interface_implementations.is_empty() {
                 continue;
             }
             let body = method.map_types(|ty| ty.substitute_type_parameters(arguments(owner)))?;
@@ -575,16 +581,7 @@ fn select(module: &Module, concrete: &Type, contract: &Function) -> Result<Funct
     }
     let mut candidates = vec![contract.clone()];
     for interface in closure(module, concrete)? {
-        for method in &module.functions {
-            if !method
-                .owner
-                .as_ref()
-                .and_then(|t| module.type_definition(t))
-                .zip(module.type_definition(&interface))
-                .is_some_and(|(a, b)| std::ptr::eq(a, b))
-            {
-                continue;
-            }
+        for method in methods_on(module, &interface) {
             let body = method.map_types(|t| t.substitute_type_parameters(arguments(&interface)))?;
             for target in &body.interface_implementations {
                 // Unrelated contracts cannot select this member. Native projections

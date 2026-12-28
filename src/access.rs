@@ -85,11 +85,6 @@ fn declaring_type<'a>(module: &'a Module, function: &Function) -> Option<&'a Typ
 // Nested code has the private access of its enclosing declaration. Follow resolved
 // identities, never name prefixes; unrelated or enclosing callers gain no privilege.
 fn within_owner(module: &Module, caller: &Function, owner: &TypeDefId) -> bool {
-    let source_owner = module
-        .types
-        .iter()
-        .find(|t| t.definition.as_ref() == Some(owner))
-        .and_then(|t| t.native_access_definition.as_ref());
     let mut current = caller
         .owner
         .as_ref()
@@ -102,7 +97,10 @@ fn within_owner(module: &Module, caller: &Function, owner: &TypeDefId) -> bool {
             || definition
                 .native_access_definition
                 .as_ref()
-                .zip(source_owner)
+                .zip(
+                    crate::metadata_tokens::definition_by_id(module, owner)
+                        .and_then(|owner| owner.native_access_definition.as_ref()),
+                )
                 .is_some_and(|(a, b)| a == b)
         {
             return true;

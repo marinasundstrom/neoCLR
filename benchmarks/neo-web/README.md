@@ -66,3 +66,46 @@ startup figures are not interchangeable.
 
 [Collector-policy results and profiles](../../docs/validation/neo-web-performance-20261031/README.md)
 record the bounded evidence and open work.
+
+## Warm Field Notes requests
+
+Start two [Field Notes](../../samples/web/html) instances with the same pages and
+stylesheet on different loopback ports. Run the comparison after both listeners
+report readiness.
+
+```sh
+python3 benchmarks/neo-web/field-notes.py 5084 5085
+```
+
+The client opens a new connection per request, checks HTTP 200, and compares
+the media type and body bytes. It discards two warm-up rounds, rotates the four
+cases, and alternates which listener goes first. The second CSS case supplies
+representative Chromium headers. Both CSS cases request the same 668-byte file.
+
+### macOS ARM64 development SDK, December 28
+
+Ten measured requests per case compared the original sample runtime with the
+same metadata lookup changes applied to its interpreter and code generator.
+The app, class libraries, and JIT host were identical across this pair.
+The table gives median elapsed milliseconds from request start through the final byte.
+
+| Request | Interpreter before | Interpreter after | JIT before | JIT after |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 215 | 204 | 243 | 234 |
+| Post | 229 | 209 | 347 | 359 |
+| CSS | 209 | 195 | 245 | 221 |
+| CSS with browser-like headers | 430 | 360 | 654 | 709 |
+
+On the interpreter, 1,893 of 1,916 main-thread samples during repeated CSS GETs
+were in instruction execution. Private access checks and interface dispatch
+searched module-wide metadata. Reusing the scope-local indexes reduced median
+server CPU for the four cases from 201/209/194/388 ms to 181/195/178/342 ms.
+Server CPU was measured separately from the external client using macOS task
+CPU counters. JIT elapsed results varied in both directions. Its warm native
+code uses the same collector host in both runs.
+
+This machine was also running development workloads. In a separate busy-host
+observation, a CSS request with browser-like headers took 5.22 s elapsed and
+1.07 s of server CPU. The timings above exclude JIT compilation and do not
+establish a latency bound. Field Notes reuses rendered HTML bytes on a Markdown
+cache hit. Static-file requests bypass the page renderer entirely.
