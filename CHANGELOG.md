@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- Prepared the runtime version for Preview 21 qualification on macOS ARM64 and Windows x64.
+
 - Result and Optional implement Propagatable using named Output and Residual bindings. The rebuilt core uses the same native interface instantiations and propagation behavior. Compiling these declarations requires a Raven compiler with union binding support.
 
 - The macOS ARM64 native HTTP build binds managed storage and Unix paths. Field Notes can serve file-backed Markdown and static assets as an AOT executable, including conditional requests. The builder accepts a symlinked SDK library directory and locates the file-watcher Cargo manifest for projects outside the repository.
