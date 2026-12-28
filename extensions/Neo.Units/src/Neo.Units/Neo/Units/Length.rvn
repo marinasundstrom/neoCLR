@@ -1,0 +1,55 @@
+module Neo.Units
+
+import System.*
+
+/// A signed length stored in decimal metres.
+public struct Length {
+    /// Constructs a length from whole or fractional metres.
+    init(meters: Decimal) { Meters = meters }
+
+    /// The original quantity in metres.
+    val Meters: Decimal
+    /// The quantity in kilometres, subject to Decimal precision.
+    val Kilometers: Decimal => Meters * 0.001m
+}
+
+/// Selects the unit used to display a length.
+public enum LengthUnit { Meters, Kilometers }
+
+/// Selects an SI symbol or a localized full unit name.
+public enum UnitDisplay { Symbol, FullName }
+
+/// Carries the supplied fraction-digit count when it falls outside 0–28.
+public record class InvalidLengthPrecisionError(val FractionDigits: int)
+
+/// Selects the unit, label, and number of visible fractional digits.
+public class LengthFormat {
+    /// Displays whole units with no decimal places.
+    init(unit: LengthUnit, display: UnitDisplay) {
+        Unit = unit
+        Display = display
+        FractionDigits = 0
+        NumberFormat = "F0"
+    }
+
+    private init(unit: LengthUnit, display: UnitDisplay, digits: int) {
+        Unit = unit
+        Display = display
+        FractionDigits = digits
+        NumberFormat = "F" + digits.ToString()
+    }
+
+    /// Creates a fixed-point format with 0–28 visible fractional digits.
+    static func Create(unit: LengthUnit, display: UnitDisplay, fractionDigits: int) -> Result<LengthFormat, InvalidLengthPrecisionError> {
+        if fractionDigits < 0 || fractionDigits > 28 { return Failure(InvalidLengthPrecisionError(fractionDigits)) }
+        return Ok(LengthFormat(unit, display, fractionDigits))
+    }
+
+    /// The output unit.
+    val Unit: LengthUnit
+    /// Symbol or full name.
+    val Display: UnitDisplay
+    /// Number of displayed fractional digits.
+    val FractionDigits: int
+    internal val NumberFormat: string
+}

@@ -1,0 +1,34 @@
+module Neo.Units
+
+import System.*
+import System.Globalization.*
+
+/// A speed expressed in decimal metres per second.
+public struct Speed {
+    /// Constructs a speed in metres per second.
+    init(metersPerSecond: Decimal) { MetersPerSecond = metersPerSecond }
+
+    /// Converts kilometres per hour to metres per second using Decimal precision.
+    static func FromKilometersPerHour(value: Decimal) -> Speed => Speed(value / 3.6m)
+
+    /// Speed in metres per second.
+    val MetersPerSecond: Decimal
+    /// Speed in kilometres per hour.
+    val KilometersPerHour: Decimal => MetersPerSecond * 3.6m
+}
+
+/// Selects the speed unit and its SI symbol.
+public enum SpeedUnit { MetersPerSecond, KilometersPerHour }
+
+/// Writes a localized number followed by the SI speed symbol.
+public class SpeedFormatter : Formatter<Speed, SpeedUnit> {
+    private val numbers: DecimalFormatter = DecimalFormatter()
+
+    /// Formats the speed with general decimal precision in the requested culture.
+    func TryFormat(value: Speed, options: SpeedUnit, culture: Culture, writer: FormatWriter) -> bool {
+        let km = options == SpeedUnit.KilometersPerHour
+        let amount = if km { value.KilometersPerHour } else { value.MetersPerSecond }
+        if !writer.TryFormat(amount, "G", culture, numbers) { return false }
+        return writer.TryWrite(if km { " km/h" } else { " m/s" })
+    }
+}

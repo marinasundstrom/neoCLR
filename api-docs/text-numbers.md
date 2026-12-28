@@ -317,7 +317,7 @@ System.Globalization.DecimalFormatter accepts Decimal and a Decimal format strin
 
 System.Globalization.MoneyFormatter implements Formatter<Money, string>. Construct MoneyFormatter() for the localized currency symbol or MoneyFormatter(CurrencyDisplay.Code) for the stored three-letter code. Both TryFormat and the Format convenience method accept an empty string or C/c for the currency’s default precision, or C/c followed by one or two digits for 0–99 decimal places. Invalid formats fault. Culture determines separators, sign, token placement and spacing. For example, USD appears as `USD 1,234.50` in en-US and `1 234,50 USD` in sv-SE. Display rounding preserves the stored amount and currency. A short destination returns false and retains the committed prefix.
 
-The [Length sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting) composes a numeric formatter with application-defined metre and kilometre units. Its nested call receives the same culture and writer as its caller.
+The [Length sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting) composes a numeric formatter with metre and kilometre units from [Neo.Units](/docs/api/Neo/Units/). Its nested call receives the same culture and writer as its caller.
 
 Single and Double N/n formatting rounds to the requested fixed precision before grouping. It renders localized UTF-8 in bounded native storage and creates the returned string once, including for Hindi, Swiss French and Egyptian Arabic.
 

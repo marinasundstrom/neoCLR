@@ -80,7 +80,7 @@ Use bulk append for incremental formatting. String.Join remains competitive when
 
 ## Public writer qualification
 
-The [public API fixture](public/Main.rvn) compiles against development System.Runtime and includes the [sample's Length formatter](../../../samples/formatting/Length.rvn). It checks exact capacity, empty appends, multibyte writes, two cultures, and restoration of a nonempty prefix after failure in either the numeric text or its suffix. An outer formatter also recovers from a nested failure and commits a shorter representation. The separate `invalid-ascii` invocation faults on 128 on both engines, even with zero capacity.
+The [public API fixture](public/Main.rvn) compiles against development System.Runtime and includes the [original Length formatter](public/Length.rvn). It checks exact capacity, empty appends, multibyte writes, two cultures, and restoration of a nonempty prefix after failure in either the numeric text or its suffix. An outer formatter also recovers from a nested failure and commits a shorter representation. The separate `invalid-ascii` invocation faults on 128 on both engines, even with zero capacity.
 
 Build `public/PublicWriter.rvnproj` and add `--suite writer` to the measurement commands above. On the Apple M1, direct writes of `Aé` and the same writes through the generic formatter both used zero tracked interpreter objects and zero JIT guest allocations per render. The full Length case converts metres to decimal kilometres, formats with F2 and appends the suffix. It used one tracked interpreter object and two JIT allocations requesting 32 payload bytes per render.
 

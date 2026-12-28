@@ -93,7 +93,8 @@
       "extensions/Neo.Logging/src",
       "extensions/Neo.Configuration/src",
       "extensions/Neo.Options/src",
-      "extensions/Neo.Web/src"
+      "extensions/Neo.Web/src",
+      "extensions/Neo.Units/src"
     ]
   },
   "moduleTerminology": true,

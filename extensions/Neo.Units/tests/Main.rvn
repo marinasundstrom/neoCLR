@@ -1,0 +1,42 @@
+import Neo.Units.*
+import System.*
+import System.Globalization.*
+
+func CheckName(value: decimal, digits: int, culture: Culture, expected: string) {
+    let options = LengthFormat.Create(LengthUnit.Meters, UnitDisplay.FullName, digits)!
+    let actual = LengthFormatter().Format(Length(value), options, culture)
+    if actual != expected { Panic("Expected " + expected + ", got " + actual) }
+}
+
+func Main() {
+    CheckName(1.4m, 0, Culture.Invariant, "1 meter")
+    CheckName(-1m, 0, Culture.Invariant, "-1 meter")
+    CheckName(1.5m, 0, Culture.Invariant, "2 meters")
+    CheckName(1m, 1, Culture.EnglishUnitedStates, "1.0 meters")
+    CheckName(2m, 0, Culture.EnglishUnitedKingdom, "2 metres")
+    CheckName(0m, 0, Culture.FrenchSwitzerland, "0 mètre")
+    CheckName(2m, 0, Culture.SwedishSweden, "2 meter")
+    CheckName(2m, 0, Culture.HindiIndia, "2 मीटर")
+    CheckName(2m, 0, Culture.HebrewIsrael, "2 מטרים")
+    CheckName(1m, 0, Culture.ArabicEgypt, "متر")
+    CheckName(3m, 0, Culture.ArabicEgypt, "٣ أمتار")
+    let length = Length(2400.5m)
+    let options = LengthFormat.Create(LengthUnit.Kilometers, UnitDisplay.Symbol, 2)!
+    let formatter = LengthFormatter(DecimalFormatter())
+    if formatter.Format(length, options, Culture.SwedishSweden) != "2,40 km" { Panic("Kilometre symbol") }
+    if length.Kilometers != 2.4005m { Panic("Length conversion") }
+    let writer = FormatWriter(System.Array<byte>.Create(5))
+    if !writer.TryWrite(">") { Panic("Prefix") }
+    if writer.TryFormat(length, options, Culture.SwedishSweden, formatter) { Panic("Suffix unexpectedly fit") }
+    if writer.BytesWritten != 1 { Panic("Length rollback") }
+    for digits in [-1, 29] {
+        let result = LengthFormat.Create(LengthUnit.Meters, UnitDisplay.Symbol, digits)
+        if result is .Failure(let problem) {
+            if problem.FractionDigits != digits { Panic("Precision lost") }
+        } else { Panic("Invalid precision accepted") }
+    }
+    let speed = Speed.FromKilometersPerHour(36m)
+    if speed.MetersPerSecond != 10m || speed.KilometersPerHour != 36m { Panic("Speed conversion") }
+    if SpeedFormatter().Format(Speed(2.5m), SpeedUnit.MetersPerSecond, Culture.SwedishSweden) != "2,5 m/s" { Panic("Speed display") }
+    Console.WriteLine("Units checks passed")
+}

@@ -4176,3 +4176,5 @@ from the built System.Runtime. The CLI documentation scaffold includes the same
 signatures. The legacy scaffold generator currently stops while projecting the
 associated types of Optional; the Stopwatch reference type was copied from the
 generated scaffold before that projection into the existing reference snapshot.
+
+Include `--with-units` when preparing the native reference inputs for the [Neo.Units module](/docs/api/Neo/Units/). Its assembly, XML summaries and Markdown sidecars are generated from the same project.
