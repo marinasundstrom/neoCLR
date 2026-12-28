@@ -122,7 +122,7 @@ its root against the website directory exactly as the normal site builder does.
 Keep the declaration paths inclusive of provider libraries. Snapshot packaging
 checks type/member/generic/provider links before replacing the publication archive;
 extraction repeats those checks when provenance settings are present in the manifest.
-These are configured declaration-file links, not exact member-span source maps.
+To pin declaration lines, pass the full Git commit of the source checkout as the fourth argument. RavenDoc reads the assembly’s declaration map and checks each source file against its recorded hash. Individual overloads link to their own declarations. Older inputs without a matching map retain file links.
 
 ## Source-core bundles (2026-10-17)
 

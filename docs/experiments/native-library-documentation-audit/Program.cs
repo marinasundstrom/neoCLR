@@ -1,14 +1,14 @@
 using Raven.CodeAnalysis;
 using Raven.CodeAnalysis.NeoClr;
 using System.Text.Json;
-if (args.Length is not (2 or 3)) throw new ArgumentException("Specify bundle, fresh output directory and optional neoCLR repository root for website styling.");
+if (args.Length is not (2 or 3 or 4)) throw new ArgumentException("Specify bundle, fresh output directory and optional neoCLR repository root and source commit for website links.");
 var bundle = Path.GetFullPath(args[0]);
 var output = Path.GetFullPath(args[1]);
 if (Directory.Exists(output)) throw new IOException("Output must be fresh.");
 Directory.CreateDirectory(output);
 // Historical bundle sidecars contain XML blocks mislabeled as Markdown. Normalize
 // only those complete XML blocks in a private input copy for this migration audit.
-if (args.Length == 3)
+if (args.Length >= 3)
 {
     var inputCopy = Path.Combine(output, "inputs");
     foreach (var file in Directory.EnumerateFiles(bundle, "*", SearchOption.AllDirectories))
@@ -78,7 +78,7 @@ var compilation = Compilation.Create("Documentation", syntaxTrees: [], reference
 var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
 if (errors.Length != 0) throw new Exception(string.Join("\n", errors.Select(d => d.ToString())));
 var assemblies = config.References.OfType<NeoClrMetadataReference>().Select(r => (IAssemblySymbol)compilation.GetAssemblyOrModuleSymbol(r)!).ToArray();
-if (args.Length == 3)
+if (args.Length >= 3)
 {
     // Recover reviewed XML help only when its canonical ID matches a real native
     // declaration. NamespaceMembers is the documented temporary CLI carrier.
@@ -142,7 +142,7 @@ File.WriteAllText(Path.Combine(output, "types.json"), JsonSerializer.Serialize(i
 var site = Path.Combine(output, "site");
 var apiOutput = site;
 var options = new DocumentationSiteOptions([], ExtensionNamespaces: ["System", "System.Collections", "System.Linq", "System.Runtime.Reflection", "System.Concurrency.Tasks"]);
-if (args.Length == 3)
+if (args.Length >= 3)
 {
     var repository = Path.GetFullPath(args[2]);
     using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(repository, "website/site.json")));
@@ -175,6 +175,16 @@ if (args.Length == 3)
         : null;
     if (sourceRepository is not null)
         sourceRepository = sourceRepository with { Root = Path.GetFullPath(sourceRepository.Root, websiteRoot) };
+    if (args.Length == 4 && sourceRepository is not null)
+    {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(args[3], "^[0-9a-f]{40}$"))
+            throw new ArgumentException("Supply the full commit hash of the indexed source files.");
+        sourceRepository = sourceRepository with { DeclarationRevision = args[3] };
+        File.WriteAllText(Path.Combine(output, "source-repository.json"), JsonSerializer.Serialize(new
+        {
+            url = sourceRepository.Url, revision = sourceRepository.Revision, declarationRevision = args[3]
+        }));
+    }
     options = options with
     {
         Links = links,

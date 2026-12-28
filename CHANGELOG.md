@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- Added revision-pinned declaration lines and individual overload links to the native API reference using Raven’s compiler-generated documentation maps.
+
 - Restored GitHub declaration-file links in the API reference, including the Neo.Web `WebApplication` type and its members. The publisher now indexes the Neo.Web and Neo.Options source directories.
 
 - Organized the API reference into Standard library, Neo framework, Macros and Other libraries, with section-specific navigation and stable symbol URLs.
