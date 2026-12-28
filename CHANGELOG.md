@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- JIT bundles can select paced or stress collection explicitly during host preparation. The manifest records an explicitly selected policy.
+
 - The interpreter reuses indexed metadata when checking private access and selecting interface implementations. This reduces repeated lookups on HTTP requests, including static files.
 
 - The experimental Markdown home page renders a post list from YAML front matter with an inline Raven macro that emits HtmlWriter calls. Braced member bindings and a list comprehension expose the post model to editor hover, completion and type hints. The editor regression waits for semantic diagnostics following full-document hints and checks an undefined name and its repair. The sample caches up to eight rendered pages and checks the source on each request. The Raven language guide describes the .NET compiler host and links the analogous Blazor showcase.

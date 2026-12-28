@@ -109,3 +109,23 @@ observation, a CSS request with browser-like headers took 5.22 s elapsed and
 1.07 s of server CPU. The timings above exclude JIT compilation and do not
 establish a latency bound. Field Notes reuses rendered HTML bytes on a Markdown
 cache hit. Static-file requests bypass the page renderer entirely.
+
+On the same Apple ARM64 machine, the original Field Notes application and HTTP
+decoder were also run against two builds of the same JIT host. Only the collector
+policy changed. Warm paired median total times (milliseconds) were:
+
+| Request | Stress collection | Paced collection |
+| --- | ---: | ---: |
+| Home | 167.68 | 6.56 |
+| Post | 202.81 | 7.34 |
+| Stylesheet | 156.55 | 5.49 |
+| Stylesheet with browser headers | 375.30 | 9.11 |
+
+The browser-header request consumed 364.75 ms and 7.23 ms of server CPU,
+respectively. Both hosts returned identical bodies. The stress host collects at
+eligible generated-code boundaries. Keep it for lifetime checks and select
+paced collection for application timing. An AOT HTTP control using the same
+compiled object measured 112.23 to 2.32 ms for direct dispatch and 219.36 to
+3.46 ms through middleware. The Field Notes AOT build itself stops at
+`neoCLR.Runtime.FileOpenRead`, which currently has a macOS managed-JIT binding.
+A separate decoder experiment gave mixed interpreter results and was dropped.

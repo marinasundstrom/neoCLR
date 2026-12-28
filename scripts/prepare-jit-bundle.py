@@ -9,7 +9,7 @@ from pathlib import Path
 import shutil
 import subprocess
 from native_bundle_notices import refresh_notices
-from jit_host_policy import ownership_command
+from jit_host_policy import collection_command, ownership_command
 from native_bundle_samples import refresh_samples, sample_definitions, configure_editor_tasks
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +26,8 @@ p.add_argument('--refresh-samples', action='store_true', help='Refresh packaged 
 p.add_argument('--heap-bytes', type=int, default=33554432)
 p.add_argument('--byte-array-limit', type=int, default=4194304)
 p.add_argument('--owned-heap', action='store_true', help='Opt into same-thread exclusive heap ownership (macOS ARM64 only)')
+p.add_argument('--gc-policy', choices=('stress', 'paced'),
+               help='Select collection at each boundary or paced collection. Defaults to the host recipe.')
 a = p.parse_args()
 if a.refresh_samples and not a.libraries:
     p.error('--refresh-samples requires replacement --libraries')
@@ -106,7 +108,8 @@ def budget_command(command, prefix):
     names = ('NEOCLR_HTTP_HEAP_BYTES', 'NEOCLR_NATIVE_BYTE_ARRAY_LIMIT')
     command = [str(arg) for arg in command if not any(str(arg).startswith(prefix + name + '=') for name in names)]
     flags = [prefix + names[0] + '=' + str(a.heap_bytes), prefix + names[1] + '=' + str(a.byte_array_limit)]
-    return ownership_command(command[:1] + flags + command[1:], a.owned_heap, windows)
+    command = ownership_command(command[:1] + flags + command[1:], a.owned_heap, windows)
+    return collection_command(command, a.gc_policy, windows)
 
 
 def complete_services(command):
@@ -155,7 +158,8 @@ def complete_services(command):
 
     async_source = ROOT / 'runtime/native/async/native-runtime.c'
     for flag in (('/D' if windows else '-D') + 'NEOCLR_RUNTIME_ASYNC',
-                 ('/I' if windows else '-I') + str(async_source.parent)):
+                 ('/I' if windows else '-I') + str(async_source.parent),
+                 ('/I' if windows else '-I') + str(ROOT / 'runtime/native/memory')):
         if flag not in command:
             command.insert(1, flag)
     if not any(Path(arg).name == 'native-runtime.c' for arg in command):
@@ -216,6 +220,8 @@ try:
                            host='bin/' + helper_name, runtimeAsync=True, cryptography=True, tlsOwnership=True,
                            heapBytes=a.heap_bytes, byteArrayLimit=a.byte_array_limit,
                            heapOwnership='exclusive-thread' if a.owned_heap else 'external')
+    if a.gc_policy is not None:
+        manifest['jit']['collectionPolicy'] = a.gc_policy
     if a.refresh_samples:
         refresh_samples(bundle, manifest)
         for sources, _, _ in sample_definitions().values():

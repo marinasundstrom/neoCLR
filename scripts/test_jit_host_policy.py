@@ -1,8 +1,19 @@
 import unittest
-from jit_host_policy import ownership_command
+from jit_host_policy import collection_command, ownership_command
 
 
 class HostPolicyTests(unittest.TestCase):
+    def test_unspecified_collection_policy_preserves_recipe(self):
+        recipe = ['clang', '-DNEOCLR_GC_PACED', '-O2']
+        self.assertEqual(collection_command(recipe, None), recipe)
+
+    def test_explicit_collection_policy_replaces_only_the_pacing_macro(self):
+        flags = ['cl', '/D', 'NEOCLR_GC_PACED=0', '-UNEOCLR_GC_PACED', '/DOTHER']
+        self.assertEqual(collection_command(flags, 'paced', windows=True),
+                         ['cl', '/DNEOCLR_GC_PACED', '/DOTHER'])
+        self.assertEqual(collection_command(flags, 'stress', windows=True), ['cl', '/DOTHER'])
+        self.assertEqual(collection_command(['clang'], 'paced'), ['clang', '-DNEOCLR_GC_PACED'])
+
     def test_default_removes_inherited_ownership(self):
         self.assertEqual(ownership_command(['clang', '-DNEOCLR_GC_OWNED_HEAP', '/DNEOCLR_GC_OWNED_HEAP=0', '-O2'], False), ['clang', '-O2'])
 
