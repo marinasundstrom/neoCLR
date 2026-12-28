@@ -128,6 +128,7 @@ pub(super) fn native_body(
                 &d.child_process,
                 &d.environment_snapshot,
                 &d.time_zone_exists,
+                &d.clock_monotonic_ticks,
                 &d.clock_unix_ticks,
                 &d.time_zone_offset,
                 &d.time_zone_version,

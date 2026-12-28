@@ -54,7 +54,7 @@ Media type structure, typed presets and Content-Type parsing are available in th
 | TOML | [Documents, tables, arrays and scalars](toml.md) · System.Data.Toml |
 | XML | [System.Data.Xml](/docs/api/System/Data/Xml/) · [Scalar and object serialization](xml.md) |
 | Native libraries | [Foreign-function attributes](native-interop.md) · [NativeImportAttribute](xref:System.Runtime.InteropServices.NativeImportAttribute) · [MarshalAsAttribute](xref:System.Runtime.InteropServices.MarshalAsAttribute) |
-| Runtime diagnostics | [StackTrace](xref:System.Diagnostics.StackTrace) · [Capture and limits](stack-trace.md) · [GC](gc.md) |
+| Runtime diagnostics | [Stopwatch](xref:System.Diagnostics.Stopwatch) · [Measuring elapsed time](stopwatch.md) · [StackTrace](xref:System.Diagnostics.StackTrace) · [Capture and limits](stack-trace.md) · [GC](gc.md) |
 | Introspection and reflection | [System.Introspection](xref:System.Introspection) · [Descriptor contracts](introspection.md) · [Runtime reflection](reflection.md) · [Dynamic member requirements](dynamic-access.md) |
 
 Development interpreter APIs: [System.Span, ReadOnlySpan, Memory and ReadOnlyMemory](memory-views.md).

@@ -34,6 +34,7 @@ pub(crate) enum Binding {
     PathCombine,
     PathGetFileName,
     UnixTimeTicks,
+    MonotonicTicks,
     UnixTimeToLocal,
     Math(crate::math::Operation),
     Reflection(crate::reflection::Query),
@@ -657,6 +658,7 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         ("neoCLR.Runtime.UnixTimeToLocal", [Type::Int64]) => {
             (Binding::UnixTimeToLocal, Type::Array(Box::new(Type::Int32)))
         }
+        ("neoCLR.Runtime.MonotonicTicks", []) => (Binding::MonotonicTicks, Type::Int64),
         ("neoCLR.Runtime.UnixTimeTicks", []) => (Binding::UnixTimeTicks, Type::Int64),
         ("neoCLR.Runtime.StringToUpperInvariant", [Type::String]) => {
             (Binding::StringCasing(true), Type::String)
@@ -1738,6 +1740,7 @@ impl Binding {
                 Ok(Value::String(crate::path::file_name(path).into()))
             }
             (Self::UnixTimeToLocal, [Value::Int64(ticks)]) => crate::clock::local_at(*ticks),
+            (Self::MonotonicTicks, []) => crate::clock::monotonic_ticks(),
             (Self::UnixTimeTicks, []) => crate::clock::read_instant(),
             (Self::TypeName, [Value::RuntimeTypeHandle(handle)]) => {
                 Ok(Value::String(handle.name.clone().into()))

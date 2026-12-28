@@ -1,0 +1,31 @@
+import System.*
+import System.Diagnostics.*
+
+func Check(ok: bool, message: string) {
+    if !ok { Panic(message) }
+}
+
+func Main() {
+    let watch = Stopwatch()
+    Check(!watch.IsRunning && watch.ElapsedTicks == 0L, "initial state")
+    watch.Start()
+    var reads = 0
+    while watch.ElapsedTicks < 10000L && reads < 1000000 { reads += 1 }
+    Check(watch.ElapsedTicks >= 10000L, "clock advances")
+    let first = watch.ElapsedTicks
+    watch.Start()
+    Check(watch.ElapsedTicks >= first, "repeated start")
+    watch.Stop()
+    let stopped = watch.ElapsedTicks
+    watch.Stop()
+    Check(!watch.IsRunning && watch.Elapsed.Ticks == stopped, "stopped duration")
+    Check(watch.ElapsedMilliseconds == stopped / 10000L, "whole milliseconds")
+    watch.Start()
+    Check(watch.ElapsedTicks >= stopped, "resume")
+    watch.Reset()
+    Check(!watch.IsRunning && watch.ElapsedTicks == 0L, "reset")
+    watch.Restart()
+    Check(watch.IsRunning, "restart")
+    Check(Stopwatch.StartNew().IsRunning, "start new")
+    Console.WriteLine("Stopwatch tests passed")
+}

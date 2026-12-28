@@ -18,5 +18,9 @@ int main(void) {
     assert(clock_ticks(0, 0, 0) == 3);
     assert(neoclr_clock_unix_ticks_v1(0) == 3);
     assert(neoclr_clock_unix_ticks_v1(&value) == 0 && value > 0);
+    int64_t later;
+    assert(neoclr_clock_monotonic_ticks_v1(NULL) == 3);
+    assert(neoclr_clock_monotonic_ticks_v1(&value) == 0);
+    assert(neoclr_clock_monotonic_ticks_v1(&later) == 0 && later >= value);
     return 0;
 }

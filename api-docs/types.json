@@ -141,6 +141,7 @@
   "System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembersAttribute",
   "System.Diagnostics.ConditionalAttribute",
   "System.Diagnostics.StackTrace",
+  "System.Diagnostics.Stopwatch",
   "System.Disposable",
   "System.DistributionRelease",
   "System.Double",

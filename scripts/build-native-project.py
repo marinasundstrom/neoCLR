@@ -595,7 +595,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         if any(binding.get('implementation') in ('environment-platform-v1', 'environment-snapshot-v1')
                for binding in selection.get('nativeBindings', [])):
             adapters += [base / 'environment-platform.c', ROOT / 'runtime/native/environment/platform.c']
-        if any(binding.get('implementation') == 'clock-unix-ticks-v1'
+        if any(binding.get('implementation') in ('clock-unix-ticks-v1', 'clock-monotonic-ticks-v1')
                for binding in selection.get('nativeBindings', [])):
             adapters.append(ROOT / 'runtime/native/time/clock.c')
         time_zone_rules = any(binding.get('implementation', '').startswith('time-zone-')

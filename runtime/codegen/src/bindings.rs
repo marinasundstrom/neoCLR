@@ -916,7 +916,7 @@ pub fn child_process(
     Ok(bindings)
 }
 
-/// Explicit pure pinned-rule bindings; no machine timezone or clock is consulted.
+/// Platform clock readings and pinned time-zone rule bindings.
 pub fn environment_snapshot(
     input: &mut neoclr::Module,
     selection: &Value,
@@ -968,7 +968,7 @@ pub fn environment_snapshot(
     Ok(bindings)
 }
 
-/// Explicit pure pinned-rule bindings; no machine timezone or clock is consulted.
+/// Platform clock readings and pinned time-zone rule bindings.
 pub fn time_zone_rules(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<Value>, Error> {
     let mut bindings = vec![];
     for row in selection["functions"]
@@ -977,6 +977,14 @@ pub fn time_zone_rules(input: &mut neoclr::Module, selection: &Value) -> Result<
     {
         let (name, parameters, returns, symbol, implementation, placeholder) =
             match row["name"].as_str() {
+                Some("neoCLR.Runtime.MonotonicTicks") => (
+                    "neoCLR.Runtime.MonotonicTicks",
+                    vec![],
+                    Type::Int64,
+                    "neoclr_clock_monotonic_ticks_v1",
+                    "clock-monotonic-ticks-v1",
+                    Op::Int64(0),
+                ),
                 Some("neoCLR.Runtime.UnixTimeTicks") => (
                     "neoCLR.Runtime.UnixTimeTicks",
                     vec![],
@@ -1038,7 +1046,7 @@ pub fn time_zone_rules(input: &mut neoclr::Module, selection: &Value) -> Result<
             || !f.out_when_true.is_empty()
             || !f.readonly_parameters.is_empty()
         {
-            return Err("native time-zone binding requires exact UnixTimeTicks/TimeZoneExists/TimeZoneOffset/TimeZoneDatabaseVersion InternalCall contracts".into());
+            return Err("native time-zone binding requires exact MonotonicTicks/UnixTimeTicks/TimeZoneExists/TimeZoneOffset/TimeZoneDatabaseVersion InternalCall contracts".into());
         }
         f.impl_flags = 0;
         f.body = vec![placeholder, Op::Return];
@@ -2919,6 +2927,7 @@ mod type_identity_tests {
     fn time_zone_rules_require_exact_internal_call_contracts() {
         for (name, signature, result, symbol) in [
             ("UnixTimeTicks", "", "Int64", "neoclr_clock_unix_ticks_v1"),
+            ("MonotonicTicks", "", "Int64", "neoclr_clock_monotonic_ticks_v1"),
             (
                 "TimeZoneExists",
                 "String id",

@@ -4154,3 +4154,13 @@ The Preview 21 snapshot renders both `HttpStreamContent.Create` overloads with
 their parameter descriptions in the corresponding table rows. When refreshing
 this page, check the returns and ownership text as well. Raw XML documentation
 elements in the HTML break website validation.
+
+
+### Stopwatch reference
+
+The [Stopwatch contract](stopwatch.md) uses monotonic 100-nanosecond ticks.
+The native reference includes the constructor, four properties and five methods
+from the built System.Runtime. The CLI documentation scaffold includes the same
+signatures. The legacy scaffold generator currently stops while projecting the
+associated types of Optional; the Stopwatch reference type was copied from the
+generated scaffold before that projection into the existing reference snapshot.
