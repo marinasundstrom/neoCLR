@@ -76,6 +76,7 @@ Pass a length or speed directly to a translated placeholder. With the Swedish te
 display as `Sträcka: 2,50 m, fart: 1,5 m/s`. A translation can also select
 the display unit. For a one-mile trip, Swedish `Sträcka: {0:km}` prints
 `Sträcka: 1,609344 km` and US English `Distance: {0:mi}` prints `Distance: 1 mi`.
+Use `{0:mi:name}` for a localized full name such as `1 mile` or `2 miles`.
 Plain interpolation keeps the invariant
 decimal point. [Neo.Units formatting examples](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
 
