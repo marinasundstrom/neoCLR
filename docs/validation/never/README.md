@@ -18,3 +18,16 @@ A case with a directly required Never payload can be omitted. An ordinary
 error payload, or an optional error payload that can be None, still needs a
 matching arm. An unconditional call returning Never makes subsequent code
 unreachable.
+
+[Flow.rvn](Flow.rvn) exercises both outcomes of a conditional branch, logical
+AND and logical OR. Its markers show which operands ran and whether execution
+reached the next statement. Build `Flow.rvnproj` against the matching core,
+then pass the engine's usual run command to the checker, once for each engine:
+
+```sh
+python3 check-flow.py neoclr run bin/neoclr/NeverFlow.dll --execution interpreter
+python3 check-flow.py neoclr run bin/neoclr/NeverFlow.dll --execution jit
+```
+
+Include the SDK's usual module and JIT paths when running from a source build.
+Each invocation checks six processes, including exit status and fault text.
