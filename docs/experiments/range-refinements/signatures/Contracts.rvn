@@ -3,6 +3,11 @@ module Demo.Progress
 public type Percentage = int is 0..=100
 
 public class Progress {
+    field NamedField: Percentage
+    field InlineField: int is 0..=100 = 17
+    field PlainField: int
+    static field SharedField: int is 0..=100
+
     var NamedLevel: Percentage { get; set; }
     var InlineLevel: int is 0..=100 { get; set; }
     var Unrestricted: int { get; set; }

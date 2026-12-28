@@ -193,6 +193,27 @@ pub fn bind(
                                 body[at] = Op::BranchTrue(body.len());
                             }
                         }
+                        if setter
+                            && let Some((min, max)) =
+                                neoclr::native_metadata::field_int32_range(source, d, ordinal, &ty)
+                        {
+                            for (bound, outside) in [(min, Op::Less), (max, Op::Greater)] {
+                                let unpack = if exact {
+                                    Op::UnpackValue(Type::Int32)
+                                } else {
+                                    Op::UnboxAny(Type::Int32)
+                                };
+                                body.extend([
+                                    Op::Arg(3),
+                                    unpack,
+                                    Op::Int(bound),
+                                    outside,
+                                    Op::Bool(false),
+                                    Op::Equal,
+                                ]);
+                                require(&mut body, check, 7);
+                            }
+                        }
                         if check {
                             body.push(Op::Int(0));
                         } else {

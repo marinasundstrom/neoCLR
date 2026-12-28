@@ -33,6 +33,9 @@ with tempfile.TemporaryDirectory() as tmp:
     for name in ("NamedLevel", "InlineLevel"):
         if fields.get(f"<{name}>k__BackingField") != "Int32":
             raise AssertionError(f"Expected Int32 backing storage for {name}")
+    for name in ("NamedField", "InlineField", "PlainField"):
+        if fields.get(name) != "Int32":
+            raise AssertionError(f"Expected Int32 storage for {name}")
     app = compile("RangeConsumer", "Consumer.rvn", [marker, library], True)
     subprocess.run(["dotnet", args.probe, work / "RangeConsumer/RangeConsumer.rvnproj", "--signature-ranges"],
                    check=True, env=dict(os.environ, NeoClrBundleRoot=str(args.sdk)))
@@ -40,6 +43,10 @@ with tempfile.TemporaryDirectory() as tmp:
         "BadNamedProperty": "func Set(p: Progress) { p.NamedLevel = 101 }",
         "BadGetter": "public class BadGetter { val Level: int is 0..=100 => 101 }",
         "BadInitializer": "public class BadInitializer { var Level: int is 0..=100 { get; set; } = 101 }",
+        "BadNamedField": "func SetField(p: Progress) { p.NamedField = 101 }",
+        "BadInlineField": "func ResetField(p: Progress) { p.InlineField = -1 }",
+        "BadCompoundField": "func RaiseField(p: Progress) { p.NamedField += 1 }",
+        "BadFieldInitializer": "public class BadFieldInitializer { field Level: int is 0..=100 = 101 }",
         "BadCompound": "func Raise(p: Progress) { p.NamedLevel += 1 }",
         "BadInlineProperty": "func Reset(p: Progress) { p.InlineLevel = -1 }",
         "BadNamed": "func BadNamed() -> int => Progress.Named(101)",
@@ -66,6 +73,10 @@ with tempfile.TemporaryDirectory() as tmp:
     policy = resolve(args.bin / "neoclr", library,
                      [{"name": "Demo.Progress.Progress", "retain": ["invokeMethods", "properties"]}],
                      lambda cmd: subprocess.run(cmd, check=True), [], roots)
+    retention = json.loads(policy.read_text())
+    owner, = retention["types"]
+    owner.update(fields=True, fieldGetters=True, fieldSetters=True)
+    policy.write_text(json.dumps(retention))
     for engine in ("interpreter", "jit"):
         command = [args.bin / "neoclr", "run", app, "--execution", engine, "--system",
                    args.sdk / "lib/System.runtime.neox", "--object-root", core, "--module", core,

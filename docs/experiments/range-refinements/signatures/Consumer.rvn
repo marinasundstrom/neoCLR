@@ -5,9 +5,39 @@ import System.Result.*
 import System.Runtime.*
 import System.Runtime.Reflection.*
 
+func CheckField(member: FieldInfo, receiver: Object?) {
+    if !member.FieldType.Equals(typeof(int)) { Panic("Expected Int32 field") }
+    member.SetValue(receiver, 0)!
+    member.SetExactValue(receiver, 100)!
+    if member.SetValue(receiver, 101) is not Failure(FieldWriteError.InvalidValue) { Panic("Accepted field value 101") }
+    if member.SetExactValue(receiver, -1) is not Failure(FieldWriteError.InvalidValue) { Panic("Accepted field value -1") }
+    if member.GetValue(receiver)! is not int previous || previous != 100 { Panic("Rejected write changed the field") }
+}
+
 func Main() {
     if Progress.Inline(Progress.Named(42)) != 42 { Panic("Imported range evidence") }
     let progress = Progress()
+    if progress.InlineField != 17 { Panic("Inline field initializer") }
+    progress.NamedField = 42
+    progress.InlineField = progress.NamedField
+    if Progress.Named(progress.InlineField) != 42 { Panic("Imported field range evidence") }
+    var fields = 0
+    for member in typeof(Progress).GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public) {
+        if member.Name == "NamedField" || member.Name == "InlineField" || member.Name == "SharedField" {
+            if member.Name == "SharedField" {
+                CheckField(member, null)
+            } else {
+                CheckField(member, progress)
+            }
+            fields += 1
+        }
+        if member.Name == "PlainField" {
+            member.SetValue(progress, 101)!
+            if progress.PlainField != 101 { Panic("Plain Int32 field") }
+            fields += 1
+        }
+    }
+    if fields != 4 { Panic("Missing reflected fields") }
     progress.NamedLevel = 42
     progress.InlineLevel = progress.NamedLevel
     if Progress.Named(progress.InlineLevel) != 42 { Panic("Imported property range evidence") }

@@ -18,6 +18,14 @@ carries only its bounds. The separately compiled consumer exercises reflective
 invocation at both endpoints and outside the range. Erasure in generic
 arguments and the permanent metadata encoding remain open.
 
+When extending the [signature experiment](experiments/range-refinements/README.md)
+to explicit fields, the author asked whether other numbers, characters and
+patterns could use the same model. The assistant proposed fixed-width integers
+as the next candidate, since both compiler and runtime can preserve their bounds
+exactly. The author identified numeric types as the primary use case and
+character support as optional. Ordering multi-scalar graphemes and admitting
+more patterns remain design questions.
+
 ## 2026-12-28 — Name and organize the API reference
 
 The author asked for separate reference sections like Raven’s, with links between them. They pointed out that “class library” suggests APIs revolve around classes. The assistant chose **Standard library** for the built-in types and `System.*` modules. **Neo framework** identifies the application services, alongside **Macros** and **Other libraries**. See the [API reference](../api-docs/index.md).

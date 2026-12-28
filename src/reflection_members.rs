@@ -66,12 +66,33 @@ fn values(value: &Value, element_type: &Type) -> Result<Vec<Value>, Error> {
 }
 /// Parameter refinements are attached to a parameter token, independently of the return.
 pub fn parameter_int32_range(module: &Module, f: &Function, index: usize) -> Option<(i32, i32)> {
-    use crate::metadata::AttributeArgument as A;
     if f.parameters.get(index)? != &Type::Int32 {
         return None;
     }
     let token = *f.origin.as_ref()?.parameter_tokens.get(index)?;
-    f.custom_attributes.iter().find_map(|attribute| {
+    slot_range(module, &f.custom_attributes, token)
+}
+
+pub fn field_int32_range(
+    module: &Module,
+    owner: &crate::metadata::TypeDef,
+    ordinal: usize,
+    ty: &Type,
+) -> Option<(i32, i32)> {
+    if *ty != Type::Int32 {
+        return None;
+    }
+    let token = *owner.origin.as_ref()?.field_tokens.get(ordinal)?;
+    slot_range(module, &owner.custom_attributes, token)
+}
+
+fn slot_range(
+    module: &Module,
+    attributes: &[crate::metadata::CustomAttribute],
+    token: u32,
+) -> Option<(i32, i32)> {
+    use crate::metadata::AttributeArgument as A;
+    attributes.iter().find_map(|attribute| {
         if attribute.target_token != Some(token) {
             return None;
         }
@@ -99,7 +120,11 @@ pub(crate) fn in_parameter_range(
     index: usize,
     argument: &Value,
 ) -> bool {
-    let Some((min, max)) = parameter_int32_range(module, f, index) else {
+    in_range(argument, parameter_int32_range(module, f, index))
+}
+
+fn in_range(argument: &Value, range: Option<(i32, i32)>) -> bool {
+    let Some((min, max)) = range else {
         return true;
     };
     let value = match argument {
@@ -224,12 +249,14 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
     if matches!(kind, 2 | 3 | 7 | 8) {
         let setter = matches!(kind, 3 | 8);
         let exact = kind < 7;
+        let index = usize::try_from(index).map_err(|_| Error::Missing)?;
         let matches_payload = |value: &Value, ty: &Type| {
-            if exact {
+            let compatible = if exact {
                 matches!(value, Value::Erased(v) if v.ty() == *ty)
             } else {
                 value_matches(module, value, ty)
-            }
+            };
+            compatible && in_range(value, field_int32_range(module, d, index, ty))
         };
         let unpack = |ty: &Type| {
             if exact {
@@ -247,7 +274,6 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
                 Op::BoxValue(ty)
             }
         };
-        let index = usize::try_from(index).map_err(|_| Error::Missing)?;
         if index >= d.fields.len() {
             if d.visibility != Visibility::Public {
                 return Err(Error::Access);
