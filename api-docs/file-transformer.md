@@ -1,46 +1,44 @@
-# File Transformer
+# Turn a sensor report into an acknowledgement
 
-This example connects Storage, UTF-8
-text reading and the experimental JSON document code. It reads a sensor report
-from `reports/report.json` and writes a new `reports/reply.json`.
+Read a JSON report from disk, then check the acknowledgement written beside
+it. This archived Raven example uses its own JSON tree. For application
+serialization with the class library, see [System.Data.Json](json.md).
 
-Input:
+## 1. Prepare the input
 
-```json
-{"station":"Café","readings":[21,22.5]}
+Open the [sample source](https://github.com/marinasundstrom/neoCLR/tree/1cd0ac8af8843328831308a6cfa230d67cece607/docs/experiments/file-transformer). To run it with the September 24 bridge snapshot (neoCLR `1cd0ac8`, Raven `02a292a`), work from `docs/experiments` in that revision. Create the input file:
+
+```sh
+mkdir reports
+printf '%s' '{"station":"Café","readings":[21,22.5]}' > reports/report.json
 ```
 
-Output:
+## 2. Build and run the transformer
+
+Use the matching Raven bridge bundle with `build/NeoCLR.Raven.props`,
+`raven-sdk` and `lib/System.neoil`. Set `NeoCLRRoot` to its absolute path.
+Run these commands from the same directory so the app finds `reports`:
+
+```sh
+export RavenSdkRoot="$NeoCLRRoot/raven-sdk"
+dotnet msbuild file-transformer/FileTransformer.rvnproj
+"$NeoCLRRoot/bin/neoclr" run file-transformer/bin/neoclr/Debug/App.neoil --system "$NeoCLRRoot/lib/System.neoil"
+```
+
+The program prints `Saved reply.json`. It checks that the first reading is an
+integer and counts the readings; it does not calculate their average.
+
+## 3. Inspect the reply and try a second save
+
+```sh
+cat reports/reply.json
+```
 
 ```json
 {"station":"Café","accepted":true,"count":2,"note":null}
 ```
 
-The app explicitly accesses the station and readings fields, requires an integer
-first reading and constructs an acknowledgement. It does not use reflection or
-object serialization. JSON types are sample code, not part of the platform API.
-
-Download the [complete source bundle](/samples/file-transformer.zip), extract it,
-and use matching SDK/runtime artifacts. Create the input above in
-`reports/report.json`, relative to the directory where you run the app.
-
-```sh
-dotnet msbuild file-transformer/FileTransformer.rvnproj -p:NeoCLRRoot=/path/to/neoclr -p:RavenSdkRoot=/path/to/raven-sdk
-/path/to/neoclr/bin/neoclr run file-transformer/bin/neoclr/Debug/App.neoil --system /path/to/neoclr/lib/System.neoil
-```
-
-Success prints `Saved reply.json`; expected failures print `Failed: ...`. Use a
-fresh output path for each successful run: existing reply files are preserved.
-
-The app resolves File and Directory interfaces through StorageProvider. A StreamReader
-owns and closes the input. Parsing, field validation and output serialization all
-finish before exclusive output creation. The output loop handles short writes,
-flushes and closes the stream. See [Storage POC](storage-poc.md) and
-[streams/readers](streams.md) for the platform contracts.
-
-The input and escaped JSON output are limited to 128 UTF-8 bytes; JSON is limited
-to four nested containers and 32 values. Malformed UTF-8, invalid JSON and field
-errors create no output. A later write/flush failure can leave a partial new file;
-there is no rollback, atomic replacement or durability guarantee. The app leaves
-the input unchanged. All I/O is synchronous. Task-based Storage and cancellation
-remain future work.
+Run the same neoCLR command again. It prints `Failed: AlreadyExists` and
+preserves the first reply. The program validates the input before creating a
+file. A later write failure can leave a partial reply. [File creation](storage-items.md) ·
+[Stream ownership](streams.md)

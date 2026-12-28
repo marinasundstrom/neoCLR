@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- Organized the five Walkthroughs around one task each, with ordered steps, observable results and links to the detailed contracts. Linked the archived examples to their matching sources and added a downloadable fault trace.
+
 - Revised the Runtime and tools guides to distinguish metadata inspection from invocation and introduced the benchmark reports by the questions their measurements answer.
 
 - Revised the Everyday code guides around their existing examples, linked operation details to the API reference and corrected the Raven overview’s description of result-returning async entry points.
