@@ -3,6 +3,7 @@ from html.parser import HTMLParser
 from urllib.parse import quote
 import hashlib
 import json
+import re
 from pathlib import Path, PurePosixPath
 import shutil
 import stat
@@ -69,14 +70,29 @@ def validate_source_links(source, repository):
             if tag == 'a':
                 self.hrefs.extend(value for key, value in attrs if key == 'href')
     base = repository['url'].rstrip('/') + '/blob/' + quote(repository.get('revision', 'main'), safe='') + '/'
+    declaration_base = repository['url'].rstrip('/') + '/blob/' + quote(repository.get('declarationRevision', repository.get('revision', 'main')), safe='') + '/'
     for relative, declaration in SOURCE_LINK_CHECKS.items():
         page = source / relative
         links = Links()
         if page.is_file():
             links.feed(page.read_text())
-        expected = base + declaration
-        if not any(href and href.split('#', 1)[0] == expected for href in links.hrefs):
+        file_url = base + declaration
+        anchored = re.compile(r'(?:' + '|'.join(map(re.escape, (file_url, declaration_base + declaration))) + r')#L[1-9][0-9]*')
+        if not any(href == file_url or href and anchored.fullmatch(href) for href in links.hrefs):
             raise ValueError('Native API declaration source link missing or incorrect: ' + relative)
+
+    if 'declarationRevision' in repository:
+        web = 'Neo/Web/WebApplication/'
+        prefix = declaration_base + SOURCE_LINK_CHECKS[web + 'index.html']
+        for filename, count in [('index.html', 1), ('method_MapGet.html', 1), ('method_Map.html', 2)]:
+            page = source / web / filename
+            links = Links()
+            if page.is_file():
+                links.feed(page.read_text())
+            declarations = {href for href in links.hrefs if href and re.fullmatch(re.escape(prefix) + r'#L[1-9][0-9]*', href)}
+            if len(declarations) < count:
+                raise ValueError('Missing distinct declaration lines: ' + web + filename)
+
 
 
 def extract_snapshot(manifest_path, destination):

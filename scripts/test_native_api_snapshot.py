@@ -41,6 +41,22 @@ class NativeApiSnapshot(unittest.TestCase):
                 path.write_text(f'<a href="https://github.com/example/runtime/blob/main/{source}">Source</a>')
             validate_source_links(root, repository)
             member = root / 'System/Object/method_GetHashCode.html'
+            pinned = dict(repository, declarationRevision='1234')
+            url = 'https://github.com/example/runtime/blob/1234/' + SOURCE_LINK_CHECKS['System/Object/method_GetHashCode.html']
+            member.write_text(f'<a href="{url}#L31">Source</a>')
+            web = 'Neo/Web/WebApplication/'
+            source_url = 'https://github.com/example/runtime/blob/1234/' + SOURCE_LINK_CHECKS[web + 'index.html']
+            for filename, lines in [('index.html', [10]), ('method_MapGet.html', [20]), ('method_Map.html', [30, 40])]:
+                (root / web / filename).write_text(''.join(f'<a href="{source_url}#L{line}">Source</a>' for line in lines))
+            validate_source_links(root, pinned)
+            (root / web / 'method_Map.html').write_text(f'<a href="{source_url}#L30">Source</a>' * 2)
+            with self.assertRaisesRegex(ValueError, 'method_Map.html'):
+                validate_source_links(root, pinned)
+            member.write_text(f'<a href="{url}#L0">Source</a>')
+            with self.assertRaisesRegex(ValueError, 'method_GetHashCode'):
+                validate_source_links(root, pinned)
+            for relative, declaration in SOURCE_LINK_CHECKS.items():
+                (root / relative).write_text(f'<a href="https://github.com/example/runtime/blob/main/{declaration}">Source</a>')
             for content in ['No source', '<a href="https://github.com/example/runtime">Repository</a>',
                             '<a href="https://github.com/example/runtime/blob/main/wrong.rvn">Source</a>']:
                 member.write_text(content)

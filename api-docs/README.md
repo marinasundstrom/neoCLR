@@ -145,8 +145,14 @@ source provenance remains future RavenDoc work.
 For metadata-only references, include each documented project's source directory in
 `website/site.json` under `sourceRepository.paths`. RavenDoc indexes declarations
 in those directories. Refresh the pinned native snapshot when changing source
-coverage and check both the type page and a member page. For metadata members,
-the source link can lead to the declaring type's file without a line anchor.
+coverage and check both the type page and a member page.
+
+When a native library includes compiler-recorded declaration locations in its `.docs`
+directory, RavenDoc verifies the assembly image and the source text before linking
+to the identifier line. Each overload has its own documentation ID and link.
+The published snapshot pins these links to the source revision recorded in
+`sourceRepository.declarationRevision`. Older libraries and declarations without
+a verified location can still link to the declaring file.
 
 Source links must identify the actual file and declaration location for a type or
 member on GitHub, for both .NET and NeoCLR inputs. Repository links or namespace-based

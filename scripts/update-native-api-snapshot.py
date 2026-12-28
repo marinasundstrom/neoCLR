@@ -38,6 +38,13 @@ def main():
         if not (source / relative).is_file():
             raise ValueError('Incomplete native reference: ' + relative)
     repository = json.loads((ROOT / 'website/site.json').read_text())['sourceRepository']
+    repository = {key: repository[key] for key in ('url', 'revision')}
+    captured = args.audit / 'source-repository.json'
+    if captured.is_file():
+        provenance = json.loads(captured.read_text())
+        if any(provenance[key] != value for key, value in repository.items()):
+            raise ValueError('Audit source repository differs from the website configuration')
+        repository['declarationRevision'] = provenance['declarationRevision']
     validate_source_links(source, repository)
     archive = ROOT / 'api-docs/native-reference.zip'
     with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as output:
@@ -54,7 +61,7 @@ def main():
                     content = content.replace(b'Optional<T>', b'Optional&lt;T&gt;')
                 output.writestr(info, content)
     manifest = dict(format=1, archive=archive.name,
-                    sourceRepository={key: repository[key] for key in ('url', 'revision')},
+                    sourceRepository=repository,
                     sha256=hashlib.sha256(archive.read_bytes()).hexdigest(),
                     librarySourceRevision=build['sourceRevision'],
                     compilerRevision=build['compilerRevision'],
