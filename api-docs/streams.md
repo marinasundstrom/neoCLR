@@ -1,8 +1,8 @@
 # Byte streams
 
-Development stream I/O is asynchronous by default. Use matching compiler/runtime
-artifacts: this is a breaking change from the synchronous contracts and the interim
-AsyncInputStream/AsyncOutputStream interfaces, which have been removed.
+Use an input stream to read bytes and an output stream to write them.
+The asynchronous operations specify who owns the buffer until completion.
+See [Console and streams](/features/console/) for an application example.
 
 <a id="browse-the-api"></a>
 <a id="capability-contracts"></a>

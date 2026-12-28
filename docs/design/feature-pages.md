@@ -5,6 +5,8 @@ later sections record site structure, maintenance procedures and earlier decisio
 
 ## Editing a platform page
 
+Place the article using the [Guides navigation model](#guides-navigation-2026-10-09) before choosing examples or adding sidebar links.
+
 Choose one reader question and give the page a clear job. Let that job determine
 the structure. In an overview, readers should be able to skip to the feature
 they need after the opening example. In a tutorial, each step can depend on the
@@ -339,6 +341,29 @@ Keep primary .NET references, costs and benefits, and development labels current
 About and Guides link to this canonical comparison instead of maintaining copies.
 
 ## Guides navigation (2026-10-09)
+
+Give each article one home based on the question that brings the reader there.
+
+| Guides section | Reader question | What belongs here |
+| --- | --- | --- |
+| Who it’s for | Does neoCLR fit my project? | Audience, uses and entry points |
+| Cases | How do these APIs work together? | A complete application and the choices it makes |
+| Build applications | How do I use this framework or service? | A feature overview that begins with a small working application |
+| Everyday code | How do I express this in Raven? | Language and library idioms with a representative example |
+| Runtime and tools | How do I inspect, run or measure a program? | Tool and runtime guides, with benchmark evidence alongside the relevant workload |
+| Walkthroughs | Can I do this myself? | One task with prerequisites, ordered steps and an observable result |
+| API contracts | What behavior can my code rely on? | Guarantees, failure conditions and limits, grouped by domain |
+| Platform foundations | How does the platform fit together? | Architecture, modules, metadata and comparisons |
+
+Use the Guides landing page to help readers choose a path. Put exact type and member
+signatures in the API browser. For example, a storage walkthrough runs the same
+operation on disk and in memory. It links to the provider contract for ownership
+rules, which in turn links to the relevant members. Keep the runnable steps in the
+walkthrough. Use task verbs for tutorials and familiar domain terms for contracts.
+
+When reorganizing, preserve published URLs and incoming section anchors. Check that
+each article appears once in the sidebar, its current entry is selected and readers
+can reach the relevant guide, contract or symbol from where the question arises.
 
 `website/guides-toc.yml` owns the Guides article hierarchy; `website/toc.yml`
 contains API overview/reference navigation and structural type contracts. The build stages guide sources

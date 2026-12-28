@@ -7,46 +7,9 @@ application-owned fixtures for comparing provider ownership and path interpretat
 ProviderFile and ProviderDirectory are concrete sample implementations, not public platform classes.
 The platform API is provisional; use matching packages.
 
-Download the tested [project file](/samples/storage-provider/StorageExplorer.rvnproj),
-[Storage.rvn](/samples/storage-provider/Storage.rvn),
-[Path.rvn](/samples/storage-provider/Path.rvn),
-[Streams.rvn](/samples/storage-provider/Streams.rvn),
-[ByteRoundTrip.rvn](/samples/storage-provider/ByteRoundTrip.rvn),
-[Main.rvn](/samples/storage-provider/Main.rvn) and
-[expected output](/samples/storage-provider/expected.txt). The same
-`RoundTrip(directory, provider)` function writes and reads `Hello, värld!` using disk and
-memory. An oversized replacement is rejected without changing the saved contents.
+<a id="build-and-run-the-sample"></a>
 
-```raven
-let host: StorageProvider = HostStorage("sandbox")
-let root = RequirePath("/")
-let disk = RequireDirectory(host, root)
-ByteRoundTrip(disk, host)
-```
-
-RequireDirectory is the sample helper that unwraps provider GetDirectory and
-returns the Directory interface, faulting if sample setup cannot resolve its root.
-
-The text workflow uses existing synchronous UTF-8 helpers. The additional
-`ByteRoundTrip(directory)` workflow uses directional [file streams](streams.md) on
-disk and two-byte partial transfers in memory. The memory provider uses logical
-keys rather than filesystem paths. These are useful comparison cases, not a finished filesystem provider model.
-
-## Build and run the sample
-
-Save the project and all five Raven files in one directory. Select matching neoCLR and
-Raven SDK artifacts as described in the [setup guide](/try/index.html):
-
-```sh
-dotnet msbuild StorageExplorer.rvnproj -p:NeoCLRRoot=/path/to/neoclr -p:RavenSdkRoot=/path/to/raven-sdk
-/path/to/neoclr/bin/neoclr run bin/neoclr/Debug/App.neoil --system bin/neoclr/Debug/System.neoil
-```
-
-Create a `sandbox` subdirectory inside a scratch working directory before running.
-The disk provider is explicitly rooted there: it creates or replaces
-`sandbox/notes.txt` and exclusively creates `sandbox/stream.txt` (a repeat run in the same directory
-will reject that existing file). The checked-in verifier uses a disposable directory and also verifies the
-actual bytes, error handling and independent provider state.
+To run the example and compare the results, follow [Read the same file on disk and in memory](/walkthroughs/storage-providers.html).
 
 ## StorageProvider
 

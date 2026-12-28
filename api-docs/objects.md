@@ -6,6 +6,8 @@ copies its fields. See [reference types and value types](/features/types/) for t
 copying, boxing and allocation model. A reference field inside a copied value still refers to the same
 object. Neither assignment performs a deep clone.
 
+[Compare identity and equality](/walkthroughs/object-equality.html) follows two keys with the same value through both comparisons.
+
 ## Object's current API
 
 [System.Object](xref:System.Object) is abstract and supplies

@@ -4,6 +4,8 @@ A host-visible runtime `Fault` carries a
 machine-readable code as well as its diagnostic message and execution location.
 This is a host API; guest programs cannot catch a Fault or select its code.
 
+For a worked stack trace, see [Read a terminal fault trace](/walkthroughs/terminal-faults.html).
+
 ## Explicit faults from guest code
 
 `System.Panic(message: string) -> !` terminates the invocation with **UserFault**.
@@ -30,9 +32,9 @@ Rust hosts receive `Result<Execution, neoclr::Fault>`. The `Fault` fields are:
 | --- | --- |
 | `code` | `neoclr::FaultCode`; runtime-assigned classification |
 | `message` | `String`; human diagnostic text, not a stable discriminator |
-| `function` | `Optional<String>`; faulting function when available |
-| `instruction` | `Optional<usize>`; instruction index when available |
-| `stack_trace` | `Optional<StackTrace>`; owned execution frames; may be absent before execution |
+| `function` | `Option<String>`; faulting function when available |
+| `instruction` | `Option<usize>`; instruction index when available |
+| `stack_trace` | `Option<StackTrace>`; owned execution frames; may be absent before execution |
 
 `FaultCode` is a copyable, comparable, hashable, non-exhaustive Rust enum. Match
 known variants with a fallback for future additions. `FaultCode::as_str()` returns
@@ -42,7 +44,7 @@ string. Enum ordinals are not an API, and these are not .NET HRESULT values.
 ```rust
 match program.run(neoclr::Limits::default()) {
     Ok(execution) => { /* consume the result */ }
-    Failure(fault) => match fault.code {
+    Err(fault) => match fault.code {
         neoclr::FaultCode::StackOverflow => { /* report excessive call depth */ }
         neoclr::FaultCode::UserFault => { /* report an explicit guest failure */ }
         _ => { /* handle another terminal failure */ }
@@ -127,13 +129,13 @@ Storage errors or guest-selected Fault codes. Use `..Limits::default()` when a h
 
 ## Shared host presentation
 
-Rust `FaultCode::standard_message(self) -> Optional<&'static str>` returns the standard
+Rust `FaultCode::standard_message(self) -> Option<&'static str>` returns the standard
 English runtime message for that code. It returns None for UserFault, whose message
 is supplied by the guest. Wording is diagnostic; use codes for machine decisions.
 
 `Fault::diagnostic(&self) -> FaultDiagnostic<'_>` returns a borrowed, allocation-free
 host view with public fields `code: FaultCode`, `message: &str`, and
-`stack_trace: Optional<&StackTrace>`. The message follows the code rule above. An absent
+`stack_trace: Option<&StackTrace>`. The message follows the code rule above. An absent
 trace remains absent; frames are not fabricated for loader/host failures. Display prints
 code/message, then innermost-first method names and neoIL instruction indices, marking
 truncation. It does not terminate the host, capture argument/local values or run cleanup.

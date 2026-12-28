@@ -1,5 +1,13 @@
 # Development conversation record
 
+## 2026-12-28 — Organize Guides by the reader’s question
+
+The author identified repetition in the inherited site navigation and asked for
+topics to be easier to discover. The assistant grouped the existing API contracts
+by subject and linked the task-based walkthroughs to them. At the author’s
+request the [editorial guide](design/feature-pages.md#guides-navigation-2026-10-09)
+records where new articles belong and how to preserve existing links.
+
 ## 2026-12-28 — Introduce application guides through a working program
 
 The author asked for a short introduction to each feature before showing a basic
