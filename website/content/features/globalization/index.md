@@ -59,12 +59,11 @@ A speed carries its unit through conversion. The same value can be displayed in 
 
 ```raven
 let speed = Speed.FromKilometersPerHour(36m)
-let speeds = SpeedFormatter(UnitDisplay.FullName)
-Console.WriteLine(speeds.Format(speed, SpeedUnit.KilometersPerHour, Culture.EnglishUnitedKingdom))
-Console.WriteLine(speeds.Format(speed, SpeedUnit.MetersPerSecond, Culture.EnglishUnitedKingdom))
+Console.WriteLine(speed.ToString())
+Console.WriteLine(speed.ToString(SpeedUnit.KilometersPerHour, UnitDisplay.FullName, Culture.EnglishUnitedKingdom))
 ```
 
-The two lines print `36.0 kilometres per hour` and `10 metres per second`. Use `SpeedFormatter()` for `36.0 km/h` and `10 m/s`. [Neo.Units API](/docs/api/Neo/Units/) · [Formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
+The two lines print `10 m/s` and `36.0 kilometres per hour`. A length follows the same convention: `Length(2.50m).ToString()` prints `2.50 m`. [Neo.Units API](/docs/api/Neo/Units/) · [Formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
 
 <a id="render-a-captured-reading-in-two-cultures-development"></a>
 

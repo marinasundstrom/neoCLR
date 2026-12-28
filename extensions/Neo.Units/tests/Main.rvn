@@ -56,5 +56,13 @@ func Main() {
     if customSpeeds.Format(Speed(1m), SpeedUnit.MetersPerSecond, uk) != "reading 1!" { Panic("Custom speed pattern") }
     if customSpeeds.Format(speed, SpeedUnit.MetersPerSecond, uk) != "10 metres per second" { Panic("Speed fallback") }
     if writer.TryFormat(speed, SpeedUnit.MetersPerSecond, uk, speeds) || writer.BytesWritten != 1 { Panic("Speed rollback") }
+    if Length(-2.50m).ToString() != "-2.50 m" { Panic("Invariant length") }
+    if Speed(-2.50m).ToString() != "-2.50 m/s" { Panic("Invariant speed") }
+    let kilometer = length.ToString(LengthUnit.Kilometers, UnitDisplay.Symbol, Culture.SwedishSweden)
+    if kilometer != "2,4005 km" { Panic("Length conversion precision") }
+    if Length(1m).ToString(LengthUnit.Meters, UnitDisplay.FullName, uk) != "1 metre" { Panic("Length name") }
+    if Length(1.0m).ToString(LengthUnit.Meters, UnitDisplay.FullName, uk) != "1.0 metres" { Panic("Visible length fraction") }
+    if speed.ToString(SpeedUnit.KilometersPerHour, UnitDisplay.FullName, uk) != speeds.Format(speed, SpeedUnit.KilometersPerHour, uk) { Panic("Value-level speed name") }
+    if Speed(2.5m).ToString(SpeedUnit.MetersPerSecond, UnitDisplay.Symbol, Culture.SwedishSweden) != "2,5 m/s" { Panic("Value-level speed symbol") }
     Console.WriteLine("Units checks passed")
 }

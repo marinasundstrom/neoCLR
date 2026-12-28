@@ -31,7 +31,7 @@ public class LengthFormatter : Formatter<Length, LengthFormat> {
     /// Selects the name from the displayed quantity after rounding. Use writer.TryFormat for rollback.
     func TryFormat(value: Length, options: LengthFormat, culture: Culture, writer: FormatWriter) -> bool {
         let km = options.Unit == LengthUnit.Kilometers
-        let amount = if km { value.Kilometers } else { value.Meters }
+        let amount = value.InUnit(options.Unit)
         if options.Display == UnitDisplay.Symbol {
             return writer.TryFormat(amount, options.NumberFormat, culture, numbers) && writer.TryWrite(if km { " km" } else { " m" })
         }

@@ -1,6 +1,7 @@
 module Neo.Units
 
 import System.*
+import System.Globalization.*
 
 /// A signed length stored in decimal metres.
 public struct Length {
@@ -11,6 +12,17 @@ public struct Length {
     val Meters: Decimal
     /// The quantity in kilometres, subject to Decimal precision.
     val Kilometers: Decimal => Meters * 0.001m
+
+    /// Displays metres with the SI symbol and invariant decimal formatting.
+    override func ToString() -> string => ToString(LengthUnit.Meters, UnitDisplay.Symbol, Culture.Invariant)
+
+    /// Formats the selected unit using the converted decimal quantity's scale and the requested culture.
+    func ToString(unit: LengthUnit, display: UnitDisplay, culture: Culture) -> string {
+        let amount = InUnit(unit)
+        return LengthFormatter().Format(self, LengthFormat(unit, display, amount.Scale), culture)
+    }
+
+    internal func InUnit(unit: LengthUnit) -> Decimal => if unit == LengthUnit.Kilometers { Kilometers } else { Meters }
 }
 
 /// Selects the unit used to display a length.
@@ -32,7 +44,7 @@ public class LengthFormat {
         NumberFormat = "F0"
     }
 
-    private init(unit: LengthUnit, display: UnitDisplay, digits: int) {
+    internal init(unit: LengthUnit, display: UnitDisplay, digits: int) {
         Unit = unit
         Display = display
         FractionDigits = digits
