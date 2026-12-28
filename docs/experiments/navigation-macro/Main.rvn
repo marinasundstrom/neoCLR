@@ -43,9 +43,9 @@ func Generated(html: HtmlWriter, posts: PostLink[]) -> Result<unit, StreamError>
     html! {
         <h1>Posts</h1>
         <ul>
-            @for post in posts {
-                <li><a href="@post.Href">@post.Title</a></li>
-            }
+            {[for post in posts => html! {
+                <li><a href={post.Href}>{post.Title}</a></li>
+            }]}
         </ul>
     }
     return Ok(())

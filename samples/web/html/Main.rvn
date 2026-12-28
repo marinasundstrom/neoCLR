@@ -16,7 +16,10 @@ import Neo.DependencyInjection.*
 import Neo.Web.*
 import Neo.Web.HttpContext
 
+record RenderedPage(Name: string, Source: string, Bytes: byte[])
+
 class Pages {
+    private var rendered = ImmutableList<RenderedPage>()
     private val directory: string
     private val mediaType = MediaType.Parse("text/html; charset=utf-8")!
 
@@ -41,7 +44,19 @@ class Pages {
         return None
     }
 
-    private func Render(source: string, page: string) -> Result<HttpStreamContent, StreamError | MarkdownParseError> {
+    private func Render(source: string, page: string) -> Result<HttpMemoryContent, StreamError | MarkdownParseError> {
+        let snapshot = rendered
+        var replace = -1
+        for i in 0..snapshot.Count {
+            let item = snapshot[i]
+            if String.CompareOrdinal(item.Name, page) == 0 {
+                if String.CompareOrdinal(item.Source, source) == 0 {
+                    return Ok(HttpMemoryContent(item.Bytes, mediaType))
+                }
+                replace = i
+                break
+            }
+        }
         let document = MarkdownDocument.Parse(source)?
         let body = MemoryStream()
         let output: SyncOutputStream = body
@@ -89,9 +104,9 @@ class Pages {
             }
             html! {
                 <ul>
-                    @for post in posts {
-                        <li><a href="@post.Href">@post.Title</a></li>
-                    }
+                    {[for post in posts => html! {
+                        <li><a href={post.Href}>{post.Title}</a></li>
+                    }]}
                 </ul>
             }
         }
@@ -100,7 +115,15 @@ class Pages {
         html.EndElement()?
         let length = (int)body.GetLength()!
         body.Seek(0)!
-        return Ok(HttpStreamContent.Create(body, length, false, mediaType)!)
+        let bytes = System.Array<byte>.Create(length)
+        let input: SyncInputStream = body
+        if input.Read(bytes)? != length { Panic("Incomplete rendered page") }
+        body.Close()
+        let replacement = RenderedPage(page, source, bytes)
+        if replace >= 0 { rendered = snapshot.SetItem(replace, replacement) }
+        else if snapshot.Count == 8 { rendered = snapshot.RemoveAt(0).Append(replacement) }
+        else { rendered = snapshot.Append(replacement) }
+        return Ok(HttpMemoryContent(bytes, mediaType))
     }
 
     func Serve(context: HttpContext) -> Task<Result<unit, WebError>> {

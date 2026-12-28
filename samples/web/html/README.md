@@ -22,9 +22,8 @@ For an environment-based setup, launch VS Code with `RAVEN_SDK_ROOT` pointing
 to the bundle’s `sdk` directory. The tasks also accept `NeoClrBundleRoot`
 pointing to the bundle root. An explicit Raven SDK setting takes precedence.
 
-On the macro experiment branch, use a development compiler built with host macro
-project reference support. The home page reads the ordered `posts` mapping from
-the YAML front matter in `pages/index.md` on each request. Keys are page slugs
-and values are link labels. Add or reorder entries and refresh the browser.
-The host compiler expands the inline `html!` block in
-`Main.rvn` at build time. Its `@for` clause iterates the posts at request time.
+The current Raven compiler is written in C# and runs on .NET. It loads the sample’s Raven macro at build time. The macro uses Raven’s .NET compiler API to generate a loop and calls to `HtmlWriter`. Raven’s bootstrap project is porting the compiler to run natively on neoCLR.
+
+At request time, the generated code runs on neoCLR. The home page takes its post order and link labels from the `posts` mapping in `pages/index.md`. Change an entry and refresh to see it. The app reuses rendered bytes for up to eight pages and checks the Markdown source before each reuse.
+
+Open `Main.rvn` at the `html!` block. Hover over `post.Title`, or invoke completion after `post.` to explore the model. **Show Macro Expansion** displays the generated writer calls.
