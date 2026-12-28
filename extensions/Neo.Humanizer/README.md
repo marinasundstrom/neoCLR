@@ -20,7 +20,7 @@ The parameterless overload uses invariant digits and English suffixes. Pass a cu
 | `42.ToOrdinalWords(culture)` | forty-second | fyrtioandra |
 | `42.Ordinalize(culture)` | 42nd | 42:a |
 
-Both word methods accept the full signed `int` range. Omit the culture for invariant English. British English includes “and” in readings such as “one hundred and one”. US and invariant English use “one hundred one”. Swedish uses standalone `ett` and the ordinal forms `första` and `andra`. Other languages receive the localized decimal digits. [Runnable number words sample](../../samples/humanizer/) · [Swedish CLDR spellout rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/sv.xml)
+Both word methods accept the full signed `int` range. Omit the culture for invariant English. British English includes “and” in readings such as “one hundred and one”. US and invariant English use “one hundred one”. Swedish uses standalone `ett` and the ordinal forms `första` and `andra`. French also supports cardinal words. A culture without a rule for the requested form receives localized digits. [Runnable number words sample](../../samples/humanizer/) · [Swedish CLDR spellout rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/sv.xml)
 
 ### Choose Swedish en or ett
 
@@ -48,6 +48,18 @@ let files = CountedNoun("fil", "filer", GrammaticalGender.Common)
 ```
 
 For English and Swedish integers, both 1 and −1 select the singular. Zero and 21 select the plural. Keep the two forms identical for nouns such as Swedish `brev`. The two-argument noun constructor uses the standalone number-word gender. For translated sentences, `Localizer.GetPlural` lets the resource control the whole message.
+
+### Count in French
+
+Use the same noun with either French culture. Both give `une lettre` for one and select the singular for zero. At 71 the results differ.
+
+| Count | France | Switzerland |
+| --- | --- | --- |
+| 71 | soixante-et-onze lettres | septante-et-une lettres |
+| 80 | quatre-vingts lettres | huitante lettres |
+| 91 | quatre-vingt-onze lettres | nonante-et-une lettres |
+
+The Swiss profile follows CLDR's choice of `huitante`. For an exact million or milliard expressed in words, the default phrase is `de` plus the plural, as in `un million de fichiers`. Supply the fourth noun argument for elision, as in `CountedNoun("arbre", "arbres", GrammaticalGender.Masculine, "d’arbres")`. [France spellout rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/fr.xml) · [Swiss spellout rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/fr_CH.xml)
 
 ## Let the translation choose the form
 

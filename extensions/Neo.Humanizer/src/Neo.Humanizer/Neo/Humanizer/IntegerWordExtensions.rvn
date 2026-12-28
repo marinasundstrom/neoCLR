@@ -8,10 +8,10 @@ public extension IntegerWordExtensions for int {
     /// Spells the number in invariant English.
     func ToWords() -> string => IntegerWords.Render(self, Culture.Invariant, false, GrammaticalGender.Neuter)
 
-    /// Spells the number in English or Swedish. Other languages use localized digits.
+    /// Spells the number in English, Swedish or French. Other languages use localized digits.
     func ToWords(culture: Culture) -> string => IntegerWords.Render(self, culture, false, GrammaticalGender.Neuter)
 
-    /// Spells a cardinal in the supplied culture, with Swedish en (common) or ett (neuter).
+    /// Spells a cardinal in the supplied culture, agreeing with a Swedish or French noun.
     /// English spellout and the localized-digit fallback have the same behavior for either gender.
     func ToWords(culture: Culture, gender: GrammaticalGender) -> string =>
         IntegerWords.Render(self, culture, false, gender)

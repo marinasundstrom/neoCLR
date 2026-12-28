@@ -134,6 +134,7 @@ public struct Currency : EquatableTo<Currency> {
         }
         if culture.Name == "hi-IN" { return INR }
         if culture.Name == "ar-EG" { return EGP }
+        if culture.Name == "fr-FR" { return EUR }
         if culture.Name == "fr-CH" { return CHF }
         return Unspecified
     }

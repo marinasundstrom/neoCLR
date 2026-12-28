@@ -6,4 +6,8 @@ public enum GrammaticalGender {
     Common
     /// Swedish ett nouns, such as brev.
     Neuter
+    /// French un nouns, such as fichier.
+    Masculine
+    /// French une nouns, such as lettre.
+    Feminine
 }

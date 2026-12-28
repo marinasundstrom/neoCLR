@@ -22,6 +22,8 @@ ett brev
 2 people
 two people
 tjugoen filer
+soixante-et-onze lettres
+septante-et-une lettres
 HTTP server response ID
 HttpServerResponseId
 httpServerResponseId

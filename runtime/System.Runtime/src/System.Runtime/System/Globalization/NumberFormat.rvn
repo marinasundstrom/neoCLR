@@ -9,11 +9,11 @@ public class NumberFormat {
         self.culture = culture
     }
 
-    internal static func DecimalSeparator(culture: Culture) -> string => if culture.Name == "sv-SE" || culture.Name == "fr-CH" { "," } else if culture.Name == "ar-EG" { "٫" } else { "." }
+    internal static func DecimalSeparator(culture: Culture) -> string => if culture.Name == "sv-SE" || culture.Name == "fr-CH" || culture.Name == "fr-FR" { "," } else if culture.Name == "ar-EG" { "٫" } else { "." }
 
     internal static func MonetaryDecimalSeparator(culture: Culture) -> string => if culture.Name == "fr-CH" { "." } else { DecimalSeparator(culture) }
 
-    internal static func GroupSeparator(culture: Culture) -> string => if culture.Name == "fr-CH" { " " } else if culture.Name == "sv-SE" { " " } else if culture.Name == "ar-EG" { "٬" } else { "," }
+    internal static func GroupSeparator(culture: Culture) -> string => if culture.Name == "fr-CH" || culture.Name == "fr-FR" { " " } else if culture.Name == "sv-SE" { " " } else if culture.Name == "ar-EG" { "٬" } else { "," }
     internal static val DefaultDecimalDigits: int => 2
 
     /// Selects the built-in numeric conventions without resolving ambient preferences.

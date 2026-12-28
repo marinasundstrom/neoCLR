@@ -5,6 +5,9 @@ import System.Globalization.*
 
 internal static class IntegerWords {
     static func Render(value: int, culture: Culture, ordinal: bool, gender: GrammaticalGender) -> string {
+        if !ordinal && culture.Language.Code == "fr" {
+            return FrenchCardinals.Render(value, culture.Name == "fr-CH", gender == GrammaticalGender.Feminine)
+        }
         let swedish = culture.Language.Code == "sv"
         if !swedish && culture.Language.Code != "en" && culture.Name != "" { return value.ToString("D", culture) }
         let signed: long = value
