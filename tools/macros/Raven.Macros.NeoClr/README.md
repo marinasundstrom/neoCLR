@@ -25,7 +25,9 @@ Namespace URIs must be known at compile time. Serialization preserves expanded
 names and may choose fresh prefixes. Comments, XML declarations and CDATA are
 outside the macro grammar.
 
-Both macros diagnose malformed literal syntax during compilation. The expansions
+Both macros diagnose malformed literal syntax during compilation. An unknown
+identifier in an XML attribute or element-content splice points to its use in
+the literal. The expansions
 use checked extraction for runtime operations. For input that can exceed document
 limits, fail object mapping or violate XML content rules, use the underlying
 serializer or node factories directly to handle their typed failures.
