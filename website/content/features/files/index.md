@@ -60,10 +60,9 @@ Use directory lookups for relative paths and provider lookups for absolute paths
 
 ## Byte and text I/O
 
-FileInputStream and FileOutputStream provide bounded reads and writes, exclusive
-creation and explicit close. InputStream and OutputStream express separate
-capabilities; optional seekability is separate. MemoryStream provides in-memory
-byte storage. Callers retain buffers until settlement. Reads may be short; successful writes cover the requested range.
+Use a stream when the file is too large to read in one call. A read may
+supply fewer bytes than requested. Keep the buffer available until the
+operation completes. [Stream operations and ownership](../../docs/streams.html)
 
 After `file.OpenRead()` succeeds, the sample borrows its input stream:
 
@@ -100,9 +99,8 @@ Close. See [selected encoding contracts](../../docs/streams.html#text-and-json-a
 
 ## Behavior and limits
 
-Compared with .NET Stream capability flags, separate interfaces express readable,
-writable and seekable operations at the cost of more contracts and adapters.
-Storage paths describe provider addresses rather than universal native file identity.
+A storage path identifies an item within its provider. Two providers can
+resolve the same path to different files.
 
 Directory enumeration is synchronous. Writes are not
 transactional or guaranteed atomic, and a failure after opening may leave partial
@@ -131,13 +129,7 @@ The [configuration watcher sample](https://github.com/marinasundstrom/neoCLR/blo
 
 Notifications can be duplicated or lost. The sample handles `RescanRequired` by scheduling the same read. See the [watcher reference](../../docs/file-system-watcher.html) for platform support, rename events and disposal.
 
-## Possible directions
-
-A file catalog can guide richer metadata queries, freshness rules and enumeration.
-Async stream ownership and provider-neutral information need concrete use cases.
-Windows/Unix path normalization and broader attributes remain open design work.
-
-[Related proposals](../../proposals/#io)
+[Storage proposals](../../proposals/#io)
 
 <a id="feedback"></a>
 

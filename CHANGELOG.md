@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
-- The Build applications guides introduce each feature with a complete program and its observable result. The “Neo Web framework” navigation item opens the Neo.Web greeting service example, which can run alongside the HTTP client example. The editorial checklist describes how later sections should build on the opening example.
+- The Build applications guides introduce each feature with a complete program and its observable result. The “Neo Web framework” navigation item opens the Neo.Web greeting service example, which can run alongside the HTTP client example. The guides introduce handler binding and local database authentication where readers first encounter them. Later sections explain the choices in each program and link to API details on routing, row access, streams and process errors. The editorial checklist distinguishes browsable overviews, sequential tutorials and reference entries. It draws on neoCLR’s configuration, strings, interfaces and localization guides alongside Microsoft Learn, the Rust book and Go’s documentation.
 
 - The Neo.Web overview opens with a complete one-route application, its request and its response before tracing middleware in WebDemo. API links accompany the example, and documentation code uses themed backgrounds and borders.
 

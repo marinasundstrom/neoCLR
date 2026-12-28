@@ -75,10 +75,9 @@ timeout, which does not remove shorter transport limits.
 
 ### Default arguments
 
-Cancellation-aware operations now use `cancellationToken: CancellationToken = default`
-in place of redundant forwarding overloads. Omitting it uses a non-cancellable token;
-passing an explicit token keeps the existing cancellation behavior. Rebuild binary
-consumers against matching libraries. See [parameter defaults and migration](https://github.com/marinasundstrom/neoCLR/blob/main/docs/parameter-defaults.md#runtime-api-consolidation-2026-10-30).
+Omit the cancellation token for a lookup that can run to completion. Pass the
+caller’s token when it should be able to cancel the lookup.
+[DNS operations](/docs/api/System/Networking/Dns/index.html)
 
 ## Secure a connection
 
@@ -86,10 +85,6 @@ consumers against matching libraries. See [parameter defaults and migration](htt
 certificate credentials and trust. Follow the [TLS guide](/docs/ssl-streams.html)
 for supported hosts, setup and limitations. Each higher-level protocol still owns
 its negotiation; HTTPS support does not enable PostgreSQL TLS automatically.
-
-TLS plaintext handling now retains selected managed memory windows across awaits
-and borrows slices for synchronous copy/control operations. The TLS staging buffers
-remain owned arrays; public stream signatures still await coordinated migration.
 
 ## Read further
 

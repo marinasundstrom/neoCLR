@@ -31,9 +31,11 @@ string, so spaces in a file name survive the trip to the child.
 
 ## Handle a launch or wait failure
 
-Launch and wait failures
-use `ProcessStartError` on Start and `ProcessControlError` on WaitForExit and Kill. Run wraps the corresponding cause in `ProcessRunError.Start` or `ProcessRunError.Control`. A missing executable produces `Failure(ProcessStartError.ExecutableNotFound)` from Start. On Unix, signal termination carries
-the signal number. Windows exit codes occupy the full 32-bit pattern of an `int`.
+An executable that starts and exits with code 1 produces an exit status. An
+executable the system cannot find produces a launch failure. `Run` also
+distinguishes a launch failure from an error while waiting. On Unix, a child
+terminated by a signal reports its signal number.
+[Run errors](/docs/api/System/Diagnostics/ProcessRunError/index.html)
 
 ## Manage a running child
 
@@ -47,16 +49,13 @@ cancelled at entry prevents launch.
 
 ## Set the working directory and environment
 
-`ProcessCommand` snapshots its arguments. Each `WithWorkingDirectory`,
-`WithEnvironmentVariable`, `WithoutEnvironmentVariable` and
-`WithEmptyEnvironment` call returns another command. The effective child
-environment supplies PATH for bare executable names. Relative paths resolve
-against the child's working directory. Windows lookup supports executable
-images with the .exe extension. To invoke a shell, supply it as the executable.
+To change a child’s working directory or environment, derive a new command
+from the original. Relative paths resolve from the child’s working directory,
+and bare executable names use its PATH. To run shell syntax, launch the shell
+explicitly. [ProcessCommand options](/docs/api/System/Diagnostics/ProcessCommand/index.html)
 
 ## Execution support
 
 The interpreter CLI and managed JIT provide the service. Interpreter embedders
 opt in through `ExecutionOptions.child_processes`. AOT reports `Unavailable`.
-Waits poll the OS on the invocation timer queue at approximately 10 ms intervals.
-Stream redirection and output capture are future work.
+The child inherits the host streams. Output capture and redirection are unsupported.

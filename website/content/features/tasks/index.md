@@ -57,18 +57,14 @@ The runtime chooses how submitted work executes. The current Task.Run backend ca
 progress other contexts during a blocked host call, but it does not promise parallel
 execution of arbitrary guest CPU code. Entry completion drains pending work.
 
-The native compiler supports await in functions, class methods and ordinary for
-loops, with locals and cleanup retained across suspension. The SDK selects
-runtime-await and supplies private providers for async functions and generators.
-Native suspension supports macOS ARM64 and Windows x64 with matching runtime/JIT
-helpers. Compiler state machines remain an explicit project option.
+Locals and cleanup remain available across `await`, including inside a loop.
+See [async compiler contracts](/docs/async-builders.html) for the implementation.
 
 ## Read further
 
 - [Task and Promise APIs](xref:System.Concurrency.Tasks) — results, completion and callbacks.
 - [Cancellation and timers](xref:System.Concurrency) — cancellation ownership and delayed work.
 - [Native compilation](/features/native-compilation/) — execution modes and supported targets.
-- [Async compiler contracts](/docs/async-builders.html) — integration details.
 - [Runtime suspension design and validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/runtime-async/README.md) — contributor material.
 
 <a id="await"></a>

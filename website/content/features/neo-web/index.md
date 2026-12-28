@@ -3,8 +3,9 @@
 <a id="neo.web-experimental-web-framework"></a>
 
 Neo.Web is neoCLR’s framework for building HTTP applications in Raven. You
-map an HTTP method and URL pattern to a handler. The framework binds request
-values to the handler’s parameters and turns its return value into a response.
+connect an HTTP method and URL pattern to a Raven function called a handler.
+Neo.Web passes values from the request to that function and sends its return
+value back to the client.
 
 ## Build a greeting app
 
@@ -103,49 +104,32 @@ The same Run handler can still serve unmatched paths.
 
 ## Typed endpoint handlers
 
-`MapGet`, `MapPost`, and `Map(method, pattern, handler)` accept ordinary Raven functions. All three return [`EndpointRegistrationError`](/docs/api/Neo/Web/EndpointRegistrationError/) on registration failure, on both the application and a route group. Registering a function
-establishes how its arguments will be supplied. On each request, route and query
-values come from that request and scoped dependencies come from its provider.
-An asynchronous handler can await work before returning its `HttpResult`; its
-request scope stays alive. [Handler signatures and results](/docs/neo-web.html)
+In the greeting app, the parameter `name` gets its value from the URL.
+A handler can also accept query values, request content and services. Register
+the function on the application or a route group. Registration fails if its
+binding instructions conflict. [Handler signatures and results](/docs/neo-web.html) ·
+[Endpoint registration errors](/docs/api/Neo/Web/EndpointRegistrationError/)
 
 ## Routing and lifetime
 
-Routes support literal segments and named captures. Literal routes win over
-capture routes. Ambiguous registrations fail. Invalid targets return 400.
-Without a fallback, missing paths return 404. Unsupported methods return 405
-with an Allow header. Named string/int/bool parameters bind from route
-captures or query values. Registered services resolve from the request scope. Invalid integer text returns 400 before invocation.
-`[FromRoute(Name: "name")]` selects a differently named capture; `[FromServices]`
-explicitly selects a scoped dependency, overriding route-name inference. Binding
-attributes and signatures are inspected once when the endpoint is registered.
-Conflicting sources or missing capture names reject registration. Each request
-still supplies fresh argument values and resolves its own services.
+A literal route such as `/hello/world` wins over `/hello/{name}`. If no route
+matches, the application returns 404 unless you supplied a fallback. If the
+path matches but the method does not, the response is 405 with an `Allow` header.
 
-Await RunAsync for the application lifetime. Stop closes connections and waits,
-through that task, for started handlers to settle. Dispose the application only
-after the lifetime completes. Shutdown does not yet drain in-flight responses
-gracefully. Buffered responses are independent of request services before scopes
-are released; a streaming response needs an independently owned body source.
+Name the handler parameter after its route capture or query key. Use
+`FromRoute` or `FromQuery` for a different name, and `FromServices` to select
+a dependency explicitly. Invalid integer text returns 400 before the handler
+runs. For a POST, an unregistered object parameter normally receives the body.
+See [content negotiation](#content-negotiation) for how the server reads it.
 
-The [lower-level HTTP APIs](/features/web/) remain available independently.
+The request scope stays alive while an asynchronous handler runs. A streaming
+response needs a body source that can outlive that scope. Await `RunAsync`
+before disposing the application. Shutdown waits for started handlers, but can
+close connections before in-flight responses finish.
 
-Typed responses in `Neo.Web.Http` use `Ok<TValue>`, `Created<TValue>`, `BadRequest` and
-`NotFound`. `Results<TResult1, …, TResult6>` supplies closed choices of two through
-six `HttpResult` alternatives, with implicit conversions and direct exhaustive matching. Handlers
-can return a concrete result, a result union, or its task form. `Result` exposes
-the active outcome and `StatusCode` projects its status. Built-in payload writers
-support UTF-8 strings and values supported by the bounded JSON serializer.
-Handlers remain directly callable in tests with ordinary arguments.
-WebDemo includes its own logic-test project; framework tests live under
-`extensions/Neo.Web/test`.
-
-Query parameters support required string/int/bool values and explicit `FromQuery(Name: ...)` aliases.
-POST handlers infer request bodies for unregistered object parameters; `FromBody` selects a body explicitly. Body plans cache
-constructors and writable properties at registration. Invalid input returns 400 and unsupported
-media types return 415. Current JSON reader size/depth bounds apply; optional parameters,
-array bodies and streaming remain gaps; JSON DTO output needs native reflection retention.
-
+To test a handler directly, call it with ordinary arguments and match its
+returned result. See [how Neo.Web maps results](#map-handler-values-to-http-responses)
+for a handler with more than one possible response.
 
 ## Pipeline foundation
 

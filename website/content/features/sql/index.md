@@ -1,8 +1,9 @@
 # SQL databases
 
 Use `System.Data.Sql` to map query results to Raven objects. The PostgreSQL
-provider opens the connection and binds parameters. This example needs a local
-server with the user and database `postgres` and loopback trust authentication.
+provider opens the connection and sends the query and its parameter values
+separately. Use a local server with the user and database `postgres` and passwordless
+loopback access (trust authentication).
 The [PostgreSQL walkthrough](/cases/postgresql/) shows how to start a disposable
 server. Use its published port in place of `5432` below.
 
@@ -59,11 +60,11 @@ complete downloadable source.
 
 Open a connection with `await database.Open()` and own it with `use`. Query results
 are buffered snapshots and remain readable after the connection closes.
-A row getter identifies the column that failed. For example, if `Int32("id")`
-overflows, the error carries `"id"`, `typeof(int)` and `NumberParseError.Overflow`.
-The mapper preserves that cause in `SqlError.Mapping`. A named binding failure
-also identifies the member, for example `MissingParameter("id")` when the query
-requests `@id` and the supplied object has no readable `id` property.
+If a column overflows an integer, the mapping error identifies the column,
+the requested type and the underlying overflow. If a query asks for `@id`
+and the parameter object has no readable `id`, the error names that missing
+member. [Row access](/docs/api/System/Data/Sql/SqlRow/index.html) ·
+[Mapping errors](/docs/api/System/Data/Sql/SqlMappingError/index.html)
 
 PostgreSQL socket failures identify the operation (connect, send or receive) and
 carry the original socket error. Server errors retain SQLSTATE.
