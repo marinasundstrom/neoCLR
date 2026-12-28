@@ -142,6 +142,12 @@ and source provenance, including inputs from different repositories or revisions
 The native loader now accepts such a group through `apiInputs`; richer per-input
 source provenance remains future RavenDoc work.
 
+For metadata-only references, include each documented project's source directory in
+`website/site.json` under `sourceRepository.paths`. RavenDoc indexes declarations
+in those directories. Refresh the pinned native snapshot when changing source
+coverage and check both the type page and a member page. For metadata members,
+the source link can lead to the declaring type's file without a line anchor.
+
 Source links must identify the actual file and declaration location for a type or
 member on GitHub, for both .NET and NeoCLR inputs. Repository links or namespace-based
 file guesses do not satisfy this requirement. Proposed shared declaration facts are:

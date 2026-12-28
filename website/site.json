@@ -91,7 +91,9 @@
       "extensions/Neo.DependencyInjection/src",
       "extensions/Neo.Localization/src",
       "extensions/Neo.Logging/src",
-      "extensions/Neo.Configuration/src"
+      "extensions/Neo.Configuration/src",
+      "extensions/Neo.Options/src",
+      "extensions/Neo.Web/src"
     ]
   },
   "moduleTerminology": true,
