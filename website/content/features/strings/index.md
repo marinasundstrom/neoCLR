@@ -110,9 +110,9 @@ simple case folding without normalization. [String search contracts](xref:System
 
 ### Whitespace trimming
 
-`Trim()`, `TrimStart()` and `TrimEnd()` remove Unicode whitespace scalars
-at the specified edges. Interior spaces and combining marks remain. Use a
-protocol’s own whitespace rules when parsing its fields.
+Trimming removes Unicode whitespace at the edges and preserves interior
+spaces. Use a protocol’s own rules when parsing its fields.
+[String trimming](/docs/api/System/String/method_Trim.html)
 
 <a id="string-through-object-development"></a>
 <a id="explicit-interning-development"></a>

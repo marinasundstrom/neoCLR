@@ -102,67 +102,23 @@ For properties, `val` expresses read-only access. Explicit mutability helps read
 
 ## Operators and checked arithmetic
 
-Raven supports arithmetic, bitwise, shift, comparison, unary and conversion
-operators, including in-place compound operators such as `func +=(amount: int)`.
-In-place operators preserve reference identity and mutate value storage. Nominal
-struct arrays remain interpreter-only. Parameterless instance `++`/`--` support
-prefix results and discarded postfix mutation; consumed postfix uses a static overload.
-Paired `true`/`false` operators support conditions and short-circuit operations
-through `&`/`|`; direct `&&`/`||` declarations are not supported.
-
-Use `checked(...)` or `checked { ... }` for overflow checking, and `unchecked` for
-wrapping integer operations. The nearest context wins. Checked overloads require
-matching ordinary declarations and follow .NET selection conventions. Native
-arithmetic overflow causes a terminal Fault; .NET uses OverflowException.
-Compile-time fixed-width arithmetic and casts diagnose overflow by default;
-explicit unchecked integer constants wrap. Constant zero divisors are diagnosed.
-
-Native emission supports Int32 class constants without static storage. Broader
-constant-expression coverage, optional parameter declarations, lifted arithmetic,
-nullable/pointer conversions and extension/interface mutation operators remain gaps.
-[Operator contracts and supported forms](https://github.com/marinasundstrom/neoclr/tree/main/docs/validation/compound-operators#checked-blocks-and-constant-evaluation)
-provide implementation details.
+Use `checked` when integer overflow should stop the computation and `unchecked`
+when it should wrap. The innermost context applies. On neoCLR, checked overflow
+is a terminal fault. If the caller should recover, choose an operation that
+returns a typed failure. [Operator forms and overflow rules](https://github.com/marinasundstrom/neoclr/tree/main/docs/validation/compound-operators#checked-blocks-and-constant-evaluation)
 
 <a id="record-values-in-development"></a>
 
 ## Record values
 
-Native positional records now support generated equality and matching hashes for
-qualified components, including canonical String/Character text, integers, Boolean,
-enums, nested source records and closed tagged-union payloads such as `Optional<int>`.
-This includes ConsoleKeyInfo's optional scalar. Nongeneric imported components
-with an explicit `EquatableTo<Self>` contract and public typed equality/hash methods,
-such as `Index` and `Range`, are also supported without boxing their components.
-[Imported component validation](https://github.com/marinasundstrom/neoclr/tree/main/docs/experiments/record-components)
-records the limits and allocation measurements. Typed and boxed record comparisons
-are tested across interpreter, JIT and AOT. Single/Double components use primitive value equality, including NaNs and signed
-zeros, and ordinary Object hashing (currently boxed). Unsupported union payloads
-and broader generated formatting remain gaps.
-Supported nongeneric records automatically implement `EquatableTo<Self>` through
-their generated equality method and ordinary interface dispatch. This includes
-imported ConsoleKeyInfo values and records containing them. Unsupported nongeneric
-component contracts are rejected at declaration. Generic native equality is covered
-below, including its allocation costs and component limits; .NET generic records
-retain their ordinary interface semantics.
+Positional records compare their components by value and derive their hash
+from those same components. When comparing record classes through a base type,
+the actual record type also matters. In the [measurement example](#data-oriented-programming-with-records),
+`with` preserves the derived type while changing the station on the copy.
 
-Native record formatting covers scalar and nested positional record
-structs, with named members, quoted text and boxed `ToString()` dispatch. It uses
-one builder for nested values and typed scalar formatting; result and builder
-storage still allocate, and the current 65,536 UTF-8-byte builder limit applies.
-Closed declared union components now display their case and payloads through the same
-builder; an uninitialized carrier remains distinct from an empty case. Imported
-values with declared public ToString and floating primitives use direct calls.
-Int32-backed enums reuse Object display with a temporary box. The compiler also supports type-parameter components in source record structs, preserving
-quoted text and null through ordinary Object dispatch. Generic value components box
-once and nested generic display can allocate intermediate strings. Rebuilt libraries
-include these overrides, including KeyValuePair. Source record classes support
-inherited component display and finite recursive reference graphs through ordinary
-virtual calls. Base-typed equality compares the actual runtime type and all inherited
-components; copies preserve base state. Nested class display allocates intermediate
-strings, and cyclic graphs retain ordinary stack limits. This is pre-release compiler
-work within the supported component set, not a claim of full record support.
-
-[Record validation and limits](https://github.com/marinasundstrom/neoclr/tree/main/docs/experiments/record-values)
+Generated display includes component names and values. The supported equality
+and display operations depend on the component types.
+[Record component coverage](https://github.com/marinasundstrom/neoclr/tree/main/docs/experiments/record-components)
 
 <a id="targets"></a>
 
@@ -206,15 +162,11 @@ When `T` is `Date`, that error type is `DateTimeParseError`.
 
 ## Entry points
 
-Use a static, nongeneric `Main`, either a file-scope function or a class method.
-Native programs support no-result and integer entry points, plus `Task<unit>` and
-`Task<int>` for async entry points. An integer result becomes the process exit status;
-a no-result entry exits with status zero on success.
-
-An async Main can await directly. The runtime drives its default task queue and
-registered host operations before obtaining the result. Cancellation and unresolved
-tasks fail explicitly. Generic async methods and native `Task<Result<…>>` entry
-points are not supported.
+Declare `Main` as a file-scope function or a static method. Return an integer
+to set the process exit status, or use a unit return for ordinary completion.
+An async entry point can await work directly. When startup can fail, return
+a typed result as in the [Neo.Web greeting app](../features/neo-web/#build-a-greeting-app).
+[Returning a failure from Main](../features/error-handling/#return-an-outcome-from-main)
 
 [Tasks and await →](../features/tasks/#await)
 
@@ -265,12 +217,6 @@ guards. Ordinary Raven/.NET behavior remains unchanged.
 
 ### Generic record equality
 
-Generic positional record structs and classes now have generated equality, hashing
-and `EquatableTo<Self>`, including imported KeyValuePair values. Component equality
-follows the declared type: null and canonical text retain their existing semantics,
-and Object-typed components keep Object policy. Generic equality now selects its
-policy through type handles without allocating reflection descriptors. Value boxing
-remains a measured optimization target.
-Generic formatting, enum/floating-point Object adapters and ordinary struct default
-value methods remain gaps. See the [pair API reference](/docs/key-value-pair.html) and
-[validated consumer](https://github.com/marinasundstrom/neoclr/tree/main/docs/experiments/record-generics).
+A generic positional record compares each component according to its declared
+type. For example, two key/value pairs compare both their keys and their
+values. [Key/value pair reference](/docs/key-value-pair.html)

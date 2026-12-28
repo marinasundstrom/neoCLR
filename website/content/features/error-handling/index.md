@@ -143,16 +143,10 @@ message-factory overload evaluates the message only on failure.
 
 ## Capture stacks deliberately
 
-Capture is **off by default**. Pass `captureStackTrace: true` to WithContext or the
-ContextError constructor for one boundary. An application can instead enable
-`ErrorDiagnostics.ConfigureStackTraceCapture(true)` at startup, optionally through
-a method marked `[Conditional("DEBUG")]`. Debug builds do not silently opt every
-error in. Explicit per-call settings override the startup policy.
-
-Capture records where context was attached and reuses existing snapshots. It cannot
-recover an earlier failure's stack. Current traces contain guest method names and IL
-offsets; source file/line lookup from debug symbols is deferred. Reading or formatting
-a stored trace never captures another stack.
+Stack capture is off by default. Pass `captureStackTrace: true` when attaching
+context to record that boundary. Formatting the error later shows the stored
+trace. It cannot reconstruct where the original failure occurred.
+[WithContext](/docs/api/System/ErrorExtensions/method_WithContext.html)
 
 [Error and context API, including conditional startup](../../docs/error-context.html) ·
 [StackTrace API](../../docs/stack-trace.html) ·

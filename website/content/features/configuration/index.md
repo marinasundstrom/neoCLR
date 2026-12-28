@@ -67,8 +67,7 @@ After a 250 ms quiet period the provider attempts to load the edit. If the file
 contains malformed JSON, readers keep the last valid settings and
 `LastReloadError` exposes the cause. Disposing the root stops the watcher.
 
-The TOML provider supports explicit reload. The environment provider also takes
-a new snapshot on explicit reload. [Run the watch example](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/README.md#observe-configuration-changes)
+Reload explicitly to reread TOML settings or take a fresh snapshot of the environment. [Run the watch example](https://github.com/marinasundstrom/neoCLR/blob/main/samples/extensions/README.md#observe-configuration-changes)
 · [Reload and errors](/docs/configuration.html#automatic-reload)
 
 <a id="typed-options-development"></a>
@@ -87,4 +86,4 @@ Before reload, all three views return `Hello from options`. Afterwards the
 monitor returns `Updated`. The singleton and the snapshot already read in the
 original scope still return `Hello from options`. A snapshot read in a new
 scope returns `Updated`. The edit uses the sample’s in-memory provider, so the
-next run starts with the same JSON file. [Compare the readers and see the full output](/docs/options.html#read-a-greeting-before-and-after-reload)
+next run starts with the same JSON file. [Compare the readers and see the full output](/docs/options.html#read-a-greeting-before-and-after-reload) · [OptionsMonitor API](/docs/api/Neo/Options/OptionsMonitor%601/index.html)

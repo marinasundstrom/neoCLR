@@ -36,13 +36,13 @@ and `invariant.json`. [Browse the example catalogues](https://github.com/marinas
 A catalogue is a flat UTF-8 JSON object with case-sensitive string keys and
 string values. Dots in keys are literal. A missing file is skipped; an empty
 translation is a deliberate value and stops the search. If every catalogue lacks
-the key, the indexer displays the key itself. Use `Find` to receive `None`
+the key, the indexer displays the key itself. Use [`Find`](/docs/api/Neo/Localization/Localizer/method_Find.html) to receive `None`
 instead. A missing-key handler can report an exhausted display lookup without
 reporting successful fallbacks.
 
 Set `fallbackToInvariant: false` when language-specific catalogues must supply
 the translations. Explicitly requesting `Culture.Invariant` still loads the
-invariant catalogue. Each file supports up to 64 KiB and 4,096 entries.
+invariant catalogue.
 [Catalogue format, errors and diagnostics](/docs/localization.html)
 
 ## Use a localizer through dependency injection
@@ -57,7 +57,6 @@ and supplies it to the translation:
 ```
 
 With the sample settings, the message is `Hej Ada! Logging and localization are composed through DI.`
-The sample project includes native constructor retention for DI activation.
 [Run the extensions sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions)
 · [Choose the greeting name in configuration](/features/configuration/)
 

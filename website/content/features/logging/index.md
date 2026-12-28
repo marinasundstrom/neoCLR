@@ -4,8 +4,8 @@
 
 A logger names the source of an event. A provider decides where to write it.
 For example, a command can send its progress to the console and a web service
-can keep a file of warnings. A new `DefaultLoggerFactory` starts with an
-Information threshold and an empty set of providers.
+can keep a file of warnings. Register a provider to see output. The default
+minimum level is Information.
 
 <a id="try-it"></a>
 
@@ -48,7 +48,7 @@ Disposing the factory releases its providers. [File output and shutdown contract
 ## Captured event fields
 
 Pass an interpolation directly to
-`LogStructured` to keep its fields available to the provider:
+[`LogStructured`](/docs/api/Neo/Logging/LoggerExtensions/method_LogStructured.html) to keep its fields available to the provider:
 
 ```raven
 {{LOGGING_STRUCTURED_SAMPLE}}
