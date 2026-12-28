@@ -1,0 +1,40 @@
+import System.*
+
+class Flow {
+    static func Stop() -> ! {
+        Console.WriteLine("stop")
+        Panic("flow probe")
+    }
+
+    static func Observe(label: string, value: bool) -> bool {
+        Console.WriteLine(label)
+        return value
+    }
+
+    static func Branch(flag: bool) -> bool {
+        if flag { return Stop() }
+        return Observe("ordinary branch", true)
+    }
+
+    static func ShortCircuit(flag: bool) -> bool {
+        return Observe("left", flag) && Observe("right", Stop())
+    }
+
+    static func Alternative(flag: bool) -> bool {
+        return Observe("left", flag) || Observe("right", Stop())
+    }
+}
+
+func Main(args: string[]) {
+    let mode = args[0]
+    let value = match mode {
+        "and-skip" => Flow.ShortCircuit(false)
+        "and-stop" => Flow.ShortCircuit(true)
+        "or-skip" => Flow.Alternative(true)
+        "or-stop" => Flow.Alternative(false)
+        "branch-skip" => Flow.Branch(false)
+        _ => Flow.Branch(true)
+    }
+    if value { Console.WriteLine("continued true") }
+    else { Console.WriteLine("continued false") }
+}
