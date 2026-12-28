@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
-- Prepared the runtime version for Preview 21 qualification on macOS ARM64 and Windows x64.
+- Prepared Preview 21 for macOS ARM64 with matching Raven SDK and extension notices. Windows remains on Preview 20.
 
 - Result and Optional implement Propagatable using named Output and Residual bindings. The rebuilt core uses the same native interface instantiations and propagation behavior. Compiling these declarations requires a Raven compiler with union binding support.
 
