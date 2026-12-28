@@ -6,7 +6,7 @@ import System.Time.*
 import Neo.Localization.*
 
 /// A speed expressed in decimal metres per second.
-public record struct Speed(val MetersPerSecond: Decimal) : Quantity {
+public record struct Speed(val MetersPerSecond: Decimal) : Quantity, Formattable {
     type Unit = SpeedUnit
 
     /// Parses a localized decimal and a case-sensitive unit symbol (m/s, km/h or mph).
@@ -43,6 +43,13 @@ public record struct Speed(val MetersPerSecond: Decimal) : Quantity {
 
     /// Displays metres per second with the unit symbol and invariant decimal formatting.
     override func ToString() -> string => ToString(SpeedUnit.MetersPerSecond, UnitDisplay.Symbol, Culture.Invariant)
+
+    /// Displays the default SI symbol using the supplied numeric culture. Accepts empty, G or g.
+    /// Other format specifiers fault. Use the typed unit overload to select a different unit.
+    func ToString(format: string, culture: Culture) -> string {
+        if format != "" && format != "G" && format != "g" { Panic("Unsupported Speed format") }
+        return ToString(SpeedUnit.MetersPerSecond, UnitDisplay.Symbol, culture)
+    }
 
     /// Formats the speed with the chosen unit, display style and culture.
     func ToString(unit: SpeedUnit, display: UnitDisplay, culture: Culture) -> string =>

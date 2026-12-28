@@ -42,6 +42,10 @@ func Main() {
         Console.WriteLine(speedReading.ToString())
     }
 
+    let pace = Speed(1.5m)
+    Console.WriteLine(String.Format(Culture.SwedishSweden, "Sträcka: {0}, fart: {1}", length, pace))
+    Console.WriteLine("${length}, ${pace}")
+
     let price = Money(1234.5m, Currency.USD)
     let symbol = MoneyFormatter()
     let code = MoneyFormatter(CurrencyDisplay.Code)
