@@ -60,8 +60,21 @@ Pass the quantity directly to the localizer. For a Swedish resource
 `resources["Trip", Length(2.50m), Speed(1.5m)]` produces
 `Sträcka: 2,50 m, fart: 1,5 m/s`. Both values implement `System.Formattable`.
 An empty format or `G`/`g` uses the supplied culture with the SI symbol.
-Use the typed display overload to select another unit or its full name.
+To select a display unit in the translation itself, use a case-sensitive unit
+symbol after the colon. Length accepts `m`, `km` and `mi`. Speed accepts
+`m/s`, `km/h` and `mph`. For the same one-mile trip, the Swedish resource
+`Sträcka: {0:km}` displays `Sträcka: 1,609344 km` and the US English resource
+`Distance: {0:mi}` displays `Distance: 1 mi`. Use the typed overload for full names.
 Plain interpolation uses the invariant parameterless display.
+
+### Convention for additional quantities
+
+Each quantity owns its symbol vocabulary. When adding a unit, use the same
+case-sensitive symbol for parsing, placeholders and symbol display. Route the
+placeholder through the quantity’s typed conversion and formatting code so both
+paths agree on precision. An application-defined quantity can follow this
+convention by implementing `System.Formattable`. The localizer only supplies the
+format string and culture.
 
 ## Parse a reading
 

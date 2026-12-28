@@ -17,8 +17,14 @@ func CheckName(value: decimal, digits: int, culture: Culture, expected: string) 
 }
 
 class TripResources : Localizer {
-    val Culture: Culture => System.Globalization.Culture.SwedishSweden
+    val Culture: Culture
+    init(culture: Culture) { Culture = culture }
+
     func Find(key: string) -> Optional<string> {
+        if key == "Distance" {
+            if Culture.Name == "sv-SE" { return Some("Sträcka: {0:km}") }
+            return Some("Distance: {0:mi}")
+        }
         if key == "Trip" { return Some("Sträcka: {0}, fart: {1}") }
         return None
     }
@@ -33,8 +39,15 @@ class TripResources : Localizer {
 func CheckPlaceholders() {
     let length = Length(2.50m)
     let speed = Speed(1.5m)
-    let resources: Localizer = TripResources()
+    let resources: Localizer = TripResources(Culture.SwedishSweden)
     if resources["Trip", length, speed] != "Sträcka: 2,50 m, fart: 1,5 m/s" { Panic("Swedish quantity placeholders") }
+    let mile = Length.FromMiles(1m)
+    let us: Localizer = TripResources(Culture.EnglishUnitedStates)
+    if us["Distance", mile] != "Distance: 1 mi" { Panic("US distance unit") }
+    if resources["Distance", mile] != "Sträcka: 1,609344 km" { Panic("Swedish distance unit") }
+    if String.Format(Culture.SwedishSweden, "{0:m} / {1:m/s}", length, speed) != "2,50 m / 1,5 m/s" { Panic("Explicit SI units") }
+    if String.Format(Culture.Invariant, "{0:km/h}", Speed(10m)) != "36.0 km/h" { Panic("Road speed unit") }
+    if String.Format(Culture.Invariant, "{0:mph}", Speed.FromMilesPerHour(1m)) != "1 mph" { Panic("Miles per hour unit") }
     if String.Format(Culture.Invariant, "{0:g}, {1:G}", length, speed) != "2.50 m, 1.5 m/s" { Panic("General quantity format") }
     let captured: FormattableText = "${length}, ${speed:G}"
     if captured.Render(Culture.SwedishSweden) != "2.50 m, 1,5 m/s" { Panic("Captured plain and formatted quantities") }

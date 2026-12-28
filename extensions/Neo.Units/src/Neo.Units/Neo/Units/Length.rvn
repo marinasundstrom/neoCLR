@@ -45,11 +45,16 @@ public record struct Length(val Meters: Decimal) : Quantity, Formattable {
     /// Displays metres with the SI symbol and invariant decimal formatting.
     override func ToString() -> string => ToString(LengthUnit.Meters, UnitDisplay.Symbol, Culture.Invariant)
 
-    /// Displays the default SI symbol using the supplied numeric culture. Accepts empty, G or g.
-    /// Other format specifiers fault. Use the typed unit overload to select a different unit.
+    /// Uses the supplied numeric culture and a unit symbol (m, km, mi).
+    /// Empty, G and g use the default SI unit. Unit symbols are case-sensitive and unknown formats fault.
     func ToString(format: string, culture: Culture) -> string {
-        if format != "" && format != "G" && format != "g" { Panic("Unsupported Length format") }
-        return ToString(LengthUnit.Meters, UnitDisplay.Symbol, culture)
+        let unit = match format {
+            "" | "G" | "g" | "m" => LengthUnit.Meters
+            "km" => LengthUnit.Kilometers
+            "mi" => LengthUnit.Miles
+            _ => Panic("Unsupported Length format")
+        }
+        return ToString(unit, UnitDisplay.Symbol, culture)
     }
 
     /// Formats the selected unit using the converted decimal quantity's scale and the requested culture.

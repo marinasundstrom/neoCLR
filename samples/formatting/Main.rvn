@@ -42,6 +42,10 @@ func Main() {
         Console.WriteLine(speedReading.ToString())
     }
 
+    let tripLength = Length.FromMiles(1m)
+    Console.WriteLine(String.Format(Culture.SwedishSweden, "Sträcka: {0:km}", tripLength))
+    Console.WriteLine(String.Format(Culture.EnglishUnitedStates, "Distance: {0:mi}", tripLength))
+
     let pace = Speed(1.5m)
     Console.WriteLine(String.Format(Culture.SwedishSweden, "Sträcka: {0}, fart: {1}", length, pace))
     Console.WriteLine("${length}, ${pace}")
