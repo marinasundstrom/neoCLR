@@ -359,6 +359,10 @@ def main():
         shutil.copyfile(SOURCE / name, OUTPUT / name)
     raven = 'docs/experiments/raven-target/samples/'
     samples = {
+        'RECORD_READING': ('docs/validation/record-copies-20261226/BaseLibrary/Reading.rvn', 'public open record', '\n', False),
+        'RECORD_MEASURED': ('docs/validation/record-copies-20261226/DerivedApp/Measured.rvn', 'public record', '\n', False),
+        'RECORD_MOVE': ('docs/validation/record-copies-20261226/Main.rvn', 'func Move(', '\n\n', False),
+        'RECORD_MOVE_CALL': ('docs/validation/record-copies-20261226/Main.rvn', '    let original = Measured(', '\n    if Object.ReferenceEquals', False),
         'POST_LIST_TEMPLATE': ('samples/web/html/Main.rvn', '            html! {', '\n            }', True),
         'FIELD_NOTES_INDEX': ('samples/web/html/pages/index.md', '---', '## Recent posts', True),
         'NEO_WEB_HELLO_PROGRAM': ('samples/web/hello/Main.rvn', 'import System.*', '\n}', True),
