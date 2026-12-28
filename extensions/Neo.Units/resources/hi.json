@@ -2,5 +2,9 @@
   "meter.one": "{0} मीटर",
   "meter.other": "{0} मीटर",
   "kilometer.one": "{0} किलोमीटर",
-  "kilometer.other": "{0} किलोमीटर"
+  "kilometer.other": "{0} किलोमीटर",
+  "meter-per-second.one": "{0} मीटर प्रति सेकंड",
+  "meter-per-second.other": "{0} मीटर प्रति सेकंड",
+  "kilometer-per-hour.one": "{0} किलोमीटर प्रति घंटा",
+  "kilometer-per-hour.other": "{0} किलोमीटर प्रति घंटा"
 }

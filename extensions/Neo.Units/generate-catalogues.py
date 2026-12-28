@@ -4,14 +4,14 @@ import json
 from pathlib import Path
 
 root = Path(__file__).resolve().parent
-output = root / 'src/Neo.Units/Neo/Units/LengthCatalogues.generated.rvn'
+output = root / 'src/Neo.Units/Neo/Units/UnitCatalogues.generated.rvn'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--check', action='store_true')
 args = parser.parse_args()
 lines = ['// Generated from Neo.Units/resources by generate-catalogues.py.',
          'module Neo.Units', '', 'import Neo.Localization.*', 'import System.*',
          'import System.Globalization.*', 'import System.Optional.*', '',
-         'internal class LengthCatalogues : Localizer {',
+         'internal class UnitCatalogues : Localizer {',
          '    init(culture: Culture) { Culture = culture }',
          '    val Culture: Culture', '',
          '    val self[key: string]: string {',
@@ -24,7 +24,7 @@ for path in sorted((root / 'resources').glob('*.json')):
     lines.append(f'    private static func {method}(key: string) -> Optional<string> {{')
     for key, pattern in json.loads(path.read_text()).items():
         if not isinstance(pattern, str) or pattern.count('{0}') > 1:
-            raise ValueError(f'{path}: invalid length pattern for {key}')
+            raise ValueError(f'{path}: invalid unit pattern for {key}')
         literal = json.dumps(pattern, ensure_ascii=False).replace('$', '\\$')
         lines.append(f'        if key == {json.dumps(key)} {{ return Some({literal}) }}')
     lines += ['        return None', '    }', '']
