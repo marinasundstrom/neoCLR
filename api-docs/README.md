@@ -4180,3 +4180,5 @@ generated scaffold before that projection into the existing reference snapshot.
 Include `--with-humanizer` when building the native reference inputs for [Neo.Humanizer](/docs/api/Neo/Humanizer/). IntegerOrdinals documents numeric suffixes. [IntegerWordExtensions](/docs/api/Neo/Humanizer/IntegerWordExtensions/) documents the invariant and culture-specific cardinal and ordinal word overloads. [HumanizedInteger](/docs/api/Neo/Humanizer/HumanizedInteger/) documents the argument for composite formats and translations.
 
 Include `--with-units` when preparing the native reference inputs for the [Neo.Units module](/docs/api/Neo/Units/). Its assembly, XML summaries and Markdown sidecars are generated from the same project.
+
+[DateHumanization](/docs/api/Neo/Humanizer/DateHumanization/) and [InstantHumanization](/docs/api/Neo/Humanizer/InstantHumanization/) describe values relative to a supplied reference. [DurationHumanization](/docs/api/Neo/Humanizer/DurationHumanization/) displays elapsed components.

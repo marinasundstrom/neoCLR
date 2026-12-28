@@ -65,6 +65,18 @@ Omit the culture for invariant English or pass a culture such as `Culture.Swedis
 
 For a translated ranking, pass `HumanizedInteger(2)` to the localizer. The English resource uses `You finished {0:ordinal}.` and prints “You finished 2nd.” The Swedish resource uses `Du kom på {0:ordinal-words} plats.` and prints “Du kom på andra plats.” A resource can also use `{0:words}` for a count such as “two” or “två”. [HumanizedInteger API](/docs/api/Neo/Humanizer/HumanizedInteger/)
 
+## Describe when and for how long
+
+A post from February 29 reads as “yesterday” to someone viewing it on March 1. Pass both dates and the reader's culture to get that label.
+
+```raven
+let published = Date.Create(2024, 2, 29)!
+let today = Date.Create(2024, 3, 1)!
+published.Humanize(today, Culture.SwedishSweden) // "i går"
+```
+
+For timestamps, compare two instants to express elapsed time, such as “3 hours ago”. Supply a culture to display a duration. For example, 125 minutes reads as “2 hours, 5 minutes” in English and “2 timmar, 5 minuter” in Swedish. [Runnable sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Date](/docs/api/Neo/Humanizer/DateHumanization/) · [Instant](/docs/api/Neo/Humanizer/InstantHumanization/) · [Duration](/docs/api/Neo/Humanizer/DurationHumanization/)
+
 ## Write a formatted value into UTF-8
 
 The optional Neo.Units library uses the same writer for a quantity and its unit. In Swedish, 2,400.5 metres displays as `2,40 km`. For full names, British English displays whole kilometres as `1 kilometre` or `2 kilometres`. The formatter selects the name after rounding to the requested precision. Supply a Neo.Localization localizer to override individual unit patterns. Missing translations fall back to the packaged catalogue for the requested culture.

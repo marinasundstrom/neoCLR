@@ -2,6 +2,7 @@ import Neo.Humanizer.*
 import Neo.Localization.*
 import System.*
 import System.Globalization.*
+import System.Time.*
 
 func Describe(position: int, culture: Culture) -> string {
     return position.ToWords(culture) + " / " + position.ToOrdinalWords(culture) + " / " + position.Ordinalize(culture)
@@ -21,5 +22,16 @@ func Main() {
     for count in [1, 2] {
         Console.WriteLine(english.GetPlural("Files", count))
         Console.WriteLine(swedish.GetPlural("Files", count))
+    }
+
+    let published = Date.Create(2024, 2, 29)!
+    let today = Date.Create(2024, 3, 1)!
+    let start = Instant.Parse("2024-03-01T09:00:00Z")!
+    let asOf = Instant.Parse("2024-03-01T12:00:00Z")!
+    let elapsed = Duration.Parse("02:05:00")!
+    for culture in [Culture.EnglishUnitedStates, Culture.SwedishSweden] {
+        Console.WriteLine(published.Humanize(today, culture))
+        Console.WriteLine(start.Humanize(asOf, culture))
+        Console.WriteLine(elapsed.Humanize(culture))
     }
 }
