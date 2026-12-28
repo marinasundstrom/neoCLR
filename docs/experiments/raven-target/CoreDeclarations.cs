@@ -20,6 +20,21 @@ static class CoreDeclarations
                 "public static class Math { public const double Pi = 3.14159265358979323846; public const double E = 2.7182818284590452354; public const double Tau = 6.283185307179586476925; " + DoubleBindings.MathDeclarations + " public static Result<int, OverflowError> Abs(int value) => default; public static Result<int, InvalidRangeError> Clamp(int value, int min, int max) => default;")
                 + "public static class PanicFunctions { public static void Panic(string message) { } }" + UnionDeclarations.Source + FunctionBindings.Declarations + ProcessBindings.Declarations + CalendarBindings.Declarations + HashCodeBindings.Declarations + IPAddressBindings.Declarations + UriBindings.Declarations + PathBindings.Declarations + FileBindings.Declarations + StorageItemBindings.Declarations + StreamBindings.Declarations + StringBuilderBindings.Declarations + ReaderBindings.Declarations + StorageProviderBindings.Declarations + FileSystemBindings.Declarations + ResultBindings.Declarations;
         if (collectionProbe) declarations += FileSystemWatcherDeclarations.Source + SslDeclarations.Source + CompressionDeclarations.Source + CryptographyDeclarations.Source + SqlBindings.Declarations + IndexRangeDeclarations.Source + TupleBindings.Declarations + JsonBindings.Declarations + HttpBindings.Declarations + SocketBindings.ForReference(libraryBootstrap) + CancellationBindings.Declarations + WorkerBindings.Declarations + TaskBindings.ForReference(libraryBootstrap) + Utf8Bindings.Declarations + UnicodeScalarBindings.Declarations + QueryBindings.Declarations + OutcomeOperatorBindings.Declarations + GlobalizationBindings.Declarations + ComparerBindings.Declarations + CollectionDeclarations.Source + ReflectionBindings.Declarations + ReflectionBindings.ProviderDeclarations + NativeMemoryBindings.Declaration + ForeignImportDeclarations.Source + GCBindings.Declarations + InterfaceBindings.Declarations
+            + """
+                namespace Diagnostics {
+                    public class Stopwatch {
+                        public static Stopwatch StartNew() => default;
+                        public bool IsRunning => default;
+                        public long ElapsedTicks => default;
+                        public long ElapsedMilliseconds => default;
+                        public System.Time.Duration Elapsed => default;
+                        public void Start() { }
+                        public void Stop() { }
+                        public void Reset() { }
+                        public void Restart() { }
+                    }
+                }
+                """
             + "namespace Diagnostics { public class StackTrace { public StackTrace() { } public override string ToString() => default; } }";
         if (collectionProbe) declarations = ErrorContextDeclarations.ProjectLeaves(declarations) + ErrorContextDeclarations.Source;
         if (libraryBootstrap) declarations += RuntimeFailureBindings.Declarations + NativeAllocationBindings.Declarations + ParameterSnapshotBindings.Declarations + RuntimeServiceBindings.Declarations + ValueStorageBindings.Declarations;

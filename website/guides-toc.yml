@@ -198,6 +198,8 @@
       href: docs/testing.md
     - name: "Error and context contracts"
       href: docs/error-context.md
+    - name: Stopwatch
+      href: docs/stopwatch.md
     - name: "Stack traces"
       href: docs/stack-trace.md
     - name: "Sequence access"

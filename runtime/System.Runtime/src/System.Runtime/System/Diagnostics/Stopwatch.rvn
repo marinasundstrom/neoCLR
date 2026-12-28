@@ -1,0 +1,66 @@
+module System.Diagnostics
+
+import System.Time.*
+
+/// Measures accumulated elapsed time using a monotonic clock.
+public class Stopwatch {
+    private var accumulated: long = 0L
+    private var started: long = 0L
+    private var running: bool = false
+
+    /// Creates a stopped stopwatch with zero elapsed time.
+    init() { }
+
+    /// Creates and starts a stopwatch.
+    static func StartNew() -> Stopwatch {
+        let watch = Stopwatch()
+        watch.Start()
+        return watch
+    }
+
+    /// Gets whether the current interval is running.
+    val IsRunning: bool => running
+
+    /// Elapsed time in 100-nanosecond ticks, including the current interval.
+    val ElapsedTicks: long {
+        get {
+            if running { return accumulated + (neoCLR.Runtime.MonotonicTicks() - started) }
+            return accumulated
+        }
+    }
+
+    /// Gets the accumulated duration.
+    val Elapsed: Duration => Duration.FromTicks(ElapsedTicks)
+
+    /// Gets the accumulated whole milliseconds.
+    val ElapsedMilliseconds: long => ElapsedTicks / 10000L
+
+    /// Starts or resumes measurement. Repeated starts preserve the interval.
+    func Start() {
+        if !running {
+            started = neoCLR.Runtime.MonotonicTicks()
+            running = true
+        }
+    }
+
+    /// Stops and retains elapsed time.
+    func Stop() {
+        if running {
+            accumulated = ElapsedTicks
+            running = false
+        }
+    }
+
+    /// Clears elapsed time and stops measurement.
+    func Reset() {
+        accumulated = 0L
+        running = false
+    }
+
+    /// Clears elapsed time and immediately starts a new interval.
+    func Restart() {
+        started = neoCLR.Runtime.MonotonicTicks()
+        accumulated = 0L
+        running = true
+    }
+}

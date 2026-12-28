@@ -21,6 +21,8 @@ pub enum RuntimeService {
     MathOperations,
     LocalClock,
     WallClock,
+    /// Measures intervals independently of wall-clock adjustments.
+    MonotonicClock,
     /// Conversions through the pinned IANA database, without reading the clock.
     TimeZoneRules,
     ChildProcesses,
@@ -159,6 +161,7 @@ pub(crate) fn uses(module: &crate::Module, function: &Function) -> Result<Vec<Se
             | crate::native::Binding::TimeZoneMapLocal
             | crate::native::Binding::TimeZoneDatabaseVersion => RuntimeService::TimeZoneRules,
             crate::native::Binding::UnixTimeToLocal => RuntimeService::LocalClock,
+            crate::native::Binding::MonotonicTicks => RuntimeService::MonotonicClock,
             crate::native::Binding::UnixTimeTicks => RuntimeService::WallClock,
             crate::native::Binding::Math(_) => RuntimeService::MathOperations,
             crate::native::Binding::ReflectionArray(_) | crate::native::Binding::StringSnapshot => {
