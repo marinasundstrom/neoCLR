@@ -13,10 +13,13 @@ import zipfile
 SOURCE_LINK_CHECKS = {
     'System/Diagnostics/Process/method_Start.html': 'runtime/System.Diagnostics.Process/src/System.Diagnostics.Process/System/Diagnostics/Process.rvn',
     'System/Diagnostics/ProcessCommand/index.html': 'runtime/System.Diagnostics.Process/src/System.Diagnostics.Process/System/Diagnostics/ProcessCommand.rvn',
+    'Neo/Web/WebApplication/index.html': 'extensions/Neo.Web/src/Neo.Web/Neo/Web/WebApplication.rvn',
+    'Neo/Web/WebApplication/method_MapGet.html': 'extensions/Neo.Web/src/Neo.Web/Neo/Web/WebApplication.rvn',
     'Neo/Web/WebServer/index.html': 'extensions/Neo.Web/src/Neo.Web/Neo/Web/WebServer.rvn',
     'Neo/Web/HttpWebServer/index.html': 'extensions/Neo.Web/src/Neo.Web/Neo/Web/WebServer.rvn',
     'System/Web/Http/HttpServerRequest/method_Create.html': 'runtime/System.Web/src/System.Web/System/Web/Http/HttpServerRequest.rvn',
     'Neo/Web/WebServerOptionsExtensions/index.html': 'extensions/Neo.Web/src/Neo.Web/Neo/Web/WebServerConfiguration.rvn',
+    'Neo/Options/OptionsBuilder`1/index.html': 'extensions/Neo.Options/src/Neo.Options/Neo/Options/OptionsServices.rvn',
     'Neo/Options/OptionsServiceCollectionExtensions/index.html': 'extensions/Neo.Options/src/Neo.Options/Neo/Options/OptionsServices.rvn',
     'Neo/Options/OptionsConfigurationExtensions/index.html': 'extensions/Neo.Options/src/Neo.Options.Configuration/Neo/Options/ConfigurationOptions.rvn',
     'Neo/Options/OptionsMonitor`1/index.html': 'extensions/Neo.Options/src/Neo.Options.Abstractions/Neo/Options/Contracts.rvn',

@@ -6,6 +6,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-12-28
+
+- Restored GitHub declaration-file links in the API reference, including the Neo.Web `WebApplication` type and its members. The publisher now indexes the Neo.Web and Neo.Options source directories.
+
 ## 0.1.0-preview.22 — 2026-12-28
 
 [Release notes](docs/preview-22-release-notes.md) · [macOS ARM64 qualification](docs/validation/preview22-macos/README.md)

@@ -9,6 +9,17 @@ from native_api_snapshot import extract_snapshot, validate_source_links, SOURCE_
 
 
 class NativeApiSnapshot(unittest.TestCase):
+    def test_publisher_indexes_checked_declaration_files(self):
+        site = Path(__file__).resolve().parents[1] / 'website/site.json'
+        repository = json.loads(site.read_text())['sourceRepository']
+        root = (site.parent / repository['root']).resolve()
+        inputs = [root / path for path in repository['paths']]
+        for declaration in set(SOURCE_LINK_CHECKS.values()):
+            with self.subTest(declaration=declaration):
+                file = root / declaration
+                self.assertTrue(file.is_file())
+                self.assertTrue(any(path == file or path in file.parents for path in inputs))
+
     def fixture(self, root, extra=None):
         archive = root / 'reference.zip'
         with zipfile.ZipFile(archive, 'w') as output:
