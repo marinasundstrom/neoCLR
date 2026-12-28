@@ -31,3 +31,17 @@ python3 check-flow.py neoclr run bin/neoclr/NeverFlow.dll --execution jit
 
 Include the SDK's usual module and JIT paths when running from a source build.
 Each invocation checks six processes, including exit status and fault text.
+
+For macOS ARM64 console AOT, build the same project with a development bundle
+containing the matching compiler and core, then run its executable directly:
+
+```sh
+python3 scripts/build-native-project.py --project docs/validation/never/Flow.rvnproj \
+  --bundle "$BUNDLE" --aot target/release/neoclr-codegen --output "$OUT"
+python3 docs/validation/never/check-flow.py --native "$OUT/app"
+```
+
+All six cases produced identical stdout, stderr and exit status under the
+interpreter, JIT and AOT using the same managed image. The three continuing
+paths exited 0. The three terminal paths exited 1 with `UserFault: flow probe`
+and matching managed frames through `System.Panic`, `Flow.Stop` and the caller.

@@ -528,7 +528,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
                  '--bind-int32-to-string', '--bind-utf8-text', '--bind-stack-trace', '--native-stack-budget', '--bind-integer-text', '--bind-character-text', '--bind-system-culture', '--bind-environment-platform', '--bind-time-zone-rules']
         if not kit_path.exists():
             flags += ['--bind-cryptography']
-        flags += ['--bind-tls']
+        flags += ['--bind-tls', '--bind-socket-listener']
         flags += ['--bind-scheduler', '--bind-task-queue', '--bind-timers', '--bind-file-watch']
         flags += ['--bind-runtime-async']
         flags += file_binding_flags(profile)
@@ -536,7 +536,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
             if not windows:
                 flags += ['--bind-storage', '--bind-paths']
             flags += [
-                      '--bind-socket-listener', '--bind-socket-accept', '--bind-socket-transfer', '--bind-socket-client']
+                      '--bind-socket-accept', '--bind-socket-transfer', '--bind-socket-client']
         if windows:
             flags += ['--target', 'x86_64-pc-windows-msvc', '--windows-http-experiment' if http else '--windows-console-experiment']
         selected_root = '@entry'
@@ -564,9 +564,14 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         # invocation-owned scheduler state and the timer host implementation.
         timer_host = any(binding.get('implementation', '').startswith('timer-')
                          for binding in selection.get('nativeBindings', []))
-        async_host = runtime_async or timer_host or bool(selection.get('taskQueueFrames'))
+        # A retained Socket.Dispose can require the synchronous listener lifecycle
+        # even in a console application with no asynchronous entry point.
+        socket_host = any(binding.get('implementation') in
+                          ('socket-close-v1', 'socket-listen-v1', 'socket-local-port-v1')
+                          for binding in selection.get('nativeBindings', []))
+        io_host = runtime_async or timer_host or socket_host or bool(selection.get('taskQueueFrames'))
         no_default_queue = 'Drain' not in selection.get('taskQueueFrames', {})
-        if async_host:
+        if io_host:
             # Async console applications need the same invocation ownership and
             # task/scheduler services as HTTP, without requiring a different profile.
             carrier = ROOT / 'runtime/native/async/native-runtime.c'
@@ -676,12 +681,12 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         pending = output / ('app.pending.exe' if windows else 'app.pending')
         if windows:
             run(['cl', '/nologo', '/W4', '/WX', '/std:c11', '/experimental:c11atomics', '/O2', '/MT',
-                 '/DNEOCLR_NATIVE_GC', *(['/DNEOCLR_FILE_WATCH'] if file_watch else []), *(['/DNEOCLR_NO_DEFAULT_QUEUE'] if no_default_queue else []), *(['/DNEOCLR_MANAGED_TLS'] if managed_tls else []), *(['/DNEOCLR_HTTPS_SERVER'] if https_server else []), '/DNEOCLR_HTTP_HEAP_BYTES=' + str(http_heap_bytes), '/DNEOCLR_NATIVE_BYTE_ARRAY_LIMIT=' + str(byte_array_limit), *(['/DNEOCLR_ENTRY_ARGUMENTS'] if selection.get('entryArguments') else []), *(['/DNEOCLR_HTTP_HOST'] if http or async_host else []), *(['/DNEOCLR_RUNTIME_ASYNC', '/I' + str(ROOT / 'runtime/native/async')] if runtime_async else []), '/I' + str(base), '/Fo' + str(output) + '/',
-                 '/Fe:' + str(pending), *adapters, obj, *native_text, *native_tls, *native_crypto, *native_filewatch, '/link', '/STACK:1048576', *(['Ws2_32.lib'] if http or async_host or native_crypto or managed_tls else []),
+                 '/DNEOCLR_NATIVE_GC', *(['/DNEOCLR_FILE_WATCH'] if file_watch else []), *(['/DNEOCLR_NO_DEFAULT_QUEUE'] if no_default_queue else []), *(['/DNEOCLR_MANAGED_TLS'] if managed_tls else []), *(['/DNEOCLR_HTTPS_SERVER'] if https_server else []), '/DNEOCLR_HTTP_HEAP_BYTES=' + str(http_heap_bytes), '/DNEOCLR_NATIVE_BYTE_ARRAY_LIMIT=' + str(byte_array_limit), *(['/DNEOCLR_ENTRY_ARGUMENTS'] if selection.get('entryArguments') else []), *(['/DNEOCLR_HTTP_HOST'] if http or io_host else []), *(['/DNEOCLR_RUNTIME_ASYNC', '/I' + str(ROOT / 'runtime/native/async')] if runtime_async else []), '/I' + str(base), '/Fo' + str(output) + '/',
+                 '/Fe:' + str(pending), *adapters, obj, *native_text, *native_tls, *native_crypto, *native_filewatch, '/link', '/STACK:1048576', *(['Ws2_32.lib'] if http or io_host or native_crypto or managed_tls else []),
                  *(['Bcrypt.lib', 'Ntdll.lib', 'Userenv.lib', 'Advapi32.lib', 'Synchronization.lib'] if https_server or native_crypto or managed_tls or file_watch else [])], phase='host-compile-link')
             import re
             dependencies = re.findall(r'^\s+([A-Za-z0-9_.-]+\.dll)\s*$', run(['dumpbin', '/dependents', pending], phase='dependency-check'), re.MULTILINE | re.IGNORECASE)
-            allowed = {'kernel32.dll', *(['ws2_32.dll'] if http or async_host or native_crypto or managed_tls else []),
+            allowed = {'kernel32.dll', *(['ws2_32.dll'] if http or io_host or native_crypto or managed_tls else []),
                        *(['bcrypt.dll', 'bcryptprimitives.dll', 'api-ms-win-core-synch-l1-2-0.dll',
                           'ntdll.dll', 'userenv.dll', 'advapi32.dll'] if https_server or native_crypto or managed_tls else []),
                        *(['bcryptprimitives.dll', 'api-ms-win-core-synch-l1-2-0.dll', 'ntdll.dll'] if file_watch else [])}

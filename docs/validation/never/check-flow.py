@@ -1,12 +1,15 @@
-"""Run each case against a built Flow.rvnproj using the supplied neoCLR run command."""
+"""Run each case against a built Flow.rvnproj using a neoCLR run command or an AOT executable."""
 
 import subprocess
 import sys
 
 
 def main(command):
+    native = command[:1] == ["--native"]
+    if native:
+        command = command[1:]
     if not command:
-        sys.exit("usage: python3 check-flow.py neoclr run NeverFlow.dll [engine options]")
+        sys.exit("usage: python3 check-flow.py [--native] command [args...]")
     cases = {
         "and-skip": ["left", "continued false"],
         "and-stop": ["left", "stop"],
@@ -15,17 +18,17 @@ def main(command):
         "branch-skip": ["ordinary branch", "continued true"],
         "branch-stop": ["stop"],
     }
+    arguments = command if native else [*command, "--"]
     for mode, expected in cases.items():
-        result = subprocess.run([*command, "--", mode], capture_output=True, text=True)
-        lines = (result.stdout + result.stderr).splitlines()
+        result = subprocess.run([*arguments, mode], capture_output=True, text=True)
+        errors = result.stderr.splitlines()
         terminal = expected[-1] == "stop"
-        if terminal:
-            expected = [*expected, "UserFault: flow probe"]
-        trace = lines[len(expected):]
-        if (result.returncode != int(terminal) or lines[:len(expected)] != expected
-                or any(not line.startswith("   at ") for line in trace)
-                or (trace and not terminal)):
-            sys.exit(f"{mode}: exit {result.returncode}\n" + "\n".join(lines))
+        fault = ["UserFault: flow probe"] if terminal else []
+        if (result.returncode != int(terminal) or result.stdout.splitlines() != expected
+                or errors[:len(fault)] != fault
+                or any(not line.startswith("   at ") for line in errors[len(fault):])
+                or (errors and not terminal)):
+            sys.exit(f"{mode}: exit {result.returncode}\n{result.stdout}{result.stderr}")
         print(f"{mode} passed")
 
 
