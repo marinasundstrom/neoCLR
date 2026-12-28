@@ -1,0 +1,10 @@
+import Raven.Macros.*
+
+func CheckJson() {
+    let known = 1
+    let node = json! {
+        "missingBare": $missingBare,
+        "values": [$known, ${known + missingOperand}],
+        "label": "missingQuoted: $known / $missingQuoted"
+    }
+}
