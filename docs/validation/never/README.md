@@ -45,3 +45,20 @@ All six cases produced identical stdout, stderr and exit status under the
 interpreter, JIT and AOT using the same managed image. The three continuing
 paths exited 0. The three terminal paths exited 1 with `UserFault: flow probe`
 and matching managed frames through `System.Panic`, `Flow.Stop` and the caller.
+
+## Where Never adds information
+
+- `Dns.DecodeError` and `Socket.DecodeError` return an error value for each
+  recognized native code. An unknown code calls `Panic`. Its return type lets
+  that branch satisfy the decoder's signature without inventing a fallback error.
+- `Never.Absurd<T>` takes an impossible argument and promises the caller a
+  `T`. Its generic return type is what makes it useful in a typed expression.
+- `FallibleIterator.Filter` forwards the source's associated error type. A
+  genuinely infallible source can bind that type to `!`; a reader that can
+  encounter an I/O or decoding error still needs its concrete error type.
+- `Optional.None` is constructible. Its propagation residual is unit, which
+  carries no data but can occur. Giving it the type `!` would claim that
+  propagation on `None` is impossible.
+- On .NET, Raven.Core's `Optional.UnwrapOrThrow` and `Result.UnwrapOrThrow`
+  both return the payload on success. Only the throwing branch is terminal.
+  Their existing payload return types express that distinction.

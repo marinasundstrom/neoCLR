@@ -1,5 +1,14 @@
 # Development conversation record
 
+## 2026-12-28 — Never as an API contract
+
+The author asked where Never could simplify control flow and exhaustive matches
+in neoCLR and Raven.Core, and requested API guidance on using it selectively.
+The assistant removed two unreachable fallback returns in native error decoders
+and documented the distinction between an impossible case and a case carrying
+no data. See [choosing the outcome](api-design.md#expressing-an-impossible-outcome)
+and the [library review and execution evidence](validation/never/README.md).
+
 ## 2026-12-28 — Preview 21 release scope
 
 The author requested a new release and website deployment, authorized publication
