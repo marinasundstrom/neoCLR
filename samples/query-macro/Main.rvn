@@ -1,0 +1,31 @@
+import System.*
+import System.Collections.*
+import System.Linq.*
+import Raven.Macros.*
+
+public class Person {
+    val Name: string
+    val Age: int
+
+    init(name: string, age: int) {
+        Name = name
+        Age = age
+    }
+}
+
+func Main() {
+    let people = ArrayList<Person>()
+    people.Add(Person("Ada", 36))
+    people.Add(Person("Kit", 15))
+    let minimum = 18
+    let names = query! {
+        from person in people
+        where person.Age >= minimum
+        select person.Name
+    }
+    people.Add(Person("Jo", 22))
+    for name in names { Console.WriteLine(name) }
+
+    let ages = query! { from person in people select person.Age }
+    for age in ages { Console.WriteLine(age) }
+}
