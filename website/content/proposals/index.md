@@ -9,6 +9,18 @@ start with the [guides](../guides/). The repository's
 [roadmap](https://github.com/marinasundstrom/neoCLR/blob/main/docs/platform-roadmap.md)
 tracks priorities and implementation work; the ideas here are not release commitments.
 
+## Integer range refinements
+
+**Experiment · neoCLR target**
+
+```raven
+public type Percentage = int is 0..=100
+```
+
+A field declared as `Percentage` stores an `int`. When an application writes the field through reflection, neoCLR calls the validator emitted by Raven. Writing `100` succeeds. Writing `101` returns `FieldWriteError.InvalidValue` and preserves the previous value. The cross-assembly sample exercises this on the interpreter and JIT.
+
+Find the experiment branch and other ongoing work in the [repository README](https://github.com/marinasundstrom/neoCLR/blob/main/README.md#experiments).
+
 ## Standard Result and Option endpoint returns
 
 This proposal was selected for development implementation on 2026-12-10.

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- Added an active experiment list to the README and a documentation example for native integer range refinements.
+
 - Organized the API reference into Standard library, Neo framework, Macros and Other libraries, with section-specific navigation and stable symbol URLs.
 
 - Ported Raven’s `query!` macro to neoCLR using deferred `Filter` and `Map` calls, with a runnable in-memory people sample.
