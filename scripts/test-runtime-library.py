@@ -20,11 +20,15 @@ RETENTION_WARNING = ('warning: DAM2004: dynamic-dispatch implementation bodies a
 
 
 def expected_diagnostics(stderr, mode, suite=None):
-    # This retained DI consumer is exercised by the logging suite; keep its
-    # known JIT diagnostic exact rather than accepting arbitrary warnings.
-    logging_warning = ('warning: DAM2001: Neo.DependencyInjection.ServiceCollectionExtensions.AddTransient instruction 9 -> Neo.DependencyInjection.ServiceCollection.Add parameter 1: cannot prove dynamic member requirement 3; annotate the incoming TypeInfo parameter or supply explicit retention\n')
-    if suite == 'logging' and mode == 'jit' and stderr == logging_warning + RETENTION_WARNING:
-        return True
+    # These suites explicitly retain their DI constructors. Match only the
+    # diagnostic for the registration helper each suite actually exercises.
+    registration = {'logging': 'AddTransient', 'localization': 'AddScoped'}.get(suite)
+    if mode == 'jit' and registration:
+        warning = (f'warning: DAM2001: Neo.DependencyInjection.ServiceCollectionExtensions.{registration} '
+                   'instruction 9 -> Neo.DependencyInjection.ServiceCollection.Add parameter 1: cannot prove '
+                   'dynamic member requirement 3; annotate the incoming TypeInfo parameter or supply explicit retention\n')
+        if stderr == warning + RETENTION_WARNING:
+            return True
     return stderr == '' or mode == 'jit' and stderr == RETENTION_WARNING
 
 

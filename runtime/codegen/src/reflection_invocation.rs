@@ -172,7 +172,15 @@ pub(super) fn bind_service(
             .ok_or("missing reflected owner")?;
         let d = &source.types[ti];
         let owner = Type::from_name(&d.name);
-        body.extend([Op::Arg(0), Op::LoadTypeToken(owner.clone()), Op::Equal]);
+        let token = if d.generic_parameters.is_empty() {
+            Op::LoadTypeToken(owner.clone())
+        } else {
+            // Constructor search rejects open owners, but must compare their
+            // metadata identities without treating them as executable types.
+            neoclr::native_metadata::retain_definition_token(input, source, &id, None)
+                .map_err(|e| e.to_string())?
+        };
+        body.extend([Op::Arg(0), token, Op::Equal]);
         let next_owner = body.len();
         body.push(Op::BranchFalse(0));
         if !d.is_reference_type
