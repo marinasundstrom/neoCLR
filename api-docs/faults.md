@@ -6,7 +6,7 @@ This is a host API; guest programs cannot catch a Fault or select its code.
 
 ## Explicit faults from guest code
 
-`System.Panic(message: string) -> unit` terminates the invocation with **UserFault**.
+`System.Panic(message: string) -> !` terminates the invocation with **UserFault**.
 The explicit neoIL `fault "message"` instruction has the same code. There is no
 code argument or overload. A message such as `StackOverflow` remains a UserFault;
 the runtime never infers the classification from guest-supplied text. Explicit
@@ -17,8 +17,9 @@ or a Task's cancelled state is not a terminal Fault. These codes do not introduc
 exceptions, catch/finally behavior or a new guest error hierarchy.
 
 The native source library raises the same UserFault. Raven's RuntimeFailureContract
-identifies the terminal function so constructs such as let-else recognize that a
-Fail call does not return. Use the matching compiler and runtime contract; an
+selects the function used for compiler-generated faults. Raven recognizes
+non-returning calls from their `!` signature. Rebuild consumers of the earlier
+unit-returning `Panic` against the matching core. Use the matching compiler and runtime contract; an
 incompatible terminal-function owner is rejected before output.
 
 ## Reading faults in an embedding host

@@ -1,4 +1,12 @@
 > **Unused results in native projects, 2026-12-26.** Raven's native project
+
+**Never-returning core calls.** The native image records `System.Never` as the
+return type of `System.Panic` and its source-owned internal fault service. The
+interpreter and native code generator raise the same UserFault with the supplied
+message. The compiler uses the return type for control flow and the configured
+failure contract to select a function for generated faults. Recompile callers
+when moving from the Preview 21 unit-returning signature. See the [Never sample](../samples/never/README.md).
+
 > driver checks ignored System.Result and System.Optional values. Propagation
 > and unwrap-or-fail handle one carrier layer. An explicit discard drops the
 > value of the complete expression. Native metadata and Runtime Contract

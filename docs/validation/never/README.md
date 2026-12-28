@@ -1,0 +1,20 @@
+# Never in control flow and match coverage
+
+The Raven .NET tests compile and load a method returning an integer through
+an exhaustive `Ok` match. They check the native .NET method signature of
+a non-returning method, its attribute and the Raven.Core generic marker.
+The running method returns 42 on its ordinary path and throws the expected
+exception on its terminal path.
+
+For neoCLR, build System.Runtime from source with the matching compiler, then
+compile the [Never sample](../../../samples/never/Main.rvn) against that rebuilt
+assembly. Both the interpreter and JIT printed `42` and exited successfully.
+A second application used a getter returning `int` with a final call to an
+application-defined `Stop() -> !`. Calling the getter on either engine produced
+the same UserFault message and managed frames, including `System.Panic`,
+`Gate.Stop` and the getter. Both processes exited with status 1.
+
+A case with a directly required Never payload can be omitted. An ordinary
+error payload, or an optional error payload that can be None, still needs a
+matching arm. An unconditional call returning Never makes subsequent code
+unreachable.
