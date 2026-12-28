@@ -53,7 +53,7 @@ let full = LengthFormat(LengthUnit.Meters, UnitDisplay.FullName)
 Console.WriteLine(localized.Format(Length(1m), full, Culture.Invariant)) // reading 1!
 ```
 
-## Experiment: formatting a quantity in its own unit
+## Format a quantity in its own unit
 
 `Quantity` associates each implementing type with its own `Unit`. A generic
 caller can use the existing localized display operation and let Raven infer

@@ -4,6 +4,9 @@ import System.Globalization.*
 
 /// A quantity that can be displayed in one of its own units.
 public interface Quantity {
+    /// The display units supported by this quantity.
     type Unit
+
+    /// Formats the quantity in the selected unit using the requested label style and culture.
     func ToString(unit: Self::Unit, display: UnitDisplay, culture: Culture) -> string
 }
