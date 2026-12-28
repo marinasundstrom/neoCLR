@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- Added an active experiment list to the README and a documentation example for native integer range refinements.
+
 - Prototyped cross-assembly Int32 range refinements on the experiment branch. The Percentage fixture exercises compiler diagnostics, semantic import and native execution. An opt-in signature fixture preserves named and inline contracts on Int32 parameters and returns, with checked reflective invocation. Range properties use Int32 backing storage and reject out-of-range reflective writes with PropertyWriteError.InvalidValue. Explicit range fields store Int32 directly and reject out-of-range reflective writes with FieldWriteError.InvalidValue. Reflection now calls a compiler-emitted validator for refined slots, including Int64 fields. The native proof pass preserves imported named refinements and requires an explicit cast to extract the integer.
 
 - Organized the API reference into Standard library, Neo framework, Macros and Other libraries, with section-specific navigation and stable symbol URLs.
