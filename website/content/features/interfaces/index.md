@@ -82,6 +82,11 @@ containing `"300"` returns `Failure(NumberParseError.Overflow)`. A date setting
 uses the same reader and gives its caller the date parser’s error cases.
 [Configuration parsing sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/parsable)
 
+Unions can supply associated types too. In `Result<T, E>`, `type Output = T`
+names the value that `?` extracts from `Ok`, and `type Residual = E` names
+the error it propagates from `Failure`. `Optional<T>` implements the same
+`Propagatable` interface with a unit residual because `None` has no payload.
+
 A contract can name several types. `FallibleIterator` supplies both `Item`
 and `Error`. A filter can skip empty lines while preserving the original read
 error and the distinction between an item and end of input. [Line filter sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/fallible-lines)

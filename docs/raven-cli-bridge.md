@@ -21856,7 +21856,7 @@ The unchanged configuration binary also ran on both engines with the bootstrap-b
 
 ### Associated propagation requirements (2026-12-27)
 
-Native System.Runtime selects `System.Propagatable` with metadata arity two in its ownership manifest. Result binds Output to T and Residual to E. Optional binds Output to T and Residual to System.Void. The carrier supplies a static FromResidual factory returning itself. Rebuild consumers that refer to the former native three-parameter interface. The existing CLI bridge selects its original three-parameter contract from NeoCLR.CoreProbe.
+Native System.Runtime selects `System.Propagatable` with metadata arity two in its ownership manifest. Both unions name `Propagatable` directly in source. `Result<T, E>` declares `type Output = T` and `type Residual = E`. `Optional<T>` binds the same names to `T` and `System.Void`. Raven orders the bindings for metadata according to the interface declaration. The carrier supplies a static FromResidual factory returning itself. Rebuild consumers that refer to the former native three-parameter interface. The existing CLI bridge selects its original three-parameter contract from NeoCLR.CoreProbe.
 
 The [cross-assembly fixture](validation/associated-types/README.md#other-sdk-contracts) exercises same-file method bounds, imported projections and name-based propagation with distinct payload types.
 

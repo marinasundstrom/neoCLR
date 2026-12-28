@@ -3,7 +3,10 @@ module System
 import System.*
 import System.Result.*
 
-public union Result<T, E>: Propagatable<T, E>, ResultValue {
+public union Result<T, E>: Propagatable, ResultValue {
+    type Output = T
+    type Residual = E
+
     /// Represents a successful result value.
     case Ok(T)
 
