@@ -12,7 +12,11 @@ The author then pointed to Raven’s Blazor showcase and proposed its brace-deli
 bindings and list-comprehension syntax for the inline view. The sample now uses that syntax.
 After the author reported a missing binding on an edit, the assistant exercised
 the language server with an unsaved edit and its reversal. Each version resolved
-`posts.Add` to the same local. Hover, member completion and the loop variable’s
+`posts.Add` to the same local on hover. The author then showed that later diagnostics
+underlined `posts` and the generated `html` reads. The assistant reproduced this by
+requesting file-wide inlay hints before document diagnostics. Raven now rebinds a
+loop whose cached parent differs from the active scope. The regression waits for
+semantic diagnostics and checks an undefined name and its repair. Hover, member completion and the loop variable’s
 type hint resolve the post model. The author requested an explicit explanation
 that the macro uses the C# compiler’s .NET API today and that the bootstrap
 project is porting the compiler to run on neoCLR.

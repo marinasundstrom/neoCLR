@@ -6,6 +6,7 @@ import queue
 import subprocess
 import sys
 import threading
+import time
 
 project = Path(__file__).resolve().parents[3] / 'samples/web/html'
 server = Path(os.environ['NeoClrBundleRoot']).resolve() / 'sdk/tools/language-server/Raven.LanguageServer.dll'
@@ -62,6 +63,10 @@ try:
     uri = (project / 'Main.rvn').as_uri()
     text=(project/'Main.rvn').read_text()
     send('textDocument/didOpen',{'textDocument':{'uri':uri,'languageId':'raven','version':1,'text':text}})
+    sibling = project / 'PostList.rvn'
+    send('textDocument/didOpen', {'textDocument': {
+        'uri': sibling.as_uri(), 'languageId': 'raven', 'version': 1, 'text': sibling.read_text()
+    }})
     lines=text.splitlines()
     line=next(i for i,s in enumerate(lines) if 'html! {' in s)
     col=lines[line].index('html!')
@@ -71,6 +76,42 @@ try:
     doc={'uri':uri}
     def request(method,params):
         return receive(send(method,dict(textDocument=doc,**params),True))
+    # VS Code asks for file-wide hints while compiler diagnostics are still pending.
+    scope = {'start': {'line': 0, 'character': 0},
+             'end': {'line': len(lines)-1, 'character': len(lines[-1])}}
+    request('textDocument/documentSymbol', {})
+    request('textDocument/inlayHint', {'range': scope})
+    request('textDocument/semanticTokens/full', {})
+    macro_hover = request('textDocument/hover', {'position': position('html! {', 2)})
+    assert 'html!' in macro_hover['contents']['value'], macro_hover
+
+    def wait_for_semantic_diagnostics(version, missing=None):
+        deadline = time.monotonic() + 90
+        while time.monotonic() < deadline:
+            for notification in transcript:
+                if notification.get('method') != 'textDocument/publishDiagnostics':
+                    continue
+                batch = notification['params']
+                if batch['uri'] != uri or batch.get('version') != version:
+                    continue
+                diagnostics = batch['diagnostics']
+                # This known warning identifies the analyzer pass after syntax and binding.
+                if not any(d.get('code') == 'RAV9037' for d in diagnostics):
+                    continue
+                errors = [d for d in diagnostics if d.get('severity') == 1]
+                if missing and not errors:
+                    continue
+                if missing:
+                    assert all(missing in d['message'] for d in errors), errors
+                else:
+                    assert not errors, errors
+                return
+            item = messages.get(timeout=max(0.01, deadline-time.monotonic()))
+            if isinstance(item, Exception):
+                raise item
+            transcript.append(item)
+        raise TimeoutError('No semantic diagnostics for version ' + str(version))
+
     action=request('textDocument/codeAction',{'range':{'start':{'line':line,'character':col},'end':{'line':line,'character':col+4}},'context':{'diagnostics':[],'only':['refactor.rewrite']}})
     assert "html.StartElement" in str(action), action
     for needle,delta in [('<ul>',2),('href={',2),('{post.Title}',len('{post.'))]:
@@ -114,9 +155,17 @@ try:
             'range': {'start': position('<ul>', 0), 'end': position('</ul>', 5)}
         })
         assert [hint['label'] for hint in hints].count(': PostLink') == 1, hints
-        for message in transcript:
-            if message.get('method') == 'textDocument/publishDiagnostics':
-                assert not message['params']['diagnostics'], message
+        wait_for_semantic_diagnostics(version)
+
+    for version, before, after in [(4, 'posts', 'unknownPostList'), (5, 'unknownPostList', 'posts')]:
+        start = position(before + '.Add(', 0)
+        end = dict(start, character=start['character'] + len(before))
+        send('textDocument/didChange', {
+            'textDocument': {'uri': uri, 'version': version},
+            'contentChanges': [{'range': {'start': start, 'end': end}, 'text': after}]
+        })
+        lines[start['line']] = lines[start['line']].replace(before + '.Add(', after + '.Add(', 1)
+        wait_for_semantic_diagnostics(version, 'unknownPostList' if version == 4 else None)
     print('Field Notes macro expansion, editor bindings and incremental edits passed.')
 finally:
     process.terminate()

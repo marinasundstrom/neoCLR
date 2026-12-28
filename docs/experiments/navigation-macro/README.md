@@ -29,6 +29,6 @@ ampersands, angle brackets and non-ASCII text. Writing to a closed stream
 propagates `StreamError.Closed`. For example, changing `</h1>` to `</h2>`
 in the template produces a `VIEW001` diagnostic at the closing tag.
 
-Run `python3 verify_editor.py` with the same development bundle selected to check the language server against the Markdown sample. It opens the document, requests template expansion, HTML and Raven completions, hovers and a loop-variable type hint, and edits the buffer without changing the source file.
+Run `python3 verify_editor.py` with the same development bundle selected to check the language server against the Markdown sample. It opens the document, requests template expansion, HTML and Raven completions, hovers and a loop-variable type hint, and edits the buffer without changing the source file. It waits for the semantic diagnostics pass after full-document inlay hints, then introduces an undefined local and repairs it.
 
 On a local macOS interpreter run, six warm requests per route alternated between the original and cached apps. Median home page time fell from 1,144 ms to 381 ms and the post from 1,067 ms to 389 ms. The unchanged CSS path measured 450 ms and 343 ms respectively. The host was also running development workloads. Each request still performs file and HTTP work. Cold JIT startup for this sample takes minutes in closed-world method and dispatch selection before the listener opens.
