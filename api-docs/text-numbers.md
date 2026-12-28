@@ -317,7 +317,7 @@ System.Globalization.DecimalFormatter accepts Decimal and a Decimal format strin
 
 System.Globalization.MoneyFormatter implements Formatter<Money, string>. Construct MoneyFormatter() for the localized currency symbol or MoneyFormatter(CurrencyDisplay.Code) for the stored three-letter code. Both TryFormat and the Format convenience method accept an empty string or C/c for the currency’s default precision, or C/c followed by one or two digits for 0–99 decimal places. Invalid formats fault. Culture determines separators, sign, token placement and spacing. For example, USD appears as `USD 1,234.50` in en-US and `1 234,50 USD` in sv-SE. Display rounding preserves the stored amount and currency. A short destination returns false and retains the committed prefix.
 
-The [shipping-label sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/shipping-labels) demonstrates an external implementation of `System.Formattable` and `Neo.Units.Quantity`. Its sample-library reference documents kilogram storage, gram and pound conversions, parsing and display.
+The [shipping-label sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/shipping-labels) uses [Neo.Units.Mass](/docs/api/Neo/Units/Mass/) to format a parcel weight in kilograms or pounds. Use `{0:g}` for grams and `{0:G}` for the default kilogram display.
 
 The [Length sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting) composes a numeric formatter with metre, kilometre and international-mile units from [Neo.Units](/docs/api/Neo/Units/). Its nested call receives the same culture and writer as its caller.
 

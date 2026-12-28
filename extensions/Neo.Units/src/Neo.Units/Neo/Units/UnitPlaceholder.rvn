@@ -5,6 +5,10 @@ import System.*
 internal static class UnitPlaceholder {
     // Split a final :F<n> from the unit format. -1 keeps the original display precision.
     internal static func SplitPrecision(format: string, out digits: int) -> string {
+        return SplitPrecision(format, out digits, false)
+    }
+
+    internal static func SplitPrecision(format: string, out digits: int, gramSymbol: bool) -> string {
         digits = -1
         let bytes = format.Utf8Bytes
         var start = bytes.Length
@@ -20,7 +24,7 @@ internal static class UnitPlaceholder {
         }
         if precision > 28 { Panic("Unit precision requires F0 through F28") }
         let unit = format[0..(format.Length - count - 2)]
-        if unit == "" || unit == "G" || unit == "g" { Panic("Unit precision requires a unit symbol") }
+        if unit == "" || unit == "G" || (unit == "g" && !gramSymbol) { Panic("Unit precision requires a unit symbol") }
         digits = precision
         return unit
     }

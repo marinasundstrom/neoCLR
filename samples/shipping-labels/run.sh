@@ -5,7 +5,6 @@ cd "$(dirname "$0")"
 engine=${1:-interpreter}
 compiler=${RVNC:-rvnc}
 runtime=${NEOCLR:-neoclr}
-"$compiler" neoclr --project Parcel.Units/Parcel.Units.rvnproj --no-build-references
 "$compiler" neoclr --project ShippingLabels/ShippingLabels.rvnproj --no-build-references
 lib="$NeoClrBundleRoot/lib"
 modules=()
@@ -29,5 +28,5 @@ PYROOTS
     execution+=(--reflection-roots "${app%.dll}.reflection.json")
 fi
 "$runtime" run "$app" "${execution[@]}" \
-    "${modules[@]}" --module Parcel.Units/bin/neoclr/Parcel.Units.dll \
+    "${modules[@]}" \
     --system "$lib/System.runtime.neox" --object-root "$lib/System.Runtime.dll" -- --check

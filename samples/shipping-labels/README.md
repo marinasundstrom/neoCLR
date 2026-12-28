@@ -1,4 +1,4 @@
-# Print shipping labels with an application-defined quantity
+# Print shipping labels with Neo.Units.Mass
 
 The shipping app reads one parcel mass and passes it to the same resource key in
 two catalogues. Swedish selects kilograms with two decimal places. US English
@@ -44,12 +44,11 @@ rounding and the caller’s original unit do not participate in serialization.
 Set `NeoClrBundleRoot` to an absolute development SDK path with Neo.Units
 included (`--with-units`). Put the matching `rvnc` and `neoclr` executables on
 your path, or set `RVNC` and `NEOCLR` to their paths. From this folder, run
-`./run.sh interpreter` or `./run.sh jit`. The script compiles the library and
-app separately, checks JSON round trips and invalid inputs, and prints the canonical shipment and both labels. The JIT run uses Python 3 to resolve the shipment DTO’s reflection roots against the freshly built assembly.
+`./run.sh interpreter` or `./run.sh jit`. The script compiles the app against the SDK, checks JSON round trips and invalid inputs, and prints the canonical shipment and both labels. The JIT run uses Python 3 to resolve the shipment DTO’s reflection roots against the freshly built assembly.
 
 ## Use the library
 
-[Parcel.Units](Parcel.Units/Mass.rvn) defines a record struct storing signed
+[Mass](../../extensions/Neo.Units/src/Neo.Units/Neo/Units/Mass.rvn) is a Neo.Units record struct storing signed
 decimal kilograms. Construct it with `Mass(kilograms)`, `Mass.FromGrams(value)`
 or `Mass.FromPounds(value)`. Read `Kilograms`, `Grams` or `Pounds` to convert.
 One international pound is exactly 0.45359237 kg. Arithmetic follows Decimal

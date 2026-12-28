@@ -1,11 +1,10 @@
-module Parcel.Units
+module Neo.Units
 
 import System.*
 import System.Globalization.*
 import System.Result.*
-import Neo.Units.*
 
-/// Units supported by the parcel library.
+/// Selects kilograms, grams or international pounds.
 public enum MassUnit { Kilograms, Grams, Pounds }
 
 /// A signed mass in kilograms. One international pound equals exactly 0.45359237 kg.
@@ -24,20 +23,10 @@ public record struct Mass(val Kilograms: Decimal) : Quantity, Formattable {
 
     /// Reads a localized decimal followed by kg, g or lb, with optional separating whitespace.
     static func Parse(text: string, culture: Culture) -> Result<Mass, QuantityParseError> {
-        let input = text.Trim()
-        var boundary = input.Length
-        while boundary > 0 {
-            let suffix = input[(boundary - 1)].ToString()
-            if String.IsNullOrWhiteSpace(suffix) || Decimal.Parse(suffix, culture) is .Ok(_) { break }
-            boundary -= 1
-        }
-        let symbol = input[boundary..input.Length]
+        var symbol = ""
+        let number = QuantityParsing.Split(text, culture, out symbol)
         if symbol != "g" && symbol != "kg" && symbol != "lb" { return Failure(QuantityParseError.UnsupportedUnit(symbol)) }
-        let number = Decimal.Parse(input[0..boundary].TrimEnd(), culture)
-        let amount = match number {
-            Ok(let value) => value
-            Failure(let error) => return Failure(QuantityParseError.InvalidNumber(error))
-        }
+        let amount = QuantityParsing.Amount(number, culture)?
         if symbol == "g" { return Ok(FromGrams(amount)) }
         if symbol == "lb" { return Ok(FromPounds(amount)) }
         return Ok(Mass(amount))
@@ -52,23 +41,11 @@ public record struct Mass(val Kilograms: Decimal) : Quantity, Formattable {
 
     /// Formats kg, g or lb with an optional :name and final :F0 through :F28.
     func ToString(format: string, culture: Culture) -> string {
-        if format == "" || format == "G" || format == "g" {
+        if format == "" || format == "G" {
             return ToString(MassUnit.Kilograms, UnitDisplay.Symbol, culture)
         }
-        var end = format.Length
         var digits = -1
-        let bytes = format.Utf8Bytes
-        var i = bytes.Length
-        while i > 0 && bytes[i - 1] >= 48 && bytes[i - 1] <= 57 { i -= 1 }
-        if i >= 2 && bytes[i - 2] == 58 && bytes[i - 1] == 70 {
-            let count = bytes.Length - i
-            if count == 0 || count > 2 { Panic("Mass precision requires F0 through F28") }
-            digits = 0
-            for index in i..bytes.Length { digits = digits * 10 + bytes[index] - 48 }
-            if digits > 28 { Panic("Mass precision requires F0 through F28") }
-            end -= count + 2
-        }
-        let label = format[0..end]
+        let label = UnitPlaceholder.SplitPrecision(format, out digits, true)
         let unit = match label {
             "kg" | "kg:name" => MassUnit.Kilograms
             "g" | "g:name" => MassUnit.Grams

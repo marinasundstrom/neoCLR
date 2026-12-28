@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-29 — Bring the shipping quantity into Neo.Units
+
+After proving an external library could implement Quantity, the author asked to move the separate units into Neo.Units and pause quantity work. The assistant moved the mass checks into the library’s consumer fixture, then moved Mass and MassUnit. The shipping app owns its JSON representation and label templates. The MoneyRate operator experiment remains on its separate branch.
+
 ## 2026-12-29 — Serialize a quantity across an application boundary
 
 The author pointed to the [UnitsNet converter tests](https://github.com/angularsen/UnitsNet/blob/master/UnitsNet.Serialization.SystemTextJson.Tests/JsonQuantityConverterTest.cs) and asked how quantities should be serialized. The assistant proposed an opt-in converter that reads an explicit value and unit and writes the stored SI magnitude. The author chose the external Mass type for the first implementation. The [shipping sample](../samples/shipping-labels/) registers the converter on its own serializer options. Its wire contract requires both fields and preserves the decimal quantity across a shipment round trip, while the two label catalogues select their own display units.
