@@ -14,6 +14,10 @@ func Main() {
     Console.WriteLine(formatter.Format(length, lengthNames, Culture.EnglishUnitedKingdom))
     Console.WriteLine(formatter.Format(Length(1000m), lengthNames, Culture.EnglishUnitedKingdom))
 
+    let distance = Length.FromKilometers(5m)
+    let miles = LengthFormat.Create(LengthUnit.Miles, UnitDisplay.Symbol, 2)!
+    Console.WriteLine(formatter.Format(distance, miles, Culture.Invariant))
+
     let speed = Speed.FromKilometersPerHour(36m)
     Console.WriteLine(speed.ToString())
     Console.WriteLine(speed.ToString(SpeedUnit.KilometersPerHour, UnitDisplay.FullName, Culture.EnglishUnitedKingdom))

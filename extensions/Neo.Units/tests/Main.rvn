@@ -64,5 +64,20 @@ func Main() {
     if Length(1.0m).ToString(LengthUnit.Meters, UnitDisplay.FullName, uk) != "1.0 metres" { Panic("Visible length fraction") }
     if speed.ToString(SpeedUnit.KilometersPerHour, UnitDisplay.FullName, uk) != speeds.Format(speed, SpeedUnit.KilometersPerHour, uk) { Panic("Value-level speed name") }
     if Speed(2.5m).ToString(SpeedUnit.MetersPerSecond, UnitDisplay.Symbol, Culture.SwedishSweden) != "2,5 m/s" { Panic("Value-level speed symbol") }
+    let distance = Length.FromKilometers(5m)
+    let miles = LengthFormat.Create(LengthUnit.Miles, UnitDisplay.Symbol, 2)!
+    if distance.Meters != 5000m || distance.Kilometers != 5m { Panic("Kilometre factory") }
+    if Decimal.Round(distance.Miles, 9) != 3.106855961m { Panic("Five kilometres in miles") }
+    if formatter.Format(distance, miles, Culture.Invariant) != "3.11 mi" { Panic("Mile symbol") }
+    if distance.Meters != 5000m { Panic("Formatting changed length") }
+    let oneMile = Length.FromMiles(1m)
+    if oneMile.Meters != 1609.344m || oneMile.Miles != 1m { Panic("International mile") }
+    if Length.FromMiles(-0.5m).Miles != -0.5m || Length.FromMiles(0m).Miles != 0m { Panic("Signed miles") }
+    let mileNames = LengthFormat(LengthUnit.Miles, UnitDisplay.FullName)
+    if formatter.Format(oneMile, mileNames, uk) != "1 mile" { Panic("Singular mile") }
+    if formatter.Format(distance, mileNames, uk) != "3 miles" { Panic("Plural miles") }
+    if formatter.Format(distance, mileNames, Culture.FrenchSwitzerland) != "3 miles" { Panic("French miles") }
+    if formatter.Format(Length.FromMiles(2m), mileNames, Culture.ArabicEgypt) != "ميلان" { Panic("Arabic dual miles") }
+    if distance.ToString(LengthUnit.Miles, UnitDisplay.Symbol, Culture.Invariant) != distance.Miles.ToString() + " mi" { Panic("Value-level miles") }
     Console.WriteLine("Units checks passed")
 }

@@ -18,5 +18,11 @@
   "kilometer-per-hour.two": "{0} كيلومتر في الساعة",
   "kilometer-per-hour.few": "{0} كيلومتر في الساعة",
   "kilometer-per-hour.many": "{0} كيلومتر في الساعة",
-  "kilometer-per-hour.other": "{0} كيلومتر في الساعة"
+  "kilometer-per-hour.other": "{0} كيلومتر في الساعة",
+  "mile.zero": "{0} ميل",
+  "mile.one": "ميل",
+  "mile.two": "ميلان",
+  "mile.few": "{0} أميال",
+  "mile.many": "{0} ميلاً",
+  "mile.other": "{0} ميل"
 }

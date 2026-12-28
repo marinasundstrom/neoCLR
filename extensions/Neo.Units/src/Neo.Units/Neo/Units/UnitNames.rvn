@@ -13,8 +13,8 @@ internal class UnitNames {
 
     func TryWrite(unit: string, amount: Decimal, rounded: Decimal, digits: int, format: string,
         culture: Culture, numbers: Formatter<Decimal, string>, writer: FormatWriter) -> bool {
-        // The Arabic singular metre pattern omits the number. Retain the sign for negative metres.
-        let category = if unit == "meter" && culture.Language.Code == "ar" && rounded == -1m {
+        // Select a numbered pattern for negative quantities when the Arabic noun expresses the count alone.
+        let category = if culture.Language.Code == "ar" && ((unit == "meter" && rounded == -1m) || (unit == "mile" && (rounded == -1m || rounded == -2m))) {
             "other"
         } else {
             Category(rounded, digits, culture)

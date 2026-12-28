@@ -6,5 +6,7 @@
   "meter-per-second.one": "{0} mètre par seconde",
   "meter-per-second.other": "{0} mètres par seconde",
   "kilometer-per-hour.one": "{0} kilomètre par heure",
-  "kilometer-per-hour.other": "{0} kilomètres par heure"
+  "kilometer-per-hour.other": "{0} kilomètres par heure",
+  "mile.one": "{0} mile",
+  "mile.other": "{0} miles"
 }
