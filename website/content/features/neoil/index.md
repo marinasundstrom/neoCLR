@@ -1,24 +1,12 @@
 # neoIL: the assembler representation
 
-neoIL is a **textual assembler representation of neoCLR metadata and bytecode
-instructions**. The text shown here is not the binary or bytecode encoding. It
-makes types, signatures and instruction bodies readable, and can be assembled
-into a module for a program or library.
+neoIL is the assembly language for neoCLR. Use it to see which instructions
+a function executes and which types its signature preserves. The example below
+binds a function to a callback, passes it 40 and returns 42.
 
-There are two routes to an assembly: tools and developers can produce this
-assembler text, or a compiler such as Raven can emit the native module directly.
-Raven does not need to generate and reparse this text to produce bytecode.
-Both routes describe the runtime's metadata and execution contracts.
-
-Reading the representation helps explain what survives compilation: a function's
-structural shape, a generic parameter, a reference to storage, or a call with no
-result. Raven remains the application language; assembler text is useful for
-understanding the platform, compiler development and small runtime tests.
-
-The relationship is similar to textual .NET IL and CLR assemblies. neoIL itself
-produces **neoCLR assemblies**, not .NET CLR assemblies; Raven's separate .NET
-target supplies the latter. The familiar stack-based mnemonics do not imply
-ECMA-335 binary compatibility.
+You can assemble neoIL into a neoCLR module. Raven can also emit that module
+directly. The instructions use stack-based notation familiar from .NET IL,
+but the two runtimes have different assembly formats.
 
 ## A module and a function
 
@@ -85,10 +73,8 @@ By contrast, `Complete() -> void` returns with an empty evaluation stack, and
 calling it pushes nothing. `fn<void>` describes that no-result callable shape.
 The type's identity and the call's result convention are related but distinct.
 
-The current assembler gives `void` and `System.Void` the same direct-return
-semantics. Older fixtures still use bare `Void` with a legacy return convention;
-that spelling is migration debt and should not be used in new IL. Removing it
-requires coordinated conversion of their bodies and callers.
+Use `void` or `System.Void` for this direct return. Bare `Void` in older
+fixtures follows a legacy convention.
 
 ## Other concepts in the encoding
 

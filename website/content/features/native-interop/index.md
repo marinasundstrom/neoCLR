@@ -34,9 +34,9 @@ checks for a null address before reading:
 {{NATIVE_NUMBER_MAIN}}
 ```
 
-Copying a `Ptr<int>` copies the address. It carries no ownership or lifetime
-information. This caller borrows the library’s static storage and must never
-free it. [Typed pointer API](/docs/typed-pointers.html)
+Copying a `Ptr<int>` copies the address. In this example the library owns
+the integer in static storage. The caller can read it and must leave it
+allocated. [Typed pointers and ownership](/docs/typed-pointers.html)
 
 ## Run the sample
 

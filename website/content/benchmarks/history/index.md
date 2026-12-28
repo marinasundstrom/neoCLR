@@ -1,5 +1,9 @@
 # Benchmark history
 
+Use this archive to find the runtime, workload and host behind a published
+measurement. Compare runs across dates only when their inputs and measurement
+settings match.
+
 ## Preview 19 — 31 October 2026
 
 Five-round release measurements pass on macOS ARM64 and Windows x64 using the
@@ -9,10 +13,7 @@ bounded workload measurements, not a controlled speedup comparison.
 The notice-only archive refresh preserves the measured executable bytes.
 
 
-Recorded runs remain available as neoCLR evolves. Compare results only when the
-workload, machine and measurement settings match; a newer date alone does not make
-two runs comparable. These first Preview 14 measurements are exploratory baselines,
-not established performance regression gates.
+The Preview 14 measurements below are exploratory baselines.
 
 ## 2026-10-26 — Preview 18
 

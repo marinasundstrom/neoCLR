@@ -2,14 +2,10 @@
 
 > **Preview availability** — The execution-mode and scheduling comparisons below use development builds.
 
-GC work targets general runtime workloads as well as HTTP. Recent changes remove
-repeated heap walks during allocation and host-handle admission while preserving
-complete validation. Earlier series measure object graphs, roots and scheduler waits.
-
-These are development measurements, not release guarantees. See
-[HTTP benchmarks](/benchmarks/http/) for application results and
-[garbage collection](/features/gc/) for the runtime model. Each historical series
-retains its own conditions and raw evidence.
+Use the application workloads to compare the effect of collection on a whole
+program. Use the object-graph and root measurements to investigate a particular
+collector operation. Each series has its own inputs and timing boundaries.
+[Measurement procedure](/benchmarks/gc/procedure/) · [Collector and counters](/features/gc/)
 
 <!-- GC_SUITE_RESULTS_START -->
 

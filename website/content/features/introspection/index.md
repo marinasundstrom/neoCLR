@@ -47,13 +47,9 @@ does not grant permission to invoke or read those members.
 
 ## Work with the results
 
-Metadata collections use `Sequence<T>`. You can iterate them, count them and use
-query operators. The interface has no mutation operations; it does not promise
-that every implementing object has immutable storage.
-
-Descriptors distinguish nominal types, member kinds, generic arguments and array
-elements. Attribute data can describe annotations without constructing attribute
-objects. Native builds require explicit retention for metadata accessed dynamically.
+Iterate the results to find a member, or use a query to filter them. For
+example, you can read attribute data without constructing the attribute
+object. A native build must retain the metadata you plan to inspect.
 
 [Download the complete introspection tour](/samples/library-introspection-tour.rvn).
 The tour covers type identity, modules, metadata tokens and member classification.
@@ -130,22 +126,12 @@ See the [introspection reference](/docs/introspection.html) and
 
 ## Generic state
 
-The `TypeInfo` API distinguishes `IsGenericType`,
-`IsGenericTypeDefinition`, `IsConstructedGenericType` and `IsGenericParameter`.
-`ContainsGenericParameters` checks the whole identity recursively. A closed
-`ArrayList<int>` is constructed and generic, but contains no unbound parameters.
-An inheritance-open class need not be generic: `IsOpen` keeps its inheritance meaning.
-Arrays and structural function types are not nominal generic types.
+A closed `ArrayList<int>` is a generic type with a known element type.
+`ContainsGenericParameters` tells you whether any part of the description
+still depends on an unbound parameter. This also matters for methods: a
+nongeneric method on an open generic type can still have unbound parameters.
+[TypeInfo API](xref:System.Introspection.TypeInfo) · [MethodInfo API](/docs/api/System/Introspection/MethodInfo/index.html)
 
-DI uses this shared contract to reject unbound registrations. The
-`MethodInfo` API also exposes `IsGenericMethod`, `IsGenericMethodDefinition` and
-`ContainsGenericParameters`. An ordinary method on an open generic owner can
-contain unbound parameters without itself being generic. Interpreted method
-discovery preserves these signature identities. Native discovery requires explicit
-method retention for the inspected declarations. It does not grant reflective
-invocation or runtime generic construction.
-
-[System.Runtime.Value](/docs/value.html) now preserves nominal and structural
-values through explicit packing and exact extraction. Its Type property describes
-the represented type. Existing reflection execution APIs still take Object; their
-migration to Value is subsequent work. Ordinary object references remain implicit.
+When a reflected member accepts a structural value, its declared type can
+matter even when the value happens to be an integer. The [reflection example](../reflection/#read-and-write-members)
+shows how to preserve that type on a read or write.

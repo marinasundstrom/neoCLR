@@ -121,14 +121,10 @@ requires. [Measurement method](https://github.com/marinasundstrom/neoCLR/blob/ma
 
 ## Current limits
 
-The macOS ARM64 HTTP JSON qualification covered 2,055 selected methods with
-a backend limit of 4,096. Check the limit for your backend before using that
-measurement to size a larger application.
-
-Runtime services and generic virtual dispatch have target-specific coverage.
-Windows ARM64 is unqualified. AOT programs still allocate managed objects,
-schedule work and wait for I/O. [Execution benchmarks](/benchmarks/execution/) ·
-[Runtime architecture](/architecture/)
+Check that the target profile supports the runtime services your application
+uses. The macOS ARM64 HTTP JSON measurement covered 2,055 selected methods
+under a 4,096-method limit. Windows ARM64 is unqualified.
+[Execution benchmarks](/benchmarks/execution/) · [Runtime architecture](/architecture/)
 
 ## Native interoperability direction
 

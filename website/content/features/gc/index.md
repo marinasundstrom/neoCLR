@@ -66,10 +66,10 @@ Native compilation accepts the corresponding `--native-gc` setting.
 
 > **Preview availability** — Native collection and diagnostics depend on the target and runtime profile.
 
-The ARM64 runtime-async profile binds `GC.Collect()` and preserves roots from
-suspended native stacks. Its other public GC counters are unbound. Conservative
-scanning can retain extra objects, and collection of an abandoned frame does
-not execute managed cleanup. [Native collector contract](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/aot-console/native-gc.md)
+The ARM64 runtime-async profile can collect while a task is suspended.
+References on its suspended stack remain reachable. This profile exposes
+`GC.Collect()` but does not bind the other public GC counters.
+[Native collector coverage and limits](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/aot-console/native-gc.md)
 
 ## Inspect the native runtime
 
