@@ -1,11 +1,21 @@
 module Neo.Units
 
 import System.*
+import System.Optional.*
 import System.Globalization.*
+import Neo.Localization.*
 
 /// Formats lengths into a shared UTF-8 destination using the requested culture.
 public class LengthFormatter : Formatter<Length, LengthFormat> {
     private val numbers: Formatter<Decimal, string>
+
+    private val names: Optional<Localizer> = None
+
+    /// Uses translations supplied by a localizer, with built-in fallback for missing keys.
+    init(names: Localizer) {
+        numbers = DecimalFormatter()
+        self.names = Some(names)
+    }
 
     /// Uses the standard decimal formatter.
     init() { numbers = DecimalFormatter() }
@@ -21,38 +31,39 @@ public class LengthFormatter : Formatter<Length, LengthFormat> {
             return writer.TryFormat(amount, options.NumberFormat, culture, numbers) && writer.TryWrite(if km { " km" } else { " m" })
         }
         let rounded = Decimal.Round(amount, options.FractionDigits)
-        let language = culture.Name
-        if language == "ar-EG" && !km && rounded == 1m { return writer.TryWrite("متر") }
-        let suffix = NameSuffix(km, Decimal.Abs(rounded), options.FractionDigits, culture)
-        return writer.TryFormat(amount, options.NumberFormat, culture, numbers) && writer.TryWrite(suffix)
+        let category = Category(rounded, options.FractionDigits, culture)
+        let key = (if km { "kilometer." } else { "meter." }) + category
+        let pattern = Pattern(key, culture)
+        let bytes = pattern.Utf8Bytes
+        for i in 0..(bytes.Length - 2) {
+            if bytes[i] == 123 && bytes[i + 1] == 48 && bytes[i + 2] == 125 {
+                return writer.TryWrite(pattern.SliceUtf8(0, i)!) &&
+                    writer.TryFormat(amount, options.NumberFormat, culture, numbers) &&
+                    writer.TryWrite(pattern.SliceUtf8(i + 3, bytes.Length - i - 3)!)
+            }
+        }
+        return writer.TryWrite(pattern)
     }
 
-    private static func NameSuffix(km: bool, magnitude: Decimal, digits: int, culture: Culture) -> string {
-        let language = culture.Name
-        if language == "sv-SE" { return if km { " kilometer" } else { " meter" } }
-        if language == "hi-IN" { return if km { " किलोमीटर" } else { " मीटर" } }
-        if language == "fr-CH" {
-            if magnitude < 2m { return if km { " kilomètre" } else { " mètre" } }
-            return if km { " kilomètres" } else { " mètres" }
-        }
-        let one = digits == 0 && magnitude == 1m
-        if language == "he-IL" {
-            if one || (digits > 0 && magnitude < 1m) { return if km { " קילומטר" } else { " מטר" } }
-            return if km { " קילומטרים" } else { " מטרים" }
-        }
-        if language == "ar-EG" {
+    private func Pattern(key: string, culture: Culture) -> string {
+        if names is .Some(let supplied) && supplied.Find(key) is .Some(let pattern) { return pattern }
+        return LengthCatalogues(culture)[key]
+    }
+
+    private static func Category(rounded: Decimal, digits: int, culture: Culture) -> string {
+        let magnitude = Decimal.Abs(rounded)
+        let language = culture.Language.Code
+        if language == "ar" {
+            if rounded == 1m { return "one" }
             if magnitude == Decimal.Truncate(magnitude) {
                 let last = magnitude % 100m
-                if last >= 3m && last <= 10m { return if km { " كيلومترات" } else { " أمتار" } }
-                if last >= 11m && last <= 99m { return if km { " كيلومترًا" } else { " مترًا" } }
+                if last >= 3m && last <= 10m { return "few" }
+                if last >= 11m && last <= 99m { return "many" }
             }
-            return if km { " كيلومتر" } else { " متر" }
+            return "other"
         }
-        if culture.Name == "en-GB" {
-            if one { return if km { " kilometre" } else { " metre" } }
-            return if km { " kilometres" } else { " metres" }
-        }
-        if one { return if km { " kilometer" } else { " meter" } }
-        return if km { " kilometers" } else { " meters" }
+        if language == "fr" { return if magnitude < 2m { "one" } else { "other" } }
+        if language == "he" && digits > 0 && magnitude < 1m { return "one" }
+        return if digits == 0 && magnitude == 1m { "one" } else { "other" }
     }
 }

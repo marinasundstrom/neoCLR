@@ -1,4 +1,5 @@
 import Neo.Units.*
+import Neo.Localization.*
 import System.*
 import System.Globalization.*
 
@@ -20,6 +21,11 @@ func Main() {
     CheckName(2m, 0, Culture.HebrewIsrael, "2 מטרים")
     CheckName(1m, 0, Culture.ArabicEgypt, "متر")
     CheckName(3m, 0, Culture.ArabicEgypt, "٣ أمتار")
+    let custom = JsonLocalizerProvider.Create("{\"meter.one\":\"reading {0}!\"}")!
+    let localized = LengthFormatter(custom)
+    let full = LengthFormat(LengthUnit.Meters, UnitDisplay.FullName)
+    if localized.Format(Length(1m), full, Culture.Invariant) != "reading 1!" { Panic("Custom pattern") }
+    if localized.Format(Length(2m), full, Culture.EnglishUnitedKingdom) != "2 metres" { Panic("Missing key fallback") }
     let length = Length(2400.5m)
     let options = LengthFormat.Create(LengthUnit.Kilometers, UnitDisplay.Symbol, 2)!
     let formatter = LengthFormatter(DecimalFormatter())

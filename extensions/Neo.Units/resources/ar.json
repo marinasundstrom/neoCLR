@@ -1,0 +1,10 @@
+{
+  "meter.one": "متر",
+  "meter.other": "{0} متر",
+  "kilometer.one": "{0} كيلومتر",
+  "kilometer.other": "{0} كيلومتر",
+  "meter.few": "{0} أمتار",
+  "meter.many": "{0} مترًا",
+  "kilometer.few": "{0} كيلومترات",
+  "kilometer.many": "{0} كيلومترًا"
+}

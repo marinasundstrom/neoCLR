@@ -4,6 +4,7 @@
     <AssemblyName>Neo.Units</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../../Neo.Localization/src/Neo.Localization.Abstractions/Neo.Localization.Abstractions.rvnproj" />
     <Compile Include="Neo/**/*.rvn" />
     <ProjectReference Include="../../../../runtime/System.Runtime/src/System.Runtime/System.Runtime.rvnproj" />
   </ItemGroup>
