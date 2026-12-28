@@ -14,11 +14,35 @@ func CheckName(value: decimal, digits: int, culture: Culture, expected: string) 
     if actual != expected { Panic("Expected " + expected + ", got " + actual) }
 }
 
+func CheckParsing() {
+    let culture = Culture.Invariant
+    if Length.Parse("5 km", culture)! != Length(5000m) { Panic("Kilometres") }
+    if Length.Parse(" -1,5mi ", Culture.SwedishSweden)! != Length.FromMiles(-1.5m) { Panic("Localized miles") }
+    if Length.Parse("١٢٫٥ m", Culture.ArabicEgypt)! != Length(12.5m) { Panic("Arabic metres") }
+    if Speed.Parse("1,234.5 mph", culture)! != Speed.FromMilesPerHour(1234.5m) { Panic("Grouped mph") }
+    if Speed.Parse("36km/h", culture)! != Speed(10m) { Panic("Compact km/h") }
+    if Speed.Parse("0 m/s", culture)! != Speed(0m) { Panic("Zero speed") }
+    if !(Length.Parse("bad km", culture) is .Failure(.InvalidNumber(.InvalidFormat))) { Panic("Invalid number") }
+    if !(Speed.Parse("1.2 mph", Culture.SwedishSweden) is .Failure(.InvalidNumber(.InvalidFormat))) { Panic("Wrong decimal separator") }
+    let maxKilometers = Length.Parse("79228162514264337593543950.335 km", culture)!
+    if maxKilometers.Meters != Decimal.MaxValue { Panic("Maximum kilometre reading") }
+    let maxMiles = Length.Parse("49230097800261682768596366.181 mi", culture)!
+    if maxMiles.Meters != Decimal.MaxValue { Panic("Maximum mile reading") }
+    if !(Length.Parse("-49230097800261682768596366.182 mi", culture) is .Failure(.InvalidNumber(.Overflow))) { Panic("Negative mile overflow") }
+    if !(Length.Parse("79228162514264337593543951 km", culture) is .Failure(.InvalidNumber(.Overflow))) { Panic("Conversion overflow") }
+    if !(Speed.Parse("79228162514264337593543950336 m/s", culture) is .Failure(.InvalidNumber(.Overflow))) { Panic("Numeric overflow") }
+    if !(Length.Parse("36 km/h", culture) is .Failure(.UnsupportedUnit("km/h"))) { Panic("Wrong dimension") }
+    if !(Speed.Parse("5 MPH", culture) is .Failure(.UnsupportedUnit("MPH"))) { Panic("Symbol casing") }
+    if !(Length.Parse("2 µm", culture) is .Failure(.UnsupportedUnit("µm"))) { Panic("Unknown unit") }
+    if !(Speed.Parse("5", culture) is .Failure(.UnsupportedUnit(""))) { Panic("Missing unit") }
+}
+
 func Main(args: string[]) {
     if args.Length == 1 && args[0] == "divide-by-zero" {
         let invalid = Length(1m) / Duration.FromTicks(0L)
         Panic("Unexpected speed: " + invalid.ToString())
     }
+    CheckParsing()
     let meter = Length(1m)
     let equivalent = Length.FromKilometers(0.001m)
     if meter != equivalent || meter == Length(2m) || meter.GetHashCode() != equivalent.GetHashCode() {

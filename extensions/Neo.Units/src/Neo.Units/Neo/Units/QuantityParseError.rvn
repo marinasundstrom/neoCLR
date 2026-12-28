@@ -1,0 +1,63 @@
+module Neo.Units
+
+import System.*
+import System.Globalization.*
+import System.Optional.*
+import System.Result.*
+
+/// A quantity reading has an invalid numeric value or an unsupported unit symbol.
+public union QuantityParseError : Error {
+    /// Includes malformed numbers and magnitudes outside the representable range.
+    case InvalidNumber(error: NumberParseError)
+    /// Preserves the supplied symbol. An empty symbol means the unit was omitted.
+    case UnsupportedUnit(symbol: string)
+
+    val Message: string => ToString()
+    val Cause: Optional<Error> => QuantityParsing.Cause(self)
+    val StackTrace: Optional<System.Diagnostics.StackTrace> => None
+}
+
+internal static class QuantityParsing {
+    internal static func Cause(failure: QuantityParseError) -> Optional<Error> {
+        if failure is .InvalidNumber(let error) { return Some(error) }
+        return None
+    }
+
+    // Whitespace within a localized number belongs to Decimal.Parse. Only the
+    // final token can supply the unit, including a symbol attached to a number.
+    internal static func Split(text: string, culture: Culture, out symbol: string) -> string {
+        let input = text.Trim()
+        var token = 0
+        var letters = -1
+        var index = 0
+        for character in input {
+            let part = character.ToString()
+            if String.IsNullOrWhiteSpace(part) {
+                token = index + 1
+                letters = -1
+            } else if letters < 0 {
+                let code = part.Utf8Bytes[0]
+                if code >= 65 && code <= 90 || code >= 97 && code <= 122 || code == 47 {
+                    letters = index
+                }
+            }
+            index += 1
+        }
+        var boundary = if letters >= 0 { letters } else { index }
+        if token > 0 && token != boundary {
+            // A grouped compact reading can have digits in the final token.
+            // Use the culture's own decimal grammar to distinguish those digits.
+            if !(Decimal.Parse(input[token].ToString(), culture) is .Ok(_)) { boundary = token }
+        }
+        symbol = input[boundary..index]
+        return input[0..boundary].TrimEnd()
+    }
+
+    internal static func Amount(text: string, culture: Culture) -> Result<Decimal, QuantityParseError> {
+        let parsed = Decimal.Parse(text, culture)
+        return match parsed {
+            Ok(let value) => Ok(value)
+            Failure(let error) => Failure(QuantityParseError.InvalidNumber(error))
+        }
+    }
+}

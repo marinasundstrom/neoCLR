@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-28 — Parse concrete quantities
+
+The author chose culture-explicit parsing on Length and Speed and observed that a Result lets callers test success and inspect failures through the same Parse method. The author also wants libraries to be able to supply new units and quantity types, and raised serialization as a separate design concern. A future parser should be tried with a third-party unit for an existing quantity as well as a new quantity. A wire format and its precision and round-trip requirements remain open. The [formatting sample](../samples/formatting/) reads a localized distance and a speed with explicit unit symbols.
+
 ## 2026-12-28 — Represent each quantity's unit choice in its contract
 
 The author asked to prototype a Quantity interface and identified representation and generalization as opportunities for Raven and neoCLR. The [prototype](../extensions/Neo.Units/README.md#format-a-quantity-in-its-own-unit) uses an associated unit type in a formatter parameter. The app supplies only its quantity and chosen unit alongside the display culture. Length and Speed keep their own conversions and reuse their existing localization code. The author subsequently requested integration of Quantity and its mismatch diagnostic, keeping the MoneyRate operator experiment separate.

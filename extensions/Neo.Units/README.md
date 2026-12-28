@@ -53,6 +53,21 @@ let full = LengthFormat(LengthUnit.Meters, UnitDisplay.FullName)
 Console.WriteLine(localized.Format(Length(1m), full, Culture.Invariant)) // reading 1!
 ```
 
+## Parse a reading
+
+Pass the culture used for the number. `Length.Parse("1,5 km", Culture.SwedishSweden)`
+returns a length of 1500 metres. `Speed.Parse("36 km/h", Culture.Invariant)`
+returns a speed of 10 metres per second. The accepted symbols are `m`, `km`, `mi`
+for length and `m/s`, `km/h`, `mph` for speed. Symbols are case-sensitive.
+A space between the number and symbol is optional.
+
+Both methods return a `Result`. Match `Ok` to use the quantity or propagate with
+`?`. An unrecognized symbol gives `UnsupportedUnit(symbol)`. An omitted symbol
+is reported as an empty string. With a recognized symbol, an invalid localized
+number gives `InvalidNumber(NumberParseError.InvalidFormat)`. Numeric overflow,
+including conversion to the stored SI quantity, gives
+`InvalidNumber(NumberParseError.Overflow)`.
+
 ## Format a quantity in its own unit
 
 `Quantity` associates each implementing type with its own `Unit`. A generic
