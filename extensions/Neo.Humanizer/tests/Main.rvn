@@ -8,6 +8,7 @@ func Check(actual: string, expected: string) {
 }
 
 func Main() {
+    CheckQuantities()
     CheckGender()
     CheckIdentifiers()
     CheckTemporal()
@@ -143,4 +144,24 @@ func CheckGender() {
     Check(21.ToWords(Culture.EnglishUnitedStates, common), "twenty-one")
     let ar = Culture.ArabicEgypt
     Check(21.ToWords(ar, neuter), 21.ToWords(ar))
+}
+
+func CheckQuantities() {
+    let en = Culture.EnglishUnitedStates
+    let sv = Culture.SwedishSweden
+    let people = CountedNoun("person", "people")
+    let files = CountedNoun("fil", "filer", GrammaticalGender.Common)
+    let letters = CountedNoun("brev", "brev", GrammaticalGender.Neuter)
+    let words = QuantityDisplay.Words
+    Check(0.ToQuantity(people, en), "0 people")
+    Check(1.ToQuantity(people, en), "1 person")
+    Check(2.ToQuantity(people, en, words), "two people")
+    Check((-1).ToQuantity(people, en, words), "minus one person")
+    Check(1.ToQuantity(files, sv, words), "en fil")
+    Check(1.ToQuantity(letters, sv, words), "ett brev")
+    Check(2.ToQuantity(files, sv, QuantityDisplay.Digits), "2 filer")
+    Check(21.ToQuantity(files, sv, words), "tjugoen filer")
+    Check(21.ToQuantity(letters, sv, words), "tjugoett brev")
+    Check((-1).ToQuantity(files, sv), "-1 fil")
+    Check((-2147483647 - 1).ToQuantity(people, en), "-2147483648 people")
 }

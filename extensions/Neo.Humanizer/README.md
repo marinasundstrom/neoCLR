@@ -34,6 +34,21 @@ let sv = Culture.SwedishSweden
 
 The same choice gives `tjugoen` or `tjugoett` for 21. Scale words have their own agreement: one million is `en miljon` with either gender. English number words and the localized-digit fallback for other languages keep their existing forms. [Swedish CLDR cardinal rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/sv.xml)
 
+## Display a counted noun
+
+Supply the noun's singular and plural forms once. The count selects a form through Neo.Localization's cardinal rules. Digits are the default. Choose words when the phrase needs to be read aloud.
+
+```raven
+let people = CountedNoun("person", "people")
+2.ToQuantity(people, Culture.EnglishUnitedStates) // 2 people
+
+let files = CountedNoun("fil", "filer", GrammaticalGender.Common)
+1.ToQuantity(files, Culture.SwedishSweden, QuantityDisplay.Words)  // en fil
+21.ToQuantity(files, Culture.SwedishSweden, QuantityDisplay.Words) // tjugoen filer
+```
+
+For English and Swedish integers, both 1 and −1 select the singular. Zero and 21 select the plural. Keep the two forms identical for nouns such as Swedish `brev`. The two-argument noun constructor uses the standalone number-word gender. For translated sentences, `Localizer.GetPlural` lets the resource control the whole message.
+
 ## Let the translation choose the form
 
 Pass `HumanizedInteger(position)` as the argument to a localizer or to `String.Format`. The argument stores the signed integer. Each placeholder selects a representation using the culture supplied at formatting time.

@@ -1,0 +1,26 @@
+module Neo.Humanizer
+
+/// Holds the one and other forms of a noun in the caller's language.
+/// Gender selects the form of Swedish number words and defaults to neuter.
+public struct CountedNoun {
+    /// Noun form for the cardinal category one.
+    val One: string
+    /// Noun form for the cardinal category other.
+    val Other: string
+    /// Gender used when spelling the number.
+    val Gender: GrammaticalGender
+
+    /// Uses the default neuter form for number words.
+    init(one: string, other: string) {
+        One = one
+        Other = other
+        Gender = GrammaticalGender.Neuter
+    }
+
+    /// Associates the supplied gender with both noun forms.
+    init(one: string, other: string, gender: GrammaticalGender) {
+        One = one
+        Other = other
+        Gender = gender
+    }
+}

@@ -4186,3 +4186,5 @@ Include `--with-units` when preparing the native reference inputs for the [Neo.U
 [IdentifierCasing](/docs/api/Neo/Humanizer/IdentifierCasing/) documents sentence-case labels and four identifier casing extensions for strings.
 
 [GrammaticalGender](/docs/api/Neo/Humanizer/GrammaticalGender/) selects Swedish common or neuter cardinal agreement in the [ToWords overloads](/docs/api/Neo/Humanizer/IntegerWordExtensions/method_ToWords.html).
+
+[CountedNoun](/docs/api/Neo/Humanizer/CountedNoun/) supplies forms and gender. [ToQuantity](/docs/api/Neo/Humanizer/QuantityExtensions/method_ToQuantity.html) renders the selected form with digits or words.
