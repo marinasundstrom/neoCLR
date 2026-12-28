@@ -1,0 +1,30 @@
+import System.*
+import System.Data.Xml.*
+import System.Result.*
+
+func Describe(error: XmlConstructionError) -> string => error match {
+    XmlValidationError invalid => invalid.Message
+    XmlUnsupportedContentError item => "item " + item.Index.ToString()
+}
+
+func Main() -> int {
+    let attribute: Result<XmlAttribute, XmlValidationError> = XmlAttribute.Create("xmlns", "value")
+    let Failure(invalid) = attribute else { return 1 }
+    if Describe(invalid) != "Invalid attribute name" { return 2 }
+
+    let root: XmlName = "root"
+    let child = XmlElement.Create("child")!
+    let content = XmlElement.Create(root, [child, 42])
+    let Failure(item) = content else { return 3 }
+    if Describe(item) != "item 1" { return 4 }
+    let Failure(context) = content.WithContext("Building contacts") else { return 5 }
+    if !Object.ReferenceEquals(context.Cause, item) { return 6 }
+    if context.FormatError() != "Building contacts\nCaused by: Unsupported XML content at index 1" { return 7 }
+
+    let duplicate = XmlElement.Create("root", [child, child]).WithContext("Building contacts")
+    let Failure(rejected) = duplicate else { return 8 }
+    if Describe(rejected.Cause) != "Repeated child element" { return 9 }
+    let valid = XmlElement.Create(root, [child]).WithContext("Building contacts")
+    if valid is Failure(_) { return 10 }
+    return 0
+}

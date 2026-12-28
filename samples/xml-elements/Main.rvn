@@ -18,7 +18,7 @@ public class ContactCard {
     var Labels: Map<string, string> = HashMap<string, string>(StringComparer.Ordinal)
 }
 
-func Contacts() -> Result<XmlElement, XmlValidationError | XmlUnsupportedContentError> {
+func Contacts() -> Result<XmlElement, XmlConstructionError> {
     return XmlElement.Create("Contacts", [
         XmlElement.Create("Contact", [
             XmlElement.Create("Name", ["Patrick Hines"])?,

@@ -1,0 +1,27 @@
+module System.Data.Xml
+
+import System.*
+import System.Optional.*
+
+/// A failure while building an element from a name and a sequence of content items.
+public sealed interface XmlConstructionError : Error { }
+
+/// An XML name, character, tree relationship or markup failed validation.
+public class XmlValidationError : XmlConstructionError {
+    val Message: string
+    val Cause: Optional<Error> = None
+    val StackTrace: Optional<System.Diagnostics.StackTrace> = None
+
+    init(message: string) { Message = message }
+}
+
+/// An object supplied as element content has an unsupported type.
+public class XmlUnsupportedContentError : XmlConstructionError {
+    /// The zero-based position of the unsupported item in the supplied content.
+    val Index: int
+    val Message: string => "Unsupported XML content at index " + Index.ToString()
+    val Cause: Optional<Error> = None
+    val StackTrace: Optional<System.Diagnostics.StackTrace> = None
+
+    init(index: int) { Index = index }
+}
