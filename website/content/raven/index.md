@@ -51,6 +51,31 @@ Raven also uses HTML-shaped macros on .NET. Its Blazor sample expands
 `markup!` into a `RenderFragment` and exposes embedded expressions to the
 editor. [Explore Raven’s HTML component showcase](https://marinasundstrom.github.io/raven/showcases/html-components.html).
 
+## Data-oriented programming with records
+
+A record gives related values a name. You can model a measurement as data and
+write functions that take one reading and return another. Here `Reading` carries
+a station number, and the derived record `Measured` adds a measured value.
+
+```raven
+{{RECORD_READING}}
+{{RECORD_MEASURED}}
+
+{{RECORD_MOVE}}
+```
+
+`with` copies the record and sets the specified property on the copy. A caller
+can keep both readings:
+
+```raven
+{{RECORD_MOVE_CALL}}
+```
+
+The original still belongs to station 3. The copy belongs to station 8 and
+retains the measured value 17. Although `Move` accepts and returns `Reading`,
+the copy is still a `Measured`. For supported component types, Raven also
+generates equality and hashing from the record’s values. [Record values](#record-values) · [Runnable reading example](https://github.com/marinasundstrom/neoCLR/tree/main/docs/validation/record-copies-20261226)
+
 <a id="patterns"></a>
 
 ## Pattern matching
