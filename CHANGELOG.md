@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- Corrected the API reference for `System.Never`. Reflection and error-formatting extensions appear on their documented receivers.
+
 - Refreshed the website API snapshot for the Preview 21 release. Both HTTP streaming
   factories display their parameter and ownership documentation. PostgreSQL transport
   error navigation links to the startup and command deadline cases.

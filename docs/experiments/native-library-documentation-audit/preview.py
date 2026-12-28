@@ -27,6 +27,11 @@ def main():
     assert 'The value on which this operation acts.' in exp
     assert 'System.Runtime.dll' in exp and 'CLR container' not in exp
     assert (source / 'System/Object/method_GetHashCode.html').is_file()
+    never = (source / 'System/Never/index.html').read_text()
+    assert 'method_Absurd.html' in never
+    assert 'ReflectionExtensions' not in never and 'ErrorFormattingExtensions' not in never
+    type_info = (source / 'System/Introspection/TypeInfo/index.html').read_text()
+    assert 'TypeReflectionExtensions/method_CreateInstance.html' in type_info
     navigation = (source / 'api-navigation.html').read_text()
     if (source / 'Neo/Web/RequestDelegate/index.html').is_file():
         assert 'href="Neo/Web/RequestDelegate/index.html"' in navigation, 'RequestDelegate missing from the API sidebar'
