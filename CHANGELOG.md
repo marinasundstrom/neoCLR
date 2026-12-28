@@ -10,7 +10,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - `System.Panic(message) -> !` exposes terminal control flow in its native signature. Rebuild callers against the new core. The Never sample uses an exhaustive `Ok`-only match on `Result<int, !>`. A focused fixture checks short-circuit evaluation and conditional continuation on the interpreter, JIT and macOS ARM64 console AOT. The console AOT builder supplies the socket lifecycle host when its bindings are retained.
 
-- Documented when Never expresses an impossible API outcome. The DNS and socket error decoders rely on the terminal Panic signature for unexpected native codes.
+- Documented when Never expresses an impossible API outcome. The DNS and socket error decoders rely on the terminal Panic signature for unexpected native codes. HTTP client verb helpers, request construction, relative URI resolution and cached content-type reads now use the same terminal signature in their invariant checks.
 
 - Corrected the API reference for `System.Never`. Reflection and error-formatting extensions appear on their documented receivers.
 

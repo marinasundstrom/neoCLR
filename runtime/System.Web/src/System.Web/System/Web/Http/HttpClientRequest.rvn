@@ -458,8 +458,7 @@ public class HttpClientRequest : Disposable {
         } else if let Failure(reason) = parsed {
             return Failure(HttpError.InvalidUri(reason))
         }
-        Panic("URI parser returned no outcome")
-        return Failure(HttpError.InvalidRequest("Invalid URI"))
+        return Panic("URI parser returned no outcome")
     }
 
     /// Constructs a GET request from an absolute URI; unsupported HTTP forms remain errors.

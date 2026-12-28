@@ -636,8 +636,7 @@ public abstract class HttpContent : Disposable {
         if let Failure(error) = parsedMediaType {
             return Failure(error)
         }
-        Panic("Content-Type cache has no outcome")
-        return Ok(None())
+        return Panic("Content-Type cache has no outcome")
     }
 
     private func ParseContentType() -> Result<Optional<MediaType>, HttpError> {
@@ -872,8 +871,7 @@ public class HttpClient : Disposable {
         } else if let Failure(reason) = parsed {
             return FailedResponse(HttpError.InvalidUri(reason))
         }
-        Panic("URI parser returned no outcome")
-        return FailedResponse(HttpError.InvalidRequest("Invalid URI"))
+        return Panic("URI parser returned no outcome")
     }
 
     /// Uses the same base-resolution rules as the string overload.
@@ -890,8 +888,7 @@ public class HttpClient : Disposable {
         } else if let Failure(reason) = parsed {
             return FailedResponse(reason)
         }
-        Panic("Request construction returned no outcome")
-        return FailedResponse(HttpError.InvalidRequest("Invalid request"))
+        return Panic("Request construction returned no outcome")
     }
 
     /// Posts buffered content using the same BaseUri and handler rules as Get.
@@ -908,8 +905,7 @@ public class HttpClient : Disposable {
         } else if let Failure(reason) = parsed {
             return FailedResponse(HttpError.InvalidUri(reason))
         }
-        Panic("URI parser returned no outcome")
-        return FailedResponse(HttpError.InvalidRequest("Invalid URI"))
+        return Panic("URI parser returned no outcome")
     }
 
     /// Posts content to a URI using the same base-resolution rules as Get.
@@ -926,8 +922,7 @@ public class HttpClient : Disposable {
         } else if let Failure(reason) = parsed {
             return FailedResponse(reason)
         }
-        Panic("Request construction returned no outcome")
-        return FailedResponse(HttpError.InvalidRequest("Invalid request"))
+        return Panic("Request construction returned no outcome")
     }
 
     private func CreatePost(uri: Uri, content: HttpContent) -> Result<HttpClientRequest, HttpError> {
@@ -948,8 +943,7 @@ public class HttpClient : Disposable {
         } else if let Failure(reason) = parsed {
             return FailedResponse(HttpError.InvalidUri(reason))
         }
-        Panic("URI parser returned no outcome")
-        return FailedResponse(HttpError.InvalidRequest("Invalid URI"))
+        return Panic("URI parser returned no outcome")
     }
 
     /// Sends PUT content to a URI using the same base-resolution rules as Get.
@@ -966,8 +960,7 @@ public class HttpClient : Disposable {
         } else if let Failure(reason) = parsed {
             return FailedResponse(reason)
         }
-        Panic("Request construction returned no outcome")
-        return FailedResponse(HttpError.InvalidRequest("Invalid request"))
+        return Panic("Request construction returned no outcome")
     }
 
     private func CreatePut(uri: Uri, content: HttpContent) -> Result<HttpClientRequest, HttpError> {
@@ -988,8 +981,7 @@ public class HttpClient : Disposable {
         } else if let Failure(reason) = parsed {
             return FailedResponse(HttpError.InvalidUri(reason))
         }
-        Panic("URI parser returned no outcome")
-        return FailedResponse(HttpError.InvalidRequest("Invalid URI"))
+        return Panic("URI parser returned no outcome")
     }
 
     /// Sends PATCH content to a URI using the same base-resolution rules as Get.
@@ -1006,8 +998,7 @@ public class HttpClient : Disposable {
         } else if let Failure(reason) = parsed {
             return FailedResponse(reason)
         }
-        Panic("Request construction returned no outcome")
-        return FailedResponse(HttpError.InvalidRequest("Invalid request"))
+        return Panic("Request construction returned no outcome")
     }
 
     private func CreatePatch(uri: Uri, content: HttpContent) -> Result<HttpClientRequest, HttpError> {
@@ -1028,8 +1019,7 @@ public class HttpClient : Disposable {
         } else if let Failure(reason) = parsed {
             return FailedResponse(HttpError.InvalidUri(reason))
         }
-        Panic("URI parser returned no outcome")
-        return FailedResponse(HttpError.InvalidRequest("Invalid URI"))
+        return Panic("URI parser returned no outcome")
     }
 
     /// Uses the same base-resolution rules as the string overload.
@@ -1046,8 +1036,7 @@ public class HttpClient : Disposable {
         } else if let Failure(reason) = parsed {
             return FailedResponse(reason)
         }
-        Panic("Request construction returned no outcome")
-        return FailedResponse(HttpError.InvalidRequest("Invalid request"))
+        return Panic("Request construction returned no outcome")
     }
 
     private func CreateDelete(uri: Uri) -> Result<HttpClientRequest, HttpError> {
@@ -1068,8 +1057,7 @@ public class HttpClient : Disposable {
         } else if let Failure(reason) = parsed {
             return FailedResponse(HttpError.InvalidUri(reason))
         }
-        Panic("URI parser returned no outcome")
-        return FailedResponse(HttpError.InvalidRequest("Invalid URI"))
+        return Panic("URI parser returned no outcome")
     }
 
     /// Uses the same base-resolution rules as the string overload.
@@ -1086,8 +1074,7 @@ public class HttpClient : Disposable {
         } else if let Failure(reason) = parsed {
             return FailedResponse(reason)
         }
-        Panic("Request construction returned no outcome")
-        return FailedResponse(HttpError.InvalidRequest("Invalid request"))
+        return Panic("Request construction returned no outcome")
     }
 
     private func CreateHead(uri: Uri) -> Result<HttpClientRequest, HttpError> {
@@ -1170,8 +1157,7 @@ public class HttpClient : Disposable {
                     return Failure(HttpError.InvalidUri(reason))
                 }
             }
-            Panic("URI resolution returned no outcome")
-            return Failure(HttpError.InvalidRequest("Invalid URI"))
+            return Panic("URI resolution returned no outcome")
         }
         return Ok(uri)
     }
