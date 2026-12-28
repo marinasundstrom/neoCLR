@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
-- Added absolute temperatures and signed temperature differences in Neo.Units with kelvin, Celsius and Fahrenheit conversion, subtraction and localized formatting.
+- Added absolute temperatures and signed temperature differences in Neo.Units with kelvin, Celsius and Fahrenheit conversion, subtraction and localized formatting. The API reference includes both value types, their shared scale and the two construction errors.
 
 ### 2026-12-28
 
