@@ -3,11 +3,15 @@ import System.Globalization.*
 import System.Time.*
 import Neo.Units.*
 
+func FormatQuantity<T>(value: T, unit: T::Unit, culture: Culture) -> string where T: Neo.Units.Quantity {
+    return value.ToString(unit, UnitDisplay.FullName, culture)
+}
+
 func Main() {
     let formatter = LengthFormatter()
     let length = Length(2400.5m)
     Console.WriteLine(length.ToString())
-    Console.WriteLine(length.ToString(LengthUnit.Meters, UnitDisplay.FullName, Culture.EnglishUnitedKingdom))
+    Console.WriteLine(FormatQuantity(length, LengthUnit.Meters, Culture.EnglishUnitedKingdom))
     let kilometers = LengthFormat.Create(LengthUnit.Kilometers, UnitDisplay.Symbol, 2)!
     let lengthNames = LengthFormat(LengthUnit.Kilometers, UnitDisplay.FullName)
     Console.WriteLine(formatter.Format(length, kilometers, Culture.SwedishSweden))
@@ -20,7 +24,7 @@ func Main() {
 
     let speed = Speed.FromKilometersPerHour(36m)
     Console.WriteLine(speed.ToString())
-    Console.WriteLine(speed.ToString(SpeedUnit.KilometersPerHour, UnitDisplay.FullName, Culture.EnglishUnitedKingdom))
+    Console.WriteLine(FormatQuantity(speed, SpeedUnit.KilometersPerHour, Culture.EnglishUnitedKingdom))
 
     let roadSpeed = Speed.FromKilometersPerHour(96.56064m)
     Console.WriteLine(roadSpeed.ToString(SpeedUnit.MilesPerHour, UnitDisplay.Symbol, Culture.Invariant))
