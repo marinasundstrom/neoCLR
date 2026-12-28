@@ -96,7 +96,9 @@ The shipping-label sample defines `Mass` in a library that uses the public
 `Quantity` and `Formattable` contracts. Its app reads 1250 grams and passes
 the quantity to two translations of the same key. Swedish prints
 `Paketets vikt: 1,25 kg`. US English prints `Shipping weight: 2.8 pounds`.
-The resource chooses the unit and precision. [Shipping-label sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/shipping-labels)
+The resource chooses the unit and precision. The app registers a JSON converter
+for storage and transport. A shipment received in grams is written as
+`{"Weight":{"value":1.25,"unit":"kg"}}` in either culture. [Shipping-label sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/shipping-labels)
 
 ### Read a quantity
 

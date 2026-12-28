@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-29 — Serialize a quantity across an application boundary
+
+The author pointed to the [UnitsNet converter tests](https://github.com/angularsen/UnitsNet/blob/master/UnitsNet.Serialization.SystemTextJson.Tests/JsonQuantityConverterTest.cs) and asked how quantities should be serialized. The assistant proposed an opt-in converter that reads an explicit value and unit and writes the stored SI magnitude. The author chose the external Mass type for the first implementation. The [shipping sample](../samples/shipping-labels/) registers the converter on its own serializer options. Its wire contract requires both fields and preserves the decimal quantity across a shipment round trip, while the two label catalogues select their own display units.
+
 ## 2026-12-28 — Extend quantities from a separate assembly
 
 The author asked for a quantity that another library could implement entirely through public APIs. The assistant proposed mass and a shipping label. The author chose kilograms, grams and pounds with Swedish and US English labels. The [sample](../samples/shipping-labels/) reuses the public quantity, formatting, decimal parsing and localizer contracts. The library supplies its own symbol parsing, placeholder syntax and names. Extending an existing quantity’s unit set remains a separate question.

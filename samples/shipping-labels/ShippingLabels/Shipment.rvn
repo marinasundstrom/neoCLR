@@ -1,0 +1,59 @@
+import System.*
+import System.Data.Json.*
+import System.Globalization.*
+import System.Introspection.*
+import System.Result.*
+import Parcel.Units.*
+
+public class Shipment {
+    init() { }
+    var Weight: Mass { get; set; } = Mass(0m)
+}
+
+// The application owns the wire contract and registers it on the options it uses.
+public class MassJsonConverter : JsonConverter<Mass> {
+    init(): base() { }
+
+    override func Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions) -> Result<Mass, JsonReadMappingError> {
+        if reader.TokenType != JsonTokenType.StartObject { return Failure(JsonReadMappingError.TypeMismatch("mass object")) }
+        var magnitude = ""
+        var symbol = ""
+        var hasUnit = false
+        while reader.Read() && reader.TokenType != JsonTokenType.EndObject {
+            let name = reader.GetString().MapError(error => JsonReadMappingError.FromReader(error))?
+            if !reader.Read() { return Failure(JsonReadMappingError.MissingField(name)) }
+            if name == "value" {
+                if reader.TokenType != JsonTokenType.Number { return Failure(JsonReadMappingError.TypeMismatch("number in value")) }
+                magnitude = reader.GetNumberText().MapError(error => JsonReadMappingError.FromReader(error))?
+            } else if name == "unit" {
+                if reader.TokenType != JsonTokenType.String { return Failure(JsonReadMappingError.TypeMismatch("string in unit")) }
+                symbol = reader.GetString().MapError(error => JsonReadMappingError.FromReader(error))?
+                hasUnit = true
+            } else {
+                reader.Skip().MapError(error => JsonReadMappingError.FromReader(error))?
+            }
+        }
+        if magnitude == "" { return Failure(JsonReadMappingError.MissingField("value")) }
+        if !hasUnit { return Failure(JsonReadMappingError.MissingField("unit")) }
+        let amount = MassNumber.Read(magnitude)?
+        if symbol == "kg" { return Ok(Mass(amount)) }
+        if symbol != "g" && symbol != "lb" {
+            return Failure(JsonReadMappingError.ConverterFailure(JsonError.Converter("Unsupported mass unit: " + symbol)))
+        }
+        let result = if symbol == "g" { Mass.FromGrams(amount) } else { Mass.FromPounds(amount) }
+        // Division by 1000 adds three places. The pound factor, 0.45359237,
+        // adds eight and its coefficient has no factor of two or five.
+        let required = MassNumber.MinimumScale(amount) + (if symbol == "g" { 3 } else { 8 })
+        if amount != 0m && result.Kilograms.Scale < required { return Failure(MassNumber.RangeError()) }
+        return Ok(result)
+    }
+
+    override func Write(writer: Utf8JsonWriter, value: Mass, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError> {
+        writer.WriteStartObject().MapError(error => JsonWriteMappingError.FromWriter(error))?
+        writer.WritePropertyName("value").MapError(error => JsonWriteMappingError.FromWriter(error))?
+        writer.WriteNumberText(value.Kilograms.ToString("G", Culture.Invariant)).MapError(error => JsonWriteMappingError.FromWriter(error))?
+        writer.WritePropertyName("unit").MapError(error => JsonWriteMappingError.FromWriter(error))?
+        writer.WriteStringValue("kg").MapError(error => JsonWriteMappingError.FromWriter(error))?
+        return writer.WriteEndObject().MapError(error => JsonWriteMappingError.FromWriter(error))
+    }
+}

@@ -7,6 +7,8 @@ See the [compiled sample](../samples/json-converters/README.md) and
 
 ## Registering and selecting converters
 
+The [shipping-label sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/shipping-labels) registers a converter for a value-type DTO property. It reads a mass in grams, kilograms or pounds and writes its exact decimal kilogram value with `WriteNumberText`.
+
 Derive `JsonConverter<T>` and implement:
 
 - `Read(reader: Utf8JsonReader, type: TypeInfo, options: JsonSerializerOptions)
