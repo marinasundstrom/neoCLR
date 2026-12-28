@@ -2,7 +2,9 @@ import Neo.Units.*
 import Neo.Localization.*
 import System.*
 import System.Globalization.*
+import System.Optional.*
 import System.Time.*
+import System.Text.*
 
 func FormatQuantity<T>(value: T, unit: T::Unit, culture: Culture) -> string where T: Neo.Units.Quantity {
     return value.ToString(unit, UnitDisplay.FullName, culture)
@@ -12,6 +14,31 @@ func CheckName(value: decimal, digits: int, culture: Culture, expected: string) 
     let options = LengthFormat.Create(LengthUnit.Meters, UnitDisplay.FullName, digits)!
     let actual = LengthFormatter().Format(Length(value), options, culture)
     if actual != expected { Panic("Expected " + expected + ", got " + actual) }
+}
+
+class TripResources : Localizer {
+    val Culture: Culture => System.Globalization.Culture.SwedishSweden
+    func Find(key: string) -> Optional<string> {
+        if key == "Trip" { return Some("Sträcka: {0}, fart: {1}") }
+        return None
+    }
+    val self[key: string]: string {
+        get {
+            if Find(key) is Some(let text) { return text }
+            return key
+        }
+    }
+}
+
+func CheckPlaceholders() {
+    let length = Length(2.50m)
+    let speed = Speed(1.5m)
+    let resources: Localizer = TripResources()
+    if resources["Trip", length, speed] != "Sträcka: 2,50 m, fart: 1,5 m/s" { Panic("Swedish quantity placeholders") }
+    if String.Format(Culture.Invariant, "{0:g}, {1:G}", length, speed) != "2.50 m, 1.5 m/s" { Panic("General quantity format") }
+    let captured: FormattableText = "${length}, ${speed:G}"
+    if captured.Render(Culture.SwedishSweden) != "2.50 m, 1,5 m/s" { Panic("Captured plain and formatted quantities") }
+    if "${length}, ${speed}" != "2.50 m, 1.5 m/s" { Panic("Plain quantity interpolation") }
 }
 
 func CheckParsing() {
@@ -43,6 +70,7 @@ func Main(args: string[]) {
         Panic("Unexpected speed: " + invalid.ToString())
     }
     CheckParsing()
+    CheckPlaceholders()
     let meter = Length(1m)
     let equivalent = Length.FromKilometers(0.001m)
     if meter != equivalent || meter == Length(2m) || meter.GetHashCode() != equivalent.GetHashCode() {

@@ -53,6 +53,16 @@ let full = LengthFormat(LengthUnit.Meters, UnitDisplay.FullName)
 Console.WriteLine(localized.Format(Length(1m), full, Culture.Invariant)) // reading 1!
 ```
 
+## Use quantities in translated text
+
+Pass the quantity directly to the localizer. For a Swedish resource
+`"Trip": "Sträcka: {0}, fart: {1}"`, the expression
+`resources["Trip", Length(2.50m), Speed(1.5m)]` produces
+`Sträcka: 2,50 m, fart: 1,5 m/s`. Both values implement `System.Formattable`.
+An empty format or `G`/`g` uses the supplied culture with the SI symbol.
+Use the typed display overload to select another unit or its full name.
+Plain interpolation uses the invariant parameterless display.
+
 ## Parse a reading
 
 Pass the culture used for the number. `Length.Parse("1,5 km", Culture.SwedishSweden)`
