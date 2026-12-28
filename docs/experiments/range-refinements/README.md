@@ -111,3 +111,30 @@ The [consumer](signatures/Consumer.rvn) also writes through
 `FieldWriteError.InvalidValue` and leaves the stored integer intact.
 The fixture covers instance fields and a static field. The compiler rejects a writable reference to the imported Percentage field.
 Unsafe or hand-authored bytecode remains outside the experiment.
+
+## Value sets, identity and target support
+
+An inline range denotes the values of its underlying machine type that satisfy
+the bounds. This makes interval containment useful evidence for a by-value
+conversion. A named declaration also introduces domain identity. Two
+declarations over the same interval can represent different quantities.
+
+F* uses predicate implication to support refinement subtyping. Dafny offers both
+subset types and nominal newtypes, giving a close precedent for separating these
+decisions. Ada likewise distinguishes a type from a subtype obtained by
+constraining its values. [F* tutorial](https://fstar-lang.org/tutorial/book/part1/part1_getting_off_the_ground.html),
+[Dafny reference](https://dafny.org/dafny/DafnyRef/DafnyRef), [Ada reference](https://ada-rapporteur-group.github.io/ARM/Ada_2022/RM-3-2.html).
+
+A proposed shared Raven contract would check endpoints in the declared integer
+type, prove interval containment, preserve named identity and require explicit
+extraction. Arithmetic must use the target operation's overflow semantics.
+Intervals excluding zero need a separate initialization policy before mutable
+fields or zero-initialized arrays can safely expose them.
+
+For .NET, a candidate named representation is a value type with checked
+construction and an explicit conversion to the underlying scalar. An inline
+parameter could retain its primitive signature and check incoming values in
+the callee. Public mutable primitive fields cannot enforce such a check on
+ordinary external writes. For neoCLR, the next design question is how native
+metadata and reflection should expose declared identity alongside storage type,
+including boxing and generic arguments. These are target design options.

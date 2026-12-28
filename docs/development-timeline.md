@@ -1,5 +1,13 @@
 # Development conversation record
 
+## 2026-12-28 — Range membership and declared identity
+
+The author asked whether a bounded machine integer should be understood as a
+subset, and which guarantees Raven could share across .NET and neoCLR. The
+assistant compared F*, Dafny and Ada and proposed shared source-level membership
+and conversion rules, with separate target decisions about storage, metadata
+and enforcement. Target adoption remains open. See the [experiment design notes](experiments/range-refinements/README.md#value-sets-identity-and-target-support).
+
 ## 2026-12-28 — Separate reflection from range semantics
 
 The author questioned whether the runtime should implement ranges and requested
