@@ -15,6 +15,16 @@ func Main(args: string[]) {
         let invalid = Length(1m) / Duration.FromTicks(0L)
         Panic("Unexpected speed: " + invalid.ToString())
     }
+    let meter = Length(1m)
+    let equivalent = Length.FromKilometers(0.001m)
+    if meter != equivalent || meter == Length(2m) || meter.GetHashCode() != equivalent.GetHashCode() {
+        Panic("Length record equality")
+    }
+    let pace = Speed(10m)
+    let samePace = Speed.FromKilometersPerHour(36m)
+    if pace != samePace || pace == Speed(20m) || pace.GetHashCode() != samePace.GetHashCode() {
+        Panic("Speed record equality")
+    }
     CheckName(1.4m, 0, Culture.Invariant, "1 meter")
     CheckName(-1m, 0, Culture.Invariant, "-1 meter")
     CheckName(1.5m, 0, Culture.Invariant, "2 meters")

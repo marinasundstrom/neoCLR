@@ -6,9 +6,7 @@ import System.Time.*
 import Neo.Localization.*
 
 /// A speed expressed in decimal metres per second.
-public struct Speed {
-    /// Constructs a speed in metres per second.
-    init(metersPerSecond: Decimal) { MetersPerSecond = metersPerSecond }
+public record struct Speed(val MetersPerSecond: Decimal) {
 
     /// Converts kilometres per hour to metres per second using Decimal precision.
     static func FromKilometersPerHour(value: Decimal) -> Speed => Speed(value / 3.6m)
@@ -19,8 +17,6 @@ public struct Speed {
     /// Constructs a speed in international miles per hour, storing metres per second.
     static func FromMilesPerHour(value: Decimal) -> Speed => Speed(value * MetersPerSecondPerMph)
 
-    /// Speed in metres per second.
-    val MetersPerSecond: Decimal
     /// Speed in kilometres per hour.
     val KilometersPerHour: Decimal => MetersPerSecond * 3.6m
 
