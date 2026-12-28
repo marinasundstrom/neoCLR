@@ -1,0 +1,13 @@
+import Raven.Macros.*
+
+func Main() {
+    let known = "ok"
+    let root = xml! {
+        <root label="missingAttribute">
+            <item bare=$missingBare />
+            <item label="prefix-$known-${known + missingAttribute}" />
+            <item>$missingContent</item>
+            <item>${known + missingOperand}</item>
+        </root>
+    }
+}
