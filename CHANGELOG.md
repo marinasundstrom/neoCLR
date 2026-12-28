@@ -6,9 +6,13 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+## 0.1.0-preview.22 — 2026-12-28
+
+[Release notes](docs/preview-22-release-notes.md) · [macOS ARM64 qualification](docs/validation/preview22-macos/README.md)
+
 ### 2026-12-28
 
-- Prepared the macOS ARM64 runtime version and matching Raven toolchain attributions for Preview 22 qualification.
+- Qualified the macOS ARM64 runtime and matching Raven SDK and VS Code extension for Preview 22. The extracted SDK built all five macro samples, and the query sample produced identical output on the interpreter and JIT.
 
 - Added an active experiment list to the README and a documentation example for native integer range refinements, with direct links to the published experiment branch and sample.
 
