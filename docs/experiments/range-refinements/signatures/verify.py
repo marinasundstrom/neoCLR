@@ -1,5 +1,6 @@
 """Cross-assembly test of the experimental erased range signatures."""
 import argparse
+import json
 import os
 import runpy
 import re
@@ -23,10 +24,24 @@ with tempfile.TemporaryDirectory() as tmp:
         return build(args.compiler, args.sdk, work, name, (here / file).read_text(), refs, executable)
     marker = compile("RangeMetadata", "Attribute.rvn", [])
     library = compile("RangeContracts", "Contracts.rvn", [marker])
+    assembly_listing = work / "contracts.neoil"
+    subprocess.run([args.bin / "neoclr", "disassemble", library, assembly_listing], check=True)
+    listing = assembly_listing.read_text()
+    metadata, _ = json.JSONDecoder().raw_decode(listing[listing.index("{"):])
+    progress = next(t for t in metadata["types"] if t.get("origin", {}).get("name") == "Demo.Progress.Progress")
+    fields = {f["name"]: f["ty"] for f in progress["fields"]}
+    for name in ("NamedLevel", "InlineLevel"):
+        if fields.get(f"<{name}>k__BackingField") != "Int32":
+            raise AssertionError(f"Expected Int32 backing storage for {name}")
     app = compile("RangeConsumer", "Consumer.rvn", [marker, library], True)
     subprocess.run(["dotnet", args.probe, work / "RangeConsumer/RangeConsumer.rvnproj", "--signature-ranges"],
                    check=True, env=dict(os.environ, NeoClrBundleRoot=str(args.sdk)))
     rejected = {
+        "BadNamedProperty": "func Set(p: Progress) { p.NamedLevel = 101 }",
+        "BadGetter": "public class BadGetter { val Level: int is 0..=100 => 101 }",
+        "BadInitializer": "public class BadInitializer { var Level: int is 0..=100 { get; set; } = 101 }",
+        "BadCompound": "func Raise(p: Progress) { p.NamedLevel += 1 }",
+        "BadInlineProperty": "func Reset(p: Progress) { p.InlineLevel = -1 }",
         "BadNamed": "func BadNamed() -> int => Progress.Named(101)",
         "BadInline": "func BadInline() -> int => Progress.Inline(101)",
         "BadTail": "public class BadTail { static func Invalid() -> int is 0..=100 { 101 } }",
@@ -42,14 +57,14 @@ with tempfile.TemporaryDirectory() as tmp:
             raise AssertionError(error.stdout + error.stderr) from error
     else:
         raise AssertionError("Invalid input or result unexpectedly compiled")
-    print("Rejected named and inline calls and an invalid return")
+    print(f"Verified {len(rejected)} rejected calls, writes, initializers and results")
 
     core = args.sdk / "lib/System.Runtime.dll"
     scripts = here.parents[3] / "scripts"
     resolve = runpy.run_path(str(scripts / "build-native-project.py"))["resolve_project_retention"]
     roots = runpy.run_path(str(scripts / "run-native-sample.py"))["reflection_roots"]
     policy = resolve(args.bin / "neoclr", library,
-                     [{"name": "Demo.Progress.Progress", "retain": ["invokeMethods"]}],
+                     [{"name": "Demo.Progress.Progress", "retain": ["invokeMethods", "properties"]}],
                      lambda cmd: subprocess.run(cmd, check=True), [], roots)
     for engine in ("interpreter", "jit"):
         command = [args.bin / "neoclr", "run", app, "--execution", engine, "--system",

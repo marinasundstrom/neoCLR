@@ -7,6 +7,28 @@ import System.Runtime.Reflection.*
 
 func Main() {
     if Progress.Inline(Progress.Named(42)) != 42 { Panic("Imported range evidence") }
+    let progress = Progress()
+    progress.NamedLevel = 42
+    progress.InlineLevel = progress.NamedLevel
+    if Progress.Named(progress.InlineLevel) != 42 { Panic("Imported property range evidence") }
+    var properties = 0
+    for property in typeof(Progress).GetProperties() {
+        if property.Name == "NamedLevel" || property.Name == "InlineLevel" {
+            if !property.PropertyType.Equals(typeof(int)) { Panic("Expected Int32 property") }
+            property.SetValue(progress, 0)!
+            property.SetExactValue(progress, 100)!
+            if property.SetValue(progress, 101) is not Failure(PropertyWriteError.InvalidValue) { Panic("Accepted 101") }
+            if property.SetExactValue(progress, -1) is not Failure(PropertyWriteError.InvalidValue) { Panic("Accepted -1") }
+            if property.GetValue(progress)! is not int previous || previous != 100 { Panic("Rejected write changed the property") }
+            properties += 1
+        }
+        if property.Name == "Unrestricted" {
+            property.SetValue(progress, 101)!
+            if progress.Unrestricted != 101 { Panic("Plain Int32 property") }
+            properties += 1
+        }
+    }
+    if properties != 3 { Panic("Missing reflected properties") }
     var checked = 0
     for method in typeof(Progress).GetMethods(BindingFlags.Public | BindingFlags.Static) {
         if method.Name == "Named" || method.Name == "Inline" {

@@ -93,7 +93,12 @@ pub fn parameter_int32_range(module: &Module, f: &Function, index: usize) -> Opt
     })
 }
 
-fn in_parameter_range(module: &Module, f: &Function, index: usize, argument: &Value) -> bool {
+pub(crate) fn in_parameter_range(
+    module: &Module,
+    f: &Function,
+    index: usize,
+    argument: &Value,
+) -> bool {
     let Some((min, max)) = parameter_int32_range(module, f, index) else {
         return true;
     };

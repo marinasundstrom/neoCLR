@@ -3,6 +3,10 @@ module Demo.Progress
 public type Percentage = int is 0..=100
 
 public class Progress {
+    var NamedLevel: Percentage { get; set; }
+    var InlineLevel: int is 0..=100 { get; set; }
+    var Unrestricted: int { get; set; }
+
     static func Named(value: Percentage) -> Percentage => value
     static func Inline(value: int is 0..=100) -> int is 0..=100 => value
 }

@@ -58,7 +58,22 @@ python3 docs/experiments/range-refinements/signatures/verify.py \
 
 The runner supplies the experimental metadata attribute from a separate assembly
 and opts the native project compiler into signature lowering. The test only
-covers by-value Int32 method parameters and results. The named declaration
+covers by-value Int32 method parameters, results and ordinary properties. The named declaration
 continues to use the earlier marker struct for its identity. This experiment
 does not define erasure for fields, generic arguments, or overloads differing
 only by their refinements.
+
+## Property reads and writes
+
+```raven
+var NamedLevel: Percentage { get; set; }
+var InlineLevel: int is 0..=100 { get; set; }
+```
+
+The property row, getter result and setter parameter preserve the declared
+refinement. Both auto-properties store Int32 in their backing fields. A
+consumer can pass either read to a method requiring the same range.
+`PropertyInfo.SetValue` and `SetExactValue` validate the integer before calling
+the setter. Writing 101 returns `PropertyWriteError.InvalidValue` and preserves
+the previous value. The [consumer](signatures/Consumer.rvn) also writes 101
+to an unrestricted Int32 property for comparison.

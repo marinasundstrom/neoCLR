@@ -133,7 +133,7 @@ fn resolve(module: &Module, args: &[Value], setter: bool, exact: bool) -> Result
         } else {
             value_matches(module, &args[3], &property.ty)
         };
-        if !valid {
+        if !valid || !crate::reflection_members::in_parameter_range(module, &method, 0, &args[3]) {
             return Err(Error::InvalidValue);
         }
     }
