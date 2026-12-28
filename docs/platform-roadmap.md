@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Preview 21 (2026-12-28)** ships the macOS ARM64 runtime, libraries, Raven SDK and editor. Windows x64 stays on Preview 20. See the [release notes](preview-21-release-notes.md) and [package qualification](validation/preview21-macos/README.md).
+
 **Retained reflection invocation (2026-12-27).** The JIT now supports public method invocation and argument-based constructor search on retained nongeneric reference classes. The [cross-engine fixture](experiments/reflection-members/Invocation.rvn) covers return values, dispatch and typed failures.
 
 The [nominal callable integration fixture](experiments/nominal-callables/README.md)

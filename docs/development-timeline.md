@@ -1,5 +1,14 @@
 # Development conversation record
 
+## 2026-12-28 — Preview 21 release scope
+
+The author requested a new release and website deployment, authorized publication
+after package qualification, then deferred Windows. The assistant cancelled the
+Windows build and kept its install link on Preview 20. The separate macOS AOT
+kit failed its console check, so the release covers the interpreter and JIT.
+The [qualification record](validation/preview21-macos/README.md) lists the checks
+and package inputs.
+
 ## 2026-12-28 — Associated types in union source
 
 The author asked why Result and Optional still spelled out type arguments on

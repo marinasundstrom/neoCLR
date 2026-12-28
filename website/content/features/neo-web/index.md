@@ -45,7 +45,7 @@ Serve static assets with `app.UseStaticFiles("public")!`. A GET for `/images/log
 
 ## Request localization
 
-> **Preview availability** — Request localization requires a development SDK newer than Preview 20.
+> **Availability** — Request localization is available in Preview 21 for macOS ARM64.
 
 Enable request localization with `UseRequestLocalization`. An endpoint can choose its message with `context.UILanguage` and format its values with `context.Culture`. Applications configure the supported values and defaults for each. The [elapsed-time sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization) loads English and French JSON catalogues at startup. The French template puts its duration first and uses the decimal separator selected for that request. [API reference](/docs/neo-web.html#request-localization-development-after-preview-20)
 

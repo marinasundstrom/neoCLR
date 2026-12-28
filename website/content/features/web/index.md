@@ -68,7 +68,7 @@ client against a fragmented response. The program prints `HTTP 200` and `Café �
 
 ## Retrying an outbound request
 
-> **Preview availability** — Client retries require a build newer than Preview 20.
+> **Availability** — Client retries are available in Preview 21 for macOS ARM64.
 
 HttpClient can retry bodyless GET and HEAD requests.
 Set `client.MaxRetries = 2` before sending to allow up to three attempts.
@@ -84,7 +84,7 @@ one second and sends a second GET. The endpoint returns 200 with the report.
 
 ## Client cookies
 
-> **Preview availability** — Client cookies require a build newer than Preview 20.
+> **Availability** — Client cookies are available in Preview 21 for macOS ARM64.
 
 HttpClient keeps server-issued cookies between requests. Each default client has
 its own store. Configure HttpSocketHandler before use to disable automatic cookies
@@ -110,7 +110,7 @@ The response-returning variant,
 `(HttpServerRequest) -> Task<Result<HttpServerResponse, HttpError>>`, remains available.
 The server admits up to 16 exchanges. While one handler awaits I/O, another request can advance.
 
-> **Preview availability** — Accept recovery requires a build newer than Preview 20.
+> **Availability** — Accept recovery is available in Preview 21 for macOS ARM64.
 
 A peer that disconnects during accept leaves the
 listener available to other clients. When socket capacity runs out, the server

@@ -1,5 +1,11 @@
 # Toolchain and release tracking
 
+## Preview 21 — 2026-12-28
+
+The macOS ARM64 bundle pairs neoCLR Preview 21 with the Raven SDK and VS Code
+extension `0.1.21-neoclr.20261228.1`. See the [package qualification](../validation/preview21-macos/README.md)
+and [release notes](../preview-21-release-notes.md). Windows x64 remains on Preview 20.
+
 ## Preview 20 — 2026-12-20
 
 [Release notes](../preview-20-release-notes.md) and
