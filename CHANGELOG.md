@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
-- Recorded a proposal for parameterized SQL interpolation and provider-specific SQL macros in the development timeline.
+- Recorded a proposal for parameterized SQL interpolation and provider-specific SQL authoring macros (grammar checks, highlighting and completion) and separate analyzers in the development timeline.
 
 - Revised the three application cases around a station report and its acknowledgement, a visit counted by WebDemo, and a named PostgreSQL query mapped to a person. Each case links to its sample and related feature guides.
 
