@@ -1,0 +1,59 @@
+module Neo.Humanizer
+
+import System.*
+import System.Globalization.*
+
+internal enum TemporalUnit {
+    Day
+    Hour
+    Minute
+    Second
+}
+
+internal static class TemporalWords {
+    static func Supports(culture: Culture) -> bool =>
+        culture.Name == "" || culture.Language.Code == "en" || culture.Language.Code == "sv"
+
+    static func Count(value: long, unit: TemporalUnit, culture: Culture) -> string {
+        let single = value == 1
+        let number = value.ToString("D", culture) + " "
+        if culture.Language.Code == "sv" {
+            let swedish = match unit {
+                TemporalUnit.Day => if single { "dag" } else { "dagar" }
+                TemporalUnit.Hour => if single { "timme" } else { "timmar" }
+                TemporalUnit.Minute => if single { "minut" } else { "minuter" }
+                _ => if single { "sekund" } else { "sekunder" }
+            }
+            return number + swedish
+        }
+        let word = match unit {
+            TemporalUnit.Day => "day"
+            TemporalUnit.Hour => "hour"
+            TemporalUnit.Minute => "minute"
+            _ => "second"
+        }
+        return if single { number + word } else { number + word + "s" }
+    }
+
+    static func Relative(amount: string, future: bool, culture: Culture) -> string {
+        if culture.Language.Code == "sv" {
+            return if future { "om " + amount } else { "för " + amount + " sedan" }
+        }
+        return if future { "in " + amount } else { amount + " ago" }
+    }
+
+    // Subtract whole seconds and fractional remainders separately. Even the span
+    // between the two extreme instants fits in seconds, but it overflows in ticks.
+    static func SecondsBetween(earlier: long, later: long) -> long {
+        let seconds = later / 10000000L - earlier / 10000000L
+        let remainder = later % 10000000L - earlier % 10000000L
+        if remainder < 0 { return seconds - 1L }
+        return seconds + remainder / 10000000L
+    }
+
+    static func AppendPart(text: string, value: long, unit: TemporalUnit, culture: Culture) -> string {
+        if value == 0 { return text }
+        let part = Count(value, unit, culture)
+        return if text == "" { part } else { text + ", " + part }
+    }
+}

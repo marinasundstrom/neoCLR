@@ -1,0 +1,20 @@
+module Neo.Humanizer
+
+import System.Globalization.*
+import System.Time.*
+
+/// Describes a calendar date relative to another calendar date.
+public extension DateHumanization for Date {
+    /// Returns today, yesterday, tomorrow or a relative day count in English or Swedish.
+    /// Other languages use the target date's ordinary culture-specific display.
+    func Humanize(relativeTo: Date, culture: Culture) -> string {
+        if !TemporalWords.Supports(culture) { return self.ToString(culture) }
+        let days = self.DayNumber - relativeTo.DayNumber
+        let swedish = culture.Language.Code == "sv"
+        if days == 0 { return if swedish { "i dag" } else { "today" } }
+        if days == -1 { return if swedish { "i går" } else { "yesterday" } }
+        if days == 1 { return if swedish { "i morgon" } else { "tomorrow" } }
+        let count = if days < 0 { -days } else { days }
+        return TemporalWords.Relative(TemporalWords.Count(count, TemporalUnit.Day, culture), days > 0, culture)
+    }
+}

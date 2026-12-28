@@ -34,6 +34,20 @@ Pass `HumanizedInteger(position)` as the argument to a localizer or to `String.F
 
 The three names are case-sensitive. Ordinary integer placeholders such as `{0}` and `{0:D3}` still work. In the [ranking sample](../../samples/humanizer/), English selects `ordinal` and Swedish selects `ordinal-words` for the same resource key.
 
+## Describe dates, instants and durations
+
+Pass a comparison value to describe when something happened. Pass a duration on its own to describe how long it took. All three extensions take an explicit culture.
+
+| Expression | English | Swedish |
+| --- | --- | --- |
+| `published.Humanize(today, culture)` (February 29 compared with March 1) | yesterday | i går |
+| `start.Humanize(asOf, culture)` (09:00 UTC compared with 12:00 UTC) | 3 hours ago | för 3 timmar sedan |
+| `elapsed.Humanize(culture)` (125 minutes) | 2 hours, 5 minutes | 2 timmar, 5 minuter |
+
+`Date` compares calendar days. Within one day of the reference it gives yesterday, today or tomorrow. `Instant` measures elapsed time and uses the largest whole unit from days through seconds. An elapsed day is 24 hours. Differences under one second read as “now” or “nu”.
+
+`Duration` lists each nonzero component from days through seconds. It truncates fractional seconds toward zero and prefixes a negative amount with a single minus sign. Invariant culture uses English. Other languages fall back to the date's localized display, the instant's UTC text or the duration's short `g` format. The overloads follow the distinction between calendar dates and elapsed time in [Humanizer’s temporal scenarios](https://humanizr.net/docs/scenarios/dates-times-durations-and-age/).
+
 Include `--with-humanizer` when building the native library bundle. The [consumer tests](tests/Main.rvn) exercise the extensions through a compiled library.
 
 The name follows Humanizer's distinction between numeric ordinals, cardinal words and ordinal words. The suffix rules follow CLDR's English and Swedish ordinal categories. [Humanizer number scenarios](https://humanizr.net/docs/scenarios/numbers-in-words-and-ordinals/) · [CLDR language rules](https://www.unicode.org/cldr/charts/49/supplemental/language_plural_rules.html)

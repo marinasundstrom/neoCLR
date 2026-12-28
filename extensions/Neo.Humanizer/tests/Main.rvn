@@ -1,12 +1,14 @@
 import Neo.Humanizer.*
 import System.*
 import System.Globalization.*
+import System.Time.*
 
 func Check(actual: string, expected: string) {
     if actual != expected { Panic("Expected " + expected + ", got " + actual) }
 }
 
 func Main() {
+    CheckTemporal()
     Check(2.Ordinalize(), "2nd")
     let sv = Culture.SwedishSweden
     Check(3.Ordinalize(sv), "3:e")
@@ -57,4 +59,41 @@ func Main() {
     Check(String.Format(sv, forms, rank), "2:a / två / andra")
     Check(String.Format(sv, "{0} / {0:D3}", rank), "2 / 002")
     Check(String.Format(ar, forms, HumanizedInteger(dozen)), dozen.ToString("D", ar) + " / " + dozen.ToString("D", ar) + " / " + dozen.ToString("D", ar))
+}
+
+func CheckTemporal() {
+    let en = Culture.EnglishUnitedStates
+    let sv = Culture.SwedishSweden
+    let leap = Date.Create(2024, 2, 29)!
+    let march = Date.Create(2024, 3, 1)!
+    Check(leap.Humanize(march, en), "yesterday")
+    Check(leap.Humanize(march, sv), "i går")
+    Check(march.Humanize(leap, sv), "i morgon")
+    Check(march.Humanize(march, en), "today")
+    Check(march.Humanize(leap.AddDays(-1)!, en), "in 2 days")
+    Check(leap.Humanize(march.AddDays(1)!, sv), "för 2 dagar sedan")
+
+    let epoch = Instant.FromUnixTimeTicks(0L)
+    Check(epoch.Humanize(epoch, en), "now")
+    Check(Instant.FromUnixTimeTicks(9999999L).Humanize(epoch, sv), "nu")
+    Check(Instant.FromUnixTimeTicks(-9999999L).Humanize(Instant.FromUnixTimeTicks(1L), en), "1 second ago")
+    Check(Instant.FromUnixTimeTicks(599999999L).Humanize(epoch, en), "in 59 seconds")
+    Check(Instant.FromUnixTimeTicks(600000000L).Humanize(epoch, sv), "om 1 minut")
+    Check(Instant.FromUnixTimeTicks(-71999999999L).Humanize(epoch, sv), "för 1 timme sedan")
+    Check(Instant.FromUnixTimeTicks(864000000000L).Humanize(epoch, en), "in 1 day")
+    let minimum = -9223372036854775807L - 1L
+    let maximum = 9223372036854775807L
+    Check(Instant.FromUnixTimeTicks(minimum).Humanize(Instant.FromUnixTimeTicks(maximum), en), "21350398 days ago")
+
+    Check(Duration.FromTicks(0L).Humanize(sv), "0 sekunder")
+    Check(Duration.FromTicks(-1L).Humanize(en), "0 seconds")
+    Check(Duration.FromTicks(75000000000L).Humanize(sv), "2 timmar, 5 minuter")
+    Check(Duration.FromTicks(-864019999999L).Humanize(en), "-1 day, 1 second")
+    Check(Duration.FromTicks(minimum).Humanize(en), "-10675199 days, 2 hours, 48 minutes, 5 seconds")
+
+    let ar = Culture.ArabicEgypt
+    Check(march.Humanize(leap, ar), march.ToString(ar))
+    Check(epoch.Humanize(epoch, ar), epoch.ToString())
+    let fraction = Duration.FromTicks(15L)
+    Check(fraction.Humanize(ar), fraction.ToString("g", ar))
 }
