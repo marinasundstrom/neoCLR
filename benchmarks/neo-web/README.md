@@ -129,3 +129,19 @@ compiled object measured 112.23 to 2.32 ms for direct dispatch and 219.36 to
 3.46 ms through middleware. The Field Notes AOT build itself stops at
 `neoCLR.Runtime.FileOpenRead`, which currently has a macOS managed-JIT binding.
 A separate decoder experiment gave mixed interpreter results and was dropped.
+
+With file metadata and conditional requests enabled, the 668-byte stylesheet
+produced the following warm loopback medians. Each request used a fresh
+connection. Two warm-up rounds preceded five measured rounds per engine.
+
+| Request | Body bytes | Interpreter (ms) | Paced JIT (ms) |
+| --- | ---: | ---: | ---: |
+| GET, 200 | 668 | 574.55 | 5.84 |
+| GET with matching ETag, 304 | 0 | 461.12 | 5.76 |
+| HEAD, 200 | 0 | 537.60 | 5.34 |
+
+These timings use the rebuilt development libraries on a machine also building
+the SDK. They measure complete request latency. The unchanged-code comparison
+above isolates the effect of JIT collector policy. A conditional hit avoids
+reading or transferring file bytes. Interpreter request cost remains substantial
+even when the reply contains only headers.

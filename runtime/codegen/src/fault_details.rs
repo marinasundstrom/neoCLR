@@ -94,6 +94,8 @@ pub struct Options {
     pub input_file_read: Vec<usize>,
     pub input_file_seek: Vec<usize>,
     pub input_file_position: Vec<usize>,
+    pub input_file_open_length: Vec<usize>,
+    pub input_file_open_modified: Vec<usize>,
     pub input_file_close: Vec<usize>,
     pub storage_kind: Vec<usize>,
     pub storage_list: Vec<usize>,
@@ -638,6 +640,20 @@ impl Options {
                 .into_iter()
                 .flatten()
                 .filter(|r| r["implementation"] == "input-file-position-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
+            input_file_open_length: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "input-file-open-length-v1")
+                .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
+                .collect(),
+            input_file_open_modified: report
+                .and_then(|r| r["nativeBindings"].as_array())
+                .into_iter()
+                .flatten()
+                .filter(|r| r["implementation"] == "input-file-open-modified-v1")
                 .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
                 .collect(),
             input_file_close: report

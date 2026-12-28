@@ -1,5 +1,10 @@
 # API reference maintenance
 
+`FileInputStream.GetOpenMetadata()` returns a `FileReadMetadata` snapshot with the
+byte length and UTC modification instant observed at open. `HttpFileValidators`
+uses this metadata for conditional GET and HEAD. See the [static file contract](neo-web.md#static-files-development). The native snapshot includes both type pages and their members. The refresh preserves existing hand-reviewed signatures elsewhere in the reference.
+
+
 The native HTTP reference includes the [string-content factory](/docs/api/System/Web/Http/HttpStringContent/method_Create.html) and its [unsupported-charset record](/docs/api/System/Web/Http/UnsupportedCharsetError/index.html).
 
 The native reference lists `System.Collections.Comparer` alongside `Comparer<T>`.

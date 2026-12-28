@@ -1,5 +1,6 @@
 """Run a built HtmlPages command against a disposable copy of the sample pages."""
 import http.client
+from email.utils import formatdate
 import os
 from pathlib import Path
 import queue
@@ -22,6 +23,57 @@ def fetch(port, path):
         connection.close()
 
 
+def verify_static_file(port, asset):
+    def request(method="GET", headers=None):
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+        try:
+            connection.request(method, "/site.css", headers=headers or {})
+            response = connection.getresponse()
+            return response.status, response.headers, response.read()
+        finally:
+            connection.close()
+
+    original = asset.read_bytes()
+    timestamp = 1700000000
+    os.utime(asset, (timestamp, timestamp))
+    status, headers, body = request()
+    tag = headers["ETag"]
+    modified = formatdate(timestamp, usegmt=True)
+    assert status == 200 and body == original and tag.startswith('W/"')
+    assert headers["Last-Modified"] == modified
+    status, head, body = request("HEAD")
+    assert status == 200 and not body and head["ETag"] == tag
+    assert head["Content-Length"] == str(len(original)) and head["Last-Modified"] == modified
+    for condition in ({"If-None-Match": '"unrelated,tag", ' + tag[2:]},
+                      {"If-None-Match": "*"}, {"If-Modified-Since": modified}):
+        for method in ("GET", "HEAD"):
+            status, headers, body = request(method, condition)
+            assert status == 304 and not body and headers["Content-Length"] is None
+            assert headers["ETag"] == tag and headers["Last-Modified"] == modified
+    for condition in ({"If-None-Match": '"stale"', "If-Modified-Since": modified},
+                      {"If-Modified-Since": "invalid"}, {"If-Modified-Since": formatdate(timestamp - 1, usegmt=True)},
+                      {"If-Modified-Since": "Fri, 31 Dec 9999 23:59:59 GMT"}, {"Range": "bytes=0-1"}):
+        assert request(headers=condition)[::2] == (200, original)
+    replacement = asset.with_suffix(".tmp")
+    replacement.write_bytes(b"x" * len(original))
+    os.utime(replacement, ns=(timestamp * 10**9 + 500000000,) * 2)
+    replacement.replace(asset)
+    status, headers, body = request(headers={"If-None-Match": tag})
+    assert status == 200 and body == b"x" * len(original)
+    assert headers["ETag"] != tag and headers["Last-Modified"] == modified
+    # Exercise multiple transport reads and the exact existing static-body limit.
+    payload = bytes(range(256)) * 48
+    asset.write_bytes(payload)
+    status, headers, body = request()
+    assert status == 200 and body == payload and headers["Content-Length"] == str(len(payload))
+    with asset.open("r+b") as output:
+        output.truncate(1048576)
+    assert request("HEAD")[1]["Content-Length"] == "1048576"
+    with asset.open("ab") as output:
+        output.write(b"x")
+    assert request("HEAD")[0] == 500
+
+
 def verify(port, pages):
     def page(path, title, html):
         actual = fetch(port, path)
@@ -41,6 +93,7 @@ def verify(port, pages):
             raise AssertionError(f"{path}: expected {expected}, got {actual}")
 
     assert fetch(port, "/site.css") == (200, "text/css", (pages / "public/site.css").read_bytes())
+    verify_static_file(port, pages / "public/site.css")
     status("/missing.css", 404)
     page("/", "Field Notes", '<h1>Field Notes</h1><h2>Recent posts</h2><ul><li><a href="/field-notes">A walk before breakfast</a></li></ul>')
     (pages / "index.md").write_text(

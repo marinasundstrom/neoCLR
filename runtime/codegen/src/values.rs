@@ -725,6 +725,8 @@ fn compile_with_driver<M: Module>(
                         || d.input_file_read.contains(&i)
                         || d.input_file_seek.contains(&i)
                         || d.input_file_position.contains(&i)
+                        || d.input_file_open_length.contains(&i)
+                        || d.input_file_open_modified.contains(&i)
                         || d.input_file_close.contains(&i)
                         || d.storage_kind.contains(&i)
                         || d.storage_list.contains(&i)
@@ -1492,6 +1494,16 @@ fn compile_with_driver<M: Module>(
             (
                 &d.input_file_position,
                 "neoclr_input_file_position_v1",
+                vec![types::I32, types::I64, types::I64],
+            ),
+            (
+                &d.input_file_open_length,
+                "neoclr_input_file_open_length_v1",
+                vec![types::I32, types::I64, types::I64],
+            ),
+            (
+                &d.input_file_open_modified,
+                "neoclr_input_file_open_modified_v1",
                 vec![types::I32, types::I64, types::I64],
             ),
             (

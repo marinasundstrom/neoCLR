@@ -620,11 +620,11 @@ public class HttpContext : Disposable {
             outgoing = bytes
             // Socket providers currently admit arrays up to 64 KiB. Large
             // snapshots and stream producers use one reusable bounded block.
-            if ownsContent || bytes.Length > 65536 {
+            if remainingContent > 0 || bytes.Length > 65536 {
                 buffer = System.Array<byte>.Create(4096)
             }
             deadline = NetworkDeadline.AfterMilliseconds(owner.Settings.WriteMilliseconds)
-            if ownsContent {
+            if remainingContent > 0 {
                 let cancellation = CancellationTokenSource()
                 writeCancellation = cancellation
                 writeCaller = callerToken.Register(() => { cancellation.Cancel() })

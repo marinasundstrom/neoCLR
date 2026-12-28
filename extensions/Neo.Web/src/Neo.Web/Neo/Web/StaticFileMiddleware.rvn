@@ -4,6 +4,7 @@ import System.*
 import System.Concurrency.Tasks.*
 import System.IO.*
 import System.Result.*
+import System.Optional.*
 import System.Storage.*
 import System.Text.*
 import System.Web.Http.*
@@ -48,21 +49,6 @@ internal class StaticFileMiddleware {
         return ""
     }
 
-    private static async func Measure(file: FileInputStream) -> Task<Result<int, StreamError>> {
-        // FileInputStream currently exposes a cursor but no length query.
-        let buffer = System.Array<byte>.Create(8192)
-        var length = 0
-        while length <= 1048576 {
-            let count = (await file.Read(buffer, 0, buffer.Length))?
-            if count == 0 {
-                if let Failure(error) = file.Seek(0) { return Failure(error) }
-                return Ok(length)
-            }
-            length += count
-        }
-        return Failure(StreamError.LimitExceeded)
-    }
-
     async func InvokeAsync(context: HttpContext, next: RequestDelegate) -> Task<Result<unit, WebError>> {
         let method = context.Request.Method
         if !method.Equals(HttpMethod.Get) && !method.Equals(HttpMethod.Head) { return await next(context) }
@@ -72,15 +58,29 @@ internal class StaticFileMiddleware {
         let path = Path.Combine(directory, relative)
         match FileInputStream.Open(path) {
             Ok(let file) => {
-                match await Measure(file) {
-                    Ok(let length) => {
-                        let body = HttpStreamContent.Create(file, length, false, MediaType.Parse(mediaType)!)!
-                        context.Response.Respond(HttpStatusCode.OK, body)
-                    }
-                    Failure(_) => {
-                        file.Close()
-                        context.Respond(500)
-                    }
+                let Ok(metadata) = file.GetOpenMetadata() else {
+                    file.Close()
+                    context.Respond(500)
+                    return Ok(())
+                }
+                if metadata.Length > 1048576L {
+                    file.Close()
+                    context.Respond(500)
+                    return Ok(())
+                }
+                let Some(validators) = HttpFileValidators.Create(metadata.Length, metadata.LastModified) else {
+                    file.Close()
+                    context.Respond(500)
+                    return Ok(())
+                }
+                context.Response.SetHeader("ETag", validators.EntityTag)!
+                context.Response.SetHeader("Last-Modified", validators.LastModified)!
+                if validators.IsNotModified(context.Request) {
+                    file.Close()
+                    context.Respond(304)
+                } else {
+                    let body = HttpStreamContent.Create(file, (int)metadata.Length, false, MediaType.Parse(mediaType)!)!
+                    context.Response.Respond(HttpStatusCode.OK, body)
                 }
             }
             Failure(StreamError.NotFound) => return await next(context)

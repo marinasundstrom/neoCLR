@@ -41,7 +41,7 @@ endpoint are never called.
 
 ## Static files
 
-Serve static assets with `app.UseStaticFiles("public")!`. A GET for `/images/logo.png` serves the bytes in `public/images/logo.png`. Missing files continue through the pipeline. [Supported file types and limits](/docs/neo-web.html#static-files-development)
+Serve static assets with `app.UseStaticFiles("public")!`. A GET for `/images/logo.png` serves the bytes in `public/images/logo.png`. A browser can revalidate a cached stylesheet with its ETag and receive a bodyless 304. Missing files continue through the pipeline. [Supported file types and limits](/docs/neo-web.html#static-files-development)
 
 ## Request localization
 

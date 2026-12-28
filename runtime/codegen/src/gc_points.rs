@@ -60,6 +60,8 @@ pub(super) fn native_body(
                 &d.input_file_read,
                 &d.input_file_seek,
                 &d.input_file_position,
+                &d.input_file_open_length,
+                &d.input_file_open_modified,
                 &d.input_file_close,
                 &d.storage_kind,
                 &d.storage_list,

@@ -45,7 +45,34 @@ int32_t neoclr_input_file_open_v1(const neoclr_aot_text *path, neoclr_aot_contex
     if (id == INT32_MAX) { close(fd); return publish(out, 2, 8); }
     scope->input_files[slot].id = id;
     scope->input_files[slot].descriptor = fd;
+    scope->input_files[slot].length = info.st_size;
+#ifdef __APPLE__
+    struct timespec modified = info.st_mtimespec;
+#else
+    struct timespec modified = info.st_mtim;
+#endif
+    scope->input_files[slot].modified_seconds = modified.tv_sec;
+    scope->input_files[slot].modified_nanos = modified.tv_nsec;
     return publish(out, 1, id);
+}
+
+int32_t neoclr_input_file_open_length_v1(int32_t id, neoclr_aot_context *ctx, void *out) {
+    neoclr_socket_scope *scope = find_scope(ctx);
+    if (!scope || !out) return 3;
+    int slot = input_file_slot(scope, id);
+    if (id <= 0 || slot < 0) return publish(out, 2, 6);
+    return publish(out, 5, scope->input_files[slot].length);
+}
+
+int32_t neoclr_input_file_open_modified_v1(int32_t id, neoclr_aot_context *ctx, void *out) {
+    neoclr_socket_scope *scope = find_scope(ctx);
+    if (!scope || !out) return 3;
+    int slot = input_file_slot(scope, id);
+    if (id <= 0 || slot < 0) return publish(out, 2, 6);
+    __int128 ticks = (__int128)scope->input_files[slot].modified_seconds * 10000000 +
+                     scope->input_files[slot].modified_nanos / 100;
+    if (ticks > INT64_MAX || ticks < INT64_MIN) return publish(out, 2, 10);
+    return publish(out, 5, (uint64_t)ticks);
 }
 
 int32_t neoclr_input_file_read_v1(int32_t id, void *owner, int32_t offset, int32_t count,

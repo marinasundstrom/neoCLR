@@ -28,7 +28,7 @@ SOURCE_TEXT_SERVICES = (
 
 SOURCE_CORE_SERVICES = (
     'SystemCultureName', 'UnixTimeTicks', 'FileOpenRead',
-    'FileCreateNew', 'FilePosition', 'FileSeek',
+    'FileCreateNew', 'FilePosition', 'FileOpenLength', 'FileOpenModified', 'FileSeek',
     'FileReadInto', 'FileWriteChunk', 'FileFlush',
     'FileClose', 'StartWorker', 'QueueWorker',
     'JoinWorker', 'ScheduleTask', 'UnixTimeToLocal',

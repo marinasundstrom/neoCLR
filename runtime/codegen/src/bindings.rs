@@ -666,6 +666,20 @@ pub fn file_input(
                 "neoclr_input_file_position_v1",
                 "invocation-owned regular file input",
             ),
+            "neoCLR.Runtime.FileOpenLength" if storage => (
+                vec![Type::Int32],
+                Type::Value,
+                "input-file-open-length-v1",
+                "neoclr_input_file_open_length_v1",
+                "invocation-owned regular file input",
+            ),
+            "neoCLR.Runtime.FileOpenModified" if storage => (
+                vec![Type::Int32],
+                Type::Value,
+                "input-file-open-modified-v1",
+                "neoclr_input_file_open_modified_v1",
+                "invocation-owned regular file input",
+            ),
             "neoCLR.Runtime.FileClose" if storage => (
                 vec![Type::Int32],
                 Type::Value,

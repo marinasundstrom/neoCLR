@@ -1296,6 +1296,14 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
             Binding::FileResource(crate::file_streams::Operation::Position),
             Type::Value,
         ),
+        ("neoCLR.Runtime.FileOpenLength", [Type::Int32]) => (
+            Binding::FileResource(crate::file_streams::Operation::OpenLength),
+            Type::Value,
+        ),
+        ("neoCLR.Runtime.FileOpenModified", [Type::Int32]) => (
+            Binding::FileResource(crate::file_streams::Operation::OpenModified),
+            Type::Value,
+        ),
         ("neoCLR.Runtime.FileSeek", [Type::Int32, Type::Int64]) => (
             Binding::FileResource(crate::file_streams::Operation::Seek),
             Type::Value,
