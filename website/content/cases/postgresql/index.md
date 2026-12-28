@@ -1,11 +1,19 @@
-# Case: query PostgreSQL objects
+# Read people from PostgreSQL
 
-Run a small Raven application that sends two queries to PostgreSQL and maps their
-rows to `Person` objects. The first uses positional values; the second uses a named
-parameter object. It needs no tables and changes no persistent database data.
+This console app sends a person's ID, name and active flag to PostgreSQL, maps the returned row to a Raven object, and prints its ID and name. The queries select their own parameter values, so you can run the example on an empty database.
 
-Start with [SQL databases](/features/sql/) to read the query code.
-[Download the complete sample](/samples/postgresql-people.zip).
+<a id="case-query-postgresql-objects"></a>
+<a id="open-and-own-the-connection"></a>
+
+## Follow one person through the query
+
+After opening a connection, `ShowPeople` constructs a `Person` with ID `43`, name `O'Brien` and active flag `true`. It passes that object and the following SQL to `SqlMapper.Query<Person>`:
+
+```sql
+SELECT @id::int AS id, @name::text AS name, @active::bool AS active
+```
+
+The mapper takes the parameter values from the object's properties. The apostrophe in the name travels as part of the text value. PostgreSQL returns one row. The three column aliases match writable properties on `Person`, so the mapper can populate a new object. The loop prints `43: O'Brien` from its `id` and `name`. The [SQL guide](/features/sql/#use-named-parameters) shows the Raven call alongside the positional version.
 
 ## Start a local database
 
@@ -23,22 +31,9 @@ docker run --detach --rm --name neoclr-people \
 Wait for PostgreSQL to report that it is ready. This trust-authenticated database
 is for local testing; keep the published port bound to loopback.
 
-## Open and own the connection
-
-The program passes its port argument to this helper. `use` disposes the connection after
-the queries complete, including when an operation fails.
-
-```raven
-{{SQL_PEOPLE_MAIN}}
-```
-
-`ShowPeople` is included in the download and shown on the [SQL guide](/features/sql/).
-`SqlMapper.Query<Person>` receives the connection, SQL and plain parameter values.
-Column aliases select the writable properties to populate.
-
 ## Run the sample
 
-Extract the download and run:
+Extract the [sample project](/samples/postgresql-people.zip) and run:
 
 ```sh
 python3 run.py --bundle /absolute/path/to/neoclr-bundle --port 55432
@@ -52,8 +47,7 @@ It also retains the model metadata required for property mapping.
 43: O'Brien
 ```
 
-The two queries return their bound values as rows. Replace their SELECT expressions
-with a query against your tables while retaining the matching column aliases.
+The first line comes from the positional query. The second comes from the named query traced above. Both share one connection, which the app disposes when the queries finish.
 The runner saves its build and execution results in `build/validation.json`.
 
 Stop the disposable database when finished:

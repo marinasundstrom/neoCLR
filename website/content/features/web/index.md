@@ -288,8 +288,7 @@ reports receive 400. `ReadReply` checks the response status and reads its JSON.
 The full case includes the nested station model.
 
 [Run the station report sample](/cases/http-server/)
-The walkthrough includes the shared models, routing, client connection setup,
-complete projects, run instructions and expected responses.
+Follow one report from the client to its acknowledgement, then try the nested-model and routed variants from the same download.
 
 <a id="json-dom"></a>
 
