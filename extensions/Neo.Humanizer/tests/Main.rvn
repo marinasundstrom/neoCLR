@@ -8,6 +8,7 @@ func Check(actual: string, expected: string) {
 }
 
 func Main() {
+    CheckIdentifiers()
     CheckTemporal()
     Check(2.Ordinalize(), "2nd")
     let sv = Culture.SwedishSweden
@@ -96,4 +97,29 @@ func CheckTemporal() {
     Check(epoch.Humanize(epoch, ar), epoch.ToString())
     let fraction = Duration.FromTicks(15L)
     Check(fraction.Humanize(ar), fraction.ToString("g", ar))
+}
+
+func CheckIdentifiers() {
+    let name = "HTTPServerResponseID"
+    Check(name.Humanize(), "HTTP server response ID")
+    Check(name.ToPascalCase(), "HttpServerResponseId")
+    Check(name.ToCamelCase(), "httpServerResponseId")
+    Check(name.ToSnakeCase(), "http_server_response_id")
+    Check(name.ToKebabCase(), "http-server-response-id")
+
+    Check("customerOrderHistory".Humanize(), "Customer order history")
+    Check("XML".Humanize(), "XML")
+    Check("XML".ToCamelCase(), "xml")
+    Check("XMLHttpRequest".ToSnakeCase(), "xml_http_request")
+    Check("readHTTP2Response".Humanize(), "Read HTTP 2 response")
+    Check("URL42Value".ToSnakeCase(), "url_42_value")
+    Check("  mixed__Case--ID\t".ToCamelCase(), "mixedCaseId")
+    Check("customer-order-history".ToPascalCase(), "CustomerOrderHistory")
+    Check("first_name".ToKebabCase(), "first-name")
+    Check("v2".ToSnakeCase(), "v_2")
+    Check("".Humanize(), "")
+    Check(" _--\t".ToPascalCase(), "")
+    Check("ÖppenDörr".ToSnakeCase(), "öppen_dörr")
+    Check("étatCivil".ToKebabCase(), "état-civil")
+    Check("déjà vu".Humanize(), "Déjà vu")
 }
