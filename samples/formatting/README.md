@@ -9,6 +9,8 @@ A reading of 1.4 miles prints `About 1 mile` with `{0:mi:name:F0}`.
 
 Swedish composite placeholders print `Sträcka: 2400,5 m, fart: 1,5 m/s`. Plain interpolation of the same quantities prints `2400.5 m, 1.5 m/s`.
 
+The temperature example compares 20 °C and 10 °C. Its Fahrenheit template prints `Cellar: 50 °F. Difference: 18 °F.`
+
 The parsing example reads `1,5 km` using Swedish culture and `36 km/h` using invariant culture. It matches each successful result and prints its default SI reading.
 
 The sample passes a length and a speed to the same `FormatQuantity<T>` function. Its `unit: T::Unit` parameter requires `LengthUnit` for a length and `SpeedUnit` for a speed. The caller supplies the value and display unit directly.

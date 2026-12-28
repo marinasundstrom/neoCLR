@@ -55,6 +55,11 @@ func Main() {
     Console.WriteLine(String.Format(Culture.SwedishSweden, "Sträcka: {0}, fart: {1}", length, pace))
     Console.WriteLine("${length}, ${pace}")
 
+    let room = Temperature.FromCelsius(20m)!
+    let cellar = Temperature.FromCelsius(10m)!
+    let difference = room - cellar
+    Console.WriteLine(String.Format(Culture.EnglishUnitedStates, "Cellar: {0:°F:F0}. Difference: {1:°F:F0}.", cellar, difference))
+
     let price = Money(1234.5m, Currency.USD)
     let symbol = MoneyFormatter()
     let code = MoneyFormatter(CurrencyDisplay.Code)

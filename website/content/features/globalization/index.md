@@ -83,6 +83,13 @@ shows 1.4 miles as `1 mile` in US English.
 Plain interpolation keeps the invariant
 decimal point. [Neo.Units formatting examples](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
 
+### Compare a reading and a temperature change
+
+Subtract two `Temperature` readings to get a signed `TemperatureDelta`.
+For a room at 20 °C and a cellar at 10 °C, the Fahrenheit placeholder
+`{0:°F:F0}` displays the cellar as `50 °F` and the difference as `18 °F`.
+The difference uses only the scale factor. [Formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
+
 ### Ship a quantity from another library
 
 The shipping-label sample defines `Mass` in a library that uses the public

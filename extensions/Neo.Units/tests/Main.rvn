@@ -68,6 +68,28 @@ func CheckPlaceholders() {
     if "${length}, ${speed}" != "2.50 m, 1.5 m/s" { Panic("Plain quantity interpolation") }
 }
 
+func CheckTemperature() {
+    let warm = Temperature.FromCelsius(20m)!
+    let cool = Temperature.FromCelsius(10m)!
+    let change = warm - cool
+    if warm.Kelvin != 293.15m || cool.Fahrenheit != 50m { Panic("Absolute temperatures") }
+    if change.Celsius != 10m || change.Fahrenheit != 18m { Panic("Temperature difference") }
+    if cool - warm != TemperatureDelta.FromFahrenheit(-18m) { Panic("Signed temperature difference") }
+    let freezing = Temperature.FromFahrenheit(32m)!
+    let zero = Temperature.FromFahrenheit(-459.67m)!
+    let large = Temperature.FromFahrenheit(Decimal.MaxValue)!
+    if large.Kelvin <= 0m { Panic("Large Fahrenheit conversion") }
+    let largestCelsius = Temperature.FromCelsius(Decimal.MaxValue - 273m)!
+    if largestCelsius.Kelvin != Decimal.MaxValue { Panic("Largest Celsius reading") }
+    if freezing.Celsius != 0m || zero.Kelvin != 0m { Panic("Fahrenheit origin") }
+    if !(Temperature.FromKelvin(-0.1m) is .Failure(BelowAbsoluteZeroError(_, _))) { Panic("Below zero kelvin") }
+    if !(Temperature.FromCelsius(-273.16m) is .Failure(BelowAbsoluteZeroError(_, _))) { Panic("Below Celsius minimum") }
+    if !(Temperature.FromFahrenheit(-460m) is .Failure(BelowAbsoluteZeroError(_, _))) { Panic("Below Fahrenheit minimum") }
+    if !(Temperature.FromCelsius(Decimal.MaxValue) is .Failure(TemperatureOverflowError(_))) { Panic("Kelvin overflow") }
+    if String.Format(Culture.SwedishSweden, "{0:°C:F1}, {1:°F:F1}", cool, change) != "10,0 °C, 18,0 °F" { Panic("Temperature placeholders") }
+    if String.Format(Culture.EnglishUnitedStates, "{0:°F:name:F0}", change) != "18 degrees Fahrenheit" { Panic("Temperature name") }
+}
+
 func CheckParsing() {
     let culture = Culture.Invariant
     if Length.Parse("5 km", culture)! != Length(5000m) { Panic("Kilometres") }
@@ -96,6 +118,7 @@ func Main(args: string[]) {
         let invalid = Length(1m) / Duration.FromTicks(0L)
         Panic("Unexpected speed: " + invalid.ToString())
     }
+    CheckTemperature()
     CheckParsing()
     CheckPlaceholders()
     let meter = Length(1m)

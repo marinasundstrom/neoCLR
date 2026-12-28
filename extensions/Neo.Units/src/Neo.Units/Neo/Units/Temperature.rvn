@@ -1,0 +1,133 @@
+module Neo.Units
+
+import System.*
+import System.Globalization.*
+
+/// The temperature scale used for a reading or a difference.
+public enum TemperatureUnit { Kelvin, Celsius, Fahrenheit }
+
+/// The supplied reading is below absolute zero in its original scale.
+public record class BelowAbsoluteZeroError(val Value: Decimal, val Unit: TemperatureUnit)
+
+/// The supplied Celsius reading exceeds the representable Kelvin range.
+public record class TemperatureOverflowError(val Celsius: Decimal)
+
+/// An absolute temperature stored in decimal kelvins. The default value is absolute zero.
+public struct Temperature : Quantity, Formattable {
+    type Unit = TemperatureUnit
+
+    val Kelvin: Decimal
+    private init(kelvin: Decimal) { Kelvin = kelvin }
+
+    /// Creates an absolute temperature from a nonnegative Kelvin reading.
+    static func FromKelvin(value: Decimal) -> Result<Temperature, BelowAbsoluteZeroError> {
+        if value < 0m { return Failure(BelowAbsoluteZeroError(value, TemperatureUnit.Kelvin)) }
+        return Ok(Temperature(value))
+    }
+
+    /// Converts Celsius to kelvins. Absolute zero is -273.15 °C.
+    static func FromCelsius(value: Decimal) -> Result<Temperature, BelowAbsoluteZeroError | TemperatureOverflowError> {
+        if value < -273.15m { return Failure(BelowAbsoluteZeroError(value, TemperatureUnit.Celsius)) }
+        if value > Decimal.MaxValue - 273m { return Failure(TemperatureOverflowError(value)) }
+        return Ok(Temperature(value + 273.15m))
+    }
+
+    /// Converts Fahrenheit to kelvins. Absolute zero is -459.67 °F.
+    static func FromFahrenheit(value: Decimal) -> Result<Temperature, BelowAbsoluteZeroError> {
+        if value < -459.67m { return Failure(BelowAbsoluteZeroError(value, TemperatureUnit.Fahrenheit)) }
+        if value > Decimal.MaxValue - 460m { return Ok(Temperature(value / 1.8m + 459.67m / 1.8m)) }
+        return Ok(Temperature((value + 459.67m) / 1.8m))
+    }
+
+    val Celsius: Decimal => Kelvin - 273.15m
+    val Fahrenheit: Decimal => Celsius * 1.8m + 32m
+
+    /// Subtracts two absolute readings to obtain a signed difference.
+    static func -(left: Temperature, right: Temperature) -> TemperatureDelta =>
+        TemperatureDelta(left.Kelvin - right.Kelvin)
+
+    override func ToString() -> string => ToString(TemperatureUnit.Kelvin, UnitDisplay.Symbol, Culture.Invariant)
+
+    /// Formats K, °C or °F with an optional :name and final :F0 through :F28.
+    func ToString(format: string, culture: Culture) -> string {
+        var precision = -1
+        let label = UnitPlaceholder.SplitPrecision(format, out precision)
+        let unit = TemperatureDisplay.Unit(label)
+        let display = if label.EndsWith(":name") { UnitDisplay.FullName } else { UnitDisplay.Symbol }
+        return TemperatureDisplay.Format(InUnit(unit), unit, display, precision, culture)
+    }
+
+    /// Formats the reading in the requested scale and culture.
+    func ToString(unit: TemperatureUnit, display: UnitDisplay, culture: Culture) -> string =>
+        TemperatureDisplay.Format(InUnit(unit), unit, display, -1, culture)
+
+    private func InUnit(unit: TemperatureUnit) -> Decimal {
+        if unit == TemperatureUnit.Celsius { return Celsius }
+        if unit == TemperatureUnit.Fahrenheit { return Fahrenheit }
+        return Kelvin
+    }
+}
+
+/// A signed difference in decimal kelvins. Fahrenheit differences use only the scale factor.
+public record struct TemperatureDelta(val Kelvin: Decimal) : Quantity, Formattable {
+    type Unit = TemperatureUnit
+
+    static func FromCelsius(value: Decimal) -> TemperatureDelta => TemperatureDelta(value)
+    static func FromFahrenheit(value: Decimal) -> TemperatureDelta => TemperatureDelta(value / 1.8m)
+    val Celsius: Decimal => Kelvin
+    val Fahrenheit: Decimal => Kelvin * 1.8m
+
+    override func ToString() -> string => ToString(TemperatureUnit.Kelvin, UnitDisplay.Symbol, Culture.Invariant)
+
+    /// Formats K, °C or °F with an optional :name and final :F0 through :F28.
+    func ToString(format: string, culture: Culture) -> string {
+        var precision = -1
+        let label = UnitPlaceholder.SplitPrecision(format, out precision)
+        let unit = TemperatureDisplay.Unit(label)
+        let display = if label.EndsWith(":name") { UnitDisplay.FullName } else { UnitDisplay.Symbol }
+        return TemperatureDisplay.Format(InUnit(unit), unit, display, precision, culture)
+    }
+
+    /// Formats the reading in the requested scale and culture.
+    func ToString(unit: TemperatureUnit, display: UnitDisplay, culture: Culture) -> string =>
+        TemperatureDisplay.Format(InUnit(unit), unit, display, -1, culture)
+
+    private func InUnit(unit: TemperatureUnit) -> Decimal {
+        if unit == TemperatureUnit.Celsius { return Celsius }
+        if unit == TemperatureUnit.Fahrenheit { return Fahrenheit }
+        return Kelvin
+    }
+}
+
+internal static class TemperatureDisplay {
+    internal static func Unit(label: string) -> TemperatureUnit {
+        return match label {
+            "" | "G" | "g" | "K" | "K:name" => TemperatureUnit.Kelvin
+            "°C" | "°C:name" => TemperatureUnit.Celsius
+            "°F" | "°F:name" => TemperatureUnit.Fahrenheit
+            _ => Panic("Unsupported temperature format")
+        }
+    }
+
+    internal static func Format(amount: Decimal, unit: TemperatureUnit, display: UnitDisplay, precision: int, culture: Culture) -> string {
+        let format = if precision < 0 { "G" } else { "F" + precision.ToString() }
+        if display == UnitDisplay.Symbol {
+            let symbol = if unit == TemperatureUnit.Celsius { " °C" } else if unit == TemperatureUnit.Fahrenheit { " °F" } else { " K" }
+            return amount.ToString(format, culture) + symbol
+        }
+        let key = if unit == TemperatureUnit.Celsius { "celsius" } else if unit == TemperatureUnit.Fahrenheit { "fahrenheit" } else { "kelvin" }
+        let digits: int = if precision < 0 { amount.Scale } else { precision }
+        return TemperatureNameFormatter(key, digits).Format(amount, format, culture)
+    }
+}
+
+internal class TemperatureNameFormatter : Formatter<Decimal, string> {
+    private val key: string
+    private val digits: int
+    init(key: string, digits: int) {
+        self.key = key
+        self.digits = digits
+    }
+    func TryFormat(value: Decimal, format: string, culture: Culture, writer: FormatWriter) -> bool =>
+        UnitNames().TryWrite(key, value, Decimal.Round(value, digits), digits, format, culture, DecimalFormatter(), writer)
+}

@@ -17,5 +17,17 @@
   "mile-per-hour.one": "{0} מייל לשעה",
   "mile-per-hour.two": "{0} מייל לשעה",
   "mile-per-hour.many": "{0} מייל לשעה",
-  "mile-per-hour.other": "{0} מייל לשעה"
+  "mile-per-hour.other": "{0} מייל לשעה",
+  "kelvin.one": "{0} קלווין",
+  "kelvin.two": "{0} קלווין",
+  "kelvin.many": "{0} קלווין",
+  "kelvin.other": "{0} קלווין",
+  "celsius.one": "{0} מעלת צלזיוס",
+  "celsius.two": "{0} מעלות צלזיוס",
+  "celsius.many": "{0} מעלות צלזיוס",
+  "celsius.other": "{0} מעלות צלזיוס",
+  "fahrenheit.one": "{0} מעלת פרנהייט",
+  "fahrenheit.two": "{0} מעלות פרנהייט",
+  "fahrenheit.many": "{0} מעלות פרנהייט",
+  "fahrenheit.other": "{0} מעלות פרנהייט"
 }
