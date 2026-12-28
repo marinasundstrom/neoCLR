@@ -52,8 +52,7 @@ public class RoutePattern {
         if let Ok(value) = text.SliceUtf8(start, length) {
             return value
         }
-        Panic("Invalid route boundary")
-        return ""
+        return Panic("Invalid route boundary")
     }
 
     private static func Hex(value: byte) -> int {

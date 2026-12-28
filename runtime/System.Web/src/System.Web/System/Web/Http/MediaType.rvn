@@ -123,8 +123,7 @@ public class MediaType : EquatableTo<MediaType> {
 
     internal static func Known(text: string) -> MediaType {
         let Ok(value) = MediaTypeParser(text).Parse() else {
-            Panic("Invalid predefined media type")
-            return Known("application/octet-stream")
+            return Panic("Invalid predefined media type")
         }
         value.typeName = String.Intern(value.typeName)
         value.subtypeName = String.Intern(value.subtypeName)
@@ -231,8 +230,7 @@ internal class MediaTypeParser {
 
     internal static func Text(bytes: ReadOnlySpan<byte>, first: int, last: int) -> string {
         let Ok(text) = HttpText.Decode(bytes.Slice(first, last - first)) else {
-            Panic("Invalid UTF-8 media type text")
-            return ""
+            return Panic("Invalid UTF-8 media type text")
         }
         return text
     }
