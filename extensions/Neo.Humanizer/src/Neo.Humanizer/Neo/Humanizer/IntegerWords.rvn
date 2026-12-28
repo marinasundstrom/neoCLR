@@ -1,0 +1,187 @@
+module Neo.Humanizer
+
+import System.*
+import System.Globalization.*
+
+internal static class IntegerWords {
+    static func Render(value: int, culture: Culture, ordinal: bool) -> string {
+        let swedish = culture.Language.Code == "sv"
+        if !swedish && culture.Language.Code != "en" && culture.Name != "" { return value.ToString("D", culture) }
+        let signed: long = value
+        let magnitude = if signed < 0 { -signed } else { signed }
+        let words = Group(magnitude, ordinal, swedish, culture.Name == "en-GB")
+        return if signed < 0 { "minus " + words } else { words }
+    }
+
+    private static func Group(number: long, ordinal: bool, swedish: bool, british: bool) -> string {
+        if number < 100 { return Small((int)number, ordinal, swedish) }
+        let scale = if number >= 1000000000 { 1000000000 } else if number >= 1000000 { 1000000 } else if number >= 1000 { 1000 } else { 100 }
+        let count = number / scale
+        let rest = number % scale
+        let multiple = Group(count, false, swedish, british)
+        var prefix = ""
+        if swedish {
+            if scale == 100 { prefix = multiple + "hundra" }
+            else if scale == 1000 {
+                // Three consecutive t's reduce to two at the compound boundary.
+                prefix = if multiple.EndsWith("ett") { multiple[0..(multiple.Length - 1)] + "tusen" } else { multiple + "tusen" }
+            } else {
+                let swedishNoun = if scale == 1000000 { "miljon" } else { "miljard" }
+                let common = if multiple.EndsWith("ett") { multiple[0..(multiple.Length - 3)] + "en" } else { multiple }
+                prefix = common + " " + swedishNoun
+                if count > 1 && !(ordinal && rest == 0) { prefix += "er" }
+            }
+            if rest == 0 {
+                if !ordinal { return prefix }
+                return prefix + (if scale >= 1000000 { "te" } else { "de" })
+            }
+            let separator = if scale == 100 && !ordinal { "" } else { " " }
+            return prefix + separator + Group(rest, ordinal, true, false)
+        }
+        let noun = match scale {
+            100 => "hundred"
+            1000 => "thousand"
+            1000000 => "million"
+            _ => "billion"
+        }
+        prefix = multiple + " " + noun
+        if rest == 0 { return if ordinal { prefix + "th" } else { prefix } }
+        let joiner = if british && rest < 100 { " and " } else { " " }
+        return prefix + joiner + Group(rest, ordinal, false, british)
+    }
+
+    private static func Small(number: int, ordinal: bool, swedish: bool) -> string {
+        if number < 20 {
+            if swedish { return if ordinal { SwedishOrdinal(number) } else { SwedishCardinal(number) } }
+            return if ordinal { EnglishOrdinal(number) } else { EnglishCardinal(number) }
+        }
+        let decade = number / 10
+        let ones = number % 10
+        let tens = if swedish { SwedishTens(decade) } else { EnglishTens(decade) }
+        if ones == 0 {
+            if !ordinal { return tens }
+            return if swedish { tens + "nde" } else { tens[0..(tens.Length - 1)] + "ieth" }
+        }
+        return tens + (if swedish { "" } else { "-" }) + Small(ones, ordinal, swedish)
+    }
+
+    private static func EnglishCardinal(index: int) -> string => match index {
+        0 => "zero"
+        1 => "one"
+        2 => "two"
+        3 => "three"
+        4 => "four"
+        5 => "five"
+        6 => "six"
+        7 => "seven"
+        8 => "eight"
+        9 => "nine"
+        10 => "ten"
+        11 => "eleven"
+        12 => "twelve"
+        13 => "thirteen"
+        14 => "fourteen"
+        15 => "fifteen"
+        16 => "sixteen"
+        17 => "seventeen"
+        18 => "eighteen"
+        19 => "nineteen"
+        _ => Panic("Invalid number word index")
+    }
+
+    private static func EnglishOrdinal(index: int) -> string => match index {
+        0 => "zeroth"
+        1 => "first"
+        2 => "second"
+        3 => "third"
+        4 => "fourth"
+        5 => "fifth"
+        6 => "sixth"
+        7 => "seventh"
+        8 => "eighth"
+        9 => "ninth"
+        10 => "tenth"
+        11 => "eleventh"
+        12 => "twelfth"
+        13 => "thirteenth"
+        14 => "fourteenth"
+        15 => "fifteenth"
+        16 => "sixteenth"
+        17 => "seventeenth"
+        18 => "eighteenth"
+        19 => "nineteenth"
+        _ => Panic("Invalid number word index")
+    }
+
+    private static func SwedishCardinal(index: int) -> string => match index {
+        0 => "noll"
+        1 => "ett"
+        2 => "två"
+        3 => "tre"
+        4 => "fyra"
+        5 => "fem"
+        6 => "sex"
+        7 => "sju"
+        8 => "åtta"
+        9 => "nio"
+        10 => "tio"
+        11 => "elva"
+        12 => "tolv"
+        13 => "tretton"
+        14 => "fjorton"
+        15 => "femton"
+        16 => "sexton"
+        17 => "sjutton"
+        18 => "arton"
+        19 => "nitton"
+        _ => Panic("Invalid number word index")
+    }
+
+    private static func SwedishOrdinal(index: int) -> string => match index {
+        0 => "nollte"
+        1 => "första"
+        2 => "andra"
+        3 => "tredje"
+        4 => "fjärde"
+        5 => "femte"
+        6 => "sjätte"
+        7 => "sjunde"
+        8 => "åttonde"
+        9 => "nionde"
+        10 => "tionde"
+        11 => "elfte"
+        12 => "tolfte"
+        13 => "trettonde"
+        14 => "fjortonde"
+        15 => "femtonde"
+        16 => "sextonde"
+        17 => "sjuttonde"
+        18 => "artonde"
+        19 => "nittonde"
+        _ => Panic("Invalid number word index")
+    }
+
+    private static func EnglishTens(index: int) -> string => match index {
+        2 => "twenty"
+        3 => "thirty"
+        4 => "forty"
+        5 => "fifty"
+        6 => "sixty"
+        7 => "seventy"
+        8 => "eighty"
+        9 => "ninety"
+        _ => Panic("Invalid number word index")
+    }
+
+    private static func SwedishTens(index: int) -> string => match index {
+        2 => "tjugo"
+        3 => "trettio"
+        4 => "fyrtio"
+        5 => "femtio"
+        6 => "sextio"
+        7 => "sjuttio"
+        8 => "åttio"
+        9 => "nittio"
+        _ => Panic("Invalid number word index")
+    }
+}

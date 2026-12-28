@@ -51,9 +51,17 @@ the stored amount; changing the culture does not convert currencies.
 
 <a id="composable-utf-8-formatting-development"></a>
 
-## Display a position
+## Spell a number or a position
 
-Import `Neo.Humanizer.*` to display an integer as a numeric ordinal. `2.Ordinalize()` returns `2nd`. Pass the reader’s culture to select the suffix, as in `3.Ordinalize(Culture.SwedishSweden)`, which returns `3:e`. English and Swedish have suffix rules. Other languages display the localized number. [Ordinalize overloads](/docs/api/Neo/Humanizer/IntegerOrdinals/method_Ordinalize.html)
+Import `Neo.Humanizer.*` and choose the form your reader needs. The sample displays the same value three ways.
+
+| Raven | English (US) | Swedish |
+| --- | --- | --- |
+| `42.ToWords(culture)` | forty-two | fyrtiotvå |
+| `42.ToOrdinalWords(culture)` | forty-second | fyrtioandra |
+| `42.Ordinalize(culture)` | 42nd | 42:a |
+
+Omit the culture for invariant English or pass a culture such as `Culture.SwedishSweden`. Languages without spellout rules display localized digits. [Number words sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Word extensions](/docs/api/Neo/Humanizer/IntegerWordExtensions/) · [Ordinalize overloads](/docs/api/Neo/Humanizer/IntegerOrdinals/method_Ordinalize.html)
 
 ## Write a formatted value into UTF-8
 

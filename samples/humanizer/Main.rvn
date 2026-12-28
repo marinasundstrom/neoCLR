@@ -1,0 +1,12 @@
+import Neo.Humanizer.*
+import System.*
+import System.Globalization.*
+
+func Describe(position: int, culture: Culture) -> string {
+    return position.ToWords(culture) + " / " + position.ToOrdinalWords(culture) + " / " + position.Ordinalize(culture)
+}
+
+func Main() {
+    Console.WriteLine(Describe(42, Culture.EnglishUnitedStates))
+    Console.WriteLine(Describe(42, Culture.SwedishSweden))
+}
