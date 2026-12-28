@@ -26,8 +26,7 @@ public struct Int64 : Number, Parsable, Formattable, EquatableTo<long> {
         if status == 2 {
             return Failure(NumberParseError.Overflow())
         }
-        Panic("invalid native parse status")
-        return Failure(NumberParseError.InvalidFormat())
+        return Panic("invalid native parse status")
     }
 
     func ToString() -> string {

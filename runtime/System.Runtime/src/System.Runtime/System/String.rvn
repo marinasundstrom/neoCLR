@@ -267,8 +267,7 @@ public class String : EquatableTo<string>, ComparableTo<string>, Collections.Seq
         if comparison == StringComparison.OrdinalIgnoreCase {
             return CompareOrdinalIgnoreCase(left, right)
         }
-        Panic("Unsupported StringComparison")
-        return 0
+        return Panic("Unsupported StringComparison")
     }
 
     /// Uses Unicode 17 default simple folding without normalization or expansion.
@@ -411,8 +410,7 @@ public class String : EquatableTo<string>, ComparableTo<string>, Collections.Seq
         if comparison == StringComparison.OrdinalIgnoreCase {
             return neoCLR.Runtime.StringContainsOrdinalIgnoreCase(m_value, substring)
         }
-        Panic("Unsupported StringComparison")
-        return false
+        return Panic("Unsupported StringComparison")
     }
 
     /// <summary>Tests whether text starts with the supplied text by canonical whole-grapheme matching.</summary>
@@ -442,8 +440,7 @@ public class String : EquatableTo<string>, ComparableTo<string>, Collections.Seq
         if comparison == StringComparison.OrdinalIgnoreCase {
             return neoCLR.Runtime.StringStartsWithOrdinalIgnoreCase(m_value, prefix)
         }
-        Panic("Unsupported StringComparison")
-        return false
+        return Panic("Unsupported StringComparison")
     }
 
     /// <summary>Tests whether text ends with the supplied text by canonical whole-grapheme matching.</summary>
@@ -473,8 +470,7 @@ public class String : EquatableTo<string>, ComparableTo<string>, Collections.Seq
         if comparison == StringComparison.OrdinalIgnoreCase {
             return neoCLR.Runtime.StringEndsWithOrdinalIgnoreCase(m_value, suffix)
         }
-        Panic("Unsupported StringComparison")
-        return false
+        return Panic("Unsupported StringComparison")
     }
 
     func ContainsOrdinal(substring: string) -> bool {
@@ -523,7 +519,6 @@ public class String : EquatableTo<string>, ComparableTo<string>, Collections.Seq
         if status == 2 {
             return Failure(Utf8SliceError.InvalidBoundary())
         }
-        Panic("invalid native UTF-8 slice status")
-        return Failure(Utf8SliceError.OutOfRange())
+        return Panic("invalid native UTF-8 slice status")
     }
 }

@@ -50,8 +50,7 @@ public struct Double : Number, Parsable, EquatableTo<double>, Formattable {
         if status == 2 {
             return Failure(NumberParseError.Overflow())
         }
-        Panic("invalid native parse status")
-        return Failure(NumberParseError.InvalidFormat())
+        return Panic("invalid native parse status")
     }
 
     /// Tests value equality; NaNs compare equal and signed zeros compare equal.
