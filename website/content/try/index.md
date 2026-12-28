@@ -1,13 +1,10 @@
 # Install neoCLR
 
-The matched bundle includes the runtime, Raven compiler, VS Code extension and samples.
-Preview 20 provides matching packages for **Windows x64** and **macOS on Apple silicon**.
-JIT is the default on both; interpreter execution remains available explicitly.
-AOT is a separate experimental publishing workflow for supported applications.
+Preview 21 is available for **macOS on Apple silicon**. Windows x64 users can download **Preview 20** below. Each archive includes its matching neoCLR runtime, libraries, Raven SDK, VS Code extension and samples.
 
-Both bundles include Neo.Web, Raven SDK `0.1.20-neoclr.20261220.1` and
-the VS Code extension `0.1.20-neoclr.20261220.3`. Keep them together.
-[Release scope and migration notes](https://github.com/marinasundstrom/neoCLR/blob/v0.1.0-preview.20/docs/preview-20-release-notes.md).
+The default execution engine is the JIT. You can also select the interpreter explicitly.
+The Preview 21 macOS bundle includes Raven SDK and extension `0.1.21-neoclr.20261228.1`.
+[Preview 21 release notes](https://github.com/marinasundstrom/neoCLR/blob/v0.1.0-preview.21/docs/preview-21-release-notes.md).
 
 ## 1. Install prerequisites
 
@@ -19,8 +16,8 @@ The Raven compiler and language server require .NET. The neoCLR runtime runs ind
 
 ## 2. Download and extract
 
-- [Download for macOS ARM64](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.20/neoclr-preview20-osx-arm64.tar.gz)
-- [Download for Windows x64](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.20/neoclr-preview20-win-x64.tar.gz)
+- [Download Preview 21 for macOS ARM64](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.21/neoclr-preview21-osx-arm64.tar.gz)
+- [Download Preview 20 for Windows x64](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.20/neoclr-preview20-win-x64.tar.gz)
 
 Extract the archive and keep its folders together.
 
@@ -42,10 +39,7 @@ the extracted folder. Open `application-order-collections.rvn`, then choose
 The task compiles your Raven code and runs it on neoCLR. Try the `tasks` and `json`
 sample folders next.
 
-**neoCLR: Build and Run (JIT)** is also the default build task. The separate
-**neoCLR: Compile to Native** action requires the matching
-[macOS ARM64 build kit](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.20/neoclr-native-build-kit-osx-arm64.tar.gz),
-Apple build tools and a fresh output directory. It builds without launching the result.
+**neoCLR: Build and Run (JIT)** is also the default build task. Preview 21 provides interpreter and JIT execution on macOS ARM64. For the standalone native build kit, use the matching [Preview 20 toolchain](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.20).
 
 [Learn Raven →](../raven/) · [Explore the APIs →](../docs/)
 
@@ -80,7 +74,7 @@ python3 tools/verify-native-bundle.py --report ../acceptance.json
 On Windows, use `python` in place of `python3`. It compiles and runs the bundled
 collections, Tasks, JSON and HTTP examples.
 
-[Release notes and downloads](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.20)
+[Release notes and downloads](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.21)
 include the exact supported toolchain and limitations.
 
 <a id="development"></a>
@@ -99,10 +93,10 @@ bundle contains the runtime and extension libraries without that provider. Start
 [PostgreSQL sample](/cases/postgresql/) for local database queries.
 
 For native publishing, follow the
-[project build instructions](https://github.com/marinasundstrom/neoCLR/blob/v0.1.0-preview.20/docs/native-poc-bundle.md)
+[project build instructions](https://github.com/marinasundstrom/neoCLR/blob/v0.1.0-preview.21/docs/native-poc-bundle.md)
 with the matching compiler, runtime, libraries and host tools. AOT remains bounded;
 JIT package acceptance does not imply every application can be published natively.
 
-[Preview 20 release notes](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.20) ·
-[Changelog](https://github.com/marinasundstrom/neoCLR/blob/v0.1.0-preview.20/CHANGELOG.md) ·
-[Qualification results](https://github.com/marinasundstrom/neoCLR/blob/v0.1.0-preview.20/docs/validation/preview20-candidates-20261220/README.md)
+[Preview 21 release notes](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.21) ·
+[Changelog](https://github.com/marinasundstrom/neoCLR/blob/v0.1.0-preview.21/CHANGELOG.md) ·
+[Qualification results](https://github.com/marinasundstrom/neoCLR/blob/v0.1.0-preview.21/docs/validation/preview21-macos/README.md)

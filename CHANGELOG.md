@@ -8,6 +8,16 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- Refreshed the website API snapshot for the Preview 21 release. Both HTTP streaming
+  factories display their parameter and ownership documentation. PostgreSQL transport
+  error navigation links to the startup and command deadline cases.
+
+## 0.1.0-preview.21 — 2026-12-28
+
+[Release notes](docs/preview-21-release-notes.md) · [macOS ARM64 qualification](docs/validation/preview21-macos/README.md)
+
+### 2026-12-28
+
 - Prepared Preview 21 for macOS ARM64 with matching Raven SDK and extension notices. Windows remains on Preview 20.
 
 - Result and Optional implement Propagatable using named Output and Residual bindings. The rebuilt core uses the same native interface instantiations and propagation behavior. Compiling these declarations requires a Raven compiler with union binding support.

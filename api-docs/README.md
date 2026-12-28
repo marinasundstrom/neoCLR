@@ -4149,3 +4149,8 @@ The development snapshot includes the System.Data.Yaml node model and document r
 ## Neo.Web request delegate
 
 The native reference includes Neo.Web.RequestDelegate and the rebuilt terminal and middleware signatures. RavenDoc currently renders a nominal callable's storage as a struct. The RequestDelegate page shows its source declaration above the generated callable members. The [manual reference](neo-web.md) describes the context, task result and request lifetime.
+
+The Preview 21 snapshot renders both `HttpStreamContent.Create` overloads with
+their parameter descriptions in the corresponding table rows. When refreshing
+this page, check the returns and ownership text as well. Raw XML documentation
+elements in the HTML break website validation.
