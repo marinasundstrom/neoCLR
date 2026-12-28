@@ -307,3 +307,5 @@ text rather than a UTF-16 code unit. There is no formatting-provider contract.
 The cost avoided is temporary boxed scalar allocation; output still creates text.
 Floating-point formatting remains deferred; its current Object fallback does not
 promise numeric output. This does not broaden ToString semantics for other types.
+
+The Neo.Units checks exercise native positional record structs across an assembly boundary. Length and Speed combine a stored Decimal component with computed conversions, arithmetic operators and authored display methods.

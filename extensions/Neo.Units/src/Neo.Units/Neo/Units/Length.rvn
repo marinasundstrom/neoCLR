@@ -5,9 +5,7 @@ import System.Globalization.*
 import System.Time.*
 
 /// A signed length stored in decimal metres.
-public struct Length {
-    /// Constructs a length from whole or fractional metres.
-    init(meters: Decimal) { Meters = meters }
+public record struct Length(val Meters: Decimal) {
 
     private static val MetersPerMile: Decimal => 1609.344m
 
@@ -17,8 +15,6 @@ public struct Length {
     /// Constructs a length in international miles. One mile is exactly 1609.344 metres.
     static func FromMiles(value: Decimal) -> Length => Length(value * MetersPerMile)
 
-    /// The original quantity in metres.
-    val Meters: Decimal
     /// The quantity in kilometres, subject to Decimal precision.
     val Kilometers: Decimal => Meters * 0.001m
 
