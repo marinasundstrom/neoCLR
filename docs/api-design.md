@@ -133,6 +133,27 @@ choose a recovery action. For a program that forwards startup failures to the
 host, `func Main() -> Result<(), Error>` is a natural boundary. A standalone
 `?` can propagate a failure whose type implements `Error`.
 
+Start with a caller that combines the operations. Define a domain error interface
+when that caller handles failures together and can use a common contract, such
+as the identity of a resource. Keep an ad hoc union when the caller recovers
+differently from each failure and needs exhaustive matching. Adding an
+interface at the boundary should preserve the original failure and its payload.
+
+A sealed error interface can express a library-owned set of concrete failures
+when an error belongs to multiple operation contracts. For example,
+`EndpointRegistrationClosedError` implements both `EndpointTagError` and
+`RouteGroupRegistrationError`. Keep the broader reporting interface open
+when applications or providers should be able to contribute failures. Adding
+an alternative to a closed family affects callers that match exhaustively.
+
+Choose the static error type at each public boundary deliberately. A recovery
+boundary can expose a closed family so a match can account for its permitted
+implementations. If an implementation carries another closed outcome, handling
+the outer implementation alone says nothing about which inner cases were
+handled. Match that payload where the recovery action depends on it. A reporting
+boundary can widen to `System.Error` and retain the original value and cause;
+its signature then promises diagnostics rather than an exhaustive case list.
+
 See [Raven propagation examples](raven-conventions.md#propagating-several-existing-error-types),
 [diagnostic members](../api-docs/error-context.md), and the [runtime fault model](errors.md).
 

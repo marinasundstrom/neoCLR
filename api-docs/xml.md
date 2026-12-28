@@ -110,13 +110,12 @@ requires explicit registration.
 Use [XmlElement](/docs/api/System/Data/Xml/XmlElement/) for an in-memory tree of elements, attributes and text.
 The [executable sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/xml-elements)
 constructs a contacts tree. Each `?` propagates a nested construction failure
-to the caller. Compiling this expression on neoCLR requires Raven main
-45a30f5dc or a compiler with the equivalent array-initializer fix.
+to the caller.
 XML names are case-sensitive, so the two phone elements
 keep the spellings `Phone` and `phone`.
 
 ```raven
-func Contacts() -> Result<XmlElement, XmlValidationError | XmlUnsupportedContentError> {
+func Contacts() -> Result<XmlElement, XmlConstructionError> {
     return XmlElement.Create("Contacts", [
         XmlElement.Create("Contact", [
             XmlElement.Create("Name", ["Patrick Hines"])?,
@@ -143,6 +142,19 @@ The first phone serializes as `<Phone Type="Home">206-555-0144</Phone>`
 even though the attribute follows the number in the construction expression.
 String and text-node content retains its position relative to child elements.
 Attribute order follows the order of the supplied attributes.
+
+Both element factories that accept content return the sealed
+[`XmlConstructionError`](/docs/api/System/Data/Xml/XmlConstructionError/)
+family. Attribute construction and validation of a string name alone return
+`XmlValidationError`. A consumer can exhaustively match the family:
+
+```raven
+{{XML_CONSTRUCTION_ERROR_MATCH}}
+```
+
+Calling `WithContext("Building contacts")` on the element result preserves
+success and wraps a failure in `ContextError<XmlConstructionError>`. Its
+`Cause` is the same error object, including its validation message or item index.
 
 Each `Create` call validates its entire content before attaching any child.
 A repeated child, an already attached child, a duplicate attribute name or

@@ -48,7 +48,7 @@ public class XmlElement : XmlNode {
 
     /// Builds a detached element from ordered strings, text nodes, detached elements and attributes.
     /// A recoverable failure leaves every supplied child with its original owner.
-    static func Create(name: XmlName, content: Object[]) -> Result<XmlElement, XmlValidationError | XmlUnsupportedContentError> {
+    static func Create(name: XmlName, content: Object[]) -> Result<XmlElement, XmlConstructionError> {
         let element = Create(name)
         for index in 0..content.Length {
             let item = content[index]
@@ -236,7 +236,7 @@ public class XmlElement : XmlNode {
     }
 
     /// Validates the name before adopting any content.
-    static func Create(name: string, content: Object[]) -> Result<XmlElement, XmlValidationError | XmlUnsupportedContentError> {
+    static func Create(name: string, content: Object[]) -> Result<XmlElement, XmlConstructionError> {
         let valid = XmlName.Create(name)?
         return Create(valid, content)
     }

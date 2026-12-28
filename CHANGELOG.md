@@ -8,6 +8,12 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- Element construction with content now returns the sealed `XmlConstructionError : Error` family. `XmlAttribute.Create` keeps `XmlValidationError`. The two former positional error records are diagnostic classes retaining `Message` or `Index`. Rebuild consumers and update explicit result signatures and positional record patterns.
+
+- Expanded the error-handling guide with concrete, interface and structural-union propagation, XML and JSON construction errors, and typed context attachment.
+
+- Documented how to choose a contextual error interface. The error review identifies dependency injection setup as a candidate and records the native compiler limitation found in the prototype.
+
 - Ported the `json!` and `xml!` literal macros to Raven.Macros.NeoClr. The JSON and XML guides use runnable samples to query the resulting native nodes with JSONPath and XPath. XML literals resolve scoped default and prefixed namespaces, including qualified attributes, to native expanded names at compile time. Splice regression tests check the source tree and exact identifier span for bare, braced and quoted JSON splices and for XML attribute values and element content. Handwritten XML can reuse a validated URI with `XmlNamespace.Create(uri)` and `GetName(localName)`.
 
 - Added `System.Diagnostics.Stopwatch` with monotonic interval timing, pause and resume, reset, restart and elapsed duration. The demo `stopwatch!` macro lives in the shared Raven.Macros.NeoClr compiler plugin project and reports on normal fall-through.

@@ -1,4 +1,0 @@
-module System.Data.Xml
-
-/// An XML name, character, tree relationship or markup failed validation.
-public record class XmlValidationError(val Message: string)
