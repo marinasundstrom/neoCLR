@@ -29,6 +29,13 @@ as a precedent. Its editor tests cover keyword classification, member completion
 and hover inside embedded Raven expressions. A SQL provider could reuse that
 editor integration while emitting a parameterized statement for its own dialect.
 
+For the prototype the author emphasized SQL structure and insertions. The
+[people example](../samples/postgresql-people/README.md) builds a provider
+statement from a SELECT projection. Its SQL keywords and column aliases remain
+in the command text while the three Raven expressions supply parameter values.
+An [editor check](../samples/postgresql-people/test/vscode.cjs) exercises the
+SQL and Raven portions in a VS Code extension host.
+
 ## 2026-12-28 — Organize Guides by the reader’s question
 
 The author identified repetition in the inherited site navigation and asked for
