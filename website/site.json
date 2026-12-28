@@ -35,7 +35,25 @@
     },
     {
       "label": "API reference",
-      "url": "docs/"
+      "url": "docs/",
+      "children": [
+        {
+          "label": "Standard library",
+          "url": "docs/standard-library/index.html"
+        },
+        {
+          "label": "Neo framework",
+          "url": "docs/neo-framework/index.html"
+        },
+        {
+          "label": "Macros",
+          "url": "docs/macros/index.html"
+        },
+        {
+          "label": "Other libraries",
+          "url": "docs/other-libraries/index.html"
+        }
+      ]
     },
     {
       "label": "Direction",

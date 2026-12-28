@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- Organized the API reference into Standard library, Neo framework, Macros and Other libraries, with section-specific navigation and stable symbol URLs.
+
 - Ported Raven’s `query!` macro to neoCLR using deferred `Filter` and `Map` calls, with a runnable in-memory people sample.
 
 - Prototyped a PostgreSQL `sql!` macro for typed SELECT projections. The people sample binds Raven expressions as positional parameters and exercises SQL highlighting, completion and diagnostics in VS Code.
