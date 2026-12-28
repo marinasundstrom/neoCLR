@@ -53,7 +53,7 @@ the stored amount; changing the culture does not convert currencies.
 
 ## Write a formatted value into UTF-8
 
-The optional Neo.Units library uses the same writer for a quantity and its unit. In Swedish, 2,400.5 metres displays as `2,40 km`. For full names, British English displays whole kilometres as `1 kilometre` or `2 kilometres`. The formatter selects the name after rounding to the requested precision.
+The optional Neo.Units library uses the same writer for a quantity and its unit. In Swedish, 2,400.5 metres displays as `2,40 km`. For full names, British English displays whole kilometres as `1 kilometre` or `2 kilometres`. The formatter selects the name after rounding to the requested precision. Supply a Neo.Localization localizer to override individual unit patterns. Missing translations fall back to the packaged catalogue for the requested culture.
 
 A speed carries its unit through conversion. The same value can be displayed in kilometres per hour or metres per second.
 

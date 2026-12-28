@@ -2,7 +2,7 @@
 
 ## 2026-12-28 — Use quantities to exercise formatting
 
-The author asked for a reusable length type and localized unit names, then proposed kilometres per hour and metres per second as a conversion example. They suggested that measurement and future humanization APIs could share lower-level formatting services. The first [Neo.Units sample](../samples/formatting/) uses the existing runtime formatter and culture contracts. The location of future shared plural and phrase formatting remains open.
+The author asked for a reusable length type and localized unit names, then proposed kilometres per hour and metres per second as a conversion example. They suggested that measurement and future humanization APIs could share lower-level formatting services. The first [Neo.Units sample](../samples/formatting/) uses the existing runtime formatter and culture contracts. The author then chose the existing localization abstraction for unit names, with JSON as the first storage format. The formatter accepts a localizer and ships default catalogues. The author deferred deciding which data belongs in System.Runtime globalization until more uses emerge.
 
 ## 2026-12-28 — Name and organize the API reference
 

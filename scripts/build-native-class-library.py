@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,6 +55,9 @@ def main():
 
     def artifact(name):
         return project_directory(name) / 'bin/neoclr' / (name + '.dll')
+
+    if args.with_units:
+        run([sys.executable, ROOT / 'extensions/Neo.Units/generate-catalogues.py', '--check'])
 
     run(['dotnet', args.compiler.resolve(), 'neoclr', '--project', project_directory('System.Runtime') / 'System.Runtime.rvnproj'])
     runtime_hash = sha(artifact('System.Runtime'))
