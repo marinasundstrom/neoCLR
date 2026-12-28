@@ -29,6 +29,24 @@ impl Usage {
     }
 }
 
+/// Fast proof for new slots and writes to slots whose measured quota is zero.
+/// Heap references charge their target separately. For nested aggregates defer
+/// to the full traversal instead of walking the graph on every assignment.
+pub(crate) fn definitely_empty(value: &Value) -> bool {
+    fn leaf(value: &Value) -> bool {
+        !matches!(
+            value,
+            Value::Array { .. } | Value::Object { .. } | Value::Erased(_) | Value::Function(_)
+        )
+    }
+    match value {
+        Value::Object { fields, .. } => fields.iter().all(leaf),
+        Value::Function(function) => function.receiver.as_deref().is_none_or(leaf),
+        Value::Erased(inner) => leaf(inner),
+        _ => leaf(value),
+    }
+}
+
 pub(crate) fn measure(value: &Value, usage: &mut Usage, limits: &Limits) -> Result<(), Fault> {
     // Walk borrowed sibling iterators rather than copying every child onto a
     // work list. Leaf values and flat arrays need no traversal allocation.

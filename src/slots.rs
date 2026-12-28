@@ -89,7 +89,15 @@ impl Slot {
     }
     pub(crate) fn track_array_usage(&mut self, dirty: Arc<std::sync::atomic::AtomicBool>) {
         self.arrays_dirty = Some(dirty);
-        self.invalidate_array_usage();
+        if self
+            .value
+            .as_ref()
+            .is_none_or(crate::arrays::definitely_empty)
+        {
+            self.array_usage.set(Some(Default::default()));
+        } else {
+            self.invalidate_array_usage();
+        }
     }
 
     fn invalidate_array_usage(&self) {
@@ -196,8 +204,12 @@ impl Slot {
             .writes
             .checked_add(1)
             .ok_or_else(|| Fault::new("slot write counter exhausted"))?;
+        if !(self.array_usage.get().is_some_and(|usage| usage.is_empty())
+            && crate::arrays::definitely_empty(&value))
+        {
+            self.invalidate_array_usage();
+        }
         self.value = Some(value);
-        self.invalidate_array_usage();
         self.replacements.clear();
         self.replacements.insert(vec![], self.writes);
         Ok(())
@@ -675,9 +687,13 @@ impl SlotReference {
                 Value::Byte(_)
             )
         );
+        let empty_replacement = !byte_leaf && crate::arrays::definitely_empty(&value);
         *field = value;
         if !byte_leaf {
-            slot.invalidate_array_usage();
+            if !(slot.array_usage.get().is_some_and(|usage| usage.is_empty()) && empty_replacement)
+            {
+                slot.invalidate_array_usage();
+            }
             slot.replacements
                 .retain(|path, _| !path.starts_with(&self.path));
         }

@@ -1265,6 +1265,9 @@ impl Module {
             .assemblies
             .iter()
             .find_map(|a| a.array_backing.as_ref())?;
+        if let Some(row) = crate::runtime_lookup::definition_row(self, id) {
+            return row.map(|row| &self.types[row]);
+        }
         self.types
             .iter()
             .find(|t| t.definition.as_ref() == Some(id))
