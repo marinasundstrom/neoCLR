@@ -1,0 +1,18 @@
+import Raven.Macros.*
+import System.*
+import System.Data.Xml.*
+
+func Main() -> int {
+    let name = "Ada & Co."
+    let kind = "Work"
+    let contact = xml! {
+        <contact><phone type="$kind">$name</phone></contact>
+    }
+    let phones = contact.XPathSelectElements("phone[@type='Work']")!
+    if phones.Count != 1 || phones[0].Value != name { return 1 }
+    Console.WriteLine(phones[0].Value)
+    let text = XmlSerializer.SerializeNode(contact)!
+    Console.WriteLine(text)
+    if text != "<contact><phone type=\"Work\">Ada &amp; Co.</phone></contact>" { return 2 }
+    return 0
+}

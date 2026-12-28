@@ -1,0 +1,13 @@
+# Query an XML literal
+
+Build a contact, select its work phone with XPath, and serialize the element. The sample checks that the ampersand in its value is escaped in the XML output.
+
+From this directory, with `NeoClrBundleRoot` set to the development bundle, run
+
+```sh
+dotnet "$NeoClrBundleRoot/sdk/tools/rvnc/rvnc.dll" neoclr \
+  --project XmlMacroDemo.rvnproj --run "$NeoClrBundleRoot/bin/neoclr" --execution interpreter
+```
+
+Use `--execution jit` for the JIT. The [macro project](../../tools/macros/Raven.Macros.NeoClr/README.md)
+runs in the compiler. The application uses the nodes from `System.Data.dll`.

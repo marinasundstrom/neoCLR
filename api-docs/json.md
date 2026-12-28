@@ -13,6 +13,27 @@ and maps supported objects and arrays. Use JsonValue for a document tree, or the
 typed overloads for nongeneric reference objects, typed arrays and root String,
 Int32 or Boolean values.
 
+## Query a JSON literal
+
+Reference the `Raven.Macros.NeoClr` project and import `Raven.Macros.*`.
+`json!` constructs a `JsonObject` that you can query with the usual node APIs.
+
+```raven
+let name = "Ada \"A\""
+let count = 2
+let contact = json! {
+    "name": "$name",
+    "visits": [$count, ${count + 1}]
+}
+let visits = contact.JsonPathSelect("$.visits[1]")!
+if contact["name"] is JsonString label && visits[0] is JsonNumber number {
+    Console.WriteLine(label.Value)
+    Console.WriteLine(number.Text)
+}
+```
+
+An interpolated string becomes a JSON string, including the quotes in the name. A splice in value position keeps its JSON kind. The indexer reads the name and JSONPath selects the second visit as a number. The sample prints `Ada "A"` and `3`. [Runnable JSON sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/json-macro)
+
 ## Object-mapping errors
 
 `JsonReadMappingError` describes conversion from a validated JSON value to a

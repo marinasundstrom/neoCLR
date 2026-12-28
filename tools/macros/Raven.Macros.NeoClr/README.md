@@ -10,3 +10,20 @@ reaches the end of the block. An optional message can use Raven interpolation
 and the `{time}` placeholder. A return, break or terminal fault that leaves the
 timed block skips the report. The .NET macro uses `finally` for its report.
 See the [stopwatch demo](../../../samples/stopwatch/Main.rvn).
+
+[JsonMacroDemo](../../../samples/json-macro/) uses `json!` to construct a
+`System.Data.Json.JsonObject`. Use `$name` or `${expression}` in a value
+position to serialize a supported value, or inside a quoted value to interpolate
+text. JSON property names are literal. The expansion parses the assembled JSON
+into a new tree, so splicing an existing node copies its JSON representation.
+
+[XmlMacroDemo](../../../samples/xml-macro/) uses `xml!` to construct a
+`System.Data.Xml.XmlElement` from a single unqualified root. Attributes
+interpolate text, and element content can include strings and detached elements.
+The XML writer escapes text when serializing the resulting tree. Namespace
+declarations, comments, declarations and CDATA are outside the macro grammar.
+
+Both macros diagnose malformed literal syntax during compilation. The expansions
+use checked extraction for runtime operations. For input that can exceed document
+limits, fail object mapping or violate XML content rules, use the underlying
+serializer or node factories directly to handle their typed failures.
