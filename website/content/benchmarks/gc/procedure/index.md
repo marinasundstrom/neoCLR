@@ -1,9 +1,9 @@
 # GC benchmarking and profiling procedure
 
-Our intention is to make concurrent GC the general-purpose default, with better
-overall application performance. Sync GC remains useful for small,
-resource-constrained or single-thread environments. We compare each collector with
-its own previous results and also compare both on equivalent application inputs.
+Use this procedure to measure how collector choice affects a workload and
+then profile where the time goes. Run the same application with the same input
+under each collector. For a change to one implementation, also compare it with
+its own previous result.
 
 ## The standard samples
 

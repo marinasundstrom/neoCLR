@@ -11,14 +11,10 @@ Each report identifies the measured build, workload, machine and execution mode.
 | [Garbage collection](/benchmarks/gc/) | Matched collector-path HTTP comparisons, allocation/reclamation diagnostics and correctness evidence |
 | [General execution](/benchmarks/execution/) | CPU work, JSON serialization/deserialization and startup across interpreter, JIT and AOT |
 
-The retained Preview 18 macOS ARM64 and Windows x64 reports cover CPU/JSON execution
-and plain/typed-JSON HTTP. Each platform validates 55 CPU/JSON processes and 1,152
-HTTP responses. These short workstation/hosted-runner series retain variability and
-limitations; they are not controlled-host regression gates or cross-platform rankings. Database and collector reports identify their own
-builds separately. Sustained cross-runtime measurements remain open.
-
-[Benchmark history](/benchmarks/history/) preserves dated results and their raw evidence
-so future comparable runs can show progress, including regressions.
+For a request that feels slow, start with the HTTP report. Use the lazy JIT
+report to separate time spent starting the server from time spent on its
+first request. For a change to the collector, use the GC report to compare
+the same workload under each policy. [Dated results and raw evidence](/benchmarks/history/)
 
 ## Reading the results
 
@@ -28,11 +24,8 @@ one operation includes. AOT build time and deployment size are separate from run
 Compare modes within the same recorded experiment, using equivalent inputs and
 validated outputs. Different revisions, machines or workloads are separate series.
 
-Graphs will accompany qualified measurements, with units, labeled execution modes,
-visible variability and a numerical table. Each graph will link to raw samples,
-reproduction commands, toolchain revisions and environment details. Missing results
-will remain marked as pending, never plotted as zero. Comparisons with .NET, Go and
-JavaScript require equivalent applications and recorded configurations.
+A missing result means the workload was unmeasured. Use the linked raw data
+for sample counts and variability before treating a difference as a regression.
 
 ## Measurement tools
 

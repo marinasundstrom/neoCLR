@@ -1,6 +1,8 @@
 # General execution benchmarks
 
-> **Preview availability** — The execution-mode and scheduling comparisons below use development builds.
+Use these results to compare process startup, CPU work and JSON processing.
+Each dated series identifies its execution modes and hosts. Compare the same
+workload on the same host; for request latency, see the [HTTP report](/benchmarks/http/).
 
 ## Preview 19 — 31 October 2026
 

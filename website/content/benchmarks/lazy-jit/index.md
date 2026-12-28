@@ -1,10 +1,10 @@
 # Lazy JIT and GC under application load
 
-**Development measurements — 26 and 28 October 2026.** Lazy JIT lowers and compiles a
-method when first called, leaving unused bodies uncompiled. The intended direction
-is lazy JIT with concurrent GC where it benefits a broad range of applications.
-The measurements below identify where it helps and which costs need optimization.
-Eager JIT and synchronous GC remain the defaults in the current implementation.
+These October 2026 development runs ask whether compiling a method on its
+first call lets a server respond sooner. A server can be ready to accept
+connections while its first request still has compilation work to do. Read
+readiness, first-response latency and warm throughput separately. The runs
+compare eager and lazy compilation with synchronous and concurrent collection.
 
 ## Shared startup optimization follow-up
 

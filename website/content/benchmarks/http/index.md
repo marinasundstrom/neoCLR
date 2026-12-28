@@ -1,6 +1,10 @@
 # HTTP request-processing benchmarks
 
-> **Preview availability** — The dated development measurements identify the workload and toolchain used for each comparison.
+How long does a client wait for the first response, and how many requests
+can the server handle once warm? The first table measures both on a standalone
+HTTP listener. For the cost of routing or response caching, use the
+[Neo.Web benchmark](/benchmarks/neo-web/). Compare numbers within a dated run;
+each report identifies its workload and host.
 
 <a id="development-standalone-httpserver-screen-31-october-2026"></a>
 

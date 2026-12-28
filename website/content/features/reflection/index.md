@@ -64,10 +64,10 @@ Each request can construct an ordinary union and dispatch with `match`:
 {{UNION_CONSTRUCTION_SAMPLE}}
 ```
 
-`ConstructorInfo.Invoke` executes the exact retained constructor and returns the constructed object. For `InvokeValues`, pack arguments with `Value.From<T>` using the declared parameter type. The sample uses `Invoke` to pass the constructed case object to the carrier constructor. Nongeneric value
-records, including admitted union cases and carriers, are supported through this
-extension. Access and argument checks run on every invocation; discovery and overload
-selection do not. TypeInfo activation keeps its reference-class-only contract.
+The sample invokes the case constructor, then passes that object to the
+carrier constructor. Reusing the two descriptors avoids repeating the
+search for each request. Each invocation still checks access and arguments.
+[Constructor invocation API](/docs/api/System/Runtime/Reflection/ConstructorReflectionExtensions/index.html)
 
 The [downloadable cases](../../samples/http-json.zip) include `union-construction`
 with preparation, repeated construction and rejection checks. The [attributed HTTP case](/cases/http-server/#case-attributed-item-routes)
