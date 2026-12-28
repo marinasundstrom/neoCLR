@@ -60,19 +60,11 @@ Café 🌍
 
 ### What the client offers
 
-| Need | API and behavior |
-| --- | --- |
-| Send a request | Get, Head, Post, Put, Patch and Delete; Send accepts a prepared HttpClientRequest |
-| Inspect a response | Get returns HttpClientResponse with status, headers, content and its associated request; non-2xx responses remain available to inspect |
-| Read text | GetString checks the status and decodes a buffered UTF-8 body |
-| Exchange JSON | `GetFromJson<T>` reads a successful JSON response; `PostAsJson` serializes a model and returns the response for explicit status/body handling |
-| Set addresses and headers | String or Uri addresses, optional BaseUri, DefaultRequestHeaders and per-request WithHeader |
-| Cancel work | Token overloads cover lookup, connection and transfer |
-| Customize sending | HttpHandler supports forwarding behavior and replacement transports for tests |
-| Upload content | Buffered bytes/text or a known-length InputStream source with explicit ownership |
-| Stream incoming content | Send with ResponseHeadersRead; read Content.TryGetStream and dispose the response |
-
-Import `System.Web.Http.Json.*` for the JSON helpers.
+Use `GetString` for the greeting because the client needs the text of a successful
+response. Use `Get` when you also need to inspect a status such as 404. For
+large downloads, [stream the response body](#own-an-http-exchange). For JSON,
+import `System.Web.Http.Json.*` and use the helpers in the
+[station report example](#exchange-a-station-report).
 
 [Download the general client example and verifier](/samples/http-client.zip).
 `Overview.rvn` contains the full program. With a matching runtime bundle and SDK,
@@ -219,19 +211,10 @@ cannot be forcibly interrupted. Transport phases have their own bounds.
 
 ### Message version and ownership
 
-Requests and responses expose `Version.Major` and `Version.Minor` without creating
-version strings. The current transport supports HTTP/1.1 only. Both messages are
-disposable: client callers own their messages, while the server context owns its
-request and response. Disposal does not read an unread body; borrowed streams
-honor `leaveOpen`. See [content ownership](/docs/http-body-streams.html).
-
-Client responses expose `StatusCode`, `IsSuccessStatusCode`, `Version` and
-`ReasonPhrase`. The reason text is descriptive; success uses the numeric status.
-Custom HTTP/1.1 phrases are decoded only when read, without consuming body data.
-
-`HttpVersion` compares the major and minor components and formats them as
-`major.minor`. See the [HTTP API](/docs/api/System/Web/Http/index.html) for
-message and version members.
+The transport uses HTTP/1.1. Use the numeric status to decide whether a
+request succeeded. The reason phrase is descriptive. Disposing a response
+releases its stream without reading the remaining body.
+[Client response members](/docs/api/System/Web/Http/HttpClientResponse/index.html)
 
 ## HTTPS and current limits
 
@@ -279,11 +262,9 @@ A view over caller-owned headers continues to observe edits.
 
 ### Independent client and server messages
 
-The client uses `HttpClientRequest` and `HttpClientResponse`; the server uses
-`HttpServerRequest` and `HttpServerResponse`. They have independent contracts and
-implementations. Incoming headers expose the read-only `HttpHeaderCollection`
-interface; outgoing headers expose `MutableHttpHeaderCollection`. Both share the
-existing `HttpHeaderNames` catalog. Use `HttpHeaderCollection.Empty` for no fields.
+Inspect incoming headers on the request received by a server or the response
+received by a client. Set outgoing headers on the message you are preparing
+to send. [Header operations](/docs/http-headers.html)
 
 <a id="case-building-a-http-server-app"></a>
 

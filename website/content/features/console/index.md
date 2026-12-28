@@ -49,9 +49,8 @@ the other, flushing each writer. A caller can redirect the greeting without
 also collecting the diagnostic. Use the writers when the application needs to
 handle a write or flush failure as a `Result`.
 
-`Console.In` shares a text cursor across reads. For byte-oriented programs,
-`OpenStandardInput`, `OpenStandardOutput` and `OpenStandardError` expose
-synchronous streams. Closing a wrapper leaves the process channel available.
+For binary input or output, open the underlying standard stream. Closing that
+wrapper leaves the process channel available. [Console stream APIs](/docs/api/System/Console/index.html)
 
 ## Configurable line endings
 

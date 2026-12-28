@@ -5,7 +5,11 @@ later sections record site structure, maintenance procedures and earlier decisio
 
 ## Editing a platform page
 
-Choose one reader question and give the page a clear job.
+Choose one reader question and give the page a clear job. Let that job determine
+the structure. In an overview, readers should be able to skip to the feature
+they need after the opening example. In a tutorial, each step can depend on the
+previous one, so keep prerequisites, actions and expected results in order.
+A reference entry should be useful to someone landing directly on a member.
 
 | Page | What the reader should find first |
 | --- | --- |
@@ -28,10 +32,44 @@ when the reader is ready to change something. If the behavior is invisible,
 show the observation that proves it: the cache example uses the handler execution
 count because cached and uncached responses have the same body.
 
+When judging how much detail to keep, compare a page with documentation for
+the same task. Microsoft Learn introduces one endpoint, adds route parameters,
+then links to a quick reference. That is a useful scale for our Neo.Web
+overview. [ASP.NET Core APIs](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/apis)
+
+The Rust book explains HTTP framing when the reader has to write a response
+to a socket. In our greeting app the framework writes it, so the reader only
+needs the request and its visible result. Go’s wiki tutorial assumes basic HTTP
+knowledge and keeps using the same page model as it adds capabilities. Our
+guides can likewise assume programming experience and reuse a familiar example.
+[Rust web server](https://doc.rust-lang.org/book/ch21-01-single-threaded.html) ·
+[Go web applications](https://go.dev/doc/articles/wiki/)
+
+### Patterns from neoCLR guides
+
+- **Change one input.** Configuration runs the same program twice. Setting one
+  environment variable changes the greeting from `Ada` to `Grace`, so the reader
+  can see which source wins. [Configuration](../../website/content/features/configuration/index.md#override-a-json-setting-with-an-environment-variable)
+- **Compare views of the same value.** Strings uses one combining-accent letter
+  to explain why one character occupies three UTF-8 bytes. Interfaces uses one
+  array list to show why a reader and an editor can take different parameter
+  types. [Strings](../../website/content/features/strings/index.md#count-and-iterate-characters) ·
+  [Interfaces](../../website/content/features/interfaces/index.md)
+- **Trace a choice to its result.** Localization shows the requested key, the
+  catalogue that supplied it and the displayed text side by side. Use a table
+  when the reader needs to compare outcomes across cases.
+  [Localization](../../website/content/features/localization/index.md#follow-a-resource-key-through-fallback)
+
 ### Keep the article focused
 
 - Give each example one point. Use tested source, identify the input, and show
   the output or state change. Keep setup that the reader needs beside the example.
+- Assume familiarity with programming. Explain a platform-specific term at its
+  first consequential use. For example, show which part of a URL becomes a
+  handler argument before using the term “route capture.” Explain prerequisites
+  that affect the outcome, even when the code itself is short.
+- Keep the names a reader needs to understand or change the example. Move
+  member inventories and implementation details to the reference.
 - Link a type or member where following the link would answer a likely question.
   One link at its introduction usually suffices. Use RavenDoc `xref:` for indexed
   symbols, or a generated API page for native symbols supplied by the overlay.
