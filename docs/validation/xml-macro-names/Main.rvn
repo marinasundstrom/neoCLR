@@ -1,5 +1,6 @@
 import Raven.Macros.*
 import System.Data.Xml.*
+import System.Result.*
 
 func Main() -> int {
     let root = xml! {
@@ -12,7 +13,8 @@ func Main() -> int {
         </root>
     }
     let copy = XmlSerializer.DeserializeNode(XmlSerializer.SerializeNode(root)!)!
-    let outerId = XmlName.Create("id", "urn:one&two")!
+    let outer = XmlNamespace.Create("urn:one&two")!
+    let outerId = outer.GetName("id")!
     let branch = copy.Element(XmlName.Create("branch", "urn:default")!)!
     if copy.Name != XmlName.Create("root", "urn:default")! { return 1 }
     if copy.AttributeValue(outerId)! != "outer" || copy.AttributeValue("id")! != "plain" { return 2 }
@@ -20,6 +22,13 @@ func Main() -> int {
     let leaf = branch.Element(XmlName.Create("leaf", "urn:inner")!)!
     if leaf.AttributeValue(XmlName.Create("lang", "http://www.w3.org/XML/1998/namespace")!)! != "en" { return 4 }
     if branch.Element("bare")!.Element("item")!.Name.NamespaceUri != "" { return 5 }
-    if copy.Element(XmlName.Create("leaf", "urn:one&two")!)!.Name.NamespaceUri != "urn:one&two" { return 6 }
+    if copy.Element(outer.GetName("leaf")!)!.Name.NamespaceUri != "urn:one&two" { return 6 }
+    let same = XmlNamespace.Create(outer.Uri)!
+    if outer != same || outer.GetHashCode() != same.GetHashCode() { return 7 }
+    if outer == XmlNamespace.Create("urn:One&two")! { return 8 }
+    if outer.GetName("a:b") is Ok(_) || outer.GetName("") is Ok(_) { return 9 }
+    if XmlNamespace.Create("http://www.w3.org/2000/xmlns/") is Ok(_) { return 10 }
+    if XmlNamespace.Create("urn:\u0001") is Ok(_) { return 11 }
+    if XmlNamespace.Create("")!.GetName("bare")! != XmlName.Create("bare")! { return 12 }
     return 0
 }

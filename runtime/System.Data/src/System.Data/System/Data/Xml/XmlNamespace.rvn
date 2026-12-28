@@ -1,0 +1,35 @@
+module System.Data.Xml
+
+import System.*
+import System.Result.*
+
+/// An immutable namespace URI for constructing expanded XML names. An empty URI represents the absence of a namespace.
+public class XmlNamespace : EquatableTo<XmlNamespace> {
+    /// The literal namespace URI, compared ordinally without normalization.
+    val Uri: string
+
+    private init(uri: string) { Uri = uri }
+
+    /// Creates a namespace or returns XmlValidationError for invalid XML characters or the reserved xmlns URI.
+    static func Create(uri: string) -> Result<XmlNamespace, XmlValidationError> {
+        if !ValidUri(uri) { return Failure(XmlValidationError("Invalid XML namespace URI")) }
+        return Ok(XmlNamespace(uri))
+    }
+
+    internal static func ValidUri(uri: string) -> bool {
+        return ElementReader.Valid(uri) && String.CompareOrdinal(uri, NamespaceScope.XmlnsUri) != 0
+    }
+
+    /// Combines this URI with a local name. Invalid local names return XmlValidationError.
+    func GetName(localName: string) -> Result<XmlName, XmlValidationError> {
+        return XmlName.FromValidatedNamespace(localName, Uri)
+    }
+
+    /// Compares the exact namespace URI text.
+    func Equals(other: XmlNamespace) -> bool => String.CompareOrdinal(Uri, other.Uri) == 0
+    static func ==(left: XmlNamespace, right: XmlNamespace) -> bool => left.Equals(right)
+    static func !=(left: XmlNamespace, right: XmlNamespace) -> bool => !left.Equals(right)
+    override func Equals(other: Object?) -> bool => other is XmlNamespace ns && Equals(ns)
+    override func GetHashCode() -> int => StringComparer.Ordinal.GetHashCode(Uri)
+    override func ToString() -> string => Uri
+}

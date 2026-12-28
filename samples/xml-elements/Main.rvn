@@ -90,12 +90,17 @@ func Main() -> int {
     for i in 0..firstPhones.Count {
         Console.WriteLine("First: ${firstPhones[i].Value}, last: ${lastPhones[i].Value}")
     }
-    let contactName = XmlName.Create("Contact", "urn:contacts")!
-    let id: XmlName = "id"
-    let entry = XmlElement.Create(contactName, [XmlAttribute.Create(id, "42")!])!
+    let vocabulary = XmlNamespace.Create("urn:contacts")!
+    let contactName = vocabulary.GetName("Contact")!
+    let phoneName = vocabulary.GetName("Phone")!
+    let entry = XmlElement.Create(contactName, [
+        XmlAttribute.Create("id", "42")!,
+        XmlElement.Create(phoneName, ["206-555-0144"])!
+    ])!
     let xml = XmlSerializer.SerializeNode(entry)!
     let copy = XmlSerializer.DeserializeNode(xml)!
-    if !copy.Name.Equals(contactName) || copy.AttributeValue(id)! != "42" { return 1 }
+    if copy.Name != contactName || copy.AttributeValue("id")! != "42" { return 1 }
+    if copy.Element(phoneName)!.Value != "206-555-0144" { return 14 }
     Console.WriteLine(xml)
     let card = ContactCard()
     card.Id = 42
