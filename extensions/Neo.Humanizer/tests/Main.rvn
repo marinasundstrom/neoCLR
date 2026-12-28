@@ -8,6 +8,7 @@ func Check(actual: string, expected: string) {
 }
 
 func Main() {
+    CheckGender()
     CheckIdentifiers()
     CheckTemporal()
     Check(2.Ordinalize(), "2nd")
@@ -122,4 +123,24 @@ func CheckIdentifiers() {
     Check("ÖppenDörr".ToSnakeCase(), "öppen_dörr")
     Check("étatCivil".ToKebabCase(), "état-civil")
     Check("déjà vu".Humanize(), "Déjà vu")
+}
+
+func CheckGender() {
+    let sv = Culture.SwedishSweden
+    let common = GrammaticalGender.Common
+    let neuter = GrammaticalGender.Neuter
+    Check(1.ToWords(sv), "ett")
+    Check(1.ToWords(sv, common), "en")
+    Check(1.ToWords(sv, neuter), "ett")
+    Check(11.ToWords(sv, common), "elva")
+    Check((-21).ToWords(sv, common), "minus tjugoen")
+    Check(21.ToWords(sv, neuter), "tjugoett")
+    Check(101.ToWords(sv, common), "etthundraen")
+    Check(1001.ToWords(sv, common), "ettusen en")
+    Check(21000.ToWords(sv, common), "tjugoentusen")
+    Check(21000001.ToWords(sv, neuter), "tjugoen miljoner ett")
+    Check(1000000001.ToWords(sv, common), "en miljard en")
+    Check(21.ToWords(Culture.EnglishUnitedStates, common), "twenty-one")
+    let ar = Culture.ArabicEgypt
+    Check(21.ToWords(ar, neuter), 21.ToWords(ar))
 }

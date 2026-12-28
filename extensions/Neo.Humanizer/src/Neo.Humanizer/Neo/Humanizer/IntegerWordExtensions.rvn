@@ -6,14 +6,19 @@ import System.Globalization.*
 /// Spells signed integers as cardinal numbers or positions.
 public extension IntegerWordExtensions for int {
     /// Spells the number in invariant English.
-    func ToWords() -> string => IntegerWords.Render(self, Culture.Invariant, false)
+    func ToWords() -> string => IntegerWords.Render(self, Culture.Invariant, false, GrammaticalGender.Neuter)
 
     /// Spells the number in English or Swedish. Other languages use localized digits.
-    func ToWords(culture: Culture) -> string => IntegerWords.Render(self, culture, false)
+    func ToWords(culture: Culture) -> string => IntegerWords.Render(self, culture, false, GrammaticalGender.Neuter)
+
+    /// Spells a cardinal in the supplied culture, with Swedish en (common) or ett (neuter).
+    /// English spellout and the localized-digit fallback have the same behavior for either gender.
+    func ToWords(culture: Culture, gender: GrammaticalGender) -> string =>
+        IntegerWords.Render(self, culture, false, gender)
 
     /// Spells the position in invariant English.
-    func ToOrdinalWords() -> string => IntegerWords.Render(self, Culture.Invariant, true)
+    func ToOrdinalWords() -> string => IntegerWords.Render(self, Culture.Invariant, true, GrammaticalGender.Neuter)
 
     /// Spells the position in English or Swedish. Other languages use localized digits.
-    func ToOrdinalWords(culture: Culture) -> string => IntegerWords.Render(self, culture, true)
+    func ToOrdinalWords(culture: Culture) -> string => IntegerWords.Render(self, culture, true, GrammaticalGender.Neuter)
 }

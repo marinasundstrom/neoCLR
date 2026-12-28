@@ -35,6 +35,10 @@ func Main() {
         Console.WriteLine(elapsed.Humanize(culture))
     }
 
+    let sv = Culture.SwedishSweden
+    Console.WriteLine(1.ToWords(sv, GrammaticalGender.Common) + " fil")
+    Console.WriteLine(1.ToWords(sv, GrammaticalGender.Neuter) + " brev")
+
     let identifier = "HTTPServerResponseID"
     Console.WriteLine(identifier.Humanize())
     Console.WriteLine(identifier.ToPascalCase())

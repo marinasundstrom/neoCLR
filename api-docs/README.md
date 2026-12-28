@@ -4184,3 +4184,5 @@ Include `--with-units` when preparing the native reference inputs for the [Neo.U
 [DateHumanization](/docs/api/Neo/Humanizer/DateHumanization/) and [InstantHumanization](/docs/api/Neo/Humanizer/InstantHumanization/) describe values relative to a supplied reference. [DurationHumanization](/docs/api/Neo/Humanizer/DurationHumanization/) displays elapsed components.
 
 [IdentifierCasing](/docs/api/Neo/Humanizer/IdentifierCasing/) documents sentence-case labels and four identifier casing extensions for strings.
+
+[GrammaticalGender](/docs/api/Neo/Humanizer/GrammaticalGender/) selects Swedish common or neuter cardinal agreement in the [ToWords overloads](/docs/api/Neo/Humanizer/IntegerWordExtensions/method_ToWords.html).

@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-29 — Supply noun gender for Swedish number words
+
+The author asked to preserve standalone Swedish `ett` and let the caller supply a noun's gender. The [Humanizer sample](../samples/humanizer/) pairs common `en` with `fil` and neuter `ett` with `brev`. The author also asked to review the overlap between noun quantities and Neo.Units next. The review identified an existing common operation: Neo.Localization selects the plural category of an integer count, while Neo.Units passes the rounded amount and visible precision to the same rule for localized unit names. A proposed counted-noun formatter could reuse that selection and take translated noun forms and gender from the caller. Unit conversion and rounding would remain in Neo.Units. [Inflection and quantities](https://humanizr.net/docs/scenarios/inflection-and-quantities/)
+
 ## 2026-12-29 — Humanize dates and elapsed time before identifiers
 
 The author asked to adapt Humanizer's temporal scenarios to neoCLR's date and time API, then consider identifier and casing transformations. Grammar and platform formatting are later design inputs. The proposed examples take the culture explicitly. Compare two Date values for “yesterday” and two Instant values for “three hours ago”. Express an elapsed Duration in hours and minutes. For zoned values, compare dates in the chosen zone when the wording depends on midnight. A birthday needs two dates and a calendar rule for leap-day anniversaries. Spoken clock times belong with TimeOfDay. These are proposed scenarios for Neo.Humanizer. [Temporal scenarios](https://humanizr.net/docs/scenarios/dates-times-durations-and-age/) · [Strings and casing](https://humanizr.net/docs/scenarios/strings-and-casing/) · [Grammar and platform formatting](https://humanizr.net/docs/languages/grammar-and-platform-formatting/)

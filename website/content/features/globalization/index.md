@@ -63,6 +63,8 @@ Import `Neo.Humanizer.*` and choose the form your reader needs. The sample displ
 
 Omit the culture for invariant English or pass a culture such as `Culture.SwedishSweden`. Languages without spellout rules display localized digits. [Number words sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Word extensions](/docs/api/Neo/Humanizer/IntegerWordExtensions/) · [Ordinalize overloads](/docs/api/Neo/Humanizer/IntegerOrdinals/method_Ordinalize.html)
 
+For a counted noun, supply its Swedish grammatical gender. `1.ToWords(sv, GrammaticalGender.Common)` gives “en” for “en fil”. Select `Neuter` for “ett brev”. With culture alone, the standalone form is “ett”. [GrammaticalGender](/docs/api/Neo/Humanizer/GrammaticalGender/)
+
 For a translated ranking, pass `HumanizedInteger(2)` to the localizer. The English resource uses `You finished {0:ordinal}.` and prints “You finished 2nd.” The Swedish resource uses `Du kom på {0:ordinal-words} plats.` and prints “Du kom på andra plats.” A resource can also use `{0:words}` for a count such as “two” or “två”. [HumanizedInteger API](/docs/api/Neo/Humanizer/HumanizedInteger/)
 
 ## Describe when and for how long

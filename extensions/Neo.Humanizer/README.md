@@ -22,6 +22,18 @@ The parameterless overload uses invariant digits and English suffixes. Pass a cu
 
 Both word methods accept the full signed `int` range. Omit the culture for invariant English. British English includes “and” in readings such as “one hundred and one”. US and invariant English use “one hundred one”. Swedish uses standalone `ett` and the ordinal forms `första` and `andra`. Other languages receive the localized decimal digits. [Runnable number words sample](../../samples/humanizer/) · [Swedish CLDR spellout rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/sv.xml)
 
+### Choose Swedish en or ett
+
+`1.ToWords(sv)` keeps the standalone form `ett`. When the number modifies a noun, pass its grammatical gender. The sample writes `en fil` (one file) and `ett brev` (one letter).
+
+```raven
+let sv = Culture.SwedishSweden
+1.ToWords(sv, GrammaticalGender.Common) // en
+1.ToWords(sv, GrammaticalGender.Neuter) // ett
+```
+
+The same choice gives `tjugoen` or `tjugoett` for 21. Scale words have their own agreement: one million is `en miljon` with either gender. English number words and the localized-digit fallback for other languages keep their existing forms. [Swedish CLDR cardinal rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/sv.xml)
+
 ## Let the translation choose the form
 
 Pass `HumanizedInteger(position)` as the argument to a localizer or to `String.Format`. The argument stores the signed integer. Each placeholder selects a representation using the culture supplied at formatting time.

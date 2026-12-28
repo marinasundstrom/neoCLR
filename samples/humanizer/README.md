@@ -17,6 +17,8 @@ yesterday
 i går
 för 3 timmar sedan
 2 timmar, 5 minuter
+en fil
+ett brev
 HTTP server response ID
 HttpServerResponseId
 httpServerResponseId
@@ -29,6 +31,8 @@ For the ranking, the app passes `HumanizedInteger(2)` to both localizers. The [E
 For the file count, `GetPlural("Files", count)` selects the complete sentence from `Files.one` or `Files.other`.
 
 The temporal examples compare two dates across leap day, compare two UTC instants, and describe a 125-minute duration. The sample supplies the reference date and instant so the output is repeatable.
+
+The sample supplies the common gender for `fil` and the neuter gender for `brev`.
 
 The last five lines turn `HTTPServerResponseID` into a label and four identifier styles. The label keeps HTTP and ID in capitals.
 
