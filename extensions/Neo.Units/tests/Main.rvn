@@ -21,6 +21,10 @@ class TripResources : Localizer {
     init(culture: Culture) { Culture = culture }
 
     func Find(key: string) -> Optional<string> {
+        if key == "TripDetails" {
+            if Culture.Name == "sv-SE" { return Some("Sträcka: {0:km:name}, fart: {1:m/s:name}") }
+            return Some("Distance: {0:mi:name}, speed: {1:mph:name}")
+        }
         if key == "Distance" {
             if Culture.Name == "sv-SE" { return Some("Sträcka: {0:km}") }
             return Some("Distance: {0:mi}")
@@ -43,6 +47,11 @@ func CheckPlaceholders() {
     if resources["Trip", length, speed] != "Sträcka: 2,50 m, fart: 1,5 m/s" { Panic("Swedish quantity placeholders") }
     let mile = Length.FromMiles(1m)
     let us: Localizer = TripResources(Culture.EnglishUnitedStates)
+    let oneMph = Speed.FromMilesPerHour(1m)
+    if us["TripDetails", mile, oneMph] != "Distance: 1 mile, speed: 1 mile per hour" { Panic("Singular unit names") }
+    if us["TripDetails", Length.FromMiles(2m), Speed.FromMilesPerHour(2m)] != "Distance: 2 miles, speed: 2 miles per hour" { Panic("Plural unit names") }
+    if resources["TripDetails", mile, speed] != "Sträcka: 1,609344 kilometer, fart: 1,5 meter per sekund" { Panic("Swedish unit names") }
+    if String.Format(Culture.EnglishUnitedKingdom, "{0:m:name}, {1:km/h:name}", length, Speed(10m)) != "2.50 metres, 36.0 kilometres per hour" { Panic("British unit names") }
     if us["Distance", mile] != "Distance: 1 mi" { Panic("US distance unit") }
     if resources["Distance", mile] != "Sträcka: 1,609344 km" { Panic("Swedish distance unit") }
     if String.Format(Culture.SwedishSweden, "{0:m} / {1:m/s}", length, speed) != "2,50 m / 1,5 m/s" { Panic("Explicit SI units") }

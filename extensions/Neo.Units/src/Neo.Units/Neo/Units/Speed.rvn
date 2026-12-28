@@ -45,15 +45,17 @@ public record struct Speed(val MetersPerSecond: Decimal) : Quantity, Formattable
     override func ToString() -> string => ToString(SpeedUnit.MetersPerSecond, UnitDisplay.Symbol, Culture.Invariant)
 
     /// Uses the supplied numeric culture and a unit symbol (m/s, km/h, mph).
+    /// Append :name to a unit symbol (for example mph:name) to use its localized full name.
     /// Empty, G and g use the default SI unit. Unit symbols are case-sensitive and unknown formats fault.
     func ToString(format: string, culture: Culture) -> string {
         let unit = match format {
-            "" | "G" | "g" | "m/s" => SpeedUnit.MetersPerSecond
-            "km/h" => SpeedUnit.KilometersPerHour
-            "mph" => SpeedUnit.MilesPerHour
+            "" | "G" | "g" | "m/s" | "m/s:name" => SpeedUnit.MetersPerSecond
+            "km/h" | "km/h:name" => SpeedUnit.KilometersPerHour
+            "mph" | "mph:name" => SpeedUnit.MilesPerHour
             _ => Panic("Unsupported Speed format")
         }
-        return ToString(unit, UnitDisplay.Symbol, culture)
+        let display = if format.EndsWith(":name") { UnitDisplay.FullName } else { UnitDisplay.Symbol }
+        return ToString(unit, display, culture)
     }
 
     /// Formats the speed with the chosen unit, display style and culture.

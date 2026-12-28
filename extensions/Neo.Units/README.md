@@ -64,7 +64,11 @@ To select a display unit in the translation itself, use a case-sensitive unit
 symbol after the colon. Length accepts `m`, `km` and `mi`. Speed accepts
 `m/s`, `km/h` and `mph`. For the same one-mile trip, the Swedish resource
 `Sträcka: {0:km}` displays `Sträcka: 1,609344 km` and the US English resource
-`Distance: {0:mi}` displays `Distance: 1 mi`. Use the typed overload for full names.
+`Distance: {0:mi}` displays `Distance: 1 mi`. Append `:name` to any of these symbols to request the localized full name.
+For example, the US English template `Distance: {0:mi:name}` gives
+`Distance: 1 mile` or `Distance: 2 miles` according to the displayed value.
+The same suffix works for compound units such as `{0:km/h:name}`.
+The typed overload uses `UnitDisplay.FullName` for the same display.
 Plain interpolation uses the invariant parameterless display.
 
 ### Convention for additional quantities
