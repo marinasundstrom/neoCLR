@@ -3,10 +3,10 @@ title: JSON serialization
 ---
 # JSON serialization
 
-Development converter support: see [tokens, converter registration and attributes](json-converters.md)
-and the [compiled converter sample](../samples/json-converters/README.md). Options freeze
-on first use; copy them before modifying settings. Mapping now invokes conversions once
-and does not prevalidate the complete model before earlier nested model code executes.
+Use a JSON node to inspect individual values or the serializer to map a document to a model.
+Serializer options freeze on first use. Copy them to change settings for another operation.
+Mapping invokes each conversion once. A nested converter can run before a later member fails
+validation. See [converter registration and attributes](json-converters.md) for the callback contract.
 
 [JsonSerializer](xref:System.Data.Json.JsonSerializer) reads and writes JSON values
 and maps supported objects and arrays. Use JsonValue for a document tree, or the

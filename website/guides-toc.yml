@@ -4,11 +4,11 @@
   href: who-its-for/index.md
 - name: Cases
   items:
-    - name: "Experimental Neo.Web application"
+    - name: "Host a Neo.Web application"
       href: cases/neo-web/index.md
     - name: "Query PostgreSQL objects"
       href: cases/postgresql/index.md
-    - name: "Building a Http server app"
+    - name: "Build an HTTP server"
       href: cases/http-server/index.md
 - name: Build applications
   items:
@@ -106,122 +106,144 @@
       href: walkthroughs/terminal-faults.md
 - name: API contracts
   items:
-    - name: "Storage provider fixture contracts"
-      href: docs/storage-experiment.md
-    - name: "Pending-read fixture and host adapters"
-      href: docs/pending-read.md
-    - name: "Object identity and equality"
-      href: docs/objects.md
-    - name: "Fault codes and diagnostics"
-      href: docs/faults.md
-    - name: "Public reference coverage"
+    - name: Values and collections
+      items:
+        - name: "Object identity and equality"
+          href: docs/objects.md
+        - name: "Erased values"
+          href: docs/value.md
+        - name: "GUIDs"
+          href: docs/guid.md
+        - name: "Nullable metadata"
+          href: docs/nullable-attribute.md
+        - name: "Mutable collection helpers"
+          href: docs/collection-entries.md
+        - name: "Key/value pair equality"
+          href: docs/key-value-pair.md
+        - name: "Sequence access"
+          href: docs/sequence-access.md
+        - name: "Cloning with Self"
+          href: docs/cloning.md
+        - name: "Interface variance"
+          href: docs/interface-variance.md
+        - name: "Casing and decimal reporting"
+          href: docs/text-numbers.md
+        - name: "Optional DateTime union declaration"
+          href: docs/date-time-union.md
+        - name: "Local time mapping payloads"
+          href: docs/time-zone-mappings.md
+    - name: Serialization and data
+      items:
+        - name: "JSON serialization"
+          href: docs/json.md
+        - name: "JSON converters"
+          href: docs/json-converters.md
+        - name: "JSON error payloads"
+          href: docs/json-error-payloads.md
+        - name: "XML serialization"
+          href: docs/xml.md
+        - name: "TOML documents"
+          href: docs/toml.md
+        - name: "YAML documents"
+          href: docs/yaml.md
+        - name: "SQL data access"
+          href: docs/sql.md
+    - name: Application services
+      items:
+        - name: "Configuration sources"
+          href: docs/configuration.md
+        - name: "Options"
+          href: docs/options.md
+        - name: "Localization"
+          href: docs/localization.md
+        - name: "Logging providers"
+          href: docs/logging.md
+        - name: "Dependency injection"
+          href: docs/dependency-injection.md
+    - name: Files, streams and console
+      items:
+        - name: "Storage"
+          href: docs/storage-items.md
+        - name: "Storage providers"
+          href: docs/storage-provider.md
+        - name: "Storage metadata lookup"
+          href: docs/storage-lookup.md
+        - name: "Filesystem sample"
+          href: docs/storage-poc.md
+        - name: "Disk and memory provider contracts"
+          href: docs/storage-experiment.md
+        - name: "File system watching"
+          href: docs/file-system-watcher.md
+        - name: "Streams"
+          href: docs/streams.md
+        - name: "Gzip compression"
+          href: docs/compression.md
+        - name: "Console and standard streams"
+          href: docs/console.md
+    - name: HTTP and networking
+      items:
+        - name: "Neo.Web hosting"
+          href: docs/neo-web.md
+        - name: "Route matching and parameters"
+          href: docs/routes.md
+        - name: "HTTP message roles"
+          href: docs/http-messages.md
+        - name: "HTTP header collections"
+          href: docs/http-headers.md
+        - name: "HTTP body streams"
+          href: docs/http-body-streams.md
+        - name: "HTTP server lifetime and concurrency"
+          href: docs/http-server.md
+        - name: "TCP sockets and listeners"
+          href: docs/sockets.md
+        - name: "TLS streams"
+          href: docs/ssl-streams.md
+        - name: "Cryptography"
+          href: docs/cryptography.md
+    - name: Tasks and runtime
+      items:
+        - name: "System.Runtime"
+          href: docs/runtime.md
+        - name: "Transitional async compiler protocol"
+          href: docs/async-builders.md
+        - name: "Task callback methods"
+          href: docs/callbacks.md
+        - name: "Pending-read fixture and host adapters"
+          href: docs/pending-read.md
+        - name: "Garbage collection"
+          href: docs/gc.md
+        - name: "Experimental runtime hosting"
+          href: docs/runtime-hosting.md
+    - name: Metadata and native interop
+      items:
+        - name: "Introspection and Object contracts"
+          href: docs/introspection.md
+        - name: "Runtime reflection"
+          href: docs/reflection.md
+        - name: "Dynamic member requirements"
+          href: docs/dynamic-access.md
+        - name: "Experimental .NET metadata library"
+          href: docs/experimental-metadata.md
+        - name: "Typed native pointers"
+          href: docs/typed-pointers.md
+        - name: "Native interop contracts"
+          href: docs/native-interop.md
+    - name: Diagnostics and testing
+      items:
+        - name: "Error and context contracts"
+          href: docs/error-context.md
+        - name: "Fault codes and diagnostics"
+          href: docs/faults.md
+        - name: "Stack traces"
+          href: docs/stack-trace.md
+        - name: "Stopwatch"
+          href: docs/stopwatch.md
+        - name: "Testing"
+          href: docs/testing.md
+        - name: "Benchmarking"
+          href: docs/benchmarking.md
+    - name: Public reference coverage
       href: docs/reference-support.md
-    - name: "GUIDs"
-      href: docs/guid.md
-    - name: "Erased values"
-      href: docs/value.md
-    - name: "Nullable metadata"
-      href: docs/nullable-attribute.md
-    - name: "Mutable collection helpers"
-      href: docs/collection-entries.md
-    - name: "Key/value pair equality"
-      href: docs/key-value-pair.md
-    - name: "Interface variance"
-      href: docs/interface-variance.md
-    - name: "Localization"
-      href: docs/localization.md
-    - name: "Dependency injection"
-      href: docs/dependency-injection.md
-    - name: "Options"
-      href: docs/options.md
-    - name: "JSON serialization"
-      href: docs/json.md
-    - name: "JSON converters"
-      href: docs/json-converters.md
-    - name: "TOML documents"
-      href: docs/toml.md
-    - name: "YAML documents"
-      href: docs/yaml.md
-    - name: "XML serialization"
-      href: docs/xml.md
-    - name: "Streams"
-      href: docs/streams.md
-    - name: "Gzip compression"
-      href: docs/compression.md
-    - name: "Storage"
-      href: docs/storage-items.md
-    - name: "File system watching"
-      href: docs/file-system-watcher.md
-    - name: "Transitional async compiler protocol"
-      href: docs/async-builders.md
-    - name: "Task callback methods"
-      href: docs/callbacks.md
-    - name: "Cloning with Self"
-      href: docs/cloning.md
-    - name: "Console and standard streams"
-      href: docs/console.md
-    - name: "Optional DateTime union declaration"
-      href: docs/date-time-union.md
-    - name: "Experimental .NET metadata library"
-      href: docs/experimental-metadata.md
-    - name: "Garbage collection"
-      href: docs/gc.md
-    - name: "Introspection and Object contracts"
-      href: docs/introspection.md
-    - name: "JSON error payloads"
-      href: docs/json-error-payloads.md
-    - name: "Runtime reflection"
-      href: docs/reflection.md
-    - name: "Dynamic member requirements"
-      href: docs/dynamic-access.md
-    - name: "Route matching and parameters"
-      href: docs/routes.md
-    - name: "Experimental runtime hosting"
-      href: docs/runtime-hosting.md
-    - name: "System.Runtime"
-      href: docs/runtime.md
-    - name: "TCP sockets and listeners"
-      href: docs/sockets.md
-    - name: "Storage metadata lookup"
-      href: docs/storage-lookup.md
-    - name: "Storage POC"
-      href: docs/storage-poc.md
-    - name: "Storage providers"
-      href: docs/storage-provider.md
-    - name: "Casing and decimal reporting"
-      href: docs/text-numbers.md
-    - name: "Local time mapping payloads"
-      href: docs/time-zone-mappings.md
-    - name: "Typed native pointers"
-      href: docs/typed-pointers.md
-    - name: "Native interop contracts"
-      href: docs/native-interop.md
-    - name: "Cryptography"
-      href: docs/cryptography.md
-    - name: "SQL data access"
-      href: docs/sql.md
-    - name: "Benchmarking"
-      href: docs/benchmarking.md
-    - name: "Testing"
-      href: docs/testing.md
-    - name: "Error and context contracts"
-      href: docs/error-context.md
-    - name: Stopwatch
-      href: docs/stopwatch.md
-    - name: "Stack traces"
-      href: docs/stack-trace.md
-    - name: "Sequence access"
-      href: docs/sequence-access.md
-    - name: HTTP header collections
-      href: docs/http-headers.md
-    - name: HTTP message roles
-      href: docs/http-messages.md
-    - name: HTTP body streams
-      href: docs/http-body-streams.md
-    - name: HTTP server lifetime and concurrency
-      href: docs/http-server.md
-    - name: TLS streams
-      href: docs/ssl-streams.md
 - name: Platform foundations
   items:
     - name: "Architecture"
@@ -236,12 +258,3 @@
       href: features/modules/index.md
     - name: "Library modules"
       href: docs/namespaces.md
-
-- name: Logging (development)
-  href: docs/logging.md
-
-- name: Configuration (development)
-  href: docs/configuration.md
-
-- name: "Neo.Web API (experimental)"
-  href: docs/neo-web.md

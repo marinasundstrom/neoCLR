@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- Grouped API contracts by subject, added task-based entry points to Guides and recorded how editors should place and cross-link articles while preserving existing URLs.
+
 - Organized the five Walkthroughs around one task each, with ordered steps, observable results and links to the detailed contracts. Linked the archived examples to their matching sources and added a downloadable fault trace.
 
 - Revised the Runtime and tools guides to distinguish metadata inspection from invocation and introduced the benchmark reports by the questions their measurements answer.
