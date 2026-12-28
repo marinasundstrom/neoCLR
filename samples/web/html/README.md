@@ -27,3 +27,20 @@ The current Raven compiler is written in C# and runs on .NET. It loads the sampl
 At request time, the generated code runs on neoCLR. The home page takes its post order and link labels from the `posts` mapping in `pages/index.md`. Change an entry and refresh to see it. The app reuses rendered bytes for up to eight pages and checks the Markdown source before each reuse.
 
 Open `Main.rvn` at the `html!` block. Hover over `post.Title`, or invoke completion after `post.` to explore the model. **Show Macro Expansion** displays the generated writer calls.
+
+### Running the native executable on macOS ARM64
+
+From the repository root, build Field Notes with the HTTP host and a matching
+development bundle. Use a fresh output directory.
+
+```sh
+python3 scripts/build-native-project.py --profile http \
+  --project samples/web/html/HtmlPages.rvnproj --bundle "$NeoClrBundleRoot" \
+  --aot target/release/neoclr-codegen --output target/field-notes-native \
+  --http-heap-bytes 33554432 --byte-array-limit 4194304
+target/field-notes-native/app samples/web/html/pages 5080
+```
+
+Open `http://127.0.0.1:5080/`. To exercise the page cache and static file
+validators against a disposable copy of the content, run
+`python3 samples/web/html/verify.py target/field-notes-native/app`.

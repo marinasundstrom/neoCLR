@@ -1,4 +1,4 @@
-/* Private synchronous macOS JIT file provider, included by the invocation host.
+/* Private synchronous macOS JIT and AOT file provider, included by the invocation host.
  * Handles live in the current scope alongside the other owned I/O resources. */
 #include <errno.h>
 #include <fcntl.h>

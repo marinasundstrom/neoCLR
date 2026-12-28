@@ -126,8 +126,9 @@ respectively. Both hosts returned identical bodies. The stress host collects at
 eligible generated-code boundaries. Keep it for lifetime checks and select
 paced collection for application timing. An AOT HTTP control using the same
 compiled object measured 112.23 to 2.32 ms for direct dispatch and 219.36 to
-3.46 ms through middleware. The Field Notes AOT build itself stops at
-`neoCLR.Runtime.FileOpenRead`, which currently has a macOS managed-JIT binding.
+3.46 ms through middleware. At the time of this control, Field Notes stopped at
+`neoCLR.Runtime.FileOpenRead`. The macOS ARM64 HTTP profile now links the file
+and path services; the [sample](../../samples/web/html/README.md) includes the native build and validation commands.
 A separate decoder experiment gave mixed interpreter results and was dropped.
 
 With file metadata and conditional requests enabled, the 668-byte stylesheet

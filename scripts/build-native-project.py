@@ -76,7 +76,7 @@ def native_filewatch_build(windows=False):
     target = 'x86_64-pc-windows-msvc' if windows else 'aarch64-apple-darwin'
     directory = ROOT / 'target/filewatch-provider'
     command = ['cargo', 'build', '--locked', '--release', '--target', target,
-               '--target-dir', directory, '-p', 'neoclr-filewatch-provider']
+               '--target-dir', directory, '--manifest-path', ROOT / 'tools/filewatch-provider/Cargo.toml']
     if windows:
         command += ['--config', 'target.x86_64-pc-windows-msvc.rustflags=["-C","target-feature=+crt-static"]']
     return command, directory / target / 'release' / ('neoclr_filewatch_provider.lib' if windows else 'libneoclr_filewatch_provider.a')
@@ -374,7 +374,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
             sdk = run(['xcrun', '--sdk', 'macosx', '--show-sdk-path']).strip()
             build_env['SDKROOT'] = sdk
             report['toolchain'] = dict(clang=clang, sdk=sdk, version=run([clang, '--version']))
-        lib = bundle / 'lib'
+        lib = (bundle / 'lib').resolve()
         catalog_path = lib / 'bundle.json'
         catalog = json.loads(catalog_path.read_text())
         core_assemblies = ['System.Runtime', 'System.Data', 'System.Networking', 'System.Web']
@@ -533,6 +533,8 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         flags += ['--bind-runtime-async']
         flags += file_binding_flags(profile)
         if http:
+            if not windows:
+                flags += ['--bind-storage', '--bind-paths']
             flags += [
                       '--bind-socket-listener', '--bind-socket-accept', '--bind-socket-transfer', '--bind-socket-client']
         if windows:
@@ -578,6 +580,9 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
                 adapters += [base / name for name in ('task-queue.c', 'socket-listener.c')]
             for path in adapters:
                 report['inputs'][str(path)] = sha(path)
+        if any(binding.get('implementation') in ('storage-list-v1', 'storage-kind-v1')
+               for binding in selection.get('nativeBindings', [])):
+            adapters.append(ROOT / 'runtime/native/storage/directory.c')
         system_culture = any(binding.get('implementation') == 'system-culture-name-v1'
                              for binding in selection.get('nativeBindings', []))
         if system_culture:
@@ -686,7 +691,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
             # Discard unused archive sections, including prebuilt Rust unwind metadata
             # that is unreachable in the panic-abort native text kernel.
             run([clang, '-isysroot', sdk, '-arch', 'arm64', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-Wl,-dead_strip',
-                 '-DNEOCLR_NATIVE_GC', *(['-DNEOCLR_FILE_WATCH'] if file_watch else []), *(['-pthread', '-DNEOCLR_HTTP_WORKERS=' + str(http_workers)] if http_workers else []), *(['-DNEOCLR_NO_DEFAULT_QUEUE'] if no_default_queue else []), *(['-DNEOCLR_RUNTIME_ASYNC', '-I', ROOT / 'runtime/native/async', '-Wno-deprecated-declarations'] if runtime_async else []), *(['-DNEOCLR_MANAGED_TLS'] if managed_tls else []), *(['-DNEOCLR_HTTPS_SERVER'] if https_server else []), '-DNEOCLR_HTTP_HEAP_BYTES=' + str(http_heap_bytes), '-DNEOCLR_NATIVE_BYTE_ARRAY_LIMIT=' + str(byte_array_limit), *(['-DNEOCLR_ENTRY_ARGUMENTS'] if selection.get('entryArguments') else []), '-I', base, *adapters, obj, *native_text, *native_tls, *native_crypto, *native_filewatch, *(['-framework', 'CoreFoundation'] if system_culture or file_watch else []), *(['-framework', 'CoreServices'] if file_watch else []), '-o', pending], phase='host-compile-link')
+                 '-DNEOCLR_NATIVE_GC', *(['-DNEOCLR_FILE_WATCH'] if file_watch else []), *(['-pthread', '-DNEOCLR_HTTP_WORKERS=' + str(http_workers)] if http_workers else []), *(['-DNEOCLR_NO_DEFAULT_QUEUE'] if no_default_queue else []), *(['-DNEOCLR_RUNTIME_ASYNC', '-I', ROOT / 'runtime/native/async', '-Wno-deprecated-declarations'] if runtime_async else []), *(['-DNEOCLR_MANAGED_TLS'] if managed_tls else []), *(['-DNEOCLR_HTTPS_SERVER'] if https_server else []), '-DNEOCLR_HTTP_HEAP_BYTES=' + str(http_heap_bytes), '-DNEOCLR_NATIVE_BYTE_ARRAY_LIMIT=' + str(byte_array_limit), *(['-DNEOCLR_ENTRY_ARGUMENTS'] if selection.get('entryArguments') else []), '-I', base, '-I', ROOT / 'runtime/native/memory', *adapters, obj, *native_text, *native_tls, *native_crypto, *native_filewatch, *(['-framework', 'CoreFoundation'] if system_culture or file_watch else []), *(['-framework', 'CoreServices'] if file_watch else []), '-o', pending], phase='host-compile-link')
             dependencies = [line.split()[0] for line in run(['xcrun', 'otool', '-L', pending], phase='dependency-check').splitlines()[1:]]
             allowed = {'/usr/lib/libSystem.B.dylib'}
             if system_culture or file_watch:

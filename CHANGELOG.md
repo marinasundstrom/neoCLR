@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- The macOS ARM64 native HTTP build binds managed storage and Unix paths. Field Notes can serve file-backed Markdown and static assets as an AOT executable, including conditional requests. The builder accepts a symlinked SDK library directory and locates the file-watcher Cargo manifest for projects outside the repository.
+
 - The interpreter reuses an empty external array charge while holding the heap guard, preserves zero array summaries for payload-free slots, and resolves the array backing type through its metadata index.
 
 - Static files stream once on GET and expose their length on HEAD. ETag and Last-Modified support conditional GET and HEAD, including If-None-Match precedence. FileInputStream exposes the byte length and modification instant captured at open.
