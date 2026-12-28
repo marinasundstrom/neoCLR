@@ -1,59 +1,48 @@
 # Website structure and feature maintenance
 
-Direction recorded **2026-09-19**. The site describes the product's current state
-and provides a place to discuss its direction. A feature page can be short. Its purpose is to help a developer use the platform. Keep working behavior,
-development-only behavior and proposals visibly separate.
+Use the following checklist when writing or reviewing a platform article. The
+later sections record site structure, maintenance procedures and earlier decisions.
 
 ## Editing a platform page
 
-- Start with a question a reader can answer or a task they can perform. Name
-  the API, show the smallest example from a working sample, and describe what
-  the reader should see. For example, show the Markdown behind a list of posts
-  and explain what happens when someone follows a link.
-- Describe current behavior in the present tense. When a feature changes,
-  revise its explanation in place. Put build history, compiler workarounds
-  for maintainers, test runs and branch details in the repository. Link to a
-  benchmark page when measurements help a reader make a choice.
-- Write feature guides for someone using the platform. Keep the example,
-  expected result, ownership rules and limits that affect the reader’s choice.
-  Link to detailed contracts for encodings and edge cases, and to benchmark
-  reports for measurements and their conditions.
-- Put preview availability in a separate note or badge. Use a page-level note
-  for a shared SDK requirement and a local note for a feature with a different
-  release boundary. Keep feature headings and explanations focused on behavior.
-- Keep a development note when it changes the reader’s decision: which SDK
-  to install, what runs on their platform, what input is supported, or how
-  they must handle a failure. Put it beside the affected example. One note
-  can cover several examples with the same requirement.
+Choose one reader question and give the page a clear job.
+
+| Page | What the reader should find first |
+| --- | --- |
+| Feature overview | What the feature does, one representative example and its visible result. For a framework, show the smallest complete program. For slicing, one expression and its result can be enough. The ASP.NET Core overview introduces a single route before parameter binding. [ASP.NET Core APIs](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/apis) |
+| Tutorial | A goal, the prerequisites to try it, and the first runnable step. Run the example and show its output before explaining the parts, as in the Rust book. [Hello, World!](https://doc.rust-lang.org/book/ch01-02-hello-world.html) |
+| API reference | The signature, what callers supply and what they receive. Group cases and methods for lookup and put examples beside the operation they illustrate. [Rust Option reference](https://doc.rust-lang.org/std/option/enum.Option.html) |
+
 ### A worked example
 
-WebDemo maps `/cached` and `/uncached` to the same handler. Both return
-`Computed 894`. Reporting the response body alone would leave the reader
-guessing whether the cache worked. The [output caching walkthrough](../../website/content/features/neo-web/index.md#response-caching-example)
-starts with a fresh process, gives the requests in order and shows the
-`/cache-stats` readings. The second cached request raises the hit count while
-the execution count stays at one. Two uncached requests raise executions to
-three. The instruction to suppress curl’s `Accept` header belongs beside the
-command because it determines whether the reader sees those results.
+The [Neo.Web overview](../../website/content/features/neo-web/index.md) starts
+with one route. A reader can see how `/hello/Ada` becomes `Hello, Ada!` before
+meeting middleware or dependency injection. Link to the larger runnable sample
+when the reader is ready to change something. If the behavior is invisible,
+show the observation that proves it: the cache example uses the handler execution
+count because cached and uncached responses have the same body.
 
-Use this approach when a feature’s effect is hidden. For a simpler feature,
-one input and its visible output may be enough. An overview can instead lead
-with a decision, as the [native compilation guide](../../website/content/features/native-compilation/index.md#choose-an-execution-mode)
-does for JIT, interpreter and AOT.
+### Keep the article focused
+
+- Give each example one point. Use tested source, identify the input, and show
+  the output or state change. Keep setup that the reader needs beside the example.
+- Link a type or member where following the link would answer a likely question.
+  One link at its introduction usually suffices. Use RavenDoc `xref:` for indexed
+  symbols, or a generated API page for native symbols supplied by the overlay.
+  Put links in prose and keep code copyable.
+- State a limitation beside the operation it affects. Put shared preview
+  availability in one note or badge. Keep build history and validation logs in
+  the repository, and link detailed measurements from the relevant claim.
 
 ### Article review checklist
 
-- Can a reader identify what they can do or decide from the opening paragraph?
-- Can they follow the example from its prerequisites to an observable result?
-  Check commands, output, error cases and platform scope against the source
-  example or its recorded validation. Run a focused check when an example
-  changes or the evidence leaves a claim uncertain.
-- Are SDK availability and proposals clearly identified? Keep ownership,
-  cancellation and input limits beside the operation they affect.
-- If shortening a page, can a reader still reach the contract, measurements
-  or history that supplied an important qualification? Keep existing bookmarks
-  working and check the rendered headings, links and navigation. Preserve
-  published release notes as the record of what shipped.
+1. Can a reader tell what this page helps them do or decide from the opening?
+2. Can they try the example and recognize success? Check changed commands,
+   output and links against the sample.
+3. Can a paragraph, heading, repeated link or caveat be removed without losing
+   a decision, a needed instruction or a useful qualification?
+4. When moving detail, preserve existing bookmarks and leave a path to the
+   tutorial, sample or reference that now covers it.
 
 ## Editorial direction — 2026-09-23
 

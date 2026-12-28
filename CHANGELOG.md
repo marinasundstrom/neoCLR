@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- The Neo.Web overview opens with a complete one-route application, its request and its response before tracing middleware in WebDemo. API links accompany the example, and documentation code uses themed backgrounds and borders.
+
 - Element construction with content now returns the sealed `XmlConstructionError : Error` family. `XmlAttribute.Create` keeps `XmlValidationError`. The two former positional error records are diagnostic classes retaining `Message` or `Index`. Rebuild consumers and update explicit result signatures and positional record patterns.
 
 - Expanded the error-handling guide with concrete, interface and structural-union propagation, XML and JSON construction errors, and typed context attachment.

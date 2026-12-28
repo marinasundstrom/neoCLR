@@ -2,15 +2,47 @@
 
 <a id="neo.web-experimental-web-framework"></a>
 
-Neo.Web builds on `System.Web.Http.HttpServer`. Use `WebApplicationBuilder` to
-configure services, then register middleware and routes on the built application.
-[Run the reference application](/cases/neo-web/)
+Start with one route and one Raven function. This complete program serves a
+greeting at `GET /hello/{name}`. Neo.Web passes the name from the URL to
+`Greet` and writes the returned string to the response.
 
-> **Preview availability** — These examples use the development SDK with the matching Neo.Web library.
+```raven
+{{NEO_WEB_HELLO_PROGRAM}}
+```
+
+[`MapGet`](/docs/api/Neo/Web/WebApplication/method_MapGet.html) connects the
+route to `Greet`. [`RunAsync`](/docs/api/Neo/Web/WebApplication/method_RunAsync.html)
+starts the listener and keeps the application running. The `?` operators let
+`Main` report a startup failure through [`Error`](xref:T:System.Error).
+
+[Download the web samples](/samples/neo-web.zip) and open the `hello` directory.
+With `NeoClrBundleRoot` set to the absolute path of your macOS ARM64 SDK, build
+and start the program in that directory:
+
+```sh
+python3 run.py
+```
+
+The sample’s `appsettings.toml` selects port 8080. In another terminal, try:
+
+```sh
+curl -H 'Accept: text/plain' http://127.0.0.1:8080/hello/Ada
+```
+
+The response is HTTP 200 with the body `Hello, Ada!`. Change `Ada` in the URL
+to greet someone else. Press Ctrl-C in the server terminal when you are done.
+
+## Try the features in WebDemo
+
+The [WebDemo walkthrough](/cases/neo-web/) shows how to run the larger sample.
+Follow the same greeting through middleware below, [request a greeting as JSON
+or XML](#content-negotiation), or [compare handler executions on cached and
+uncached requests](#response-caching-example).
 
 ## Follow a greeting request
 
-With WebDemo running from its base settings, request a greeting:
+The larger WebDemo application serves the same URL with a greeting service and
+middleware. [Run WebDemo](/cases/neo-web/), then request a greeting with its base settings:
 
 ```sh
 curl -i http://127.0.0.1:8080/hello/Ada
@@ -41,31 +73,31 @@ endpoint are never called.
 
 ## Static files
 
-Serve static assets with `app.UseStaticFiles("public")!`. A GET for `/images/logo.png` serves the bytes in `public/images/logo.png`. A browser can revalidate a cached stylesheet with its ETag and receive a bodyless 304. Missing files continue through the pipeline. [Supported file types and limits](/docs/neo-web.html#static-files-development)
+Serve static assets with [`app.UseStaticFiles("public")!`](/docs/api/Neo/Web/WebApplication/method_UseStaticFiles.html). A GET for `/images/logo.png` serves the bytes in `public/images/logo.png`. A browser can revalidate a cached stylesheet with its ETag and receive a bodyless 304. Missing files continue through the pipeline. [Supported file types and limits](/docs/neo-web.html#static-files-development)
 
 ## Request localization
 
 > **Availability** — Request localization is available in Preview 21 for macOS ARM64.
 
-Enable request localization with `UseRequestLocalization`. An endpoint can choose its message with `context.UILanguage` and format its values with `context.Culture`. Applications configure the supported values and defaults for each. The [elapsed-time sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization) loads English and French JSON catalogues at startup. The French template puts its duration first and uses the decimal separator selected for that request. [API reference](/docs/neo-web.html#request-localization-development-after-preview-20)
+Enable request localization with [`UseRequestLocalization`](/docs/api/Neo/Web/WebApplication/method_UseRequestLocalization.html). An endpoint can choose its message with `context.UILanguage` and format its values with `context.Culture`. Applications configure the supported values and defaults for each. The [elapsed-time sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization) loads English and French JSON catalogues at startup. The French template puts its duration first and uses the decimal separator selected for that request. [API reference](/docs/neo-web.html#request-localization-development-after-preview-20)
 
 ## Start with one request handler
 
-A `RequestDelegate` handles one `HttpContext` and returns a `Task<Result<unit, WebError>>`. Middleware receives its downstream handler as `next: RequestDelegate`.
+A [`RequestDelegate`](/docs/api/Neo/Web/RequestDelegate/) handles one [`HttpContext`](/docs/api/Neo/Web/HttpContext/) and returns a `Task<Result<unit, WebError>>`. Middleware receives its downstream handler as `next: RequestDelegate`.
 
-Register `app.Run(handler)` and await `app.RunAsync()`. With no mapped routes,
+Register [`app.Run(handler)`](/docs/api/Neo/Web/WebApplication/method_Run.html) and await `app.RunAsync()`. With no mapped routes,
 the handler receives every valid request that reaches dispatch. It can read
-`context.Request` and write `context.Response` directly. No endpoint table
+[`context.Request`](/docs/api/Neo/Web/HttpContext/property_Request.html) and write [`context.Response`](/docs/api/Neo/Web/HttpContext/property_Response.html) directly. No endpoint table
 entries or version policy are required.
 
-Add routes when different requests need different handlers. `MapContext`
-associates a method and path with a context callback. `MapGet` and `MapPost`
+Add routes when different requests need different handlers. [`MapContext`](/docs/api/Neo/Web/WebApplication/method_MapContext.html)
+associates a method and path with a context callback. `MapGet` and [`MapPost`](/docs/api/Neo/Web/WebApplication/method_MapPost.html)
 also bind function arguments and translate returned values into responses.
 The same Run handler can still serve unmatched paths.
 
 ## Typed endpoint handlers
 
-`MapGet`, `MapPost`, and `Map(method, pattern, handler)` accept ordinary Raven functions. All three return `EndpointRegistrationError` on registration failure, on both the application and a route group. Registering a function
+`MapGet`, `MapPost`, and `Map(method, pattern, handler)` accept ordinary Raven functions. All three return [`EndpointRegistrationError`](/docs/api/Neo/Web/EndpointRegistrationError/) on registration failure, on both the application and a route group. Registering a function
 establishes how its arguments will be supplied. On each request, route and query
 values come from that request and scoped dependencies come from its provider.
 An asynchronous handler can await work before returning its `HttpResult`; its
