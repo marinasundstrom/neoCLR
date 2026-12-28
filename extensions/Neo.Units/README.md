@@ -69,4 +69,6 @@ With British English, passing `Length.FromMiles(1m)` and `LengthUnit.Miles`
 returns `1 mile`. Passing `Speed(1m)` and `SpeedUnit.MetersPerSecond` returns
 `1 metre per second`. The [consumer checks](tests/Main.rvn) use a compiled
 Neo.Units library. The [negative fixture](fixtures/MismatchedUnits/Main.rvn)
-swaps the two unit enums and should produce RAV0320 at each call.
+swaps the two unit enums and produces RAV0481 at each call. The length call expects `LengthUnit`
+for `Length::Unit` and receives `SpeedUnit`. The speed call expects `SpeedUnit`
+for `Speed::Unit` and receives `LengthUnit`.
