@@ -82,6 +82,9 @@ impl RootSet {
             .lock()
             .expect("service array accounting lock poisoned") = usage;
         access.state.arrays_used |= !usage.is_empty();
+        if !usage.is_empty() {
+            access.other_arrays_empty.set(false);
+        }
         Ok(())
     }
 
@@ -105,6 +108,9 @@ pub(crate) struct Access<'a> {
     shared: &'a Arc<Shared>,
     registration: &'a Registration,
     state: MutexGuard<'a, State>,
+    // Only this guard can publish a new charge. Dropping another registration
+    // can remove a charge but cannot make an empty external total nonempty.
+    other_arrays_empty: std::cell::Cell<bool>,
 }
 
 impl Owner {
@@ -163,6 +169,7 @@ impl Participant {
                         shared: &self.shared,
                         registration: &self.registration,
                         state,
+                        other_arrays_empty: Default::default(),
                     });
                 }
                 Err(std::sync::TryLockError::WouldBlock) => {
@@ -177,6 +184,7 @@ impl Participant {
             shared: &self.shared,
             registration: &self.registration,
             state: self.shared.state.lock().expect("shared heap lock poisoned"),
+            other_arrays_empty: Default::default(),
         }
     }
 }
@@ -233,26 +241,25 @@ impl Access<'_> {
         mut current: crate::arrays::Usage,
         limits: &crate::Limits,
     ) -> Result<(), Fault> {
-        for entry in &self.state.participants {
-            if let Some(entry) = entry.upgrade() {
-                if !std::ptr::eq(entry.as_ref(), self.registration) {
-                    current.add(
-                        *entry.arrays.lock().expect("array accounting lock poisoned"),
-                        limits,
-                    )?;
+        if !self.other_arrays_empty.get() {
+            let mut other = crate::arrays::Usage::default();
+            for entry in self
+                .state
+                .participants
+                .iter()
+                .chain(&self.state.service_roots)
+            {
+                if let Some(entry) = entry.upgrade() {
+                    if !std::ptr::eq(entry.as_ref(), self.registration) {
+                        other.add(
+                            *entry.arrays.lock().expect("array accounting lock poisoned"),
+                            limits,
+                        )?;
+                    }
                 }
             }
-        }
-        for entry in &self.state.service_roots {
-            if let Some(entry) = entry.upgrade() {
-                current.add(
-                    *entry
-                        .arrays
-                        .lock()
-                        .expect("service array accounting lock poisoned"),
-                    limits,
-                )?;
-            }
+            self.other_arrays_empty.set(other.is_empty());
+            current.add(other, limits)?;
         }
         self.state.heap.array_usage(&mut current, limits)
     }
@@ -302,6 +309,9 @@ impl Access<'_> {
             .lock()
             .expect("array accounting lock poisoned") = usage;
         self.state.arrays_used |= !usage.is_empty();
+        if !usage.is_empty() {
+            self.other_arrays_empty.set(false);
+        }
         let current = *self
             .registration
             .arrays
@@ -756,6 +766,36 @@ mod array_accounting_tests {
             access.registration.conditional.lock().unwrap()[&key],
             vec![retained]
         );
+    }
+
+    #[test]
+    fn new_service_and_fork_payloads_invalidate_an_empty_external_charge() {
+        let owner = Owner::new(2);
+        let mut participant = owner.participant().unwrap();
+        let mut access = participant.enter();
+        let none = Usage::default();
+        let limit = Limits {
+            array_elements: 0,
+            ..Limits::default()
+        };
+        let value = Value::Array {
+            element: Type::Byte,
+            elements: vec![Value::Byte(1)],
+        };
+        let mut charge = none;
+        crate::arrays::measure(&value, &mut charge, &Limits::default()).unwrap();
+        let service = access.service_roots();
+        access.check_arrays(none, &limit).unwrap();
+        service
+            .publish_payload(&mut access, vec![], charge)
+            .unwrap();
+        assert!(access.check_arrays(none, &limit).is_err());
+        drop(service);
+        access.check_arrays(none, &limit).unwrap();
+        let child = access.fork_values(&[value], &Limits::default()).unwrap();
+        assert!(access.check_arrays(none, &limit).is_err());
+        drop(child);
+        access.check_arrays(none, &limit).unwrap();
     }
 
     #[test]

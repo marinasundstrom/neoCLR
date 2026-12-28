@@ -145,3 +145,39 @@ the SDK. They measure complete request latency. The unchanged-code comparison
 above isolates the effect of JIT collector policy. A conditional hit avoids
 reading or transferring file bytes. Interpreter request cost remains substantial
 even when the reply contains only headers.
+
+### Profiling bodyless stylesheet requests
+
+On macOS ARM64, separate eight-second sampling runs on a warmed interpreter
+captured 4,411 main-thread samples for HEAD and 3,569 for conditional GET.
+Shared heap array-budget checks appeared in 19% of each profile and frame array
+accounting in another 4%. Type-definition lookup accounted for 11% on each,
+and allocator routines outside those paths accounted for another 12% and 10%.
+These are samples of the request-serving thread, not elapsed times for individual
+middleware stages. The response checks stat the open file and transfer zero
+body bytes.
+
+The interpreter now retains proof of zero external array charges for the
+duration of a heap guard. New service or child payloads invalidate that proof.
+Adding or updating slots known to carry zero inline array payload also preserves
+the cached aggregate. Array backing lookup uses the existing type identity
+index. Bounds, allocation limits, collection on pressure and assignment epochs
+keep their existing semantics.
+
+Two fresh servers ran identical libraries and the same 668-byte asset on
+loopback. After two warm-up rounds, 40 paired rounds alternated request and
+server order. Times below are medians in milliseconds.
+
+| Request | Baseline elapsed | Updated elapsed | Baseline server CPU | Updated server CPU |
+| --- | ---: | ---: | ---: | ---: |
+| HEAD, 200 | 212.72 | 168.90 | 195.61 | 155.45 |
+| Matching ETag, 304 | 195.19 | 175.55 | 177.79 | 166.09 |
+
+Use `field-notes.py BASELINE_PORT CANDIDATE_PORT --validators --rounds 40`
+to compare complete request and time-to-header medians. Each instance supplies
+its own ETag. Every timed request checks the status and empty body.
+
+The paced JIT control ran 14 paired rounds with the same managed application
+and host. Baseline and updated elapsed medians were 5.19 and 5.24 ms for HEAD,
+and 5.06 and 5.29 ms for 304. Server CPU was 4.66 and 4.64 ms for HEAD and
+4.70 and 4.75 ms for 304. The quota changes target the interpreter.

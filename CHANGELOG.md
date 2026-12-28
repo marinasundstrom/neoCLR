@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- The interpreter reuses an empty external array charge while holding the heap guard, preserves zero array summaries for payload-free slots, and resolves the array backing type through its metadata index.
+
 - Static files stream once on GET and expose their length on HEAD. ETag and Last-Modified support conditional GET and HEAD, including If-None-Match precedence. FileInputStream exposes the byte length and modification instant captured at open.
 
 - JIT bundles can select paced or stress collection explicitly during host preparation. The manifest records an explicitly selected policy.
