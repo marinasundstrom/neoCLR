@@ -572,6 +572,7 @@ def main():
     storage_downloads.mkdir()
     for name in ('Storage.rvn', 'Path.rvn', 'Streams.rvn', 'ByteRoundTrip.rvn', 'Main.rvn', 'StorageExplorer.rvnproj', 'expected.txt'):
         shutil.copyfile(ROOT / 'docs/experiments/storage-provider' / name, storage_downloads / name)
+    shutil.copyfile(ROOT / 'examples/fault_trace.neoil', downloads / 'fault_trace.neoil')
     poc_downloads = downloads / 'storage-poc'
     poc_downloads.mkdir()
     for name in ('Main.rvn', 'StoragePoc.rvnproj', 'expected.txt'):

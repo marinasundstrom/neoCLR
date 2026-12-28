@@ -94,18 +94,26 @@
       href: features/gc/index.md
 - name: Walkthroughs
   items:
-    - name: "Storage providers"
-      href: docs/storage-experiment.md
-    - name: "File Transformer"
+    - name: "Compare disk and memory storage"
+      href: walkthroughs/storage-providers.md
+    - name: "Transform a sensor report"
       href: docs/file-transformer.md
-    - name: "Pending reads"
-      href: docs/pending-read.md
-    - name: "Objects and equality"
-      href: docs/objects.md
-    - name: "Terminal faults"
-      href: docs/faults.md
+    - name: "Follow a pending read"
+      href: walkthroughs/pending-reads.md
+    - name: "Compare identity and equality"
+      href: walkthroughs/object-equality.md
+    - name: "Read a terminal fault trace"
+      href: walkthroughs/terminal-faults.md
 - name: API contracts
   items:
+    - name: "Storage provider fixture contracts"
+      href: docs/storage-experiment.md
+    - name: "Pending-read fixture and host adapters"
+      href: docs/pending-read.md
+    - name: "Object identity and equality"
+      href: docs/objects.md
+    - name: "Fault codes and diagnostics"
+      href: docs/faults.md
     - name: "Public reference coverage"
       href: docs/reference-support.md
     - name: "GUIDs"
