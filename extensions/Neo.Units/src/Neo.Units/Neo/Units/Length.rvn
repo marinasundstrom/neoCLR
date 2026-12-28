@@ -5,7 +5,8 @@ import System.Globalization.*
 import System.Time.*
 
 /// A signed length stored in decimal metres.
-public record struct Length(val Meters: Decimal) {
+public record struct Length(val Meters: Decimal) : Quantity {
+    type Unit = LengthUnit
 
     private static val MetersPerMile: Decimal => 1609.344m
 

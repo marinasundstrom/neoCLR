@@ -6,7 +6,8 @@ import System.Time.*
 import Neo.Localization.*
 
 /// A speed expressed in decimal metres per second.
-public record struct Speed(val MetersPerSecond: Decimal) {
+public record struct Speed(val MetersPerSecond: Decimal) : Quantity {
+    type Unit = SpeedUnit
 
     /// Converts kilometres per hour to metres per second using Decimal precision.
     static func FromKilometersPerHour(value: Decimal) -> Speed => Speed(value / 3.6m)

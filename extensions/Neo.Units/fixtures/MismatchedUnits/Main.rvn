@@ -1,0 +1,11 @@
+import Neo.Units.*
+import System.Globalization.*
+
+func FormatQuantity<T>(value: T, unit: T::Unit) -> string where T: Neo.Units.Quantity {
+    return value.ToString(unit, UnitDisplay.Symbol, Culture.Invariant)
+}
+
+func Main() {
+    FormatQuantity(Length(1m), SpeedUnit.MetersPerSecond)
+    FormatQuantity(Speed(1m), LengthUnit.Meters)
+}

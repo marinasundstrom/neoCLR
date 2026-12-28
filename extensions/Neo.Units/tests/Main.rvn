@@ -4,6 +4,10 @@ import System.*
 import System.Globalization.*
 import System.Time.*
 
+func FormatQuantity<T>(value: T, unit: T::Unit, culture: Culture) -> string where T: Neo.Units.Quantity {
+    return value.ToString(unit, UnitDisplay.FullName, culture)
+}
+
 func CheckName(value: decimal, digits: int, culture: Culture, expected: string) {
     let options = LengthFormat.Create(LengthUnit.Meters, UnitDisplay.FullName, digits)!
     let actual = LengthFormatter().Format(Length(value), options, culture)
@@ -25,6 +29,8 @@ func Main(args: string[]) {
     if pace != samePace || pace == Speed(20m) || pace.GetHashCode() != samePace.GetHashCode() {
         Panic("Speed record equality")
     }
+    if FormatQuantity(Length.FromMiles(1m), LengthUnit.Miles, Culture.EnglishUnitedKingdom) != "1 mile" { Panic("Length unit projection") }
+    if FormatQuantity(Speed(1m), SpeedUnit.MetersPerSecond, Culture.EnglishUnitedKingdom) != "1 metre per second" { Panic("Speed unit projection") }
     CheckName(1.4m, 0, Culture.Invariant, "1 meter")
     CheckName(-1m, 0, Culture.Invariant, "-1 meter")
     CheckName(1.5m, 0, Culture.Invariant, "2 meters")
