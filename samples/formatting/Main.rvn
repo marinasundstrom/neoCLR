@@ -25,6 +25,12 @@ func Main() {
     let roadSpeed = Speed.FromKilometersPerHour(96.56064m)
     Console.WriteLine(roadSpeed.ToString(SpeedUnit.MilesPerHour, UnitDisplay.Symbol, Culture.Invariant))
 
+    let tripTime = Duration.Parse("00:10:00")!
+    let average = Length.FromKilometers(6m) / tripTime
+    let travelled = average * tripTime
+    Console.WriteLine(average.ToString(SpeedUnit.KilometersPerHour, UnitDisplay.Symbol, Culture.Invariant))
+    Console.WriteLine(formatter.Format(travelled, kilometers, Culture.Invariant))
+
     let price = Money(1234.5m, Currency.USD)
     let symbol = MoneyFormatter()
     let code = MoneyFormatter(CurrencyDisplay.Code)

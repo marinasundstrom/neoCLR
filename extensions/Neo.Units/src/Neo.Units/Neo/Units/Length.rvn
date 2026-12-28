@@ -2,6 +2,7 @@ module Neo.Units
 
 import System.*
 import System.Globalization.*
+import System.Time.*
 
 /// A signed length stored in decimal metres.
 public struct Length {
@@ -23,6 +24,10 @@ public struct Length {
 
     /// The quantity in international miles, rounded to the available Decimal precision.
     val Miles: Decimal => Meters / MetersPerMile
+
+    /// Returns average speed over a signed duration. Division by zero panics as in Decimal arithmetic.
+    static func /(distance: Length, elapsed: Duration) -> Speed =>
+        Speed(distance.Meters / DurationUnits.InSeconds(elapsed))
 
     /// Displays metres with the SI symbol and invariant decimal formatting.
     override func ToString() -> string => ToString(LengthUnit.Meters, UnitDisplay.Symbol, Culture.Invariant)

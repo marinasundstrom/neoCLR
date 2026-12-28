@@ -1,0 +1,6 @@
+import Neo.Units.*
+import System.Time.*
+
+func Main() {
+    let invalid = Length(1m) + Duration.FromTicks(1L)
+}

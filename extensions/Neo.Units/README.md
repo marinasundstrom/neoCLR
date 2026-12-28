@@ -24,6 +24,20 @@ Full length and speed names follow the built-in culture and the displayed quanti
 
 Build a native library bundle with `--with-units`. Both formatter implementations use the culture and UTF-8 destination supplied by the caller. [Runnable example](../../samples/formatting/)
 
+## Calculate speed and distance
+
+Divide a length by a duration to obtain average speed. Multiply a speed by a duration to recover a length. Raven infers both result types.
+
+```raven
+let tripTime = Duration.Parse("00:10:00")!
+let average = Length.FromKilometers(6m) / tripTime
+let travelled = average * tripTime
+```
+
+This trip averages 10 metres per second and covers 6 kilometres. The operators use all signed 100 ns ticks. Multiplication by a zero duration returns zero metres. Division by a zero duration panics with `Decimal division by zero`, matching decimal arithmetic. Check `duration.Ticks` first when zero is an expected input. Other results follow Decimal precision and overflow rules.
+
+The [negative compiler fixture](fixtures/InvalidAddition/Main.rvn) attempts `Length + Duration`. Raven reports `RAV0024` at the addition. Run the separate `UnitsChecks` executable with the guest argument `divide-by-zero` to exercise the panic and its nonzero exit status.
+
 ## Supply unit translations
 
 Full names come from a Neo.Localization `Localizer`. The built-in catalogues are flat JSON files in [resources](resources/). Run `python3 extensions/Neo.Units/generate-catalogues.py` after editing them. The generated library carries the catalogues so the application can format a length from any working directory.
