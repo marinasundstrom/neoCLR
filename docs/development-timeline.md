@@ -1,5 +1,16 @@
 # Development conversation record
 
+## 2026-12-28 — Explore SQL interpolation and provider macros
+
+While reviewing the PostgreSQL case, the author proposed supporting interpolation
+alongside raw SQL, then adding a provider macro that parses SQL and verifies value
+insertions. The assistant suggested using the existing
+[`SqlStatement` overload](../runtime/System.Data/src/System.Data/System/Data/Sql/SqlMapper.rvn)
+as the shared execution path. A captured hole would supply a parameter value.
+The provider would supply its placeholder syntax. A macro could check SQL grammar
+at compile time. Checking tables and columns would also require a schema.
+The interpolation API, dialect checks and schema source remain open design questions.
+
 ## 2026-12-28 — Organize Guides by the reader’s question
 
 The author identified repetition in the inherited site navigation and asked for
