@@ -4177,6 +4177,6 @@ signatures. The legacy scaffold generator currently stops while projecting the
 associated types of Optional; the Stopwatch reference type was copied from the
 generated scaffold before that projection into the existing reference snapshot.
 
-Include `--with-humanizer` when building the native reference inputs for [Neo.Humanizer](/docs/api/Neo/Humanizer/). IntegerOrdinals documents numeric suffixes. [IntegerWordExtensions](/docs/api/Neo/Humanizer/IntegerWordExtensions/) documents the invariant and culture-specific cardinal and ordinal word overloads.
+Include `--with-humanizer` when building the native reference inputs for [Neo.Humanizer](/docs/api/Neo/Humanizer/). IntegerOrdinals documents numeric suffixes. [IntegerWordExtensions](/docs/api/Neo/Humanizer/IntegerWordExtensions/) documents the invariant and culture-specific cardinal and ordinal word overloads. [HumanizedInteger](/docs/api/Neo/Humanizer/HumanizedInteger/) documents the argument for composite formats and translations.
 
 Include `--with-units` when preparing the native reference inputs for the [Neo.Units module](/docs/api/Neo/Units/). Its assembly, XML summaries and Markdown sidecars are generated from the same project.

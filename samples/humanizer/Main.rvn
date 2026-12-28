@@ -1,4 +1,5 @@
 import Neo.Humanizer.*
+import Neo.Localization.*
 import System.*
 import System.Globalization.*
 
@@ -9,4 +10,11 @@ func Describe(position: int, culture: Culture) -> string {
 func Main() {
     Console.WriteLine(Describe(42, Culture.EnglishUnitedStates))
     Console.WriteLine(Describe(42, Culture.SwedishSweden))
+
+    let rank = HumanizedInteger(2)
+    let labels = JsonLocalizerProvider("resources")
+    let english = labels.Load(Culture.EnglishUnitedStates)!
+    let swedish = labels.Load(Culture.SwedishSweden)!
+    Console.WriteLine(english["Ranking", rank])
+    Console.WriteLine(swedish["Ranking", rank])
 }
