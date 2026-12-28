@@ -10,6 +10,25 @@ may change. Check compatibility before storing documents or publishing a schema.
 `System.Data.dll` writes and reads a small XML vocabulary for scalar values
 and DTOs, ordered collections, string-keyed maps and editable element trees. Each operation exposes its recoverable failures. The document limit is 1,024 UTF-8 bytes including markup and escaping.
 
+## Query an XML literal
+
+Reference the `Raven.Macros.NeoClr` project and import `Raven.Macros.*`.
+`xml!` constructs a `XmlElement` that you can query with the usual node APIs.
+
+```raven
+let name = "Ada & Co."
+let kind = "Work"
+let contact = xml! {
+    <contact><phone type="$kind">$name</phone></contact>
+}
+let phones = contact.XPathSelectElements("phone[@type='Work']")!
+Console.WriteLine(phones[0].Value)
+let text = XmlSerializer.SerializeNode(contact)!
+Console.WriteLine(text)
+```
+
+The XPath predicate selects the phone by its attribute. Its text value is `Ada & Co.`. Serializing the same element writes `Ada &amp; Co.` in the markup. [Runnable XML sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/xml-macro)
+
 ## Operations
 
 | Member | Behavior |

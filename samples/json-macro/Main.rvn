@@ -1,0 +1,20 @@
+import Raven.Macros.*
+import System.*
+import System.Data.Json.*
+
+func Main() -> int {
+    let name = "Ada \"A\""
+    let count = 2
+    let contact = json! {
+        "name": "$name",
+        "visits": [$count, ${count + 1}]
+    }
+    let visits = contact.JsonPathSelect("$.visits[1]")!
+    if visits.Count != 1 { return 1 }
+    if contact["name"] is JsonString label && visits[0] is JsonNumber number {
+        Console.WriteLine(label.Value)
+        Console.WriteLine(number.Text)
+        if label.Value == name && number.AsInt32()! == 3 { return 0 }
+    }
+    return 2
+}
