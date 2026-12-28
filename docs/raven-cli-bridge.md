@@ -21896,3 +21896,8 @@ Raven project built for the .NET compiler host. The generated writer calls
 bind against the application's neoCLR Runtime Contract and are emitted with
 the application. A deployment needs the application's native modules only.
 The prototype exercises an inline statement macro inside the page renderer.
+
+`System.Diagnostics.Stopwatch` belongs to the source-owned System.Runtime.
+Its internal monotonic clock returns signed 100-nanosecond ticks. Native calls
+use a status and a caller-owned output slot. Timing a block through a host
+macro requires the same public framework API as handwritten Raven code.
