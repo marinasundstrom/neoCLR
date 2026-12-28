@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
-- Added an active experiment list to the README and a documentation example for native integer range refinements.
+- Added an active experiment list to the README and a documentation example for native integer range refinements, with direct links to the published experiment branch and sample.
 
 - Organized the API reference into Standard library, Neo framework, Macros and Other libraries, with section-specific navigation and stable symbol URLs.
 
