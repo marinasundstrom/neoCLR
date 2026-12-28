@@ -50,6 +50,24 @@ internal class UnitCatalogues : Localizer {
         if key == "mile-per-hour.few" { return Some("{0} ميل في الساعة") }
         if key == "mile-per-hour.many" { return Some("{0} ميل في الساعة") }
         if key == "mile-per-hour.other" { return Some("{0} ميل في الساعة") }
+        if key == "kelvin.zero" { return Some("{0} درجة كلفن") }
+        if key == "kelvin.one" { return Some("{0} درجة كلفن") }
+        if key == "kelvin.two" { return Some("{0} درجة كلفن") }
+        if key == "kelvin.few" { return Some("{0} درجة كلفن") }
+        if key == "kelvin.many" { return Some("{0} درجة كلفن") }
+        if key == "kelvin.other" { return Some("{0} درجة كلفن") }
+        if key == "celsius.zero" { return Some("{0} درجة مئوية") }
+        if key == "celsius.one" { return Some("{0} درجة مئوية") }
+        if key == "celsius.two" { return Some("{0} درجة مئوية") }
+        if key == "celsius.few" { return Some("{0} درجة مئوية") }
+        if key == "celsius.many" { return Some("{0} درجة مئوية") }
+        if key == "celsius.other" { return Some("{0} درجة مئوية") }
+        if key == "fahrenheit.zero" { return Some("{0} درجة فهرنهايت") }
+        if key == "fahrenheit.one" { return Some("{0} درجة فهرنهايت") }
+        if key == "fahrenheit.two" { return Some("{0} درجة فهرنهايت") }
+        if key == "fahrenheit.few" { return Some("{0} درجة فهرنهايت") }
+        if key == "fahrenheit.many" { return Some("{0} درجة فهرنهايت") }
+        if key == "fahrenheit.other" { return Some("{0} درجة فهرنهايت") }
         return None
     }
 
@@ -66,6 +84,12 @@ internal class UnitCatalogues : Localizer {
         if key == "mile.other" { return Some("{0} miles") }
         if key == "mile-per-hour.one" { return Some("{0} mile per hour") }
         if key == "mile-per-hour.other" { return Some("{0} miles per hour") }
+        if key == "kelvin.one" { return Some("{0} kelvin") }
+        if key == "kelvin.other" { return Some("{0} kelvin") }
+        if key == "celsius.one" { return Some("{0} degree Celsius") }
+        if key == "celsius.other" { return Some("{0} degrees Celsius") }
+        if key == "fahrenheit.one" { return Some("{0} degree Fahrenheit") }
+        if key == "fahrenheit.other" { return Some("{0} degrees Fahrenheit") }
         return None
     }
 
@@ -82,6 +106,12 @@ internal class UnitCatalogues : Localizer {
         if key == "mile.other" { return Some("{0} miles") }
         if key == "mile-per-hour.one" { return Some("{0} mile par heure") }
         if key == "mile-per-hour.other" { return Some("{0} miles par heure") }
+        if key == "kelvin.one" { return Some("{0} kelvin") }
+        if key == "kelvin.other" { return Some("{0} kelvins") }
+        if key == "celsius.one" { return Some("{0} degré Celsius") }
+        if key == "celsius.other" { return Some("{0} degrés Celsius") }
+        if key == "fahrenheit.one" { return Some("{0} degré Fahrenheit") }
+        if key == "fahrenheit.other" { return Some("{0} degrés Fahrenheit") }
         return None
     }
 
@@ -105,6 +135,18 @@ internal class UnitCatalogues : Localizer {
         if key == "mile-per-hour.two" { return Some("{0} מייל לשעה") }
         if key == "mile-per-hour.many" { return Some("{0} מייל לשעה") }
         if key == "mile-per-hour.other" { return Some("{0} מייל לשעה") }
+        if key == "kelvin.one" { return Some("{0} קלווין") }
+        if key == "kelvin.two" { return Some("{0} קלווין") }
+        if key == "kelvin.many" { return Some("{0} קלווין") }
+        if key == "kelvin.other" { return Some("{0} קלווין") }
+        if key == "celsius.one" { return Some("{0} מעלת צלזיוס") }
+        if key == "celsius.two" { return Some("{0} מעלות צלזיוס") }
+        if key == "celsius.many" { return Some("{0} מעלות צלזיוס") }
+        if key == "celsius.other" { return Some("{0} מעלות צלזיוס") }
+        if key == "fahrenheit.one" { return Some("{0} מעלת פרנהייט") }
+        if key == "fahrenheit.two" { return Some("{0} מעלות פרנהייט") }
+        if key == "fahrenheit.many" { return Some("{0} מעלות פרנהייט") }
+        if key == "fahrenheit.other" { return Some("{0} מעלות פרנהייט") }
         return None
     }
 
@@ -121,6 +163,12 @@ internal class UnitCatalogues : Localizer {
         if key == "mile.other" { return Some("{0} मील") }
         if key == "mile-per-hour.one" { return Some("{0} मील प्रति घंटा") }
         if key == "mile-per-hour.other" { return Some("{0} मील प्रति घंटा") }
+        if key == "kelvin.one" { return Some("{0} केल्विन") }
+        if key == "kelvin.other" { return Some("{0} केल्विन") }
+        if key == "celsius.one" { return Some("{0} डिग्री सेल्सियस") }
+        if key == "celsius.other" { return Some("{0} डिग्री सेल्सियस") }
+        if key == "fahrenheit.one" { return Some("{0} डिग्री फ़ेरनहाइट") }
+        if key == "fahrenheit.other" { return Some("{0} डिग्री फ़ेरनहाइट") }
         return None
     }
 
@@ -137,6 +185,12 @@ internal class UnitCatalogues : Localizer {
         if key == "mile.other" { return Some("{0} miles") }
         if key == "mile-per-hour.one" { return Some("{0} mile per hour") }
         if key == "mile-per-hour.other" { return Some("{0} miles per hour") }
+        if key == "kelvin.one" { return Some("{0} kelvin") }
+        if key == "kelvin.other" { return Some("{0} kelvins") }
+        if key == "celsius.one" { return Some("{0} degree Celsius") }
+        if key == "celsius.other" { return Some("{0} degrees Celsius") }
+        if key == "fahrenheit.one" { return Some("{0} degree Fahrenheit") }
+        if key == "fahrenheit.other" { return Some("{0} degrees Fahrenheit") }
         return None
     }
 
@@ -153,6 +207,12 @@ internal class UnitCatalogues : Localizer {
         if key == "mile.other" { return Some("{0} mile") }
         if key == "mile-per-hour.one" { return Some("{0} mile per timme") }
         if key == "mile-per-hour.other" { return Some("{0} mile per timme") }
+        if key == "kelvin.one" { return Some("{0} kelvin") }
+        if key == "kelvin.other" { return Some("{0} kelvin") }
+        if key == "celsius.one" { return Some("{0} grad Celsius") }
+        if key == "celsius.other" { return Some("{0} grader Celsius") }
+        if key == "fahrenheit.one" { return Some("{0} grad Fahrenheit") }
+        if key == "fahrenheit.other" { return Some("{0} grader Fahrenheit") }
         return None
     }
 

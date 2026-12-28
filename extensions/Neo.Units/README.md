@@ -93,6 +93,20 @@ paths agree on precision. An application-defined quantity can follow this
 convention by implementing `System.Formattable`. The localizer only supplies the
 format string and culture.
 
+## Compare temperatures
+
+Create an absolute reading with `Temperature.FromKelvin`, `FromCelsius` or
+`FromFahrenheit`. Each returns a `Result`. A reading below absolute zero
+returns `BelowAbsoluteZeroError` with the supplied value and scale. A Celsius
+reading too large to store in decimal kelvins returns `TemperatureOverflowError`.
+
+Subtracting two temperatures gives a signed `TemperatureDelta`. For example,
+20 °C minus 10 °C gives a difference of 10 K or 18 °F. The 10 °C reading
+itself is 50 °F. Both types expose `Kelvin`, `Celsius` and `Fahrenheit`,
+use kelvins for default display, and accept `K`, `°C` and `°F` in translated
+placeholders with the usual `:name` and precision suffixes. Conversions use
+Decimal precision and require the displayed result to be representable.
+
 ## Parse a reading
 
 Pass the culture used for the number. `Length.Parse("1,5 km", Culture.SwedishSweden)`

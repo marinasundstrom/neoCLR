@@ -6,6 +6,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-12-29
+
+- Added absolute temperatures and signed temperature differences in Neo.Units with kelvin, Celsius and Fahrenheit conversion, subtraction and localized formatting.
+
 ### 2026-12-28
 
 - Added a shipping-label sample with an independent Parcel.Units library. Its Mass record supports kilograms, grams and international pounds through public quantity and formatting contracts. Swedish and US English resources select their own unit, precision and label.

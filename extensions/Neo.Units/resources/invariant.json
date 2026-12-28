@@ -10,5 +10,11 @@
   "mile.one": "{0} mile",
   "mile.other": "{0} miles",
   "mile-per-hour.one": "{0} mile per hour",
-  "mile-per-hour.other": "{0} miles per hour"
+  "mile-per-hour.other": "{0} miles per hour",
+  "kelvin.one": "{0} kelvin",
+  "kelvin.other": "{0} kelvins",
+  "celsius.one": "{0} degree Celsius",
+  "celsius.other": "{0} degrees Celsius",
+  "fahrenheit.one": "{0} degree Fahrenheit",
+  "fahrenheit.other": "{0} degrees Fahrenheit"
 }
