@@ -1,5 +1,15 @@
 # Development conversation record
 
+## 2026-12-28 — Associated types in union source
+
+The author asked why Result and Optional still spelled out type arguments on
+Propagatable after it acquired named associated types. The assistant traced
+the arguments to the native metadata representation and proposed declaring
+Output and Residual in each union body. The author asked to fix this after
+Field Notes. Rebuilding the core exposed a difference between the union and
+struct binders. The [cross-assembly fixture](validation/associated-types/README.md#other-sdk-contracts)
+also exercises a union whose interface declares those names in reverse order.
+
 ## 2026-12-28 — Field Notes request latency and static files
 
 The author reported multi-second loads for both a Markdown page and its small

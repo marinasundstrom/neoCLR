@@ -22,7 +22,10 @@ class PriceAdapter : Formatter<decimal, string> {
     }
 }
 
-union Attempt : Outcome<string, int> {
+union Attempt : Outcome {
+    type Output = int
+    type Residual = string
+
     case Accepted(int)
     case Rejected(string)
 
