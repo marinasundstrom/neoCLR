@@ -355,6 +355,11 @@ Give each article one home based on the question that brings the reader there.
 | API contracts | What behavior can my code rely on? | Guarantees, failure conditions and limits, grouped by domain |
 | Platform foundations | How does the platform fit together? | Architecture, modules, metadata and comparisons |
 
+Open Platform foundations with Architecture and trace one application through the layers.
+Use Modules for source declarations and imports, and Metadata for what tools can discover
+in the compiled assembly. Keep the module directory and file-format contracts as lookup
+pages. Link to them at the point where a reader needs the detail.
+
 Use the Guides landing page to help readers choose a path. Put exact type and member
 signatures in the API browser. For example, a storage walkthrough runs the same
 operation on disk and in memory. It links to the provider contract for ownership

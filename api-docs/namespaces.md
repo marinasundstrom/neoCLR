@@ -1,12 +1,10 @@
-# Module overview
+# Library modules
 
-Use this overview to find the part of the neoCLR library that fits your task.
-It describes the **development module organization**. Use matching compiler, reference and runtime
-artifacts. Names and contracts remain experimental.
+<a id="module-overview"></a>
 
-The list grows as APIs are implemented. Every public reference type is inventoried, with generated pages or an explicitly
-linked manual entry for a renderer limitation. A module here does not imply the full corresponding .NET API
-is supported.
+Use this directory to find a library API by subject. For example, start with
+`System.Time` for clocks and dates or `System.Collections` for lists and maps.
+To declare or import a module in your own code, see [Modules](/features/modules/).
 
 ## Application modules
 
@@ -17,7 +15,7 @@ is supported.
 | `Neo.DependencyInjection` | Optional service contracts in Neo.DependencyInjection.Abstractions; default container in Neo.DependencyInjection. | [DI reference](dependency-injection.md) |
 | `Neo.Configuration` | Development hierarchical settings, ordered providers and DI integration. | [Configuration reference](configuration.md) |
 | `Neo.Logging` | Development structured logging, factories, providers and typed DI integration. | [Logging guide](logging.md) |
-| `Neo.Localization` | Development string catalogues, typed scopes, configurable JSON fallback and missing-key reporting. | [Reference](localization.html), [localization guide](localization.md) |
+| `Neo.Localization` | Development string catalogues, typed scopes, configurable JSON fallback and missing-key reporting. | [Resource lookup contract](localization.md), [localization guide](/features/localization/) |
 | `System.Globalization` | Development culture/language profiles, calendar-selecting date/time formatters and fixed/system culture providers. | [Reference](xref:System.Globalization), [globalization guide](/features/globalization/) |
 | `System.Collections` | Iteration and collection capabilities: Iterable, Iterator, Collection, Sequence, List and map interfaces, with ArrayList and HashMap implementations. | [Collections reference](xref:System.Collections) · [ArrayList](xref:System.Collections.ArrayList`1) · [HashMap](xref:System.Collections.HashMap`2) · [Collections guide](/features/collections/index.html) |
 | `System.Networking` | Host-backed IPv4 lookup through Dns and typed DnsError, separate from connecting. | [Networking guide](/features/networking/), [reference](xref:System.Networking) |

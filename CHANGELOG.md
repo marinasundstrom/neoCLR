@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-28
 
+- Made Architecture the starting point for Platform foundations. The Modules and Metadata guides now lead from source imports and compiled declarations to their respective ownership, catalog and file-format contracts.
+
 - Grouped API contracts by subject, added task-based entry points to Guides and recorded how editors should place and cross-link articles while preserving existing URLs.
 
 - Organized the five Walkthroughs around one task each, with ordered steps, observable results and links to the detailed contracts. Linked the archived examples to their matching sources and added a downloadable fault trace.

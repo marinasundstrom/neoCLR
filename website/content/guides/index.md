@@ -24,7 +24,7 @@ Start with [a one-route Neo.Web application](/features/neo-web/), [a PostgreSQL 
 
 ## Understand the platform
 
-Read the [architecture overview](/architecture/) for the compiler and runtime layers. **Runtime and tools** shows how to work with them, from [inspecting types](/features/introspection/) to [measuring performance](/benchmarks/).
+Start **Platform foundations** with [Architecture](/architecture/) to follow a program from source to execution. Continue with [Modules](/features/modules/) to organize source code or [Metadata and compiled libraries](/metadata/) to inspect what the compiler wrote. **Runtime and tools** shows how to work with them, from [inspecting types](/features/introspection/) to [measuring performance](/benchmarks/).
 
 ## Go deeper when you need to
 

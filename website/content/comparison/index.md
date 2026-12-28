@@ -2,15 +2,10 @@
 
 > **Preview availability** — The reflection, execution and function-type comparisons describe the development toolchain.
 
-neoCLR explores an independent managed application platform with familiar .NET
-concepts and some different contracts. It is experimental: CLI metadata is a
-compiler boundary, not a promise that existing .NET applications or NuGet packages
-will run unchanged.
-
-This page compares the supported POC surface. Use matching runtime and compiler
-artifacts. See [installation and availability](../try/) before running an example.
-The comparison concerns modern .NET; language syntax, library policy and runtime
-behavior are distinguished below.
+If you develop for .NET, start with the table of shared concepts below. Then
+compare the contracts your application depends on. Raven can target either
+platform, but a neoCLR application requires libraries built for neoCLR.
+See [Architecture](../architecture/) for the path from source to execution.
 
 ## Similarities
 

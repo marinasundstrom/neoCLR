@@ -1,109 +1,36 @@
 # Architecture of neoCLR
 
-neoCLR brings together a managed runtime, a Raven class library, compiler integration
-and development tools. The layers are familiar from .NET, but the runtime owns its
-metadata, execution and service contracts. It is an independent experimental platform,
-not a runtime for arbitrary .NET applications.
-
-## Modules organize the library
-
-The class library and its APIs are organized into **modules that form namespaces**.
-Modules are the primary means of organizing neoCLR code. A module owns types,
-functions and constants; its name supplies their namespace for qualified lookup and
-imports. This makes the organization explicit and easy to follow.
-
-For example, `System.Runtime` is an assembly containing modules such as `System`,
-`System.Math` and `System.Time`. Assemblies provide packaging and dependency identity,
-while modules organize declarations. The [Modules feature page](../features/modules/)
-explains declarations, imports, ownership and the current limits.
-
-## Runtime layers
-
-![Applications, library, managed execution, host services and operating system](../runtime-layers.svg)
-
-The runtime separates three central responsibilities:
-
-- **Execution engines:** JIT and interpreter execute managed programs.
-- **Memory management:** allocation, roots, GC and object lifetimes.
-- **Scheduling and suspension:** ready work, I/O waits, suspension and resumption.
-
-Managed Tasks and Promises describe operations above these services. A suspended
-operation keeps its live state rooted until it resumes or is abandoned. Metadata,
-types, faults, diagnostics and platform adapters support the components.
-
-**AOT is a publishing target.** Its output uses the runtime services it needs without
-requiring a JIT or interpreter. Integration keeps these components part of one product;
-it does not require one implementation or identical coverage on every target.
-
-For example, an HTTP handler uses the Web library to parse and route a request. Library
-code uses networking services to read and write bytes; runtime support maintains managed
-objects and roots while the OS supplies the socket. See the working
-[HTTP case](../cases/http-server/) and [native compilation evidence](../features/native-compilation/).
+Start here to follow a Raven program from source to a running application. A small HTTP server illustrates the layers: Raven compiles the request handler, neoCLR loads the application and its libraries, and the handler uses the networking library to write a response to a socket. [HTTP server example](../cases/http-server/)
 
 ## From source to execution
 
 ![Source, metadata, resolution, verification and execution pipeline](../architecture.svg)
 
-[Raven](../raven/) binds source and emits metadata and instruction bodies through its
-neoCLR target. The neoIL assembler supplies another input path for low-level programs
-and runtime tests. Native library metadata also supplies symbols to the compiler,
-language server and documentation tools.
+1. Raven binds the source against the declarations in the referenced libraries and emits an assembly containing metadata and instruction bodies. The neoIL assembler also accepts hand-written instructions.
+2. The loader resolves library references. The verifier checks the instructions and their use of types and signatures.
+3. An execution engine runs the handler. The handler can now read request data and write the response.
 
-The runtime resolves the application's library dependencies and checks that its
-instructions and calls are valid before execution. Metadata supplies declarations and
-code; execution creates the live objects and other program state. Read
-[metadata and compiled libraries](../metadata/) for how those artifacts connect the tools.
+To see what the compiler records, [inspect a compiled library](../metadata/). For the low-level instruction model, see [neoIL](../features/neoil/).
 
-## Runtime and library responsibilities
+<a id="runtime-and-library-responsibilities"></a>
 
-| Layer | Responsibility |
-| --- | --- |
-| Compiler and project tools | Source semantics, native symbol import, target emission and editor integration |
-| Metadata, loader and verifier | Definition identity, dependencies, signatures and executable-code checks |
-| Execution engines | JIT and interpreter; calls, control flow and execution contracts |
-| Memory management | Allocation, roots, object lifetimes and collection |
-| Scheduling and suspension | Ready work, I/O waits and suspended activation lifetimes |
-| AOT publishing | Native compilation and linking with required runtime support |
-| Supporting runtime services | Type services, text/numbers, initialization, faults, diagnostics and host resource access |
-| Raven library | Modules organizing application APIs, built from library code and explicit service contracts |
+## Runtime layers
 
-The current Raven target has copied values and reference-semantic classes and arrays.
-Managed byrefs address slots; unmanaged pointers have a separate
-[native interop contract](../features/native-interop/).
-Strings use UTF-8, with distinct byte, scalar and grapheme operations.
-[Optional and Result](../features/outcomes/) express absence and expected errors;
-terminal Faults are a separate runtime mechanism. These choices affect libraries,
-verification and backend code, not just Raven syntax.
+![Applications, library, managed execution, host services and operating system](../runtime-layers.svg)
+
+While the server waits for a request, the networking library uses host services to read from the socket. The scheduler can run ready work while the read is pending. The garbage collector keeps reachable objects alive, including the state the handler needs when it resumes. [Tasks and suspension](../features/tasks/) · [Garbage collection](../features/gc/)
 
 ## Interpreted and native execution
 
-The Rust interpreter runs the native instruction model without requiring .NET to be
-installed. Raven's compiler and editor tooling have their own .NET dependency.
-The [native AOT target](../features/native-compilation/) lowers supported
-metadata/IL and links runtime support into a standalone executable. Checked cases
-include routing and bounded HTTP serving; general interpreter/native parity is open.
-A native executable still needs implementations of memory management, scheduling, text, I/O and faults.
+The interpreter executes neoCLR instructions directly. The JIT compiles instructions into native code as part of running the program. AOT compiles and links a standalone executable ahead of time. That executable still uses runtime services for operations such as allocation and I/O.
 
-JIT bundles default to native JIT execution on macOS ARM64 and
-Windows x64. Interpreter execution remains available explicitly and is the default
-on other hosts. JIT currently compiles eagerly through a separate backend process.
-Broader native parity, native hot reload and trimming remain future work.
-[Setup](../try/) describes the available toolchain, and
-[native compilation](../features/native-compilation/) lists its execution limits.
+Raven’s compiler and editor tooling run on .NET. The neoCLR interpreter can run compiled programs without a .NET installation. See [setup](../try/) for the SDK and [native compilation](../features/native-compilation/) for supported targets, JIT modes and AOT limits.
 
-Runtime-await retains locals and cleanup across suspension on macOS ARM64 and
-Windows x64. Compiler state machines remain an explicit fallback. Matching compiler,
-library and runtime contracts are required; see [Tasks and async](../features/tasks/).
+<a id="modules-organize-the-library"></a>
+<a id="relationship-to.net"></a>
 
-Memory-management boundaries also leave room for future specialized distributions;
-swappable collectors or general non-GC managed execution are not current features.
+## Explore the platform
 
-## Relationship to .NET
-
-The assembly, type, generic and managed-execution concepts aim to preserve familiar
-.NET ergonomics. UTF-8 text and explicit service boundaries make different platform
-choices possible, but require target-specific libraries and tooling. Familiar names or
-a PE container do not establish CLR binary compatibility or a performance advantage.
-The [platform comparison](../comparison/) explains the practical differences.
-
-For implementation detail, see the [architecture document](https://github.com/marinasundstrom/neoCLR/blob/main/docs/architecture.md).
+- [Modules](../features/modules/) shows how one Raven source file imports a declaration from another module and which assembly owns it.
+- [neoCLR and .NET](../comparison/) compares the type system, libraries and execution model for developers coming from .NET.
+- The [runtime architecture contract](https://github.com/marinasundstrom/neoCLR/blob/main/docs/architecture.md) covers implementation boundaries and runtime responsibilities.
