@@ -342,6 +342,8 @@ About and Guides link to this canonical comparison instead of maintaining copies
 
 ## Guides navigation (2026-10-09)
 
+Group API reference pages by ownership. **Standard library** covers the built-in types and `System.*` modules, **Neo framework** covers `Neo.*` application services, **Macros** covers compiler-hosted syntax, and **Other libraries** includes testing, benchmarking and experimental host APIs. Link between sections when a caller uses them together. Keep existing symbol URLs when reorganizing navigation.
+
 Give each article one home based on the question that brings the reader there.
 
 | Guides section | Reader question | What belongs here |

@@ -282,39 +282,131 @@ def selected_native_preview(audit=None):
     return None
 
 
+REFERENCE_FAMILIES = {
+    'standard-library': 'Standard library',
+    'neo-framework': 'Neo framework',
+    'macros': 'Macros',
+    'other-libraries': 'Other libraries',
+}
+OTHER_REFERENCES = {
+    'testing.html': 'NeoClr.Testing',
+    'benchmarking.html': 'NeoClr.Benchmarking',
+    'experimental-metadata.html': 'Experimental metadata library',
+}
+STRUCTURAL_REFERENCES = {'structural-types', 'arrays', 'functions', 'tuples', 'unions',
+                         'intersections', 'memory-views'}
+
+
+def reference_family(path):
+    """Choose the owner of an existing public route, including flat legacy type pages."""
+    name = path.parts[0]
+    if name in REFERENCE_FAMILIES:
+        return name
+    if name in OTHER_REFERENCES:
+        return 'other-libraries'
+    if path.stem in STRUCTURAL_REFERENCES:
+        return 'standard-library'
+    if name == 'signals.html':
+        return 'neo-framework'
+    if name == 'api' and len(path.parts) > 1:
+        root = path.parts[1].split('.')[0]
+        if root == 'System':
+            return 'standard-library'
+        if root == 'Neo':
+            return 'neo-framework'
+        if path.parts[1] != 'index.html':
+            return 'other-libraries'
+    return None
+
+
+def top_level_navigation_items(panel):
+    """Keep each RavenDoc module and its complete nested symbol tree together."""
+    depth = 0
+    for tag in re.finditer(r'<li\b[^>]*>|</li>', panel):
+        if tag[0] == '</li>':
+            depth -= 1
+            if depth == 0:
+                yield panel[start:tag.end()]
+        else:
+            if depth == 0:
+                start = tag.start()
+            depth += 1
+
+
 def share_api_navigation(site):
-    """Bind mixed native/bridge/guide pages to the final native navigation tree."""
-    shared = site / 'docs/api/api-navigation.html'
-    content = shared.read_text()
-    version = hashlib.sha256(content.encode()).hexdigest()[:16]
+    """Serve a scoped symbol tree and an offline index for each reference family."""
+    docs = site / 'docs'
+    shared = docs / 'api/api-navigation.html'
     panel = re.compile(r'<nav\b[^>]*class="api-navigation-panel"[^>]*>.*?</nav>', re.S)
-    if not panel.search(content):
+    native = panel.search(shared.read_text())
+    if not native:
         raise ValueError('Final API navigation panel is missing')
-    # A small, identical module index remains usable without JavaScript. The
-    # complete type/member tree is fetched and cached by RavenDoc's own loader.
-    modules = re.findall(
-        r'<details class="api-namespace"[^>]*><summary title="([^"]*)">.*?</summary>'
-        r'<ul><li><a[^>]*href="([^"]*)"', content, re.S)
-    if not modules:
-        raise ValueError('Final API navigation has no modules')
+
+    def link(href, title):
+        return f'<li><a href="{escape(href, quote=True)}"><span>{escape(title)}</span></a></li>'
+
+    trees = {key: [] for key in REFERENCE_FAMILIES}
+    indexes = {key: [] for key in REFERENCE_FAMILIES}
+    for item in top_level_navigation_items(native[0]):
+        href = unescape(re.search(r'<a\b[^>]*href="([^"]+)"', item)[1])
+        title = re.search(r'(?:summary|a)\b[^>]*title="([^"]+)"', item)
+        route = Path(posixpath.normpath(posixpath.join('api', href)))
+        family = reference_family(route)
+        if family:
+            trees[family].append(item)
+            indexes[family].append((href, unescape(title[1]) if title else route.stem))
+
+    for name, title in OTHER_REFERENCES.items():
+        indexes['other-libraries'].append(('../' + name, title))
+        trees['other-libraries'].append(link('../' + name, title))
+    macro_article = docs / 'macros/index.html'
+    if macro_article.exists():
+        for anchor, title in re.findall(r'<h2 id="([^"]+)">([^<]+)</h2>', macro_article.read_text()):
+            if anchor == 'api-browser-heading':
+                continue
+            href = '../macros/index.html#' + anchor
+            indexes['macros'].append((href, unescape(title)))
+            trees['macros'].append(link(href, unescape(title)))
+
+    directories = [(f'../{key}/index.html', title) for key, title in REFERENCE_FAMILIES.items()]
+    indexes[None] = directories
+    trees[None] = [link(*entry) for entry in directories]
+    menus = {}
+    for family, items in trees.items():
+        home = [('../index.html', 'API reference')]
+        if family:
+            home.append((f'../{family}/index.html', REFERENCE_FAMILIES[family]))
+        listing = ''.join(link(*entry) for entry in home) + ''.join(items)
+        html = (f'<nav class="api-navigation-panel" aria-label="API reference"><ul>{listing}</ul>'
+                '<p id="navigation-empty" hidden>No matching pages.</p></nav>')
+        asset = shared.with_name(f'navigation-{family or "overview"}.html')
+        asset.write_text(html)
+        menus[family] = (asset, hashlib.sha256(html.encode()).hexdigest()[:16], home + indexes[family])
+
+    assets = {shared} | {asset for asset, _, _ in menus.values()}
     count = 0
     for page in site.rglob('*.html'):
-        if page == shared:
+        if page in assets:
             continue
         original = page.read_text()
+        if page.parent == docs and page.name in OTHER_REFERENCES:
+            original = original.replace('class="api-navigation-panel documentation-navigation"', 'class="api-navigation-panel"').replace('<h2 id="api-browser-heading">Guides</h2>', '<h2 id="api-browser-heading">API Browser</h2>')
         if not panel.search(original):
             continue
-        def relative(target):
-            return posixpath.relpath(str(target), str(page.parent))
-        source = relative(shared) + '?v=' + version
-        links = [('../index.html', 'API overview')] + [(href, title) for title, href in modules]
-        fallback = ''.join(
-            f'<li><a href="{escape(relative(shared.parent / unescape(href)), quote=True)}">{title}</a></li>'
-            for href, title in links)
+        family = reference_family(page.relative_to(docs)) if page.is_relative_to(docs) else None
+        asset, version, entries = menus[family]
+        fallback = []
+        for href, title in entries:
+            path, separator, fragment = href.partition('#')
+            relative = posixpath.relpath(shared.parent / path, page.parent)
+            fallback.append(link(relative + separator + fragment, title))
+        source = posixpath.relpath(asset, page.parent) + '?v=' + version
         replacement = (f'<nav data-navigation-src="{escape(source, quote=True)}" '
-                       'class="api-navigation-panel" aria-label="API modules and types">'
-                       f'<ul>{fallback}</ul></nav>')
-        page.write_text(panel.sub(lambda _: replacement, original))
+                       f'class="api-navigation-panel" aria-label="API reference"><ul>{"".join(fallback)}</ul></nav>')
+        updated = panel.sub(lambda _: replacement, original)
+        updated = updated.replace('<h2 id="api-browser-heading">API Browser</h2>',
+                                  f'<h2 id="api-browser-heading">{REFERENCE_FAMILIES.get(family, "API reference")}</h2>')
+        page.write_text(updated)
         count += 1
     return count
 

@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-28 — Name and organize the API reference
+
+The author asked for separate reference sections like Raven’s, with links between them. They pointed out that “class library” suggests APIs revolve around classes. The assistant chose **Standard library** for the built-in types and `System.*` modules. **Neo framework** identifies the application services, alongside **Macros** and **Other libraries**. See the [API reference](../api-docs/index.md).
+
 ## 2026-12-28 — Explore SQL interpolation and provider macros
 
 While reviewing the PostgreSQL case, the author proposed supporting interpolation

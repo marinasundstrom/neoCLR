@@ -4,20 +4,14 @@ toc: false
 ---
 # API reference
 
-Browse the neoCLR class library: modules, types, functions and constants, with
-Raven signatures and member contracts. Modules form namespaces and are the primary
-way the library is organized.
+Choose the library that owns the API. Each section has its own reference navigation.
 
-[Browse all modules](api/) · [Module guide](namespaces.md) · [Feature guides](/guides/)
-
-Use the API browser to find a module or type, or search for a name. Module pages
-list their types, functions and constants; type pages list their members. Open a
-member for parameters, return values, errors and usage notes.
-
-Media type structure, typed presets and Content-Type parsing are available in the
-[HTTP module](api/System/Web/Http/index.html) (development).
-
-[Nullable metadata marker](nullable-attribute.md) documents the development compiler contract.
+| Section | Contents |
+| --- | --- |
+| [Standard library](/docs/standard-library/) | Runtime types and `System.*` modules, including collections, I/O and data access. |
+| [Neo framework](/docs/neo-framework/) | Application services and `Neo.*` modules, including Neo.Web. |
+| [Macros](/docs/macros/) | Compiler-hosted macros, their syntax and the code or values they produce. |
+| [Other libraries](/docs/other-libraries/) | Testing, benchmarking and experimental host libraries. |
 
 ## Find an API
 
@@ -61,7 +55,7 @@ Development interpreter APIs: [System.Span, ReadOnlySpan, Memory and ReadOnlyMem
 
 ## Using the reference
 
-This reference follows the **development class library**. Individual pages describe
+This reference follows the **development API**. Individual pages describe
 concrete limits and identify APIs that differ from the published preview. Use the
 [matching toolchain](/try/#development) when trying development APIs.
 

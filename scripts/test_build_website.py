@@ -4,6 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+import re
 import json
 import subprocess
 
@@ -363,44 +364,43 @@ class PublicMetadataInventory(unittest.TestCase):
 
 
 class NativePreviewPublication(unittest.TestCase):
-    def test_mixed_reference_and_guide_pages_share_final_navigation(self):
+    def test_reference_sections_keep_symbol_trees_and_offline_links_scoped(self):
         with tempfile.TemporaryDirectory() as directory:
             site = Path(directory)
             shared = site / 'docs/api/api-navigation.html'
             shared.parent.mkdir(parents=True)
             panel = '<nav class="api-navigation-panel" aria-label="API modules and types">'
-            canonical = (panel + '<ul><li><details class="api-namespace">'
-                         '<summary title="Neo.Localization"><span>Neo.Localization</span></summary>'
-                         '<ul><li><a href="Neo/Localization/index.html">Module overview</a></li>'
-                         '</ul></details></li></ul></nav>')
-            shared.write_text(canonical)
-            pages = ['docs/index.html', 'docs/functions.html',
-                     'docs/api/Neo/Localization/index.html', 'docs/api/legacy.html']
-            for name in pages:
-                page = site / name
+            def module(name, route):
+                return (f'<li><details class="api-namespace"><summary title="{name}">{name}</summary>'
+                        f'<ul><li><a href="{route}/index.html">Module overview</a></li>'
+                        f'<li><a href="{route}/Member/index.html">Member</a></li></ul></details></li>')
+            native = panel + '<ul>' + module('System', 'System') + module('Neo.Web', 'Neo/Web') + '</ul></nav>'
+            shared.write_text(native)
+            routes = {'index.html': 'overview', 'standard-library/index.html': 'standard-library',
+                      'api/System/Member/index.html': 'standard-library', 'api/System.String.html': 'standard-library',
+                      'neo-framework/index.html': 'neo-framework', 'api/Neo/Web/Member/index.html': 'neo-framework',
+                      'testing.html': 'other-libraries', 'macros/index.html': 'macros'}
+            for route in routes:
+                page = site / 'docs' / route
                 page.parent.mkdir(parents=True, exist_ok=True)
-                page.write_text('<main>Preserved API content</main>' + panel + 'Old menu</nav>')
-            self.assertEqual(build.share_api_navigation(site), len(pages))
-            versions = set()
-            for name in pages:
-                page = site / name
+                page.write_text('<main><h2 id="queries">Queries</h2></main>' + panel + 'Old menu</nav>')
+            self.assertEqual(len(routes), build.share_api_navigation(site))
+            for route, family in routes.items():
+                page = site / 'docs' / route
                 content = page.read_text()
                 self.assertNotIn('Old menu', content)
-                self.assertIn('Neo.Localization', content)
-                self.assertIn('<main>Preserved API content</main>', content)
-                source = content.split('data-navigation-src="', 1)[1].split('"', 1)[0]
-                path, version = source.split('?v=')
-                self.assertEqual((page.parent / path).resolve(), shared.resolve())
-                versions.add(version)
-            self.assertEqual(len(versions), 1)
-            self.assertEqual(shared.read_text(), canonical)
-            shared.write_text(canonical.replace('Neo.Localization', 'Neo.DependencyInjection'))
-            build.share_api_navigation(site)
-            refreshed = (site / pages[0]).read_text()
-            self.assertNotIn(next(iter(versions)), refreshed)
-            self.assertIn('Neo.DependencyInjection', refreshed)
-            self.assertNotIn('Neo.Localization', refreshed)
-
+                self.assertIn('<main><h2 id="queries">Queries</h2></main>', content)
+                src = re.search(r'data-navigation-src="([^"]+)\?v=([a-f0-9]+)"', content)
+                nav = (page.parent / src[1]).resolve()
+                self.assertEqual(shared.with_name(f'navigation-{family}.html').resolve(), nav)
+                tree = nav.read_text()
+                self.assertEqual('System/Member/index.html' in tree, family == 'standard-library')
+                self.assertEqual('Neo/Web/Member/index.html' in tree, family == 'neo-framework')
+                self.assertEqual('macros/index.html#queries' in tree, family == 'macros')
+                self.assertEqual('../testing.html' in tree, family == 'other-libraries')
+                self.assertEqual('Neo/Web/index.html' in content, family == 'neo-framework' and not route.startswith('api/'))
+                self.assertIn('API reference', content)
+            self.assertEqual(shared.read_text(), native)
 
     def test_snapshot_banner_uses_current_release_without_rewriting_content(self):
         with tempfile.TemporaryDirectory() as temporary:
