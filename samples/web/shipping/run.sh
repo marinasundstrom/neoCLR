@@ -16,6 +16,10 @@ for name in System.Runtime System.Data System.Data.PostgreSql System.Networking 
     modules+=(--module "$lib/$name.dll")
 done
 execution=(--execution "$engine")
-if [[ $engine == interpreter ]]; then execution+=(--instructions 1000000000); fi
+if [[ $engine == interpreter ]]; then
+    execution+=(--instructions 1000000000)
+elif [[ $engine == jit ]]; then
+    execution+=(--reflection-roots reflection.json)
+fi
 "${NEOCLR:-neoclr}" run bin/neoclr/ShippingQuotes.dll "${execution[@]}" "${modules[@]}" \
     --system "$lib/System.runtime.neox" --object-root "$lib/System.Runtime.dll" -- "${2:-5080}" "${3:-5432}"
