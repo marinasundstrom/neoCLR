@@ -4,8 +4,10 @@ import System.*
 import System.Globalization.*
 
 internal static class IntegerWords {
-    static func Render(value: int, provider: FormatProvider, ordinal: bool, gender: GrammaticalGender) -> string {
-        let culture = Culture.ForFormatting(provider)
+    static func Render(value: int, provider: FormatProvider, ordinal: bool, gender: GrammaticalGender) -> string =>
+        Render(value, provider, Culture.ForFormatting(provider), ordinal, gender)
+
+    static func Render(value: int, provider: FormatProvider, culture: Culture, ordinal: bool, gender: GrammaticalGender) -> string {
         if culture.Language.Code == "fr" {
             return FrenchNumbers.Render(value, ordinal, culture.Name == "fr-CH", gender == GrammaticalGender.Feminine)
         }

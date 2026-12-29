@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Added `ToQuantity` overloads accepting a `FormatProvider`. Numeric counts use its digits and sign, while its culture selects the noun form and spells counts using the noun’s gender.
+
 - Numeric ordinals and digit fallbacks in `HumanizedInteger` honor the numeric provider. The formatting culture selects ordinal suffixes and spelled-out words.
 
 - Fixed `HumanizedDuration`, `HumanizedDate`, and `HumanizedInstant` dropping the numeric descriptor when formatting duration components and relative counts. Translations can combine Swedish unit names with Egyptian Arabic digits and the corresponding negative sign.
