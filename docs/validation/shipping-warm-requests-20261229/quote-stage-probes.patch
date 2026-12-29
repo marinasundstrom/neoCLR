@@ -1,0 +1,89 @@
+--- a/samples/web/shipping/Main.rvn
++++ b/samples/web/shipping/Main.rvn
+@@ -16,6 +16,7 @@
+     views.Page(context, 200, "", "SE", "")
+
+ async func Calculate(context: HttpContext, rates: ShippingRates, views: QuoteViews) -> Task<QuotePage> {
++    let stages = QuoteStages()
+     let read = await context.Request.ReadForm()
+     if read is Failure(HttpFormError.UnsupportedContentType) {
+         return views.ErrorPage(context, 415, "UseForm", "", "")
+@@ -39,13 +40,18 @@
+         return views.ErrorPage(context, 400, "InvalidWeight", destination, "")
+     }
+     let input = kg.ToString("G", Culture.Invariant)
+-    let Ok(found) = await rates.Find(destination) else {
++    let Ok(found) = await rates.Find(destination, stages) else {
+         return views.ErrorPage(context, 503, "Unavailable", destination, input)
+     }
+     let Some(rate) = found else {
+         return views.ErrorPage(context, 404, "Unknown", destination, input)
+     }
+-    return views.Quote(context, kg, rate, destination, input)
++    let renderStart = stages.Clock.ElapsedTicks
++    let page = views.Quote(context, kg, rate, destination, input, stages)
++    let renderEnd = stages.Clock.ElapsedTicks
++    let timeline = stages.OpenStart.ToString() + "," + stages.OpenEnd.ToString() + "," + stages.QueryStart.ToString() + "," + stages.QueryEnd.ToString() + "," + renderStart.ToString() + "," + stages.PageStart.ToString() + "," + renderEnd.ToString()
++    context.Response.SetHeader("X-Quote-Ticks", timeline)!
++    return page
+ }
+
+ async func Main(args: string[]) -> Task<int> {
+--- a/samples/web/shipping/ShippingRates.rvn
++++ b/samples/web/shipping/ShippingRates.rvn
+@@ -7,18 +7,23 @@
+ import System.Result.*
+
+ interface ShippingRates {
+-    func Find(country: string) -> Task<Result<Optional<Money>, SqlError>>
++    func Find(country: string, stages: QuoteStages) -> Task<Result<Optional<Money>, SqlError>>
+ }
+
+ class PostgresShippingRates : ShippingRates {
+     private val database: SqlDatabase
+     init(database: SqlDatabase) { self.database = database }
+
+-    async func Find(country: string) -> Task<Result<Optional<Money>, SqlError>> {
++    async func Find(country: string, stages: QuoteStages) -> Task<Result<Optional<Money>, SqlError>> {
++        stages.OpenStart = stages.Clock.ElapsedTicks
+         use connection = (await database.Open())?
++        stages.OpenEnd = stages.Clock.ElapsedTicks
+         let parameters = ArrayList<SqlValue>()
+         parameters.Add(SqlValue.Text(country))
+-        let rows = (await connection.Execute(SqlStatement("SELECT price_per_kg, currency_code FROM shipping_rates WHERE country_code = $1", parameters)))?
++        let statement = SqlStatement("SELECT price_per_kg, currency_code FROM shipping_rates WHERE country_code = $1", parameters)
++        stages.QueryStart = stages.Clock.ElapsedTicks
++        let rows = (await connection.Execute(statement))?
++        stages.QueryEnd = stages.Clock.ElapsedTicks
+         if rows.Count == 0 { return Ok(None) }
+         let Ok(text) = rows.Row(0).RequiredText("price_per_kg") else { return Failure(SqlError.InvalidState("Missing shipping rate")) }
+         let Ok(rate) = Decimal.Parse(text, Culture.Invariant) else { return Failure(SqlError.InvalidState("Invalid shipping rate")) }
+@@ -27,3 +32,12 @@
+         return Ok(Some(Money(rate, currency)))
+     }
+ }
++
++class QuoteStages {
++    val Clock: System.Diagnostics.Stopwatch = System.Diagnostics.Stopwatch.StartNew()
++    var OpenStart: long = 0L
++    var OpenEnd: long = 0L
++    var QueryStart: long = 0L
++    var QueryEnd: long = 0L
++    var PageStart: long = 0L
++}
+--- a/samples/web/shipping/QuoteViews.rvn
++++ b/samples/web/shipping/QuoteViews.rvn
+@@ -53,11 +53,12 @@
+     func ErrorPage(context: HttpContext, status: int, key: string, country: string, weight: string) -> QuotePage =>
+         Page(context, status, Escape(Messages(context)[key]), country, weight)
+
+-    func Quote(context: HttpContext, kg: Decimal, rate: Money, destination: string, input: string) -> QuotePage {
++    func Quote(context: HttpContext, kg: Decimal, rate: Money, destination: string, input: string, stages: QuoteStages) -> QuotePage {
+         let messages = Messages(context)
+         let total = currency.Format(Money(kg * rate.Amount, rate.Currency), "C", context.Culture)
+         let detail = messages.Format("Breakdown", context.Culture, kg, currency.Format(rate, "C", context.Culture))
+         let result = "<h2>" + Escape(messages["Result"]) + "</h2><strong>" + Escape(total) + "</strong><p>" + Escape(detail) + "</p>"
++        stages.PageStart = stages.Clock.ElapsedTicks
+         return Page(context, 200, result, destination, input)
+     }
+ }
