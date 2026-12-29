@@ -117,17 +117,6 @@ internal static class TemperatureDisplay {
         }
         let key = if unit == TemperatureUnit.Celsius { "celsius" } else if unit == TemperatureUnit.Fahrenheit { "fahrenheit" } else { "kelvin" }
         let digits: int = if precision < 0 { amount.Scale } else { precision }
-        return TemperatureNameFormatter(key, digits).Format(amount, format, culture)
+        return UnitNameFormatter(key, digits).Format(amount, format, culture)
     }
-}
-
-internal class TemperatureNameFormatter : Formatter<Decimal, string> {
-    private val key: string
-    private val digits: int
-    init(key: string, digits: int) {
-        self.key = key
-        self.digits = digits
-    }
-    func TryFormat(value: Decimal, format: string, culture: Culture, writer: FormatWriter) -> bool =>
-        UnitNames().TryWrite(key, value, Decimal.Round(value, digits), digits, format, culture, DecimalFormatter(), writer)
 }

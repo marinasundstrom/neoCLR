@@ -15,7 +15,7 @@ Console.WriteLine(english["ParcelMass", weight])
 
 | Catalogue | Template | Output |
 |---|---|---|
-| Swedish | `Paketets vikt: {0:kg:F2}` | `Paketets vikt: 1,25 kg` |
+| Swedish | `Paketets vikt: {0:kg:name:F2}` | `Paketets vikt: 1,25 kilogram` |
 | US English | `Shipping weight: {0:lb:name:F1}` | `Shipping weight: 2.8 pounds` |
 
 ## Send a shipment as JSON

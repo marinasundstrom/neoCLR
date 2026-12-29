@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Mass now selects gram, kilogram and pound names from the packaged unit catalogues after conversion and rounding. Arabic negative quantities retain their sign when the positive noun alone expresses the count.
+
 - Date formatting supports named weekdays and months in custom patterns for all built-in cultures and the Gregorian and Hebrew calendars.
 
 - Added `DisplayAttribute` and `GetDisplayName(localizer)` for localized enum labels with member-name fallback.

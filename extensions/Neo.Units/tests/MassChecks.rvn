@@ -20,4 +20,14 @@ func CheckMass() {
     if String.Format(us, "{0:lb:name:F0}", Mass.FromPounds(1.4m)) != "1 pound" { Panic("Singular after rounding") }
     if String.Format(us, "{0:lb:name:F2}", pound) != "1.00 pounds" { Panic("Plural with visible decimals") }
     if String.Format(sweden, "{0:g:name:F1}", pound) != "453,6 gram" { Panic("Swedish full name") }
+    let parcel = Mass(1.6m)
+    if parcel.ToString("kg:name:F0", Culture.FrenchSwitzerland) != "2 kilogrammes" { Panic("Rounded French category") }
+    if parcel.ToString("kg:name:F1", Culture.FrenchFrance) != "1,6 kilogramme" { Panic("French fractional singular") }
+    let dual = Mass.FromGrams(2m)
+    if dual.ToString("g:name:F0", Culture.ArabicEgypt) != "غرامان" { Panic("Arabic dual gram") }
+    let negative = -2m
+    let correction = Mass.FromGrams(negative)
+    let signed = negative.ToString("F0", Culture.ArabicEgypt)
+    if correction.ToString("g:name:F0", Culture.ArabicEgypt) != signed + " غرام" { Panic("Signed fallback pattern") }
+    if parcel.ToString("kg:name:F0", us) != "2 kilograms" { Panic("Invariant catalogue fallback") }
 }

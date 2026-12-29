@@ -16,5 +16,11 @@
   "celsius.one": "{0} grad Celsius",
   "celsius.other": "{0} grader Celsius",
   "fahrenheit.one": "{0} grad Fahrenheit",
-  "fahrenheit.other": "{0} grader Fahrenheit"
+  "fahrenheit.other": "{0} grader Fahrenheit",
+  "kilogram.one": "{0} kilogram",
+  "kilogram.other": "{0} kilogram",
+  "gram.one": "{0} gram",
+  "gram.other": "{0} gram",
+  "pound.one": "{0} pund",
+  "pound.other": "{0} pund"
 }

@@ -13,14 +13,12 @@ internal class UnitNames {
 
     func TryWrite(unit: string, amount: Decimal, rounded: Decimal, digits: int, format: string,
         culture: Culture, numbers: Formatter<Decimal, string>, writer: FormatWriter) -> bool {
-        // Select a numbered pattern for negative quantities when the Arabic noun expresses the count alone.
-        let category = if culture.Language.Code == "ar" && ((unit == "meter" && rounded == -1m) || (unit == "mile" && (rounded == -1m || rounded == -2m))) {
-            "other"
-        } else {
-            PluralRules.Cardinal(rounded, digits, culture)
+        let category = PluralRules.Cardinal(rounded, digits, culture)
+        var pattern = Pattern(unit, unit + "." + category, culture)
+        // A noun can express a positive count on its own. Negative counts need a signed number.
+        if rounded < 0m && !pattern.Contains("{0}") {
+            pattern = Pattern(unit, unit + ".other", culture)
         }
-        let key = unit + "." + category
-        let pattern = Pattern(unit, key, culture)
         let bytes = pattern.Utf8Bytes
         for i in 0..(bytes.Length - 2) {
             if bytes[i] == 123 && bytes[i + 1] == 48 && bytes[i + 2] == 125 {
@@ -38,4 +36,15 @@ internal class UnitNames {
         if packaged.Find(key) is Some(let pattern) { return pattern }
         return packaged[unit + ".other"]
     }
+}
+
+internal class UnitNameFormatter : Formatter<Decimal, string> {
+    private val key: string
+    private val digits: int
+    init(key: string, digits: int) {
+        self.key = key
+        self.digits = digits
+    }
+    func TryFormat(value: Decimal, format: string, culture: Culture, writer: FormatWriter) -> bool =>
+        UnitNames().TryWrite(key, value, Decimal.Round(value, digits), digits, format, culture, DecimalFormatter(), writer)
 }

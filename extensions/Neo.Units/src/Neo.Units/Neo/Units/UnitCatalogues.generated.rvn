@@ -68,6 +68,24 @@ internal class UnitCatalogues : Localizer {
         if key == "fahrenheit.few" { return Some("{0} درجة فهرنهايت") }
         if key == "fahrenheit.many" { return Some("{0} درجة فهرنهايت") }
         if key == "fahrenheit.other" { return Some("{0} درجة فهرنهايت") }
+        if key == "kilogram.zero" { return Some("{0} كيلوغرام") }
+        if key == "kilogram.one" { return Some("{0} كيلوغرام") }
+        if key == "kilogram.two" { return Some("{0} كيلوغرام") }
+        if key == "kilogram.few" { return Some("{0} كيلوغرام") }
+        if key == "kilogram.many" { return Some("{0} كيلوغرام") }
+        if key == "kilogram.other" { return Some("{0} كيلوغرام") }
+        if key == "gram.zero" { return Some("{0} غرام") }
+        if key == "gram.one" { return Some("غرام") }
+        if key == "gram.two" { return Some("غرامان") }
+        if key == "gram.few" { return Some("{0} غرامات") }
+        if key == "gram.many" { return Some("{0} غرامًا") }
+        if key == "gram.other" { return Some("{0} غرام") }
+        if key == "pound.zero" { return Some("{0} رطل") }
+        if key == "pound.one" { return Some("{0} رطل") }
+        if key == "pound.two" { return Some("رطلان") }
+        if key == "pound.few" { return Some("{0} رطل") }
+        if key == "pound.many" { return Some("{0} رطلًا") }
+        if key == "pound.other" { return Some("{0} رطل") }
         return None
     }
 
@@ -90,6 +108,12 @@ internal class UnitCatalogues : Localizer {
         if key == "celsius.other" { return Some("{0} degrees Celsius") }
         if key == "fahrenheit.one" { return Some("{0} degree Fahrenheit") }
         if key == "fahrenheit.other" { return Some("{0} degrees Fahrenheit") }
+        if key == "kilogram.one" { return Some("{0} kilogram") }
+        if key == "kilogram.other" { return Some("{0} kilograms") }
+        if key == "gram.one" { return Some("{0} gram") }
+        if key == "gram.other" { return Some("{0} grams") }
+        if key == "pound.one" { return Some("{0} pound") }
+        if key == "pound.other" { return Some("{0} pounds") }
         return None
     }
 
@@ -112,6 +136,12 @@ internal class UnitCatalogues : Localizer {
         if key == "celsius.other" { return Some("{0} degrés Celsius") }
         if key == "fahrenheit.one" { return Some("{0} degré Fahrenheit") }
         if key == "fahrenheit.other" { return Some("{0} degrés Fahrenheit") }
+        if key == "kilogram.one" { return Some("{0} kilogramme") }
+        if key == "kilogram.other" { return Some("{0} kilogrammes") }
+        if key == "gram.one" { return Some("{0} gramme") }
+        if key == "gram.other" { return Some("{0} grammes") }
+        if key == "pound.one" { return Some("{0} livre") }
+        if key == "pound.other" { return Some("{0} livres") }
         return None
     }
 
@@ -147,6 +177,18 @@ internal class UnitCatalogues : Localizer {
         if key == "fahrenheit.two" { return Some("{0} מעלות פרנהייט") }
         if key == "fahrenheit.many" { return Some("{0} מעלות פרנהייט") }
         if key == "fahrenheit.other" { return Some("{0} מעלות פרנהייט") }
+        if key == "kilogram.one" { return Some("{0} קילוגרם") }
+        if key == "kilogram.two" { return Some("{0} קילוגרם") }
+        if key == "kilogram.many" { return Some("{0} קילוגרם") }
+        if key == "kilogram.other" { return Some("{0} קילוגרם") }
+        if key == "gram.one" { return Some("{0} גרם") }
+        if key == "gram.two" { return Some("{0} גרם") }
+        if key == "gram.many" { return Some("{0} גרם") }
+        if key == "gram.other" { return Some("{0} גרם") }
+        if key == "pound.one" { return Some("{0} פאונד") }
+        if key == "pound.two" { return Some("{0} פאונד") }
+        if key == "pound.many" { return Some("{0} פאונד") }
+        if key == "pound.other" { return Some("{0} פאונד") }
         return None
     }
 
@@ -169,6 +211,12 @@ internal class UnitCatalogues : Localizer {
         if key == "celsius.other" { return Some("{0} डिग्री सेल्सियस") }
         if key == "fahrenheit.one" { return Some("{0} डिग्री फ़ेरनहाइट") }
         if key == "fahrenheit.other" { return Some("{0} डिग्री फ़ेरनहाइट") }
+        if key == "kilogram.one" { return Some("{0} किलोग्राम") }
+        if key == "kilogram.other" { return Some("{0} किलोग्राम") }
+        if key == "gram.one" { return Some("{0} ग्राम") }
+        if key == "gram.other" { return Some("{0} ग्राम") }
+        if key == "pound.one" { return Some("{0} पौंड") }
+        if key == "pound.other" { return Some("{0} पौंड") }
         return None
     }
 
@@ -191,6 +239,12 @@ internal class UnitCatalogues : Localizer {
         if key == "celsius.other" { return Some("{0} degrees Celsius") }
         if key == "fahrenheit.one" { return Some("{0} degree Fahrenheit") }
         if key == "fahrenheit.other" { return Some("{0} degrees Fahrenheit") }
+        if key == "kilogram.one" { return Some("{0} kilogram") }
+        if key == "kilogram.other" { return Some("{0} kilograms") }
+        if key == "gram.one" { return Some("{0} gram") }
+        if key == "gram.other" { return Some("{0} grams") }
+        if key == "pound.one" { return Some("{0} pound") }
+        if key == "pound.other" { return Some("{0} pounds") }
         return None
     }
 
@@ -213,6 +267,12 @@ internal class UnitCatalogues : Localizer {
         if key == "celsius.other" { return Some("{0} grader Celsius") }
         if key == "fahrenheit.one" { return Some("{0} grad Fahrenheit") }
         if key == "fahrenheit.other" { return Some("{0} grader Fahrenheit") }
+        if key == "kilogram.one" { return Some("{0} kilogram") }
+        if key == "kilogram.other" { return Some("{0} kilogram") }
+        if key == "gram.one" { return Some("{0} gram") }
+        if key == "gram.other" { return Some("{0} gram") }
+        if key == "pound.one" { return Some("{0} pund") }
+        if key == "pound.other" { return Some("{0} pund") }
         return None
     }
 
