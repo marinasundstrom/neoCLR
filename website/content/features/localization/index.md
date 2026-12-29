@@ -28,6 +28,8 @@ invariant file, but the localizer still formats the amount with the Swedish
 decimal comma. Without a scope, the same search uses `sv-SE.json`, `sv.json`
 and `invariant.json`. [Browse the example catalogues](https://github.com/marinasundstrom/neoCLR/tree/main/extensions/Neo.Localization/test/Neo.Localization.Tests/resources)
 
+When the reader’s formatting culture differs from the catalogue’s, use `messages.Format("RunSummary", context.Culture, started, elapsed)`. The message still comes from the chosen catalogue. The supplied culture formats its arguments. [Neo.Web example](/features/neo-web/#request-localization)
+
 ## Label an enum for display
 
 The orders sample declares `[Display("Order.AwaitingPayment")]` on `AwaitingPayment`. Calling `OrderStatus.AwaitingPayment.GetDisplayName(strings)` prints “Väntar på betalning” with its Swedish catalogue. A missing translation falls back to the member name. [Sample and enum definition](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/LocalizationIntro) · [Display lookup](/docs/api/Neo/Localization/EnumDisplayExtensions/method_GetDisplayName.html)

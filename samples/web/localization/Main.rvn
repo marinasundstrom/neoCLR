@@ -30,7 +30,7 @@ class ElapsedEndpoint {
 
     func Read(context: HttpContext) -> Task<Result<unit, WebError>> {
         let messages = if context.UILanguage.Code == "fr" { french } else { english }
-        let message = String.Format(context.Culture, messages["RunSummary"], started, elapsed)
+        let message = messages.Format("RunSummary", context.Culture, started, elapsed)
         context.Response.SetHeader("Content-Language", context.UILanguage.Code)!
         context.Response.SetHeader("Vary", "Origin")!
         context.RespondText(message)

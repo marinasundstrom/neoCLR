@@ -134,6 +134,8 @@ Pass `HumanizedDate(published, comparisonDate)` to `String.Format` or to a local
 
 Pass `HumanizedInstant(start, asOf)` and `HumanizedDuration(elapsed)` as arguments. Each translation selects its own presentation.
 
+Temporal unit names use the same cardinal rule as counted nouns. For example, a duration below one second displays as `0 seconds` in English, `0 sekunder` in Swedish and `0 seconde` in French.
+
 | Argument | Wording | Standard formats |
 | --- | --- | --- |
 | Instant | `{0:relative}` uses the supplied comparison instant. | `{0}`, `G`, `O` and `o` display the canonical UTC timestamp at the original tick precision. |

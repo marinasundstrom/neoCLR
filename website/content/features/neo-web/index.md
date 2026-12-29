@@ -86,7 +86,7 @@ Serve static assets with [`app.UseStaticFiles("public")!`](/docs/api/Neo/Web/Web
 
 > **Availability** — Request localization is available in Preview 21 for macOS ARM64.
 
-Enable request localization with [`UseRequestLocalization`](/docs/api/Neo/Web/WebApplication/method_UseRequestLocalization.html). An endpoint can choose its message with `context.UILanguage` and format its values with `context.Culture`. Applications configure the supported values and defaults for each. The [run-summary sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization) passes a `HumanizedInstant` and a `HumanizedDuration` to the selected template. An English reader gets a UTC timestamp and a clock duration. With `Accept-Language: fr-CH`, the French template produces “Début : il y a 3 heures. Durée : 2 heures et 5 minutes.” [API reference](/docs/neo-web.html#request-localization-development-after-preview-20)
+Enable request localization with [`UseRequestLocalization`](/docs/api/Neo/Web/WebApplication/method_UseRequestLocalization.html). An endpoint can choose its message with `context.UILanguage` and pass `context.Culture` to the selected localizer’s `Format` method. Applications configure the supported values and defaults for each. The [run-summary sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization) passes a `HumanizedInstant` and a `HumanizedDuration` to the selected template. An English reader gets a UTC timestamp and a clock duration. With `Accept-Language: fr-CH`, the French template produces “Début : il y a 3 heures. Durée : 2 heures et 5 minutes.” [API reference](/docs/neo-web.html#request-localization-development-after-preview-20)
 
 ## Start with one request handler
 

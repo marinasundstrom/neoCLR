@@ -16,7 +16,7 @@ internal static class TemporalWords {
         culture.Name == "" || culture.Language.Code == "en" || culture.Language.Code == "sv" || culture.Language.Code == "fr"
 
     static func Count(value: long, unit: TemporalUnit, culture: Culture) -> string {
-        let single = value == 1
+        let single = PluralRules.Cardinal(Decimal(value), 0, culture) == "one"
         let number = value.ToString("D", culture) + " "
         if culture.Language.Code == "sv" {
             let swedish = match unit {
@@ -34,7 +34,7 @@ internal static class TemporalWords {
                 TemporalUnit.Minute => "minute"
                 _ => "seconde"
             }
-            return if PluralRules.Cardinal(Decimal(value), 0, culture) == "one" { number + french } else { number + french + "s" }
+            return if single { number + french } else { number + french + "s" }
         }
         let word = match unit {
             TemporalUnit.Day => "day"
