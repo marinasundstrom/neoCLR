@@ -26,6 +26,9 @@ func Main() {
 
     let published = Date.Create(2024, 2, 29)!
     let today = Date.Create(2024, 3, 1)!
+    let publication = HumanizedDate(published, today)
+    Console.WriteLine(english["Published", publication])
+    Console.WriteLine(swedish["Published", publication])
     let start = Instant.Parse("2024-03-01T09:00:00Z")!
     let asOf = Instant.Parse("2024-03-01T12:00:00Z")!
     let elapsed = Duration.Parse("02:05:00")!

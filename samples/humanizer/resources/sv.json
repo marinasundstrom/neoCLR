@@ -1,5 +1,6 @@
 {
   "Ranking": "Du kom på {0:ordinal-words} plats.",
   "Files.one": "{0} fil är klar.",
-  "Files.other": "{0} filer är klara."
+  "Files.other": "{0} filer är klara.",
+  "Published": "Publicerad {0:dddd d MMMM yyyy}."
 }

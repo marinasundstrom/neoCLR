@@ -1,0 +1,16 @@
+module Neo.Humanizer
+
+import System.*
+import System.Globalization.*
+import System.Time.*
+
+/// Carries a date and a comparison date until a message selects relative or absolute display.
+public record struct HumanizedDate(val Value: Date, val RelativeTo: Date) : Formattable {
+    /// Displays the absolute date using the invariant culture.
+    override func ToString() -> string => Value.ToString(Culture.Invariant)
+
+    /// The relative specifier uses Date.Humanize with the stored comparison date and supplied culture.
+    /// All other formats, including an empty format, use Date.ToString with the supplied culture.
+    func ToString(format: string, culture: Culture) -> string =>
+        if format == "relative" { Value.Humanize(RelativeTo, culture) } else { Value.ToString(format, culture) }
+}
