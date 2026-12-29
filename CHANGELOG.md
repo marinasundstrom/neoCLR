@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Updated the shipping demo layout for mobile and desktop. The account separates parcel confirmation from shipment history and keeps sign-out in the header.
+
 - Raised native selected-function capacity to 16,384 for the combined shipping graph while preserving the intermediate and generic clone budgets.
 
 - Added optional form sign-in to the shipping sample. A browser can open the protected account page with a session cookie and sign out to invalidate the session. A public quote carries its parcel through login for explicit registration. Replay and shipment history are scoped to the signed-in customer. The shipment creation endpoint now requires an enabled account and authentication.

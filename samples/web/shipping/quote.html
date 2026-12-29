@@ -7,10 +7,12 @@
   <link rel="stylesheet" href="/shipping.css">
 </head>
 <body>
-  <header><span class="mark" aria-hidden="true">↗</span> Northline Shipping <!-- sign-in --></header>
+  <header>
+    <div class="topbar"><a class="brand" href="/"><span class="mark" aria-hidden="true">↗</span> Northline Shipping</a><!-- sign-in --></div>
+  </header>
   <main>
     <h1>@Title</h1>
-    <p>@Intro</p>
+    <p class="intro">@Intro</p>
     <form action="/quote" method="post">
       <label for="country">@Country</label>
       <select id="country" name="country">

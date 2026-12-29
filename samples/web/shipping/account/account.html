@@ -7,15 +7,17 @@
   <link rel="stylesheet" href="/shipping.css">
 </head>
 <body>
-  <header><span class="mark" aria-hidden="true">↗</span> <a href="/">Northline Shipping</a></header>
+  <header>
+    <div class="topbar"><a class="brand" href="/"><span class="mark" aria-hidden="true">↗</span> Northline Shipping</a><form method="post" action="/logout"><button class="quiet">Sign out</button></form></div>
+  </header>
   <main>
     <h1>Shipping account</h1>
-    <p>You’re signed in to the Northline demo account.</p>
-    <!-- parcel -->
-    <h2>Recent shipments</h2>
-    <!-- shipments -->
-    <a href="/">Get a parcel quote</a>
-    <form method="post" action="/logout"><button>Sign out</button></form>
+    <a class="account-action" href="/">Get a parcel quote</a>
+    <section class="confirm" aria-label="Parcel to register"><!-- parcel --></section>
+    <section class="history" aria-labelledby="history-heading">
+      <h2 id="history-heading">Recent shipments</h2>
+      <!-- shipments -->
+    </section>
   </main>
 </body>
 </html>
