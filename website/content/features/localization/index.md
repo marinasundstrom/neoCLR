@@ -1,6 +1,6 @@
 # Localization: strings for your application
 
-> **Preview availability** — The elapsed-time sample requires a development SDK with request localization.
+> **Preview availability** — The run-summary sample requires a development SDK with Neo.Web request localization and Neo.Humanizer.
 
 Use `Neo.Localization` to look up a message by key. A regional catalogue can
 override a single message while the rest come from the language or invariant
@@ -79,9 +79,5 @@ With the sample settings, the message is `Hej Ada! Logging and localization are 
 
 ## Choose the message language for a web request
 
-The Neo.Web elapsed-time sample offers English and French messages, with US or
-Swedish formatting. A request with `Accept-Language: fr-CH, sv;q=0.8` receives
-`Content-Language: fr` and the body `0:00:01,5 de temps écoulé`. French supplies
-the sentence and Swedish supplies the decimal comma. With US formatting the
-same template yields `0:00:01.5 de temps écoulé`. [Elapsed-time sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization)
+The Neo.Web sample serves the same run summary in two languages. With `Accept-Language: fr-CH`, the response includes `Content-Language: fr`. The French template produces “Début : il y a 3 heures. Durée : 2 heures et 5 minutes.” The English template selects a UTC timestamp and a clock duration. A Swedish formatting preference can select the decimal comma while the message stays in English. [Run-summary sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization)
 · [Culture and formatting](/features/globalization/)

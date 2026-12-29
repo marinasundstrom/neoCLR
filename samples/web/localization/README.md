@@ -1,16 +1,24 @@
-# Request language and formatting
+# Format a run summary for the reader
 
-[Main.rvn](Main.rvn) runs a Neo.Web endpoint and an HttpClient over loopback. The app supports English and French messages, and US and Swedish formatting. It defaults to US English for both. With `Accept-Language: fr-CH, sv;q=0.8`, the endpoint returns:
+`GET /elapsed` describes a run that started at 09:00 UTC and took two hours, five minutes and half a second. The sample fixes the comparison instant at 12:00 UTC so each request describes the same run.
 
-```http
-Content-Language: fr
-Vary: Origin, Accept-Language
+| Accept-Language | Content-Language | Response body |
+| --- | --- | --- |
+| `en-US` | `en` | Started 2024-03-01T09:00:00.0000000Z. Duration: 2:05:00.5. |
+| `fr-CH` or `fr-FR` | `fr` | Début : il y a 3 heures. Durée : 2 heures et 5 minutes. |
+| `sv-SE, en-US;q=0.4` | `en` | Started 2024-03-01T09:00:00.0000000Z. Duration: 2:05:00,5. |
 
-0:00:01,5 de temps écoulé
+The [handler](Main.rvn) selects the message with `context.UILanguage` and passes `context.Culture` to `String.Format`. The [English catalogue](resources/en.json) requests a UTC timestamp and a short duration. The [French catalogue](resources/fr.json) requests a relative instant and a duration in words. Swedish formatting is available with an English message, so the duration can use a decimal comma.
+
+The endpoint sets `Content-Language` to identify the message language. Neo.Web adds `Accept-Language` to the existing `Vary: Origin` header so caches can distinguish these representations.
+
+## Run the sample
+
+Set `NeoClrBundleRoot` to a matching development SDK and put its compiler and runtime on your path (or set `RVNC` and `NEOCLR`). From this folder, run:
+
+```sh
+./run.sh interpreter
+./run.sh jit
 ```
 
-The application loads [the English catalogue](resources/en.json) and [the French catalogue](resources/fr.json) once before listening. Each translation owns the whole sentence, including the position and format of its duration field. The handler selects a catalogue by UI language and passes the typed duration to `String.Format(context.Culture, template, duration)`. With French messages and US formatting, the same French template produces `0:00:01.5 de temps écoulé`.
-
-The endpoint sets `Content-Language`. Neo.Web adds `Accept-Language` to the existing `Vary` header. The sample checks weighted preferences split over two header fields, language fallback, wildcard selection with a zero-weight exclusion, malformed input, and an absent header.
-
-Build [WebLocalization.rvnproj](WebLocalization.rvnproj) with a matching development bundle. Run from this sample directory so the process can read `resources/en.json` and `resources/fr.json`. Include Neo.Localization and its abstractions alongside the Neo.Web dependencies when supplying modules explicitly. The sample starts an ephemeral listener, issues its own requests and stops the application.
+Each run starts an ephemeral loopback listener, sends requests, checks the status, body and headers, then stops the application. The checks include weighted preferences, wildcard exclusion, malformed input and the US English default for an absent header.

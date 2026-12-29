@@ -87,7 +87,7 @@ For example, a record might supply `山田花子` as its native display and `Han
 
 ## Neo.Web request localization
 
-An application can register request localization to select formatting conventions and a message language independently. The [loopback sample](../../samples/web/localization/Main.rvn) serves English and French messages, with US or Swedish duration formatting. An English response can therefore read “Elapsed time: 0:00:01,5”. The selected values live on the request's HttpContext and can be passed explicitly to application services. [API and matching policy](../../api-docs/neo-web.md#request-localization-development-after-preview-20)
+An application can register request localization to select formatting conventions and a message language independently. The [loopback sample](../../samples/web/localization/Main.rvn) serves one instant and duration through English and French messages. Resources select standard formats or humanized wording. The English message can also use Swedish duration punctuation. The selected values live on the request's HttpContext and can be passed explicitly to application services. [API and matching policy](../../api-docs/neo-web.md#request-localization-development-after-preview-20)
 
 ### Where selection fits
 
