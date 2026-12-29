@@ -1,0 +1,47 @@
+{
+  "commit_before": "bc2711e37",
+  "platform": "macOS ARM64, Apple M1",
+  "report_and_module_bytes": 119800075,
+  "sha256": {
+    "lazy-scan": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+    "lazy-index": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+    "eager-scan": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+    "eager-index": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148"
+  },
+  "counts": {
+    "methods": {
+      "specialization_rows": 6427,
+      "lookups": 17115,
+      "hits": 6427,
+      "linear_comparisons": 89348154
+    },
+    "types": {
+      "specialization_rows": 2447,
+      "lookups": 3963,
+      "hits": 2447,
+      "linear_comparisons": 6704780
+    }
+  },
+  "observations": {
+    "lazy-scan": {
+      "restoration_ms": 6902.293,
+      "start_to_listen_s": 513.539,
+      "start_to_first_page_s": 522.839
+    },
+    "lazy-index": {
+      "restoration_ms": 39.765,
+      "start_to_listen_s": 507.194,
+      "start_to_first_page_s": 517.53
+    },
+    "eager-scan": {
+      "restoration_ms": 6783.802,
+      "start_to_listen_s": 587.357,
+      "start_to_first_page_s": 587.377
+    },
+    "eager-index": {
+      "restoration_ms": 26.903,
+      "start_to_listen_s": 582.996,
+      "start_to_first_page_s": 583.029
+    }
+  }
+}

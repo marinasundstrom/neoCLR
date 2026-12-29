@@ -2055,14 +2055,10 @@ fn separate_static_overloads(
 
 // Restore source identities in diagnostics; appended rows exist only inside codegen.
 pub fn restore_methods(report: &mut Value, specialization: &Value) {
+    let methods_by_row = by_expanded_row(&specialization["methods"]);
     for key in ["functions", "excludedFunctions"] {
         for row in report[key].as_array_mut().unwrap() {
-            if let Some(method) = specialization["methods"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .find(|m| m["expandedIndex"] == row["sourceIndex"])
-            {
+            if let Some(method) = methods_by_row.get(&row["sourceIndex"].as_u64().unwrap()) {
                 row["expandedIndex"] = row["sourceIndex"].clone();
                 row["sourceIndex"] = method["sourceIndex"].clone();
                 row["definition"] = method["definition"].clone();
@@ -2073,14 +2069,10 @@ pub fn restore_methods(report: &mut Value, specialization: &Value) {
             }
         }
     }
+    let types_by_row = by_expanded_row(&specialization["types"]);
     for key in ["types", "excludedTypes"] {
         for row in report[key].as_array_mut().unwrap() {
-            if let Some(shape) = specialization["types"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .find(|t| t["expandedIndex"] == row["sourceIndex"])
-            {
+            if let Some(shape) = types_by_row.get(&row["sourceIndex"].as_u64().unwrap()) {
                 row["expandedIndex"] = row["sourceIndex"].clone();
                 row["sourceIndex"] = shape["sourceIndex"].clone();
                 row["definition"] = shape["definition"].clone();
@@ -2091,6 +2083,15 @@ pub fn restore_methods(report: &mut Value, specialization: &Value) {
             }
         }
     }
+}
+
+// Specialization assigns a unique numeric expanded row within each table.
+fn by_expanded_row(rows: &Value) -> std::collections::HashMap<u64, &Value> {
+    rows.as_array()
+        .unwrap()
+        .iter()
+        .map(|row| (row["expandedIndex"].as_u64().unwrap(), row))
+        .collect()
 }
 
 #[cfg(test)]

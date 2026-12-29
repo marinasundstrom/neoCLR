@@ -16,6 +16,8 @@ The author asked to scan reachable bodies once per stable set and to verify the 
 
 The author then asked to reuse the existing graph when a newly requested host root is already reachable and to investigate both JIT modes because they share preparation work. The assistant used exact method rows from specialization and selection as the reuse criterion. The proposed persistent and demand-driven linker designs remain separate investigations. [Host-root qualification](validation/shipping-warm-requests-20261229/jit-default.md#adding-a-host-root-to-an-already-selected-program)
 
+The author asked to profile source-identity restoration before adding indexes and shared a proposal for canonical method-instance keys. The assistant compared both restoration paths on the shipping app and verified identical serialized output on both JITs. For a separate specialization investigation, the assistant proposed measuring lookup hits, candidate comparisons and time spent on existing instances before choosing a key representation. [Restoration results](validation/shipping-warm-requests-20261229/jit-default.md#restoring-specialized-source-identities)
+
 The author identified microcontrollers and apps embedding an interpreter on a JIT-restricted host, such as a future iPhone app, as possible uses. Their feasibility remains open. The assistant recorded the current engine roles in the [contributor guidelines](../AGENTS.md#choosing-an-execution-engine).
 
 ## 2026-12-29 — Website articles and development notes
