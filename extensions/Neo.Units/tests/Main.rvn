@@ -21,6 +21,9 @@ class TripResources : Localizer {
     init(culture: Culture) { Culture = culture }
 
     func Find(key: string) -> Optional<string> {
+        if key == "Reading" && Culture.Name == "sv-SE" {
+            return Some("Prov {0:N0}: {1:°C:name:F0} / {1:°C:name:F1}")
+        }
         if key == "RoundedTrip" { return Some("{0:mi:name:F0}, {1:mph:name:F2}") }
         if key == "TripDetails" {
             if Culture.Name == "sv-SE" { return Some("Sträcka: {0:km:name}, fart: {1:m/s:name}") }
@@ -60,6 +63,27 @@ func CheckCustomGrouping() {
     if String.Format(numbers, "{0:N2}", 1234567.5) != expected { Panic("Double group separator") }
     let single: float = 1234.5f
     if single.ToString("N1", numbers.WithGroupSeparator("")) != "1234,5" { Panic("Empty Single group separator") }
+}
+
+func CheckSwedishUnitPlurals() {
+    let swedish = Culture.SwedishSweden
+    let numbers = Culture.HindiIndia.NumberFormat.WithGroupSeparator("·")
+    let provider = FormatProvider.Combine(numbers, swedish)
+    let change = TemperatureDelta.FromCelsius(1.04m)
+    let count = 1234
+    let template = "Prov {0:N0}: {1:°C:name:F0} / {1:°C:name:F1}"
+    let expected = "Prov 1·234: 1 grad Celsius / 1.0 grader Celsius"
+
+    let composite = String.Format(provider, template, count, change)
+    if composite != expected { Panic("Composite unit plurals: " + composite) }
+
+    let captured: FormattableText = "Prov ${count:N0}: ${change:°C:name:F0} / ${change:°C:name:F1}"
+    let rendered = captured.Render(provider)
+    if rendered != expected { Panic("Captured unit plurals: " + rendered) }
+
+    let resources: Localizer = TripResources(swedish)
+    let localized = resources.Format("Reading", provider, count, change)
+    if localized != expected { Panic("Localized unit plurals: " + localized) }
 }
 
 func CheckPlaceholders() {
@@ -143,6 +167,7 @@ func Main(args: string[]) {
     CheckTemperature()
     CheckParsing()
     CheckCustomGrouping()
+    CheckSwedishUnitPlurals()
     CheckPlaceholders()
     let meter = Length(1m)
     let equivalent = Length.FromKilometers(0.001m)
