@@ -118,6 +118,8 @@ culture regardless of which fallback supplies a template.
 `LocalizerFormatting` adds indexers and `Find` overloads for one, two or three
 `object?` arguments and a `params object?[]` argument list. Lookup happens first:
 `strings["Greeting", name]` formats a resolved template, or returns the key unchanged.
+Use `strings.Format("Greeting", culture, name)` to format the same translation with a different culture. Lookup uses the existing catalogue. A missing key follows ordinary indexer behavior, including missing-key diagnostics, and an empty translation produces empty text. [Format overloads](/docs/api/Neo/Localization/LocalizerFormatting/method_Format.html)
+
 `strings.Find("Greeting", name)` returns `Some(formatted)` or `None`. No-argument
 lookup preserves the raw template. Null arguments produce empty text. Templates
 use `String.Format` composite syntax, alignment and format specifiers; malformed

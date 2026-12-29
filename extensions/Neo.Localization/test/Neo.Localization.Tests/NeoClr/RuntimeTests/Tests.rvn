@@ -195,6 +195,13 @@ func `Localizer resolves templates before formatting arguments`() -> Result<unit
     Assert.True(strings.Find("many", "A", "B", "C", "D") is Some("A/B/C/D"), "Argument list")?
     Assert.True(strings.Find("empty", "unused") is Some(""), "Present empty template")?
     Assert.True(strings.Find("missing {0}", "Raven") is None, "Missing key is not formatted")?
+    let culture = Culture.SwedishSweden
+    Assert.Equal("Hej 1,5!", strings.Format("Greeting", culture, 1.5m))?
+    Assert.Equal("A/B", strings.Format("pair", culture, "A", "B"))?
+    Assert.Equal("A/B/C", strings.Format("triple", culture, "A", "B", "C"))?
+    Assert.Equal("A/B/C/D", strings.Format("many", culture, "A", "B", "C", "D"))?
+    Assert.Equal("", strings.Format("empty", culture, 42))?
+    Assert.Equal("missing {", strings.Format("missing {", culture, 42))?
     let Ok(swedish) = JsonLocalizerProvider("resources").Load(Culture.SwedishSweden) else {
         return Assert.True(false, "Culture formatting fixture")
     }

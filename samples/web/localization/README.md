@@ -8,7 +8,7 @@
 | `fr-CH` or `fr-FR` | `fr` | Début : il y a 3 heures. Durée : 2 heures et 5 minutes. |
 | `sv-SE, en-US;q=0.4` | `en` | Started 2024-03-01T09:00:00.0000000Z. Duration: 2:05:00,5. |
 
-The [handler](Main.rvn) selects the message with `context.UILanguage` and passes `context.Culture` to `String.Format`. The [English catalogue](resources/en.json) requests a UTC timestamp and a short duration. The [French catalogue](resources/fr.json) requests a relative instant and a duration in words. Swedish formatting is available with an English message, so the duration can use a decimal comma.
+The [handler](Main.rvn) selects the message with `context.UILanguage` and calls `messages.Format("RunSummary", context.Culture, started, elapsed)`. The [English catalogue](resources/en.json) requests a UTC timestamp and a short duration. The [French catalogue](resources/fr.json) requests a relative instant and a duration in words. Swedish formatting is available with an English message, so the duration can use a decimal comma.
 
 The endpoint sets `Content-Language` to identify the message language. Neo.Web adds `Accept-Language` to the existing `Vary: Origin` header so caches can distinguish these representations.
 
