@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Frames</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Frames.rvn" />
+    <Compile Include="../framework/Worker.rvn" />
+    <Compile Include="../../runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/Wire.rvn" />
+  </ItemGroup>
+</Project>

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Added [isolated PostgreSQL frame benchmarks](benchmarks/postgresql/README.md#frame-decoding) with interpreter, JIT and AOT timings and separate allocation measurements for headers, status messages and Unicode rows.
+
 - Updated PostgreSQL socket awaits to use task continuations and reduced wire-buffer copying. The [four-client shipping comparison](docs/validation/shipping-warm-requests-20261229/README.md#postgresql-connection-setup-and-scheduling) covers the interpreter, JIT and AOT with the existing deadlines.
 
 - Added contributor guidelines for choosing NeoClr.Testing, NeoClr.Benchmarking and end-to-end workloads, including how to interpret timing and allocation measurements. Recorded JIT development, AOT deployment qualification and interpreter comparison as the intended engine roles.
