@@ -187,6 +187,27 @@ See [the changelog workflow](docs/changelog.md) for consolidation and release ha
   directions. This author direction, clarified 2026-09-27, supersedes earlier routine
   build requirements. Keep website/API content and necessary snapshot checks current.
 
+### Choosing a test or benchmark
+
+- Use [NeoClr.Testing](tools/testing/README.md) for observable behavior. For example,
+  feed a decoder a valid message split across two reads and assert the resulting
+  value. Include failure cases when they are part of the contract. Prefer a
+  deterministic assertion over an elapsed-time threshold.
+- Use [NeoClr.Benchmarking](tools/benchmarking/README.md) for a specific cost
+  question, such as how much time decoding that message takes. Prepare reusable
+  inputs outside measurement, verify the result, warm up, and repeat batches.
+  Compare the same input, build settings and engine before and after the change.
+  Record batch size, spread and engine configuration. Small differences within
+  run-to-run variation are inconclusive.
+- The benchmark runner measures wall time for a batch. For allocation questions,
+  collect the engine's allocation counters in a separate run. Report what the
+  counter measures (managed objects or payload bytes), subtract setup and
+  harness overhead where possible, and isolate the operation from concurrent work.
+- Use an end-to-end workload when the question involves external I/O, scheduling
+  or contention. For example, benchmark packet decoding in isolation, then send
+  four concurrent shipping requests and record successes, timeouts and latency.
+  A faster decoder alone cannot establish that the timeout is fixed.
+
 ## Website maintenance
 
 - When writing or reviewing documentation for platform users, follow the
