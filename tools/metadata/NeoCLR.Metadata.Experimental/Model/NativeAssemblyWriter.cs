@@ -393,7 +393,7 @@ public sealed partial class AssemblyBuilder
                 ["name"] = name,
                 ["token"] = 0x02000002 + index,
                 ["publicly_visible"] = type.Visibility == TypeVisibility.Public,
-                ["field_tokens"] = (type.IsEnum ? type.Fields : type.MetadataFields).Select(f => fieldTokens[f]).ToArray(),
+                ["field_tokens"] = type.MetadataFields.Select(f => fieldTokens[f]).ToArray(),
                 ["field_access"] = type.Fields.Select(f => f.Visibility == FieldVisibility.Internal ? "Assembly" : f.Visibility.ToString()).ToArray(),
                 ["field_readonly"] = type.Fields.Select(f => f.IsReadOnly).ToArray()
             };
@@ -488,11 +488,11 @@ public sealed partial class AssemblyBuilder
             if (typeGenericTokens.TryGetValue(type, out var genericTokens))
                 foreach (var (position, values) in type.Definition.GenericParameterAttributes)
                     attributes.AddRange(values.Select(a => Attribute(a, genericTokens[position])));
-            foreach (var field in type.Fields.Concat(type.StaticFields))
+            foreach (var field in type.MetadataFields)
                 attributes.AddRange(field.Definition.CustomAttributes.Select(a => Attribute(a, fieldTokens[field])));
             foreach (var property in type.Properties)
                 attributes.AddRange(property.Definition.CustomAttributes.Select(a => Attribute(a, propertyTokens[property])));
-            if (type.MetadataFields.Any(f => !type.Fields.Contains(f) && !type.StaticFields.Contains(f) && f.Definition.CustomAttributes.Count != 0))
+            if (!type.IsEnum && type.MetadataFields.Any(f => !type.Fields.Contains(f) && !type.StaticFields.Contains(f) && f.Definition.CustomAttributes.Count != 0))
                 throw new NotSupportedException("native literal-field attributes require metadata tokens for enum members");
             return attributes.Count == 0 ? null : attributes.ToArray();
         }

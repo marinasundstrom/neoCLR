@@ -122,11 +122,26 @@ pub fn bind(
                                 (f.ty.clone(), f.visibility, true, f.readonly, None, i)
                             }),
                         )
-                        .chain(
-                            d.literal_fields.iter().map(|f| {
-                                (f.value.ty(), f.visibility, true, true, Some(&f.value), 0)
-                            }),
-                        );
+                        .chain(d.literal_fields.iter().map(|f| {
+                            (
+                                f.value.ty(),
+                                f.visibility,
+                                true,
+                                true,
+                                Some(f.value.clone()),
+                                0,
+                            )
+                        }))
+                        .chain(d.enum_info.iter().flat_map(|e| &e.members).map(|member| {
+                            (
+                                owner.clone(),
+                                Visibility::Public,
+                                true,
+                                true,
+                                Some(neoclr::metadata::LiteralValue::Int32(member.value)),
+                                0,
+                            )
+                        }));
                 for (ordinal, (ty, access, is_static, readonly, constant, slot)) in
                     fields.enumerate()
                 {
@@ -230,6 +245,9 @@ pub fn bind(
                                 } else {
                                     Op::Field(slot)
                                 });
+                                if d.enum_info.is_some() && is_static {
+                                    body.push(Op::New(owner.clone()));
+                                }
                                 body.push(if exact {
                                     Op::PackValue(ty.clone())
                                 } else if source.is_object_reference_type(&ty) {

@@ -21901,3 +21901,7 @@ The prototype exercises an inline statement macro inside the page renderer.
 Its internal monotonic clock returns signed 100-nanosecond ticks. Native calls
 use a status and a caller-owned output slot. Timing a block through a host
 macro requires the same public framework API as handwritten Raven code.
+
+## Native enum member attributes
+
+Raven binds attributes on named enum constants to their field declarations. Native images can record the member field tokens after the underlying storage field and attach ordinary custom attribute data to each token. Older native images with storage-only origins still load. The interpreter and native code generator expose named constants as public static literal fields. Metadata lookup does not execute attribute constructors. The localization consumer exercises the contract across assemblies. [Enum display checks](../extensions/Neo.Localization/test/EnumDisplayChecks/)

@@ -229,20 +229,29 @@ fn plan(module: &Module, args: &[Value], kind: u8) -> Result<Plan, Error> {
                     body.push(pack(field.ty.clone()));
                 }
             } else {
-                let literal = d
-                    .literal_fields
-                    .get(slot - d.static_fields.len())
-                    .ok_or(Error::Missing)?;
-                if literal.visibility != Visibility::Public || setter {
-                    return Err(Error::Access);
+                let constant = slot - d.static_fields.len();
+                if let Some(literal) = d.literal_fields.get(constant) {
+                    if literal.visibility != Visibility::Public || setter {
+                        return Err(Error::Access);
+                    }
+                    body.extend([
+                        literal
+                            .value
+                            .instruction()
+                            .map_err(|_| Error::Unsupported)?,
+                        pack(literal.value.ty()),
+                    ]);
+                } else {
+                    let member = d
+                        .enum_info
+                        .as_ref()
+                        .and_then(|e| e.members.get(constant - d.literal_fields.len()))
+                        .ok_or(Error::Missing)?;
+                    if setter {
+                        return Err(Error::Access);
+                    }
+                    body.extend([Op::Int(member.value), Op::New(owner.clone()), pack(owner)]);
                 }
-                body.extend([
-                    literal
-                        .value
-                        .instruction()
-                        .map_err(|_| Error::Unsupported)?,
-                    pack(literal.value.ty()),
-                ]);
             }
             body.push(Op::Return);
             return Ok(Plan { body });

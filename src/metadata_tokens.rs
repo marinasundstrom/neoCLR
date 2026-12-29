@@ -101,7 +101,10 @@ pub(crate) fn member(
             if property {
                 d.properties.len()
             } else {
-                d.fields.len() + d.static_fields.len() + d.literal_fields.len()
+                d.fields.len()
+                    + d.static_fields.len()
+                    + d.literal_fields.len()
+                    + d.enum_info.as_ref().map_or(0, |e| e.members.len())
             }
         })
         .sum();

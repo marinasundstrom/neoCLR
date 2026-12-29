@@ -369,7 +369,10 @@ pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
                 (
                     o,
                     t.fields.len(),
-                    t.fields.len() + t.static_fields.len() + t.literal_fields.len(),
+                    t.fields.len()
+                        + t.static_fields.len()
+                        + t.literal_fields.len()
+                        + t.enum_info.as_ref().map_or(0, |e| e.members.len()),
                     t.properties.len(),
                     0,
                     t.generic_parameters.len(),

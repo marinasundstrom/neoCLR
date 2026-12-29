@@ -1243,6 +1243,7 @@ pub fn bind(
                                 },
                             )
                         }));
+                        masks.extend(d.enum_info.iter().flat_map(|e| &e.members).map(|_| (8, 16)));
                     } else if constructors {
                         masks.extend(
                             source
