@@ -48,6 +48,22 @@ Every failed response in these runs was a quote POST returning 503. With four cl
 
 In a separate progress check on each engine, one connection sent all but the final header terminator. A second connection completed a form GET before the first finished sending its headers. Both received the complete 200 response. This establishes progress across connections. It does not measure simultaneous execution of CPU-bound handlers.
 
+## AOT and native host policy
+
+The standalone macOS ARM64 executable used the refactored shipping assembly, the same library modules and its generated reflection roots. Closed-world compilation used the HTTP bindings and took about 18 minutes to emit the object. All three builds below linked **that same object** to the source HTTP host. The HTTP build recipe uses stress collection by default. The development JIT bundle used paced collection. Record these settings alongside the engine name when comparing results.
+
+| AOT host | One client, successes | Successful req/s | Four clients, successes | Successful req/s |
+| --- | ---: | ---: | ---: | ---: |
+| Stress collection, 1 MiB heap | 32/32 | 0.99 | 27/32 | 0.48 |
+| Stress collection, 8 MiB heap | 32/32 | 0.98 | 32/32 | 0.96 |
+| Paced collection, 1 MiB heap | 32/32 | 25.91 | 32/32 | 33.30 |
+
+The five failures were quote POSTs returning HTTP 503. On the 1 MiB stress build, the collector and its conditional collection entry point accounted for 1,056 of 1,143 main-thread samples. The stress host runs a collection at each complete root snapshot. For the paced row we added `-DNEOCLR_GC_PACED` to the host compile/link command from `scripts/build-native-project.py`, keeping its 1 MiB heap and 65,536-byte array limit. The existing paced path checks the collection budget at those boundaries. Increasing the heap alone left sequential throughput near one request per second.
+
+With one client, the paced AOT medians were 13.93 ms for the form, 17.77 ms for weight JSON, 26.07 ms for shipment XML and 56.65 ms for the quote POST. Warm-process results exclude compilation and launch. In three fresh launches per executable, median time from process creation to the listening message was 809 ms with the 1 MiB stress host and 67 ms with the 1 MiB paced host. These launches used warm filesystem caches.
+
+The 1 MiB stress and paced executables each matched the JIT in the twelve English and Swedish response checks. The stress executable also served a complete request while another connection was sending its headers. Use matched collection policies in a published engine comparison and retain stress runs for correctness testing.
+
 ## Comparing frameworks
 
 The repository already has [matched lower-level HTTP workloads](../../../benchmarks/http-server/compare-platforms.py) and a [description of the Kestrel, Go and Node comparison](../../../website/content/benchmarks/http-comparison/index.md). For a website update, rerun the same payloads, connection policy, hardware and client for every implementation, rotating the order over several rounds on a quiet machine. Record runtime versions, response checks, throughput, latency distributions and startup separately. Add a concurrency sweep as a new series and retain the single-client series for historical comparison.
