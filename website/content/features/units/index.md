@@ -1,0 +1,65 @@
+# Units of measurement with Neo.Units
+
+Neo.Units represents measurements as typed values. A calculation can change the quantity type, and the same result can be displayed in different units.
+
+## Calculate a speed
+
+```raven
+let tripTime = Duration.Parse("00:10:00")!
+let average = Length.FromKilometers(6m) / tripTime
+let travelled = average * tripTime
+Console.WriteLine(average.ToString(SpeedUnit.KilometersPerHour, UnitDisplay.Symbol, Culture.Invariant))
+```
+
+Six kilometres in ten minutes gives a speed of 36 km/h. Multiplying by the trip duration recovers the original distance. [Run the formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
+
+## Choose a display unit
+
+```raven
+func FormatQuantity<T>(value: T, unit: T::Unit, culture: Culture) -> string where T: Neo.Units.Quantity {
+    return value.ToString(unit, UnitDisplay.FullName, culture)
+}
+
+let speed = Speed.FromKilometersPerHour(36m)
+Console.WriteLine(speed.ToString())
+Console.WriteLine(FormatQuantity(speed, SpeedUnit.KilometersPerHour, Culture.EnglishUnitedKingdom))
+```
+
+The helper accepts any quantity implementing the contract. Its associated unit type requires a `SpeedUnit` for a speed and a `LengthUnit` for a length. The two lines print `10 m/s` and `36.0 kilometres per hour`. For a road speed, `Speed.FromKilometersPerHour(96.56064m)` displays as `60 mph` with `SpeedUnit.MilesPerHour`, or `60 miles per hour` with British English full names. Length and Speed are record structs. Equality uses the stored SI quantity, so 36 km/h compares equal to 10 m/s. A length follows the same convention: `Length(2.50m).ToString()` prints `2.50 m`. [Neo.Units API](/docs/api/Neo/Units/) · [Formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
+
+## Choose units in a translation
+
+Pass a length or speed directly to a translated placeholder. With the Swedish template
+`Sträcka: {0}, fart: {1}`, a length of 2.50 metres and speed of 1.5 metres per second
+display as `Sträcka: 2,50 m, fart: 1,5 m/s`. A translation can also select
+the display unit. For a one-mile trip, Swedish `Sträcka: {0:km}` prints
+`Sträcka: 1,609344 km` and US English `Distance: {0:mi}` prints `Distance: 1 mi`.
+Use `{0:mi:name}` for a localized full name such as `1 mile` or `2 miles`.
+A final precision suffix sets the fractional digits after conversion. For example,
+`{0:km:F2}` shows one mile as `1,61 km` in Swedish, and `{0:mi:name:F0}`
+shows 1.4 miles as `1 mile` in US English.
+Plain interpolation keeps the invariant
+decimal point. [Neo.Units formatting examples](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
+
+### Compare a reading and a temperature change
+
+Subtract two `Temperature` readings to get a signed `TemperatureDelta`.
+For a room at 20 °C and a cellar at 10 °C, the Fahrenheit placeholder
+`{0:°F:F0}` displays the cellar as `50 °F` and the difference as `18 °F`.
+The difference uses only the scale factor. [Formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
+
+### Print shipping labels in kilograms and pounds
+
+The shipping-label sample uses [Mass](/docs/api/Neo/Units/Mass/) from Neo.Units. It reads 1250 grams and passes
+the quantity to two translations of the same key. Swedish prints
+`Paketets vikt: 1,25 kilogram`. US English prints `Shipping weight: 2.8 pounds`.
+The resource chooses the unit and precision. The app registers a JSON converter
+for storage and transport. A shipment received in grams is written as
+`{"Weight":{"value":1.25,"unit":"kg"}}` in either culture. [Shipping-label sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/shipping-labels)
+
+## Read a quantity
+
+`Length.Parse("1,5 km", Culture.SwedishSweden)` reads a decimal comma and
+returns 1500 metres. `Speed.Parse("36 km/h", Culture.Invariant)` returns
+10 metres per second. Match the result to distinguish an invalid number
+from an unsupported unit symbol. [Neo.Units API](/docs/api/Neo/Units/)
