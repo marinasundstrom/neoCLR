@@ -18,6 +18,8 @@ The author then asked to reuse the existing graph when a newly requested host ro
 
 The author asked to profile source-identity restoration before adding indexes and shared a proposal for canonical method-instance keys. The assistant compared both restoration paths on the shipping app and verified identical serialized output on both JITs. For a separate specialization investigation, the assistant proposed measuring lookup hits, candidate comparisons and time spent on existing instances before choosing a key representation. [Restoration results](validation/shipping-warm-requests-20261229/jit-default.md#restoring-specialized-source-identities)
 
+The author asked to profile existing generic method-instance searches and retain an index if the shipping measurements justified it. The comparison found that most requests reused an instance, but even the linear search took less than one percent of specialization time in the first lazy JIT pass. The author suggested timing the full specialization pipeline next. The assistant distinguished assigning a new instance row from the later worklist processing that expands its body. Exclusive timings for those stages remain open. [Method-instance lookup profile](validation/shipping-warm-requests-20261229/jit-default.md#looking-up-existing-method-instances)
+
 The author identified microcontrollers and apps embedding an interpreter on a JIT-restricted host, such as a future iPhone app, as possible uses. Their feasibility remains open. The assistant recorded the current engine roles in the [contributor guidelines](../AGENTS.md#choosing-an-execution-engine).
 
 ## 2026-12-29 — Website articles and development notes

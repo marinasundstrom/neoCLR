@@ -152,9 +152,23 @@ struct Specializer<'a> {
     type_clones: usize,
     type_depth: usize,
     instances: Vec<Instance>,
+    // Store positions in discovery order. Argument vectors belong to the instances.
+    instances_by_source: Vec<Vec<usize>>,
     clones: usize,
 }
 impl Specializer<'_> {
+    fn add_instance(&mut self, instance: Instance) {
+        self.instances_by_source[instance.source].push(self.instances.len());
+        self.instances.push(instance);
+    }
+
+    fn find_instance(&self, source: usize, types: &[Type], methods: &[Type]) -> Option<&Instance> {
+        self.instances_by_source[source]
+            .iter()
+            .map(|&index| &self.instances[index])
+            .find(|instance| instance.types == types && instance.methods == methods)
+    }
+
     // An enclosing declaration without captured parameters is metadata, not a
     // request to instantiate an arbitrary closed layout. Give it a private,
     // non-executable lexical companion; source reflection metadata stays intact.
@@ -661,21 +675,17 @@ impl Specializer<'_> {
             &self.source.functions[i],
             &target.generic_arguments,
         )?;
-        if let Some(instance) = self.instances.iter().find(|v| {
-            v.source == i && v.types == arguments && v.methods == target.generic_arguments
-        }) {
+        if let Some(instance) = self.find_instance(i, &arguments, &target.generic_arguments) {
             return Ok(instance.clone());
         }
         if self.instances.len() >= crate::limits::FUNCTIONS
             || (self.clones >= MAX_FUNCTION_CLONES
                 && (!target.generic_arguments.is_empty()
-                    || self.instances.iter().any(|v| v.source == i)))
+                    || !self.instances_by_source[i].is_empty()))
         {
             return Err(format!("method specialization exceeds {} selected functions or {} clones ({} functions, {} clones, {} types)", crate::limits::FUNCTIONS, MAX_FUNCTION_CLONES, self.instances.len(), self.clones, self.shapes.len()).into());
         }
-        let row = if target.generic_arguments.is_empty()
-            && !self.instances.iter().any(|v| v.source == i)
-        {
+        let row = if target.generic_arguments.is_empty() && self.instances_by_source[i].is_empty() {
             i
         } else {
             let row = self.source.functions.len() + self.clones;
@@ -688,7 +698,7 @@ impl Specializer<'_> {
             methods: target.generic_arguments.clone(),
             row,
         };
-        self.instances.push(instance.clone());
+        self.add_instance(instance.clone());
         Ok(instance)
     }
     fn function(
@@ -1263,17 +1273,15 @@ fn expand_validated(
         shapes: vec![],
         type_clones: 0,
         type_depth: 0,
-        instances: vec![root_instance.clone()],
+        instances: Vec::new(),
+        instances_by_source: vec![Vec::new(); input.functions.len()],
         clones: 0,
     };
+    context.add_instance(root_instance.clone());
     let mut pending = vec![root_instance];
     for &index in host_roots {
         validate_host_root(input, index)?;
-        if context
-            .instances
-            .iter()
-            .any(|instance| instance.source == index)
-        {
+        if !context.instances_by_source[index].is_empty() {
             continue;
         }
         if context.instances.len() >= crate::limits::FUNCTIONS {
@@ -1289,7 +1297,7 @@ fn expand_validated(
             methods: vec![],
             row: index,
         };
-        context.instances.push(instance.clone());
+        context.add_instance(instance.clone());
         pending.push(instance);
     }
     let mut visited = std::collections::HashSet::new();
@@ -1820,12 +1828,10 @@ fn expand_validated(
                 .as_ref()
                 .ok_or("init property lacks setter")?;
             let source = super::selection::resolve(input, setter)?;
-            let Some(instance) = context.instances.iter().find(|instance| {
-                instance.source == source
-                    && instance.types == shape.arguments
-                    && instance.methods.is_empty()
-                    && visited.contains(&instance.row)
-            }) else {
+            let Some(instance) = context
+                .find_instance(source, &shape.arguments, &[])
+                .filter(|instance| visited.contains(&instance.row))
+            else {
                 continue;
             };
             let method = &expanded.functions[instance.row];

@@ -1,0 +1,129 @@
+{
+  "baseline_commit": "e67fefd1b",
+  "machine": "Apple M1, macOS ARM64",
+  "hashes": {
+    "lazy-scan": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+    "lazy-index": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+    "eager-scan": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+    "eager-index": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148"
+  },
+  "observations": {
+    "lazy-scan": {
+      "start_to_listening_s": 492.558,
+      "start_to_first_page_s": 503.955,
+      "passes": [
+        {
+          "hits": 85182,
+          "misses": 11122,
+          "candidate_comparisons": 478304116,
+          "lookup_ns": 882497709,
+          "instances": 11392,
+          "index_capacity_bytes": 0,
+          "max_instances_per_source": 0,
+          "specialization_ns": 132555920125
+        },
+        {
+          "hits": 85192,
+          "misses": 11124,
+          "candidate_comparisons": 478596479,
+          "lookup_ns": 531796785,
+          "instances": 11395,
+          "index_capacity_bytes": 0,
+          "max_instances_per_source": 0,
+          "specialization_ns": 85115792250
+        }
+      ],
+      "approx_start_to_link_output_s": 378.878,
+      "approx_link_output_to_listening_s": 113.68,
+      "listener_observed_to_first_response_s": 11.397
+    },
+    "lazy-index": {
+      "start_to_listening_s": 488.749,
+      "start_to_first_page_s": 501.098,
+      "passes": [
+        {
+          "hits": 85182,
+          "misses": 11122,
+          "candidate_comparisons": 2120975,
+          "lookup_ns": 145381521,
+          "instances": 11392,
+          "index_capacity_bytes": 504064,
+          "max_instances_per_source": 258,
+          "specialization_ns": 131615739000
+        },
+        {
+          "hits": 85192,
+          "misses": 11124,
+          "candidate_comparisons": 2121145,
+          "lookup_ns": 91611097,
+          "instances": 11395,
+          "index_capacity_bytes": 504096,
+          "max_instances_per_source": 258,
+          "specialization_ns": 83478135375
+        }
+      ],
+      "approx_start_to_link_output_s": 376.343,
+      "approx_link_output_to_listening_s": 112.406,
+      "listener_observed_to_first_response_s": 12.349
+    },
+    "eager-scan": {
+      "start_to_listening_s": 572.478,
+      "start_to_first_page_s": 572.51,
+      "passes": [
+        {
+          "hits": 85182,
+          "misses": 11122,
+          "candidate_comparisons": 478304116,
+          "lookup_ns": 448937414,
+          "instances": 11392,
+          "index_capacity_bytes": 0,
+          "max_instances_per_source": 0,
+          "specialization_ns": 66583090917
+        },
+        {
+          "hits": 85192,
+          "misses": 11124,
+          "candidate_comparisons": 478596479,
+          "lookup_ns": 558576390,
+          "instances": 11395,
+          "index_capacity_bytes": 0,
+          "max_instances_per_source": 0,
+          "specialization_ns": 86745271375
+        }
+      ],
+      "approx_start_to_link_output_s": 306.456,
+      "approx_link_output_to_listening_s": 266.022,
+      "listener_observed_to_first_response_s": 0.032
+    },
+    "eager-index": {
+      "start_to_listening_s": 572.899,
+      "start_to_first_page_s": 572.928,
+      "passes": [
+        {
+          "hits": 85182,
+          "misses": 11122,
+          "candidate_comparisons": 2120975,
+          "lookup_ns": 52306579,
+          "instances": 11392,
+          "index_capacity_bytes": 504064,
+          "max_instances_per_source": 258,
+          "specialization_ns": 66593145166
+        },
+        {
+          "hits": 85192,
+          "misses": 11124,
+          "candidate_comparisons": 2121145,
+          "lookup_ns": 79870529,
+          "instances": 11395,
+          "index_capacity_bytes": 504096,
+          "max_instances_per_source": 258,
+          "specialization_ns": 86285959333
+        }
+      ],
+      "approx_start_to_link_output_s": 307.437,
+      "approx_link_output_to_listening_s": 265.462,
+      "listener_observed_to_first_response_s": 0.029
+    }
+  },
+  "serialized_bytes": 119800075
+}
