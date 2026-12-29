@@ -69,3 +69,39 @@ The 1 MiB stress and paced executables each matched the JIT in the twelve Englis
 The repository already has [matched lower-level HTTP workloads](../../../benchmarks/http-server/compare-platforms.py) and a [description of the Kestrel, Go and Node comparison](../../../website/content/benchmarks/http-comparison/index.md). For a website update, rerun the same payloads, connection policy, hardware and client for every implementation, rotating the order over several rounds on a quiet machine. Record runtime versions, response checks, throughput, latency distributions and startup separately. Add a concurrency sweep as a new series and retain the single-client series for historical comparison.
 
 For a standard external scenario, start with JSON serialization and then the single database query. The [TechEmpower workload specifications](https://github.com/TechEmpower/FrameworkBenchmarks/wiki/Project-Information-Framework-Tests-Overview) define payloads and transport expectations. Their plaintext test uses pipelining, and their JSON test exercises keep-alive. The shipping benchmark opens a fresh connection per request. A future shipping comparison also needs the same database, connection-pooling policy, localization, serialization and response validation in both applications.
+
+## PostgreSQL connection setup and scheduling
+
+A private loopback proxy timestamped PostgreSQL startup, ReadyForQuery, Parse and Sync while four clients exercised the shipping app. It forwarded the protocol payloads unchanged. PostgreSQL typically acknowledged startup and the query within milliseconds. On the baseline interpreter, seconds could elapse between accepting the connection and the app sending startup, and again between ReadyForQuery and the app sending Parse. Some connections closed before any query reached PostgreSQL. Guest sampling also found byte-by-byte list construction in the frame and string readers.
+
+The provider now reads complete frames directly from the receive buffer, assembles partial frames across reads, and writes the five extended-query messages into one output array. Each database instance reuses its validated startup bytes. The socket operations still use a single five-second budget per Open or Execute in this sample.
+
+Packet changes alone left four failed POSTs in an eight-round interpreter run. The provider previously opted into the retained runtime-await bridge for every nested protocol operation. Building it with ordinary task state machines lets it return to its caller at a pending socket await and resume through the task queue. In an exploratory twenty-round run, the baseline returned 19 quote failures and the updated interpreter returned all 20 quotes. Successful responses could still take seconds while competing requests ran on the same owner.
+
+In a second paired run (eight rounds, four clients, two warmup rounds excluded), the interpreter served 30/32 requests before and 32/32 after. The successful quote median went from 8.05 s to 5.31 s. The proxy saw the following stages, in milliseconds. Failed sessions that never reached a stage have no timing for that stage.
+
+| Wire interval | Before median / max | After median / max |
+| --- | ---: | ---: |
+| Accepted to startup packet | 107 / 3571 | 99 / 576 |
+| Startup packet to server ready | 4 / 33 | 4 / 5 |
+| Server ready to query Parse | 3110 / 5398 | 3203 / 6505 |
+| Query Sync to server ready | 2 / 4 | 2.5 / 3 |
+
+The time between server ready and Parse includes application scheduling, decoding and command construction. It spans two provider operations and can exceed either individual deadline. Improving connection startup did not eliminate that delay.
+
+A separate interpreter comparison connected directly to PostgreSQL, bypassing the wire observer. With four clients and twelve rounds, quote failures fell from 6/12 to 0/12. The median successful quote took 9.04 s before and 6.13 s after.
+
+For an interactive comparison, a single local client submitted the same quote to private interpreter and JIT instances with the updated provider. Seven warmed POSTs per engine produced medians of 1092 ms and 25.8 ms respectively. The form returned 120.00 SEK on both. A separate path check alternated localhost and a public tunnel from the same machine, opening a fresh HTTP connection each time. Five warm POSTs per path gave medians of 1919 ms locally and 2228 ms through the tunnel for the previous interpreter build, then 25 ms locally and 98 ms through the same tunnel for the updated JIT build. Those public-instance figures include the provider change as well as the change of engine.
+
+### Matched engine comparison
+
+The final comparison used the repository shipping benchmark, four clients, twelve rounds, separate private listeners and the same database observer. Each run checked 12 responses per route. Medians below include successful quotes only. Both AOT hosts used the same 1 MiB heap and differ in collection policy.
+
+| Engine / host | Successful quotes before → after | Median quote before → after | All successful requests/s before → after |
+| --- | ---: | ---: | ---: |
+| Interpreter | 10/12 → 12/12 | 6871 → 4761 ms | 1.76 → 1.79 |
+| JIT | 12/12 → 12/12 | 177 → 117 ms | 52.80 → 67.80 |
+| AOT, stress collection | 12/12 → 12/12 | 10171 → 6915 ms | 0.98 → 1.16 |
+| AOT, paced collection | 12/12 → 12/12 | 171 → 134 ms | 55.99 → 51.49 |
+
+The stress AOT baseline timed out on 4/12 quotes in an earlier run. The updated provider completed all 48 checked responses in each engine configuration in the final run. Paced AOT had a lower quote median but a lower overall throughput and higher quote p95 (199 → 271 ms). These short runs establish behavior under the sample workload and give approximate latency. They do not establish a general throughput gain.

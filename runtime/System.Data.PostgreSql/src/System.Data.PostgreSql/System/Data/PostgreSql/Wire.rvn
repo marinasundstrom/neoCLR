@@ -7,29 +7,70 @@ import System.Result.*
 import System.Text.*
 import System.Runtime.CompilerServices.*
 
-// Protocol v3 network byte order. Invalid reads latch failure before indexing.
-internal class Packet {
-    val Bytes: ArrayList<byte> = ArrayList<byte>()
-    var Position: int = 0
+// A complete message is read synchronously before the receive buffer is refilled.
+internal class PacketReader {
+    private val bytes: byte[]
+    private var position: int
+    private val end: int
     var Valid: bool = true
-    val Remaining: int => Bytes.Count - Position
+    val Remaining: int => end - position
+
+    init(bytes: byte[], start: int, length: int) {
+        self.bytes = bytes
+        position = start
+        end = start + length
+    }
+
     func Byte() -> int {
-        if Remaining < 1 {
+        if position == end {
             Valid = false
             return 0
         }
-        let value = Bytes[Position]
-        Position += 1
+        let value = bytes[position]
+        position += 1
         return (int)value
     }
+
     func Short() -> int => Byte() * 256 + Byte()
     func Integer() -> int {
         let high = Short()
         let low = Short()
-        // Signed wire lengths, including -1 for NULL; avoid checked overflow.
         if high >= 32768 { return (high - 65536) * 65536 + low }
         return high * 65536 + low
     }
+
+    func Text(length: int) -> string {
+        if length < 0 || length > Remaining {
+            Valid = false
+            return ""
+        }
+        let start = position
+        position += length
+        let span: ReadOnlySpan<byte> = bytes
+        return match Encodings.Utf8.Decode(span.Slice(start, length)) {
+            Ok(let text) => text
+            Failure(_) => {
+                Valid = false
+                ""
+            }
+        }
+    }
+
+    func CString() -> string {
+        var next = position
+        while next < end && bytes[next] != 0 { next += 1 }
+        if next == end {
+            Valid = false
+            return ""
+        }
+        let text = Text(next - position)
+        position += 1
+        return text
+    }
+}
+
+internal class Packet {
+    val Bytes: ArrayList<byte> = ArrayList<byte>()
     func Put(value: int) { Bytes.Add((byte)value) }
     func PutShort(value: int) {
         Put((value >> 8) & 255)
@@ -40,55 +81,41 @@ internal class Packet {
         PutShort(value & 65535)
     }
     func PutText(text: string, terminated: bool) -> Result<unit, SqlError> {
-        let encoded = match Encodings.Utf8.Encode(text) {
-            Ok(let value) => value
-            Failure(_) => return Failure(SqlError.LimitExceeded("Text exceeds 65536 UTF-8 bytes"))
+        let encoded = text.Utf8Bytes
+        if encoded.Length > 65536 {
+            return Failure(SqlError.LimitExceeded("Text exceeds 65536 UTF-8 bytes"))
         }
-        if Bytes.Count + encoded.Count + 1 > 65536 {
+        if Bytes.Count + encoded.Length + 1 > 65536 {
             return Failure(SqlError.LimitExceeded("PostgreSQL packet exceeds 65536 bytes"))
         }
-        for value in encoded {
-            if value == 0 { return Failure(SqlError.InvalidInput("PostgreSQL text cannot contain NUL")) }
+        for index in 0..encoded.Length {
+            if encoded[index] == 0 { return Failure(SqlError.InvalidInput("PostgreSQL text cannot contain NUL")) }
         }
-        for value in encoded { Bytes.Add(value) }
+        for index in 0..encoded.Length { Bytes.Add(encoded[index]) }
         if terminated { Put(0) }
         return Ok(())
-    }
-    func Text(length: int) -> string {
-        if !(length >= 0) || length > Remaining {
-            Valid = false
-            return ""
-        }
-        let bytes = ArrayList<byte>()
-        for index in 0..length { bytes.Add((byte)Byte()) }
-        return match Encodings.Utf8.Decode(bytes[..]) {
-            Ok(let text) => text
-            Failure(_) => {
-                Valid = false
-                ""
-            }
-        }
-    }
-    func CString() -> string {
-        var length = 0
-        while length < Remaining && Bytes[Position + length] != 0 { length += 1 }
-        if length == Remaining {
-            Valid = false
-            return ""
-        }
-        let text = Text(length)
-        _ = Byte()
-        return text
     }
     func Frame(kind: int) -> byte[] {
         let prefix = if kind == 0 { 4 } else { 5 }
         let result: byte[] = System.Array<byte>.Create(Bytes.Count + prefix)
-        let header = Packet()
-        if kind != 0 { header.Put(kind) }
-        header.PutInteger(Bytes.Count + 4)
-        for index in 0..prefix { result[index] = header.Bytes[index] }
-        for index in 0..Bytes.Count { result[prefix + index] = Bytes[index] }
+        _ = WriteFrame(result, 0, kind)
         return result
+    }
+
+    func WriteFrame(output: byte[], start: int, kind: int) -> int {
+        var offset = start
+        if kind != 0 {
+            output[offset] = (byte)kind
+            offset += 1
+        }
+        let length = Bytes.Count + 4
+        output[offset] = (byte)((length >> 24) & 255)
+        output[offset + 1] = (byte)((length >> 16) & 255)
+        output[offset + 2] = (byte)((length >> 8) & 255)
+        output[offset + 3] = (byte)(length & 255)
+        offset += 4
+        for index in 0..Bytes.Count { output[offset + index] = Bytes[index] }
+        return offset + Bytes.Count
     }
 }
 
