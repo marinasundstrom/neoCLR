@@ -33,6 +33,8 @@ an automatic preference. Historical .NET/CLR compatibility accommodations are
 context, not constraints: neoCLR may choose a more consistent contract across its
 runtime and frontends without reproducing those workarounds.
 
+For locale-dependent behavior, record the upstream release and rule files, the API precedent, the supported subset and a test that demonstrates the choice. Use a release tag or immutable revision for data that can change. [Neo.Humanizer sources and coverage](../extensions/Neo.Humanizer/README.md#sources-and-coverage) · [Numeric and currency formatting research](design/composable-formatting.md)
+
 Apply this process to new work and to changes in existing memory, arrays, collections,
 reflection, dispatch, debugger and frontend contracts. Do not treat an implemented preview
 choice as settled merely because it exists. Keep published history frozen; describe
