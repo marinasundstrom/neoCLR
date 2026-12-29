@@ -49,6 +49,10 @@ let people = CountedNoun("person", "people")
 let files = CountedNoun("fil", "filer", GrammaticalGender.Common)
 1.ToQuantity(files, Culture.SwedishSweden, QuantityDisplay.Words)  // en fil
 21.ToQuantity(files, Culture.SwedishSweden, QuantityDisplay.Words) // tjugoen filer
+
+let provider = FormatProvider.Combine(Culture.ArabicEgypt.NumberFormat, Culture.SwedishSweden)
+2.ToQuantity(files, provider)                      // ٢ filer
+1.ToQuantity(files, provider, QuantityDisplay.Words) // en fil
 ```
 
 For English and Swedish integers, both 1 and −1 select the singular. Zero and 21 select the plural. Keep the two forms identical for nouns such as Swedish `brev`. The two-argument noun constructor uses the standalone number-word gender. For translated sentences, `Localizer.GetPlural` lets the resource control the whole message.

@@ -208,6 +208,17 @@ func CheckQuantities() {
     Check(21.ToQuantity(letters, sv, words), "tjugoett brev")
     Check((-1).ToQuantity(files, sv), "-1 fil")
     Check((-2147483647 - 1).ToQuantity(people, en), "-2147483648 people")
+    let provider = FormatProvider.Combine(Culture.ArabicEgypt.NumberFormat, sv)
+    Check(1.ToQuantity(files, provider), "١ fil")
+    Check(2.ToQuantity(files, provider, QuantityDisplay.Digits), "٢ filer")
+    Check((-1).ToQuantity(files, provider), "؜-١ fil")
+    Check(2.ToQuantity(files, provider, words), "två filer")
+    Check(1.ToQuantity(files, provider, words), "en fil")
+    Check(1.ToQuantity(letters, provider, words), "ett brev")
+    Check(21.ToQuantity(files, provider, words), "tjugoen filer")
+    Check(21.ToQuantity(letters, provider, words), "tjugoett brev")
+    let fallback = FormatProvider.Combine(sv.NumberFormat, Culture.ArabicEgypt)
+    Check(3.ToQuantity(CountedNoun("كتاب", "كتب"), fallback, words), "3 كتب")
 }
 
 func CheckFrenchQuantities() {
