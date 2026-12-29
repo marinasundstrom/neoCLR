@@ -13,6 +13,7 @@ func Main() {
     CheckFrenchOrdinals()
     CheckFrenchQuantities()
     CheckQuantities()
+    CheckCountedPlaceholders()
     CheckGender()
     CheckIdentifiers()
     CheckTemporal()
@@ -219,6 +220,23 @@ func CheckQuantities() {
     Check(21.ToQuantity(letters, provider, words), "tjugoett brev")
     let fallback = FormatProvider.Combine(sv.NumberFormat, Culture.ArabicEgypt)
     Check(3.ToQuantity(CountedNoun("كتاب", "كتب"), fallback, words), "3 كتب")
+}
+
+func CheckCountedPlaceholders() {
+    let provider = FormatProvider.Combine(Culture.ArabicEgypt.NumberFormat, Culture.SwedishSweden)
+    let files = CountedNoun("fil", "filer", GrammaticalGender.Common)
+    let letters = CountedNoun("brev", "brev", GrammaticalGender.Neuter)
+    let resources = JsonLocalizerProvider.Create("{\"Label\":\"Antal: {0:digits}\",\"Narration\":\"Du har {0:words}.\"}")!
+    let inbox = HumanizedQuantity(21, files)
+    Check(resources.Format("Label", provider, inbox), "Antal: ٢١ filer")
+    Check(resources.Format("Narration", provider, inbox), "Du har tjugoen filer.")
+    Check(resources.Format("Narration", provider, HumanizedQuantity(21, letters)), "Du har tjugoett brev.")
+    let file = HumanizedQuantity(1, files)
+    let letter = HumanizedQuantity(1, letters)
+    let captured: FormattableText = "${file:words} / ${letter:words}"
+    Check(captured.Render(provider), "en fil / ett brev")
+    Check(String.Format(provider, "{0} / {0:G}", file), "١ fil / ١ fil")
+    Check(inbox.ToString(), "21 filer")
 }
 
 func CheckFrenchQuantities() {

@@ -1,0 +1,30 @@
+module Neo.Humanizer
+
+import System.*
+import System.Globalization.*
+
+/// Carries a signed count and the noun forms for a message's language.
+public struct HumanizedQuantity : Formattable {
+    /// The signed integer to display.
+    val Count: int
+
+    /// The noun forms and grammatical gender for this message.
+    val Noun: CountedNoun
+
+    /// Captures the count and noun for formatting at message render time.
+    init(count: int, noun: CountedNoun) {
+        Count = count
+        Noun = noun
+    }
+
+    /// Displays the count with invariant digits and the corresponding noun form.
+    override func ToString() -> string => Count.ToQuantity(Noun, Culture.Invariant)
+
+    /// Empty, G and digits display the count in digits. The words specifier uses the noun's gender.
+    /// The provider supplies the number conventions and the culture for plural selection.
+    func ToString(format: string, provider: FormatProvider) -> string => match format {
+        "" | "G" | "digits" => Count.ToQuantity(Noun, provider)
+        "words" => Count.ToQuantity(Noun, provider, QuantityDisplay.Words)
+        _ => Panic("Unsupported HumanizedQuantity format")
+    }
+}
