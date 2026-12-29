@@ -17,7 +17,7 @@ async func Main(args: string[]) -> Task<int> {
     let Ok(httpPort) = Int32.Parse(args[0]) else { return 1 }
     let Ok(pgPort) = Int32.Parse(args[1]) else { return 1 }
     if httpPort < 0 || httpPort > 65535 || pgPort < 1 || pgPort > 65535 { return 1 }
-    let configured = Environment.GetEnvironmentVariable("SHIPPING_DEMO_PASSWORD")!
+    let configured = Environment.GetEnvironmentVariables().Find("SHIPPING_DEMO_PASSWORD")
     let password = match configured {
         Some(let value) => value
         _ => ""
