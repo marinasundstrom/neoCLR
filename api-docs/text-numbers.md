@@ -467,10 +467,10 @@ Import `System.Text.*` to call them fluently. When migrating from the developmen
 `InterpolatedText` API, update explicit type names and recompile consumers with
 the matching Raven compiler and neoCLR core library.
 
-`Render(culture: Culture) -> string` displays the captured values.
-`TryRender(culture: Culture, writer: FormatWriter) -> bool` appends the same
+`Render(provider: FormatProvider) -> string` displays the captured values.
+`TryRender(provider: FormatProvider, writer: FormatWriter) -> bool` appends the same
 display to a UTF-8 destination. On insufficient capacity it returns false and
-restores the original `BytesWritten`. Bytes beyond that prefix are scratch.
+restores the original `BytesWritten`. Pass a `DateTimeFormat` with an explicit calendar to render date specifiers. Plain holes keep their ordinary display. Bytes beyond that prefix are scratch.
 Retrying renders the stored values again, including any custom display methods.
 `Concat(other: FormattableText) -> FormattableText` copies parts into an
 independent snapshot. Neither operation reevaluates source expressions.

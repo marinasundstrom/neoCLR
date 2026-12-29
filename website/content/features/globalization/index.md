@@ -28,6 +28,8 @@ dates.Format(newYear, "dddd d MMMM yyyy", Culture.SwedishSweden)
 
 It prints `lördag 16 september 2023`. Use `ddd` and `MMM` for abbreviated names. With the Hebrew calendar, the month name follows the selected year, including Adar I and Adar II in leap years. [Date formatting reference](/docs/api/System/Globalization/DateTimeFormat/)
 
+A captured date can also use the selected calendar at render time. In the [interpolation sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/interpolation-capture), `appointment.Render(hebrew)` displays `Date: א׳ תשרי ה׳תשפ״ד`. Passing the same culture’s Gregorian descriptor displays `Date: 16.09.2023`.
+
 ## Explicit preferences or system discovery
 
 Pass a `Culture` to the formatter for an explicit choice. Use `Culture.Current` for the host preference or a fixed provider for repeatable output. [Culture API](/docs/api/System/Globalization/Culture/)

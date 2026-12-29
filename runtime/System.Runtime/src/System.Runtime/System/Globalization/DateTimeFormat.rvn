@@ -7,7 +7,14 @@ import System.Time.*
 import System.Result.*
 
 /// Provisional explicit civil formatting with independent culture and calendar.
-public class DateTimeFormat {
+public class DateTimeFormat : FormatProvider {
+    /// Supplies this date/time descriptor, including its selected calendar.
+    /// Returns null for other descriptor types.
+    func GetFormat(formatType: System.Introspection.TypeInfo) -> object? {
+        if formatType.Equals(typeof(DateTimeFormat)) { return self }
+        return null
+    }
+
     /// Selects an explicit date/time descriptor or the provider's fallback culture conventions.
     static func ForFormatting(provider: System.FormatProvider) -> DateTimeFormat {
         if provider.GetFormat(typeof(DateTimeFormat)) is DateTimeFormat supplied { return supplied }
