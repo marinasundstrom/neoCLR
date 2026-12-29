@@ -1,0 +1,228 @@
+{
+  "capacity_replay": {
+    "65536": [
+      {
+        "pass_number": 1,
+        "hits": 3315735,
+        "negative_checks": 14156699,
+        "positive_checks": 37794,
+        "slot_bytes": 16384
+      },
+      {
+        "pass_number": 2,
+        "hits": 3315735,
+        "negative_checks": 14156699,
+        "positive_checks": 37794,
+        "slot_bytes": 16384
+      }
+    ],
+    "262144": [
+      {
+        "pass_number": 1,
+        "hits": 4470700,
+        "negative_checks": 14156699,
+        "positive_checks": 37794,
+        "slot_bytes": 65536
+      },
+      {
+        "pass_number": 2,
+        "hits": 4470700,
+        "negative_checks": 14156699,
+        "positive_checks": 37794,
+        "slot_bytes": 65536
+      }
+    ],
+    "524288": [
+      {
+        "pass_number": 1,
+        "hits": 5726747,
+        "negative_checks": 14156699,
+        "positive_checks": 37794,
+        "slot_bytes": 131072
+      },
+      {
+        "pass_number": 2,
+        "hits": 5726747,
+        "negative_checks": 14156699,
+        "positive_checks": 37794,
+        "slot_bytes": 131072
+      }
+    ],
+    "1048576": [
+      {
+        "pass_number": 1,
+        "hits": 7277918,
+        "negative_checks": 14156699,
+        "positive_checks": 37794,
+        "slot_bytes": 262144
+      },
+      {
+        "pass_number": 2,
+        "hits": 7277918,
+        "negative_checks": 14156699,
+        "positive_checks": 37794,
+        "slot_bytes": 262144
+      }
+    ]
+  },
+  "selected_bit_capacity": 1048576,
+  "runs": {
+    "lazy-0": {
+      "milestones_s": {
+        "link": 289.917,
+        "output": 290.574,
+        "host": 385.764,
+        "listen": 411.646,
+        "page": 423.625,
+        "quote": 428.594
+      },
+      "passes": [
+        {
+          "seconds": 69.578,
+          "methods": 11392
+        },
+        {
+          "seconds": 47.609,
+          "methods": 11395
+        }
+      ],
+      "selection_s": [
+        38.478,
+        35.506
+      ],
+      "cache": []
+    },
+    "lazy-1048576": {
+      "milestones_s": {
+        "link": 339.514,
+        "output": 339.983,
+        "host": 436.148,
+        "listen": 474.887,
+        "page": 484.31,
+        "quote": 490.173
+      },
+      "passes": [
+        {
+          "seconds": 67.126,
+          "methods": 11392
+        },
+        {
+          "seconds": 47.748,
+          "methods": 11395
+        }
+      ],
+      "selection_s": [
+        43.821,
+        77.687
+      ],
+      "cache": [
+        {
+          "hits": 7277918,
+          "negative_misses": 6878781,
+          "positive": 37794,
+          "bypassed": 0,
+          "lookup_ns": 13676505659,
+          "insert_ns": 240966090,
+          "block_table_bytes": 262144,
+          "interned_types": 3337,
+          "usable_map_entries": 3584,
+          "map_entry_size": 80,
+          "owned_type_payload_bytes": 1213790
+        },
+        {
+          "hits": 7277918,
+          "negative_misses": 6878781,
+          "positive": 37794,
+          "bypassed": 0,
+          "lookup_ns": 10869765387,
+          "insert_ns": 190862144,
+          "block_table_bytes": 262144,
+          "interned_types": 3337,
+          "usable_map_entries": 3584,
+          "map_entry_size": 80,
+          "owned_type_payload_bytes": 1213790
+        }
+      ]
+    },
+    "eager-1048576": {
+      "milestones_s": {
+        "link": 489.253,
+        "output": 489.765,
+        "host": 1013.169,
+        "listen": 1013.257,
+        "page": 1013.29,
+        "quote": 1013.353
+      },
+      "passes": [
+        {
+          "seconds": 64.474,
+          "methods": 11392
+        },
+        {
+          "seconds": 128.274,
+          "methods": 11395
+        }
+      ],
+      "selection_s": [
+        112.884,
+        68.301
+      ],
+      "cache": [
+        {
+          "hits": 7277918,
+          "negative_misses": 6878781,
+          "positive": 37794,
+          "bypassed": 0,
+          "lookup_ns": 13737419818,
+          "insert_ns": 233766679,
+          "block_table_bytes": 262144,
+          "interned_types": 3337,
+          "usable_map_entries": 3584,
+          "map_entry_size": 80,
+          "owned_type_payload_bytes": 1213790
+        },
+        {
+          "hits": 7277918,
+          "negative_misses": 6878781,
+          "positive": 37794,
+          "bypassed": 0,
+          "lookup_ns": 27004385047,
+          "insert_ns": 403365763,
+          "block_table_bytes": 262144,
+          "interned_types": 3337,
+          "usable_map_entries": 3584,
+          "map_entry_size": 80,
+          "owned_type_payload_bytes": 1213790
+        }
+      ]
+    },
+    "eager-0": {
+      "milestones_s": {
+        "link": 275.118,
+        "output": 275.67,
+        "host": 546.658,
+        "listen": 546.802,
+        "page": 546.821,
+        "quote": 546.882
+      },
+      "passes": [
+        {
+          "seconds": 56.455,
+          "methods": 11392
+        },
+        {
+          "seconds": 36.117,
+          "methods": 11395
+        }
+      ],
+      "selection_s": [
+        45.128,
+        48.805
+      ],
+      "cache": []
+    }
+  },
+  "linked_bytes": 119800075,
+  "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+  "trace_sha256": "5b79f73f6b1cdb70d1822d50de59b4390ef4352397762bcca892b315f94a95db"
+}

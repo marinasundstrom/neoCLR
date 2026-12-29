@@ -6,6 +6,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-12-30
+
+- Recorded an experimental bounded negative conformance cache, its exact shipping link-output comparison, and eager and lazy JIT startup measurements. The prototype remains on its experiment branch.
+
 ### 2026-12-29
 
 - Reuse checked method identities when linking repeated call references. The shipping verification input produces identical bound modules with less time spent resolving calls. Source-identity restoration now indexes specialized methods and types by expanded row for both selected and excluded entries. Generic method-instance lookup groups instances by their original method and compares the owner and method arguments within that group.

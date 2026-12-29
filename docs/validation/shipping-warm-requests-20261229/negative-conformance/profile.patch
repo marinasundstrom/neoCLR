@@ -1,0 +1,164 @@
+diff --git a/runtime/codegen/src/jit.rs b/runtime/codegen/src/jit.rs
+index 70067df7ac..e46ed5a025 100644
+--- a/runtime/codegen/src/jit.rs
++++ b/runtime/codegen/src/jit.rs
+@@ -355,0 +356 @@ impl PreparedManaged {
++        eprintln!("NEG_MARK host");
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index 9c129c4c3e..fb449bcebd 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -1111,0 +1112,2 @@ fn decode_module_bytes(
++
++mod size_probe;
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 751671c384..7e5ee3def3 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -1841,0 +1842,3 @@ pub fn prepare(
++    eprintln!("NEG_MARK link");
++    serde_json::to_writer(std::io::BufWriter::new(std::fs::File::create(std::env::var("NEG_OUTPUT")?)?), &(&selected,&report))?;
++    eprintln!("NEG_MARK output");
+diff --git a/runtime/codegen/src/selection.rs b/runtime/codegen/src/selection.rs
+index a9da3ef4c9..174e387489 100644
+--- a/runtime/codegen/src/selection.rs
++++ b/runtime/codegen/src/selection.rs
+@@ -1251,0 +1252 @@ pub(super) fn select_inventory_with_host_roots(
++    let at = std::time::Instant::now();
+@@ -1255 +1256 @@ pub(super) fn select_inventory_with_host_roots(
+-    input.with_metadata_lookups(|input| {
++    let result = input.with_metadata_lookups(|input| {
+@@ -1257 +1258,3 @@ pub(super) fn select_inventory_with_host_roots(
+-    })
++    });
++    eprintln!("NEG_SELECT {}", at.elapsed().as_nanos());
++    result
+diff --git a/runtime/codegen/src/size_probe.rs b/runtime/codegen/src/size_probe.rs
+new file mode 100644
+index 0000000000..adb0baf9d2
+--- /dev/null
++++ b/runtime/codegen/src/size_probe.rs
+@@ -0,0 +1,58 @@
++use neoclr::metadata::Type;
++use std::mem::{size_of, size_of_val};
++fn storage(elements: &Vec<Type>) -> usize {
++    elements.capacity() * size_of::<Type>() + elements.iter().map(heap).sum::<usize>()
++}
++
++pub fn heap(ty: &Type) -> usize {
++    use Type::*;
++    match ty {
++        Named(name) => name.capacity(),
++        Constructed {
++            definition,
++            arguments,
++        } => definition.capacity() + storage(arguments),
++        Scoped {
++            module,
++            name,
++            arguments,
++        } => module.capacity() + name.capacity() + storage(arguments),
++        Union(items) | Intersection(items) => storage(items),
++        ByRef(t) | ReadOnlyByRef(t) | Array(t) | ArrayRef(t) | InterfaceRef(t) | Ptr(t)
++        | FunctionReturn(t) => size_of::<Type>() + heap(t),
++        Function(f) => {
++            size_of_val(&**f)
++                + storage(&f.parameters)
++                + heap(&f.returns)
++                + (f.out_parameters.capacity() + f.out_when_true.capacity()) * size_of::<usize>()
++        }
++        Tuple(t) => {
++            let (types, names) = t.probe_vectors();
++            storage(types)
++                + names.capacity() * size_of::<Option<std::string::String>>()
++                + names.iter().flatten().map(|n| n.capacity()).sum::<usize>()
++        }
++        Void
++        | Single
++        | Double
++        | Int32
++        | SByte
++        | Byte
++        | Int16
++        | UInt16
++        | Char
++        | UInt32
++        | Int64
++        | UInt64
++        | IntPtr
++        | UIntPtr
++        | Boolean
++        | String
++        | Value
++        | RuntimeTypeHandle
++        | TypeParameter(_)
++        | MethodTypeParameter(_)
++        | SelfType => 0,
++    }
++}
++
+diff --git a/runtime/codegen/src/specialization.rs b/runtime/codegen/src/specialization.rs
+index dfe6dfd381..8e351e5e5e 100644
+--- a/runtime/codegen/src/specialization.rs
++++ b/runtime/codegen/src/specialization.rs
+@@ -1262 +1262,2 @@ pub(crate) fn expand_tracking_methods(
+-    input.with_metadata_lookups(|input| {
++    let at = std::time::Instant::now();
++    let result = input.with_metadata_lookups(|input| {
+@@ -1264 +1265,3 @@ pub(crate) fn expand_tracking_methods(
+-    })
++    });
++    eprintln!("NEG_PASS {} {}", at.elapsed().as_nanos(), processed_methods.len());
++    result
+diff --git a/runtime/codegen/src/specialization_conformance.rs b/runtime/codegen/src/specialization_conformance.rs
+index 84dcd41d1d..7a505e7725 100644
+--- a/runtime/codegen/src/specialization_conformance.rs
++++ b/runtime/codegen/src/specialization_conformance.rs
+@@ -6,2 +6 @@ const MAX_TYPES: usize = 4096;
+-// At 64 receivers per block, this bounds the slot table at 256 KiB.
+-const MAX_BLOCKS: usize = 16_384;
++
+@@ -58,0 +58,4 @@ pub(super) struct Conformance<'a> {
++    limit: usize,
++    observations: [u64; 4],
++    lookup_ns: u128,
++    insert_ns: u128,
+@@ -66,0 +70,4 @@ impl<'a> Conformance<'a> {
++            limit: std::env::var("NEG_BITS").unwrap().parse::<usize>().unwrap()/64,
++            observations: [0; 4],
++            lookup_ns: 0,
++            insert_ns: 0,
+@@ -84,0 +92,4 @@ impl<'a> Conformance<'a> {
++        if self.limit == 0 {
++            return crate::selection::implements_interface(self.source, receiver, target);
++        }
++        let start = std::time::Instant::now();
+@@ -86,0 +98 @@ impl<'a> Conformance<'a> {
++            self.observations[3] += 1;
+@@ -92 +104,4 @@ impl<'a> Conformance<'a> {
+-        if self.negatives.contains(key, mask) {
++        let cached = self.negatives.contains(key, mask);
++        self.lookup_ns += start.elapsed().as_nanos();
++        if cached {
++            self.observations[0] += 1;
+@@ -97 +112,6 @@ impl<'a> Conformance<'a> {
+-            self.negatives.insert(key, mask, MAX_BLOCKS);
++            let start = std::time::Instant::now();
++            self.negatives.insert(key, mask, self.limit);
++            self.insert_ns += start.elapsed().as_nanos();
++            self.observations[1] += 1;
++        } else {
++            self.observations[2] += 1;
+@@ -151,0 +172,6 @@ mod tests {
++
++impl Drop for Conformance<'_> {
++    fn drop(&mut self) {
++        eprintln!("NEG_STATS {} {} {} {} {} {} {} {} {} {} {}", self.observations[0], self.observations[1], self.observations[2], self.observations[3], self.lookup_ns, self.insert_ns, self.negatives.slots.capacity()*size_of::<Block>(), self.types.len(), self.types.capacity(), size_of::<(Type,u16)>(), self.types.keys().map(crate::size_probe::heap).sum::<usize>());
++    }
++}
+diff --git a/src/tuple_signature.rs b/src/tuple_signature.rs
+index 79117f6314..87a3cd3c69 100644
+--- a/src/tuple_signature.rs
++++ b/src/tuple_signature.rs
+@@ -17,0 +18 @@ impl TupleSignature {
++    pub fn probe_vectors(&self) -> (&Vec<Type>, &Vec<Option<String>>) { (&self.elements,&self.names) }
