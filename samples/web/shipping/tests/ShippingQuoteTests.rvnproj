@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ShippingQuoteTests</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../ShippingRates.rvn" />
+    <Compile Include="../QuoteHandlers.rvn" />
+    <Compile Include="../QuoteViews.rvn" />
+    <Compile Include="../../../../extensions/Neo.Web/test/Neo.Web.Tests/InProcessServer.rvn" />
+    <Compile Include="../../../../tools/testing/NeoCLR.Testing/NeoClr/Testing/*.rvn" />
+    <Compile Include="Main.rvn" />
+  </ItemGroup>
+</Project>

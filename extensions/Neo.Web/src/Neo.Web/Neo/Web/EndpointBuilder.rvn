@@ -32,6 +32,22 @@ public class EndpointBuilder {
         return Ok(self)
     }
 
+    /// Requires a verified user before argument binding or execution.
+    func RequireAuthorization() -> Result<EndpointBuilder, EndpointRegistrationClosedError> {
+        if !application.CanRegister { return Failure(EndpointRegistrationClosedError()) }
+        application.HasAuthenticationBoundary = true
+        endpoint.RequiresAuthorization = true
+        MetadataChanged()
+        return Ok(self)
+    }
+
+    /// Requires a verified user and the supplied policy. Repeated policies must all allow access.
+    func RequireAuthorization(policy: AuthorizationPolicy) -> Result<EndpointBuilder, EndpointRegistrationClosedError> {
+        RequireAuthorization()?
+        endpoint.AddPolicy(policy)
+        return Ok(self)
+    }
+
     /// Sets a nonblank, case-sensitive name unique across all application routes.
     func WithName(name: string) -> Result<EndpointBuilder, EndpointNameError> {
         if !application.CanRegister { return Failure(EndpointNameError.RegistrationClosed) }

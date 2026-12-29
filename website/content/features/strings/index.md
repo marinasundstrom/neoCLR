@@ -80,6 +80,14 @@ decoder can retain an incomplete sequence until the next chunk.
 <a id="char-through-object-development"></a>
 <a id="explicit-comparison-policies-development"></a>
 
+### Represent binary data as Base64
+
+Use [`Base64`](/docs/api/System/Text/Base64/) when a text field must carry bytes.
+For example, `Base64.Encode("foo".Utf8Bytes)` returns `"Zm9v"`.
+`Base64.Decode("Zm9v")` returns the three original bytes in an `Ok`.
+The decoder expects the standard alphabet and padding. Invalid input returns
+an error with its UTF-8 byte offset.
+
 ## Work with one character
 
 `Character.TryFromString(text)` returns `Some` for exactly one grapheme,

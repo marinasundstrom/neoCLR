@@ -12,6 +12,7 @@
     <Compile Include="../../shipping-labels/ShippingLabels/Shipment.rvn" />
     <Compile Include="../../shipping-labels/ShippingLabels/ShipmentXml.rvn" />
     <Compile Include="../../shipping-labels/ShippingLabels/MassNumber.rvn" />
+    <Compile Include="QuoteHandlers.rvn" />
     <Compile Include="QuoteViews.rvn" />
     <Compile Include="ShippingApi.rvn" />
     <Compile Include="Main.rvn" />

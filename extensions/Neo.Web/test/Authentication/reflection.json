@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 5,
+  "types": [],
+  "moduleCatalogs": [
+    "[\"Authentication\",\"1.0.0.0\",\"\",\"\",\"0\"]"
+  ],
+  "moduleFunctions": [
+    {
+      "assembly": "[\"Authentication\",\"1.0.0.0\",\"\",\"\",\"0\"]",
+      "name": "NeoClr.WebTests",
+      "customAttributes": true
+    }
+  ]
+}
