@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
-- Updated the shipping demo layout for mobile and desktop. The account separates parcel confirmation from shipment history and keeps sign-out in the header.
+- Updated the shipping demo layout for mobile and desktop. The account separates parcel confirmation from shipment history and keeps sign-out in the header. The sample walkthrough traces the HTML forms, session cookie and PostgreSQL state.
 
 - Raised native selected-function capacity to 16,384 for the combined shipping graph while preserving the intermediate and generic clone budgets.
 
