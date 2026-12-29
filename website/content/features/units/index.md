@@ -55,7 +55,7 @@ the quantity to two translations of the same key. Swedish prints
 `Paketets vikt: 1,25 kilogram`. US English prints `Shipping weight: 2.8 pounds`.
 The resource chooses the unit and precision. The app registers a JSON converter
 for storage and transport. A shipment received in grams is written as
-`{"Weight":{"value":1.25,"unit":"kg"}}` in either culture. The sample’s XML mapping writes the same mass as `<mass unit="kg">1.25</mass>` or as a shipment’s namespaced weight element. [Shipping-label sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/shipping-labels)
+`{"Weight":{"value":1.25,"unit":"kg"}}` in either culture. The sample registers an XML converter for root masses and annotates the shipment’s weight property with the same converter. It writes the mass as `<mass unit="kg">1.25</mass>` or as a shipment’s namespaced weight element. [Shipping-label sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/shipping-labels)
 
 ## Read a quantity
 

@@ -1,0 +1,95 @@
+module System.Data.Xml
+
+import System.*
+import System.Collections.*
+import System.Introspection.*
+import System.Result.*
+
+/// An element's content is malformed or its domain value was rejected.
+public union XmlConverterReadError {
+    case InvalidContent(message: string)
+    case InvalidValue(cause: Error)
+}
+
+/// Supplies the target-specific converter used by a mapped XML property.
+public abstract class XmlConverter {
+    private var adapter: XmlValueConversion? = null
+    protected init() { }
+    internal func Attach(value: XmlValueConversion) { adapter = value }
+    internal val Adapter: XmlValueConversion? => adapter
+}
+
+/// Converts the content of one element. The serializer owns its expanded name.
+public abstract class XmlConverter<T> : XmlConverter {
+    protected init(): base() { Attach(XmlTypedConversion<T>(self)) }
+    /// Reads the supplied element. Return InvalidValue to preserve a domain error.
+    abstract func Read(element: XmlElement) -> Result<T, XmlConverterReadError>
+    /// Populates an empty element before the serializer escapes and bounds the document.
+    abstract func Write(element: XmlElement, value: T) -> Result<unit, XmlValidationError>
+}
+
+/// Selects a converter with a retained public parameterless constructor for one element property.
+[AttributeUsage(AttributeTargets.Property, Inherited: false)]
+public class XmlConverterAttribute : Attribute {
+    val ConverterType: TypeInfo
+    init(converterType: TypeInfo) { ConverterType = converterType }
+}
+
+internal interface XmlValueConversion {
+    val Target: TypeInfo { get }
+    func Read(element: XmlElement) -> Result<Object, XmlConverterReadError>
+    func Write(element: XmlElement, value: Object) -> Result<unit, XmlValidationError>
+}
+
+internal class XmlTypedConversion<T> : XmlValueConversion {
+    val Target: TypeInfo => typeof(T)
+    private val converter: XmlConverter<T>
+    init(converter: XmlConverter<T>) { self.converter = converter }
+    func Read(element: XmlElement) -> Result<Object, XmlConverterReadError> {
+        let value = converter.Read(element)?
+        return Ok(value)
+    }
+    func Write(element: XmlElement, value: Object) -> Result<unit, XmlValidationError> {
+        return converter.Write(element, (T)value)
+    }
+}
+
+internal class XmlConversion {
+    val Adapter: XmlValueConversion
+    val RootName: XmlName
+    init(name: XmlName, adapter: XmlValueConversion) {
+        RootName = name
+        Adapter = adapter
+    }
+}
+
+/// Registration was attempted after the first use of these options.
+public record class XmlOptionsReadOnlyError(val Message: string)
+
+/// Ordered exact-type registrations. The first matching registration wins.
+public class XmlConverterCollection {
+    private val entries = ArrayList<XmlConversion>()
+    private var frozen = false
+    internal init() { }
+    /// Registers a converter and the expanded name to use at the document root.
+    func Add<T>(rootName: XmlName, converter: XmlConverter<T>) -> Result<unit, XmlOptionsReadOnlyError> {
+        if frozen { return Failure(XmlOptionsReadOnlyError("Converters are read-only")) }
+        entries.Add(XmlConversion(rootName, XmlTypedConversion<T>(converter)))
+        return Ok(())
+    }
+    internal func Freeze() { frozen = true }
+    internal func Find(type: TypeInfo) -> XmlConversion? {
+        for entry in entries { if entry.Adapter.Target.Equals(type) { return entry } }
+        return null
+    }
+}
+
+/// Selects application converters for XML element values. First use freezes registration.
+public class XmlSerializerOptions {
+    val Converters: XmlConverterCollection = XmlConverterCollection()
+    init() { }
+    internal static func Find(options: XmlSerializerOptions?, type: TypeInfo) -> XmlConversion? {
+        if options is XmlSerializerOptions settings { return settings.Converters.Find(type) }
+        return null
+    }
+}

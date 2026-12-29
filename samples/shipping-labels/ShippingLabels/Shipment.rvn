@@ -1,12 +1,17 @@
 import System.*
 import System.Data.Json.*
+import System.Data.Xml.Serialization.*
+import System.Data.Xml.XmlConverterAttribute
 import System.Globalization.*
 import System.Introspection.*
 import System.Result.*
 import Neo.Units.*
 
+[XmlRoot("shipment", Namespace: "urn:shipping")]
 public class Shipment {
     init() { }
+    [XmlElementAttribute("weight")]
+    [XmlConverterAttribute(typeof(MassXmlConverter))]
     var Weight: Mass { get; set; } = Mass(0m)
 }
 

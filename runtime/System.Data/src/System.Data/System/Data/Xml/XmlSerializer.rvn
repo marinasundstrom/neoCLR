@@ -68,14 +68,28 @@ public static class XmlSerializer {
     }
 
     /// Checks the retained properties and XML mapping annotations without reading values. Size and content can still reject.
-    static func CanSerialize(type: TypeInfo) -> bool {
+    static func CanSerialize(type: TypeInfo) -> bool => CanSerialize(type, null)
+
+    /// Checks the same root and member mappings used with these options.
+    static func CanSerialize(type: TypeInfo, options: XmlSerializerOptions?) -> bool {
+        if options is XmlSerializerOptions settings { settings.Converters.Freeze() }
+        if XmlSerializerOptions.Find(options, type) is XmlConversion { return true }
         if type.Equals(typeof(XmlElement)) || type.Equals(typeof(XmlDocument)) || Scalar(type) { return true }
-        if XmlCollectionMapping.SupportsShape(type) { return XmlCollectionMapping.Create(type, 1) is Ok(_) }
-        return XmlObjectMapping.Create(type) is Ok(_)
+        if XmlCollectionMapping.SupportsShape(type) { return XmlCollectionMapping.Create(type, 1, options) is Ok(_) }
+        return XmlObjectMapping.Create(type, 1, options) is Ok(_)
     }
 
     /// Writes a complete document. Retain the DTO's public properties and custom attributes for native execution.
-    static func Serialize(value: Object) -> Result<string, XmlSerializeError> {
+    static func Serialize(value: Object) -> Result<string, XmlSerializeError> => Serialize(value, null)
+
+    /// Serializes a root or mapped element with the registered exact-type converters.
+    static func Serialize(value: Object, options: XmlSerializerOptions?) -> Result<string, XmlSerializeError> {
+        if options is XmlSerializerOptions settings { settings.Converters.Freeze() }
+        if XmlSerializerOptions.Find(options, value.GetType()) is XmlConversion conversion {
+            let root = XmlElement.Create(conversion.RootName)
+            conversion.Adapter.Write(root, value).MapError(reason => XmlSerializeError.From(reason))?
+            return SerializeNode(root).MapError(reason => XmlSerializeError.From(reason))
+        }
         if value is XmlDocument document {
             return SerializeDocument(document).MapError(reason => XmlSerializeError.From(reason))
         }
@@ -89,19 +103,22 @@ public static class XmlSerializer {
             return Finish("<" + name + ">" + EscapeText(scalar) + "</" + name + ">").MapError(reason => XmlSerializeError.From(reason))
         }
         if XmlCollectionMapping.SupportsShape(type) {
-            let collection = XmlCollectionMapping.Create(type, 1).MapError(reason => XmlSerializeError.From(reason))?
+            let collection = XmlCollectionMapping.Create(type, 1, options).MapError(reason => XmlSerializeError.From(reason))?
             let root = XmlElement.Create(collection.RootName)
             collection.Write(root, value, collection.ItemName, XmlWriteBudget())?
             return SerializeNode(root).MapError(reason => XmlSerializeError.From(reason))
         }
-        let mapping = XmlObjectMapping.Create(type).MapError(reason => XmlSerializeError.From(reason))?
+        let mapping = XmlObjectMapping.Create(type, 1, options).MapError(reason => XmlSerializeError.From(reason))?
         let dto = mapping.WriteAs(value, mapping.RootName, XmlWriteBudget())?
         return SerializeNode(dto).MapError(reason => XmlSerializeError.From(reason))
     }
 
     /// Returns independent UTF-8 bytes without a byte order mark.
-    static func SerializeToUtf8Bytes(value: Object) -> Result<byte[], XmlSerializeError> {
-        let text = Serialize(value)?
+    static func SerializeToUtf8Bytes(value: Object) -> Result<byte[], XmlSerializeError> => SerializeToUtf8Bytes(value, null)
+
+    /// Writes UTF-8 bytes using the registered element converters.
+    static func SerializeToUtf8Bytes(value: Object, options: XmlSerializerOptions?) -> Result<byte[], XmlSerializeError> {
+        let text = Serialize(value, options)?
         let bytes = text.Utf8Bytes
         let result = System.Array<byte>.Create(bytes.Length)
         for index in 0..bytes.Length { result[index] = bytes[index] }
@@ -117,6 +134,20 @@ public static class XmlSerializer {
         return Deserialize<T>(text)
     }
 
+    /// Reads strict UTF-8 using the registered element converters.
+    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(bytes: ReadOnlySpan<byte>, options: XmlSerializerOptions) -> Result<T, XmlDeserializeError> {
+        options.Converters.Freeze()
+        if bytes.Length > 1024 { return Failure(XmlDeserializeError.Xml(XmlError.LimitExceeded)) }
+        let Ok(text) = Encodings.Utf8.Decode(bytes) else { return Failure(XmlDeserializeError.Xml(XmlError.InvalidXml("Invalid UTF-8"))) }
+        return Deserialize<T>(text, options)
+    }
+
+    /// Maps one document to T, preserving a converter's typed rejection.
+    static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(text: string, options: XmlSerializerOptions) -> Result<T, XmlDeserializeError> {
+        let value = Deserialize(text, typeof(T), options)?
+        return Ok((T)value)
+    }
+
     /// Reads one document. Every mapped property is required exactly once, in any order.
     static func Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] T>(text: string) -> Result<T, XmlDeserializeError> {
         let value = Deserialize(text, typeof(T))?
@@ -125,6 +156,18 @@ public static class XmlSerializer {
 
     /// Reads a scalar or constructs a public parameterless object after validating its properties.
     static func Deserialize(text: string, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo) -> Result<Object, XmlDeserializeError> {
+        return Deserialize(text, type, null)
+    }
+
+    /// Maps one document using a runtime type and optional registrations.
+    static func Deserialize(text: string, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties)] type: TypeInfo, options: XmlSerializerOptions?) -> Result<Object, XmlDeserializeError> {
+        if options is XmlSerializerOptions settings { settings.Converters.Freeze() }
+        if XmlSerializerOptions.Find(options, type) is XmlConversion conversion {
+            let convertedRoot = DeserializeNode(text).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
+            if convertedRoot.Name != conversion.RootName { return Failure(XmlDeserializeError.Xml(XmlError.InvalidXml("Unexpected converted root"))) }
+            let value = conversion.Adapter.Read(convertedRoot).MapError(reason => XmlDeserializeError.Converter(reason))?
+            return Ok(value)
+        }
         if text.Utf8Bytes.Length > 1024 { return Failure(XmlDeserializeError.Xml(XmlError.LimitExceeded)) }
         if type.Equals(typeof(XmlDocument)) {
             let document = DeserializeDocument(text).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
@@ -142,12 +185,12 @@ public static class XmlSerializer {
             return Ok(scalar)
         }
         if XmlCollectionMapping.SupportsShape(type) {
-            let collection = XmlCollectionMapping.Create(type, 1).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
+            let collection = XmlCollectionMapping.Create(type, 1, options).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
             let wrapper = DeserializeNode(text).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
             if wrapper.Name != collection.RootName { return Failure(XmlDeserializeError.Xml(XmlError.InvalidXml("Unexpected collection root"))) }
             return collection.Read(wrapper, collection.ItemName)
         }
-        let mapping = XmlObjectMapping.Create(type).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
+        let mapping = XmlObjectMapping.Create(type, 1, options).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
         let root = DeserializeNode(text).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
         if root.Name != mapping.RootName { return Failure(XmlDeserializeError.Xml(XmlError.InvalidXml("Expected root " + mapping.RootName.ToString()))) }
         return mapping.ReadContent(root)

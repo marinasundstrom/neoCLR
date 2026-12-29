@@ -23,7 +23,7 @@ import subprocess
 import sys
 
 resolve = runpy.run_path("../../scripts/run-native-sample.py")["reflection_roots"]
-resolve(sys.argv[1], Path(sys.argv[2]), ["Shipment"], subprocess.check_call, json_mapping=True)
+resolve(sys.argv[1], Path(sys.argv[2]), ["Shipment", "ExternalParcel", "MassXmlConverter"], subprocess.check_call, json_mapping=True)
 PYROOTS
     execution+=(--reflection-roots "${app%.dll}.reflection.json")
 fi

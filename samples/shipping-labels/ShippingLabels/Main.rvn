@@ -1,12 +1,15 @@
 import System.*
 import System.Globalization.*
 import System.Data.Json.*
+import System.Data.Xml.*
+import Neo.Units.*
 import Neo.Localization.*
 
 func Main(args: string[]) {
     let options = JsonSerializerOptions()
     options.Converters.Add(MassJsonConverter())!
-    let xml = ShippingXml(MassXmlConverter())
+    let xml = XmlSerializerOptions()
+    xml.Converters.Add<Mass>("mass", MassXmlConverter())!
     if args.Length == 1 && args[0] == "--check" {
         CheckShipmentJson(options)
         CheckShipmentXml(xml)
@@ -14,7 +17,7 @@ func Main(args: string[]) {
     let shipment = JsonSerializer.Deserialize<Shipment>("{\"Weight\":{\"value\":1250,\"unit\":\"g\"}}", options)!
     let weight = shipment.Weight
     Console.WriteLine(JsonSerializer.Serialize<Shipment>(shipment, options)!)
-    Console.WriteLine(xml.WriteShipment(shipment)!)
+    Console.WriteLine(XmlSerializer.Serialize(shipment, xml)!)
     let provider = JsonLocalizerProvider("resources")
     let swedish = provider.Load(Culture.SwedishSweden)!
     let english = provider.Load(Culture.EnglishUnitedStates)!

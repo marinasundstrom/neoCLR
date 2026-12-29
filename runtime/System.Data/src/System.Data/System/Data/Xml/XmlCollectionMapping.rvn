@@ -25,6 +25,7 @@ internal class XmlCollectionMapping {
     private val type: TypeInfo
     private val valueType: TypeInfo
     private val map: bool
+    private var conversion: XmlConversion? = null
     private var dto: XmlObjectMapping? = null
     private var nested: XmlCollectionMapping? = null
     val RootName: XmlName
@@ -43,7 +44,7 @@ internal class XmlCollectionMapping {
 
     static func SupportsShape(type: TypeInfo) -> bool => type.IsArray || neoCLR.Runtime.ReflectionCollectionKind(type) != 0
 
-    static func Create(type: TypeInfo, depth: int) -> Result<XmlCollectionMapping, XmlUnsupportedMappingError> {
+    static func Create(type: TypeInfo, depth: int, options: XmlSerializerOptions? = null) -> Result<XmlCollectionMapping, XmlUnsupportedMappingError> {
         if depth > 32 { return Failure(XmlUnsupportedMappingError("Recursive or excessively nested collection contract")) }
         let kind = neoCLR.Runtime.ReflectionCollectionKind(type)
         var element = type
@@ -54,23 +55,29 @@ internal class XmlCollectionMapping {
         var objectMapping: XmlObjectMapping? = null
         var collection: XmlCollectionMapping? = null
         var name = ""
-        if XmlSerializer.Scalar(element) { name = XmlSerializer.ScalarName(element) }
+        let conversion = XmlSerializerOptions.Find(options, element)
+        if conversion is XmlConversion registered { name = registered.RootName.LocalName }
+        else if XmlSerializer.Scalar(element) { name = XmlSerializer.ScalarName(element) }
         else if SupportsShape(element) {
-            let mapping = Create(element, depth + 1)?
+            let mapping = Create(element, depth + 1, options)?
             collection = mapping
             name = mapping.RootName.LocalName
         } else {
-            let mapping = XmlObjectMapping.Create(element, depth + 1)?
+            let mapping = XmlObjectMapping.Create(element, depth + 1, options)?
             objectMapping = mapping
             name = mapping.RootName.LocalName
         }
         let result = XmlCollectionMapping(type, element, kind == 2, name)
+        result.conversion = conversion
         result.dto = objectMapping
         result.nested = collection
         return Ok(result)
     }
 
     private func WriteValue(parent: XmlElement, name: XmlName, value: Object, budget: XmlWriteBudget) -> Result<unit, XmlSerializeError> {
+        if conversion is XmlConversion registered {
+            return registered.Adapter.Write(parent.AddElement(name), value).MapError(reason => XmlSerializeError.From(reason))
+        }
         if dto is XmlObjectMapping mapping {
             if !value.GetType().Equals(valueType) { return Failure(XmlSerializeError.UnsupportedMapping("Polymorphic collection item")) }
             let item = mapping.WriteAs(value, name, budget)?
@@ -146,13 +153,18 @@ internal class XmlCollectionMapping {
     }
 
     private func ReadValue(element: XmlElement) -> Result<Object, XmlDeserializeError> {
+        if conversion is XmlConversion registered {
+            let converted = registered.Adapter.Read(element).MapError(reason => XmlDeserializeError.Converter(reason))?
+            return Ok(converted)
+        }
         if dto is XmlObjectMapping mapping { return mapping.ReadContent(element) }
         if nested is XmlCollectionMapping collection {
             let nestedName = XmlName.Create(collection.ItemName.LocalName, element.Name.NamespaceUri).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
             return collection.Read(element, nestedName)
         }
         let text = TextValue(element).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
-        return ElementReader.ParseScalar(text, valueType, element.Name.LocalName).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))
+        let value = ElementReader.ParseScalar(text, valueType, element.Name.LocalName).MapError(reason => XmlDeserializeError.Xml(XmlError.From(reason)))?
+        return Ok(value)
     }
 
     func Read(wrapper: XmlElement, itemName: XmlName) -> Result<Object, XmlDeserializeError> {
