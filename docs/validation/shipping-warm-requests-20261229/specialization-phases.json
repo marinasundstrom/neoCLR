@@ -1,0 +1,86 @@
+{
+  "source_commit": "0d438a3ea",
+  "platform": "Apple M1, macOS ARM64",
+  "engine": "lazy JIT",
+  "clock": "exclusive monotonic elapsed nanoseconds on the specialization thread",
+  "passes": [
+    {
+      "control_elapsed_ns": 82001354209,
+      "processed_methods": 11392,
+      "detailed_elapsed_ns": 83616539542,
+      "detailed_outer_timer_ns": 83616621000,
+      "exclusive_ns": {
+        "other": 102860042,
+        "body": 331709438,
+        "substitution": 5319728641,
+        "constraints": 306460384,
+        "resolution": 224499711,
+        "worklist": 294270594,
+        "initializers": 1470590213,
+        "inventory": 938141709,
+        "receiver_sets": 33882719568,
+        "dispatch": 6297190589,
+        "conformance": 33745862649,
+        "shapes": 468990790,
+        "emit": 233515214
+      }
+    },
+    {
+      "control_elapsed_ns": 83110959292,
+      "processed_methods": 11395,
+      "detailed_elapsed_ns": 86533972375,
+      "detailed_outer_timer_ns": 86534793167,
+      "exclusive_ns": {
+        "other": 210223708,
+        "body": 373428836,
+        "substitution": 5402389447,
+        "constraints": 305689434,
+        "resolution": 235019293,
+        "worklist": 380848546,
+        "initializers": 1570945041,
+        "inventory": 961439234,
+        "receiver_sets": 34400618805,
+        "dispatch": 6507865898,
+        "conformance": 34723429714,
+        "shapes": 616246750,
+        "emit": 845827669
+      }
+    }
+  ],
+  "groups": {
+    "Body rewriting": [
+      "body"
+    ],
+    "Type substitution": [
+      "substitution"
+    ],
+    "Constraint checks": [
+      "constraints"
+    ],
+    "Dependency discovery": [
+      "initializers",
+      "inventory",
+      "receiver_sets",
+      "dispatch",
+      "conformance",
+      "resolution"
+    ],
+    "Type lowering": [
+      "shapes"
+    ],
+    "Worklist and method-row installation": [
+      "worklist"
+    ],
+    "Final metadata and report": [
+      "emit"
+    ],
+    "Setup and cleanup": [
+      "other"
+    ]
+  },
+  "linked_module_and_report_sha256": {
+    "control": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+    "detail": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148"
+  },
+  "serialized_bytes": 119800075
+}
