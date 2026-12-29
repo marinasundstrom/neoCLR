@@ -44,3 +44,7 @@ uploaded files and a named integer field. The fixture checks the resulting
 response, registration conflicts, 400 and 415 responses, and the OpenAPI
 request body. Pass `--reflection-roots FormBinding/reflection.json` when
 running the compiled fixture on the JIT.
+
+The `Authentication` executable runs an in-process app with a deterministic
+handler registered through DI. It checks all three authentication outcomes
+across successive requests, including that an earlier user does not leak.

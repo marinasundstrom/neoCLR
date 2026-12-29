@@ -1,0 +1,60 @@
+module NeoClr.WebTests
+
+import System.*
+import System.Concurrency.Tasks.*
+import System.Result.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.HttpContext
+
+class TestUser : AuthenticatedUser {
+    val Subject: string = "customer-42"
+}
+
+// The fixture controls the outcome. No request header is trusted as an identity.
+class TestHandler : AuthenticationHandler {
+    var Calls: int = 0
+
+    func Authenticate(context: HttpContext) -> Task<AuthenticationResult> {
+        Calls += 1
+        if Calls == 2 { return Task.FromResult<AuthenticationResult>(AuthenticationResult.Authenticated(TestUser())) }
+        if Calls == 3 { return Task.FromResult<AuthenticationResult>(AuthenticationResult.Rejected) }
+        return Task.FromResult<AuthenticationResult>(AuthenticationResult.NoResult)
+    }
+}
+
+func Who(context: HttpContext) -> string {
+    if context.User is AuthenticatedUser user { return user.Subject }
+    return match context.Authentication {
+        AuthenticationResult.NoResult => "anonymous"
+        AuthenticationResult.Rejected => "rejected"
+        _ => "invalid state"
+    }
+}
+
+async func Main() -> Task<int> {
+    let server = InProcessServer()
+    let fake = TestHandler()
+    use builder = WebApplication.CreateBuilder()
+    builder.Services.AddSingleton<WebServer>(server)!
+    builder.Services.AddSingleton<AuthenticationHandler>(fake)!
+    use app = builder.Build()!
+    app.UseAuthentication()!
+    app.MapGet("/who", Who)!
+    let lifetime = app.RunAsync()
+    var passed = await Expect(server, "anonymous")
+    passed = (await Expect(server, "customer-42")) && passed
+    passed = (await Expect(server, "rejected")) && passed
+    passed = (await Expect(server, "anonymous")) && passed
+    app.Stop()
+    (await lifetime)!
+    if !passed || fake.Calls != 4 { return 1 }
+    Console.WriteLine("Authentication outcomes and request isolation passed")
+    return 0
+}
+
+async func Expect(server: InProcessServer, expected: string) -> Task<bool> {
+    use response = (await server.Send(HttpMethod.Get, "/who"))!
+    return (int)response.StatusCode == 200 && (await HttpStringContent.Read(response.Content))! == expected
+}

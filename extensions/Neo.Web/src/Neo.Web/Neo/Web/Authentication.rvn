@@ -1,0 +1,44 @@
+module Neo.Web
+
+import System.*
+import System.Result.*
+import System.Concurrency.Tasks.*
+import Neo.DependencyInjection.*
+
+/// An authenticated identity supplied by a trusted handler. Subject is an identifier within its issuer.
+public interface AuthenticatedUser {
+    /// Stable subject identifier assigned by the identity issuer.
+    val Subject: string { get }
+}
+
+/// The authentication evidence available for this request. Only Authenticated carries a user.
+public union AuthenticationResult {
+    /// No credentials were supplied or the handler did not apply.
+    case NoResult
+    /// The handler verified the identity.
+    case Authenticated(user: AuthenticatedUser)
+    /// Credentials were supplied but rejected.
+    case Rejected
+}
+
+/// Registered in dependency injection and resolved from the current request scope.
+/// Implementations own credential verification. Tests may supply a deterministic identity.
+public interface AuthenticationHandler {
+    /// Determines the request identity. The application decides whether access is allowed.
+    func Authenticate(context: HttpContext) -> Task<AuthenticationResult>
+}
+
+internal class AuthenticationMiddleware {
+    func InvokeAsync(context: HttpContext, next: RequestDelegate) -> Task<Result<unit, WebError>> {
+        return match context.Services.GetRequiredService<AuthenticationHandler>() {
+            Ok(let handler) => Continue(context, next, handler)
+            Failure(let error) => Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Failure(WebError.Services(error)))
+        }
+    }
+
+    private async func Continue(context: HttpContext, next: RequestDelegate, handler: AuthenticationHandler) -> Task<Result<unit, WebError>> {
+        let outcome = await handler.Authenticate(context)
+        context.SetAuthentication(outcome)
+        return await next(context)
+    }
+}

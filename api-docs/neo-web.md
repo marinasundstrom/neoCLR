@@ -1070,3 +1070,11 @@ app.Use((context, next) => cache.InvokeAsync(context, next))!
 The [ASP.NET Core output cache](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/output)
 also separates middleware policy from storage. This first neoCLR policy uses explicit
 paths and per-key invalidation. The optional diagnostic field follows [RFC 9211](https://www.rfc-editor.org/rfc/rfc9211.html).
+
+## Request authentication
+
+Register an `AuthenticationHandler` in the builder's services and call `app.UseAuthentication()` before middleware that consumes the identity. Each request resolves the handler from its own service scope. A missing registration follows the normal DI failure path. Authentication is opt-in.
+
+`Authenticate(context)` returns a `Task<AuthenticationResult>`. Return `Authenticated(user)` for a verified identity, `NoResult` for absent or inapplicable credentials, or `Rejected` for invalid credentials. Only the authenticated outcome exposes `HttpContext.User`. Its `Subject` identifies the user within the issuer. Applications can implement `AuthenticatedUser` with additional identity data.
+
+All three outcomes continue down the pipeline. An endpoint or middleware can inspect `HttpContext.Authentication` to decide access. This first contract resolves one handler and supplies no built-in credential scheme or challenge policy. [ASP.NET Core authentication model](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/)

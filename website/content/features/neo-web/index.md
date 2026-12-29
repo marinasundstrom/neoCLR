@@ -131,6 +131,16 @@ the function on the application or a route group. Registration fails if its
 binding instructions conflict. [Handler signatures and results](/docs/neo-web.html) ·
 [Endpoint registration errors](/docs/api/Neo/Web/EndpointRegistrationError/)
 
+### Read the authenticated user
+
+Register an authentication handler in dependency injection, then call
+`app.UseAuthentication()` before middleware that needs the identity. An endpoint
+can read [`context.User`](/docs/api/Neo/Web/HttpContext/property_User.html).
+A test handler can supply the subject `customer-42` for one request and return
+an anonymous result for the next. A protected endpoint can inspect
+`context.Authentication` to decide whether the request can proceed.
+[Authentication contract](/docs/neo-web.html#request-authentication)
+
 ## Routing and lifetime
 
 A literal route such as `/hello/world` wins over `/hello/{name}`. If no route

@@ -191,6 +191,13 @@ public class WebApplication : Disposable {
         return Use(stage.InvokeAsync)
     }
 
+    /// Populates HttpContext.Authentication and User from the request-scoped AuthenticationHandler.
+    /// Register the handler before Build. Later middleware and endpoints decide access.
+    func UseAuthentication() -> Result<WebApplication, WebError> {
+        let stage = AuthenticationMiddleware()
+        return Use(stage.InvokeAsync)
+    }
+
     /// Selects the request formatting culture and UI language independently from Accept-Language.
     /// Defaults are also candidates. Additional supported values are copied at registration.
     func UseRequestLocalization(defaultCulture: Culture, defaultUILanguage: Language,
