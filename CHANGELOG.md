@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
-- Reclaim the interpreter’s bounded call-target cache when it fills and reuse indexed type lookup during signature validation. The [warm shipping request comparison](docs/validation/shipping-warm-requests-20261229/README.md) records the effects on HTML, JSON, XML and PostgreSQL requests.
+- Reclaim the interpreter’s bounded call-target cache when it fills and reuse indexed type lookup during signature validation. The [warm shipping request comparison](docs/validation/shipping-warm-requests-20261229/README.md) records the effects on HTML, JSON, XML and PostgreSQL requests. Added standalone macOS AOT results for the same workload with stress and paced collection, including concurrent quote failures and launch-to-listen timings.
 
 - Added JSON and XML shipment and weight endpoints alongside the shipping quote form. Neo.Web’s XML output formatter accepts serializer options for its allowlist and response bodies. The native compiler accepts up to 24,576 intermediate function declarations when selecting executable code for larger linked applications. The sample keeps form handling in Main, reuses its ISO currency formatter in the view and groups converter registration with the API endpoints. Added guidance for organizing sample code around the main scenario.
 
