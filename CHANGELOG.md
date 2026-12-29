@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Updated the website editorial checklist to route development notes to contributor documentation and keep public articles in their overview, tutorial or reference format.
+
 - Added `HumanizedQuantity(count, noun)` so a translation can select `digits` or `words` for the same counted noun. The Neo.Web localization sample serves an English digit count or a Swedish spelled-out count at `/inbox?count=…` based on `Accept-Language`. The sample checks both languages for 0, 1 and 21 files and returns HTTP 400 for invalid counts.
 
 - Added `ToQuantity` overloads accepting a `FormatProvider`. Numeric counts use its digits and sign, while its culture selects the noun form and spells counts using the noun’s gender.
