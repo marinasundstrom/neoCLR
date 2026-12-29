@@ -14,6 +14,7 @@ func Main() {
     CheckGender()
     CheckIdentifiers()
     CheckTemporal()
+    CheckTemporalArguments()
     Check(2.Ordinalize(), "2nd")
     let sv = Culture.SwedishSweden
     Check(3.Ordinalize(sv), "3:e")
@@ -255,4 +256,24 @@ func CheckFrenchOrdinals() {
     Check(80.ToOrdinalWords(ch), "huitantième")
     Check(90.ToOrdinalWords(fr), "quatre-vingt-dixième")
     Check(90.ToOrdinalWords(ch), "nonantième")
+}
+
+func CheckTemporalArguments() {
+    let fr = Culture.FrenchSwitzerland
+    let sv = Culture.SwedishSweden
+    let start = Instant.Parse("2024-03-01T09:00:00.0000001Z")!
+    let later = Instant.Parse("2024-03-01T12:00:00.0000001Z")!
+    let started = HumanizedInstant(start, later)
+    let duration = Duration.Parse("-02:05:00.0000001")!
+    let elapsed = HumanizedDuration(duration)
+    Check(String.Format(fr, "{0:relative} / {1:humanized}", started, elapsed), "il y a 3 heures / -2 heures et 5 minutes")
+    Check(String.Format(sv, "{0:relative}", HumanizedInstant(later, start)), "om 3 timmar")
+    Check(String.Format(sv, "{0:O}", started), start.ToString())
+    Check(String.Format(fr, "{0}", started), start.ToString())
+    Check(started.ToString(), start.ToString())
+    Check(elapsed.ToString(), duration.ToString())
+    Check(String.Format(fr, "{0}", elapsed), duration.ToString())
+    for format in ["c", "g", "G", "t", "T"] {
+        Check(String.Format(sv, "{0:" + format + "}", elapsed), duration.ToString(format, sv))
+    }
 }

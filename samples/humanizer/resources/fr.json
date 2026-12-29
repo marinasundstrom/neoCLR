@@ -1,3 +1,4 @@
 {
-  "Published": "Publié {0:relative}."
+  "Published": "Publié {0:relative}.",
+  "RunSummary": "Début : {0:relative}. Durée : {1:humanized}."
 }

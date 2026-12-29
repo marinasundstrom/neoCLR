@@ -91,6 +91,8 @@ To give the translation control over the date, pass `HumanizedDate(published, to
 
 For timestamps, compare two instants to express elapsed time, such as “3 hours ago”. Supply a culture to display a duration. For example, 125 minutes reads as “2 hours, 5 minutes” in English, “2 timmar, 5 minuter” in Swedish, or “2 heures et 5 minutes” in French. Comparing the same two instants in reverse order changes “il y a 3 heures” to “dans 3 heures”. [Runnable sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Date](/docs/api/Neo/Humanizer/DateHumanization/) · [Instant](/docs/api/Neo/Humanizer/InstantHumanization/) · [Duration](/docs/api/Neo/Humanizer/DurationHumanization/)
 
+A translated run summary can use the same two arguments differently. The French resource selects `{0:relative}` and `{1:humanized}` to show when a run started and how long it took. The Swedish resource uses `{0:O}` and `{1:c}` for the UTC timestamp and elapsed clock time. [HumanizedInstant](/docs/api/Neo/Humanizer/HumanizedInstant/) · [HumanizedDuration](/docs/api/Neo/Humanizer/HumanizedDuration/)
+
 ## Turn an identifier into a label
 
 With `Neo.Humanizer.*` imported, `"HTTPServerResponseID".Humanize()` produces “HTTP server response ID”. The splitter recognizes the start of “Server” after “HTTP” and keeps both acronyms visible in the label.

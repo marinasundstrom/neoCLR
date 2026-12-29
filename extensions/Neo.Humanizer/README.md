@@ -129,3 +129,12 @@ French relative-time terms and past/future patterns follow the [CLDR 48 French d
 ## Relative dates in messages
 
 Pass `HumanizedDate(published, comparisonDate)` to `String.Format` or to a localizer. The resource chooses `{0:relative}` for wording such as “yesterday” or “i går”, or a date pattern such as `{0:dddd d MMMM yyyy}` for an absolute date. A plain `{0}` uses the ordinary date format for the supplied culture. Relative wording is available in English, Swedish and French. In France and Switzerland the three adjacent days read “hier”, “aujourd’hui” and “demain”. Larger differences use a count, such as “il y a 2 jours” or “dans 2 jours”. Other languages use the same fallback as `Date.Humanize`, the absolute date in the requested culture.
+
+## Elapsed time in translated messages
+
+Pass `HumanizedInstant(start, asOf)` and `HumanizedDuration(elapsed)` as arguments. Each translation selects its own presentation.
+
+| Argument | Wording | Standard formats |
+| --- | --- | --- |
+| Instant | `{0:relative}` uses the supplied comparison instant. | `{0}`, `G`, `O` and `o` display the canonical UTC timestamp at the original tick precision. |
+| Duration | `{1:humanized}` describes whole components in the resource’s culture. | `{1}` and `c` use the constant format. `g` and `G` use the supplied culture. The `t` and `T` aliases also follow Duration. |

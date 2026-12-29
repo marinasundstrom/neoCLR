@@ -4181,6 +4181,8 @@ Include `--with-humanizer` when building the native reference inputs for [Neo.Hu
 
 Include `--with-units` when preparing the native reference inputs for the [Neo.Units module](/docs/api/Neo/Units/). Its assembly, XML summaries and Markdown sidecars are generated from the same project.
 
+[HumanizedInstant](/docs/api/Neo/Humanizer/HumanizedInstant/) and [HumanizedDuration](/docs/api/Neo/Humanizer/HumanizedDuration/) let a resource select elapsed-time wording or a standard timestamp or duration format.
+
 [HumanizedDate](/docs/api/Neo/Humanizer/HumanizedDate/) carries a civil date and its explicit comparison date for composite formatting and translated placeholders.
 
 [DateHumanization](/docs/api/Neo/Humanizer/DateHumanization/) and [InstantHumanization](/docs/api/Neo/Humanizer/InstantHumanization/) describe values relative to a supplied reference. [DurationHumanization](/docs/api/Neo/Humanizer/DurationHumanization/) displays elapsed components.

@@ -34,6 +34,10 @@ func Main() {
     let start = Instant.Parse("2024-03-01T09:00:00Z")!
     let asOf = Instant.Parse("2024-03-01T12:00:00Z")!
     let elapsed = Duration.Parse("02:05:00")!
+    let started = HumanizedInstant(start, asOf)
+    let took = HumanizedDuration(elapsed)
+    Console.WriteLine(french["RunSummary", started, took])
+    Console.WriteLine(swedish["RunSummary", started, took])
     for culture in [Culture.EnglishUnitedStates, Culture.SwedishSweden] {
         Console.WriteLine(published.Humanize(today, culture))
         Console.WriteLine(start.Humanize(asOf, culture))

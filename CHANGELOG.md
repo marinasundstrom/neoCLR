@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Added HumanizedInstant and HumanizedDuration for translated placeholders that select relative instants or humanized durations alongside standard UTC and duration formats. The comparison instant is explicit.
+
 - French instant humanization in France and Switzerland now gives past and future elapsed counts and “maintenant” below one second. Signed durations use French unit forms and join the last two components with “et”.
 
 - Added Neo.Humanizer.HumanizedDate. A translated placeholder can select relative wording or an absolute date pattern using the same date and explicit comparison date. French civil dates in France and Switzerland use hier, aujourd’hui, demain and numeric past or future day counts.
