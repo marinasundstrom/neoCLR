@@ -39,7 +39,7 @@ public record struct Mass(val Kilograms: Decimal) : Quantity, Formattable {
     func ToString(unit: MassUnit, display: UnitDisplay, culture: Culture) -> string =>
         Format(unit, display, -1, culture)
 
-    /// Formats kg, g or lb with an optional :name and final :F0 through :F28.
+    /// Formats kg, g or lb with optional :name and :F0 through :F28. Full names use the packaged unit catalogue and the plural category of the rounded display value.
     func ToString(format: string, culture: Culture) -> string {
         if format == "" || format == "G" {
             return ToString(MassUnit.Kilograms, UnitDisplay.Symbol, culture)
@@ -63,19 +63,16 @@ public record struct Mass(val Kilograms: Decimal) : Quantity, Formattable {
             _ => Kilograms
         }
         let numberFormat = if precision < 0 { "G" } else { "F" + precision.ToString() }
-        let number = amount.ToString(numberFormat, culture)
         if display == UnitDisplay.Symbol {
             let symbol = if unit == MassUnit.Grams { "g" } else if unit == MassUnit.Pounds { "lb" } else { "kg" }
-            return number + " " + symbol
+            return amount.ToString(numberFormat, culture) + " " + symbol
         }
-        let swedish = culture.Language.Code == "sv"
-        let noun = match unit {
+        let key = match unit {
             .Grams => "gram"
-            .Pounds => if swedish { "pund" } else { "pound" }
+            .Pounds => "pound"
             _ => "kilogram"
         }
         let digits: int = if precision < 0 { amount.Scale } else { precision }
-        let singular = digits == 0 && Decimal.Abs(Decimal.Round(amount, digits)) == 1m
-        return number + " " + noun + (if swedish || singular { "" } else { "s" })
+        return UnitNameFormatter(key, digits).Format(amount, numberFormat, culture)
     }
 }

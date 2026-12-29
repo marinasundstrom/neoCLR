@@ -29,5 +29,17 @@
   "fahrenheit.one": "{0} מעלת פרנהייט",
   "fahrenheit.two": "{0} מעלות פרנהייט",
   "fahrenheit.many": "{0} מעלות פרנהייט",
-  "fahrenheit.other": "{0} מעלות פרנהייט"
+  "fahrenheit.other": "{0} מעלות פרנהייט",
+  "kilogram.one": "{0} קילוגרם",
+  "kilogram.two": "{0} קילוגרם",
+  "kilogram.many": "{0} קילוגרם",
+  "kilogram.other": "{0} קילוגרם",
+  "gram.one": "{0} גרם",
+  "gram.two": "{0} גרם",
+  "gram.many": "{0} גרם",
+  "gram.other": "{0} גרם",
+  "pound.one": "{0} פאונד",
+  "pound.two": "{0} פאונד",
+  "pound.many": "{0} פאונד",
+  "pound.other": "{0} פאונד"
 }

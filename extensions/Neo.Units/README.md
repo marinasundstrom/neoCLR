@@ -140,3 +140,5 @@ Neo.Units library. The [negative fixture](fixtures/MismatchedUnits/Main.rvn)
 swaps the two unit enums and produces RAV0481 at each call. The length call expects `LengthUnit`
 for `Length::Unit` and receives `SpeedUnit`. The speed call expects `SpeedUnit`
 for `Speed::Unit` and receives `LengthUnit`.
+
+Mass full names use the packaged CLDR 48 long forms for grams, kilograms and pounds. The formatter converts and rounds before selecting the plural category. [CLDR unit data](https://github.com/unicode-org/cldr-json/tree/48.0.0/cldr-json/cldr-units-full)
