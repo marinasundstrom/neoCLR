@@ -7,6 +7,14 @@ import System.Result.*
 import System.Text.*
 import System.Runtime.CompilerServices.*
 
+// The framer has collected all five header bytes before reading the signed wire length.
+internal static class FrameHeader {
+    static func Length(bytes: byte[], start: int) -> int {
+        return ((int)bytes[start + 1] << 24) | ((int)bytes[start + 2] << 16) |
+               ((int)bytes[start + 3] << 8) | (int)bytes[start + 4]
+    }
+}
+
 // A complete message is read synchronously before the receive buffer is refilled.
 internal class PacketReader {
     private val bytes: byte[]

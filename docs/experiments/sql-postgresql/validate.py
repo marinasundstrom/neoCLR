@@ -133,7 +133,15 @@ def peer(listener, mode, errors):
                 else:
                     column = struct.pack('!h', 1) + b'value\0' + struct.pack('!ihihih', 0, 0, 23, 4, -1, 0)
                     response = frame(b'1') + frame(b'2') + frame(b'T', column)
-                    if mode == 'length':
+                    if mode == 'fragmented-headers':
+                        connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                        for split in range(1, 5):
+                            row = frame(b'D', struct.pack('!hi', 1, 2) + str(40 + split).encode('ascii'))
+                            connection.sendall(response + row[:split])
+                            time.sleep(0.1)
+                            response = row[split:]
+                        response += frame(b'C', b'SELECT 4\0') + frame(b'Z', b'I')
+                    elif mode == 'length':
                         response += frame(b'D', struct.pack('!hi', 1, -2))
                     elif mode == 'utf8':
                         response += frame(b'D', struct.pack('!hi', 1, 1) + b'\xff')
@@ -210,7 +218,7 @@ try:
              '-Wl,-rpath,' + str(a.jit_host.resolve().parent), '-o', out / 'app'])
         run('postgres-aot', [out / 'app', str(a.postgres_port)], 'PASS SQL PostgreSQL\n')
         report['cases'].append('real PostgreSQL: aot (shared native host)')
-    cases = () if a.queries_only else ('authentication', 'startup', 'timeout', 'command-timeout', 'oversized', 'copy', 'length', 'utf8', 'columns', 'rows', 'fragmented')
+    cases = () if a.queries_only else ('authentication', 'startup', 'timeout', 'command-timeout', 'oversized', 'copy', 'length', 'utf8', 'columns', 'rows', 'fragmented', 'fragmented-headers')
     if cases:
         # Keep the port reserved without listening so no other process can claim it.
         with socket.socket() as refused:
