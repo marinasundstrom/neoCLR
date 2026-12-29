@@ -1,0 +1,116 @@
+import System.*
+import System.Concurrency.Tasks.*
+import System.Data.PostgreSql.*
+import System.Globalization.*
+import System.Result.*
+import System.Optional.*
+import Neo.DependencyInjection.*
+import Neo.Localization.*
+import System.Storage.FileText.*
+import System.Web.Http.*
+import Neo.Web.*
+import Neo.Web.Http.*
+import Neo.Web.HttpContext
+
+class QuotePage : HttpResult {
+    val StatusCode: int
+    private val body: string
+
+    init(status: int, html: string) {
+        StatusCode = status
+        body = html
+    }
+
+    func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> {
+        let content = HttpStringContent.Create(body, MediaType.Parse("text/html; charset=utf-8")!)!
+        context.Response.Respond((HttpStatusCode)StatusCode, content)
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    }
+}
+
+class QuoteViews {
+    private val source: string
+    private val english: Localizer
+    private val swedish: Localizer
+    init(source: string, english: Localizer, swedish: Localizer) {
+        self.source = source
+        self.english = english
+        self.swedish = swedish
+    }
+
+    func Messages(context: HttpContext) -> Localizer =>
+        if context.UILanguage.Code == "sv" { swedish } else { english }
+
+    func Page(context: HttpContext, status: int, result: string, country: string, weight: string) -> QuotePage {
+        let messages = Messages(context)
+        var html = source.Replace("@lang", context.UILanguage.Code)
+        for key in ["Title", "Intro", "Country", "Sweden", "France", "USA", "Weight", "Submit", "Result"] {
+            html = html.Replace("@" + key, Escape(messages[key]))
+        }
+        html = html.Replace("@weightValue", Escape(weight))
+        for code in ["SE", "FR", "US"] {
+            html = html.Replace("@" + code, if country == code { "selected" } else { "" })
+        }
+        return QuotePage(status, html.Replace("<!-- quote -->", result))
+    }
+}
+
+func Escape(text: string) -> string =>
+    text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;")
+
+func Home(context: HttpContext, views: QuoteViews) -> QuotePage =>
+    views.Page(context, 200, "", "SE", "")
+
+async func Calculate(context: HttpContext, rates: ShippingRates, views: QuoteViews) -> Task<QuotePage> {
+    let messages = views.Messages(context)
+    let Ok(Some(media)) = context.Request.GetContentType() else { return views.Page(context, 415, Escape(messages["UseForm"]), "", "") }
+    if media.Type != "application" || media.SubType != "x-www-form-urlencoded" {
+        return views.Page(context, 415, Escape(messages["UseForm"]), "", "")
+    }
+    let Ok(body) = await HttpStringContent.Read(context.Request.Content) else { return views.Page(context, 400, Escape(messages["InvalidForm"]), "", "") }
+    let Some(form) = ParcelForm.Parse(body) else { return views.Page(context, 400, Escape(messages["InvalidForm"]), "", "") }
+    let country = form.Country
+    let weight = form.Weight
+    let destination = country.Trim().ToUpperInvariant()
+    // HTML number controls submit a machine-readable value regardless of the visible locale.
+    let Ok(kg) = Decimal.Parse(weight, Culture.Invariant) else {
+        return views.Page(context, 400, Escape(messages["InvalidWeight"]), destination, "")
+    }
+    if kg <= 0m || kg > 1000m || kg != Decimal.Round(kg, 3) {
+        return views.Page(context, 400, Escape(messages["InvalidWeight"]), destination, "")
+    }
+    let input = kg.ToString("G", Culture.Invariant)
+    let Ok(found) = await rates.Find(destination) else {
+        return views.Page(context, 503, Escape(messages["Unavailable"]), destination, input)
+    }
+    let Some(rate) = found else {
+        return views.Page(context, 404, Escape(messages["Unknown"]), destination, input)
+    }
+    let money = MoneyFormatter(CurrencyDisplay.Code)
+    let total = money.Format(Money(kg * rate.Amount, rate.Currency), "C", context.Culture)
+    let detail = messages.Format("Breakdown", context.Culture, kg, money.Format(rate, "C", context.Culture))
+    let result = "<h2>" + Escape(messages["Result"]) + "</h2><strong>" + Escape(total) + "</strong><p>" + Escape(detail) + "</p>"
+    return views.Page(context, 200, result, destination, input)
+}
+
+async func Main(args: string[]) -> Task<int> {
+    if args.Length != 2 { Console.WriteLine("Usage: ShippingQuotes <http-port> <postgres-port>"); return 1 }
+    let Ok(httpPort) = Int32.Parse(args[0]) else { return 1 }
+    let Ok(pgPort) = Int32.Parse(args[1]) else { return 1 }
+    if httpPort < 0 || httpPort > 65535 || pgPort < 1 || pgPort > 65535 { return 1 }
+    let Ok(template) = ReadAllTextSync("quote.html", 16384) else { return 1 }
+    let views = QuoteViews(template, JsonLocalizerProvider.Load("resources/en.json")!, JsonLocalizerProvider.Load("resources/sv.json")!)
+    use builder = WebApplication.CreateBuilder()
+    builder.Services.ConfigureWebServer(options => { options.Port = httpPort })!
+    builder.Services.AddSingleton<ShippingRates>(PostgresShippingRates(PostgresDatabase("shipping", "postgres", pgPort, 5000)))!
+    builder.Services.AddSingleton<QuoteViews>(views)!
+    use app = builder.Build()!
+    app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English, [Culture.SwedishSweden], [Language.Swedish])!
+    app.UseStaticFiles("public")!
+    app.MapGet("/", Home)!
+    app.MapPost("/quote", Calculate)!
+    let lifetime = app.RunAsync()
+    Console.WriteLine("LISTENING http://127.0.0.1:" + app.GetLocalPort()!.ToString())
+    let outcome = await lifetime
+    return if outcome is Ok(_) { 0 } else { 1 }
+}

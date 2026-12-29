@@ -401,6 +401,10 @@ The text-only demo cache bypasses requests carrying Accept, allowing negotiation
 and refusal to run normally. Its default-text cache entries retain Vary: Accept;
 the demo opts in only the public text representation.
 
+### Shipping quote form
+
+The [shipping app](shipping/) serves an English or Swedish HTML form. Submitting a destination and weight returns a quote calculated from a PostgreSQL rate through an injected data service. The browser check exercises both translations with JavaScript disabled.
+
 ### File-backed Markdown pages
 
 The [Markdown sample](html/Main.rvn) serves a trusted local directory on loopback.

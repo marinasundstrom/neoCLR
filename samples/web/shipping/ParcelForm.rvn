@@ -1,0 +1,61 @@
+import System.*
+import System.Collections.*
+import System.Optional.*
+import System.Result.*
+import System.Text.*
+
+record ParcelForm(Country: string, Weight: string) {
+    // Split on delimiters before decoding so escaped '&' and '=' remain field data.
+    static func Parse(body: string) -> Optional<ParcelForm> {
+        let bytes = body.Utf8Bytes
+        if bytes.Length > 256 { return None }
+        var country: string? = null
+        var weight: string? = null
+        var index = 0
+        while index < bytes.Length {
+            let start = index
+            while index < bytes.Length && bytes[index] != 61 && bytes[index] != 38 { index += 1 }
+            if index == bytes.Length || bytes[index] != 61 { return None }
+            let Some(name) = Decode(body, start, index) else { return None }
+            index += 1
+            let valueStart = index
+            while index < bytes.Length && bytes[index] != 38 { index += 1 }
+            let Some(value) = Decode(body, valueStart, index) else { return None }
+            if name == "country" && country is null { country = value }
+            else if name == "weight" && weight is null { weight = value }
+            else { return None }
+            index += 1
+        }
+        if country is string destination && weight is string mass { return Some(ParcelForm(destination, mass)) }
+        return None
+    }
+
+    private static func Decode(body: string, start: int, end: int) -> Optional<string> {
+        let bytes = body.Utf8Bytes
+        let output = ArrayList<byte>()
+        var i = start
+        while i < end {
+            var b = bytes[i]
+            if b == 43 { b = (byte)32 }
+            else if b == 37 {
+                if i + 2 >= end { return None }
+                let hi = Hex(bytes[i + 1])
+                let lo = Hex(bytes[i + 2])
+                if hi < 0 || lo < 0 { return None }
+                b = (byte)(hi * 16 + lo)
+                i += 2
+            }
+            output.Add(b)
+            i += 1
+        }
+        let Ok(value) = Encodings.Utf8.Decode(output[0..output.Count]) else { return None }
+        return Some(value)
+    }
+
+    private static func Hex(b: byte) -> int {
+        if b >= 48 && b <= 57 { return (int)b - 48 }
+        if b >= 65 && b <= 70 { return (int)b - 55 }
+        if b >= 97 && b <= 102 { return (int)b - 87 }
+        return -1
+    }
+}

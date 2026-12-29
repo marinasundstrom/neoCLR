@@ -1,0 +1,37 @@
+# Shipping quotes
+
+Choose a destination and enter a parcel weight in kilograms. The browser posts an ordinary HTML form to Neo.Web. The response is a complete styled page with the price. With the example rates, 2.5 kg to Sweden costs SEK 120.00. A Swedish-speaking reader sees 120,00 SEK for the same parcel. Each tariff stores its own currency.
+
+## Run locally
+
+Use a development SDK containing Neo.Web, Neo.Localization and System.Data.PostgreSql. Set `NeoClrBundleRoot` to the SDK root and put its tools on PATH. The prototype PostgreSQL binding connects to 127.0.0.1 with trust authentication. Use a disposable loopback-only database for this sample.
+
+From this directory, initialize the sample database on your local PostgreSQL server:
+
+```sh
+createdb -h 127.0.0.1 -U postgres shipping
+psql -h 127.0.0.1 -U postgres -d shipping -v ON_ERROR_STOP=1 -f rates.sql
+./run.sh interpreter 5080 5432
+```
+
+Open [the quote page](http://127.0.0.1:5080/). Use `jit` as the first argument to run the same app on the JIT. The other arguments are the HTTP and PostgreSQL ports.
+
+## Follow one submission
+
+1. `GET /` renders the form. Request localization uses the browser’s language preferences to select English or Swedish, with English as the default. Both share one HTML template and stylesheet.
+2. `POST /quote` reads the URL-encoded body. The sample reader accepts exactly one country and one weight. An HTML number input submits its machine-readable value even when the browser displays a decimal comma.
+3. Neo.Web supplies the handler’s `ShippingRates` service from DI. The PostgreSQL implementation opens a connection for the request, binds the country as a SQL parameter and reads its price per kilogram and currency code as a Money value.
+4. The handler multiplies the decimal rate by the weight and formats the total to two decimal places. Changing the database rate affects the next quote. A quote creates no shipment or label.
+
+The sample rates are illustrative. Accepted weights run from one gram to 1,000 kg, in whole grams. Translations live in [resources](resources). The longer-term fulfillment scenario is described in the [shipping app plan](../../../docs/design/shipping-app.md).
+
+## Check the form
+
+With the example rates loaded and the app running, run the browser check from this directory. It submits both language versions with JavaScript disabled, verifies the returned HTML and stylesheet, and checks malformed forms and missing rates.
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install playwright
+.venv/bin/playwright install chromium
+.venv/bin/python check.py http://127.0.0.1:5080
+```
