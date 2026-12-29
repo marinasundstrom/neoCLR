@@ -1,0 +1,29 @@
+import System.*
+import System.Data.Xml.*
+import Neo.DependencyInjection.*
+import Neo.Units.*
+import Neo.Web.*
+import Neo.Web.Http.*
+
+func ConfigureShipmentSerialization(builder: WebApplicationBuilder) {
+    builder.Services.ConfigureHttpJsonOptions(options => {
+        options.SerializerOptions.Converters.Add(MassJsonConverter())!
+    })!
+    let xml = XmlSerializerOptions()
+    xml.Converters.Add<Mass>("mass", MassXmlConverter())!
+    builder.Services.AddSingleton<XmlHttpOutputFormatter>(XmlHttpOutputFormatter([typeof(Shipment), typeof(Mass)], xml))!
+    builder.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
+}
+
+// The same parcel can be requested as a shipment document or just its weight.
+func ShipmentPreview(grams: int) -> HttpResult {
+    if grams < 1 || grams > 1000000 { return TypedResults.BadRequest() }
+    let shipment = Shipment()
+    shipment.Weight = Mass.FromGrams(grams)
+    return TypedResults.Ok(shipment)
+}
+
+func ParcelWeight(grams: int) -> HttpResult {
+    if grams < 1 || grams > 1000000 { return TypedResults.BadRequest() }
+    return TypedResults.Ok(Mass.FromGrams(grams))
+}

@@ -36,6 +36,11 @@ carries an unqualified `unit="kg"` attribute. Both representations use the
 
 Run `python3 check-api.py http://127.0.0.1:5080` to check the HTML form, both representations and the error responses.
 
+[Main.rvn](Main.rvn) wires the services and routes and handles form submissions.
+[QuoteViews.rvn](QuoteViews.rvn) owns the HTML and the choice to show ISO currency codes.
+[ShippingApi.rvn](ShippingApi.rvn) configures the mass wire format and XML output for the two API routes.
+Neo.Web supplies the default JSON output formatter.
+
 ## Test from a phone
 
 Keep the app running. In a second terminal with `cloudflared` installed, start a temporary Cloudflare Quick Tunnel to the app’s HTTP port (5080 in the example above).

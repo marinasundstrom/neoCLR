@@ -1,0 +1,66 @@
+import System.*
+import System.Concurrency.Tasks.*
+import System.Globalization.*
+import System.Web.Http.*
+import Neo.Localization.*
+import Neo.Web.*
+import Neo.Web.Http.*
+import Neo.Web.HttpContext
+
+class QuotePage : HttpResult {
+    val StatusCode: int
+    private val body: string
+
+    init(status: int, html: string) {
+        StatusCode = status
+        body = html
+    }
+
+    func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> {
+        let content = HttpStringContent.Create(body, MediaType.Parse("text/html; charset=utf-8")!)!
+        context.Response.Respond((HttpStatusCode)StatusCode, content)
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    }
+}
+
+class QuoteViews {
+    private val currency = MoneyFormatter(CurrencyDisplay.Code)
+    private val source: string
+    private val english: Localizer
+    private val swedish: Localizer
+    init(source: string, english: Localizer, swedish: Localizer) {
+        self.source = source
+        self.english = english
+        self.swedish = swedish
+    }
+
+    private func Messages(context: HttpContext) -> Localizer =>
+        if context.UILanguage.Code == "sv" { swedish } else { english }
+
+    func Page(context: HttpContext, status: int, result: string, country: string, weight: string) -> QuotePage {
+        let messages = Messages(context)
+        var html = source.Replace("@lang", context.UILanguage.Code)
+        for key in ["Title", "Intro", "Country", "Sweden", "France", "USA", "Weight", "Submit", "Result"] {
+            html = html.Replace("@" + key, Escape(messages[key]))
+        }
+        html = html.Replace("@weightValue", Escape(weight))
+        for code in ["SE", "FR", "US"] {
+            html = html.Replace("@" + code, if country == code { "selected" } else { "" })
+        }
+        return QuotePage(status, html.Replace("<!-- quote -->", result))
+    }
+
+    func ErrorPage(context: HttpContext, status: int, key: string, country: string, weight: string) -> QuotePage =>
+        Page(context, status, Escape(Messages(context)[key]), country, weight)
+
+    func Quote(context: HttpContext, kg: Decimal, rate: Money, destination: string, input: string) -> QuotePage {
+        let messages = Messages(context)
+        let total = currency.Format(Money(kg * rate.Amount, rate.Currency), "C", context.Culture)
+        let detail = messages.Format("Breakdown", context.Culture, kg, currency.Format(rate, "C", context.Culture))
+        let result = "<h2>" + Escape(messages["Result"]) + "</h2><strong>" + Escape(total) + "</strong><p>" + Escape(detail) + "</p>"
+        return Page(context, 200, result, destination, input)
+    }
+}
+
+func Escape(text: string) -> string =>
+    text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;")
