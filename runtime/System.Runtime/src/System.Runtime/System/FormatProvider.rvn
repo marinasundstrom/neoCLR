@@ -2,6 +2,11 @@ module System
 
 /// Supplies formatting conventions identified by their descriptor type.
 public interface FormatProvider {
+    /// Combines two providers in lookup order. For each requested type, the first
+    /// non-null descriptor wins. Returns a provider that yields null when both miss.
+    static func Combine(first: FormatProvider, second: FormatProvider) -> FormatProvider =>
+        CombinedFormatProvider(first, second)
+
     /// Returns the requested descriptor, or null when the provider has no such conventions.
     func GetFormat(formatType: Introspection.TypeInfo) -> object?
 }
@@ -40,5 +45,21 @@ internal class FormattingContext : FormatProvider {
         let selected = if source is FormatProvider supplied { Globalization.Culture.ForFormatting(supplied) } else { Globalization.Culture.Current }
         fallback = selected
         return selected
+    }
+}
+
+internal class CombinedFormatProvider : FormatProvider {
+    private val first: FormatProvider
+    private val second: FormatProvider
+
+    init(first: FormatProvider, second: FormatProvider) {
+        self.first = first
+        self.second = second
+    }
+
+    func GetFormat(formatType: Introspection.TypeInfo) -> object? {
+        let descriptor = first.GetFormat(formatType)
+        if descriptor is object found { return found }
+        return second.GetFormat(formatType)
     }
 }

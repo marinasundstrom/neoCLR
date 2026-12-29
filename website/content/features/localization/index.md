@@ -49,17 +49,17 @@ With a count of 2 the Swedish message reads “2 filer är klara.” Zero uses t
 
 ## Format values in a translation
 
-The orders sample uses the Swedish template `Belopp: {0:N2}, leverans: {1:d}`. Its application-defined provider supplies US numeric punctuation with a middle dot for grouping and a Hebrew calendar for the delivery date.
+The orders sample uses the Swedish template `Belopp: {0:N2}, leverans: {1:d}`. Its combined provider supplies US numeric punctuation with a middle dot for grouping and a Hebrew calendar for the delivery date.
 
 ```raven
 let numbers = Culture.EnglishUnitedStates.NumberFormat.WithGroupSeparator("·")
 let calendar = Culture.HebrewIsrael.DateTimeFormat.WithCalendar(Calendar.Hebrew)
-let orderFormat = OrderFormatProvider(numbers, calendar)
+let orderFormat = FormatProvider.Combine(numbers, calendar)
 let date = Date.Create(2023, 9, 16)!
 Console.WriteLine(strings.Format("OrderSummary", orderFormat, 1234.5m, date))
 ```
 
-This prints `Belopp: 1·234.50, leverans: א׳ תשרי ה׳תשפ״ד`. Both placeholders receive the same provider. Its `GetFormat` method returns the descriptor each formatter requests. [Provider implementation and runnable sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/LocalizationIntro)
+This prints `Belopp: 1·234.50, leverans: א׳ תשרי ה׳תשפ״ד`. For each descriptor, `Combine` tries the first provider and consults the second if the first returns `null`. To override one convention of a culture, pass the descriptor first and the culture second. [Runnable sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/LocalizationIntro)
 
 <a id="small-json-catalogues"></a>
 

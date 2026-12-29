@@ -67,7 +67,7 @@ The four introductory projects are also shown on their feature and API pages:
 | --- | --- | --- |
 | DependencyInjectionIntro | Register and resolve a caller-owned instance | Hello from DI |
 | LoggingIntro | Factory, console provider and category logger | info: Introduction[0] Hello from logging |
-| LocalizationIntro | Swedish catalogue, enum label, and an order summary with a custom format provider | `Belopp: 1·234.50, leverans: א׳ תשרי ה׳תשפ״ד` |
+| LocalizationIntro | Swedish catalogue, enum label, and an order summary with combined number and date providers | `Belopp: 1·234.50, leverans: א׳ תשרי ה׳תשפ״ד` |
 | ConfigurationIntro | appsettings.json and colon-key lookup | Ada |
 
 With a development SDK selected through `NeoClrBundleRoot`, run `src/LocalizationIntro/run.sh interpreter` or `src/LocalizationIntro/run.sh jit` from this folder. The JIT runner retains the imported enum’s field descriptions and custom attribute data. It grants no field reads, writes or constructor invocation.

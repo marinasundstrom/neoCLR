@@ -208,6 +208,12 @@ func `Localizer resolves templates before formatting arguments`() -> Result<unit
     Assert.Equal("12,00", swedish["number", 12])?
     let numbers = Culture.EnglishUnitedStates.NumberFormat.WithGroupSeparator("·")
     let calendar = Culture.HebrewIsrael.DateTimeFormat.WithCalendar(Calendar.Hebrew)
+    let combined = FormatProvider.Combine(numbers, calendar)
+    Assert.True(Object.ReferenceEquals(numbers, combined.GetFormat(typeof(NumberFormat))), "First provider supplies numbers")?
+    Assert.True(Object.ReferenceEquals(calendar, combined.GetFormat(typeof(DateTimeFormat))), "Second provider supplies dates")?
+    Assert.True(combined.GetFormat(typeof(Culture)) is null, "Neither provider supplies a culture")?
+    Assert.Equal("Belopp: 1·234.50", swedish.Format("amount", FormatProvider.Combine(numbers, culture), 1234.5m))?
+    Assert.Equal("Belopp: 1 234,50", swedish.Format("amount", FormatProvider.Combine(culture, numbers), 1234.5m))?
     let date = Date.Create(2023, 9, 16)!
     Assert.Equal("Belopp: 1·234.50", swedish.Format("amount", numbers, 1234.5m))?
     Assert.Equal("Leverans: א׳ תשרי ה׳תשפ״ד", swedish.Format("delivery", calendar, date))?
