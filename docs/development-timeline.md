@@ -24,6 +24,8 @@ The author asked how much compilation lazy JIT avoids through the shipping appâ€
 
 The author asked for exclusive specialization timings and shared an argument for lazy JIT based on the observed plateau in compiled bodies. The assistant kept the default-engine decision separate from this measurement and compared two private shipping processes. In both expansion passes, building dispatch receiver sets and checking conformance dominated. The assistant proposed testing reuse of receiver sets while respecting newly discovered shapes. [Exclusive phase measurements](validation/shipping-warm-requests-20261229/specialization-phases.md)
 
+The author asked to count repeated inventories in exact visit order and to distinguish positive and negative conformance answers. The assistant found that both expansions built 7,584 lists from just 27 ordered inventories each. Across expansions the memberships all matched but the order always differed. All 887,020 distinct conformance pairs retained their answers. This favors investigating pass-local inventory reuse first and measuring the cost of retaining negative answers separately. [Shipping receiver counts](validation/shipping-warm-requests-20261229/receiver-reuse.md)
+
 The author identified microcontrollers and apps embedding an interpreter on a JIT-restricted host, such as a future iPhone app, as possible uses. Their feasibility remains open. The assistant recorded the current engine roles in the [contributor guidelines](../AGENTS.md#choosing-an-execution-engine).
 
 ## 2026-12-29 â€” Website articles and development notes

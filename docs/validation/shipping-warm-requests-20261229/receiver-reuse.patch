@@ -1,0 +1,113 @@
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index 14346e19e..9d1c1afe2 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -1110,0 +1111,2 @@ fn decode_module_bytes(
++
++mod receiver_probe;
+diff --git a/runtime/codegen/src/receiver_probe.rs b/runtime/codegen/src/receiver_probe.rs
+new file mode 100644
+index 000000000..7043d2569
+--- /dev/null
++++ b/runtime/codegen/src/receiver_probe.rs
+@@ -0,0 +1,75 @@
++// Private measurement of existing work, scoped to one expansion of the joined module.
++use neoclr::metadata::Type;
++use serde_json::json;
++use std::{cell::RefCell, collections::HashMap, fs::File, io::BufWriter, path::PathBuf};
++
++thread_local! {
++    static ACTIVE: RefCell<Option<Pass>> = const { RefCell::new(None) };
++    static NEXT: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
++}
++
++#[derive(Default)]
++struct Pass {
++    source: usize,
++    types: HashMap<Type, usize>,
++    sets: HashMap<Vec<usize>, usize>,
++    builds: Vec<(usize, usize, bool)>,
++    pairs: HashMap<(usize, usize), [u64; 2]>,
++}
++
++impl Pass {
++    fn type_id(&mut self, ty: &Type) -> usize {
++        if let Some(id) = self.types.get(ty) {
++            return *id;
++        }
++        let id = self.types.len();
++        self.types.insert(ty.clone(), id);
++        id
++    }
++}
++
++pub fn begin(source: &neoclr::Module) {
++    ACTIVE.with_borrow_mut(|slot| {
++        assert!(slot.is_none());
++        *slot = Some(Pass { source: source as *const _ as usize, ..Pass::default() });
++    });
++}
++
++pub fn receivers(wave: usize, display: bool, receivers: &[Type]) {
++    ACTIVE.with_borrow_mut(|slot| {
++        let pass = slot.as_mut().unwrap();
++        let ordered = receivers.iter().map(|ty| pass.type_id(ty)).collect::<Vec<_>>();
++        let next = pass.sets.len();
++        let set = *pass.sets.entry(ordered).or_insert(next);
++        pass.builds.push((wave, set, display));
++    });
++}
++
++pub fn answer(module: &neoclr::Module, receiver: &Type, target: &Type, result: bool) {
++    ACTIVE.with_borrow_mut(|slot| {
++        if let Some(pass) = slot {
++            assert_eq!(module as *const _ as usize, pass.source);
++            let pair = (pass.type_id(receiver), pass.type_id(target));
++            pass.pairs.entry(pair).or_default()[usize::from(result)] += 1;
++        }
++    });
++}
++
++pub fn finish() {
++    let p = ACTIVE.with_borrow_mut(|slot| slot.take().unwrap());
++    let directory = PathBuf::from(std::env::var_os("SPEC_COUNTS").unwrap());
++    let number = NEXT.with(|n| n.replace(n.get()+1));
++    let mut types: Vec<_> = p.types.into_iter().collect();
++    types.sort_unstable_by_key(|(_, id)| *id);
++    let mut sets: Vec<_> = p.sets.into_iter().collect();
++    sets.sort_unstable_by_key(|(_, id)| *id);
++    let mut pairs: Vec<_> = p.pairs.into_iter().collect();
++    pairs.sort_unstable_by_key(|(key, _)| *key);
++    let out = json!({
++        "types": types.into_iter().map(|(ty, _)| ty).collect::<Vec<_>>(),
++        "sets": sets.into_iter().map(|(members, _)| members).collect::<Vec<_>>(),
++        "builds": p.builds, "pairs": pairs
++    });
++    let file = File::create(directory.join(format!("receivers-{number}.json"))).unwrap();
++    serde_json::to_writer(BufWriter::new(file), &out).unwrap();
++}
+diff --git a/runtime/codegen/src/selection.rs b/runtime/codegen/src/selection.rs
+index a9da3ef4c..ae8b04996 100644
+--- a/runtime/codegen/src/selection.rs
++++ b/runtime/codegen/src/selection.rs
+@@ -443,0 +444,6 @@ pub(super) fn implements_interface(input: &neoclr::Module, concrete: &Type, targ
++    let result = check_interface(input, concrete, target);
++    crate::receiver_probe::answer(input, concrete, target, result);
++    result
++}
++
++fn check_interface(input: &neoclr::Module, concrete: &Type, target: &Type) -> bool {
+diff --git a/runtime/codegen/src/specialization.rs b/runtime/codegen/src/specialization.rs
+index 7e92632db..270ae4fca 100644
+--- a/runtime/codegen/src/specialization.rs
++++ b/runtime/codegen/src/specialization.rs
+@@ -1206,0 +1207 @@ pub(crate) fn expand_tracking_methods(
++    crate::receiver_probe::begin(input);
+@@ -1217,0 +1219 @@ pub(crate) fn expand_tracking_methods(
++    crate::receiver_probe::finish();
+@@ -1307,0 +1310 @@ fn expand_validated(
++    let mut wave = 0;
+@@ -1308,0 +1312 @@ fn expand_validated(
++        wave += 1;
+@@ -1555,0 +1560 @@ fn expand_validated(
++            crate::receiver_probe::receivers(wave, super::selection::object_dispatch_contract(&contract), &receivers);

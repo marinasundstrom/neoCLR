@@ -1,0 +1,98 @@
+{
+  "passes": [
+    {
+      "builds": 7584,
+      "waves_with_builds": 14,
+      "distinct_ordered_sets": 27,
+      "repeated_builds": 7557,
+      "successive_builds": {
+        "unchanged": 7492,
+        "other": 51,
+        "appended": 40
+      },
+      "per_mode": {
+        "object_display": {
+          "builds": 39,
+          "distinct": 13
+        },
+        "extended": {
+          "builds": 7545,
+          "distinct": 14
+        }
+      },
+      "checks": {
+        "negative": {
+          "total": 14156699,
+          "distinct_pairs": 884723,
+          "repeats": 13271976
+        },
+        "positive": {
+          "total": 37794,
+          "distinct_pairs": 2297,
+          "repeats": 35497
+        }
+      },
+      "pairs_with_both_answers": 0,
+      "wave_mode_buckets": 28,
+      "changed_since_last_build_in_same_wave_and_mode": 0
+    },
+    {
+      "builds": 7584,
+      "waves_with_builds": 14,
+      "distinct_ordered_sets": 27,
+      "repeated_builds": 7557,
+      "successive_builds": {
+        "unchanged": 7492,
+        "other": 51,
+        "appended": 40
+      },
+      "per_mode": {
+        "object_display": {
+          "builds": 39,
+          "distinct": 13
+        },
+        "extended": {
+          "builds": 7545,
+          "distinct": 14
+        }
+      },
+      "checks": {
+        "negative": {
+          "total": 14156699,
+          "distinct_pairs": 884723,
+          "repeats": 13271976
+        },
+        "positive": {
+          "total": 37794,
+          "distinct_pairs": 2297,
+          "repeats": 35497
+        }
+      },
+      "pairs_with_both_answers": 0,
+      "wave_mode_buckets": 28,
+      "changed_since_last_build_in_same_wave_and_mode": 0
+    }
+  ],
+  "across_passes": {
+    "ordered_sets": {
+      "shared_distinct": 0,
+      "first_only": 27,
+      "second_only": 27,
+      "second_requests_seen_in_first": 0
+    },
+    "second_distinct_sets_matching_first_ignoring_order": 27,
+    "negative": {
+      "shared_distinct": 884723,
+      "first_only": 0,
+      "second_only": 0,
+      "second_requests_seen_in_first": 14156699
+    },
+    "positive": {
+      "shared_distinct": 2297,
+      "first_only": 0,
+      "second_only": 0,
+      "second_requests_seen_in_first": 37794
+    },
+    "pairs_observed_with_opposite_answers": 0
+  }
+}
