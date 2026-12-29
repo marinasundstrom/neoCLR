@@ -14,14 +14,17 @@ The endpoint sets `Content-Language` to identify the message language. Neo.Web a
 
 ## Show an inbox count in digits or words
 
-`GET /inbox` serves the same 21-file inbox to each reader. The endpoint chooses an English or Swedish catalogue from the negotiated UI language, reads its singular and plural file labels, and passes `HumanizedQuantity(21, files)` to the message. The Swedish noun `fil` has common gender, giving `tjugoen filer`.
+`GET /inbox?count=1` binds the query value to the handler’s `count: int` parameter. The endpoint chooses an English or Swedish catalogue from the negotiated UI language and passes `HumanizedQuantity(count, files)` to its message. The English template selects `digits`. The Swedish template selects `words` and uses the common gender of `fil`.
 
-| Accept-Language | Content-Language | Catalogue template | Response body |
-| --- | --- | --- | --- |
-| `en-US` | `en` | `Inbox: {0:digits}.` | Inbox: 21 files. |
-| `sv-SE` | `sv` | `Inkorgen innehåller {0:words}.` | Inkorgen innehåller tjugoen filer. |
+| Request | `Accept-Language: en-US` | `Accept-Language: sv-SE` |
+| --- | --- | --- |
+| `/inbox?count=0` | Inbox: 0 files. | Inkorgen innehåller noll filer. |
+| `/inbox?count=1` | Inbox: 1 file. | Inkorgen innehåller en fil. |
+| `/inbox?count=21` | Inbox: 21 files. | Inkorgen innehåller tjugoen filer. |
 
-The combined provider uses the request’s number conventions and the selected catalogue’s language for wording. The inbox falls back to English for French requests. Both endpoints report the language actually served. [English catalogue](resources/en.json) · [Swedish catalogue](resources/sv.json)
+Supply a nonnegative 32-bit integer. A missing, malformed, out-of-range or negative count returns HTTP 400.
+
+The combined provider uses the request’s number conventions and the selected catalogue’s language for wording. The inbox falls back to English for French requests. Both endpoints report the language actually served. The inbox’s typed response also varies on `Accept` because Neo.Web negotiates its representation. [English catalogue](resources/en.json) · [Swedish catalogue](resources/sv.json)
 
 ## Run the sample
 
@@ -32,4 +35,4 @@ Set `NeoClrBundleRoot` to a matching development SDK and put its compiler and ru
 ./run.sh jit
 ```
 
-Each run starts an ephemeral loopback listener, sends requests, checks the status, body and headers, then stops the application. The checks include weighted preferences, wildcard exclusion, malformed input and the US English default for an absent header.
+The JIT runner retains parameter attribute metadata for the class containing the bound inbox handler. Each run starts an ephemeral loopback listener, sends requests, checks the status, body and headers, then stops the application. The checks include weighted preferences, wildcard exclusion, malformed input and the US English default for an absent header.

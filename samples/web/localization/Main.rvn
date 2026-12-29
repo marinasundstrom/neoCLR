@@ -11,6 +11,7 @@ import Neo.Localization.*
 import Neo.Humanizer.*
 import Neo.Web.*
 import Neo.Web.HttpContext
+import Neo.Web.Http.*
 
 class LocalizedEndpoints {
     private val english: Localizer
@@ -36,25 +37,30 @@ class LocalizedEndpoints {
         return Respond(context, if context.UILanguage.Code == "fr" { "fr" } else { "en" }, message)
     }
 
-    func Inbox(context: HttpContext) -> Task<Result<unit, WebError>> {
+    func Inbox(context: HttpContext, count: int) -> HttpResult {
+        if count < 0 { return TypedResults.BadRequest() }
         let useSwedish = context.UILanguage.Code == "sv"
         let messages = if useSwedish { swedish } else { english }
         let wording = if useSwedish { Culture.SwedishSweden } else { Culture.EnglishUnitedStates }
         let files = CountedNoun(messages["FileOne"], messages["FileOther"], GrammaticalGender.Common)
         let provider = FormatProvider.Combine(context.Culture.NumberFormat, wording)
-        let message = messages.Format("Inbox", provider, HumanizedQuantity(21, files))
-        return Respond(context, wording.Language.Code, message)
+        let message = messages.Format("Inbox", provider, HumanizedQuantity(count, files))
+        SetLanguage(context, wording.Language.Code)
+        return TypedResults.Ok(message)
     }
 
     private func Respond(context: HttpContext, language: string, message: string) -> Task<Result<unit, WebError>> {
-        context.Response.SetHeader("Content-Language", language)!
-        context.Response.SetHeader("Vary", "Origin")!
+        SetLanguage(context, language)
         context.RespondText(message)
         return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
     }
+    private func SetLanguage(context: HttpContext, language: string) {
+        context.Response.SetHeader("Content-Language", language)!
+        context.Response.SetHeader("Vary", "Origin")!
+    }
 }
 
-async func Check(client: HttpClient, url: string, preferences: string[], language: string, expected: string) -> Task<()> {
+async func Check(client: HttpClient, url: string, preferences: string[], language: string, expected: string, vary: string = "Origin, Accept-Language") -> Task<()> {
     use request = HttpClientRequest.Create(HttpMethod.Get, url)!
     for preference in preferences {
         _ = request.Headers.Append("Accept-Language", preference)!
@@ -63,10 +69,26 @@ async func Check(client: HttpClient, url: string, preferences: string[], languag
     let body = (await HttpStringContent.Read(response.Content))!
     if body != expected || (int)response.StatusCode != 200 ||
         response.GetHeaderValues("Content-Language")[0] != language ||
-        response.GetHeaderValues("Vary")[0] != "Origin, Accept-Language" {
-        Panic("Unexpected localized response: " + body)
+        response.GetHeaderValues("Vary")[0] != vary {
+        Panic("Unexpected localized response: " + body + " (Vary: " + response.GetHeaderValues("Vary")[0] + ")")
     }
     Console.WriteLine(body)
+}
+
+async func CheckInbox(client: HttpClient, inbox: string) -> Task<()> {
+    let vary = "Origin, Accept, Accept-Language"
+    await Check(client, inbox + "?count=0", ["en-US"], "en", "Inbox: 0 files.", vary)
+    await Check(client, inbox + "?count=0", ["sv-SE"], "sv", "Inkorgen innehåller noll filer.", vary)
+    await Check(client, inbox + "?count=1", ["en-US"], "en", "Inbox: 1 file.", vary)
+    await Check(client, inbox + "?count=1", ["sv-SE"], "sv", "Inkorgen innehåller en fil.", vary)
+    await Check(client, inbox + "?count=21", [], "en", "Inbox: 21 files.", vary)
+    await Check(client, inbox + "?count=21", ["en-US;q=0.4, sv-SE;q=0.9"], "sv", "Inkorgen innehåller tjugoen filer.", vary)
+    await Check(client, inbox + "?count=1", ["fr-FR"], "en", "Inbox: 1 file.", vary)
+    for suffix in ["", "?count=abc", "?count=-1", "?count=2147483648"] {
+        use request = HttpClientRequest.Create(HttpMethod.Get, inbox + suffix)!
+        use response = (await client.Send(request))!
+        if (int)response.StatusCode != 400 { Panic("Expected HTTP 400 for /inbox" + suffix) }
+    }
 }
 
 async func Main() -> Task<()> {
@@ -78,7 +100,7 @@ async func Main() -> Task<()> {
     _ = app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English,
         [Culture.SwedishSweden, Culture.FrenchFrance, Culture.FrenchSwitzerland], [Language.French, Language.Swedish])!
     _ = app.MapContext("GET", "/elapsed", endpoints.Elapsed)!
-    _ = app.MapContext("GET", "/inbox", endpoints.Inbox)!
+    _ = app.MapGet("/inbox", endpoints.Inbox)!
     let lifetime = app.RunAsync()
     let baseUrl = "http://127.0.0.1:" + app.GetLocalPort()!.ToString()
     let url = baseUrl + "/elapsed"
@@ -93,12 +115,7 @@ async func Main() -> Task<()> {
     await Check(client, url, ["en-US;q=0, *"], "en", swedishFormat)
     await Check(client, url, ["sv;q=invalid, de"], "en", english)
     await Check(client, url, [], "en", english)
-    let inbox = baseUrl + "/inbox"
-    await Check(client, inbox, [], "en", "Inbox: 21 files.")
-    await Check(client, inbox, ["en-US"], "en", "Inbox: 21 files.")
-    await Check(client, inbox, ["sv-SE"], "sv", "Inkorgen innehåller tjugoen filer.")
-    await Check(client, inbox, ["en-US;q=0.4, sv-SE;q=0.9"], "sv", "Inkorgen innehåller tjugoen filer.")
-    await Check(client, inbox, ["fr-FR"], "en", "Inbox: 21 files.")
+    await CheckInbox(client, baseUrl + "/inbox")
     app.Stop()
     (await lifetime)!
 }

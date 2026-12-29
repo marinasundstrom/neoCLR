@@ -16,6 +16,19 @@ for name in System.Runtime System.Data System.Networking System.Web \
     modules+=(--module "$lib/$name.dll")
 done
 execution=(--execution "$engine")
-if [[ $engine == interpreter ]]; then execution+=(--instructions 1000000000); fi
+if [[ $engine == interpreter ]]; then
+    execution+=(--instructions 1000000000)
+elif [[ $engine == jit ]]; then
+    python3 - "${NEOCLR:-neoclr}" <<'PYROOTS'
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+resolve = runpy.run_path("../../../scripts/run-native-sample.py")["reflection_roots"]
+resolve(sys.argv[1], Path("bin/neoclr/WebLocalization.dll"),
+        ["Examples.WebLocalization.LocalizedEndpoints"], subprocess.check_call, attributes=True)
+PYROOTS
+    execution+=(--reflection-roots bin/neoclr/WebLocalization.reflection.json)
+fi
 "${NEOCLR:-neoclr}" run bin/neoclr/WebLocalization.dll "${execution[@]}" "${modules[@]}" \
     --system "$lib/System.runtime.neox" --object-root "$lib/System.Runtime.dll"
