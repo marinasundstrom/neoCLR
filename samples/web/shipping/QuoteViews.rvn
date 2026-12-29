@@ -59,7 +59,7 @@ class QuoteViews {
         }
         let messages = Messages(context)
         var html = source.Replace("@lang", context.UILanguage.Code)
-        for key in ["Title", "Intro", "Country", "Sweden", "France", "USA", "Weight", "Submit", "Result"] {
+        for key in ["SignIn", "Title", "Intro", "Country", "Sweden", "France", "USA", "Weight", "Submit", "Result"] {
             html = html.Replace("@" + key, Escape(messages[key]))
         }
         html = html.Replace("@weightValue", Escape(weight))

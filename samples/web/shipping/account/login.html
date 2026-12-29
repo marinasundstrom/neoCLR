@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Customer sign-in · Northline Shipping</title>
+  <link rel="stylesheet" href="/shipping.css">
+</head>
+<body>
+  <header><span class="mark" aria-hidden="true">↗</span> <a href="/">Northline Shipping</a></header>
+  <main>
+    <h1>Customer sign-in</h1>
+    <!-- error -->
+    <form method="post" action="/login">
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" name="password" autocomplete="current-password" required>
+      <button>Sign in</button>
+    </form>
+  </main>
+</body>
+</html>
