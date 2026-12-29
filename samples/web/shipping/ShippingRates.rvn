@@ -1,0 +1,29 @@
+import System.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.Data.Sql.*
+import System.Globalization.*
+import System.Optional.*
+import System.Result.*
+
+interface ShippingRates {
+    func Find(country: string) -> Task<Result<Optional<Money>, SqlError>>
+}
+
+class PostgresShippingRates : ShippingRates {
+    private val database: SqlDatabase
+    init(database: SqlDatabase) { self.database = database }
+
+    async func Find(country: string) -> Task<Result<Optional<Money>, SqlError>> {
+        use connection = (await database.Open())?
+        let parameters = ArrayList<SqlValue>()
+        parameters.Add(SqlValue.Text(country))
+        let rows = (await connection.Execute(SqlStatement("SELECT price_per_kg, currency_code FROM shipping_rates WHERE country_code = $1", parameters)))?
+        if rows.Count == 0 { return Ok(None) }
+        let Ok(text) = rows.Row(0).RequiredText("price_per_kg") else { return Failure(SqlError.InvalidState("Missing shipping rate")) }
+        let Ok(rate) = Decimal.Parse(text, Culture.Invariant) else { return Failure(SqlError.InvalidState("Invalid shipping rate")) }
+        let Ok(code) = rows.Row(0).RequiredText("currency_code") else { return Failure(SqlError.InvalidState("Missing tariff currency")) }
+        let Ok(currency) = Currency.Parse(code) else { return Failure(SqlError.InvalidState("Unknown tariff currency")) }
+        return Ok(Some(Money(rate, currency)))
+    }
+}

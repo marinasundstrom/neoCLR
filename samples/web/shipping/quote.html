@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="@lang">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>@Title · Northline Shipping</title>
+  <link rel="stylesheet" href="/shipping.css">
+</head>
+<body>
+  <header><span class="mark" aria-hidden="true">↗</span> Northline Shipping</header>
+  <main>
+    <h1>@Title</h1>
+    <p>@Intro</p>
+    <form action="/quote" method="post">
+      <label for="country">@Country</label>
+      <select id="country" name="country">
+        <option value="SE" @SE>@Sweden</option>
+        <option value="FR" @FR>@France</option>
+        <option value="US" @US>@USA</option>
+      </select>
+      <label for="weight">@Weight</label>
+      <input id="weight" name="weight" type="number" min="0.001" max="1000" step="0.001" value="@weightValue" required>
+      <button type="submit">@Submit</button>
+    </form>
+    <section class="result" aria-label="@Result"><!-- quote --></section>
+  </main>
+</body>
+</html>

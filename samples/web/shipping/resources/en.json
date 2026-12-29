@@ -1,0 +1,17 @@
+{
+  "Title": "Parcel quote",
+  "Intro": "Find the price of sending your parcel by destination and weight.",
+  "Country": "Destination country",
+  "Sweden": "Sweden",
+  "France": "France",
+  "USA": "United States",
+  "Weight": "Parcel weight (kg)",
+  "Submit": "Calculate quote",
+  "Result": "Your quote",
+  "InvalidWeight": "Enter a weight from 0.001 to 1,000 kg, in whole grams.",
+  "Unavailable": "Rates are temporarily unavailable. Please try again.",
+  "Unknown": "No rate is available for this destination.",
+  "Breakdown": "{0:G} kg at {1} per kg",
+  "UseForm": "Submit the parcel form to request a quote.",
+  "InvalidForm": "Please enter one destination and one weight."
+}

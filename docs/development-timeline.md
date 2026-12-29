@@ -1,5 +1,13 @@
 # Development conversation record
 
+## 2026-12-29 — A replicated Neo.Web reference application
+
+The author proposed a future web application using a database, Redis for caching and RabbitMQ so multiple service replicas can consume the same queues. WebSockets are an optional part of the idea.
+
+The assistant suggested extending the [shipping-label scenario](../samples/shipping-labels/). A customer submits a shipment, a worker prepares its label, and the customer can read its status through either replica. PostgreSQL would hold shipment state and Redis would cache status reads. A useful demonstration would stop a worker after it saves the label but before it acknowledges the delivery, then show that another worker can finish without creating a second label. The author then selected shipping for the first slice and asked for incremental prototype libraries modeled on the PostgreSQL binding. The [implementation plan](design/shipping-app.md) starts with concurrent SQL inserts, qualifies the broker binding independently and finishes with a two-replica crash test.
+
+The author then narrowed the starting point to a styled, server-rendered quote form, with localization and a data service supplied through dependency injection. The [starter sample](../samples/web/shipping/) uses a country rate and parcel weight. The author also suggested including currency. The rate now pairs a decimal price with its currency code, and the sample displays that same currency in each reader’s culture. The queue and label recovery plan follows this earlier customer-facing step.
+
 ## 2026-12-29 — Compose culture-aware formatting in application messages
 
 The author asked for formattable instants and durations and emphasized reusable building blocks for displaying data with a culture. The [Humanizer sample](../samples/humanizer/) supplies the values and comparison instant once. Each translation chooses its placeholders, the localizer supplies the culture, and the argument delegates to the existing temporal formatter or humanizer.
