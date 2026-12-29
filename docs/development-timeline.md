@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-30 — Remembering negative conformance results
+
+The author shared the split between first and repeated checks and left the implementation choice to the assistant. The assistant compared four table sizes on the recorded shipping traversal and limited reuse to one immutable module and pass. The chosen table avoided 51.4% of negative checks and left all positive checks on the existing path. The two specialization passes went from 117.19 to 114.87 s on lazy JIT and from 92.57 to 192.75 s on eager JIT. The assistant kept this implementation on the experiment branch. The results leave open whether reusing type IDs at inventory and contract boundaries could justify integration. [Cache sizing, correctness and runtime profile](validation/shipping-warm-requests-20261229/negative-conformance/README.md)
+
 ## 2026-12-29 — A mockable authentication boundary
 
 The author asked for authentication contracts that can be mocked and extended, as a separate slice from shipping idempotency. ASP.NET Core is the reference model. Neo.Web resolves a handler from the request scope and exposes the identity to later pipeline stages. Raven's closed authentication result keeps verified identity, absent credentials and rejected credentials distinguishable. The author then asked for endpoint `RequireAuthorization()`, citing [ASP.NET Core authorization](https://learn.microsoft.com/en-us/aspnet/core/security/authorization/introduction). The next slice adds the verified-user requirement and an optional application-defined policy. The author identified `AllowAnonymous()` as a later extension. With public endpoints as the default, its first concrete use is overriding an inherited or fallback policy.

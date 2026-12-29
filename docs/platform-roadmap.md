@@ -1513,7 +1513,7 @@ budgets. Compare completed requests within stated latency/CPU/memory bounds; nei
 short sequential screens nor faster internal operations establish capacity.
 The author retains lazy JIT and concurrent services as promising for heavy loads,
 with execution continuity central; current lazy compilation still blocks the
-requesting execution path. Study CoreCLR, HotSpot and Go mechanisms before tuning. The [shipping development-startup comparison](validation/shipping-warm-requests-20261229/jit-default.md) measures first use and an overlapping warm route, and identifies shared specialization and verification work before listening. The [runtime optimization history](validation/shipping-warm-requests-20261229/runtime-optimization-history.md) traces the changes, regression checks and measurements from the first web workloads through receiver memory and conformance profiling.
+requesting execution path. Study CoreCLR, HotSpot and Go mechanisms before tuning. The [shipping development-startup comparison](validation/shipping-warm-requests-20261229/jit-default.md) measures first use and an overlapping warm route, and identifies shared specialization and verification work before listening. The [runtime optimization history](validation/shipping-warm-requests-20261229/runtime-optimization-history.md) traces the changes, regression checks and measurements from the first web workloads through receiver memory profiling and the pass-local negative conformance cache experiment.
 This is an author-directed HTTP workstream, not a GC-default promotion or a wholesale
 reordering of unrelated platform milestones.
 

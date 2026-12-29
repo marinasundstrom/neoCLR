@@ -1,0 +1,15 @@
+--- a/runtime/codegen/src/answers.rs
++++ b/runtime/codegen/src/answers.rs
+@@ -2,0 +3 @@
++use std::io::{BufWriter, Write};
+@@ -11,0 +13 @@
++    trace: Option<BufWriter<std::fs::File>>,
+@@ -41,0 +44,3 @@
++        let trace = p.trace.get_or_insert_with(|| BufWriter::with_capacity(1024 * 1024, std::fs::OpenOptions::new().append(true).create(true).open(std::env::var("NEG_TRACE").unwrap()).unwrap()));
++        let word = ((key.0 as u64) << 32) | ((key.1 as u64) << 1) | u64::from(answer);
++        trace.write_all(&word.to_le_bytes()).unwrap();
+@@ -51,0 +57,4 @@
++    if let Some(mut trace) = p.trace {
++        trace.write_all(&u64::MAX.to_le_bytes()).unwrap();
++        trace.flush().unwrap();
++    }
