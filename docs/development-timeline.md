@@ -14,6 +14,8 @@ The author asked whether lazy JIT should become the development default, accepti
 
 The author asked to scan reachable bodies once per stable set and to verify the dispatch targets before comparing shipping startup. The assistant compared two lazy builds and recovered identical targets across 42 waves. The author then shared proposals about CoreCLR and asked to distinguish time before managed entry, web application initialization and HTTP response time. The assistant measured these boundaries separately and used a smaller PostgreSQL-backed ASP.NET Core quote endpoint to examine ReadyToRun and tiering. Shared stubs and more extensive on-demand preparation remain proposals. [Dispatch and startup evidence](validation/shipping-warm-requests-20261229/jit-default.md#scanning-receivers-once-per-reachability-wave)
 
+The author then asked to reuse the existing graph when a newly requested host root is already reachable and to investigate both JIT modes because they share preparation work. The assistant used exact method rows from specialization and selection as the reuse criterion. The proposed persistent and demand-driven linker designs remain separate investigations. [Host-root qualification](validation/shipping-warm-requests-20261229/jit-default.md#adding-a-host-root-to-an-already-selected-program)
+
 The author identified microcontrollers and apps embedding an interpreter on a JIT-restricted host, such as a future iPhone app, as possible uses. Their feasibility remains open. The assistant recorded the current engine roles in the [contributor guidelines](../AGENTS.md#choosing-an-execution-engine).
 
 ## 2026-12-29 — Website articles and development notes

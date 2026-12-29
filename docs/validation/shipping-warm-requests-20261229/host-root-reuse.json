@@ -1,0 +1,132 @@
+{
+  "baseline_commit": "5b631b264",
+  "machine": "Apple M1, macOS ARM64",
+  "comparison": "One private release process per binary and JIT mode. Lazy launches overlapped with build/test activity. Eager processes started together after both lazy runs completed. All used the same PostgreSQL database and submitted country=SE&weight=2.5.",
+  "inputs": {
+    "ShippingQuotes.dll": "fecc5191981c1cea73e6ee188a1143922507e74cfd8e3942673b20c78ec21485",
+    "ShippingQuotes.reflection.json": "604136a0c430c386c6e68f8b508fc804c480511cf3c2f74efe9d6104c7f8ed82",
+    "qualified-host.dylib": "e4eae980b233f04fe15fe0a25341c67c8565c54ea230c1fc4524665c5f993feb"
+  },
+  "instrumented_codegen": {
+    "baseline": "699f4959bd5af633840dc945c3929cfd994487c5f053c814640206a8ee2fc7e9",
+    "updated": "80f4bad31f05256fee7d93b8561d22f6ab888505844f1b7c470ca90a523dde5d"
+  },
+  "compared_artifacts": {
+    "baseline": {
+      "raw_sha256": "4b7f43db1321d664a8c0d1450d2cef5dd5225cf1c478691aabca755fa02ef608",
+      "raw_bytes": 119800096
+    },
+    "updated": {
+      "raw_sha256": "c783c794f83182d7ce43ed40711000a148b90a6abd7703361621336b5000c504",
+      "raw_bytes": 119800096
+    },
+    "baseline-eager": {
+      "raw_sha256": "4b7f43db1321d664a8c0d1450d2cef5dd5225cf1c478691aabca755fa02ef608",
+      "raw_bytes": 119800096
+    },
+    "updated-eager": {
+      "raw_sha256": "c783c794f83182d7ce43ed40711000a148b90a6abd7703361621336b5000c504",
+      "raw_bytes": 119800096
+    }
+  },
+  "matched_hashes": {
+    "module": "7cc9554664e679237a89fd936204d94681167bb2c8ecaa17232065ef2520f7d7",
+    "roots": "faa6d5db7f170e747dc42501d10bd5fa892586d2ba2c861a067a954d6d5745f4",
+    "dispatch": "5cec0afae45e7f54152a325d823daa1f795f0429927b1d544f3ecd130736ce37",
+    "report_with_specialization_types_sorted_by_expanded_row": "50ed2ccf8b87a3dab98c098d868fbce0ad79ab3cda5af6fddff45c76627a093a"
+  },
+  "host_root_count": 273,
+  "selected_methods": 11397,
+  "selected_types": 3554,
+  "specialization_type_rows": 2447,
+  "dispatch_tables": {
+    "interfaceDispatch": 599,
+    "objectDisplayDispatch": 3,
+    "classVirtualDispatch": 18,
+    "stringInterfaceDispatch": 5,
+    "charObjectDispatch": 1,
+    "scalarInterfaceDispatch": 1
+  },
+  "observations": {
+    "baseline": {
+      "processed_methods_per_specialization": [
+        11392,
+        11395,
+        11395
+      ],
+      "selected_methods_per_pass": [
+        11394,
+        11397,
+        11397
+      ],
+      "seconds": {
+        "listen": 694.912,
+        "page": 704.758,
+        "get": 9.846,
+        "warm": 0.294,
+        "quote": 4.536,
+        "process_cpu_to_linked_inventory": 416.66,
+        "launch_to_linked_inventory": 590.013
+      }
+    },
+    "updated": {
+      "processed_methods_per_specialization": [
+        11392,
+        11395
+      ],
+      "selected_methods_per_pass": [
+        11394,
+        11397
+      ],
+      "seconds": {
+        "listen": 479.15,
+        "page": 489.476,
+        "get": 10.326,
+        "warm": 0.162,
+        "quote": 4.166,
+        "process_cpu_to_linked_inventory": 295.97,
+        "launch_to_linked_inventory": 374.186
+      }
+    },
+    "baseline-eager": {
+      "processed_methods_per_specialization": [
+        11392,
+        11395,
+        11395
+      ],
+      "selected_methods_per_pass": [
+        11394,
+        11397,
+        11397
+      ],
+      "seconds": {
+        "listen": 637.733,
+        "page": 637.773,
+        "get": 0.041,
+        "warm": 0.03,
+        "quote": 0.075,
+        "process_cpu_to_linked_inventory": 401.5,
+        "launch_to_linked_inventory": 446.984
+      }
+    },
+    "updated-eager": {
+      "processed_methods_per_specialization": [
+        11392,
+        11395
+      ],
+      "selected_methods_per_pass": [
+        11394,
+        11397
+      ],
+      "seconds": {
+        "listen": 545.747,
+        "page": 545.78,
+        "get": 0.033,
+        "warm": 0.021,
+        "quote": 0.049,
+        "process_cpu_to_linked_inventory": 304.2,
+        "launch_to_linked_inventory": 347.053
+      }
+    }
+  }
+}

@@ -1257,6 +1257,10 @@ pub(super) fn select_inventory_with_host_roots(
     })
 }
 
+pub(super) fn host_root_row(source: usize, compiled: usize, name: &str) -> Value {
+    json!({"sourceIndex":source,"compiledIndex":compiled,"name":name,"reason":"explicit runtime adapter"})
+}
+
 fn select_validated_inventory(
     input: &neoclr::Module,
     root: &str,
@@ -1558,7 +1562,7 @@ fn select_validated_inventory(
             "policy":"verified nominal byte-array backing; identity-preserving views and intrinsic storage field"})));
     let report = json!({"schema":"neoclr-aot-selection-v1", "module":input.name, "root":root,
         "entryArguments": matches!(input.functions[*root_index].parameters.as_slice(), [Type::ArrayRef(t)] if **t == Type::String),
-        "hostRoots": host_roots.iter().map(|i| json!({"sourceIndex":i,"compiledIndex":rows.binary_search(i).unwrap(),"name":input.functions[*i].name,"reason":"explicit runtime adapter"})).collect::<Vec<_>>(),
+        "hostRoots": host_roots.iter().map(|i| host_root_row(*i, rows.binary_search(i).unwrap(), &input.functions[*i].name)).collect::<Vec<_>>(),
         "policy":"explicit closed world with constructed-class implicit interface dispatch; ordinary selected bodies retained; verified Object-slot dispatch replaces private slot bodies; bounded class virtual dispatch; no dynamic loading",
         "scalarInterfaceDispatch":scalar_dispatch, "charObjectDispatch":char_dispatch, "stringInterfaceDispatch":string_dispatch, "interfaceDispatch":dispatch, "objectDisplayDispatch":object_dispatch, "classVirtualDispatch":class_dispatch, "arrayBackingProjection":array_backing,
         "referenceArrayBackingProjections": reference_backings.iter().filter_map(|source| type_rows.binary_search(source).ok().map(|compiled| json!({"sourceIndex":source,"compiledIndex":compiled}))).collect::<Vec<_>>(),

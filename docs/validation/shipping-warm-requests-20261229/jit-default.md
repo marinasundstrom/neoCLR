@@ -114,6 +114,23 @@ The first home request took 8.71 s. Its immediate repeat took 0.16 s. By the fir
 
 For a minimal control, a native IL `Main` returning zero ran against the shipping host, system seed and an empty dependency module with managed lazy JIT, native GC and stack budgeting. All five fresh processes returned zero and compiled exactly one body. Median process launch through exit was **96 ms** (84–522 ms). The shipping workload exercises much more framework preparation before entering its first body. [All timings and per-milestone compiler counters](dispatch-discovery.json)
 
+### Adding a host root to an already selected program
+
+Task-queue pumping and reflection-array construction can require additional host entry points after the first selection. The linker keeps the method rows visited by its most recent successful specialization. For each requested host root it checks that the original declaration is closed and nongeneric and that the exact source row appears in both the processed set and the current selection. The compiled row, name and adapter reason then populate the host-root report in the requested order. A miss takes the existing full expansion and selection path. No state is shared between compilations.
+
+These checks run in the common linker before the JIT chooses eager or lazy body compilation. Private release probes of both versions serialized the final executable module and complete linker report at the same point in preparation. This covers the host roots, restored source identities, all dispatch tables and reflection metadata. HTTP timings include writing this diagnostic output. All probes used the same shipping assembly, retention file, native host and local PostgreSQL database. Each fetched the home page twice and submitted the same English quote for a 2.5 kg parcel bound for Sweden.
+
+For the comparison, “linked inventory ready” is the interval from creating the private launch log immediately before process spawn to creating the report file at the end of link preparation, before serializing it. A separate observer sampled cumulative process CPU time at that boundary. The first-page clock includes report serialization and the HTTP client. Lazy launches overlapped with build and test work. The eager pair started together after both lazy processes had finished. Each configuration has one observation. Compare each engine with its own baseline.
+
+The task-queue root introduced three selected methods, so both versions ran discovery again. The subsequent reflection-array getter already had an entry. Reuse eliminated the third pass in both engines. All four runs produced the same linked module, 273 ordered host-root entries, 11,397 selected methods and six dispatch tables. The only report difference was the discovery order of 2,447 specialized types. Comparing those rows by their unique expanded index preserved every field, including the original definition and type arguments. This comparison establishes equivalence within this build. It makes no cross-build stability guarantee for row numbers.
+
+| Engine | CPU to linked inventory, before → after | Launch to linked inventory, before → after | Launch to first verified page, before → after |
+| --- | ---: | ---: | ---: |
+| Lazy JIT | 416.66 → 295.97 s | 590.01 → 374.19 s | 704.76 → 489.48 s (30.5% shorter) |
+| Eager JIT | 401.50 → 304.20 s | 446.98 → 347.05 s | 637.77 → 545.78 s (14.4% shorter) |
+
+Both engines returned the expected page and the 120.00 quote before and after the change. The earlier 24-minute observation came from a different comparison. For future lookup work, one candidate to profile is source-identity restoration, which searches specialization rows by expanded index for each applicable selected row. [Inputs, hashes, pass counts and HTTP timings](host-root-reuse.json)
+
 ### CoreCLR reference workload
 
 A .NET 11.0.0 ASP.NET Core app serves a small English HTML form and handles the same Swedish-destination quote through a parameterized Npgsql query against the same local PostgreSQL rates table. It registers the data source with dependency injection and disables connection pooling. It omits the shipping app’s accounts, localization, serialization and other endpoints. This measures a common request path and illustrates the effects of CoreCLR settings. It cannot measure a framework-to-framework speed ratio. [Reference app](coreclr-quote/Program.cs)

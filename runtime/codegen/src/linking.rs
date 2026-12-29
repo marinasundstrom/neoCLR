@@ -62,6 +62,38 @@ fn check_inventory_size(
     Ok(())
 }
 
+// Before source identities are restored, selection rows refer to the expanded
+// module. A closed nongeneric declaration keeps its joined source row. Require
+// evidence that both specialization and selection actually processed that row.
+fn reuse_selected_host_roots(
+    joined: &neoclr::Module,
+    processed_methods: &std::collections::HashSet<usize>,
+    report: &mut Value,
+    roots: &[usize],
+) -> Result<bool, Error> {
+    let functions = report["functions"].as_array().unwrap();
+    let mut host_roots = Vec::with_capacity(roots.len());
+    for &source in roots {
+        if !processed_methods.contains(&source) {
+            return Ok(false);
+        }
+        super::specialization::validate_host_root(joined, source)?;
+        let Ok(i) = functions.binary_search_by_key(&(source as u64), |row| {
+            row["sourceIndex"].as_u64().unwrap()
+        }) else {
+            return Ok(false);
+        };
+        let row = &functions[i];
+        host_roots.push(super::selection::host_root_row(
+            source,
+            row["compiledIndex"].as_u64().unwrap() as usize,
+            row["name"].as_str().unwrap(),
+        ));
+    }
+    report["hostRoots"] = Value::Array(host_roots);
+    Ok(true)
+}
+
 pub fn prepare(
     app: &neoclr::Module,
     dependencies: &[neoclr::Module],
@@ -568,12 +600,14 @@ pub fn prepare(
             relationships
         })
         .collect();
+    let mut processed_methods = std::collections::HashSet::new();
     let mut specialized = if super::specialization::required(&joined) {
-        Some(super::specialization::expand_with_conformance(
+        Some(super::specialization::expand_tracking_methods(
             &joined,
             &source_conformance,
             root,
             &reflection_roots,
+            &mut processed_methods,
         )?)
     } else {
         None
@@ -590,6 +624,28 @@ pub fn prepare(
         &reflection_roots,
         &reference_backings,
     )?;
+    let mut select_host_roots =
+        |roots: &[usize], selected: &mut neoclr::Module, report: &mut Value| -> Result<(), Error> {
+            if reuse_selected_host_roots(&joined, &processed_methods, report, roots)? {
+                return Ok(());
+            }
+            let (expanded, expansion) = super::specialization::expand_tracking_methods(
+                &joined,
+                &source_conformance,
+                root,
+                roots,
+                &mut processed_methods,
+            )?;
+            (*selected, *report) = super::selection::select_inventory_with_host_roots(
+                &expanded,
+                root,
+                false,
+                roots,
+                &super::selection::reference_array_backings(&expansion),
+            )?;
+            specialized = Some((expanded, expansion));
+            Ok(())
+        };
     if context.is_some_and(|c| c.bind_task_queue) {
         // Host pumping is an explicit additional reachability root, never a fake
         // call inserted into guest CIL. Only the verified source-owned queue type
@@ -641,20 +697,7 @@ pub fn prepare(
         }
         if !host_roots.is_empty() {
             host_roots.extend_from_slice(&reflection_roots);
-            specialized = Some(super::specialization::expand_with_conformance(
-                &joined,
-                &source_conformance,
-                root,
-                &host_roots,
-            )?);
-            let expanded = &specialized.as_ref().unwrap().0;
-            (selected, report) = super::selection::select_inventory_with_host_roots(
-                expanded,
-                root,
-                false,
-                &host_roots,
-                &super::selection::reference_array_backings(&specialized.as_ref().unwrap().1),
-            )?;
+            select_host_roots(&host_roots, &mut selected, &mut report)?;
         }
     }
     let array_handle_getter = if context.is_some_and(|c| c.reference_arena)
@@ -675,20 +718,7 @@ pub fn prepare(
         if !roots.contains(&getter) {
             roots.push(getter);
         }
-        specialized = Some(super::specialization::expand_with_conformance(
-            &joined,
-            &source_conformance,
-            root,
-            &roots,
-        )?);
-        let expanded = &specialized.as_ref().unwrap().0;
-        (selected, report) = super::selection::select_inventory_with_host_roots(
-            expanded,
-            root,
-            false,
-            &roots,
-            &super::selection::reference_array_backings(&specialized.as_ref().unwrap().1),
-        )?;
+        select_host_roots(&roots, &mut selected, &mut report)?;
         Some(methods[getter].clone())
     } else {
         None
@@ -1858,6 +1888,75 @@ pub(crate) fn rename_nominal(
         .map_err(|e| e.to_string())?;
     *module = rewritten;
     Ok(())
+}
+
+#[cfg(test)]
+mod host_root_tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn reachable_host_roots_match_full_selection_and_missing_overloads_require_expansion() {
+        let input = neoclr::assemble(
+            r#"
+.module Roots
+.function Read(Boolean) -> Int32
+ldc.i4 1
+ret
+.end
+.function Read(Int32) -> Int32
+ldarg 0
+ret
+.end
+.function Main() -> Int32
+ldc.i4 42
+call Read(Int32)
+ret
+.end
+"#,
+        )
+        .unwrap();
+        let mut processed = HashSet::new();
+        let expand = |roots: &[usize], processed: &mut HashSet<usize>| {
+            let (module, _) = crate::specialization::expand_tracking_methods(
+                &input, &input, "Main", roots, processed,
+            )
+            .unwrap();
+            crate::selection::select_inventory_with_host_roots(&module, "Main", true, roots, &[])
+                .unwrap()
+        };
+        let (selected, mut report) = expand(&[], &mut processed);
+        let roots = [2, 1, 2];
+        let (expected, expected_report) = expand(&roots, &mut HashSet::new());
+        assert!(reuse_selected_host_roots(&input, &processed, &mut report, &roots).unwrap());
+        assert_eq!(report, expected_report);
+        assert_eq!(
+            serde_json::to_value(selected).unwrap(),
+            serde_json::to_value(expected).unwrap()
+        );
+
+        // Either missing proof takes the full path, even if an overload with
+        // the same name was kept. A failed attempt leaves the old report intact.
+        for (visited, additional) in [(HashSet::from([1]), 2), (HashSet::from([0, 1, 2]), 0)] {
+            assert!(
+                !reuse_selected_host_roots(&input, &visited, &mut report, &[1, additional])
+                    .unwrap()
+            );
+            assert_eq!(report, expected_report);
+        }
+        let (_, expanded_report) = expand(&[0], &mut processed);
+        assert_eq!(expanded_report["hostRoots"][0]["sourceIndex"], 0);
+        assert!(processed.contains(&0));
+
+        let mut open = input.clone();
+        open.functions[1].generic_parameters.push(Some("T".into()));
+        let error = reuse_selected_host_roots(&open, &processed, &mut report, &[1]).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "host roots require closed nongeneric declarations"
+        );
+        assert_eq!(report, expected_report);
+    }
 }
 
 #[cfg(test)]

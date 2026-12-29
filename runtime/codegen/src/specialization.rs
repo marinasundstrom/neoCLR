@@ -1184,6 +1184,16 @@ pub(crate) fn expand_with_conformance(
     root: &str,
     host_roots: &[usize],
 ) -> Result<(neoclr::Module, Value), Error> {
+    expand_tracking_methods(input, conformance, root, host_roots, &mut Default::default())
+}
+
+pub(crate) fn expand_tracking_methods(
+    input: &neoclr::Module,
+    conformance: &neoclr::Module,
+    root: &str,
+    host_roots: &[usize],
+    processed_methods: &mut std::collections::HashSet<usize>,
+) -> Result<(neoclr::Module, Value), Error> {
     if input.types.len() > crate::limits::INPUT_TYPES
         || input.functions.len() > crate::limits::INPUT_FUNCTIONS
     {
@@ -1191,7 +1201,26 @@ pub(crate) fn expand_with_conformance(
     }
     // Only the immutable source participates in lookup reuse. The growing
     // expanded inventory is separate, as is any original conformance proof.
-    input.with_metadata_lookups(|input| expand_validated(input, conformance, root, host_roots))
+    input.with_metadata_lookups(|input| {
+        expand_validated(input, conformance, root, host_roots, processed_methods)
+    })
+}
+
+pub(super) fn validate_host_root(input: &neoclr::Module, index: usize) -> Result<(), Error> {
+    let f = input
+        .functions
+        .get(index)
+        .ok_or("host root index out of range")?;
+    if !f.generic_parameters.is_empty()
+        || f.owner.as_ref().is_some_and(|owner| {
+            input
+                .type_definition(owner)
+                .is_none_or(|t| !t.generic_parameters.is_empty())
+        })
+    {
+        return Err("host roots require closed nongeneric declarations".into());
+    }
+    Ok(())
 }
 
 fn expand_validated(
@@ -1199,6 +1228,7 @@ fn expand_validated(
     conformance: &neoclr::Module,
     root: &str,
     host_roots: &[usize],
+    processed_methods: &mut std::collections::HashSet<usize>,
 ) -> Result<(neoclr::Module, Value), Error> {
     let roots: Vec<_> = input
         .functions
@@ -1238,19 +1268,7 @@ fn expand_validated(
     };
     let mut pending = vec![root_instance];
     for &index in host_roots {
-        let f = input
-            .functions
-            .get(index)
-            .ok_or("host root index out of range")?;
-        if !f.generic_parameters.is_empty()
-            || f.owner.as_ref().is_some_and(|owner| {
-                input
-                    .type_definition(owner)
-                    .is_none_or(|t| !t.generic_parameters.is_empty())
-            })
-        {
-            return Err("host roots require closed nongeneric declarations".into());
-        }
+        validate_host_root(input, index)?;
         if context
             .instances
             .iter()
@@ -1957,6 +1975,7 @@ fn expand_validated(
         "methods": context.instances.iter().filter(|v| !v.methods.is_empty() || !v.types.is_empty()).map(|v| json!({"sourceIndex":v.source,"expandedIndex":v.row,"definition":input.functions[v.source].definition.clone().unwrap_or(neoclr::metadata::MemberId { module: input.name.clone(), revision: input.revision.clone(), index: v.source as u32 }),"name":input.functions[v.source].name,"sourceOrigin":input.functions[v.source].origin,"arguments":v.methods,"typeArguments":v.types})).collect::<Vec<_>>(),
         "types": context.shapes.iter().filter(|v| v.lexical_only || !v.arguments.is_empty()).map(|v| json!({"lexicalOnly":v.lexical_only,"sourceIndex":v.source,"expandedIndex":v.row,"definition":input.types[v.source].definition,"name":input.types[v.source].name,"compiledName":v.name,"arguments":v.arguments})).collect::<Vec<_>>()});
     separate_static_overloads(&mut expanded, &visited);
+    *processed_methods = visited;
     Ok((expanded, report))
 }
 
@@ -2386,7 +2405,7 @@ ret
         let original = serde_json::to_value(&source).unwrap();
         let (expanded, report) = super::expand(&source, "Main").unwrap();
         let (linear, linear_report) =
-            super::expand_validated(&source, &source, "Main", &[]).unwrap();
+            super::expand_validated(&source, &source, "Main", &[], &mut Default::default()).unwrap();
         assert_eq!(
             serde_json::to_value(&expanded).unwrap(),
             serde_json::to_value(&linear).unwrap()
@@ -2419,7 +2438,7 @@ ret
         let (expanded, report) =
             super::expand_with_conformance(&projected, &source, "Main", &[]).unwrap();
         let (linear, linear_report) =
-            super::expand_validated(&projected, &source, "Main", &[]).unwrap();
+            super::expand_validated(&projected, &source, "Main", &[], &mut Default::default()).unwrap();
         assert_eq!(
             serde_json::to_value(&expanded).unwrap(),
             serde_json::to_value(&linear).unwrap()
@@ -2475,7 +2494,7 @@ ret
             }
             assert_eq!(
                 super::expand(&invalid, "Main").unwrap_err().to_string(),
-                super::expand_validated(&invalid, &invalid, "Main", &[])
+                super::expand_validated(&invalid, &invalid, "Main", &[], &mut Default::default())
                     .unwrap_err()
                     .to_string(),
                 "mutation {mutation} changed diagnostics"
