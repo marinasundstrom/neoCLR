@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Added canonical RFC 4648 Base64 encoding and decoding in System.Text. Malformed input reports its UTF-8 byte offset. The Basic authentication test now consumes the standard library decoder.
+
 - Exercised authentication and endpoint authorization with an explicitly registered HTTP Basic test handler and an injected credential verifier.
 
 - Added endpoint authorization with a handler-provided HTTP challenge, optional application policies and authorization checks before argument binding. Public output caching bypasses authentication-enabled apps.
