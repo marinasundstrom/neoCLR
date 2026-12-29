@@ -1,0 +1,29 @@
+module Neo.Localization
+
+import System.*
+import System.Introspection.*
+import System.Optional.*
+
+/// Displays enum values using a caller-selected catalogue.
+public extension EnumDisplayExtensions for Enum {
+    /// Returns the translation, including an empty translation, when a named member has a matching key.
+    /// Falls back to the enum's ordinary display when the attribute, member or translation is absent.
+    func GetDisplayName(localizer: Localizer) -> string {
+        let name = self.ToString()
+        for member in self.GetType().GetFields() {
+            if member.Name == name && member.IsLiteral {
+                for attribute in member.GetCustomAttributesData() {
+                    if attribute.AttributeType.Equals(typeof(DisplayAttribute)) {
+                        for argument in attribute.GetConstructorArguments() {
+                            if argument.Value is string key && localizer.Find(key) is Some(let label) {
+                                return label
+                            }
+                        }
+                    }
+                }
+                return name
+            }
+        }
+        return name
+    }
+}
