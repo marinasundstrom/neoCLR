@@ -23,7 +23,11 @@ ett brev
 two people
 tjugoen filer
 soixante-et-onze lettres
+1re place / première place
+quatre-vingt-dixième
 septante-et-une lettres
+1re place / première place
+nonantième
 HTTP server response ID
 HttpServerResponseId
 httpServerResponseId

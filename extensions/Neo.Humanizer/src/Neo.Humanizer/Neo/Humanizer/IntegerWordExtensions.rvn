@@ -19,6 +19,10 @@ public extension IntegerWordExtensions for int {
     /// Spells the position in invariant English.
     func ToOrdinalWords() -> string => IntegerWords.Render(self, Culture.Invariant, true, GrammaticalGender.Neuter)
 
-    /// Spells the position in English or Swedish. Other languages use localized digits.
+    /// Spells the position in English, Swedish or French. Other languages use localized digits.
     func ToOrdinalWords(culture: Culture) -> string => IntegerWords.Render(self, culture, true, GrammaticalGender.Neuter)
+
+    /// Uses première for a feminine French first position. Other French positions share a form.
+    func ToOrdinalWords(culture: Culture, gender: GrammaticalGender) -> string =>
+        IntegerWords.Render(self, culture, true, if culture.Language.Code == "fr" { gender } else { GrammaticalGender.Neuter })
 }

@@ -48,6 +48,9 @@ func Main() {
     let letters = CountedNoun("lettre", "lettres", GrammaticalGender.Feminine)
     for culture in [Culture.FrenchFrance, Culture.FrenchSwitzerland] {
         Console.WriteLine(71.ToQuantity(letters, culture, QuantityDisplay.Words))
+        let feminine = GrammaticalGender.Feminine
+        Console.WriteLine(1.Ordinalize(culture, feminine) + " place / " + 1.ToOrdinalWords(culture, feminine) + " place")
+        Console.WriteLine(90.ToOrdinalWords(culture))
     }
 
     let identifier = "HTTPServerResponseID"

@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
-- Added French cardinal spellout and masculine/feminine counted nouns for France and Switzerland. The new FrenchFrance numeric profile uses EUR and a decimal comma for currency.
+- Added French cardinal and ordinal spellout, numeric ordinals (1er or 1re) and masculine/feminine counted nouns for France and Switzerland. The new FrenchFrance numeric profile uses EUR and a decimal comma for currency.
 
 - Added ToQuantity for signed integer counts with explicit noun forms, gender and digits or words in English and Swedish. Neo.Humanizer now references Neo.Localization.Abstractions for its cardinal plural rules.
 
