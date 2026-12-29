@@ -10,7 +10,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Updated PostgreSQL socket awaits to use task continuations and reduced wire-buffer copying. The [four-client shipping comparison](docs/validation/shipping-warm-requests-20261229/README.md#postgresql-connection-setup-and-scheduling) covers the interpreter, JIT and AOT with the existing deadlines.
 
-- Added contributor guidelines for choosing NeoClr.Testing, NeoClr.Benchmarking and end-to-end workloads, including how to interpret timing and allocation measurements.
+- Added contributor guidelines for choosing NeoClr.Testing, NeoClr.Benchmarking and end-to-end workloads, including how to interpret timing and allocation measurements. Recorded JIT development, AOT deployment qualification and interpreter comparison as the intended engine roles.
 
 - Reclaim the interpreter’s bounded call-target cache when it fills and reuse indexed type lookup during signature validation. The [warm shipping request comparison](docs/validation/shipping-warm-requests-20261229/README.md) records the effects on HTML, JSON, XML and PostgreSQL requests. Added standalone macOS AOT results for the same workload with stress and paced collection, including concurrent quote failures and launch-to-listen timings.
 

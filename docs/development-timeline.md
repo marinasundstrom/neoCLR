@@ -1,5 +1,11 @@
 # Development conversation record
 
+## 2026-12-29 — Execution engines for development and deployment
+
+After testing the shipping quote through localhost and a phone tunnel, the author identified the JIT as the preferred engine for application development and AOT as the deployment target. The author also wants the interpreter as a comparison when diagnosing shared bottlenecks. The [shipping measurements](validation/shipping-warm-requests-20261229/README.md#postgresql-connection-setup-and-scheduling) illustrate why both the engine and the network path matter.
+
+The author identified microcontrollers and apps embedding an interpreter on a JIT-restricted host, such as a future iPhone app, as possible uses. Their feasibility remains open. The assistant recorded the current engine roles in the [contributor guidelines](../AGENTS.md#choosing-an-execution-engine).
+
 ## 2026-12-29 — Website articles and development notes
 
 While reviewing the localized inbox example, the author asked to keep development notes in contributor documentation and follow the website’s prescribed article formats. The [editorial checklist](design/feature-pages.md#editing-a-platform-page) now uses the inbox to illustrate the distinction. The website shows the request and translated response. The repository holds the engine qualification results.
