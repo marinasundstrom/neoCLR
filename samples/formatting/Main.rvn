@@ -99,6 +99,7 @@ func Main() {
     let dates = DateFormatter()
     Console.WriteLine(dates.Format(newYear, "d", Culture.EnglishUnitedStates))
     Console.WriteLine(dates.Format(newYear, "d", Culture.EnglishUnitedKingdom))
+    Console.WriteLine(dates.Format(newYear, "dddd d MMMM yyyy", Culture.SwedishSweden))
     let hebrew = Culture.HebrewIsrael.DateTimeFormat.WithCalendar(Calendar.Hebrew)
     Console.WriteLine(hebrew.FormatDate(newYear)!)
 

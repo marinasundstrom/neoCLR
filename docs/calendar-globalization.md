@@ -174,3 +174,10 @@ The executable Raven consumers cover formatting, arithmetic, discovery/fallback,
 Hebrew numerals and immutable policy visibility. Run `verify_globalization.py` with
 `--bridge`, `--runtime` and `--runner` (the measure_async diagnostic host); its larger
 contract fixture needs a one-million-instruction limit, not the CLI's default limit.
+
+
+## Calendar names in date patterns
+
+All shipped culture profiles support format-context weekday and month names for both Gregorian and Hebrew dates. The invariant profile uses US English names. The weekday follows the absolute day. The Hebrew month follows the calendar year, including the single Adar in common years. The tables use ICU 77.1 (CLDR 47) date-format parts for abbreviated and wide names, sampled in UTC. The patterns use neoCLR’s documented subset of .NET-style date fields. [Unicode calendar symbols](https://unicode.org/reports/tr35/tr35-dates.html#Calendar_Elements)
+
+`System.Globalization` owns calendar names, numeric conventions and date patterns. Neo.Humanizer consumes those contracts for absolute display and supplies language-specific phrases such as “yesterday”. Neo.Localization supplies translated application messages and shared plural selection.

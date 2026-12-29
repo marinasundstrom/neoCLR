@@ -87,7 +87,7 @@ public class DateTimeFormat {
     }
 
     /// Supports empty/G/d for the selected numeric date, and O/o for invariant Gregorian yyyy-MM-dd.
-    /// Other specifiers fault. Selected-calendar range failures retain InvalidDateError.
+    /// Custom date patterns combine weekday, day, month and year fields. Selected-calendar range failures retain InvalidDateError.
     func FormatDate(date: System.Time.Date, format: string) -> System.Result<string, System.Time.InvalidDateError> {
         let writer = FormatWriter()
         _ = TryWriteDate(date, format, writer)?
@@ -109,8 +109,8 @@ public class DateTimeFormat {
             }
             return Ok(rules.TryWriteDate(writer, year, month, day))
         }
-        Panic("Unsupported Date format")
-        return Failure(System.Time.InvalidDateError())
+        if format.Utf8Bytes.Length == 1 { Panic("Unsupported Date format") }
+        return DatePattern.TryWrite(date, self, format, writer)
     }
 
     /// Supports empty/G for existing culture precision, O/o for invariant seven-digit precision,

@@ -1,0 +1,72 @@
+module System.Globalization
+
+import System.*
+import System.Time.*
+import System.Result.*
+
+internal class DatePattern {
+    static func TryWrite(date: Date, settings: DateTimeFormat, pattern: string, writer: FormatWriter) -> Result<bool, InvalidDateError> {
+        let culture = settings.Culture
+        let calendar = settings.Calendar
+        let year = calendar.GetYear(date)?
+        let month = calendar.GetMonth(date)?
+        let day = calendar.GetDay(date)?
+        let bytes = pattern.Utf8Bytes
+        let start = writer.BytesWritten
+        var cursor = 0
+        while cursor < bytes.Length {
+            let first = cursor
+            let token = bytes[cursor]
+            cursor += 1
+            var written = false
+            if token == 100 || token == 77 || token == 121 {
+                while cursor < bytes.Length && bytes[cursor] == token { cursor += 1 }
+                let width = cursor - first
+                if token == 100 && (width == 3 || width == 4) {
+                    written = writer.TryWrite(CalendarNames.Weekday(culture.Name, width == 3, date.DayNumber % 7))
+                } else if token == 77 && (width == 3 || width == 4) {
+                    if calendar.Id == "hebrew" {
+                        var index = month - 1
+                        if month >= 6 && !calendar.IsLeapYear(year)! {
+                            index = if month == 6 { 13 } else { month }
+                        }
+                        written = writer.TryWrite(CalendarNames.HebrewMonth(culture.Name, width == 3, index))
+                    } else {
+                        written = writer.TryWrite(CalendarNames.Month(culture.Name, width == 3, month - 1))
+                    }
+                } else if (token == 100 || token == 77) && width <= 2 {
+                    written = WriteNumber(writer, if token == 100 { day } else { month }, width, culture)
+                } else if token == 121 && (width == 4 || width == 2) {
+                    written = WriteNumber(writer, if width == 2 { year % 100 } else { year }, width, culture)
+                } else {
+                    Panic("Unsupported date pattern field")
+                }
+            } else if token == 39 {
+                while cursor < bytes.Length && bytes[cursor] != 39 { cursor += 1 }
+                if cursor == bytes.Length { Panic("Unterminated date pattern literal") }
+                written = writer.TryWrite(System.Text.Utf8.Decode(bytes.Slice(first + 1, cursor - first - 1))!)
+                cursor += 1
+            } else if token == 47 {
+                written = writer.TryWrite(settings.DateSeparator)
+            } else if token == 32 || token == 44 || token == 46 || token == 45 {
+                written = writer.TryWriteAscii(token)
+            } else {
+                Panic("Unsupported date pattern literal")
+            }
+            if !written {
+                writer.Rollback(start)
+                return Ok(false)
+            }
+        }
+        return Ok(true)
+    }
+
+    private static func WriteNumber(writer: FormatWriter, number: int, minimum: int, culture: Culture) -> bool {
+        let width = if minimum == 1 && number >= 10 { 2 } else { minimum }
+        let digitSize = if culture.Name == "ar-EG" { 2 } else { 1 }
+        var offset = 0
+        if !writer.TryReserve(width * digitSize, out offset) { return false }
+        _ = DateTimeFormatDigits.WriteDigits(writer.Storage, offset, number, width, digitSize)
+        return true
+    }
+}

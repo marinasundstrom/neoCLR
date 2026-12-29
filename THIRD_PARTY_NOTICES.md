@@ -228,3 +228,5 @@ reviewed tool dependencies. See [toolchain attribution](third-party/raven-tools/
 including [Raven's MIT license](third-party/raven-tools/upstream/raven/LICENSE) and
 [upstream notices](third-party/raven-tools/upstream/raven/THIRD-PARTY-NOTICES.txt).
 The pinned source revision and text hashes accompany those files.
+
+The calendar display names in `CalendarNames.rvn` come from ICU 77.1 and CLDR 47. [Unicode License V3](third-party/unicode/LICENSE.txt)

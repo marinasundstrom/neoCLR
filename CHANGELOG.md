@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Date formatting supports named weekdays and months in custom patterns for all built-in cultures and the Gregorian and Hebrew calendars.
+
 - Added `DisplayAttribute` and `GetDisplayName(localizer)` for localized enum labels with member-name fallback.
 
 - Native enum member metadata retains field attribute targets. Reflection enumerates named constants as public static literal fields on the interpreter and JIT.
