@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-29 — Website articles and development notes
+
+While reviewing the localized inbox example, the author asked to keep development notes in contributor documentation and follow the website’s prescribed article formats. The [editorial checklist](design/feature-pages.md#editing-a-platform-page) now uses the inbox to illustrate the distinction. The website shows the request and translated response. The repository holds the engine qualification results.
+
 ## 2026-12-29 — A replicated Neo.Web reference application
 
 The author proposed a future web application using a database, Redis for caching and RabbitMQ so multiple service replicas can consume the same queues. WebSockets are an optional part of the idea.

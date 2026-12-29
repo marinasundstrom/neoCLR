@@ -77,8 +77,12 @@ guides can likewise assume programming experience and reuse a familiar example.
   symbols, or a generated API page for native symbols supplied by the overlay.
   Put links in prose and keep code copyable.
 - State a limitation beside the operation it affects. Put shared preview
-  availability in one note or badge. Keep build history and validation logs in
-  the repository, and link detailed measurements from the relevant claim.
+  availability in one note or badge.
+- Write website updates in the format of the destination page. For example,
+  show the request and the translated response in a feature overview. Record
+  the interpreter and JIT checks in repository development notes. Use the
+  [changelog](../../CHANGELOG.md) for change history and the
+  [development timeline](../development-timeline.md) for design discussions.
 
 ### Article review checklist
 
@@ -89,6 +93,9 @@ guides can likewise assume programming experience and reuse a familiar example.
    a decision, a needed instruction or a useful qualification?
 4. When moving detail, preserve existing bookmarks and leave a path to the
    tutorial, sample or reference that now covers it.
+5. Does each addition belong in this page's overview, tutorial or reference
+   format? Move implementation progress, test reports and integration notes
+   to contributor documentation. Keep instructions a reader needs to run the example.
 
 ## Editorial direction — 2026-09-23
 
