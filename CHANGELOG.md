@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Compared eager and lazy JIT startup on the shipping app and added a repeatable first-request and overlapping-route probe. Recorded current framework parity and the remaining preparation and scheduling costs.
+
 - Retain the shipping account handlers’ parameter attributes so the JIT can register the signed-in customer routes.
 
 - The shipping demo reads its optional account password through the process environment snapshot supported by the native JIT host.

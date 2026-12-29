@@ -1,0 +1,98 @@
+# Should application development default to lazy JIT?
+
+The development goal is a short time from editing a handler to seeing its first correct response. An idle listener measures only part of that experience. The shipping sample exercises route registration, authentication, template loading, reflection, localization and a PostgreSQL query. AOT remains a separate deployment choice. Its build can perform native compilation in advance, while the deployed process still loads resources, builds routes and initializes application state.
+
+**Recommendation.** Target lazy JIT for application development. Keep it opt-in until shared preparation is substantially faster and a cold handler allows unrelated ready requests to make progress. Keep eager available for predictable first calls and native qualification. The current data supports continuing the experiment. It does not qualify a default switch.
+
+## Shipping app results
+
+One fresh process per mode ran the same integrated assembly and native host, with a paced collector, local PostgreSQL and separate loopback ports on an Apple M1. Both started together. They competed for CPU and memory on an active development machine. This is a paired functional qualification and a timing observation, not an isolated performance estimate. The 20 quote measurements are sequential and use fresh HTTP connections. Each POST verifies the English 120.00 SEK quote for a 2.5 kg parcel. Times include a local curl subprocess. The startup clock starts at codegen launch with an already built app. It excludes the Raven build, debugger attachment and the public tunnel. [Raw timings, checks and binary fingerprints](jit-startup.json)
+
+| Observation | Eager | Lazy |
+| --- | ---: | ---: |
+| Launch to listening message | 20 min 53.0 s | 19 min 2.0 s |
+| Launch to first verified page | 20 min 53.2 s | 19 min 15.5 s |
+| First home GET after listening | 40 ms | 13.37 s |
+| First PostgreSQL quote POST | 46 ms | 7.26 s |
+| Next 20 quote POSTs, median / p95 | 35.9 / 37.5 ms | 52.1 / 70.7 ms |
+| First shipment JSON / second JSON | 26 / 24 ms | 5.25 s / 31 ms |
+
+Lazy delivered a usable page 97.7 seconds sooner (7.8%) in this pair. It still took over nineteen minutes. In a separate eager run the same app reached its listener in 21 min 40 s. Native compilation and prep matter on this workload even when no framework rebuild is required.
+
+After warming the home route, the client issued the first shipment JSON request and then another home GET about 25 ms later. With lazy, the JSON request was still outstanding. The home request took 5.23 s against five controls of 24–35 ms. With eager, JSON had already completed when the second client checked; home took 17 ms against 16–17 ms controls. Only the lazy trial demonstrated overlap. Together with the blocking receive in the resolver, this identifies a concrete continuity problem. The probe does not partition the five seconds between compilation, scheduling and handler execution.
+
+Both modes passed the JavaScript-disabled sign-in, cookies, account isolation, sign-out and Swedish quote checks, plus shipment and mass JSON/XML, HTTP 406 and invalid-weight cases. The native account fixture needed explicit attribute retention for instance-handler parameters on both modes. None of these checks needed a lazy-specific language-feature workaround. They cover this application, not the whole SDK.
+
+To reproduce, use the seeded sample database and supply the sample sign-in environment variable. From the shipping sample directory, run the following separately on unused private ports. This reusable probe includes the sample build in its startup clock; pass the prepared native launch command to isolate startup as in the paired run. For promotion evidence, alternate fresh processes on a quiet host, report failures and measure compiler memory independently.
+
+```sh
+probe=../../../docs/validation/shipping-warm-requests-20261229/measure-jit-startup.py
+python3 "$probe" eager 55081 -- ./run.sh jit 55081 5432
+python3 "$probe" lazy  55082 -- ./run.sh jit 55082 5432
+```
+
+## Where the time goes
+
+| Phase | Eager JIT | Lazy JIT |
+| --- | --- | --- |
+| Load and select | Verify assemblies, specialize closed generics, find reachable methods, resolve dispatch and reflection roots | Same closed-world preparation |
+| Prepare to run | Lower and compile selected bodies, validate frames and publish executable code | Analyze the selected graph, prepare GC maps, slots and typed entry trampolines, and start the compiler worker |
+| First use | Enter the compiled body | On the first call, the invoking managed thread waits while the worker lowers, compiles, validates and publishes the body |
+| Repeated calls | Use the prepared code | Reuse the published target through a stable entry point |
+| Memory and errors | Pay for bodies on unused paths and detect native compilation errors there before entering the app | Retain compilation state so a later call can produce its body. A first-use compilation error can surface after the app has accepted traffic |
+
+The shipping startup samples captured both modes in the same dispatch-selection loop before either listened. In a one-second sample per process, 141 samples in each were attributed to the same call site inside `select_validated_inventory`. These snapshots locate work; they do not measure its fraction of total launch time. Changing the body-compilation policy alone cannot remove this phase. The [selection loop](../../../runtime/codegen/src/selection.rs), [eager entry](../../../runtime/codegen/src/jit.rs) and [lazy worker](../../../runtime/codegen/src/jit_lazy.rs) show where the paths diverge.
+
+A later one-second sample of the eager account-enabled launch found 129 of 150 samples under `Profile::cast_targets` while lowering selected bodies. This suggests two distinct improvements to test. Reuse discoveries about constructed and boxed types during each immutable selection pass, where every dispatch contract currently scans the reached bodies. Separately, cache the set of valid targets for repeated casts within a compilation profile. The earlier [boxed-character selection experiment](../selection-box-scan-20261028/README.md) shows why the set must be recomputed after newly reachable methods are discovered. Validate identical selection and fault behavior before timing an optimization.
+
+In the matched runs below, both processes were still in dispatch selection at three minutes and both were in generic specialization at ten minutes. The ten-minute samples include `expand_validated → implements_interface → assignable`. [The specializer](../../../runtime/codegen/src/specialization.rs) builds a set of possible receivers for each contract and checks each owner against the declaring interface. Several methods on one interface can require the same conformance answer. Measure whether reusing those answers within the expansion pays off, keyed by the complete constructed owner and target, with an explicit memory bound. The selected-module cache in `DispatchRelations` uses type-row indices and cannot directly identify open or constructed owners at this earlier stage.
+
+At eighteen minutes both processes sampled inside `object_upcasts::verify`. In the lazy sample, 145 of 153 verifier samples were in `bind_member_references` during relinking of the verification projection. The binder requests only the resolved definition identity. The resolver can clone and substitute an entire method body. A first shared optimization to benchmark is a validated identity-only lookup for this operation. It must preserve scoped overload resolution, generic instantiation and invalid-reference diagnostics. Skipping verification would change the contract.
+
+## What existing measurements support
+
+The October production-codegen cohort ran three launches per configuration on macOS ARM64. For JSON with synchronous GC, median ready time improved from 12.800 s to 9.954 s. First-response latency after readiness increased from 3 ms to 1.697 s. Warm throughput improved from 1,936 to 2,123 responses/s while warm p99 increased from 33.4 to 54.2 ms. Lazy compiled 870 of 1,599 selected methods on this JSON workload. On the small compute fixture with the same collector, readiness was essentially tied at 2.489 s eager and 2.465 s lazy. These different workloads and the placement policy used by each mode matter when applying the results to the SDK. [Evidence, configuration and raw data](../lazy-jit-optimization-20261026/README.md)
+
+The archived per-launch `readyThroughFirstResponseSeconds` metric measures a useful first reply. It includes both preparation and the first call. Values below are medians of the measured totals for each configuration.
+
+| Payload and GC | Eager launch to first response | Lazy launch to first response | Time saved |
+| --- | ---: | ---: | ---: |
+| Plain, synchronous | 13.438 s | 12.339 s | 1.099 s |
+| JSON, synchronous | 12.802 s | 11.662 s | 1.140 s |
+| Plain, concurrent | 15.591 s | 12.317 s | 3.274 s |
+| JSON, concurrent | 15.520 s | 13.404 s | 2.116 s |
+
+All four medians favor lazy for a developer waiting on one initial response. The cost of the same policy under a burst of arriving clients is visible in the separate traffic cohort. [Per-launch HTTP measurements](../lazy-jit-optimization-20261026/default-http-results.json.gz)
+
+Under cold traffic at 150 offered requests/s for 15 seconds, both eager configurations completed every arrival eventually. Lazy with synchronous GC completed 88.40%, and lazy with concurrent GC completed 78.42%. The concurrent-lazy runs each timed out their first 32 clients at a three-second deadline. Those requests are absent from successful-response latency percentiles. Collectors and code placement influence these results independently of compilation policy. In the retained two-app awaited-I/O case, concurrent lazy improved tails over synchronous lazy at higher CPU cost, while synchronous eager also met that target. [Cold traffic and awaited-I/O results](../lazy-jit-optimization-20261026/README.md#processing-continuity-and-next-boundaries)
+
+## Feature parity audit
+
+Both modes use the same managed instruction lowering. New Raven features that reach that lowering through ordinary calls do not require a separate implementation in each JIT. The risk concentrates at the boundaries where the paths diverge.
+
+| Boundary | What to exercise |
+| --- | --- |
+| Dynamic calls and metadata | Register an instance handler with parameters, resolve it through DI, and execute JSON/XML converters with retained attributes. Under-retention may be visible only when the handler is registered or invoked. |
+| Lazy entry and host callbacks | First-call the same method through a direct call, a stored callable and an async completion. The native trampoline requires the status/out-buffer ABI. The resolver is associated with the invoking managed thread. |
+| Stack and GC | A cold call adds a trampoline frame. Check correct fault and unwinding near the stack limit. Under live GC, lazy keeps checked stores where eager can establish whole-graph proofs. Preserve root and barrier behavior in any optimization. |
+| Native code storage | On Apple ARM64 lazy reserves a bounded 64 MiB arena with fallback. Eager ordinarily uses system placement. Executable publication and address stability must hold after fallback. Windows lazy qualification remains open. |
+
+The lazy path also scans the entire selected function slice to find a single requested index on each compiler miss in `lower_methods`. Directly indexing the requested function is a small, measurable candidate once the dominant shared stages are timed. This observation alone does not establish a material share of the shipping delay.
+
+## What neoCLR can reuse
+
+- **From eager execution:** Keep a full compilation option for qualification and for workloads requiring predictable first-use latency. Share validated dispatch inventories, signature resolution and safe local summaries between modes. A cached inventory would need keys for the exact assemblies, retention roots, target and compiler/host contracts. An edit that changes an interface implementation can change the reachable methods of an unchanged caller.
+- **From lazy execution:** Use measured method demand to locate preparation that could move off the launch path. Stable entry identities already support recursion and stored function values. Keep their GC, stack-limit, unwind and publication invariants if the warm path is shortened.
+- **From CoreCLR:** Treat the timing of first compilation and the quality of generated code as separate choices. CoreCLR can start with quick JIT or ReadyToRun and optimize later. For neoCLR, caching compatible framework preparation is an independent experiment from introducing multiple machine-code versions. [Microsoft compilation settings](https://learn.microsoft.com/en-us/dotnet/core/runtime-config/compilation)
+- **From HotSpot:** A baseline that already runs gives a compiler queue freedom to prioritize hot code. Moving a blocking compilation to a worker alone gives the faulting request no way to proceed. Letting unrelated ready requests run first would require preserving their roots, resumption state and cancellation when compilation finishes. [Oracle HotSpot performance guide](https://docs.oracle.com/en/java/javase/24/vm/java-hotspot-virtual-machine-performance-enhancements.html)
+- **From V8:** Sparkplug deliberately trades optimization opportunities for a low compilation cost and uses interpreter-compatible frames. A fast initial representation could reduce route warm-up, but mixing neoCLR interpreter and native frames first needs an explicit calling, heap and stack-walking contract. [V8 Sparkplug design](https://v8.dev/blog/sparkplug)
+
+## Sequence of experiments
+
+1. **Time shared preparation.** Split launch into load/verification, generic specialization, dispatch closure, flow/GC-map preparation, body compilation and application initialization. The first low-risk candidate is reusing results of repeated dispatch and cast-target queries inside one immutable compilation. Compare selected method identities and faults against eager mode, and measure retained memory. This can benefit lazy, eager and AOT build time.
+2. **Measure progress during a first call.** Warm one route, enter a different cold route and issue a request to the warm route while compilation is outstanding. Repeat with both requests needing the same cold callee. Only the first case can benefit from letting independent work run. Neither a native worker thread nor a faster listener guarantees it.
+3. **Choose the cheapest improvement that addresses the measured wait.** If scratch startup is dominant, evaluate reusable preparation for unmodified framework assemblies. If the first body on a request dominates, investigate cheaper lowering or a measured set of framework methods prepared in advance. If compiler waits repeatedly stall unrelated work, test suspending the caller with its roots published. Re-run the same workloads after each change. The earlier direct-call experiment already found small, inconsistent gains after accounting for code placement.
+
+## Decision criteria
+
+Keep eager selectable even if lazy becomes the development default. Qualify on at least a short CLI program, a real web app, and a concurrent cold-route workload. Measure process launch to first verified response, the first invocation of a previously unused route, warm latency distributions and retained memory with the same collector and host. Include a warm request issued while another route encounters a compiler miss. Repeat alternating fresh processes after a handler-only edit and a dependency change. Check stable function identity, stack limits, GC roots, panic/failure cleanup and parity on each shipping JIT host before a default change. A separate tiering or interpreter-to-native transition project is not a prerequisite for testing a useful on-demand default.
