@@ -1,6 +1,7 @@
 module NeoClr.WebTests
 
 import System.*
+import System.Concurrency.*
 import System.Concurrency.Tasks.*
 import System.Result.*
 import System.Web.Http.*
@@ -101,6 +102,20 @@ class TestCredentials : BasicCredentialVerifier {
     }
 }
 
+class ClientCancellationProbe {
+    val Entered = Promise<unit>()
+    val Release = Promise<string>()
+    var Observed: CancellationToken = default
+
+    func Wait(context: HttpContext) -> Task<string> {
+        Observed = context.RequestAborted
+        _ = Entered.Complete(())
+        return Release.Task
+    }
+}
+
+func Echo([FromBody] value: string, label: string) -> string => label + ":" + value
+
 async func CheckBasic() -> Task<bool> {
     let server = InProcessServer()
     use builder = WebApplication.CreateBuilder()
@@ -109,21 +124,46 @@ async func CheckBasic() -> Task<bool> {
     use app = builder.Build()!
     app.UseAuthentication()!
     app.MapGet("/private", Who)!.RequireAuthorization()!
+    app.MapPost("/echo", Echo)!
+    let probe = ClientCancellationProbe()
+    app.MapGet("/wait", probe.Wait)!
     let lifetime = app.RunAsync()
-    var passed = await BasicResponse(server, [], 401)
+    use client = server.CreateClient()
+    var passed = await BasicResponse(client, [], 401)
     for invalid in ["Basic !!!=", "Basic YQ==", "Basic dTr/", "Basic c2FtOng=", "Basic dToK", "Bearer other"] {
-        passed = (await BasicResponse(server, [HttpHeader("Authorization", invalid)], 401)) && passed
+        passed = (await BasicResponse(client, [HttpHeader("Authorization", invalid)], 401)) && passed
     }
     let valid = HttpHeader("Authorization", "bAsIc  c2FtOnRow6k6NDI=")
-    passed = (await BasicResponse(server, [valid, valid], 401)) && passed
-    passed = (await BasicResponse(server, [valid], 200)) && passed
+    passed = (await BasicResponse(client, [valid, valid], 401)) && passed
+    passed = (await BasicResponse(client, [valid], 200)) && passed
+    let mediaType = MediaType.Parse("application/json")!
+    let body = HttpStringContent.Create("\"café\"", mediaType)!
+    use response = (await client.Post("/echo?label=in-process", body))!
+    let content = (await HttpStringContent.Read(response.Content))!
+    passed = (int)response.StatusCode == 200 && content == "in-process:café" && passed
+    use caller = CancellationTokenSource()
+    let pending = client.Get("/wait", caller.Token)
+    await probe.Entered.Task
+    caller.Cancel()
+    passed = probe.Observed.IsCancellationRequested && passed
+    // Observe cancellation without propagating it out of the test task.
+    let settled = Promise<unit>()
+    pending.OnCompleted(() => { _ = settled.Complete(()) })
+    _ = probe.Release.Complete("done")
+    await settled.Task
+    passed = pending.IsCancelled && passed
+    client.Dispose()
+    use second = server.CreateClient()
+    passed = (await BasicResponse(second, [valid], 200)) && passed
     app.Stop()
     (await lifetime)!
     return passed
 }
 
-async func BasicResponse(server: InProcessServer, headers: HttpHeader[], status: int) -> Task<bool> {
-    use response = (await server.Send(HttpMethod.Get, "/private", headers))!
+async func BasicResponse(client: HttpClient, headers: HttpHeader[], status: int) -> Task<bool> {
+    use request = HttpClientRequest.Get("http://test.local/private")!
+    for header in headers { request.Headers.Append(header.Name, header.Value)! }
+    use response = (await client.Send(request))!
     if (int)response.StatusCode != status { return false }
     if status == 200 { return (await HttpStringContent.Read(response.Content))! == "customer-42" }
     let challenges = response.GetHeaderValues("WWW-Authenticate")

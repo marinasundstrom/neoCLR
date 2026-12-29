@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Added InProcessServer.CreateClient to the Neo.Web test harness. A buffered HttpHandler sends client requests through the app pipeline without opening sockets.
+
 - Added canonical RFC 4648 Base64 encoding and decoding in System.Text. Malformed input reports its UTF-8 byte offset. The Basic authentication test now consumes the standard library decoder.
 
 - Exercised authentication and endpoint authorization with an explicitly registered HTTP Basic test handler and an injected credential verifier.

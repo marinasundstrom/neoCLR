@@ -55,3 +55,30 @@ wrong credentials, and a valid UTF-8 password containing a colon. Only the test
 verifier knows the fixture credentials. No listener or shipping endpoint uses
 them. A network deployment of Basic requires HTTPS because Base64 credentials
 are reversible. [HTTP Basic specification](https://www.rfc-editor.org/rfc/rfc7617.html)
+
+### Exercise the pipeline with HttpClient
+
+Register an `InProcessServer` as `WebServer` before building the test app.
+Start the app, then create a client from that same server:
+
+```raven
+let lifetime = app.RunAsync()
+use client = server.CreateClient()
+use response = (await client.Get("/who"))!
+let text = (await HttpStringContent.Read(response.Content))!
+app.Stop()
+(await lifetime)!
+```
+
+The client resolves relative URLs against `http://test.local/`. Its terminal
+`HttpHandler` dispatches directly to the running application's middleware,
+routing, binding and result mapping. The authentication fixture exercises 401
+challenges, repeated headers, UTF-8 JSON content and a query value this way.
+Caller cancellation reaches `HttpContext.RequestAborted` on an in-flight request.
+The fixture also disposes one client and uses a second client against the same
+app. The app owns the server lifetime.
+
+This is a buffered test transport. Request and response bodies each fit in the
+64 KiB memory stream. Keep socket tests for HTTP wire framing, TLS, disconnects,
+streaming backpressure and real network timings. Direct `server.Send` remains
+available for tests that need server-side request objects. [ASP.NET Core TestServer](https://learn.microsoft.com/en-us/aspnet/core/test/middleware)
