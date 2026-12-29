@@ -43,7 +43,7 @@ python3 "$probe" lazy  55082 -- ./run.sh jit 55082 5432
 
 The shipping startup samples captured both modes in the same dispatch-selection loop before either listened. In a one-second sample per process, 141 samples in each were attributed to the same call site inside `select_validated_inventory`. These snapshots locate work; they do not measure its fraction of total launch time. Changing the body-compilation policy alone cannot remove this phase. The [selection loop](../../../runtime/codegen/src/selection.rs), [eager entry](../../../runtime/codegen/src/jit.rs) and [lazy worker](../../../runtime/codegen/src/jit_lazy.rs) show where the paths diverge.
 
-A later one-second sample of the eager account-enabled launch found 129 of 150 samples under `Profile::cast_targets` while lowering selected bodies. This suggests two distinct improvements to test. Reuse discoveries about constructed and boxed types during each immutable selection pass, where every dispatch contract currently scans the reached bodies. Separately, cache the set of valid targets for repeated casts within a compilation profile. The earlier [boxed-character selection experiment](../selection-box-scan-20261028/README.md) shows why the set must be recomputed after newly reachable methods are discovered. Validate identical selection and fault behavior before timing an optimization.
+A later one-second sample of the eager account-enabled launch found 129 of 150 samples under `Profile::cast_targets` while lowering selected bodies. This suggests two distinct improvements to test. Reuse discoveries about constructed and boxed types during each immutable selection pass, where the baseline scanned the reached bodies for each dispatch contract. Separately, cache the set of valid targets for repeated casts within a compilation profile. The earlier [boxed-character selection experiment](../selection-box-scan-20261028/README.md) shows why the set must be recomputed after newly reachable methods are discovered. Validate identical selection and fault behavior before timing an optimization.
 
 In the matched runs below, both processes were still in dispatch selection at three minutes and both were in generic specialization at ten minutes. The ten-minute samples include `expand_validated → implements_interface → assignable`. [The specializer](../../../runtime/codegen/src/specialization.rs) builds a set of possible receivers for each contract and checks each owner against the declaring interface. Several methods on one interface can require the same conformance answer. Measure whether reusing those answers within the expansion pays off, keyed by the complete constructed owner and target, with an explicit memory bound. The selected-module cache in `DispatchRelations` uses type-row indices and cannot directly identify open or constructed owners at this earlier stage.
 
@@ -75,7 +75,59 @@ Two private lazy JIT processes started together on the same development machine 
 
 The first page arrived 1.09 s earlier in this pair. One pair on a busy host cannot establish an end-to-end speedup. Both processes still spent nearly eighteen minutes reaching that page.
 
-At roughly five, ten and fifteen minutes into the paired lazy launches, stack samples from both processes showed `dispatch_targets_with_array`. For each dynamic contract this routine scans the reached methods and their instructions to discover possible receivers. The next measurement should count those scans and unique reached sets. That would show how much work can be shared while preserving the target set as new methods become reachable.
+At roughly five, ten and fifteen minutes into the paired lazy launches, stack samples from both processes showed `dispatch_targets_with_array`. In that implementation each dynamic contract scanned the reached methods and their instructions to discover possible receivers.
+
+### Scanning receivers once per reachability wave
+
+A dispatch wave starts after the selector has followed all pending direct calls. Its set of reachable methods stays fixed until the selector follows the new targets it discovers. The selector now walks those bodies once to collect constructors, array backings, explicit boxes, dynamic invocation result boxes and boxed primitives. Every contract queries the same snapshot. A subsequent wave builds a fresh snapshot, and final table emission reuses the last one. Types retained solely to verify conformance can contribute targets during discovery. They are excluded when emitting executable dispatch tables.
+
+Two instrumented release binaries ran the shipping app with lazy JIT on private loopback ports, using the same assembly, retention roots, PostgreSQL database and native host. The baseline was `b83cf0171`. Both captured ordered receiver/method pairs for each nonempty contract in each wave, followed by the complete selection report including empty dispatch tables, selected methods and selected types. The selection timer covered receiver discovery and generation of the report in memory. Startup timing also included writing the evidence to disk, application initialization and the first request. The processes overlapped on a busy Apple M1, with the baseline started first and native tests running during part of the comparison. Treat the results as one observation per binary.
+
+| Shipping app, lazy JIT | Baseline | Shared receiver scan |
+| --- | ---: | ---: |
+| Selection time, summed across three passes | 908.50 s | 205.74 s |
+| Launch to listener | 24 min 4.4 s | 14 min 2.6 s |
+| Launch to first verified page | 24 min 14.7 s | 14 min 11.7 s |
+| First home GET after listening | 10.27 s | 9.09 s |
+| First PostgreSQL quote POST | 7.08 s | 4.30 s |
+
+The ordered wave targets and final reports matched byte for byte across 24,556,671 bytes. Each pass took 14 waves. Across the three passes the baseline performed at least 24,393 body scans for contracts with nonempty targets alone. The updated selector built 42 receiver snapshots. The last pass selected 11,397 methods and 3,554 types. Both apps returned the English home page and the expected 120.00 SEK quote. [Counts, timings and fingerprints](dispatch-discovery.json)
+
+The second pass adds the host task-queue drain root. The third adds the reflection array execution-handle getter as a host root. For this workload the second and third passes have identical wave targets, functions, types and dispatch tables. Only the reported host roots change. This gives a concrete test for avoiding repeated specialization and selection when an additional host root is already reachable. Any shortcut must still preserve its source identity, root report and verification. [Host root discovery](../../../runtime/codegen/src/linking.rs)
+
+### Separating runtime preparation from application readiness
+
+A third, separately timed run of the updated shipping app timestamped the native entry, handoff to the managed host, publication of each newly compiled method body, listener and HTTP replies. The first body publication is a close proxy for managed entry, just before the resolver hands control back to the caller. The listener was observed by polling at 200 ms intervals. Compilation counts include all activity in the process. This run logged each body publication and experienced a different host load from the paired comparison.
+
+| Milestone | Seconds from launch | Newly published bodies, cumulative |
+| --- | ---: | ---: |
+| Native program entry | 0.72 | 0 |
+| Managed host invocation | 504.10 | 0 |
+| First managed body published | 504.11 | 1 |
+| Listener observed | 527.15 | 1,602 |
+| First verified home page | 535.86 | 2,222 |
+| Second verified home page | 536.02 | 2,273 |
+
+Before the first body, generic specialization took **250.06 s**, inventory selection **88.90 s**, and the rest of closed-world link preparation **94.01 s**. These are disjoint portions of the **432.97 s** link phase. Other measured costs included loading metadata (0.63 s), preparing the lazy compilation module (68.69 s) and emitting trampolines (0.64 s). The third specialization and selection alone took 127.66 s. Its dispatch inventory matched the second pass.
+
+The first home request took 8.71 s. Its immediate repeat took 0.16 s. By the first response the lazy worker had spent 21.02 s lowering managed bodies and 10.25 s generating, validating and publishing native bodies, accumulated across application startup and the request. The latter includes finalization. It does not isolate time inside Cranelift. The remaining selected methods still had callable entries for future use.
+
+For a minimal control, a native IL `Main` returning zero ran against the shipping host, system seed and an empty dependency module with managed lazy JIT, native GC and stack budgeting. All five fresh processes returned zero and compiled exactly one body. Median process launch through exit was **96 ms** (84–522 ms). The shipping workload exercises much more framework preparation before entering its first body. [All timings and per-milestone compiler counters](dispatch-discovery.json)
+
+### CoreCLR reference workload
+
+A .NET 11.0.0 ASP.NET Core app serves a small English HTML form and handles the same Swedish-destination quote through a parameterized Npgsql query against the same local PostgreSQL rates table. It registers the data source with dependency injection and disables connection pooling. It omits the shipping app’s accounts, localization, serialization and other endpoints. This measures a common request path and illustrates the effects of CoreCLR settings. It cannot measure a framework-to-framework speed ratio. [Reference app](coreclr-quote/Program.cs)
+
+Three fresh sequential launches per configuration ran on loopback with different configuration orders. Each launch verified two home requests and the 120.00 SEK quote. Process-to-first-page time excludes building the app. Quote and second GET times measure the individual requests. Values are medians.
+
+| ReadyToRun | Tiered compilation | Launch to first page | Second GET | First quote |
+| --- | --- | ---: | ---: | ---: |
+| On | On | 178 ms | 1.6 ms | 111 ms |
+| Off | On | 514 ms | 1.1 ms | 144 ms |
+| On | Off | 189 ms | 1.2 ms | 290 ms |
+| Off | Off | 916 ms | 2.3 ms | 367 ms |
+
+CoreCLR distinguishes a method’s identity, callable entry point and current native implementation. That distinction also matters in neoCLR, where a stable entry can exist well before its method body is lowered. The shipping measurements give a way to evaluate how much work is necessary just to establish those entries. Use `DOTNET_ReadyToRun` and `DOTNET_TieredCompilation` independently when repeating the reference measurements. [CoreCLR method descriptors](https://github.com/dotnet/runtime/blob/main/docs/design/coreclr/botr/method-descriptor.md) and [.NET compilation settings](https://learn.microsoft.com/en-us/dotnet/core/runtime-config/compilation)
 
 ## What existing measurements support
 

@@ -871,14 +871,14 @@ fn managed_options_for(source: &str) -> crate::fault_details::Options {
         // through the production selector rather than inventing dispatch mappings.
         let input = neoclr::assemble(source).unwrap();
         let reached = (0..input.functions.len()).collect();
-        let constructed = (0..input.types.len()).collect();
+        let types = (0..input.types.len()).collect();
+        let constructed = crate::selection::conformance_receivers(&input, &types);
         let mut relations = crate::selection::DispatchRelations::new(&input);
-        let targets = crate::selection::dispatch_targets_with_array(
+        let receivers = crate::selection::DispatchReceivers::scan(&input, &reached, None, &[]);
+        let targets = crate::selection::dispatch_targets(
             &mut relations,
             0,
-            &reached,
-            None,
-            &[],
+            &receivers,
             Some(&constructed),
         )
         .unwrap();
