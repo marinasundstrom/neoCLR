@@ -49,6 +49,34 @@ In the matched runs below, both processes were still in dispatch selection at th
 
 At eighteen minutes both processes sampled inside `object_upcasts::verify`. In the lazy sample, 145 of 153 verifier samples were in `bind_member_references` during relinking of the verification projection. The binder requests only the resolved definition identity. The resolver can clone and substitute an entire method body. A first shared optimization to benchmark is a validated identity-only lookup for this operation. It must preserve scoped overload resolution, generic instantiation and invalid-reference diagnostics. Skipping verification would change the contract.
 
+### Reusing linked call identities
+
+The binder now looks up candidate methods by name and remembers the resolved definition for each distinct call reference during one read-only pass. Its key includes the owner, generic arguments, parameters, import and any supplied definition ID. The first occurrence still uses the full resolver. Its substitution checks can inspect instruction operands, and boxed function adapters can reject an invalid body. Reusing the checked identity preserves those diagnostics. The table is released before writing identities into the module and never crosses a module or revision boundary. Each distinct call reference can occupy one entry during binding.
+
+A temporary release probe ran the original and updated binders over identical inputs during shipping `verify`, alternating which implementation ran first. Each of four fresh processes bound a 9,764-function module twice. It compared serialized modules after each pair, outside the timers. All eight comparisons matched, and all four processes verified 9,045 IL functions with maximum stack depth 10. Times are the sum of both binding passes per process.
+
+| First implementation measured | Original | Updated |
+| --- | ---: | ---: |
+| Original | 2.353 s | 0.476 s |
+| Updated | 1.890 s | 0.386 s |
+| Updated | 1.846 s | 0.333 s |
+| Original | 1.867 s | 0.346 s |
+
+Median binding time fell from 1.879 s to 0.366 s. These measurements cover the shipping input as loaded by the verifier. Native startup also works on transformed modules and includes compilation and application initialization.
+
+Two private lazy JIT processes started together on the same development machine with the same shipping assembly, host, retention roots and PostgreSQL database. Each served the home page and returned the expected 120.00 SEK quote. The processes competed with each other and other build work.
+
+| Observation | Original binder | Updated binder |
+| --- | ---: | ---: |
+| Launch to listening message | 1,070.50 s | 1,069.25 s |
+| Launch to first verified page | 1,078.97 s | 1,077.88 s |
+| First home GET after listening | 8.47 s | 8.64 s |
+| First quote POST | 4.01 s | 4.09 s |
+
+The first page arrived 1.09 s earlier in this pair. One pair on a busy host cannot establish an end-to-end speedup. Both processes still spent nearly eighteen minutes reaching that page.
+
+At roughly five, ten and fifteen minutes into the paired lazy launches, stack samples from both processes showed `dispatch_targets_with_array`. For each dynamic contract this routine scans the reached methods and their instructions to discover possible receivers. The next measurement should count those scans and unique reached sets. That would show how much work can be shared while preserving the target set as new methods become reachable.
+
 ## What existing measurements support
 
 The October production-codegen cohort ran three launches per configuration on macOS ARM64. For JSON with synchronous GC, median ready time improved from 12.800 s to 9.954 s. First-response latency after readiness increased from 3 ms to 1.697 s. Warm throughput improved from 1,936 to 2,123 responses/s while warm p99 increased from 33.4 to 54.2 ms. Lazy compiled 870 of 1,599 selected methods on this JSON workload. On the small compute fixture with the same collector, readiness was essentially tied at 2.489 s eager and 2.465 s lazy. These different workloads and the placement policy used by each mode matter when applying the results to the SDK. [Evidence, configuration and raw data](../lazy-jit-optimization-20261026/README.md)

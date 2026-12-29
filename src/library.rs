@@ -177,20 +177,32 @@ pub(crate) fn bind_member_references(module: &mut Module) -> Result<(), Fault> {
     for (index, row, property) in properties {
         module.types[index].properties[row] = property;
     }
-    let mut calls = Vec::new();
-    for (function, definition) in module.functions.iter().enumerate() {
-        for (pc, op) in definition.body.iter().enumerate() {
-            if let crate::metadata::Instruction::Call(target)
-            | crate::metadata::Instruction::CallVirtual(target)
-            | crate::metadata::Instruction::Construct(target)
-            | crate::metadata::Instruction::CallSelf { target, .. }
-            | crate::metadata::Instruction::BindFunction { target, .. } = op
-            {
-                let identity = crate::vm::resolve(module, target)?.definition;
-                calls.push((function, pc, identity));
+    // A reference includes the declaring owner, overload, generic arguments and import
+    // identity. Resolve each distinct use in this immutable snapshot once, including
+    // the original substitution, interop and constraint checks.
+    let calls = module.with_metadata_lookups(|module| -> Result<Vec<_>, Fault> {
+        let mut identities = std::collections::HashMap::new();
+        let mut calls = Vec::new();
+        for (function, definition) in module.functions.iter().enumerate() {
+            for (pc, op) in definition.body.iter().enumerate() {
+                if let crate::metadata::Instruction::Call(target)
+                | crate::metadata::Instruction::CallVirtual(target)
+                | crate::metadata::Instruction::Construct(target)
+                | crate::metadata::Instruction::CallSelf { target, .. }
+                | crate::metadata::Instruction::BindFunction { target, .. } = op
+                {
+                    let identity = match identities.entry(target) {
+                        std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+                        std::collections::hash_map::Entry::Vacant(entry) => {
+                            entry.insert(crate::vm::resolve(module, target)?.definition)
+                        }
+                    };
+                    calls.push((function, pc, identity.clone()));
+                }
             }
         }
-    }
+        Ok(calls)
+    })?;
     for (function, pc, identity) in calls {
         if let crate::metadata::Instruction::Call(target)
         | crate::metadata::Instruction::CallVirtual(target)
@@ -263,6 +275,25 @@ mod scoped_service_result_tests {
             .collect::<Vec<_>>();
         let modules = read_modules(&inputs, &system)?;
         LoadedProgram::with_modules(&modules[0], &system, &modules[1..])
+    }
+
+    #[test]
+    fn cached_call_does_not_mask_a_different_definition_identity() {
+        use crate::metadata::Instruction;
+
+        let mut module = crate::assembler::parse_module(
+            ".module Scope\n.function F() -> Int32\nldc.i4 1\nret\n.end\n\
+             .function Caller() -> Int32\ncall F()\npop\ncall F()\nret\n.end",
+        )
+        .unwrap();
+        module.normalize_definition_ids().unwrap();
+        let caller = &mut module.functions[1];
+        let Instruction::Call(second) = &mut caller.body[2] else {
+            panic!("expected second call")
+        };
+        second.definition = caller.definition.clone();
+        let error = super::bind_member_references(&mut module).unwrap_err();
+        assert!(error.message.contains("unknown function overload F"));
     }
 
     #[test]
