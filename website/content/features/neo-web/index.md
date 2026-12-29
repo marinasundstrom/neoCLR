@@ -82,6 +82,11 @@ endpoint are never called.
 
 The [shipping quote sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/shipping) posts a destination and parcel weight. Its handler awaits `context.Request.ReadForm()` and checks that each field occurs once before querying the tariff. For a multipart form, the same collection also exposes uploaded files as binary content. [ReadForm API reference](/docs/api/System/Web/Http/HttpServerRequest/method_ReadForm.html)
 
+The same app serves a shipment at `GET /api/shipment?grams=1250`. Request
+`application/json` or `application/xml` with `Accept` to see the same parcel
+weight in each format. [Try the shipping API](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/shipping#request-a-shipment-representation)
+
+
 A typed POST handler can also declare `attachment: HttpFormFile` to receive the file submitted by an HTML input named `attachment`. Use `[FromForm] copies: int` alongside it to read the requested number of copies. [Endpoint parameter binding](/docs/neo-web.html)
 
 ## Static files

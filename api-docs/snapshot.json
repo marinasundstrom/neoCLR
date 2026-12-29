@@ -230,7 +230,7 @@
     "extensions/Neo.Web/src/Neo.Web/Neo/Web/EndpointErrors.rvn": "c9724a5b78f49b6212feeb6abf73a3d870bc8381f64ce6ad4a2937d2218ebbe4",
     "extensions/Neo.Web/src/Neo.Web/Neo/Web/EndpointRegistration.rvn": "a1325b01f87576315168cb36d54ca6033315484393677ac9366c5e0c9c89421a",
     "extensions/Neo.Web/src/Neo.Web/Neo/Web/HandlerPlan.rvn": "865badc6cd5b3d5cad01d43fc8dd761575c99ad189df3c1b67395657bedd85ad",
-    "extensions/Neo.Web/src/Neo.Web/Neo/Web/HttpFormatting.rvn": "74982e85746af2929cc4f550e3e0fbcc6fb6b6f38bea20caa70e51553a038cc0",
+    "extensions/Neo.Web/src/Neo.Web/Neo/Web/HttpFormatting.rvn": "3b2e2eb879110f66754aa905f612a1ec13fadd6a050d8c09af1e9e7c3ba34e81",
     "extensions/Neo.Web/src/Neo.Web/Neo/Web/HttpInputFormatting.rvn": "c496c2a3dec256c3c1ca40430167fc90e732b108e0ad66dc020d3ef9a3f9b54b",
     "extensions/Neo.Web/src/Neo.Web/Neo/Web/HttpJsonConfiguration.rvn": "9501b04f8476a91013c3b5d1f1efd76b2c3b056a019c55431e61f521b2e4205d",
     "extensions/Neo.Web/src/Neo.Web/Neo/Web/HttpResults.rvn": "bd9a91f96006df525a74b325c997d959e3ddfd9cb908bcbde4d6ab0f190e2b45",
