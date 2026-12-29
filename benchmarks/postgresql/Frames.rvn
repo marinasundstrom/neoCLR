@@ -1,0 +1,63 @@
+import System.*
+import System.Data.PostgreSql.*
+import NeoClr.Benchmarking.*
+
+// Input arrays include the wire header (tag and big-endian size).
+func Header(bytes: byte[], tag: int) -> bool {
+    let reader = PacketReader(bytes, 0, 5)
+    return reader.Byte() == tag && reader.Integer() == bytes.Length - 1 &&
+           reader.Valid && reader.Remaining == 0
+}
+
+func HeaderOnly(bytes: byte[]) -> int {
+    if Header(bytes, 90) { return 1 }
+    return 0
+}
+
+func Ready(bytes: byte[]) -> int {
+    let body = PacketReader(bytes, 5, bytes.Length - 5)
+    if Header(bytes, 90) && body.Byte() == 73 && body.Valid && body.Remaining == 0 { return 1 }
+    return 0
+}
+
+func ParameterStatus(bytes: byte[]) -> int {
+    let body = PacketReader(bytes, 5, bytes.Length - 5)
+    if Header(bytes, 83) && body.CString() == "client_encoding" && body.CString() == "UTF8" &&
+       body.Valid && body.Remaining == 0 { return 1 }
+    return 0
+}
+
+// Diagnostic control on the same bytes. PostgreSQL does not supply these lengths.
+func KnownStatusLengths(bytes: byte[]) -> int {
+    let body = PacketReader(bytes, 5, bytes.Length - 5)
+    if Header(bytes, 83) && body.Text(15) == "client_encoding" && body.Byte() == 0 &&
+       body.Text(4) == "UTF8" && body.Byte() == 0 && body.Valid && body.Remaining == 0 { return 1 }
+    return 0
+}
+
+func DataRow(bytes: byte[]) -> int {
+    let body = PacketReader(bytes, 5, bytes.Length - 5)
+    if Header(bytes, 68) && body.Short() == 1 && body.Text(body.Integer()) == "Café 茶" &&
+       body.Valid && body.Remaining == 0 { return 1 }
+    return 0
+}
+
+func Bytes(values: int[]) -> byte[] {
+    let output = System.Array<byte>.Create(values.Length)
+    for index in 0..values.Length { output[index] = (byte)values[index] }
+    return output
+}
+
+func Main(arguments: string[]) {
+    let ready = Bytes([90, 0, 0, 0, 5, 73])
+    let status = Bytes([83, 0, 0, 0, 25, 99, 108, 105, 101, 110, 116, 95, 101, 110, 99, 111, 100, 105, 110, 103, 0, 85, 84, 70, 56, 0])
+    let row = Bytes([68, 0, 0, 0, 19, 0, 1, 0, 0, 0, 9, 67, 97, 102, 195, 169, 32, 232, 140, 182])
+    let suite = BenchmarkSuite()
+    suite.Add("control", () => 1)
+    suite.Add("header", () => HeaderOnly(ready))
+    suite.Add("ready", () => Ready(ready))
+    suite.Add("status", () => ParameterStatus(status))
+    suite.Add("status-known-lengths", () => KnownStatusLengths(status))
+    suite.Add("row", () => DataRow(row))
+    suite.Run(arguments)
+}

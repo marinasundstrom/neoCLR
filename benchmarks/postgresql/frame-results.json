@@ -1,0 +1,419 @@
+{
+  "date": "2026-12-29",
+  "host": "Apple M1, macOS 27.0.1 arm64",
+  "nativeHeapBytes": 33554432,
+  "collectionPolicy": "paced",
+  "providerRevision": "225fea037",
+  "rounds": 3,
+  "operationsPerBatch": 8192,
+  "warmupOperations": 128,
+  "allocationWarmupOperations": 32,
+  "allocationOperationCounts": [
+    128,
+    384,
+    640
+  ],
+  "nativeAllocationKinds": [
+    "text",
+    "object",
+    "bytes",
+    "strings",
+    "records",
+    "intern"
+  ],
+  "inputs": {
+    "benchmarks/postgresql/bin/neoclr/Frames.dll": "dad57bd2eebaa23a970a9833eaf0fc7bfd0925573f464d7c643f21b8e3ed46ec",
+    "target/preview22/jit/bundle/bin/neoclr-jit-host.dylib": "d46c30b856a4e09f49a1d58c934c2c335ead45a39c019b2418d1cc62fa2c68ea",
+    "target/release/neoclr": "5c52520c793be261edc345a7a12417078a8bd3dcf8d0313b65481b3115a68960",
+    "target/release/neoclr-codegen": "ebb45f62a66c31d3da6add8dbf5fd26c3d7b81909246653de71be7e5423a3a16",
+    "frames": "4fb5896143a51110b1045f68ec9cd30fca20a1b0bd0d9d59b1691951e0156d7b",
+    "benchmarks/postgresql/Frames.rvn": "be95aa7b780c5b955c2ae79903088952d3eb973ab2a61a5055fa1d6c9db92323",
+    "benchmarks/postgresql/Frames.rvnproj": "6a63afbafcd8cdf420a3a3f7c91f5eb65d35513c87df8464a3382eace55ce454",
+    "benchmarks/postgresql/frames_entry.c": "9785c27d07a5e8ddd3c8b836f21b484271b9ea1a3ae630c3b968374c82672304",
+    "benchmarks/framework/Worker.rvn": "1f31d4b9fd6b5d03b7a9347d033415790847a61b51ef8538b51b63433b607ef5",
+    "runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/Wire.rvn": "1e8cbb605b4f98aaea380b28a1e24f8728eba29530b659038bb44ed1826e3284",
+    "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+    "System.Runtime.dll": "36cc427d1515e9f8c365c7b3ea5376952fd63e514f4a2187d9a4c24e7d50ac16",
+    "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+    "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+    "frame_allocations.py": "3305be145400969e0e5edf6746dd81675f903e7b3050be52105191f319ba683a",
+    "frame-host.dylib": "d56b4d4abe15dd71d8f1c5a1e9544cedddd50b6a7aea028873591d2d9b921c00",
+    "frames.o": "35871e108cc951124eefb2b0baa0fa6e11e9375b12e8ec4317d5f647862dd195"
+  },
+  "cases": {
+    "control": {
+      "interpreter": {
+        "batchSeconds": [
+          0.26979645900000016,
+          0.07017991700001858,
+          0.0693897919999813
+        ],
+        "trackedObjectTotals": [
+          30,
+          30,
+          30
+        ]
+      },
+      "jit": {
+        "batchSeconds": [
+          0.0007419589999990706,
+          0.000704665999990084,
+          0.0006932919999940168
+        ],
+        "nativeObjectTotals": [
+          40,
+          40,
+          40
+        ],
+        "nativePayloadByteTotals": [
+          1659,
+          1659,
+          1659
+        ],
+        "perOperationByKind": {}
+      },
+      "aot": {
+        "batchSeconds": [
+          0.003069249999999357,
+          0.0003444999999828724,
+          0.0003719999999987067
+        ],
+        "nativeObjectTotals": [
+          40,
+          40,
+          40
+        ],
+        "nativePayloadByteTotals": [
+          1659,
+          1659,
+          1659
+        ],
+        "perOperationByKind": {}
+      }
+    },
+    "header": {
+      "interpreter": {
+        "batchSeconds": [
+          2.0893656670000027,
+          1.2160030419999828,
+          1.3111519999999928
+        ],
+        "trackedObjectTotals": [
+          190,
+          446,
+          702
+        ]
+      },
+      "jit": {
+        "batchSeconds": [
+          0.010752917000004913,
+          0.010605125000012094,
+          0.010979792000000543
+        ],
+        "nativeObjectTotals": [
+          200,
+          456,
+          712
+        ],
+        "nativePayloadByteTotals": [
+          9338,
+          21626,
+          33914
+        ],
+        "perOperationByKind": {
+          "object": {
+            "objects": 1,
+            "payloadBytes": 48
+          }
+        }
+      },
+      "aot": {
+        "batchSeconds": [
+          0.007255749999998784,
+          0.006980499999997392,
+          0.007136291999984223
+        ],
+        "nativeObjectTotals": [
+          200,
+          456,
+          712
+        ],
+        "nativePayloadByteTotals": [
+          9338,
+          21626,
+          33914
+        ],
+        "perOperationByKind": {
+          "object": {
+            "objects": 1,
+            "payloadBytes": 48
+          }
+        }
+      }
+    },
+    "ready": {
+      "interpreter": {
+        "batchSeconds": [
+          1.7077172499999946,
+          1.545329707999997,
+          1.5418442920000075
+        ],
+        "trackedObjectTotals": [
+          350,
+          862,
+          1374
+        ]
+      },
+      "jit": {
+        "batchSeconds": [
+          0.017031209000002434,
+          0.017351999999988266,
+          0.01681179100000918
+        ],
+        "nativeObjectTotals": [
+          360,
+          872,
+          1384
+        ],
+        "nativePayloadByteTotals": [
+          17017,
+          41593,
+          66169
+        ],
+        "perOperationByKind": {
+          "object": {
+            "objects": 2,
+            "payloadBytes": 96
+          }
+        }
+      },
+      "aot": {
+        "batchSeconds": [
+          0.012024250000003178,
+          0.012102333000001408,
+          0.011952708000023904
+        ],
+        "nativeObjectTotals": [
+          360,
+          872,
+          1384
+        ],
+        "nativePayloadByteTotals": [
+          17017,
+          41593,
+          66169
+        ],
+        "perOperationByKind": {
+          "object": {
+            "objects": 2,
+            "payloadBytes": 96
+          }
+        }
+      }
+    },
+    "status": {
+      "interpreter": {
+        "batchSeconds": [
+          18.832036875,
+          10.514605625000002,
+          9.855472167000016
+        ],
+        "trackedObjectTotals": [
+          351,
+          863,
+          1375
+        ]
+      },
+      "jit": {
+        "batchSeconds": [
+          0.1042952919999891,
+          0.08460391599999184,
+          0.09097954100002426
+        ],
+        "nativeObjectTotals": [
+          683,
+          1707,
+          2731
+        ],
+        "nativePayloadByteTotals": [
+          22682,
+          56218,
+          89754
+        ],
+        "perOperationByKind": {
+          "text": {
+            "objects": 2,
+            "payloadBytes": 35
+          },
+          "object": {
+            "objects": 2,
+            "payloadBytes": 96
+          }
+        }
+      },
+      "aot": {
+        "batchSeconds": [
+          0.06449720900000955,
+          0.05879766700002165,
+          0.05696716599999263
+        ],
+        "nativeObjectTotals": [
+          683,
+          1707,
+          2731
+        ],
+        "nativePayloadByteTotals": [
+          22682,
+          56218,
+          89754
+        ],
+        "perOperationByKind": {
+          "text": {
+            "objects": 2,
+            "payloadBytes": 35
+          },
+          "object": {
+            "objects": 2,
+            "payloadBytes": 96
+          }
+        }
+      }
+    },
+    "status-known-lengths": {
+      "interpreter": {
+        "batchSeconds": [
+          12.280425375000007,
+          9.315916291000008,
+          11.64342312499997
+        ],
+        "trackedObjectTotals": [
+          351,
+          863,
+          1375
+        ]
+      },
+      "jit": {
+        "batchSeconds": [
+          0.07744650000000775,
+          0.08069541699998695,
+          0.07641854100000955
+        ],
+        "nativeObjectTotals": [
+          683,
+          1707,
+          2731
+        ],
+        "nativePayloadByteTotals": [
+          22696,
+          56232,
+          89768
+        ],
+        "perOperationByKind": {
+          "text": {
+            "objects": 2,
+            "payloadBytes": 35
+          },
+          "object": {
+            "objects": 2,
+            "payloadBytes": 96
+          }
+        }
+      },
+      "aot": {
+        "batchSeconds": [
+          0.06185045800000921,
+          0.05921854199999643,
+          0.06083116700000346
+        ],
+        "nativeObjectTotals": [
+          683,
+          1707,
+          2731
+        ],
+        "nativePayloadByteTotals": [
+          22696,
+          56232,
+          89768
+        ],
+        "perOperationByKind": {
+          "text": {
+            "objects": 2,
+            "payloadBytes": 35
+          },
+          "object": {
+            "objects": 2,
+            "payloadBytes": 96
+          }
+        }
+      }
+    },
+    "row": {
+      "interpreter": {
+        "batchSeconds": [
+          7.667108833,
+          6.026585332999986,
+          5.932823041000006
+        ],
+        "trackedObjectTotals": [
+          351,
+          863,
+          1375
+        ]
+      },
+      "jit": {
+        "batchSeconds": [
+          0.05423658300000511,
+          0.05036937500000249,
+          0.15251070800002253
+        ],
+        "nativeObjectTotals": [
+          523,
+          1291,
+          2059
+        ],
+        "nativePayloadByteTotals": [
+          19799,
+          48727,
+          77655
+        ],
+        "perOperationByKind": {
+          "text": {
+            "objects": 1,
+            "payloadBytes": 17
+          },
+          "object": {
+            "objects": 2,
+            "payloadBytes": 96
+          }
+        }
+      },
+      "aot": {
+        "batchSeconds": [
+          0.039427166999985275,
+          0.036322999999981676,
+          0.036081333000026916
+        ],
+        "nativeObjectTotals": [
+          523,
+          1291,
+          2059
+        ],
+        "nativePayloadByteTotals": [
+          19799,
+          48727,
+          77655
+        ],
+        "perOperationByKind": {
+          "text": {
+            "objects": 1,
+            "payloadBytes": 17
+          },
+          "object": {
+            "objects": 2,
+            "payloadBytes": 96
+          }
+        }
+      }
+    }
+  }
+}

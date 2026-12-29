@@ -54,3 +54,49 @@ local binding. Compound comparison parsing, await in a value-producing block, an
 await inside compound assignment exposed compiler limitations during preparation;
 these source forms avoid those limitations without changing the measured queries.
 They are compiler gaps, not permanent Raven or neoCLR contracts.
+
+## Frame decoding
+
+[Frames.rvn](Frames.rvn) registers synchronous cases with `NeoClr.Benchmarking.BenchmarkSuite`. The project compiles the provider's [Wire.rvn](../../runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/Wire.rvn) into the worker so it can exercise the internal `PacketReader`. The header and body are slices of the same prebuilt array. Each operation creates readers, decodes a complete frame and checks its contents and cursor. The header-only case stops after the tag and length. The control case measures the benchmark callback alone.
+
+The cases cover an idle ReadyForQuery, a client_encoding ParameterStatus and a DataRow containing “Café 茶”. A diagnostic variant of ParameterStatus decodes the same two strings with lengths known to the benchmark and checks both NUL terminators. Comparing it with the real C-string path measures the effect of searching for the terminators. The benchmark excludes socket I/O, fragmented frame assembly and SQL row construction.
+
+Using a macOS ARM64 development SDK and matching native host, run the following from the repository root:
+
+```sh
+"$RVNC" neoclr --project benchmarks/postgresql/Frames.rvnproj
+python3 benchmarks/postgresql/prepare_frames.py --sdk "$NeoClrBundleRoot" \
+  --runtime "$NEOCLR" --codegen "$CODEGEN" --host "$JIT_HOST" --output target/pg-frames
+python3 benchmarks/framework/runner.py --manifest target/pg-frames/manifest.json \
+  --output target/pg-frames/timing.json --rounds 3 --warmups 128 --operations 8192
+```
+
+Set `NEOCLR` to the runtime executable. The JIT and AOT workers use the same host library. Build time and input creation are outside the measured batch. Each engine runs in a private process and requires no PostgreSQL server.
+
+For a separate allocation run, extract the `command` array of the `host-compile-link` step from a matching macOS HTTP AOT build report into a JSON file. The allocation driver uses that recipe to build a private counting host, links the same AOT object, and uses the interpreter's existing GC diagnostics. Use a fresh output directory.
+
+```sh
+python3 benchmarks/postgresql/frame_allocations.py --build target/pg-frames \
+  --native-link /path/to/host-link-argv.json --output target/pg-frames-allocations
+```
+
+The driver runs 128, 384 and 640 operations in separate processes after the same 32-operation warmup. It requires the two successive differences to agree per operation. This removes fixed startup and registration costs and reports an explicit no-op control. Native results count objects and requested payload bytes by collector kind. The interpreter reports tracked objects only.
+
+### Measured cost per frame
+
+On an Apple M1, three fresh processes per case and engine each ran 128 warmups and 8192 measured operations. These are median batch wall times divided by the operation count, in **microseconds**. They include the result check and benchmark callback. Startup is excluded. JIT and AOT used a paced native host with a 32 MiB heap.
+
+| Case | Interpreter µs | JIT µs | AOT µs | Interpreter tracked objects | Native allocations / payload bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Callback only | 8.57 | 0.09 | 0.05 | 0 | 0 / 0 |
+| Five-byte header only | 160 | 1.31 | 0.87 | 1 | 1 / 48 |
+| ReadyForQuery | 189 | 2.08 | 1.47 | 2 | 2 / 96 |
+| ParameterStatus | 1284 | 11.11 | 7.18 | 2 | 4 / 131 |
+| Same status, known lengths | 1421 | 9.45 | 7.43 | 2 | 4 / 131 |
+| One-field Unicode DataRow | 736 | 6.62 | 4.43 | 2 | 3 / 113 |
+
+The header and body each get a reader. Together they cost 96 native payload bytes even for the one-byte ReadyForQuery body. ParameterStatus adds two strings totaling 35 bytes, and DataRow adds one string of 17 bytes. Neither text case allocates a native managed byte array per frame. The interpreter's managed count excludes the host buffers used by [its UTF-8 decoder](../../src/native.rs). It cannot be used to estimate total interpreter heap traffic.
+
+The first optimization to test is reading the fixed-size header directly in the framer. That targets one 48-byte native reader per complete frame. For text, supplying known lengths helped the JIT in this run and left allocation counts unchanged. The other engines showed overlapping timing ranges across the two status cases. Measuring startup messages with their real field mix would help judge the value of avoiding unused strings while preserving UTF-8 validation.
+
+The [measurement data](frame-results.json) includes individual batch times, allocation deltas and input hashes.
