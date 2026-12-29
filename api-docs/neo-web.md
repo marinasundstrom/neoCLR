@@ -1070,3 +1070,11 @@ app.Use((context, next) => cache.InvokeAsync(context, next))!
 The [ASP.NET Core output cache](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/output)
 also separates middleware policy from storage. This first neoCLR policy uses explicit
 paths and per-key invalidation. The optional diagnostic field follows [RFC 9211](https://www.rfc-editor.org/rfc/rfc9211.html).
+
+## Endpoint filters
+
+Call `EndpointBuilder.AddEndpointFilter(filter)` on a mapped route before startup. The first registered filter runs first and resumes last. Filters run after argument binding. A failed binding skips the filters and handler. Endpoints without filters use their usual dispatch path.
+
+An `EndpointFilter` receives an `EndpointFilterInvocationContext` and an `EndpointFilterDelegate`. The invocation exposes `HttpContext` and a request-owned `Arguments: Object?[]` in handler declaration order. Replace an argument with a compatible value before continuing. For a route mapped with a fixed request delegate, the sole argument is the HTTP context.
+
+Await `next(invocation)` once to run the rest of the chain. Its `Result<HttpResultMapping?, WebError>` carries the handler value and declared type for result mapping, or null when the response was configured directly. Return a different mapping to replace the value, or return one without calling next to short-circuit. Propagate a failure to retain the normal web error handling. The [shipping sample](../samples/web/shipping/ShipmentSubmissions.rvn) uses a filter to require an idempotency key before the handler writes a shipment.

@@ -16,6 +16,21 @@ psql -h 127.0.0.1 -U postgres -d shipping -v ON_ERROR_STOP=1 -f rates.sql
 
 Open [the quote page](http://127.0.0.1:5080/). Use `jit` as the first argument to run the same app on the JIT. The other arguments are the HTTP and PostgreSQL ports.
 
+## Submit a shipment once
+
+Send a client-generated key with the state-changing POST. Reuse that key for every retry of the same parcel, including after a lost response.
+
+```sh
+curl -i http://127.0.0.1:5080/api/shipments \
+  -H 'Idempotency-Key: parcel-73' -d 'country=SE&grams=2500'
+```
+
+The first submission and a matching retry both return HTTP 201 and the same shipment ID as plain text. A different destination or weight with that key returns 409. A fresh key creates another shipment, even for an identical parcel. Country codes are trimmed and uppercased, and weight is compared as whole grams. Supply a destination in the rates table and 1 through 1,000,000 grams.
+
+The endpoint filter requires one key of 1–128 ASCII letters, digits, hyphens or underscores. The sample has one customer scope. Keys are case-sensitive and retained with the shipment. The unique database constraint arbitrates concurrent inserts before a retry reads the winning row. A multi-customer service should scope the unique key and replay lookup to the authenticated customer.
+
+Run `python3 check-submission.py 5080 <postgres-container>` against a disposable sample database. It races two requests, retries the winner, checks conflicts and verifies the stored rows through PostgreSQL.
+
 ## Request a shipment representation
 
 Use `GET /api/shipment?grams=1250` for the shipment document or

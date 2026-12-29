@@ -1,0 +1,80 @@
+module Neo.Web
+
+import System.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.Optional.*
+import System.Result.*
+import Neo.Web.Http.*
+
+/// The active request and its bound arguments, in handler declaration order.
+/// A filter may replace an argument with a compatible value before invoking next.
+public class EndpointFilterInvocationContext {
+    val HttpContext: HttpContext
+    val Arguments: Object?[]
+    internal init(context: HttpContext, arguments: Object?[]) {
+        HttpContext = context
+        Arguments = arguments
+    }
+}
+
+/// Continues the current invocation. A non-null mapping carries the returned value and
+/// its declared type. Null means the response was handled directly.
+public type EndpointFilterDelegate = (invocation: EndpointFilterInvocationContext) -> Task<Result<HttpResultMapping?, WebError>>
+
+/// Inspects or replaces a handler outcome, or short-circuits the endpoint.
+/// Await next at most once and keep the invocation within the current request.
+public type EndpointFilter = (invocation: EndpointFilterInvocationContext, next: EndpointFilterDelegate) -> Task<Result<HttpResultMapping?, WebError>>
+
+internal class BoundEndpointFilter {
+    private val filter: EndpointFilter
+    private val next: EndpointFilterDelegate
+    init(filter: EndpointFilter, next: EndpointFilterDelegate) {
+        self.filter = filter
+        self.next = next
+    }
+    func Invoke(invocation: EndpointFilterInvocationContext) -> Task<Result<HttpResultMapping?, WebError>> =>
+        filter(invocation, next)
+}
+
+internal class FilteredEndpoint {
+    private val registration: EndpointRegistration
+    private val handler: RequestDelegate
+    private val pipeline: EndpointFilterDelegate
+
+    init(registration: EndpointRegistration, filters: List<EndpointFilter>) {
+        self.registration = registration
+        self.handler = registration.Handler
+        var next: EndpointFilterDelegate = InvokeHandler
+        var index = filters.Count
+        while index > 0 {
+            index -= 1
+            let step = BoundEndpointFilter(filters[index], next)
+            next = step.Invoke
+        }
+        pipeline = next
+    }
+
+    private async func InvokeHandler(invocation: EndpointFilterInvocationContext) -> Task<Result<HttpResultMapping?, WebError>> {
+        let context = invocation.HttpContext
+        if let Some(typed) = registration.Plan {
+            (await typed.ExecuteWithArguments(context, invocation.Arguments))?
+        } else {
+            (await handler((HttpContext)invocation.Arguments[0]!))?
+        }
+        return Ok(context.TakeEndpointResult())
+    }
+
+    async func Execute(context: HttpContext) -> Task<Result<unit, WebError>> {
+        var arguments = System.Array<Object?>.Empty
+        if let Some(typed) = registration.Plan {
+            arguments = (await typed.Bind(context))?
+        } else {
+            arguments = [context]
+        }
+        let invocation = EndpointFilterInvocationContext(context, arguments)
+        let result = (await pipeline(invocation))?
+        if result is HttpResultMapping mapping { context.SetEndpointResult(mapping) }
+        return Ok(())
+    }
+}

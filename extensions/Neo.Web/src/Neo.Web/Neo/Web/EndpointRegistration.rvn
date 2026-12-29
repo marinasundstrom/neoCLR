@@ -56,7 +56,20 @@ internal class EndpointRegistration {
     }
 
     val Priority: int
-    val Handler: RequestDelegate
+    var Handler: RequestDelegate
+    private var filters: ArrayList<EndpointFilter>? = null
+
+    func AddFilter(filter: EndpointFilter) {
+        if filters is null { filters = ArrayList<EndpointFilter>() }
+        filters!.Add(filter)
+    }
+
+    func PrepareFilters() {
+        if filters is ArrayList<EndpointFilter> registered {
+            let pipeline = FilteredEndpoint(self, registered)
+            Handler = pipeline.Execute
+        }
+    }
 
     init(method: HttpMethod?, pattern: RoutePattern, source: string,
         handler: RequestDelegate, plan: Optional<HandlerPlan>,

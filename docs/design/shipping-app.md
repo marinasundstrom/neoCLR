@@ -30,6 +30,8 @@ Redis and WebSockets can be added once this fixture passes. The database, broker
 
 ## Follow-up sample: retry a shipment POST through either replica
 
+The [single-instance shipping sample](../../samples/web/shipping/#submit-a-shipment-once) implements the initial HTTP retry contract with a PostgreSQL uniqueness constraint. Two replicas, an outbox and background label creation remain future slices.
+
 Give the client a way to retry after it loses a response. The proposed endpoint accepts an `Idempotency-Key` scoped to the customer and operation. Commit the key, normalized shipment inputs, shipment ID, outbox entry and acceptance result in one PostgreSQL transaction. Enforce uniqueness on the scoped key. A repeat with the same inputs returns the original 202 and status URL. Reusing the key with different inputs returns 409. Define and document how long keys are honored before enabling expiry. The [ASP.NET Core example](https://milanjovanovic.tech/blog/implementing-idempotent-rest-apis-in-aspnetcore) illustrates response replay and the race between concurrent cache misses.
 
 Prototype an injectable distributed cache with asynchronous lookup, write with expiry, and removal. A lookup should distinguish a miss from a provider failure. Start with Redis for shipment status reads shared across replicas. Read PostgreSQL on a miss or Redis outage, and invalidate cached status after a committed change. Keep HTTP keys, response replay and SQL transactions in the application. Redis expiry or eviction must leave the one-shipment guarantee intact.

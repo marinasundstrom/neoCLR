@@ -57,7 +57,9 @@ async func Main(args: string[]) -> Task<int> {
     let views = QuoteViews(template, JsonLocalizerProvider.Load("resources/en.json")!, JsonLocalizerProvider.Load("resources/sv.json")!)
     use builder = WebApplication.CreateBuilder()
     builder.Services.ConfigureWebServer(options => { options.Port = httpPort })!
-    builder.Services.AddSingleton<ShippingRates>(PostgresShippingRates(PostgresDatabase("shipping", "postgres", pgPort, 5000)))!
+    let database = PostgresDatabase("shipping", "postgres", pgPort, 5000)
+    builder.Services.AddSingleton<ShippingRates>(PostgresShippingRates(database))!
+    builder.Services.AddSingleton<ShipmentStore>(ShipmentStore(database))!
     builder.Services.AddSingleton<QuoteViews>(views)!
     ConfigureShipmentSerialization(builder)
     use app = builder.Build()!
@@ -65,6 +67,7 @@ async func Main(args: string[]) -> Task<int> {
     app.UseStaticFiles("public")!
     app.MapGet("/", Home)!
     app.MapPost("/quote", Calculate)!
+    app.MapPost("/api/shipments", SubmitShipment)!.AddEndpointFilter(RequireSubmissionKey)!
     app.MapGet("/api/shipment", ShipmentPreview)!
     app.MapGet("/api/weight", ParcelWeight)!
     let lifetime = app.RunAsync()

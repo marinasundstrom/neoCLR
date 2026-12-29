@@ -1,0 +1,72 @@
+import System.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.Data.Sql.*
+import System.Result.*
+import Neo.Web.*
+import Neo.Web.Http.*
+
+union Submission {
+    case Accepted(id: string)
+    case DifferentParcel
+    case UnknownCountry
+}
+
+class ShipmentStore {
+    private val database: SqlDatabase
+    init(database: SqlDatabase) { self.database = database }
+
+    async func Submit(key: string, country: string, grams: int) -> Task<Result<Submission, SqlError>> {
+        use connection = (await database.Open())?
+        let values = ArrayList<SqlValue>()
+        values.Add(SqlValue.Text(key))
+        values.Add(SqlValue.Text(country))
+        values.Add(SqlValue.Integer(grams))
+        let insert = "INSERT INTO shipping_submissions (request_key, country_code, grams) SELECT $1, country_code, $3::integer FROM shipping_rates WHERE country_code = $2 ON CONFLICT (request_key) DO NOTHING RETURNING shipment_id::text AS id"
+        let inserted = (await connection.Execute(SqlStatement(insert, values)))?
+        if inserted.Count == 1 {
+            let Ok(id) = inserted.Row(0).RequiredText("id") else { return Failure(SqlError.InvalidState("Missing shipment ID")) }
+            return Ok(Submission.Accepted(id))
+        }
+
+        // A separate statement sees the winning transaction after ON CONFLICT waits for it.
+        let select = "SELECT shipment_id::text AS id, CASE WHEN country_code = $2 AND grams = $3::integer THEN 1 ELSE 0 END AS matches FROM shipping_submissions WHERE request_key = $1"
+        let existing = (await connection.Execute(SqlStatement(select, values)))?
+        if existing.Count == 0 { return Ok(Submission.UnknownCountry) }
+        let row = existing.Row(0)
+        let Ok(matches) = row.Int32("matches") else { return Failure(SqlError.InvalidState("Missing submission comparison")) }
+        if matches == 0 { return Ok(Submission.DifferentParcel) }
+        let Ok(id) = row.RequiredText("id") else { return Failure(SqlError.InvalidState("Missing shipment ID")) }
+        return Ok(Submission.Accepted(id))
+    }
+}
+
+func ValidSubmissionKey(value: string) -> bool {
+    let bytes = value.Utf8Bytes
+    if bytes.Length == 0 || bytes.Length > 128 { return false }
+    for i in 0..bytes.Length {
+        let c = bytes[i]
+        if !(c >= 65 && c <= 90 || c >= 97 && c <= 122 || c >= 48 && c <= 57 || c == 45 || c == 95) { return false }
+    }
+    return true
+}
+
+async func RequireSubmissionKey(invocation: EndpointFilterInvocationContext, next: EndpointFilterDelegate) -> Task<Result<HttpResultMapping?, WebError>> {
+    let keys = invocation.HttpContext.Request.GetHeaderValues("Idempotency-Key")
+    if keys.Count != 1 || !ValidSubmissionKey(keys[0]) {
+        return Ok(HttpResultMapping(TypedResults.BadRequest(), typeof(HttpResult)))
+    }
+    return await next(invocation)
+}
+
+async func SubmitShipment(context: HttpContext, store: ShipmentStore, [FromForm] country: string, [FromForm] grams: int) -> Task<HttpResult> {
+    let destination = country.Trim().ToUpperInvariant()
+    if destination.Length != 2 || grams < 1 || grams > 1000000 { return TypedResults.BadRequest() }
+    let key = context.Request.GetHeaderValues("Idempotency-Key")[0]
+    let Ok(result) = await store.Submit(key, destination, grams) else { return StatusCodeResult(503) }
+    return match result {
+        Submission.Accepted(let id) => TypedResults.Created(id)
+        Submission.DifferentParcel => StatusCodeResult(409)
+        Submission.UnknownCountry => TypedResults.BadRequest()
+    }
+}

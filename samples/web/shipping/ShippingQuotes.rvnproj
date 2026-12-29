@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="ShippingRates.rvn" />
+    <Compile Include="ShipmentSubmissions.rvn" />
     <Compile Include="../../shipping-labels/ShippingLabels/Shipment.rvn" />
     <Compile Include="../../shipping-labels/ShippingLabels/ShipmentXml.rvn" />
     <Compile Include="../../shipping-labels/ShippingLabels/MassNumber.rvn" />
