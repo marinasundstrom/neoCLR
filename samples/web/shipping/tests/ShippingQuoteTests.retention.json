@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 2,
+  "modules": [
+    {"assembly": "ShippingQuoteTests", "name": "", "retain": ["customAttributes"]}
+  ]
+}

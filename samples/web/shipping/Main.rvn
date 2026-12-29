@@ -12,59 +12,19 @@ import Neo.Web.*
 import Neo.Web.Http.*
 import Neo.Web.HttpContext
 
-func Home(context: HttpContext, views: QuoteViews) -> QuotePage =>
-    views.Page(context, 200, "", "SE", "")
-
-async func Calculate(context: HttpContext, rates: ShippingRates, views: QuoteViews) -> Task<QuotePage> {
-    let read = await context.Request.ReadForm()
-    if read is Failure(HttpFormError.UnsupportedContentType) {
-        return views.ErrorPage(context, 415, "UseForm", "", "")
-    }
-    let Ok(form) = read else { return views.ErrorPage(context, 400, "InvalidForm", "", "") }
-    if form.Fields.Count != 2 || form.Files.Count != 0 {
-        return views.ErrorPage(context, 400, "InvalidForm", "", "")
-    }
-    let Some(country) = form.GetSingle("country") else {
-        return views.ErrorPage(context, 400, "InvalidForm", "", "")
-    }
-    let Some(weight) = form.GetSingle("weight") else {
-        return views.ErrorPage(context, 400, "InvalidForm", "", "")
-    }
-    let destination = country.Trim().ToUpperInvariant()
-    // HTML number controls submit a machine-readable value regardless of the visible locale.
-    let Ok(kg) = Decimal.Parse(weight, Culture.Invariant) else {
-        return views.ErrorPage(context, 400, "InvalidWeight", destination, "")
-    }
-    if kg <= 0m || kg > 1000m || kg != Decimal.Round(kg, 3) {
-        return views.ErrorPage(context, 400, "InvalidWeight", destination, "")
-    }
-    let input = kg.ToString("G", Culture.Invariant)
-    let Ok(found) = await rates.Find(destination) else {
-        return views.ErrorPage(context, 503, "Unavailable", destination, input)
-    }
-    let Some(rate) = found else {
-        return views.ErrorPage(context, 404, "Unknown", destination, input)
-    }
-    return views.Quote(context, kg, rate, destination, input)
-}
-
 async func Main(args: string[]) -> Task<int> {
     if args.Length != 2 { Console.WriteLine("Usage: ShippingQuotes <http-port> <postgres-port>"); return 1 }
     let Ok(httpPort) = Int32.Parse(args[0]) else { return 1 }
     let Ok(pgPort) = Int32.Parse(args[1]) else { return 1 }
     if httpPort < 0 || httpPort > 65535 || pgPort < 1 || pgPort > 65535 { return 1 }
-    let Ok(template) = ReadAllTextSync("quote.html", 16384) else { return 1 }
-    let views = QuoteViews(template, JsonLocalizerProvider.Load("resources/en.json")!, JsonLocalizerProvider.Load("resources/sv.json")!)
+    let Ok(views) = LoadQuoteViews() else { return 1 }
     use builder = WebApplication.CreateBuilder()
     builder.Services.ConfigureWebServer(options => { options.Port = httpPort })!
     builder.Services.AddSingleton<ShippingRates>(PostgresShippingRates(PostgresDatabase("shipping", "postgres", pgPort, 5000)))!
     builder.Services.AddSingleton<QuoteViews>(views)!
     ConfigureShipmentSerialization(builder)
     use app = builder.Build()!
-    app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English, [Culture.SwedishSweden], [Language.Swedish])!
-    app.UseStaticFiles("public")!
-    app.MapGet("/", Home)!
-    app.MapPost("/quote", Calculate)!
+    MapQuotePages(app)
     app.MapGet("/api/shipment", ShipmentPreview)!
     app.MapGet("/api/weight", ParcelWeight)!
     let lifetime = app.RunAsync()

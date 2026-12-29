@@ -1,23 +1,37 @@
 import System.*
 import System.Concurrency.Tasks.*
 import System.Globalization.*
+import System.Optional.*
 import System.Web.Http.*
 import Neo.Localization.*
 import Neo.Web.*
 import Neo.Web.Http.*
 import Neo.Web.HttpContext
 
+union QuoteContent {
+    case Empty
+    case Problem(key: string)
+    case Priced(kg: Decimal, rate: Money, total: Money)
+}
+
 class QuotePage : HttpResult {
     val StatusCode: int
-    private val body: string
+    val Content: QuoteContent
+    private val views: QuoteViews
+    private val country: string
+    private val weight: string
 
-    init(status: int, html: string) {
+    init(views: QuoteViews, status: int, content: QuoteContent, country: string, weight: string) {
+        self.views = views
         StatusCode = status
-        body = html
+        Content = content
+        self.country = country
+        self.weight = weight
     }
 
     func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> {
-        let content = HttpStringContent.Create(body, MediaType.Parse("text/html; charset=utf-8")!)!
+        let html = views.Render(context, self, country, weight)
+        let content = HttpStringContent.Create(html, MediaType.Parse("text/html; charset=utf-8")!)!
         context.Response.Respond((HttpStatusCode)StatusCode, content)
         return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
     }
@@ -37,7 +51,12 @@ class QuoteViews {
     private func Messages(context: HttpContext) -> Localizer =>
         if context.UILanguage.Code == "sv" { swedish } else { english }
 
-    func Page(context: HttpContext, status: int, result: string, country: string, weight: string) -> QuotePage {
+    func Render(context: HttpContext, page: QuotePage, country: string, weight: string) -> string {
+        let result = match page.Content {
+            QuoteContent.Empty => ""
+            QuoteContent.Problem(let key) => Escape(Messages(context)[key])
+            QuoteContent.Priced(let kg, let rate, let total) => RenderQuote(context, kg, rate, total)
+        }
         let messages = Messages(context)
         var html = source.Replace("@lang", context.UILanguage.Code)
         for key in ["Title", "Intro", "Country", "Sweden", "France", "USA", "Weight", "Submit", "Result"] {
@@ -47,18 +66,22 @@ class QuoteViews {
         for code in ["SE", "FR", "US"] {
             html = html.Replace("@" + code, if country == code { "selected" } else { "" })
         }
-        return QuotePage(status, html.Replace("<!-- quote -->", result))
+        return html.Replace("<!-- quote -->", result)
     }
 
-    func ErrorPage(context: HttpContext, status: int, key: string, country: string, weight: string) -> QuotePage =>
-        Page(context, status, Escape(Messages(context)[key]), country, weight)
+    func ErrorPage(status: int, key: string, country: string, weight: string) -> QuotePage =>
+        QuotePage(self, status, QuoteContent.Problem(key), country, weight)
 
-    func Quote(context: HttpContext, kg: Decimal, rate: Money, destination: string, input: string) -> QuotePage {
+    func Quote(kg: Decimal, rate: Money, destination: string, input: string) -> QuotePage {
+        let total = Money(kg * rate.Amount, rate.Currency)
+        return QuotePage(self, 200, QuoteContent.Priced(kg, rate, total), destination, input)
+    }
+
+    private func RenderQuote(context: HttpContext, kg: Decimal, rate: Money, price: Money) -> string {
         let messages = Messages(context)
-        let total = currency.Format(Money(kg * rate.Amount, rate.Currency), "C", context.Culture)
+        let total = currency.Format(price, "C", context.Culture)
         let detail = messages.Format("Breakdown", context.Culture, kg, currency.Format(rate, "C", context.Culture))
-        let result = "<h2>" + Escape(messages["Result"]) + "</h2><strong>" + Escape(total) + "</strong><p>" + Escape(detail) + "</p>"
-        return Page(context, 200, result, destination, input)
+        return "<h2>" + Escape(messages["Result"]) + "</h2><strong>" + Escape(total) + "</strong><p>" + Escape(detail) + "</p>"
     }
 }
 
