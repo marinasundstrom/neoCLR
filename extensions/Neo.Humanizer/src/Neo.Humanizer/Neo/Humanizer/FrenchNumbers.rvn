@@ -1,15 +1,27 @@
 module Neo.Humanizer
 
-internal static class FrenchCardinals {
-    static func Render(value: int, swiss: bool, feminine: bool) -> string {
+internal static class FrenchNumbers {
+    static func Render(value: int, ordinal: bool, swiss: bool, feminine: bool) -> string {
         let signed: long = value
         let magnitude = if signed < 0 { -signed } else { signed }
-        let words = Group(magnitude, swiss, feminine, false)
+        let first = if feminine { "première" } else { "premier" }
+        let words = if ordinal && magnitude == 1 {
+            first
+        } else {
+            Group(magnitude, swiss, feminine && !ordinal, false, ordinal)
+        }
         return if signed < 0 { "moins " + words } else { words }
     }
 
-    private static func Group(number: long, swiss: bool, feminine: bool, beforeMille: bool) -> string {
-        if number < 100 { return Small((int)number, swiss, feminine, beforeMille) }
+    private static func Group(number: long, swiss: bool, feminine: bool, beforeMille: bool, ordinal: bool) -> string {
+        if number < 100 {
+            let cardinal = Small((int)number, swiss, feminine, beforeMille || ordinal)
+            if !ordinal { return cardinal }
+            if cardinal.EndsWith("cinq") { return cardinal + "uième" }
+            if cardinal.EndsWith("neuf") { return cardinal[0..(cardinal.Length - 1)] + "vième" }
+            if cardinal.EndsWith("e") { return cardinal[0..(cardinal.Length - 1)] + "ième" }
+            return cardinal + "ième"
+        }
         let scale = if number >= 1000000000 { 1000000000 } else if number >= 1000000 { 1000000 } else if number >= 1000 { 1000 } else { 100 }
         let multiplier = number / scale
         let remainder = number % scale
@@ -19,12 +31,18 @@ internal static class FrenchCardinals {
             1000000 => "million"
             _ => "milliard"
         }
+        if ordinal && remainder == 0 {
+            name = if scale == 1000 { "millième" } else { name + "ième" }
+            if multiplier == 1 { return name }
+            return Group(multiplier, swiss, false, scale == 1000, false) + " " + name
+        }
         if multiplier > 1 && (scale >= 1000000 || (scale == 100 && remainder == 0 && !beforeMille)) { name += "s" }
         if multiplier > 1 || scale >= 1000000 {
-            name = Group(multiplier, swiss, false, scale == 1000) + " " + name
+            name = Group(multiplier, swiss, false, scale == 1000, false) + " " + name
         }
         if remainder == 0 { return name }
-        return name + " " + Group(remainder, swiss, feminine, beforeMille)
+        let joiner = if ordinal && scale == 1000 && remainder == 1 { " et " } else { " " }
+        return name + joiner + Group(remainder, swiss, feminine, beforeMille, ordinal)
     }
 
     private static func Small(number: int, swiss: bool, feminine: bool, beforeMille: bool) -> string {

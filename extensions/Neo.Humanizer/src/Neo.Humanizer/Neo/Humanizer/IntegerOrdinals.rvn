@@ -8,15 +8,24 @@ public extension IntegerOrdinals for int {
     /// Returns an English numeric ordinal using invariant digits.
     func Ordinalize() -> string => self.Ordinalize(Culture.Invariant)
 
-    /// Formats the signed integer with English or Swedish ordinal suffixes.
+    /// Formats the signed integer with English, Swedish or French ordinal suffixes.
     /// Other languages receive the integer formatted in the supplied culture.
-    func Ordinalize(culture: Culture) -> string {
+    func Ordinalize(culture: Culture) -> string => self.Ordinalize(culture, GrammaticalGender.Masculine)
+
+    /// Uses 1re for a feminine French first position and 1er otherwise.
+    func Ordinalize(culture: Culture, gender: GrammaticalGender) -> string {
         let number = self.ToString("D", culture)
         // The remainder fits even when the magnitude of the original integer does not.
         let remainder = self % 100
         let lastTwo = if remainder < 0 { -remainder } else { remainder }
         let last = lastTwo % 10
         let language = culture.Language.Code
+        if language == "fr" {
+            if self == 1 || self == -1 {
+                return number + (if gender == GrammaticalGender.Feminine { "re" } else { "er" })
+            }
+            return number + "e"
+        }
         if language == "sv" {
             let suffix = if (last == 1 || last == 2) && lastTwo != 11 && lastTwo != 12 { ":a" } else { ":e" }
             return number + suffix

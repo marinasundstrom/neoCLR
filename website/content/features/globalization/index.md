@@ -61,7 +61,7 @@ Import `Neo.Humanizer.*` and choose the form your reader needs. The sample displ
 | `42.ToOrdinalWords(culture)` | forty-second | fyrtioandra |
 | `42.Ordinalize(culture)` | 42nd | 42:a |
 
-Omit the culture for invariant English or pass a culture such as `Culture.SwedishSweden`. Languages without spellout rules display localized digits. [Number words sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Word extensions](/docs/api/Neo/Humanizer/IntegerWordExtensions/) · [Ordinalize overloads](/docs/api/Neo/Humanizer/IntegerOrdinals/method_Ordinalize.html)
+Omit the culture for invariant English or pass a culture such as `Culture.SwedishSweden`. Languages without spellout rules display localized digits. For rankings, `1.ToOrdinalWords(culture, GrammaticalGender.Feminine)` gives “première” in both regions. [Number words sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Word extensions](/docs/api/Neo/Humanizer/IntegerWordExtensions/) · [Ordinalize overloads](/docs/api/Neo/Humanizer/IntegerOrdinals/method_Ordinalize.html)
 
 For a counted noun, supply its Swedish grammatical gender. `1.ToWords(sv, GrammaticalGender.Common)` gives “en” for “en fil”. Select `Neuter` for “ett brev”. With culture alone, the standalone form is “ett”. [GrammaticalGender](/docs/api/Neo/Humanizer/GrammaticalGender/)
 

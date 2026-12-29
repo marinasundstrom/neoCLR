@@ -8,6 +8,7 @@ func Check(actual: string, expected: string) {
 }
 
 func Main() {
+    CheckFrenchOrdinals()
     CheckFrenchQuantities()
     CheckQuantities()
     CheckGender()
@@ -195,4 +196,35 @@ func CheckFrenchQuantities() {
     Check(91.ToWords(ch), "nonante-et-un")
     Check(280000.ToWords(fr), "deux cent quatre-vingt mille")
     Check(200000000.ToWords(fr), "deux cents millions")
+}
+
+func CheckFrenchOrdinals() {
+    let fr = Culture.FrenchFrance
+    let ch = Culture.FrenchSwitzerland
+    let feminine = GrammaticalGender.Feminine
+    for culture in [fr, ch] {
+        Check(1.Ordinalize(culture), "1er")
+        Check(1.Ordinalize(culture, feminine), "1re")
+        Check((-1).Ordinalize(culture, feminine), "-1re")
+        Check(1.ToOrdinalWords(culture), "premier")
+        Check(1.ToOrdinalWords(culture, feminine), "première")
+        Check((-1).ToOrdinalWords(culture, feminine), "moins première")
+        Check(0.ToOrdinalWords(culture), "zéroième")
+        Check(2.ToOrdinalWords(culture, feminine), "deuxième")
+        Check(5.ToOrdinalWords(culture), "cinquième")
+        Check(19.ToOrdinalWords(culture), "dix-neuvième")
+        Check(21.Ordinalize(culture, feminine), "21e")
+        Check(21.ToOrdinalWords(culture, feminine), "vingt-et-unième")
+        Check(200.ToOrdinalWords(culture), "deux centième")
+        Check(1000.ToOrdinalWords(culture), "millième")
+        Check(1001.ToOrdinalWords(culture), "mille et unième")
+        Check(1000000.ToOrdinalWords(culture), "millionième")
+        Check((-2147483647 - 1).Ordinalize(culture), "-2147483648e")
+    }
+    Check(70.ToOrdinalWords(fr), "soixante-dixième")
+    Check(70.ToOrdinalWords(ch), "septantième")
+    Check(80.ToOrdinalWords(fr), "quatre-vingtième")
+    Check(80.ToOrdinalWords(ch), "huitantième")
+    Check(90.ToOrdinalWords(fr), "quatre-vingt-dixième")
+    Check(90.ToOrdinalWords(ch), "nonantième")
 }

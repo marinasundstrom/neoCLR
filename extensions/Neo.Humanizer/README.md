@@ -20,7 +20,11 @@ The parameterless overload uses invariant digits and English suffixes. Pass a cu
 | `42.ToOrdinalWords(culture)` | forty-second | fyrtioandra |
 | `42.Ordinalize(culture)` | 42nd | 42:a |
 
-Both word methods accept the full signed `int` range. Omit the culture for invariant English. British English includes “and” in readings such as “one hundred and one”. US and invariant English use “one hundred one”. Swedish uses standalone `ett` and the ordinal forms `första` and `andra`. French also supports cardinal words. A culture without a rule for the requested form receives localized digits. [Runnable number words sample](../../samples/humanizer/) · [Swedish CLDR spellout rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/sv.xml)
+Both word methods accept the full signed `int` range. Omit the culture for invariant English. British English includes “and” in readings such as “one hundred and one”. US and invariant English use “one hundred one”. Swedish uses standalone `ett` and the ordinal forms `första` and `andra`. French also supports cardinal and ordinal words. A culture without a rule for the requested form receives localized digits. [Runnable number words sample](../../samples/humanizer/) · [Swedish CLDR spellout rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/sv.xml)
+
+### Describe a position in French
+
+For a first position, the default is masculine: `1.Ordinalize(culture)` gives `1er` and `1.ToOrdinalWords(culture)` gives `premier`. Pass `GrammaticalGender.Feminine` to get `1re` and `première`. Both genders use `21e` and `vingt-et-unième` for 21. At 90, the numeric form is `90e` in both regions. The word is `quatre-vingt-dixième` in France and `nonantième` in Switzerland. [French ordinal rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/fr.xml) · [Swiss French ordinal rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/fr_CH.xml)
 
 ### Choose Swedish en or ett
 
