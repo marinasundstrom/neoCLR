@@ -43,20 +43,23 @@ Call `strings.GetPlural("Files", count)`. Each resource contains a whole sentenc
 | `Files.one` | `{0} file is ready.` | `{0} fil är klar.` |
 | `Files.other` | `{0} files are ready.` | `{0} filer är klara.` |
 
-With a count of 2 the Swedish message reads “2 filer är klara.” Zero uses the same form. [Runnable example](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Plural lookup and fallback](/docs/localization.html#select-a-whole-message-by-count)
+With a count of 2 the Swedish message reads “2 filer är klara.” Zero uses the same form. With a custom number provider, `strings.GetPlural("Files", 1234, numbers)` can display `1·234 filer är klara.` using a `{0:N0}` placeholder. [Runnable example](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Plural lookup and fallback](/docs/localization.html#select-a-whole-message-by-count)
 
 <a id="lookup-first-then-format"></a>
 
 ## Format values in a translation
 
-The orders sample keeps the Swedish message `Belopp: {0:N2}` and supplies US decimal punctuation with a middle dot for grouping:
+The orders sample uses the Swedish template `Belopp: {0:N2}, leverans: {1:d}`. Its application-defined provider supplies US numeric punctuation with a middle dot for grouping and a Hebrew calendar for the delivery date.
 
 ```raven
 let numbers = Culture.EnglishUnitedStates.NumberFormat.WithGroupSeparator("·")
-Console.WriteLine(strings.Format("Amount", numbers, 1234.5m))
+let calendar = Culture.HebrewIsrael.DateTimeFormat.WithCalendar(Calendar.Hebrew)
+let orderFormat = OrderFormatProvider(numbers, calendar)
+let date = Date.Create(2023, 9, 16)!
+Console.WriteLine(strings.Format("OrderSummary", orderFormat, 1234.5m, date))
 ```
 
-This prints `Belopp: 1·234.50`. The same catalogue uses `Leverans: {0:d}` for a delivery date. Passing a Hebrew-calendar descriptor renders September 16, 2023 as `Leverans: א׳ תשרי ה׳תשפ״ד`. With the same number provider, `strings.GetPlural("Files", 1234, numbers)` prints `1·234 filer är klara.` for the template `{0:N0} filer är klara.` The lookup culture selects the plural form. [Localization sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/LocalizationIntro)
+This prints `Belopp: 1·234.50, leverans: א׳ תשרי ה׳תשפ״ד`. Both placeholders receive the same provider. Its `GetFormat` method returns the descriptor each formatter requests. [Provider implementation and runnable sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/LocalizationIntro)
 
 <a id="small-json-catalogues"></a>
 

@@ -63,11 +63,11 @@ entry counts are no longer capped at prototype sizes.
 
 The four introductory projects are also shown on their feature and API pages:
 
-| Project | Introduces | Output |
+| Project | Introduces | Example output |
 | --- | --- | --- |
 | DependencyInjectionIntro | Register and resolve a caller-owned instance | Hello from DI |
 | LoggingIntro | Factory, console provider and category logger | info: Introduction[0] Hello from logging |
-| LocalizationIntro | Swedish catalogue, enum label, and independent number and calendar conventions | Hej Ada!, Väntar på betalning, Belopp: 1·234.50, Leverans: א׳ תשרי ה׳תשפ״ד, 1·234 filer är klara. |
+| LocalizationIntro | Swedish catalogue, enum label, and an order summary with a custom format provider | `Belopp: 1·234.50, leverans: א׳ תשרי ה׳תשפ״ד` |
 | ConfigurationIntro | appsettings.json and colon-key lookup | Ada |
 
 With a development SDK selected through `NeoClrBundleRoot`, run `src/LocalizationIntro/run.sh interpreter` or `src/LocalizationIntro/run.sh jit` from this folder. The JIT runner retains the imported enum’s field descriptions and custom attribute data. It grants no field reads, writes or constructor invocation.
