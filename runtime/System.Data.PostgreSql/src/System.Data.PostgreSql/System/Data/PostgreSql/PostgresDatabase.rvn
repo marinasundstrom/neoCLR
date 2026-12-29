@@ -17,6 +17,8 @@ public class PostgresDatabase : SqlDatabase {
     private val port: int
     private val timeoutMilliseconds: int
 
+    private var startupFrame: byte[]? = null
+
     /// Each Open and Execute gets one shared 1–60000 ms deadline, specified by the caller.
     init(database: string, user: string, port: int, timeoutMilliseconds: int) {
         self.database = database
@@ -25,11 +27,8 @@ public class PostgresDatabase : SqlDatabase {
         self.timeoutMilliseconds = timeoutMilliseconds
     }
 
-    async func Open() -> Task<Result<SqlConnection, SqlError>> {
-        if database == "" || user == "" || !(port >= 1) || port > 65535 ||
-           !(timeoutMilliseconds >= 1) || timeoutMilliseconds > 60000 {
-            return Failure(SqlError.InvalidInput("Invalid database, user, port or deadline"))
-        }
+    private func StartupFrame() -> Result<byte[], SqlError> {
+        if startupFrame is byte[] existing { return Ok(existing) }
         let startup = Packet()
         startup.PutInteger(196608)
         if let Failure(error) = startup.PutText("user", true) { return Failure(error) }
@@ -39,6 +38,17 @@ public class PostgresDatabase : SqlDatabase {
         if let Failure(error) = startup.PutText("client_encoding", true) { return Failure(error) }
         if let Failure(error) = startup.PutText("UTF8", true) { return Failure(error) }
         startup.Put(0)
+        let bytes = startup.Frame(0)
+        startupFrame = bytes
+        return Ok(bytes)
+    }
+
+    async func Open() -> Task<Result<SqlConnection, SqlError>> {
+        if database == "" || user == "" || !(port >= 1) || port > 65535 ||
+           !(timeoutMilliseconds >= 1) || timeoutMilliseconds > 60000 {
+            return Failure(SqlError.InvalidInput("Invalid database, user, port or deadline"))
+        }
+        let startup = StartupFrame()?
         let deadline = Budget(timeoutMilliseconds)
         let addresses = ArrayList<string>()
         addresses.Add("127.0.0.1")

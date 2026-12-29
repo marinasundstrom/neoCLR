@@ -159,6 +159,11 @@ async func Exercise(connection: SqlConnection) -> Task<Result<unit, SqlError>> {
     Check(invalid is Failure(SqlError.InvalidInput(_)), "NUL rejected before sending")
     let afterInvalid = await connection.Execute(statement)
     Check(afterInvalid is Ok(_), "Input rejection preserves connection")
+    // A single UTF-8 field spans the provider's 4096-byte receive buffer.
+    let large = (await connection.Execute(SqlStatement("SELECT repeat('茶', 1500) AS label, 42 AS following")))?
+    let label = large.Row(0).RequiredText("label")!
+    Check(label.GetUtf8ByteCount() == 4500 && label.StartsWith("茶") && label.EndsWith("茶"), "Fragmented UTF-8 field")
+    Check(large.Row(0).Int32("following") is Ok(42), "Field following a fragmented value")
     let abandoned = await connection.Begin()
     let Ok(abandon) = abandoned else { return Failure(SqlError.InvalidMapping("Abandon begin failed")) }
     abandon.Dispose()

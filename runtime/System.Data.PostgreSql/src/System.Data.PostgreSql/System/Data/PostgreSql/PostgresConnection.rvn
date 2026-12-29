@@ -23,7 +23,8 @@ internal class PostgresConnection : SqlConnection {
     private val receiveBuffer: byte[] = System.Array<byte>.Create(4096)
     private var receiveOffset: int = 0
     private var receiveCount: int = 0
-    private var pending: Packet = Packet()
+    private var fragment: byte[]? = null
+    private var collected: int = 0
     private var header: bool = true
     private var expected: int = 5
 
@@ -58,16 +59,36 @@ internal class PostgresConnection : SqlConnection {
         return Ok(())
     }
     // Parsing buffered frames stays synchronous; only an empty buffer needs async I/O.
-    private func Next() -> Result<Optional<Packet>, SqlError> {
+    private func Next() -> Result<Optional<PacketReader>, SqlError> {
         while true {
-            while receiveOffset < receiveCount && pending.Bytes.Count < expected {
-                pending.Bytes.Add(receiveBuffer[receiveOffset])
-                receiveOffset += 1
+            let available = receiveCount - receiveOffset
+            var frame = receiveBuffer
+            var start = receiveOffset
+            if collected == 0 && available >= expected {
+                receiveOffset += expected
+            } else {
+                if available == 0 { return Ok(None) }
+                if fragment == null { fragment = System.Array<byte>.Create(expected) }
+                let storage = fragment!
+                var take = expected - collected
+                if available < take { take = available }
+                var index = 0
+                while index < take {
+                    storage[collected + index] = receiveBuffer[receiveOffset + index]
+                    index += 1
+                }
+                collected += take
+                receiveOffset += take
+                if collected < expected { return Ok(None) }
+                frame = storage
+                start = 0
+                fragment = null
+                collected = 0
             }
-            if pending.Bytes.Count < expected { return Ok(None) }
+            let packet = PacketReader(frame, start, expected)
             if header {
-                kind = pending.Byte()
-                let length = pending.Integer()
+                kind = packet.Byte()
+                let length = packet.Integer()
                 if length < 4 { return Failure(SqlError.Protocol("Invalid frame length")) }
                 if length > 65540 || received > 1048576 - length {
                     return Failure(SqlError.LimitExceeded("PostgreSQL frame/result limit"))
@@ -75,24 +96,21 @@ internal class PostgresConnection : SqlConnection {
                 received += length
                 expected = length - 4
                 header = false
-                pending = Packet()
             } else {
-                let complete = pending
-                pending = Packet()
                 expected = 5
                 header = true
-                return Ok(Some(complete))
+                return Ok(Some(packet))
             }
         }
         return Ok(None)
     }
-    private func Finished(packet: Packet) -> Result<unit, SqlError> {
+    private func Finished(packet: PacketReader) -> Result<unit, SqlError> {
         if !packet.Valid || packet.Remaining != 0 {
             return Failure(SqlError.Protocol("Malformed PostgreSQL message"))
         }
         return Ok(())
     }
-    private func ServerError(packet: Packet) -> SqlError {
+    private func ServerError(packet: PacketReader) -> SqlError {
         var state = ""
         var message = ""
         var fieldCode = packet.Byte()
@@ -107,7 +125,7 @@ internal class PostgresConnection : SqlConnection {
         }
         return SqlError.Server(state, message)
     }
-    private func ParameterStatus(packet: Packet) -> Result<unit, SqlError> {
+    private func ParameterStatus(packet: PacketReader) -> Result<unit, SqlError> {
         let name = packet.CString()
         let value = packet.CString()
         if let Failure(error) = Finished(packet) { return Failure(error) }
@@ -116,8 +134,8 @@ internal class PostgresConnection : SqlConnection {
         }
         return Ok(())
     }
-    internal async func Start(startup: Packet, deadline: Budget) -> Task<Result<unit, SqlError>> {
-        let sent = await Send(startup.Frame(0), deadline)
+    internal async func Start(startup: byte[], deadline: Budget) -> Task<Result<unit, SqlError>> {
+        let sent = await Send(startup, deadline)
         if let Failure(error) = sent { return Failure(error) }
         var authenticated = false
         while true {
@@ -197,17 +215,17 @@ internal class PostgresConnection : SqlConnection {
         let execute = Packet()
         execute.Put(0)
         execute.PutInteger(0)
-        let bytes = ArrayList<byte>()
-        for value in parse.Frame(80) { bytes.Add(value) }
-        for value in bind.Frame(66) { bytes.Add(value) }
-        for value in describe.Frame(68) { bytes.Add(value) }
-        for value in execute.Frame(69) { bytes.Add(value) }
-        for value in Packet().Frame(83) { bytes.Add(value) }
-        if bytes.Count > 65536 {
+        // Parse, Bind, Describe, Execute and Sync each carry a five-byte header.
+        let length = parse.Bytes.Count + bind.Bytes.Count + describe.Bytes.Count + execute.Bytes.Count + 25
+        if length > 65536 {
             return Failure(SqlError.LimitExceeded("Request exceeds 65536 bytes"))
         }
-        let output = System.Array<byte>.Create(bytes.Count)
-        for index in 0..bytes.Count { output[index] = bytes[index] }
+        let output = System.Array<byte>.Create(length)
+        var offset = parse.WriteFrame(output, 0, 80)
+        offset = bind.WriteFrame(output, offset, 66)
+        offset = describe.WriteFrame(output, offset, 68)
+        offset = execute.WriteFrame(output, offset, 69)
+        _ = Packet().WriteFrame(output, offset, 83)
         return Ok(output)
     }
 
@@ -368,7 +386,7 @@ internal class PostgresTransaction : SqlTransaction {
         self.session = session
         self.version = version
     }
-    async func Commit() -> Task<Result<unit, SqlError>> => await session.Finish(version, true)
-    async func Rollback() -> Task<Result<unit, SqlError>> => await session.Finish(version, false)
+    func Commit() -> Task<Result<unit, SqlError>> => session.Finish(version, true)
+    func Rollback() -> Task<Result<unit, SqlError>> => session.Finish(version, false)
     func Dispose() { session.Abandon(version) }
 }
