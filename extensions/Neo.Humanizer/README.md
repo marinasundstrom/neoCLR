@@ -57,6 +57,24 @@ let provider = FormatProvider.Combine(Culture.ArabicEgypt.NumberFormat, Culture.
 
 For English and Swedish integers, both 1 and −1 select the singular. Zero and 21 select the plural. Keep the two forms identical for nouns such as Swedish `brev`. The two-argument noun constructor uses the standalone number-word gender. For translated sentences, `Localizer.GetPlural` lets the resource control the whole message.
 
+### Let a translation choose digits or words
+
+Pass the count and the noun forms for the message's language together. These two Swedish resources present the same inbox count in different ways.
+
+```json
+{"Label": "Antal: {0:digits}", "Narration": "Du har {0:words}."}
+```
+
+```raven
+let files = CountedNoun("fil", "filer", GrammaticalGender.Common)
+let inbox = HumanizedQuantity(21, files)
+let provider = FormatProvider.Combine(Culture.ArabicEgypt.NumberFormat, Culture.SwedishSweden)
+resources.Format("Label", provider, inbox)     // Antal: ٢١ filer
+resources.Format("Narration", provider, inbox) // Du har tjugoen filer.
+```
+
+An empty format or `G` also selects digits. In word mode, a neuter noun such as `brev` gives `tjugoett brev`.
+
 ### Count in French
 
 Use the same noun with either French culture. Both give `une lettre` for one and select the singular for zero. At 71 the results differ.

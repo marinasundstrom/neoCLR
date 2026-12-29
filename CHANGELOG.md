@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Added `HumanizedQuantity(count, noun)` so a translation can select `digits` or `words` for the same counted noun.
+
 - Added `ToQuantity` overloads accepting a `FormatProvider`. Numeric counts use its digits and sign, while its culture selects the noun form and spells counts using the noun’s gender.
 
 - Numeric ordinals and digit fallbacks in `HumanizedInteger` honor the numeric provider. The formatting culture selects ordinal suffixes and spelled-out words.
