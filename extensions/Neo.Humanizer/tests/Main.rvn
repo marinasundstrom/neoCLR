@@ -101,6 +101,19 @@ func CheckTemporal() {
     Check(Instant.FromUnixTimeTicks(600000000L).Humanize(epoch, sv), "om 1 minut")
     Check(Instant.FromUnixTimeTicks(-71999999999L).Humanize(epoch, sv), "för 1 timme sedan")
     Check(Instant.FromUnixTimeTicks(864000000000L).Humanize(epoch, en), "in 1 day")
+    for culture in [Culture.FrenchFrance, Culture.FrenchSwitzerland] {
+        Check(epoch.Humanize(epoch, culture), "maintenant")
+        Check(Instant.FromUnixTimeTicks(-9999999L).Humanize(epoch, culture), "maintenant")
+        Check(Instant.FromUnixTimeTicks(10000000L).Humanize(epoch, culture), "dans 1 seconde")
+        Check(Instant.FromUnixTimeTicks(-599999999L).Humanize(epoch, culture), "il y a 59 secondes")
+        Check(Instant.FromUnixTimeTicks(600000000L).Humanize(epoch, culture), "dans 1 minute")
+        Check(Instant.FromUnixTimeTicks(-108000000000L).Humanize(epoch, culture), "il y a 3 heures")
+        Check(Instant.FromUnixTimeTicks(864000000000L).Humanize(epoch, culture), "dans 1 jour")
+        Check(Duration.FromTicks(-1L).Humanize(culture), "0 seconde")
+        Check(Duration.Parse("02:05:00")!.Humanize(culture), "2 heures et 5 minutes")
+        Check(Duration.FromTicks(-864019999999L).Humanize(culture), "-1 jour et 1 seconde")
+        Check(Duration.FromTicks(937840000000L).Humanize(culture), "1 jour, 2 heures, 3 minutes et 4 secondes")
+    }
     let minimum = -9223372036854775807L - 1L
     let maximum = 9223372036854775807L
     Check(Instant.FromUnixTimeTicks(minimum).Humanize(Instant.FromUnixTimeTicks(maximum), en), "21350398 days ago")
