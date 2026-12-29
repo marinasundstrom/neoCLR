@@ -70,3 +70,11 @@ python3 -m venv .venv
 .venv/bin/playwright install chromium
 .venv/bin/python check.py http://127.0.0.1:5080
 ```
+
+
+## Measure warm requests
+
+Start a separate local instance with the seeded rates and run
+`python3 benchmark.py 5080` from this directory. The client warms the four routes,
+then reports latency, successful requests per second and failures with one and four
+clients. Use `--rounds` and `--clients` to change the workload.

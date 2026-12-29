@@ -18,6 +18,8 @@ The author then pointed to [ASP.NET Core Minimal API parameter binding](https://
 
 When reviewing the shipping app, the author questioned how many formatters an endpoint should construct and suggested using the sample to test the API incrementally before introducing a view engine. The assistant moved the ISO currency display policy into [the quote view](../samples/web/shipping/QuoteViews.rvn) and the mass converters and XML output registration into [the shipping API](../samples/web/shipping/ShippingApi.rvn). A single Neo.Web registration for XML output remains a proposal.
 
+The author asked to start HTTP performance work with a benchmark, test concurrent requests, and distinguish opportunities shared by the framework from costs specific to an engine. For a future website update, they want comparable workloads from other frameworks. The [shipping measurements](validation/shipping-warm-requests-20261229/README.md) keep the application workload separate from the existing lower-level HTTP comparison.
+
 ## 2026-12-29 — Compose culture-aware formatting in application messages
 
 The author asked for formattable instants and durations and emphasized reusable building blocks for displaying data with a culture. The [Humanizer sample](../samples/humanizer/) supplies the values and comparison instant once. Each translation chooses its placeholders, the localizer supplies the culture, and the argument delegates to the existing temporal formatter or humanizer.

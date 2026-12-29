@@ -1757,14 +1757,9 @@ fn check_type_context_seen(
                     "primitive type requires canonical primitive signature encoding",
                 ));
             }
-            let def = module
-                .types
-                .iter()
-                .find(|t| &t.name == name && t.generic_parameters.is_empty())
+            module
+                .type_definition(ty)
                 .ok_or_else(|| Fault::new(format!("unknown type {name}")))?;
-            if !def.generic_parameters.is_empty() {
-                return Err(Fault::new("generic type requires type arguments"));
-            }
             Ok(())
         }
         Type::Constructed {
@@ -1772,9 +1767,7 @@ fn check_type_context_seen(
             arguments,
         } => {
             let def = module
-                .types
-                .iter()
-                .find(|t| &t.name == definition && t.generic_parameters.len() == arguments.len())
+                .type_definition(ty)
                 .ok_or_else(|| Fault::new(format!("unknown generic type {definition}")))?;
             if def.generic_parameters.is_empty() || def.generic_parameters.len() != arguments.len()
             {
@@ -2699,7 +2692,7 @@ impl CallTargets {
         // in FunctionRef equality. Cache only bodies fixed by their declaration.
         if matches!(target.owner, Some(Type::Named(_) | Type::String))
             && target.generic_arguments.is_empty()
-            && self.can_retain(function.body.len())
+            && self.reserve_target(function.body.len())
         {
             self.instructions += function.body.len();
             self.constructors.insert(target.clone(), function.clone());
@@ -2707,8 +2700,22 @@ impl CallTargets {
         Ok(function)
     }
 
-    fn can_retain(&self, body_len: usize) -> bool {
-        self.checked.len() + self.constructors.len() < 1024 && body_len <= 65536 - self.instructions
+    fn reserve_target(&mut self, body_len: usize) -> bool {
+        const MAX_TARGETS: usize = 1024;
+        const MAX_INSTRUCTIONS: usize = 65536;
+        if body_len > MAX_INSTRUCTIONS {
+            return false;
+        }
+        // Hosting startup and request handling have different working sets.
+        // Reclaim the bounded cache when full so new hot targets can enter it.
+        if self.checked.len() + self.constructors.len() >= MAX_TARGETS
+            || body_len > MAX_INSTRUCTIONS - self.instructions
+        {
+            self.checked.clear();
+            self.constructors.clear();
+            self.instructions = 0;
+        }
+        true
     }
 
     fn validate(
@@ -2739,7 +2746,7 @@ impl CallTargets {
         })?;
         // A program can manufacture many closed generic targets. Bound both
         // retained signatures and total instructions across their bodies.
-        if self.can_retain(callee.body.len()) {
+        if self.reserve_target(callee.body.len()) {
             self.instructions += callee.body.len();
             self.checked.insert(target.clone(), callee.clone());
         }

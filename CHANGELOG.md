@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Reclaim the interpreter’s bounded call-target cache when it fills and reuse indexed type lookup during signature validation. The [warm shipping request comparison](docs/validation/shipping-warm-requests-20261229/README.md) records the effects on HTML, JSON, XML and PostgreSQL requests.
+
 - Added JSON and XML shipment and weight endpoints alongside the shipping quote form. Neo.Web’s XML output formatter accepts serializer options for its allowlist and response bodies. The native compiler accepts up to 24,576 intermediate function declarations when selecting executable code for larger linked applications. The sample keeps form handling in Main, reuses its ISO currency formatter in the view and groups converter registration with the API endpoints. Added guidance for organizing sample code around the main scenario.
 
 - Prototyped an opt-in XML mass converter in the shipping-label sample. Root masses and namespaced shipment weights share exact decimal conversion with the JSON sample, write kilograms and preserve unsupported XML unit symbols in typed errors. The converter contract now lives in System.Data.Xml. An owned property can select its converter with XmlConverterAttribute, and applications can register a converter on XmlSerializerOptions for a root value or an external model. A property annotation wins on reads and writes.
