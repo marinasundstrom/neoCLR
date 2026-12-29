@@ -8,6 +8,7 @@ import System.Time.*
 import System.Web.Http.*
 import Neo.DependencyInjection.*
 import Neo.Localization.*
+import Neo.Humanizer.*
 import Neo.Web.*
 import Neo.Web.HttpContext
 
@@ -15,15 +16,21 @@ class ElapsedEndpoint {
     private val english: Localizer
     private val french: Localizer
 
+    private val started: HumanizedInstant
+    private val elapsed: HumanizedDuration
+
     init(english: Localizer, french: Localizer) {
         self.english = english
         self.french = french
+        let start = Instant.Parse("2024-03-01T09:00:00Z")!
+        let asOf = Instant.Parse("2024-03-01T12:00:00Z")!
+        started = HumanizedInstant(start, asOf)
+        elapsed = HumanizedDuration(Duration.Parse("02:05:00.5")!)
     }
 
     func Read(context: HttpContext) -> Task<Result<unit, WebError>> {
         let messages = if context.UILanguage.Code == "fr" { french } else { english }
-        let duration = Duration.FromTicks(15000000L)
-        let message = String.Format(context.Culture, messages["Elapsed"], duration)
+        let message = String.Format(context.Culture, messages["RunSummary"], started, elapsed)
         context.Response.SetHeader("Content-Language", context.UILanguage.Code)!
         context.Response.SetHeader("Vary", "Origin")!
         context.RespondText(message)
@@ -53,17 +60,21 @@ async func Main() -> Task<()> {
     builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     use app = builder.Build()!
     _ = app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English,
-        [Culture.SwedishSweden], [Language.French])!
+        [Culture.SwedishSweden, Culture.FrenchFrance, Culture.FrenchSwitzerland], [Language.French])!
     _ = app.MapContext("GET", "/elapsed", endpoint.Read)!
     let lifetime = app.RunAsync()
     let url = "http://127.0.0.1:" + app.GetLocalPort()!.ToString() + "/elapsed"
     use client = HttpClient()
-    await Check(client, url, ["en-US;q=0.4", "sv-SE;q=0.9"], "en", "Elapsed time: 0:00:01,5")
-    await Check(client, url, ["fr-CH, sv;q=0.8"], "fr", "0:00:01,5 de temps écoulé")
-    await Check(client, url, ["fr, en-US;q=0.8"], "fr", "0:00:01.5 de temps écoulé")
-    await Check(client, url, ["en-US;q=0, *"], "en", "Elapsed time: 0:00:01,5")
-    await Check(client, url, ["sv;q=invalid, de"], "en", "Elapsed time: 0:00:01.5")
-    await Check(client, url, [], "en", "Elapsed time: 0:00:01.5")
+    let english = "Started 2024-03-01T09:00:00.0000000Z. Duration: 2:05:00.5."
+    let swedishFormat = "Started 2024-03-01T09:00:00.0000000Z. Duration: 2:05:00,5."
+    let french = "Début : il y a 3 heures. Durée : 2 heures et 5 minutes."
+    await Check(client, url, ["en-US"], "en", english)
+    await Check(client, url, ["en-US;q=0.4", "sv-SE;q=0.9"], "en", swedishFormat)
+    await Check(client, url, ["fr-CH, sv;q=0.8"], "fr", french)
+    await Check(client, url, ["fr-FR"], "fr", french)
+    await Check(client, url, ["en-US;q=0, *"], "en", swedishFormat)
+    await Check(client, url, ["sv;q=invalid, de"], "en", english)
+    await Check(client, url, [], "en", english)
     app.Stop()
     (await lifetime)!
 }
