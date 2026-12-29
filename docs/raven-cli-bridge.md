@@ -21724,6 +21724,14 @@ The 8,192 clone and raw linked declaration budgets remain separate, as does the
 Raven source semantics, Runtime Contract settings, temporary CLI encoding and
 native metadata are unchanged. [Evidence](validation/native-function-capacity-20261212/README.md).
 
+### Shipping application native selection — 2026-12-29
+
+The shipping quote JIT fixture exceeded the 12,288-function bound while creating
+box-query helpers. The native compiler and root-probe header now share a
+16,384-function bound. The intermediate inventory retains its separate 24,576
+limit. Rebuild the native host together with the code generator when selecting
+a graph above the previous bound.
+
 ### Early exits from array literals in call arguments (2026-12-20)
 
 The nested XML contacts sample exercises Raven main’s shared lowering of

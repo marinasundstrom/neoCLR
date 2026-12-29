@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Raised native selected-function capacity to 16,384 for the combined shipping graph while preserving the intermediate and generic clone budgets.
+
 - Added optional form sign-in to the shipping sample. A browser can open the protected account page with a session cookie and sign out to invalidate the session.
 
 - Added Neo.Web endpoint filters with access to bound arguments and handler results. The shipping sample guards shipment creation with an idempotency key and a PostgreSQL uniqueness constraint.

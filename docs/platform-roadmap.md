@@ -229,6 +229,11 @@ and [validation](validation/web-xml-20261212/README.md).
 request. The default output formatter captures the app's indentation and
 converter registrations on activation through Neo.Options. [Contract](../api-docs/neo-web.md#application-json-settings-development).
 
+**Shipping application qualification (2026-12-29)** exposed the native
+selected-function limit during box-query helper generation. The compiler and
+native host now allow 16,384 selected functions. Generic clones retain their
+8,192 limit and intermediate functions retain their 24,576 limit.
+
 **Native function capacity (2026-12-12)** supports larger generated web graphs
 with a 12,288-function selection bound. Generic clone and raw load limits remain
 independent. [Boundary evidence](validation/native-function-capacity-20261212/README.md).

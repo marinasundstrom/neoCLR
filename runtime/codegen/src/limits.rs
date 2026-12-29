@@ -6,7 +6,8 @@ pub const TYPES: usize = 4096;
 // Match NEOCLR_NATIVE_FUNCTION_LIMIT in the native root-probe header.
 // Negotiated web output with per-app JSON options exceeds 8,192 functions
 // after generated descriptor helpers are included.
-pub const FUNCTIONS: usize = 12288;
+// Shipping quote tests with authentication and endpoint filters exceed 12,288.
+pub const FUNCTIONS: usize = 16384;
 // Every generic clone also counts toward FUNCTIONS.
 pub const FUNCTION_CLONES: usize = 8192;
 // The intermediate inventory contains source declarations plus specialized
@@ -15,7 +16,7 @@ pub const FUNCTION_CLONES: usize = 8192;
 pub const INPUT_TYPES: usize = 2 * TYPES;
 // The shipping web app links PostgreSQL, localization, units, JSON and XML.
 // Bound its pre-selection inventory separately from the executable image.
-pub const INPUT_FUNCTIONS: usize = 2 * FUNCTIONS;
+pub const INPUT_FUNCTIONS: usize = 24576;
 // Match NEOCLR_NATIVE_LAYOUT_LANES in the native host header.
 pub const INLINE_LANES: usize = 256;
 // Heap objects use pointer ABI lanes regardless of payload size. Keep their
