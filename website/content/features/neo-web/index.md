@@ -96,7 +96,7 @@ Enable request localization with [`UseRequestLocalization`](/docs/api/Neo/Web/We
 
 The same sample binds `count` from the query string at `/inbox?count=21`. With `Accept-Language: en-US`, the English translation chooses `{0:digits}` and returns “Inbox: 21 files.” With `sv-SE`, the Swedish translation chooses `{0:words}` and returns “Inkorgen innehåller tjugoen filer.” Changing the query to `?count=1` produces “Inkorgen innehåller en fil.” The response reports `Content-Language: sv`. [Handler and catalogues](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization)
 
-For a JSON client, `GET /inbox.json?count=21` returns the count alongside the display label. A request with `Accept: application/json` and `Accept-Language: sv-SE` returns the following body.
+At `GET /inbox.json?count=21`, the handler returns a public `InboxMessage` record. Neo.Web serializes its count and display label. A request with `Accept: application/json` and `Accept-Language: sv-SE` returns the following body.
 
 ```json
 {"count":21,"label":"Inkorgen innehåller tjugoen filer."}

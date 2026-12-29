@@ -313,6 +313,7 @@ remain outside the supported mapper subset. Existing bounds still apply.
 - Map String, Int32, Boolean and Int32-backed enum public instance properties, plus nested nongeneric
   reference objects, record structs for serialization, and typed arrays in development, with exact, case-sensitive
   names. No naming policy or attribute support; property order is not promised.
+- Declare reflection-mapped response records `public`. A public getter on an internal record returns `AccessDenied` through `JsonWriteMappingError.Reflection`. The [inbox sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization) retains its record properties and custom attributes for JIT execution.
 - Serialize public getters, including read-only properties. Deserialize public
   setters; read-only/private setters and static properties are ignored. Fields are ignored.
 - Every writable mapped property must be present on input. Unknown JSON fields are

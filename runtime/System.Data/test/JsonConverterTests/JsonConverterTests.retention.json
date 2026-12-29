@@ -1,6 +1,8 @@
 {
   "schemaVersion": 1,
   "types": [
+    { "name": "NeoClr.JsonConverterTests.PublicInbox", "retain": ["properties", "customAttributes"] },
+    { "name": "NeoClr.JsonConverterTests.InternalInbox", "retain": ["properties", "customAttributes"] },
     {
       "name": "JsonConvertersDemo.Catalog",
       "retain": [
