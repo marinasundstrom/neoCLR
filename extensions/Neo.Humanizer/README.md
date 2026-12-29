@@ -134,9 +134,9 @@ Pass `HumanizedDate(published, comparisonDate)` to `String.Format` or to a local
 
 Pass `HumanizedInstant(start, asOf)` and `HumanizedDuration(elapsed)` as arguments. Each translation selects its own presentation.
 
-Temporal unit names use the same cardinal rule as counted nouns. For example, a duration below one second displays as `0 seconds` in English, `0 sekunder` in Swedish and `0 seconde` in French.
+For a humanized duration, the provider’s culture selects unit names and plurals. Its number conventions supply the digits and negative sign. For example, `FormatProvider.Combine(Culture.ArabicEgypt.NumberFormat, Culture.SwedishSweden)` renders 62 minutes as `١ timme, ٢ minuter`. Temporal unit names use the same cardinal rule as counted nouns. For example, a duration below one second displays as `0 seconds` in English, `0 sekunder` in Swedish and `0 seconde` in French.
 
 | Argument | Wording | Standard formats |
 | --- | --- | --- |
 | Instant | `{0:relative}` uses the supplied comparison instant. | `{0}`, `G`, `O` and `o` display the canonical UTC timestamp at the original tick precision. |
-| Duration | `{1:humanized}` describes whole components in the resource’s culture. | `{1}` and `c` use the constant format. `g` and `G` use the supplied culture. The `t` and `T` aliases also follow Duration. |
+| Duration | `{1:humanized}` describes whole components in the formatting provider’s culture. | `{1}` and `c` use the constant format. `g` and `G` use the supplied culture. The `t` and `T` aliases also follow Duration. |

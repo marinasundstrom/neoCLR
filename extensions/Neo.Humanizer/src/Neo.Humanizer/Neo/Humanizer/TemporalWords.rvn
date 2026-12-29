@@ -15,9 +15,12 @@ internal static class TemporalWords {
     static func Supports(culture: Culture) -> bool =>
         culture.Name == "" || culture.Language.Code == "en" || culture.Language.Code == "sv" || culture.Language.Code == "fr"
 
-    static func Count(value: long, unit: TemporalUnit, culture: Culture) -> string {
+    static func Count(value: long, unit: TemporalUnit, culture: Culture) -> string =>
+        Count(value, unit, culture, culture.NumberFormat)
+
+    static func Count(value: long, unit: TemporalUnit, culture: Culture, numbers: NumberFormat) -> string {
         let single = PluralRules.Cardinal(Decimal(value), 0, culture) == "one"
-        let number = value.ToString("D", culture) + " "
+        let number = value.ToString("D", numbers) + " "
         if culture.Language.Code == "sv" {
             let swedish = match unit {
                 TemporalUnit.Day => if single { "dag" } else { "dagar" }
@@ -64,9 +67,9 @@ internal static class TemporalWords {
         return seconds + remainder / 10000000L
     }
 
-    static func AppendPart(text: string, value: long, unit: TemporalUnit, culture: Culture, last: bool) -> string {
+    static func AppendPart(text: string, value: long, unit: TemporalUnit, culture: Culture, numbers: NumberFormat, last: bool) -> string {
         if value == 0 { return text }
-        let part = Count(value, unit, culture)
+        let part = Count(value, unit, culture, numbers)
         if text == "" { return part }
         let separator = if last && culture.Language.Code == "fr" { " et " } else { ", " }
         return text + separator + part
