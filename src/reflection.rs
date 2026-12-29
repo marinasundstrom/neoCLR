@@ -675,7 +675,17 @@ impl Query {
                                 },
                                 true,
                                 false,
-                                Some(&f.value),
+                                Some(f.value.clone()),
+                            )
+                        }))
+                        .chain(d.enum_info.iter().flat_map(|e| &e.members).map(|member| {
+                            (
+                                member.name.as_str(),
+                                ty.clone(),
+                                SourceAccess::Public,
+                                true,
+                                false,
+                                Some(crate::metadata::LiteralValue::Int32(member.value)),
                             )
                         }));
                     for (index, (name, ty, access, is_static, readonly, constant)) in
