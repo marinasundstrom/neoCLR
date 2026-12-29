@@ -4,9 +4,7 @@ import NeoClr.Benchmarking.*
 
 // Input arrays include the wire header (tag and big-endian size).
 func Header(bytes: byte[], tag: int) -> bool {
-    let reader = PacketReader(bytes, 0, 5)
-    return reader.Byte() == tag && reader.Integer() == bytes.Length - 1 &&
-           reader.Valid && reader.Remaining == 0
+    return bytes[0] == tag && FrameHeader.Length(bytes, 0) == bytes.Length - 1
 }
 
 func HeaderOnly(bytes: byte[]) -> int {

@@ -48,6 +48,13 @@ async func CheckCase(port: int, mode: string) -> Task<()> {
         if mode == "fragmented" {
             let Ok(result) = query else { connection.Dispose(); Panic("Expected fragmented result") }
             Check(result.Row(0).Int32("value") is Ok(42), "Fragmented row value")
+        } else if mode == "fragmented-headers" {
+            let Ok(result) = query else { Panic("Expected four split headers") }
+            Check(result.Count == 4, "Expected four rows")
+            for i in 0..4 {
+                let Ok(value) = result.Row(i).Int32("value") else { Panic("Missing split-header value") }
+                Check(value == 41 + i, "Split header changed the row value")
+            }
         } else {
             if mode == "command-timeout" {
                 let Failure(SqlError.Transport(cause)) = query else { Panic("Expected command timeout") }

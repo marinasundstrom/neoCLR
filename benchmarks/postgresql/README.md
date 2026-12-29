@@ -57,7 +57,7 @@ They are compiler gaps, not permanent Raven or neoCLR contracts.
 
 ## Frame decoding
 
-[Frames.rvn](Frames.rvn) registers synchronous cases with `NeoClr.Benchmarking.BenchmarkSuite`. The project compiles the provider's [Wire.rvn](../../runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/Wire.rvn) into the worker so it can exercise the internal `PacketReader`. The header and body are slices of the same prebuilt array. Each operation creates readers, decodes a complete frame and checks its contents and cursor. The header-only case stops after the tag and length. The control case measures the benchmark callback alone.
+[Frames.rvn](Frames.rvn) registers synchronous cases with `NeoClr.Benchmarking.BenchmarkSuite`. The project compiles the provider's [Wire.rvn](../../runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/Wire.rvn) into the worker so it exercises the same header decoder and body reader as the provider. The header and body are slices of the same prebuilt array. Each complete-frame operation decodes the header in place, reads the body with a `PacketReader` and checks its contents and cursor. The header-only case stops after the tag and length. The control case measures the benchmark callback alone.
 
 The cases cover an idle ReadyForQuery, a client_encoding ParameterStatus and a DataRow containing “Café 茶”. A diagnostic variant of ParameterStatus decodes the same two strings with lengths known to the benchmark and checks both NUL terminators. Comparing it with the real C-string path measures the effect of searching for the terminators. The benchmark excludes socket I/O, fragmented frame assembly and SQL row construction.
 
@@ -82,7 +82,7 @@ python3 benchmarks/postgresql/frame_allocations.py --build target/pg-frames \
 
 The driver runs 128, 384 and 640 operations in separate processes after the same 32-operation warmup. It requires the two successive differences to agree per operation. This removes fixed startup and registration costs and reports an explicit no-op control. Native results count objects and requested payload bytes by collector kind. The interpreter reports tracked objects only.
 
-### Measured cost per frame
+### Baseline with a header reader
 
 On an Apple M1, three fresh processes per case and engine each ran 128 warmups and 8192 measured operations. These are median batch wall times divided by the operation count, in **microseconds**. They include the result check and benchmark callback. Startup is excluded. JIT and AOT used a paced native host with a 32 MiB heap.
 
@@ -95,8 +95,27 @@ On an Apple M1, three fresh processes per case and engine each ran 128 warmups a
 | Same status, known lengths | 1421 | 9.45 | 7.43 | 2 | 4 / 131 |
 | One-field Unicode DataRow | 736 | 6.62 | 4.43 | 2 | 3 / 113 |
 
-The header and body each get a reader. Together they cost 96 native payload bytes even for the one-byte ReadyForQuery body. ParameterStatus adds two strings totaling 35 bytes, and DataRow adds one string of 17 bytes. Neither text case allocates a native managed byte array per frame. The interpreter's managed count excludes the host buffers used by [its UTF-8 decoder](../../src/native.rs). It cannot be used to estimate total interpreter heap traffic.
+In this baseline, the header and body each get a reader. Together they cost 96 native payload bytes even for the one-byte ReadyForQuery body. ParameterStatus adds two strings totaling 35 bytes, and DataRow adds one string of 17 bytes. Neither text case allocates a native managed byte array per frame. The interpreter's managed count excludes the host buffers used by [its UTF-8 decoder](../../src/native.rs). It cannot be used to estimate total interpreter heap traffic.
 
-The first optimization to test is reading the fixed-size header directly in the framer. That targets one 48-byte native reader per complete frame. For text, supplying known lengths helped the JIT in this run and left allocation counts unchanged. The other engines showed overlapping timing ranges across the two status cases. Measuring startup messages with their real field mix would help judge the value of avoiding unused strings while preserving UTF-8 validation.
+For text, supplying known lengths helped the JIT in this run and left allocation counts unchanged. The other engines showed overlapping timing ranges across the two status cases. Measuring startup messages with their real field mix would help judge the value of avoiding unused strings while preserving UTF-8 validation.
 
 The [measurement data](frame-results.json) includes individual batch times, allocation deltas and input hashes.
+
+### Direct five-byte header
+
+The framer reads the tag and signed big-endian length from the receive buffer once all five bytes are available. A header spanning reads uses the existing fragment buffer. Both paths apply the same frame and response size limits.
+
+The columns show median microseconds per operation before and after the change, using the same inputs and batch sizes as the baseline.
+
+| Case | Interpreter µs | JIT µs | AOT µs |
+| --- | ---: | ---: | ---: |
+| Callback only | 8.57 → 9.94 | 0.09 → 0.09 | 0.05 → 0.05 |
+| Five-byte header only | 160.05 → 26.99 | 1.31 → 0.25 | 0.87 → 0.13 |
+| ReadyForQuery | 188.64 → 81.02 | 2.08 → 1.01 | 1.47 → 0.74 |
+| ParameterStatus | 1283.52 → 985.69 | 11.11 → 8.03 | 7.18 → 5.99 |
+| Same status, known lengths | 1421.32 → 894.04 | 9.45 → 8.05 | 7.43 → 5.82 |
+| One-field Unicode DataRow | 735.67 → 577.59 | 6.62 → 4.70 | 4.43 → 3.25 |
+
+The header-only case now allocates zero tracked objects on all three engines. Each complete-frame case saves one tracked object on the interpreter and one allocation requesting 48 payload bytes on both native engines. The body reader and decoded strings still allocate. These measurements cover decoding a complete buffer. Fragment assembly and end-to-end query latency are outside the timed operation.
+
+The [after measurements](direct-header-results.json) retain the batch times and allocation totals. The [protocol fixture](../../docs/experiments/sql-postgresql/Failures.rvn) passed on all three engines with a byte-at-a-time response and with four distinct rows split after successive header bytes.

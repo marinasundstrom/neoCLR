@@ -85,10 +85,9 @@ internal class PostgresConnection : SqlConnection {
                 fragment = null
                 collected = 0
             }
-            let packet = PacketReader(frame, start, expected)
             if header {
-                kind = packet.Byte()
-                let length = packet.Integer()
+                kind = (int)frame[start]
+                let length = FrameHeader.Length(frame, start)
                 if length < 4 { return Failure(SqlError.Protocol("Invalid frame length")) }
                 if length > 65540 || received > 1048576 - length {
                     return Failure(SqlError.LimitExceeded("PostgreSQL frame/result limit"))
@@ -97,6 +96,7 @@ internal class PostgresConnection : SqlConnection {
                 expected = length - 4
                 header = false
             } else {
+                let packet = PacketReader(frame, start, expected)
                 expected = 5
                 header = true
                 return Ok(Some(packet))
