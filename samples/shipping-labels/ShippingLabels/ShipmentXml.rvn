@@ -5,19 +5,9 @@ import System.Result.*
 import System.Globalization.*
 import Neo.Units.*
 
-internal union XmlConverterReadError {
-    case InvalidContent(message: string)
-    case InvalidValue(cause: Error)
-}
-
-// A sample-level contract. The caller supplies the element, including its expanded name.
-internal interface XmlConverter<T> {
-    func Read(element: XmlElement) -> Result<T, XmlConverterReadError>
-    func Write(element: XmlElement, value: T) -> Result<unit, XmlValidationError>
-}
-
-internal class MassXmlConverter : XmlConverter<Mass> {
-    func Read(element: XmlElement) -> Result<Mass, XmlConverterReadError> {
+public class MassXmlConverter : XmlConverter<Mass> {
+    init(): base() { }
+    override func Read(element: XmlElement) -> Result<Mass, XmlConverterReadError> {
         let Some(symbol) = element.AttributeValue("unit") else {
             return Failure(XmlConverterReadError.InvalidContent("Expected an unqualified unit attribute"))
         }
@@ -42,53 +32,8 @@ internal class MassXmlConverter : XmlConverter<Mass> {
         return MassNumber.Convert(amount, symbol).MapError(error => XmlConverterReadError.InvalidValue(error))
     }
 
-    func Write(element: XmlElement, value: Mass) -> Result<unit, XmlValidationError> {
+    override func Write(element: XmlElement, value: Mass) -> Result<unit, XmlValidationError> {
         element.SetAttributeValue("unit", "kg")?
         return element.SetValue(value.Kilograms.ToString("G", Culture.Invariant))
-    }
-}
-
-internal class ShippingXml {
-    private val converter: XmlConverter<Mass>
-    private val massName: XmlName = "mass"
-    private val shipmentName: XmlName = XmlName.Create("shipment", "urn:shipping")!
-    private val weightName: XmlName = XmlName.Create("weight", "urn:shipping")!
-
-    init(converter: XmlConverter<Mass>) { self.converter = converter }
-
-    func WriteMass(value: Mass) -> Result<string, XmlValidationError | XmlLimitError> {
-        let root = XmlElement.Create(massName)
-        converter.Write(root, value)?
-        let text = XmlSerializer.SerializeNode(root)?
-        return Ok(text)
-    }
-
-    func WriteShipment(value: Shipment) -> Result<string, XmlValidationError | XmlLimitError> {
-        let root = XmlElement.Create(shipmentName)
-        converter.Write(root.AddElement(weightName), value.Weight)?
-        let text = XmlSerializer.SerializeNode(root)?
-        return Ok(text)
-    }
-
-    func ReadMass(text: string) -> Result<Mass, XmlValidationError | XmlLimitError | XmlConverterReadError> {
-        let root = XmlSerializer.DeserializeNode(text)?
-        if root.Name != massName { return Failure(XmlValidationError("Expected mass")) }
-        let value = converter.Read(root)?
-        return Ok(value)
-    }
-
-    func ReadShipment(text: string) -> Result<Shipment, XmlValidationError | XmlLimitError | XmlConverterReadError> {
-        let root = XmlSerializer.DeserializeNode(text)?
-        if root.Name != shipmentName || root.Attributes().Count != 0 || root.Elements().Count != 1 {
-            return Failure(XmlValidationError("Expected a shipping document with one weight"))
-        }
-        for node in root.Nodes() {
-            if node is XmlText literal && !literal.Value.Trim().IsEmpty { return Failure(XmlValidationError("Unexpected shipment text")) }
-        }
-        let Some(weight) = root.Element(weightName) else { return Failure(XmlValidationError("Expected shipping weight")) }
-        let mass = converter.Read(weight)?
-        let shipment = Shipment()
-        shipment.Weight = mass
-        return Ok(shipment)
     }
 }

@@ -41,20 +41,26 @@ rounding and the caller’s original unit do not participate in serialization.
 
 ## Send a shipment as XML
 
-The sample opts in by supplying a converter to its XML mapping:
+The sample opts in by registering the mass converter on the options it passes to the serializer.
 
 ```raven
-let xml = ShippingXml(MassXmlConverter())
-let mass = xml.ReadMass("<mass unit='g'>1250</mass>")!
-let shipment = xml.ReadShipment("<shipment xmlns='urn:shipping'><weight unit='lb'>1</weight></shipment>")!
+let xml = XmlSerializerOptions()
+xml.Converters.Add<Mass>("mass", MassXmlConverter())!
+let mass = XmlSerializer.Deserialize<Mass>("<mass unit='g'>1250</mass>", xml)!
+let shipment = XmlSerializer.Deserialize<Shipment>("<shipment xmlns='urn:shipping'><weight unit='lb'>1</weight></shipment>", xml)!
 ```
 
-`WriteMass(mass)` produces `<mass unit="kg">1.25</mass>`.
-`WriteShipment(shipment)` writes the weight as 0.45359237 kg. Both shipment elements belong to `urn:shipping`; the `unit` attribute is unqualified. Readers can use a default namespace or a prefix for the same URI.
+`XmlSerializer.Serialize(mass, xml)` produces `<mass unit="kg">1.25</mass>`.
+`XmlSerializer.Serialize(shipment, xml)` writes the weight as 0.45359237 kg. Both shipment elements belong to `urn:shipping`; the `unit` attribute is unqualified. Readers can use a default namespace or a prefix for the same URI.
+
+The sample owns `Shipment` and annotates its `Weight` property with
+`[XmlConverterAttribute(typeof(MassXmlConverter))]`. It therefore round-trips
+a shipment with plain `XmlSerializer.Serialize(shipment)`. The annotation
+takes precedence over a registration for that property. Register a converter
+on options when you cannot edit the model, need a contract for a particular
+integration, or serialize a root mass.
 
 The [converter](ShippingLabels/ShipmentXml.rvn) reads a case-sensitive `kg`, `g` or `lb` symbol and signed fixed-point decimal text with a period. It writes invariant kilograms. JSON and XML share exact magnitude and unit conversion. An unknown symbol survives as `QuantityParseError.UnsupportedUnit(symbol)` inside `XmlConverterReadError.InvalidValue`, including for a nested weight. Unrepresentable values fail before a shipment is returned.
-
-`XmlConverter<T>` and `ShippingXml` are sample-local prototypes. The mapping supplies the element name and chooses the converter explicitly. `System.Data.Xml.XmlSerializer` parses and writes the element tree.
 
 ## Run it
 

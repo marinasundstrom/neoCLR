@@ -29,6 +29,8 @@ public union XmlSerializeError {
 public union XmlDeserializeError {
     /// An XML syntax, validation, quota or mapping failure.
     case Xml(reason: XmlError)
+    /// An element converter rejected the input, preserving any application cause.
+    case Converter(reason: XmlConverterReadError)
     /// Reflection could not construct the requested DTO.
     case Constructor(type: TypeInfo, reason: DefaultConstructionError)
     /// Assigning the decoded value to the mapped property failed.

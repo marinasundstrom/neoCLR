@@ -573,3 +573,24 @@ only when present. Whitespace between the declaration and root is discarded.
 The 1,024-byte limit includes both. Typed `Deserialize<XmlDocument>` and
 `SerializeToUtf8Bytes` use the same contract. The element-only entry points
 continue to read and write a bare root.
+
+## Register an element converter
+
+Use `XmlSerializerOptions.Converters.Add<T>(rootName, converter)` to map an
+application value to one XML element. The first registration for the exact type
+wins. Checking a mapping, reading or writing with these options freezes the
+registrations. A later addition returns `XmlOptionsReadOnlyError`.
+
+When you own the model, annotate a property with
+`[XmlConverterAttribute(typeof(MassXmlConverter))]` to select its converter
+even with default options. The converter needs a retained public parameterless
+constructor. A property annotation takes precedence over an options
+registration. Use options for external models or integration-specific formats.
+
+The serializer supplies the element. A root value uses the registered name,
+and a DTO property uses its mapped name and namespace. The converter reads or
+writes the contents, including attributes. Reads can return
+`XmlConverterReadError.InvalidValue(cause)` to preserve an application error
+inside `XmlDeserializeError.Converter`.
+The [shipping sample](../samples/shipping-labels/README.md#send-a-shipment-as-xml)
+uses one converter for both positions.

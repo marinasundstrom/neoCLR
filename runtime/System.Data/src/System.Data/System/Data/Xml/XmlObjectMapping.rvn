@@ -13,10 +13,12 @@ internal class XmlPropertyMapping {
     val Name: XmlName
     val IsAttribute: bool
 
+    val Conversion: XmlValueConversion?
     val Collection: XmlCollectionMapping?
     val ItemName: XmlName?
 
-    init(property: PropertyInfo, name: XmlName, isAttribute: bool, collection: XmlCollectionMapping?, itemName: XmlName?) {
+    init(property: PropertyInfo, name: XmlName, isAttribute: bool, collection: XmlCollectionMapping?, itemName: XmlName?, conversion: XmlValueConversion?) {
+        Conversion = conversion
         Property = property
         Name = name
         IsAttribute = isAttribute
@@ -54,7 +56,7 @@ internal class XmlObjectMapping {
         return Failure(XmlUnsupportedMappingError("Invalid XML mapping name: " + name))
     }
 
-    static func Create(type: TypeInfo, depth: int = 1) -> Result<XmlObjectMapping, XmlUnsupportedMappingError> {
+    static func Create(type: TypeInfo, depth: int = 1, options: XmlSerializerOptions? = null) -> Result<XmlObjectMapping, XmlUnsupportedMappingError> {
         if type is not NominalTypeInfo nominal || type.IsValueType || type.IsArray || type.IsInterface || type.GenericArgumentCount != 0 {
             return Failure(XmlUnsupportedMappingError("Expected a simple object type"))
         }
@@ -73,13 +75,13 @@ internal class XmlObjectMapping {
         let mapping = XmlObjectMapping(type, root)
         for property in type.GetProperties() {
             if property.IsStatic { continue }
-            mapping.Add(property, depth)?
+            mapping.Add(property, depth, options)?
         }
         if mapping.members.Count == 0 { return Failure(XmlUnsupportedMappingError("No retained scalar properties")) }
         return Ok(mapping)
     }
 
-    private func Add(property: PropertyInfo, depth: int) -> Result<unit, XmlUnsupportedMappingError> {
+    private func Add(property: PropertyInfo, depth: int, options: XmlSerializerOptions?) -> Result<unit, XmlUnsupportedMappingError> {
         if property.GetGetMethod() is None || property.GetSetMethod() is None ||
             property.GetIndexParameters().Count != 0 {
             return Failure(XmlUnsupportedMappingError(property.Name))
@@ -87,11 +89,31 @@ internal class XmlObjectMapping {
         var annotation: CustomAttributeData? = null
         let type = property.PropertyType
         var collection: XmlCollectionMapping? = null
-        if XmlCollectionMapping.SupportsShape(type) { collection = XmlCollectionMapping.Create(type, depth + 1)? }
-        else if !XmlSerializer.Scalar(type) { return Failure(XmlUnsupportedMappingError(property.Name)) }
+        let attributes = property.GetCustomAttributesData()
+        var conversion: XmlValueConversion? = null
+        var attributed = false
+        for data in attributes {
+            if !data.AttributeType.Equals(typeof(XmlConverterAttribute)) { continue }
+            let args = data.GetConstructorArguments()
+            if attributed || args.Count != 1 || args[0].Value is not TypeInfo selected ||
+                !selected.AssignableTo(typeof(XmlConverter)) {
+                return Failure(XmlUnsupportedMappingError("Invalid converter on " + property.Name))
+            }
+            if selected.CreateInstance() is not Ok(XmlConverter converter) ||
+                converter.Adapter is not XmlValueConversion adapter || !adapter.Target.Equals(type) {
+                return Failure(XmlUnsupportedMappingError("Cannot create matching converter for " + property.Name))
+            }
+            conversion = adapter
+            attributed = true
+        }
+        if !attributed && XmlSerializerOptions.Find(options, type) is XmlConversion registered {
+            conversion = registered.Adapter
+        }
+        if conversion is null && XmlCollectionMapping.SupportsShape(type) { collection = XmlCollectionMapping.Create(type, depth + 1, options)? }
+        else if conversion is null && !XmlSerializer.Scalar(type) { return Failure(XmlUnsupportedMappingError(property.Name)) }
         var itemAnnotation: CustomAttributeData? = null
         var isAttribute = false
-        for data in property.GetCustomAttributesData() {
+        for data in attributes {
             let attribute = data.AttributeType.Equals(typeof(XmlAttributeAttribute))
             let wrapper = data.AttributeType.Equals(typeof(XmlArrayAttribute))
             if data.AttributeType.Equals(typeof(XmlArrayItemAttribute)) {
@@ -105,6 +127,9 @@ internal class XmlObjectMapping {
             annotation = data
             isAttribute = attribute
         }
+        if isAttribute && (attributed || (conversion is not null && !XmlSerializer.Scalar(type))) {
+            return Failure(XmlUnsupportedMappingError("Element converter cannot write attribute " + property.Name))
+        }
         let uri = if isAttribute { "" } else { root.NamespaceUri }
         let name = Name(property.Name, uri, annotation)?
         if isAttribute && name.NamespaceUri.IsEmpty && name.LocalName == "xmlns" {
@@ -115,7 +140,9 @@ internal class XmlObjectMapping {
         if collection is XmlCollectionMapping mapping {
             itemName = Name(mapping.ItemName.LocalName, name.NamespaceUri, itemAnnotation)?
         }
-        members.Add(XmlPropertyMapping(property, name, isAttribute, collection, itemName))
+        var elementConversion = conversion
+        if isAttribute { elementConversion = null }
+        members.Add(XmlPropertyMapping(property, name, isAttribute, collection, itemName, elementConversion))
         return Ok(())
     }
 
@@ -134,6 +161,10 @@ internal class XmlObjectMapping {
                 Failure(let reason) => return Failure(XmlSerializeError.Getter(member.Property, reason))
             }
             if item is null { return Failure(XmlSerializeError.UnsupportedMapping("Null property")) }
+            if member.Conversion is XmlValueConversion conversion {
+                conversion.Write(element.AddElement(member.Name), item!).MapError(reason => XmlSerializeError.From(reason))?
+                continue
+            }
             if member.Collection is XmlCollectionMapping collection {
                 let wrapper = element.AddElement(member.Name)
                 collection.Write(wrapper, item!, member.ItemName!, budget)?
@@ -165,6 +196,12 @@ internal class XmlObjectMapping {
         for node in element.Nodes() {
             if node is XmlElement child {
                 let index = Position(child.Name, false)
+                if index >= 0 && members[index].Conversion is XmlValueConversion conversion {
+                    if values[index] is not null { return Failure(XmlDeserializeError.Xml(XmlError.InvalidXml("Duplicate property: " + child.Name.ToString()))) }
+                    values[index] = conversion.Read(child).MapError(reason => XmlDeserializeError.Converter(reason))?
+                    order.Add(index)
+                    continue
+                }
                 if index >= 0 && members[index].Collection is XmlCollectionMapping collection {
                     if values[index] is not null { return Failure(XmlDeserializeError.Xml(XmlError.InvalidXml("Duplicate collection wrapper"))) }
                     values[index] = collection.Read(child, members[index].ItemName!)?
