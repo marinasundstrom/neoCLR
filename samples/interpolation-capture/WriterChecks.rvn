@@ -26,3 +26,26 @@ func CheckWriter() {
         }
     }
 }
+
+func CheckCalendarCapture(appointment: FormattableText, gregorian: DateTimeFormat, hebrew: DateTimeFormat) {
+    let expected = "Date: א׳ תשרי ה׳תשפ״ד"
+    if appointment.Render(hebrew) != expected || appointment.Render(gregorian) != "Date: 16.09.2023" {
+        Panic("Captured date did not use the selected calendar")
+    }
+    let prefixed = "#" + expected
+    let length = prefixed.Utf8Bytes.Length
+    for capacity in (length - 1)..(length + 1) {
+        let bytes = System.Array<byte>.Create(capacity)
+        let writer = FormatWriter(bytes)
+        if !writer.TryWrite("#") { Panic("Prefix did not fit") }
+        let fits = appointment.TryRender(hebrew, writer)
+        if capacity == length {
+            if !fits || writer.BytesWritten != length { Panic("Exact-fit calendar rendering") }
+            for i in 0..length {
+                if bytes[i] != prefixed.Utf8Bytes[i] { Panic("Unexpected UTF-8 calendar output") }
+            }
+        } else if fits || writer.BytesWritten != 1 || bytes[0] != 35 {
+            Panic("Short calendar rendering lost the committed prefix")
+        }
+    }
+}

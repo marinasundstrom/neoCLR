@@ -34,6 +34,19 @@ Sum before rendering: 3
 Readings 1.00 / 2.00 kPa
 Readings 1,00 / 2,00 kPa
 After rendering twice: 2 reads
+Date: 16.09.2023
+Date: א׳ תשרי ה׳תשפ״ד
+```
+
+The two date lines render one captured date with two calendars. Both descriptors use Hebrew (Israel) conventions. The `d` on the hole requests date formatting at render time.
+
+```raven
+let date = Date.Create(2023, 9, 16)!
+let appointment: FormattableText = "Date: ${date:d}"
+let gregorian = Culture.HebrewIsrael.DateTimeFormat
+let hebrew = gregorian.WithCalendar(Calendar.Hebrew)
+Console.WriteLine(appointment.Render(gregorian))
+Console.WriteLine(appointment.Render(hebrew))
 ```
 
 The .NET sample prints `Composite format: Readings {0:N2} / {1:N2} {2}` on the second line.

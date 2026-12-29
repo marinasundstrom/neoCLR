@@ -3,17 +3,24 @@ module System.Text
 import System.*
 import System.Globalization.*
 
-/// Culture-aware formatting for captured interpolation.
+/// Provider-based formatting for captured interpolation.
 public extension FormattableTextFormattingExtensions for FormattableText {
-    /// Formats captured fields for the supplied culture. Plain holes use ordinary object display.
-    func Render(culture: Culture) -> string {
+    /// Formats captured fields using an explicit culture.
+    func Render(culture: Culture) -> string => self.Render((FormatProvider)culture)
+
+    /// Formats captured fields with the supplied conventions. Plain holes use ordinary object display.
+    func Render(provider: FormatProvider) -> string {
         let writer = FormatWriter()
-        if !self.TryRender(culture, writer) { Panic("Captured interpolation exceeds writer capacity") }
+        if !self.TryRender(provider, writer) { Panic("Captured interpolation exceeds writer capacity") }
         return writer.GetText()
     }
 
     /// Appends the capture in the supplied culture. Insufficient capacity restores the committed prefix.
-    func TryRender(culture: Culture, writer: FormatWriter) -> bool {
+    func TryRender(culture: Culture, writer: FormatWriter) -> bool => self.TryRender((FormatProvider)culture, writer)
+
+    /// Appends captured fields using one shared provider context. A short destination retains its prefix.
+    func TryRender(provider: FormatProvider, writer: FormatWriter) -> bool {
+        let context = FormattingContext.Share(provider)
         let start = writer.BytesWritten
         for part in self.Parts {
             var fits = true
@@ -21,7 +28,7 @@ public extension FormattableTextFormattingExtensions for FormattableText {
                 InterpolationPart.Literal(let text) => { fits = writer.TryWrite(text) }
                 InterpolationPart.Field(_, let value, let format, let alignment) => {
                     if format is string specifier {
-                        fits = CompositeFormatting.TryAppendField(writer, value, specifier, alignment, culture)
+                        fits = CompositeFormatting.TryAppendField(writer, value, specifier, alignment, context)
                     } else if value is object present {
                         fits = writer.TryWrite(present.ToString())
                     }

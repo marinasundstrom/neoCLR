@@ -1,6 +1,7 @@
 import System.*
 import System.Globalization.*
 import System.Text.*
+import System.Time.*
 
 class Meter {
     var Reads: int = 0
@@ -35,4 +36,12 @@ func Main() {
     Console.WriteLine(message.Render(Culture.Invariant))
     Console.WriteLine(message.Render(Culture.SwedishSweden))
     Console.WriteLine("After rendering twice: ${meter.Reads} reads")
+
+    let date = Date.Create(2023, 9, 16)!
+    let appointment: FormattableText = "Date: ${date:d}"
+    let gregorian = Culture.HebrewIsrael.DateTimeFormat
+    let hebrew = gregorian.WithCalendar(Calendar.Hebrew)
+    Console.WriteLine(appointment.Render(gregorian))
+    Console.WriteLine(appointment.Render(hebrew))
+    CheckCalendarCapture(appointment, gregorian, hebrew)
 }
