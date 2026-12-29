@@ -4,25 +4,8 @@ import Examples.Orders.*
 import System.*
 import System.Result.*
 import System.Globalization.*
-import System.Introspection.*
 import System.Time.*
 import Neo.Localization.*
-
-internal class OrderFormatProvider : FormatProvider {
-    private val numbers: NumberFormat
-    private val dates: DateTimeFormat
-
-    init(numbers: NumberFormat, dates: DateTimeFormat) {
-        self.numbers = numbers
-        self.dates = dates
-    }
-
-    func GetFormat(formatType: TypeInfo) -> object? {
-        if formatType.Equals(typeof(NumberFormat)) { return numbers }
-        if formatType.Equals(typeof(DateTimeFormat)) { return dates }
-        return null
-    }
-}
 
 func Main() -> int {
     let catalogue = "{\"Greeting\":\"Hej {0}!\",\"Order.AwaitingPayment\":\"Väntar på betalning\"," +
@@ -38,7 +21,7 @@ func Main() -> int {
     Console.WriteLine(strings.Format("Amount", numbers, 1234.5m))
     Console.WriteLine(strings.Format("Delivery", calendar, date))
     Console.WriteLine(strings.GetPlural("Files", 1234, numbers))
-    let orderFormat = OrderFormatProvider(numbers, calendar)
+    let orderFormat = FormatProvider.Combine(numbers, calendar)
     Console.WriteLine(strings.Format("OrderSummary", orderFormat, 1234.5m, date))
     return 0
 }
