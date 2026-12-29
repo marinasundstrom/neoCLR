@@ -9,10 +9,10 @@ public record struct HumanizedInstant(val Value: Instant, val RelativeTo: Instan
     /// Displays the canonical UTC timestamp at the original tick precision.
     override func ToString() -> string => Value.ToString()
 
-    /// The relative specifier describes the elapsed time in the supplied culture.
+    /// Relative wording follows the provider’s culture. Elapsed counts use its number conventions.
     /// Empty, G and O/o display the canonical UTC timestamp. Unsupported formats fault.
     func ToString(format: string, provider: FormatProvider) -> string => match format {
-        "relative" => Value.Humanize(RelativeTo, Culture.ForFormatting(provider))
+        "relative" => Value.HumanizeWithProvider(RelativeTo, provider)
         "" | "G" | "O" | "o" => Value.ToString()
         _ => Panic("Unsupported HumanizedInstant format")
     }

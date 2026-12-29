@@ -9,8 +9,8 @@ public record struct HumanizedDate(val Value: Date, val RelativeTo: Date) : Form
     /// Displays the absolute date using the invariant culture.
     override func ToString() -> string => Value.ToString(Culture.Invariant)
 
-    /// The relative specifier uses Date.Humanize with the stored comparison date and supplied culture.
-    /// All other formats, including an empty format, use Date.ToString with the supplied culture.
+    /// Relative wording follows the provider’s culture. Day counts use its number conventions.
+    /// All other formats, including an empty format, use Date.ToString with the supplied provider.
     func ToString(format: string, provider: FormatProvider) -> string =>
-        if format == "relative" { Value.Humanize(RelativeTo, Culture.ForFormatting(provider)) } else { Value.ToString(format, provider) }
+        if format == "relative" { Value.HumanizeWithProvider(RelativeTo, provider) } else { Value.ToString(format, provider) }
 }

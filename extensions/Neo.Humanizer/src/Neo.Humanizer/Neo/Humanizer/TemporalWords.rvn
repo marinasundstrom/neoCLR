@@ -15,9 +15,6 @@ internal static class TemporalWords {
     static func Supports(culture: Culture) -> bool =>
         culture.Name == "" || culture.Language.Code == "en" || culture.Language.Code == "sv" || culture.Language.Code == "fr"
 
-    static func Count(value: long, unit: TemporalUnit, culture: Culture) -> string =>
-        Count(value, unit, culture, culture.NumberFormat)
-
     static func Count(value: long, unit: TemporalUnit, culture: Culture, numbers: NumberFormat) -> string {
         let single = PluralRules.Cardinal(Decimal(value), 0, culture) == "one"
         let number = value.ToString("D", numbers) + " "
