@@ -1349,6 +1349,7 @@ fn expand_validated(
         pending.push(instance);
     }
     let mut visited = std::collections::HashSet::new();
+    let mut dispatch_conformance = crate::specialization_conformance::Conformance::new(input);
     let mut expanded = input.clone();
     loop {
         while let Some(instance) = pending.pop() {
@@ -1558,11 +1559,7 @@ fn expand_validated(
         let mut receivers = WaveReceivers::new(constructed);
         for contract in contracts {
             if super::selection::interface_contract(input, &contract)
-                && super::selection::implements_interface(
-                    input,
-                    &Type::String,
-                    contract.owner.as_ref().unwrap(),
-                )
+                && dispatch_conformance.implements(&Type::String, contract.owner.as_ref().unwrap())
             {
                 let (_, reference) =
                     super::selection::implicit_implementation(input, &Type::String, &contract)?;
@@ -1577,11 +1574,7 @@ fn expand_validated(
                     continue;
                 }
                 if !display
-                    && !super::selection::implements_interface(
-                        input,
-                        owner,
-                        contract.owner.as_ref().unwrap(),
-                    )
+                    && !dispatch_conformance.implements(owner, contract.owner.as_ref().unwrap())
                 {
                     continue;
                 }
@@ -1969,7 +1962,7 @@ fn expand_validated(
                         arguments: shape.arguments.clone(),
                     }
                 };
-                super::selection::implements_interface(input, intrinsic, &target)
+                dispatch_conformance.implements(intrinsic, &target)
                     .then(|| Type::Named(shape.name.clone()))
             })
             .collect();

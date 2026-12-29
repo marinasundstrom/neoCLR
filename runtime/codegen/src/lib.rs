@@ -45,6 +45,7 @@ mod scalar_abi;
 mod scalar_unions;
 mod selection;
 mod specialization;
+mod specialization_conformance;
 mod string_projection;
 mod type_initialization;
 
