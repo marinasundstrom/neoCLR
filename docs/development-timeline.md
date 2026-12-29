@@ -18,6 +18,8 @@ The author asked for formattable instants and durations and emphasized reusable 
 
 The author asked for a .NET-style format provider so callers could supply a culture or just its number conventions. The [formatting fixture](experiments/formattable-culture/Program.rvn) combines a US date with Swedish numbers and checks that repeated and nested fields share the lookup.
 
+The author then asked for numeric formatting to consume the descriptor directly. The [grouping checks](../extensions/Neo.Units/tests/Main.rvn) pass a Swedish descriptor with a middle dot to Decimal, composite formatting and a nested length formatter. All three use the selected separator. Currency retains its own grouping convention.
+
 ## 2026-12-29 — Calendar names and the scope of humanization
 
 The author selected all shipped cultures and both calendars for named date formatting, then asked what to finish before pausing Units and Humanizer. The review found that Mass selects noun forms locally while Length and Speed use unit catalogues and the shared plural rules. The proposed follow-up is to align Mass with that path. For Humanizer, a formattable relative date could carry the date and comparison date so a translation can select relative wording or an absolute date pattern. Age would need a separate anniversary policy for leap days. These are recommendations. [Humanizer temporal scenarios](https://humanizr.net/docs/scenarios/dates-times-durations-and-age/)

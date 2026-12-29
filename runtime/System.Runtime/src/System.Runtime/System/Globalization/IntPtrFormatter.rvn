@@ -6,7 +6,7 @@ import System.*
 public class IntPtrFormatter : Formatter<nint, string> {
     /// Returns false without advancing a short destination. Unsupported formats fault.
     func TryFormat(value: nint, options: string, provider: System.FormatProvider, writer: FormatWriter) -> bool {
-        let culture = NumberFormat.LayoutCulture(provider)
-        return IntegerFormatting.TryWrite(neoCLR.Runtime.IntPtrToInt64(value), options, culture, writer)
+        let numbers = NumberFormat.ForFormatting(provider)
+        return IntegerFormatting.TryWrite(neoCLR.Runtime.IntPtrToInt64(value), options, numbers, writer)
     }
 }

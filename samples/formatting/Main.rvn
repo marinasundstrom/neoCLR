@@ -71,6 +71,13 @@ func Main() {
     let numbers = Culture.SwedishSweden.NumberFormat
     Console.WriteLine(String.Format(numbers, "{0:N2} m", 1234.5m))
 
+    let grouped = numbers.WithGroupSeparator("·")
+    let amountInMeters = 1234567.5m
+    let meterFormat = LengthFormat.Create(LengthUnit.Meters, UnitDisplay.Symbol, 2)!.WithGrouping()
+    Console.WriteLine(amountInMeters.ToString("N2", grouped))
+    Console.WriteLine(String.Format(grouped, "{0:N2} m", amountInMeters))
+    Console.WriteLine(formatter.Format(Length(amountInMeters), meterFormat, grouped))
+
     let india = Culture.HindiIndia
     Console.WriteLine(Int32Formatter().Format(-1234567, "N2", india))
     Console.WriteLine(String.Format(india, "[{0,-3}] {1:N2}", "👩‍💻", -1234567))

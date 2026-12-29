@@ -134,22 +134,22 @@ internal static class CompositeFormatting {
 
     private static func WriteField(argument: Formattable, format: string, provider: FormatProvider, writer: FormatWriter) -> bool {
         if argument is int value {
-            return Globalization.IntegerFormatting.TryWrite((long)value, format, Globalization.NumberFormat.LayoutCulture(provider), writer)
+            return Globalization.IntegerFormatting.TryWrite((long)value, format, Globalization.NumberFormat.ForFormatting(provider), writer)
         }
         if argument is double value {
-            return writer.TryWriteFloating(value, 0, format, Globalization.NumberFormat.LayoutCulture(provider))
+            return writer.TryWriteFloating(value, 0, format, Globalization.NumberFormat.ForFormatting(provider))
         }
         if argument is decimal value {
-            return value.TryFormatUtf8(format, Globalization.NumberFormat.LayoutCulture(provider), writer)
+            return value.TryFormatUtf8(format, Globalization.NumberFormat.ForFormatting(provider), writer)
         }
         if argument is float value {
-            return writer.TryWriteFloating((double)value, 1, format, Globalization.NumberFormat.LayoutCulture(provider))
+            return writer.TryWriteFloating((double)value, 1, format, Globalization.NumberFormat.ForFormatting(provider))
         }
         if argument is Guid value {
             return value.TryWriteGuid(format, writer)
         }
         if argument is Time.Duration value {
-            return value.TryWriteDuration(format, Globalization.NumberFormat.DecimalSeparator(Globalization.NumberFormat.LayoutCulture(provider)), writer)
+            return value.TryWriteDuration(format, Globalization.NumberFormat.ForFormatting(provider).NumberDecimalSeparator, writer)
         }
         if argument is Time.Date value {
             return Globalization.DateTimeFormat.ForFormatting(provider).TryWriteDate(value, format, writer)!
@@ -164,35 +164,35 @@ internal static class CompositeFormatting {
             return Globalization.DateTimeFormatter().TryFormat(value, format, provider, writer)
         }
         if argument is Globalization.Money value {
-            let culture = Globalization.NumberFormat.LayoutCulture(provider)
-            return value.Amount.CurrencyLayout(value.Currency.GetSymbol(culture), value.DisplayPrecision(format), culture).TryWrite(writer)
+            let numbers = Globalization.NumberFormat.ForFormatting(provider)
+            return value.Amount.CurrencyLayout(numbers.SymbolFor(value.Currency), value.DisplayPrecision(format), numbers).TryWrite(writer)
         }
         if argument is long value {
-            return Globalization.IntegerFormatting.TryWrite((long)value, format, Globalization.NumberFormat.LayoutCulture(provider), writer)
+            return Globalization.IntegerFormatting.TryWrite((long)value, format, Globalization.NumberFormat.ForFormatting(provider), writer)
         }
         if argument is short value {
-            return Globalization.IntegerFormatting.TryWrite((long)value, format, Globalization.NumberFormat.LayoutCulture(provider), writer)
+            return Globalization.IntegerFormatting.TryWrite((long)value, format, Globalization.NumberFormat.ForFormatting(provider), writer)
         }
         if argument is sbyte value {
-            return Globalization.IntegerFormatting.TryWrite((long)value, format, Globalization.NumberFormat.LayoutCulture(provider), writer)
+            return Globalization.IntegerFormatting.TryWrite((long)value, format, Globalization.NumberFormat.ForFormatting(provider), writer)
         }
         if argument is byte value {
-            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, Globalization.NumberFormat.LayoutCulture(provider), writer)
+            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, Globalization.NumberFormat.ForFormatting(provider), writer)
         }
         if argument is uint value {
-            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, Globalization.NumberFormat.LayoutCulture(provider), writer)
+            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, Globalization.NumberFormat.ForFormatting(provider), writer)
         }
         if argument is ulong value {
-            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, Globalization.NumberFormat.LayoutCulture(provider), writer)
+            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, Globalization.NumberFormat.ForFormatting(provider), writer)
         }
         if argument is ushort value {
-            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, Globalization.NumberFormat.LayoutCulture(provider), writer)
+            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, Globalization.NumberFormat.ForFormatting(provider), writer)
         }
         if argument is IntPtr value {
-            return Globalization.IntegerFormatting.TryWrite(neoCLR.Runtime.IntPtrToInt64(value), format, Globalization.NumberFormat.LayoutCulture(provider), writer)
+            return Globalization.IntegerFormatting.TryWrite(neoCLR.Runtime.IntPtrToInt64(value), format, Globalization.NumberFormat.ForFormatting(provider), writer)
         }
         if argument is UIntPtr value {
-            return Globalization.IntegerFormatting.TryWriteUnsigned(neoCLR.Runtime.UIntPtrToUInt64(value), format, Globalization.NumberFormat.LayoutCulture(provider), writer)
+            return Globalization.IntegerFormatting.TryWriteUnsigned(neoCLR.Runtime.UIntPtrToUInt64(value), format, Globalization.NumberFormat.ForFormatting(provider), writer)
         }
         return writer.TryWrite(argument.ToString(format, provider))
     }

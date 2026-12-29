@@ -41,6 +41,27 @@ class TripResources : Localizer {
     }
 }
 
+func CheckCustomGrouping() {
+    let baseline = Culture.SwedishSweden.NumberFormat
+    let numbers = baseline.WithGroupSeparator("·")
+    let amount = 1234567.5m
+    let expected = "1·234·567,50"
+    if amount.ToString("N2", numbers) != expected { Panic("Decimal group separator") }
+    if String.Format(numbers, "{0:N2}", amount) != expected { Panic("Composite group separator") }
+    let options = LengthFormat.Create(LengthUnit.Meters, UnitDisplay.Symbol, 2)!
+    let length = Length(amount)
+    let formatter = LengthFormatter()
+    if formatter.Format(length, options.WithGrouping(), numbers) != expected + " m" { Panic("Nested length grouping") }
+    if formatter.Format(length, options, numbers) != "1234567,50 m" { Panic("Fixed-point length") }
+    if amount.ToString("N2", baseline) != "1 234 567,50" { Panic("Base descriptor changed") }
+    if amount.ToString("C2", numbers) != amount.ToString("C2", baseline) { Panic("Currency grouping changed") }
+    let indian = Culture.HindiIndia.NumberFormat.WithGroupSeparator("::")
+    if String.Format(indian, "{0:N0}", 1234567) != "12::34::567" { Panic("Secondary group size") }
+    if String.Format(numbers, "{0:N2}", 1234567.5) != expected { Panic("Double group separator") }
+    let single: float = 1234.5f
+    if single.ToString("N1", numbers.WithGroupSeparator("")) != "1234,5" { Panic("Empty Single group separator") }
+}
+
 func CheckPlaceholders() {
     let length = Length(2.50m)
     let speed = Speed(1.5m)
@@ -121,6 +142,7 @@ func Main(args: string[]) {
     CheckMass()
     CheckTemperature()
     CheckParsing()
+    CheckCustomGrouping()
     CheckPlaceholders()
     let meter = Length(1m)
     let equivalent = Length.FromKilometers(0.001m)

@@ -3,6 +3,16 @@ module System.Globalization
 import System.*
 
 internal static class FloatingFormatting {
+    internal static func FormatGrouped(value: double, single: int, precision: int, numbers: NumberFormat) -> string {
+        let secondary = numbers.Grouping.Secondary
+        let text = if single == 1 {
+            neoCLR.Runtime.FormatGroupedSingle((float)value, precision, secondary, numbers.FloatingPunctuation)
+        } else {
+            neoCLR.Runtime.FormatGroupedDouble(value, precision, secondary, numbers.FloatingPunctuation)
+        }
+        return if numbers.HasCustomGrouping { text.Replace(numbers.DefaultGroupSeparator, numbers.NumberGroupSeparator) } else { text }
+    }
+
     // Validate once in Raven; native and interpreted execution share decimal conversion.
     internal static func FormatCode(format: string) -> int {
         let bytes = format.Utf8Bytes

@@ -6,7 +6,7 @@ import System.*
 public class SingleFormatter : Formatter<float, string> {
     /// G, R, F, N and E use the supplied culture. A short destination retains its prefix.
     func TryFormat(value: float, options: string, provider: System.FormatProvider, writer: FormatWriter) -> bool {
-        let culture = NumberFormat.LayoutCulture(provider)
-        return writer.TryWriteFloating(value, 1, options, culture)
+        let numbers = NumberFormat.ForFormatting(provider)
+        return writer.TryWriteFloating(value, 1, options, numbers)
     }
 }

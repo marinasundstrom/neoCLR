@@ -27,8 +27,10 @@ public record struct Money(val Amount: Decimal, val Currency: Currency) : Format
 
     /// Formats empty or C/c with optional precision 0–99, always using the stored currency.
     /// Other specifiers fault. Parameterless ToString retains the generated record representation.
-    func ToString(format: string, provider: System.FormatProvider) -> string =>
-        ToString(format, System.Globalization.NumberFormat.LayoutCulture(provider))
+    func ToString(format: string, provider: System.FormatProvider) -> string {
+        let numbers = NumberFormat.ForFormatting(provider)
+        return Amount.FormatCurrency(Currency, DisplayPrecision(format), numbers)
+    }
 
     func ToString(format: string, culture: Culture) -> string => Format(DisplayPrecision(format), culture)
 

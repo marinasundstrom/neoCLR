@@ -69,20 +69,19 @@ public struct Double : Number, Parsable, EquatableTo<double>, Formattable {
     func ToString(format: string) -> string => ToString(format, Globalization.Culture.Current)
 
     /// Formats with explicit culture. R ignores valid precision; unsupported formats fault.
-    func ToString(format: string, provider: System.FormatProvider) -> string =>
-        ToString(format, System.Globalization.NumberFormat.LayoutCulture(provider))
-
-    func ToString(format: string, culture: Globalization.Culture) -> string {
+    func ToString(format: string, provider: System.FormatProvider) -> string {
+        let numbers = Globalization.NumberFormat.ForFormatting(provider)
         let code = Globalization.FloatingFormatting.FormatCode(format)
         let precision = Globalization.FloatingFormatting.Precision(format)
         if code == 78 || code == 110 {
-            let sizes = Globalization.NumberGrouping.ForCulture(culture)
-            return neoCLR.Runtime.FormatGroupedDouble(m_value, precision, sizes.Secondary, culture.FloatingPunctuation)
+            return Globalization.FloatingFormatting.FormatGrouped(m_value, 0, precision, numbers)
         }
-        let commaDecimal = Globalization.NumberFormat.DecimalSeparator(culture) == ","
+        let commaDecimal = numbers.NumberDecimalSeparator == ","
         let text = neoCLR.Runtime.FormatDouble(m_value, code, precision, commaDecimal)
-        return if culture.Name == "ar-EG" { Globalization.ArabicNumerals.Encode(text) } else { text }
+        return if numbers.ArabicDigits { Globalization.ArabicNumerals.Encode(text) } else { text }
     }
+
+    func ToString(format: string, culture: Globalization.Culture) -> string => ToString(format, (FormatProvider)culture)
 
     func CompareTo(other: double) -> int {
         if m_value != m_value {

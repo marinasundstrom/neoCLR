@@ -18,32 +18,32 @@ internal struct IntegerFormatting {
     private static func Magnitude(value: long) -> ulong =>
         if value < 0L { (ulong)(-(value + 1L)) + (ulong)1 } else { (ulong)value }
 
-    static func Format(value: long, format: string, culture: Culture) -> string {
-        if FastGeneral(format, culture) { return neoCLR.Runtime.Int64ToString(value) }
-        let layout = IntegerFormatting(Magnitude(value), value < 0L, format, culture)
+    static func Format(value: long, format: string, numbers: NumberFormat) -> string {
+        if FastGeneral(format, numbers) { return neoCLR.Runtime.Int64ToString(value) }
+        let layout = IntegerFormatting(Magnitude(value), value < 0L, format, numbers)
         return layout.ToText()
     }
 
-    static func FormatUnsigned(value: ulong, format: string, culture: Culture) -> string {
-        if FastGeneral(format, culture) { return neoCLR.Runtime.UInt64ToString(value) }
-        let layout = IntegerFormatting(value, false, format, culture)
+    static func FormatUnsigned(value: ulong, format: string, numbers: NumberFormat) -> string {
+        if FastGeneral(format, numbers) { return neoCLR.Runtime.UInt64ToString(value) }
+        let layout = IntegerFormatting(value, false, format, numbers)
         return layout.ToText()
     }
 
-    private static func FastGeneral(format: string, culture: Culture) -> bool =>
-        culture.Name != "ar-EG" && (format == "" || format == "G" || format == "g" || format == "D" || format == "d")
+    private static func FastGeneral(format: string, numbers: NumberFormat) -> bool =>
+        !numbers.ArabicDigits && (format == "" || format == "G" || format == "g" || format == "D" || format == "d")
 
-    static func TryWrite(value: long, format: string, culture: Culture, writer: FormatWriter) -> bool {
-        let layout = IntegerFormatting(Magnitude(value), value < 0L, format, culture)
+    static func TryWrite(value: long, format: string, numbers: NumberFormat, writer: FormatWriter) -> bool {
+        let layout = IntegerFormatting(Magnitude(value), value < 0L, format, numbers)
         return layout.WriteTo(writer)
     }
 
-    static func TryWriteUnsigned(value: ulong, format: string, culture: Culture, writer: FormatWriter) -> bool {
-        let layout = IntegerFormatting(value, false, format, culture)
+    static func TryWriteUnsigned(value: ulong, format: string, numbers: NumberFormat, writer: FormatWriter) -> bool {
+        let layout = IntegerFormatting(value, false, format, numbers)
         return layout.WriteTo(writer)
     }
 
-    private init(value: ulong, negative: bool, format: string, culture: Culture) {
+    private init(value: ulong, negative: bool, format: string, numbers: NumberFormat) {
         magnitude = value
         let spec = format.Utf8Bytes
         var code = 71
@@ -77,7 +77,7 @@ internal struct IntegerFormatting {
         }
         let fixedPoint = code == 70 || code == 78
         if precision < 0 {
-            precision = if fixedPoint { NumberFormat.DefaultDecimalDigits } else { 0 }
+            precision = if fixedPoint { numbers.NumberDecimalDigits } else { 0 }
         }
         var remaining = value
         var width = 1
@@ -89,14 +89,14 @@ internal struct IntegerFormatting {
             width = precision
         }
         digits = width
-        separator = NumberFormat.DecimalSeparator(culture)
-        group = NumberFormat.GroupSeparator(culture)
-        grouping = NumberGrouping.ForCulture(culture)
+        separator = numbers.NumberDecimalSeparator
+        group = numbers.NumberGroupSeparator
+        grouping = numbers.Grouping
         grouped = code == 78
         let groups = if grouped { grouping.Count(width) } else { 0 }
-        arabic = culture.Name == "ar-EG"
+        arabic = numbers.ArabicDigits
         let digitSize = if arabic { 2 } else { 1 }
-        let minus = if arabic { ArabicNumerals.Minus } else { "-" }
+        let minus = numbers.NegativeSign
         sign = if negative { minus } else { "" }
         fractionalBytes = if fixedPoint && precision > 0 { separator.Utf8Bytes.Length + precision * digitSize } else { 0 }
         length = width * digitSize + groups * group.Utf8Bytes.Length + fractionalBytes + sign.Utf8Bytes.Length

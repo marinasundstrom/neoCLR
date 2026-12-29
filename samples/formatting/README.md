@@ -4,6 +4,8 @@ LengthDemo uses the optional Neo.Units library. It displays 2,400.5 metres as `2
 
 The numeric-provider example passes `Culture.SwedishSweden.NumberFormat` to `String.Format` and prints `1 234,50 m`.
 
+The sample then derives `numbers.WithGroupSeparator("·")`. Decimal displays `1·234·567,50`. Composite formatting and `LengthFormatter` both display `1·234·567,50 m`. Use `LengthFormat.WithGrouping()` to opt in while retaining the selected unit and precision. An empty number group separator suppresses grouping marks. The original descriptor and currency grouping keep their own separators.
+
 For the same one-mile trip, the Swedish template `Sträcka: {0:km}` prints `Sträcka: 1,609344 km`, and the US English template `Distance: {0:mi}` prints `Distance: 1 mi`. Adding `:name` in the round-trip template prints `Outbound: 1 mile. Round trip: 2 miles.`
 
 The precision example prints `Sträcka: 1,61 km` for one mile with `{0:km:F2}`.

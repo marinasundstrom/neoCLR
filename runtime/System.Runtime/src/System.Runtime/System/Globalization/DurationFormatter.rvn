@@ -6,7 +6,7 @@ public class DurationFormatter : System.Formatter<System.Time.Duration, string> 
     /// constant form. g and G use the supplied culture's fractional separator.
     /// A short destination returns false without advancing the writer. Invalid formats fault.
     func TryFormat(value: System.Time.Duration, options: string, provider: System.FormatProvider, writer: System.FormatWriter) -> bool {
-        let culture = NumberFormat.LayoutCulture(provider)
-        return value.TryWriteDuration(options, NumberFormat.DecimalSeparator(culture), writer)
+        let numbers = NumberFormat.ForFormatting(provider)
+        return value.TryWriteDuration(options, numbers.NumberDecimalSeparator, writer)
     }
 }

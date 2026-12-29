@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Numeric formatters consume the selected `NumberFormat` directly. `WithGroupSeparator` customizes N-format output, and `LengthFormat.WithGrouping()` applies it to the converted length.
+
 - Added `System.FormatProvider` to `Culture` and `NumberFormat`. Composite and nested formatters request descriptors independently and share any fallback culture. Recompile custom `Formattable` and `Formatter<T, TOptions>` implementations with the new provider parameter.
 
 - Added asynchronous `HttpServerRequest.ReadForm()` for URL-encoded fields and multipart fields and files. The shipping sample reads its fields through the shared request API. Typed Neo.Web handlers can bind the form, named fields and uploaded files, with form request bodies described in OpenAPI.

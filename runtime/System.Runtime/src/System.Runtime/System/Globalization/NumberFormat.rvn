@@ -12,21 +12,30 @@ public class NumberFormat : System.FormatProvider {
     /// Selects numeric conventions, using the provider's culture when it supplies no descriptor.
     static func ForFormatting(provider: System.FormatProvider) -> NumberFormat {
         if provider is NumberFormat numbers { return numbers }
+        if provider is Culture selected { return selected.NumberFormat }
         if provider.GetFormat(typeof(NumberFormat)) is NumberFormat supplied { return supplied }
         return Culture.ForFormatting(provider).NumberFormat
     }
 
-    // Built-in numeric layouts currently index immutable conventions by their originating culture.
-    internal static func LayoutCulture(provider: System.FormatProvider) -> Culture {
-        if provider is Culture selected { return selected }
-        return ForFormatting(provider).culture
-    }
-
     private val culture: Culture
 
-    private init(culture: Culture) {
+    private val groupOverride: string?
+
+    private init(culture: Culture, separator: string?) {
         self.culture = culture
+        groupOverride = separator
     }
+
+    /// Returns numeric conventions with the supplied group separator for N formats.
+    /// An empty separator omits grouping marks. Currency conventions are preserved.
+    func WithGroupSeparator(separator: string) -> NumberFormat => NumberFormat(culture, separator)
+
+    internal val Grouping: NumberGrouping => NumberGrouping.ForCulture(culture)
+    internal val ArabicDigits: bool => culture.Name == "ar-EG"
+    internal val FloatingPunctuation: int => culture.FloatingPunctuation
+    internal val HasCustomGrouping: bool => groupOverride is string
+    internal val DefaultGroupSeparator: string => GroupSeparator(culture)
+    internal func SymbolFor(currency: System.Globalization.Currency) -> string => currency.GetSymbol(culture)
 
     internal static func DecimalSeparator(culture: Culture) -> string => if culture.Name == "sv-SE" || culture.Name == "fr-CH" || culture.Name == "fr-FR" { "," } else if culture.Name == "ar-EG" { "٫" } else { "." }
 
@@ -36,13 +45,13 @@ public class NumberFormat : System.FormatProvider {
     internal static val DefaultDecimalDigits: int => 2
 
     /// Selects the built-in numeric conventions without resolving ambient preferences.
-    static func Create(culture: Culture) -> NumberFormat => NumberFormat(culture)
+    static func Create(culture: Culture) -> NumberFormat => NumberFormat(culture, null)
     /// Returns invariant numeric conventions.
-    static val Invariant: NumberFormat => NumberFormat(Culture.Invariant)
+    static val Invariant: NumberFormat => Create(Culture.Invariant)
     /// Decimal separator for ordinary numbers and culture-sensitive durations.
     val NumberDecimalSeparator: string => DecimalSeparator(culture)
     /// Thousands separator; Swedish uses U+00A0, not an ASCII space.
-    val NumberGroupSeparator: string => GroupSeparator(culture)
+    val NumberGroupSeparator: string => if groupOverride is string separator { separator } else { DefaultGroupSeparator }
     /// A fresh array of grouping sizes, from the least significant group.
     val NumberGroupSizes: int[] => NumberGrouping.ForCulture(culture).Sizes()
     /// Default fractional precision for fixed-point numeric formatting.
@@ -61,7 +70,7 @@ public class NumberFormat : System.FormatProvider {
     /// Decimal separator for the bounded currency policy.
     val CurrencyDecimalSeparator: string => MonetaryDecimalSeparator(culture)
     /// Group separator for the bounded currency policy.
-    val CurrencyGroupSeparator: string => NumberGroupSeparator
+    val CurrencyGroupSeparator: string => GroupSeparator(culture)
     /// A fresh snapshot of currency grouping sizes.
     val CurrencyGroupSizes: int[] => NumberGrouping.ForCulture(culture).Sizes()
     /// Familiar pattern index: 0 is symbol-number; 3 is number-space-symbol.
