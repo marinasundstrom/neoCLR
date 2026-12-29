@@ -181,3 +181,16 @@ configure a response, or mutate its header collection. A view remains attached
 across response changes. All four message roles may cache or lazily project values.
 Body handling retains HttpContent for this slice; server-specific body storage and
 APIs may evolve independently. See [header ownership](http-headers.html).
+
+## Reading submitted forms
+
+A handler can await `context.Request.ReadForm()` to read URL-encoded fields or a multipart upload. The task returns a `Result<FormCollection, HttpFormError>`. Repeated calls on the request share the same task, including its failure. Call it before consuming the body through another API.
+
+```raven
+let Ok(form) = await context.Request.ReadForm() else { return BadForm() }
+let Some(country) = form.GetSingle("country") else { return BadForm() }
+```
+
+`Fields` keeps repeated names in submission order. `GetSingle` requires exactly one occurrence and uses case-sensitive names. Each entry in `Files` exposes its field name, client-supplied filename, optional content type and a read-only window of bytes. Choose a server-side storage name if saving a file.
+
+The reader buffers up to 1 MiB and accepts up to 1,024 fields and files combined. Text fields use UTF-8. Match `UnsupportedContentType` for a 415 response, `Malformed` for invalid syntax or text, and `LimitExceeded` for an oversized form. A consumed stream reports `BodyUnavailable`, and `Read` carries a stream failure.

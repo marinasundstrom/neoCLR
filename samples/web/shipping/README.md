@@ -29,7 +29,7 @@ Open the HTTPS address ending in `.trycloudflare.com` printed by that command on
 ## Follow one submission
 
 1. `GET /` renders the form. Request localization uses the browser’s language preferences to select English or Swedish, with English as the default. Both share one HTML template and stylesheet.
-2. `POST /quote` reads the URL-encoded body. The sample reader accepts exactly one country and one weight. An HTML number input submits its machine-readable value even when the browser displays a decimal comma.
+2. `POST /quote` awaits `context.Request.ReadForm()`. The handler accepts exactly one country and one weight and rejects extra fields or files. An HTML number input submits its machine-readable value even when the browser displays a decimal comma.
 3. Neo.Web supplies the handler’s `ShippingRates` service from DI. The PostgreSQL implementation opens a connection for the request, binds the country as a SQL parameter and reads its price per kilogram and currency code as a Money value.
 4. The handler multiplies the decimal rate by the weight and formats the total to two decimal places. Changing the database rate affects the next quote. A quote creates no shipment or label.
 

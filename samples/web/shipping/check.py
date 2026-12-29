@@ -48,4 +48,13 @@ with sync_playwright() as playwright:
                                 headers={"Content-Type": content_type, "Accept-Language": "sv-SE"})
         assert (response.status, message in response.text().replace("\u00a0", " ")) == (status, True), (payload, response.status, response.text())
         request.dispose()
+    request = playwright.request.new_context(extra_http_headers={"Accept-Language": "sv-SE"})
+    response = request.post(url + "/quote", multipart={"country": "SE", "weight": "2.5"})
+    assert response.status == 200 and "120,00 SEK" in response.text().replace("\u00a0", " ")
+    response = request.post(url + "/quote", multipart={
+        "country": "SE", "weight": "2.5",
+        "label": {"name": "label.bin", "mimeType": "application/octet-stream", "buffer": b"\xff\x00"},
+    })
+    assert response.status == 400 and "ett destinationsland" in response.text()
+    request.dispose()
     browser.close()

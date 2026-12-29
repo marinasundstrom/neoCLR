@@ -20,7 +20,20 @@ public class HttpServerRequest : Disposable {
     val Version: HttpVersion => HttpVersion.Http11
     /// Releases owned content without reading or draining it. Safe to repeat.
     func Dispose() { storedContent.Dispose() }
-    internal func SetContent(content: HttpContent) { storedContent = content }
+    internal func SetContent(content: HttpContent) {
+        storedContent = content
+        formRead = null
+    }
+    private var formRead: Task<Result<FormCollection, HttpFormError>>? = null
+
+    /// Reads URL-encoded fields or multipart fields and binary files asynchronously.
+    /// Repeated calls share the same read and outcome. Read before consuming Content directly.
+    func ReadForm() -> Task<Result<FormCollection, HttpFormError>> {
+        if formRead is Task<Result<FormCollection, HttpFormError>> previous { return previous }
+        let pending = HttpFormReader.Read(self)
+        formRead = pending
+        return pending
+    }
     private var storedContent: HttpContent = HttpMemoryContent(default(ReadOnlyMemory<byte>))
     /// Request body content. Incoming nonempty bodies are consumed asynchronously on demand.
     val Content: HttpContent => storedContent

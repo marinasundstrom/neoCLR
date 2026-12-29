@@ -8,6 +8,8 @@ The assistant suggested extending the [shipping-label scenario](../samples/shipp
 
 The author then narrowed the starting point to a styled, server-rendered quote form, with localization and a data service supplied through dependency injection. The [starter sample](../samples/web/shipping/) uses a country rate and parcel weight. The author also suggested including currency. The rate now pairs a decimal price with its currency code, and the sample displays that same currency in each reader’s culture. The queue and label recovery plan follows this earlier customer-facing step.
 
+The author requested an asynchronous request-level form reader, including multipart fields and uploaded files, and chose the name `ReadForm`. ASP.NET Core returns an awaitable form collection. The [neoCLR reader](../api-docs/http-server.md#reading-submitted-forms) carries the collection or a typed read failure inside the task. The [cross-assembly fixture](../runtime/System.Web/test/HttpFormTests/Main.rvn) exercises cached reads, repeated fields and binary uploads on both engines.
+
 ## 2026-12-29 — Compose culture-aware formatting in application messages
 
 The author asked for formattable instants and durations and emphasized reusable building blocks for displaying data with a culture. The [Humanizer sample](../samples/humanizer/) supplies the values and comparison instant once. Each translation chooses its placeholders, the localizer supplies the culture, and the argument delegates to the existing temporal formatter or humanizer.

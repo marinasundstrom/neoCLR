@@ -1,0 +1,260 @@
+module System.Web.Http
+
+import System.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.IO.*
+import System.Linq.*
+import System.Optional.*
+import System.Result.*
+
+/// An uploaded multipart file. FileName and ContentType are supplied by the client.
+public class HttpFormFile {
+    val Name: string
+    val FileName: string
+    val ContentType: Optional<string>
+    val Content: ReadOnlyMemory<byte>
+
+    internal init(name: string, fileName: string, contentType: Optional<string>, content: ReadOnlyMemory<byte>) {
+        Name = name
+        FileName = fileName
+        ContentType = contentType
+        Content = content
+    }
+}
+
+/// An ordered snapshot of UTF-8 fields and uploaded files. Repeated names are preserved.
+public interface FormCollection {
+    /// Text fields in wire order, including repeated names.
+    val Fields: List<KeyValuePair<string, string>> { get }
+    /// Uploaded files in wire order, retaining the buffered binary content.
+    val Files: List<HttpFormFile> { get }
+    /// Returns the field value when the name occurs exactly once.
+    func GetSingle(name: string) -> Optional<string>
+}
+
+internal class HttpForm : FormCollection {
+    val Fields: List<KeyValuePair<string, string>>
+    val Files: List<HttpFormFile>
+
+    internal init(fields: ArrayList<KeyValuePair<string, string>>, files: ArrayList<HttpFormFile>) {
+        Fields = fields.ToFrozenList()
+        Files = files.ToFrozenList()
+    }
+
+    /// Returns the value when exactly one field has this case-sensitive name.
+    func GetSingle(name: string) -> Optional<string> {
+        var found: string? = null
+        for pair in Fields {
+            if String.CompareOrdinal(pair.Key, name) == 0 {
+                if found is string { return None }
+                found = pair.Value
+            }
+        }
+        if found is string value { return Some(value) }
+        return None
+    }
+}
+
+/// Failures reading a bounded form body.
+public union HttpFormError {
+    case UnsupportedContentType
+    case Malformed(message: string)
+    case LimitExceeded
+    case BodyUnavailable
+    case Read(cause: StreamError)
+}
+
+internal class HttpFormReader {
+    private val fields = ArrayList<KeyValuePair<string, string>>()
+    private val files = ArrayList<HttpFormFile>()
+    private val bytes: byte[]
+    private var position = 0
+
+    private init(bytes: byte[]) { self.bytes = bytes }
+
+    internal static async func Read(request: HttpServerRequest) -> Task<Result<FormCollection, HttpFormError>> {
+        let Ok(parsedType) = request.GetContentType() else { return Failure(HttpFormError.Malformed("Invalid Content-Type")) }
+        let Some(media) = parsedType else { return Failure(HttpFormError.UnsupportedContentType) }
+        let multipart = media.Type == "multipart" && media.SubType == "form-data"
+        if !multipart && !(media.Type == "application" && media.SubType == "x-www-form-urlencoded") {
+            return Failure(HttpFormError.UnsupportedContentType)
+        }
+        if media.CharSet is Some(let charset) && charset.ToLowerInvariant() != "utf-8" {
+            return Failure(HttpFormError.UnsupportedContentType)
+        }
+        var delimiter = ""
+        if multipart {
+            let Some(boundary) = media.GetParameter("boundary") else { return Failure(HttpFormError.Malformed("Missing boundary")) }
+            if !ValidBoundary(boundary) { return Failure(HttpFormError.Malformed("Invalid boundary")) }
+            delimiter = "--" + boundary
+        }
+        let body = (await ReadBytes(request.Content))?
+        let parser = HttpFormReader(body)
+        if multipart { parser.Multipart(delimiter)? }
+        else { parser.UrlEncoded()? }
+        return Ok(HttpForm(parser.fields, parser.files))
+    }
+
+    private static func ValidBoundary(boundary: string) -> bool {
+        let text = boundary.Utf8Bytes
+        if text.Length == 0 || text.Length > 70 || text[text.Length - 1] == 32 { return false }
+        for i in 0..text.Length {
+            let b = text[i]
+            if !(b >= 65 && b <= 90 || b >= 97 && b <= 122 || b >= 48 && b <= 57 ||
+                b == 32 || b == 39 || b == 40 || b == 41 || b == 43 || b == 44 ||
+                b == 45 || b == 46 || b == 47 || b == 58 || b == 61 || b == 63 || b == 95) { return false }
+        }
+        return true
+    }
+
+    private static async func ReadBytes(content: HttpContent) -> Task<Result<byte[], HttpFormError>> {
+        if content.IsDisposed { return Failure(HttpFormError.Read(StreamError.Closed)) }
+        if content.Length > HttpWireLimits.BodyBytes { return Failure(HttpFormError.LimitExceeded) }
+        if content is HttpMemoryContent memory { return Ok(memory.Memory.ToArray()) }
+        if content.IsBuffered { return Ok(HttpText.Snapshot(content.Bytes)) }
+        if content.BeginUpload() is Failure(_) { return Failure(HttpFormError.BodyUnavailable) }
+        let Some(stream) = content.TryGetStream() else { return Failure(HttpFormError.BodyUnavailable) }
+        let input = HttpContentTextInput(content, stream)
+        let buffer = System.Array<byte>.Create(4096)
+        let body = ArrayList<byte>()
+        while true {
+            let result = await input.Read(buffer, 0, buffer.Length)
+            if let Failure(error) = result { return Failure(HttpFormError.Read(error)) }
+            let Ok(count) = result else { return Failure(HttpFormError.BodyUnavailable) }
+            if count == 0 { break }
+            if count > HttpWireLimits.BodyBytes - body.Count { return Failure(HttpFormError.LimitExceeded) }
+            for i in 0..count { body.Add(buffer[i]) }
+        }
+        return Ok(body[0..body.Count])
+    }
+
+    private func UrlEncoded() -> Result<unit, HttpFormError> {
+        while position < bytes.Length {
+            let start = position
+            while position < bytes.Length && bytes[position] != 38 && bytes[position] != 61 { position += 1 }
+            let name = Decode(start, position)?
+            var value = ""
+            if position < bytes.Length && bytes[position] == 61 {
+                position += 1
+                let valueStart = position
+                while position < bytes.Length && bytes[position] != 38 { position += 1 }
+                value = Decode(valueStart, position)?
+            }
+            if start != position {
+                if fields.Count >= 1024 { return Failure(HttpFormError.LimitExceeded) }
+                fields.Add(KeyValuePair<string, string>(name, value))
+            }
+            position += 1
+        }
+        return Ok(())
+    }
+
+    private func Decode(start: int, end: int) -> Result<string, HttpFormError> {
+        let output = ArrayList<byte>()
+        var i = start
+        while i < end {
+            var b = bytes[i]
+            if b == 43 { b = (byte)32 }
+            else if b == 37 {
+                if i + 2 >= end { return Failure(HttpFormError.Malformed("Incomplete percent escape")) }
+                let hi = Hex(bytes[i + 1])
+                let lo = Hex(bytes[i + 2])
+                if hi < 0 || lo < 0 { return Failure(HttpFormError.Malformed("Invalid percent escape")) }
+                b = (byte)(hi * 16 + lo)
+                i += 2
+            }
+            output.Add(b)
+            i += 1
+        }
+        let Ok(value) = HttpText.Decode(output) else { return Failure(HttpFormError.Malformed("Invalid UTF-8 field")) }
+        return Ok(value)
+    }
+
+    private static func Hex(b: byte) -> int {
+        if b >= 48 && b <= 57 { return b - 48 }
+        if b >= 65 && b <= 70 { return b - 55 }
+        if b >= 97 && b <= 102 { return b - 87 }
+        return -1
+    }
+
+    private func Matches(at: int, token: ReadOnlySpan<byte>) -> bool {
+        if at < 0 || token.Length > bytes.Length - at { return false }
+        for i in 0..token.Length {
+            if bytes[at + i] != token[i] { return false }
+        }
+        return true
+    }
+
+    private func IsDelimiter(at: int, token: ReadOnlySpan<byte>) -> bool {
+        if !Matches(at, token) { return false }
+        let end = at + token.Length
+        if Matches(end, "\r\n".Utf8Bytes) { return true }
+        return Matches(end, "--".Utf8Bytes) && (end + 2 == bytes.Length || Matches(end + 2, "\r\n".Utf8Bytes))
+    }
+
+    private func Multipart(delimiter: string) -> Result<unit, HttpFormError> {
+        let token = delimiter.Utf8Bytes
+        while !IsDelimiter(position, token) {
+            if position >= bytes.Length { return Failure(HttpFormError.Malformed("Missing initial boundary")) }
+            position += 1
+            while position < bytes.Length && !Matches(position - 2, "\r\n".Utf8Bytes) { position += 1 }
+        }
+        while true {
+            position += token.Length
+            if Matches(position, "--".Utf8Bytes) { break }
+            position += 2
+            if fields.Count + files.Count >= 1024 { return Failure(HttpFormError.LimitExceeded) }
+            var disposition: MediaType? = null
+            var contentType: Optional<string> = None
+            let headers = position
+            while !Matches(position, "\r\n".Utf8Bytes) {
+                let headerStart = position
+                while !Matches(position, "\r\n".Utf8Bytes) {
+                    if position >= bytes.Length { return Failure(HttpFormError.Malformed("Incomplete part headers")) }
+                    if position - headers >= HttpWireLimits.HeaderBytes { return Failure(HttpFormError.LimitExceeded) }
+                    position += 1
+                }
+                var colon = headerStart
+                while colon < position && bytes[colon] != 58 { colon += 1 }
+                if colon == position { return Failure(HttpFormError.Malformed("Invalid part header")) }
+                let headerName = Text(headerStart, colon)?
+                if !MediaTypeParser.ValidToken(headerName) { return Failure(HttpFormError.Malformed("Invalid header name")) }
+                let rawValue = Text(colon + 1, position)?
+                let headerValue = rawValue.Trim()
+                if headerName.ToLowerInvariant() == "content-disposition" {
+                    let Ok(parsed) = MediaType.Parse("multipart/" + headerValue) else { return Failure(HttpFormError.Malformed("Invalid disposition")) }
+                    if parsed.SubType != "form-data" || disposition is MediaType { return Failure(HttpFormError.Malformed("Invalid disposition")) }
+                    disposition = parsed
+                } else if headerName.ToLowerInvariant() == "content-type" {
+                    if contentType is Some(_) { return Failure(HttpFormError.Malformed("Duplicate part Content-Type")) }
+                    contentType = Some(headerValue)
+                }
+                position += 2
+            }
+            if disposition is null { return Failure(HttpFormError.Malformed("Missing disposition")) }
+            let Some(name) = disposition!.GetParameter("name") else { return Failure(HttpFormError.Malformed("Missing field name")) }
+            position += 2
+            let start = position
+            while !(Matches(position, "\r\n".Utf8Bytes) && IsDelimiter(position + 2, token)) {
+                if position >= bytes.Length { return Failure(HttpFormError.Malformed("Missing closing boundary")) }
+                position += 1
+            }
+            if disposition!.GetParameter("filename") is Some(let filename) {
+                let memory: ReadOnlyMemory<byte> = bytes
+                files.Add(HttpFormFile(name, filename, contentType, memory.Slice(start, position - start)))
+            } else {
+                let value = Text(start, position)?
+                fields.Add(KeyValuePair<string, string>(name, value))
+            }
+            position += 2
+        }
+        return Ok(())
+    }
+
+    private func Text(start: int, end: int) -> Result<string, HttpFormError> {
+        let view: ReadOnlySpan<byte> = bytes
+        let Ok(value) = HttpText.Decode(view.Slice(start, end - start)) else { return Failure(HttpFormError.Malformed("Invalid UTF-8 text")) }
+        return Ok(value)
+    }
+}
