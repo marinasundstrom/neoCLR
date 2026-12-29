@@ -1,5 +1,18 @@
 # Neo.Web framework tests
 
+## Choose what the test should exercise
+
+| Test level | Shipping example | What the test covers |
+| --- | --- | --- |
+| Invoke the handler directly | Pass a parcel weight, destination and a fake rate service to a quote handler. Assert the returned price or error. | Handler decisions and interactions with the supplied services. The call bypasses routing, binding, filters and response serialization. |
+| Send a request through the in-process server | POST a URL-encoded weight and destination, then check the response status and rendered quote. | The configured application pipeline, including middleware, endpoint filters, DI, binding and result mapping. Use [the in-process client](#exercise-the-pipeline-with-httpclient) to exercise the client API without allocating a socket or port. |
+| Run a listening web server | Start the shipping app on a loopback port and submit the form from a browser. | The client and server communicating over HTTP. Use a listener when the assertion depends on wire framing, streaming, disconnects or TLS. A browser can also verify that the form submits and the page renders. |
+
+Choose the lowest level that includes the behavior under test. Database coverage
+is a separate choice: an in-process request can use real PostgreSQL, and a
+listening server can use a fake rate service.
+
+
 `Neo.Web.Tests` is a separate executable test project using `NeoClr.Testing` and
 referencing the matching development bundle's `Neo.Web` assembly. It verifies
 public framework behavior: builder ownership, route registration, generic binding,
