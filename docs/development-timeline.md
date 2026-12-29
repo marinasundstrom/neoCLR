@@ -4,6 +4,8 @@
 
 The author selected all shipped cultures and both calendars for named date formatting, then asked what to finish before pausing Units and Humanizer. The review found that Mass selects noun forms locally while Length and Speed use unit catalogues and the shared plural rules. The proposed follow-up is to align Mass with that path. For Humanizer, a formattable relative date could carry the date and comparison date so a translation can select relative wording or an absolute date pattern. Age would need a separate anniversary policy for leap days. These are recommendations. [Humanizer temporal scenarios](https://humanizr.net/docs/scenarios/dates-times-durations-and-age/)
 
+The author confirmed that culture data belongs in globalization and asked to land Mass first, then the formattable date. Mass now uses the packaged unit patterns and shared cardinal rules. [HumanizedDate](../extensions/Neo.Humanizer/src/Neo.Humanizer/Neo/Humanizer/HumanizedDate.rvn) delegates relative wording to the existing civil-date humanizer and absolute patterns to Date. The [sample](../samples/humanizer/Main.rvn) passes one value to two translations with different presentation choices.
+
 ## 2026-12-29 — Localize enum display names
 
 The author asked for catalogue keys on enum members. The first cross-assembly fixture exposed field-target binding and missing native field origins. The author approved fixing both platform layers. The next requested slice covers localized month and weekday names in date formatting.

@@ -1,5 +1,6 @@
 {
   "Ranking": "You finished {0:ordinal}.",
   "Files.one": "{0} file is ready.",
-  "Files.other": "{0} files are ready."
+  "Files.other": "{0} files are ready.",
+  "Published": "Published {0:relative}."
 }

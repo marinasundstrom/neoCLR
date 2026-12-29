@@ -4181,6 +4181,8 @@ Include `--with-humanizer` when building the native reference inputs for [Neo.Hu
 
 Include `--with-units` when preparing the native reference inputs for the [Neo.Units module](/docs/api/Neo/Units/). Its assembly, XML summaries and Markdown sidecars are generated from the same project.
 
+[HumanizedDate](/docs/api/Neo/Humanizer/HumanizedDate/) carries a civil date and its explicit comparison date for composite formatting and translated placeholders.
+
 [DateHumanization](/docs/api/Neo/Humanizer/DateHumanization/) and [InstantHumanization](/docs/api/Neo/Humanizer/InstantHumanization/) describe values relative to a supplied reference. [DurationHumanization](/docs/api/Neo/Humanizer/DurationHumanization/) displays elapsed components.
 
 [IdentifierCasing](/docs/api/Neo/Humanizer/IdentifierCasing/) documents sentence-case labels and four identifier casing extensions for strings.

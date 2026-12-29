@@ -122,3 +122,8 @@ Unicode CLDR supplies the locale rules. Release 48 is the comparison baseline fo
 Coverage is specific to each operation. For example, CLDR defines a French `many` cardinal category for certain multiples of a million. Today Neo.Localization selects `one` or `other` for French, and a counted noun supplies two forms. [Implemented plural rules](../Neo.Localization/src/Neo.Localization.Abstractions/Neo/Localization/PluralRules.rvn)
 
 When updating a locale, record the upstream release and rule file, compare the affected forms with the previous baseline, and add expected strings for any changed behavior. Run the same examples on the interpreter and JIT. The French tests include gender at 1, compounds at 21 and regional changes at 70, 80 and 90. [Consumer tests](tests/Main.rvn)
+
+
+## Relative dates in messages
+
+Pass `HumanizedDate(published, comparisonDate)` to `String.Format` or to a localizer. The resource chooses `{0:relative}` for wording such as “yesterday” or “i går”, or a date pattern such as `{0:dddd d MMMM yyyy}` for an absolute date. A plain `{0}` uses the ordinary date format for the supplied culture. Relative wording is available in English and Swedish. Other languages use the same fallback as `Date.Humanize`, the absolute date in the requested culture.

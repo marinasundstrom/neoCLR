@@ -71,6 +71,13 @@ func CheckTemporal() {
     let sv = Culture.SwedishSweden
     let leap = Date.Create(2024, 2, 29)!
     let march = Date.Create(2024, 3, 1)!
+    let publication = HumanizedDate(leap, march)
+    Check(String.Format(en, "{0:relative}", publication), "yesterday")
+    Check(String.Format(sv, "{0:relative}", publication), "i går")
+    Check(String.Format(sv, "{0:dddd d MMMM yyyy}", publication), "torsdag 29 februari 2024")
+    Check(String.Format(en, "{0}", publication), leap.ToString(en))
+    Check(publication.ToString(), leap.ToString(Culture.Invariant))
+    Check(String.Format(Culture.FrenchFrance, "{0:relative}", publication), leap.ToString(Culture.FrenchFrance))
     Check(leap.Humanize(march, en), "yesterday")
     Check(leap.Humanize(march, sv), "i går")
     Check(march.Humanize(leap, sv), "i morgon")

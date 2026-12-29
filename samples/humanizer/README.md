@@ -48,3 +48,8 @@ The counted-noun examples supply the English pair `person/people` and the Swedis
 The last five lines turn `HTTPServerResponseID` into a label and four identifier styles. The label keeps HTTP and ID in capitals.
 
 Build a development SDK with `--with-humanizer`, set `NeoClrBundleRoot` to that SDK and put its matching `rvnc` and `neoclr` on your path. Run `./run.sh interpreter` or `./run.sh jit` from this folder. [Neo.Humanizer](../../extensions/Neo.Humanizer/)
+
+
+## Relative dates in messages
+
+Pass `HumanizedDate(published, comparisonDate)` to `String.Format` or to a localizer. The resource chooses `{0:relative}` for wording such as “yesterday” or “i går”, or a date pattern such as `{0:dddd d MMMM yyyy}` for an absolute date. A plain `{0}` uses the ordinary date format for the supplied culture. Relative wording is available in English and Swedish. Other languages use the same fallback as `Date.Humanize`, the absolute date in the requested culture.
