@@ -1,0 +1,57 @@
+{
+  "control_revision": "983d9fe93",
+  "platform": "macOS ARM64, Apple M1",
+  "measurement": "One simultaneous control/changed pair per engine, on private ports; lazy pair first. Times are seconds from process launch except specialization (elapsed per pass). Process CPU and resident memory were sampled every two seconds from launch through the verified quote.",
+  "processed_methods": [
+    11392,
+    11395
+  ],
+  "linked_bytes": 119800075,
+  "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+  "runs": {
+    "lazy-control": {
+      "specialization_s": [
+        90.75,
+        65.296
+      ],
+      "listener_s": 496.92,
+      "first_page_s": 505.48,
+      "first_quote_s": 509.63,
+      "sampled_process_cpu_s": 445.32,
+      "max_sampled_rss_kib": 2525296
+    },
+    "eager-control": {
+      "specialization_s": [
+        71.521,
+        86.179
+      ],
+      "listener_s": 580.98,
+      "first_page_s": 580.99,
+      "first_quote_s": 581.05,
+      "sampled_process_cpu_s": 538.26,
+      "max_sampled_rss_kib": 2036656
+    },
+    "lazy-new": {
+      "specialization_s": [
+        43.524,
+        40.756
+      ],
+      "listener_s": 428.12,
+      "first_page_s": 443.13,
+      "first_quote_s": 448.01,
+      "sampled_process_cpu_s": 384.01,
+      "max_sampled_rss_kib": 3325328
+    },
+    "eager-new": {
+      "specialization_s": [
+        37.585,
+        49.179
+      ],
+      "listener_s": 498.21,
+      "first_page_s": 498.22,
+      "first_quote_s": 498.41,
+      "sampled_process_cpu_s": 459.8,
+      "max_sampled_rss_kib": 2247152
+    }
+  }
+}

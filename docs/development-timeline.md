@@ -26,6 +26,8 @@ The author asked for exclusive specialization timings and shared an argument for
 
 The author asked to count repeated inventories in exact visit order and to distinguish positive and negative conformance answers. The assistant found that both expansions built 7,584 lists from just 27 ordered inventories each. Across expansions the memberships all matched but the order always differed. All 887,020 distinct conformance pairs retained their answers. This favors investigating pass-local inventory reuse first and measuring the cost of retaining negative answers separately. [Shipping receiver counts](validation/shipping-warm-requests-20261229/receiver-reuse.md)
 
+The author directed the assistant to reuse ordered receiver lists and test shape discovery during a wave. The implementation retains the constructed prefix and scans newly appended shapes before the next applicable contract. The assistant compared both JITs on private shipping processes and verified the complete linked module and report against the control. [Paired startup results](validation/shipping-warm-requests-20261229/receiver-reuse.md#ordered-receiver-reuse-in-the-linker)
+
 The author identified microcontrollers and apps embedding an interpreter on a JIT-restricted host, such as a future iPhone app, as possible uses. Their feasibility remains open. The assistant recorded the current engine roles in the [contributor guidelines](../AGENTS.md#choosing-an-execution-engine).
 
 ## 2026-12-29 — Website articles and development notes

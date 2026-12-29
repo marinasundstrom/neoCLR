@@ -10,7 +10,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Reuse checked method identities when linking repeated call references. The shipping verification input produces identical bound modules with less time spent resolving calls. Source-identity restoration now indexes specialized methods and types by expanded row for both selected and excluded entries. Generic method-instance lookup groups instances by their original method and compares the owner and method arguments within that group.
 
-- Native dispatch selection now scans reachable bodies once per reachability wave and reuses the final receiver set when emitting dispatch tables. Adding an already processed and selected host root now reuses the inventory and records the adapter at its requested position.
+- Native dispatch selection now scans reachable bodies once per reachability wave and reuses the final receiver set when emitting dispatch tables. Generic specialization also reuses each wave’s ordered receivers, extending the list when dispatch discovers further eligible shapes. Adding an already processed and selected host root now reuses the inventory and records the adapter at its requested position.
 
 - Compared eager and lazy JIT startup on the shipping app and added a repeatable first-request and overlapping-route probe. Recorded current framework parity and the remaining preparation and scheduling costs. Added a milestone probe for managed body counts, emitted code size and Cranelift thread CPU, including the cost of lazy entry trampolines. Profiled exclusive wall time across the shipping app’s two generic specialization passes. Measured repeated receiver inventories and positive and negative conformance checks within and across those passes.
 

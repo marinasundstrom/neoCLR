@@ -32,6 +32,54 @@ struct Shape {
     row: usize,
     name: String,
 }
+
+// Each wave starts with a fixed construction order. Resolving a contract can
+// append shapes; the next non-display contract must see those new receivers.
+struct WaveReceivers {
+    ordered: Vec<Type>,
+    constructed_count: usize,
+    scanned_shapes: usize,
+}
+
+impl WaveReceivers {
+    fn new(constructed: Vec<Type>) -> Self {
+        Self {
+            constructed_count: constructed.len(),
+            ordered: constructed,
+            scanned_shapes: 0,
+        }
+    }
+
+    fn for_contract(&mut self, input: &neoclr::Module, shapes: &[Shape], display: bool) -> &[Type] {
+        if display {
+            return &self.ordered[..self.constructed_count];
+        }
+        for shape in &shapes[self.scanned_shapes..] {
+            let ty = &input.types[shape.source];
+            if shape.lexical_only
+                || !ty.is_reference_type
+                || ty.is_abstract
+                || ty.representation != neoclr::metadata::Representation::Record
+            {
+                continue;
+            }
+            let owner = if shape.arguments.is_empty() {
+                Type::Named(ty.name.clone())
+            } else {
+                Type::Constructed {
+                    definition: ty.name.clone(),
+                    arguments: shape.arguments.clone(),
+                }
+            };
+            if !self.ordered.contains(&owner) {
+                self.ordered.push(owner);
+            }
+        }
+        self.scanned_shapes = shapes.len();
+        &self.ordered
+    }
+}
+
 // Admit closed nongeneric nominal interface bounds and ordinary runtime categories.
 fn check_method_constraints(
     module: &neoclr::Module,
@@ -1507,6 +1555,7 @@ fn expand_validated(
                 }
             }
         }
+        let mut receivers = WaveReceivers::new(constructed);
         for contract in contracts {
             if super::selection::interface_contract(input, &contract)
                 && super::selection::implements_interface(
@@ -1522,39 +1571,12 @@ fn expand_validated(
                     pending.push(instance);
                 }
             }
-            // Keep conformance for descriptor/signature-only classes as well as
-            // executable receivers. Their getters can themselves need closed shapes.
-            let mut receivers = constructed.clone();
-            if !super::selection::object_dispatch_contract(&contract) {
-                for shape in &context.shapes {
-                    if shape.lexical_only {
-                        continue;
-                    }
-                    let ty = &input.types[shape.source];
-                    if !ty.is_reference_type
-                        || ty.is_abstract
-                        || ty.representation != neoclr::metadata::Representation::Record
-                    {
-                        continue;
-                    }
-                    let owner = if shape.arguments.is_empty() {
-                        Type::Named(ty.name.clone())
-                    } else {
-                        Type::Constructed {
-                            definition: ty.name.clone(),
-                            arguments: shape.arguments.clone(),
-                        }
-                    };
-                    if !receivers.contains(&owner) {
-                        receivers.push(owner);
-                    }
-                }
-            }
-            for owner in &receivers {
+            let display = super::selection::object_dispatch_contract(&contract);
+            for owner in receivers.for_contract(input, &context.shapes, display) {
                 if *owner == Type::String {
                     continue;
                 }
-                if !super::selection::object_dispatch_contract(&contract)
+                if !display
                     && !super::selection::implements_interface(
                         input,
                         owner,
@@ -1580,7 +1602,7 @@ fn expand_validated(
                     .type_definition(owner)
                     .ok_or("constructed interface implementor requires local definition")?;
                 // Discover boxed value dispatch before erasing closed generic arguments.
-                let value_display = (super::selection::object_dispatch_contract(&contract)
+                let value_display = (display
                     || super::selection::interface_contract(input, &contract))
                     && boxed_values.contains(owner);
                 // A value constructor alone does not produce an interface receiver.
@@ -1629,7 +1651,7 @@ fn expand_validated(
                         }
                     }
                 }
-                let (_, reference) = if super::selection::object_dispatch_contract(&contract) {
+                let (_, reference) = if display {
                     let Some(target) =
                         super::selection::object_value_override(input, owner, &contract)?
                     else {
@@ -2102,6 +2124,46 @@ fn by_expanded_row(rows: &Value) -> std::collections::HashMap<u64, &Value> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn receivers_include_shapes_discovered_between_contracts_in_the_same_wave() {
+        use super::{Shape, WaveReceivers};
+        use neoclr::metadata::Type;
+
+        let module = neoclr::assemble(
+            ".module Receivers\n.type class Parcel<T>\n.end\n.type class Label\n.end\n",
+        )
+        .unwrap();
+        let parcel = |argument| Type::Constructed {
+            definition: "Parcel".into(),
+            arguments: vec![argument],
+        };
+        let shape = |source, arguments| Shape {
+            source,
+            arguments,
+            lexical_only: false,
+            row: source,
+            name: module.types[source].name.clone(),
+        };
+        let label = Type::Named("Label".into());
+        let mut receivers = WaveReceivers::new(vec![label.clone()]);
+        let mut shapes = vec![shape(0, vec![Type::Int32])];
+        assert_eq!(
+            receivers.for_contract(&module, &shapes, false),
+            &[label.clone(), parcel(Type::Int32)]
+        );
+
+        shapes.push(shape(1, vec![])); // Already in the constructed prefix.
+        shapes.push(shape(0, vec![Type::Byte]));
+        assert_eq!(
+            receivers.for_contract(&module, &shapes, true),
+            std::slice::from_ref(&label)
+        );
+        let expected = [label.clone(), parcel(Type::Int32), parcel(Type::Byte)];
+        assert_eq!(receivers.for_contract(&module, &shapes, false), expected);
+        assert_eq!(receivers.for_contract(&module, &shapes, false), expected);
+        assert_eq!(receivers.for_contract(&module, &shapes, true), &[label]);
+    }
+
     #[test]
     fn closed_execution_shapes_drop_source_generic_parameter_slots() {
         use serde_json::json;

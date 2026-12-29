@@ -26,3 +26,20 @@ The probe and control processed 11,392 and 11,395 methods in their respective fi
 2. Apply [the receiver probe](receiver-reuse.patch) on top with the same command. Rebuild and save the probe binary.
 3. Run each binary against the [shipping sample](../../../samples/web/shipping/README.md) with the same assemblies and roots, separate private ports, `NEOCLR_JIT_LAZY=1` and distinct `SPEC_OUTPUT` files. For the probe, set `SPEC_COUNTS` to an existing writable directory.
 4. Use `cmp` on the two output files, which contain the selected module and full linker report. Run `python3 analyze-receiver-reuse.py receivers-1.json receivers-2.json` with paths to the probe files. The [summary](receiver-reuse.json) records the resulting counts.
+
+## Ordered receiver reuse in the linker
+
+Each wave owns an ordered vector. Its initial prefix contains the constructed receivers used by Object display. For other contracts the specializer appends eligible shapes in discovery order, scanning from the last shape examined. A contract sees the same snapshot as before, and the next contract can pick up shapes discovered while resolving its predecessor. The regression inserts a closed generic receiver and a duplicate of a constructed receiver between contracts in one wave.
+
+| Engine and build | Specialization, both passes (s) | Listener (s) | First page (s) | First quote (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Lazy JIT, before | 156.05 | 496.92 | 505.48 | 509.63 |
+| Lazy JIT, after | 84.28 | 428.12 | 443.13 | 448.01 |
+| Eager JIT, before | 157.70 | 580.98 | 580.99 | 581.05 |
+| Eager JIT, after | 86.76 | 498.21 | 498.22 | 498.41 |
+
+One before/after pair ran concurrently per engine on the same Apple M1, with the lazy pair first. Each release binary had the same pass-boundary timer and selected-module/report dump. Listener, page and quote are cumulative elapsed times from process launch. The four linked outputs matched each other byte for byte and matched the baseline hash above. Every process served the English home page and the expected 120.00 PostgreSQL quote. These single paired launches include host contention. [Per-pass elapsed time, sampled process CPU and resident memory](ordered-receivers.json)
+
+Through the first quote, sampled process CPU fell by about 61 seconds on lazy JIT and 78 seconds on eager JIT. Maximum sampled resident memory rose by about 781 MiB and 206 MiB respectively. Those figures cover the entire process, including compilation and report serialization. Isolating the inventory’s allocation cost would require a separate measurement.
+
+To reproduce the comparison, start at `983d9fe93`, apply the [pass and output probe](specialization-control.patch) with `git apply --unidiff-zero`, and save the release binary. Apply the runtime source diff from the receiver reuse commit on top and rebuild. Run each with the same shipping assembly, host roots, database, an independent port and its own `SPEC_OUTPUT` path. Set `NEOCLR_JIT_LAZY=0` for eager and `1` for lazy. Compare the output files with `cmp`.
