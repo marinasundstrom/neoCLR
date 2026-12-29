@@ -39,12 +39,29 @@ Output always includes a JSON number and `"unit":"kg"`, including for zero.
 The converter reads and writes number text directly. Display culture, label
 rounding and the caller’s original unit do not participate in serialization.
 
+## Send a shipment as XML
+
+The sample opts in by supplying a converter to its XML mapping:
+
+```raven
+let xml = ShippingXml(MassXmlConverter())
+let mass = xml.ReadMass("<mass unit='g'>1250</mass>")!
+let shipment = xml.ReadShipment("<shipment xmlns='urn:shipping'><weight unit='lb'>1</weight></shipment>")!
+```
+
+`WriteMass(mass)` produces `<mass unit="kg">1.25</mass>`.
+`WriteShipment(shipment)` writes the weight as 0.45359237 kg. Both shipment elements belong to `urn:shipping`; the `unit` attribute is unqualified. Readers can use a default namespace or a prefix for the same URI.
+
+The [converter](ShippingLabels/ShipmentXml.rvn) reads a case-sensitive `kg`, `g` or `lb` symbol and signed fixed-point decimal text with a period. It writes invariant kilograms. JSON and XML share exact magnitude and unit conversion. An unknown symbol survives as `QuantityParseError.UnsupportedUnit(symbol)` inside `XmlConverterReadError.InvalidValue`, including for a nested weight. Unrepresentable values fail before a shipment is returned.
+
+`XmlConverter<T>` and `ShippingXml` are sample-local prototypes. The mapping supplies the element name and chooses the converter explicitly. `System.Data.Xml.XmlSerializer` parses and writes the element tree.
+
 ## Run it
 
 Set `NeoClrBundleRoot` to an absolute development SDK path with Neo.Units
 included (`--with-units`). Put the matching `rvnc` and `neoclr` executables on
 your path, or set `RVNC` and `NEOCLR` to their paths. From this folder, run
-`./run.sh interpreter` or `./run.sh jit`. The script compiles the app against the SDK, checks JSON round trips and invalid inputs, and prints the canonical shipment and both labels. The JIT run uses Python 3 to resolve the shipment DTO’s reflection roots against the freshly built assembly.
+`./run.sh interpreter` or `./run.sh jit`. The script compiles the app against the SDK, checks XML and JSON round trips and invalid inputs, and prints both shipment representations and both labels. The JIT run uses Python 3 to resolve the shipment DTO’s reflection roots against the freshly built assembly.
 
 ## Use the library
 
