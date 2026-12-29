@@ -5,7 +5,8 @@ import System.*
 /// Writes UIntPtr with the same G, D, F and N conventions as its formatted ToString.
 public class UIntPtrFormatter : Formatter<nuint, string> {
     /// Returns false without advancing a short destination. Unsupported formats fault.
-    func TryFormat(value: nuint, options: string, culture: Culture, writer: FormatWriter) -> bool {
+    func TryFormat(value: nuint, options: string, provider: System.FormatProvider, writer: FormatWriter) -> bool {
+        let culture = NumberFormat.LayoutCulture(provider)
         return IntegerFormatting.TryWriteUnsigned(neoCLR.Runtime.UIntPtrToUInt64(value), options, culture, writer)
     }
 }

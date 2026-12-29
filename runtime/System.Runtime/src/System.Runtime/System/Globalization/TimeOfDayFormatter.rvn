@@ -8,7 +8,7 @@ public class TimeOfDayFormatter : Formatter<TimeOfDay, string> {
     /// Empty and G retain all seven fractional digits. O/o uses an invariant 24-hour clock.
     /// T includes seconds and t ends at minutes. Unsupported formats fault.
     /// Returns false without advancing the writer when the complete time cannot fit.
-    func TryFormat(value: TimeOfDay, options: string, culture: Culture, writer: FormatWriter) -> bool {
-        return culture.DateTimeFormat.TryWriteTime(value, options, writer)
+    func TryFormat(value: TimeOfDay, options: string, provider: System.FormatProvider, writer: FormatWriter) -> bool {
+        return DateTimeFormat.ForFormatting(provider).TryWriteTime(value, options, writer)
     }
 }

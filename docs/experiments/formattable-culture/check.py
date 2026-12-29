@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / 'benchmarks/framework'))
 from process import RETENTION_WARNING
 
-EXPECTED = 'PASS Culture formatting preserves duration civil values and shared culture dispatch\nTests: 1, passed: 1, failed: 0, skipped: 0\n'
+EXPECTED = 'PASS Culture formatting preserves duration civil values and shared culture dispatch\nPASS shared format provider\nTests: 2, passed: 2, failed: 0, skipped: 0\n'
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('bundle', type=Path)

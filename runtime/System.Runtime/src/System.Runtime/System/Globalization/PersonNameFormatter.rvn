@@ -13,7 +13,7 @@ public class PersonNameFormatter : Formatter<PersonName, unit> {
     /// Writes nonempty parts separated by one space, retaining whitespace within a part.
     /// A preferred display name is written verbatim. Culture does not infer a name order.
     /// FormatWriter.TryFormat restores the committed prefix on insufficient capacity.
-    func TryFormat(value: PersonName, options: unit, culture: Culture, writer: FormatWriter) -> bool {
+    func TryFormat(value: PersonName, options: unit, provider: System.FormatProvider, writer: FormatWriter) -> bool {
         if value.PreferredDisplayName is string preferred { return writer.TryWrite(preferred) }
         if !writer.TryWrite(value.GivenName) { return false }
         var hasPart = value.GivenName.Length > 0

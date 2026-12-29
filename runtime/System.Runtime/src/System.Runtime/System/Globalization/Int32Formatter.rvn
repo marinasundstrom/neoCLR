@@ -5,7 +5,8 @@ import System.*
 /// Writes Int32 with the same G, D, F and N conventions as its formatted ToString.
 public class Int32Formatter : Formatter<int, string> {
     /// Returns false without advancing a short destination. Unsupported formats fault.
-    func TryFormat(value: int, options: string, culture: Culture, writer: FormatWriter) -> bool {
+    func TryFormat(value: int, options: string, provider: System.FormatProvider, writer: FormatWriter) -> bool {
+        let culture = NumberFormat.LayoutCulture(provider)
         return IntegerFormatting.TryWrite((long)value, options, culture, writer)
     }
 }

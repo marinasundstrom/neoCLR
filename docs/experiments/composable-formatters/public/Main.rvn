@@ -4,7 +4,7 @@ import System.Optional.*
 import System.Text.*
 
 class Partial : Formatter<int, int> {
-    func TryFormat(value: int, options: int, culture: Culture, writer: FormatWriter) -> bool {
+    func TryFormat(value: int, options: int, provider: System.FormatProvider, writer: FormatWriter) -> bool {
         return writer.TryWriteAscii((byte)65) && writer.TryWrite("é")
     }
 }
@@ -12,8 +12,8 @@ class Partial : Formatter<int, int> {
 // Recover from the child's short write, then commit a shorter representation.
 class Fallback : Formatter<int, int> {
     private val child = Partial()
-    func TryFormat(value: int, options: int, culture: Culture, writer: FormatWriter) -> bool {
-        return writer.TryFormat(value, options, culture, child) || writer.TryWrite("?")
+    func TryFormat(value: int, options: int, provider: System.FormatProvider, writer: FormatWriter) -> bool {
+        return writer.TryFormat(value, options, provider, child) || writer.TryWrite("?")
     }
 }
 

@@ -49,12 +49,12 @@ public struct Temperature : Quantity, Formattable {
     override func ToString() -> string => ToString(TemperatureUnit.Kelvin, UnitDisplay.Symbol, Culture.Invariant)
 
     /// Formats K, °C or °F with an optional :name and final :F0 through :F28.
-    func ToString(format: string, culture: Culture) -> string {
+    func ToString(format: string, provider: System.FormatProvider) -> string {
         var precision = -1
         let label = UnitPlaceholder.SplitPrecision(format, out precision)
         let unit = TemperatureDisplay.Unit(label)
         let display = if label.EndsWith(":name") { UnitDisplay.FullName } else { UnitDisplay.Symbol }
-        return TemperatureDisplay.Format(InUnit(unit), unit, display, precision, culture)
+        return TemperatureDisplay.Format(InUnit(unit), unit, display, precision, provider)
     }
 
     /// Formats the reading in the requested scale and culture.
@@ -80,12 +80,12 @@ public record struct TemperatureDelta(val Kelvin: Decimal) : Quantity, Formattab
     override func ToString() -> string => ToString(TemperatureUnit.Kelvin, UnitDisplay.Symbol, Culture.Invariant)
 
     /// Formats K, °C or °F with an optional :name and final :F0 through :F28.
-    func ToString(format: string, culture: Culture) -> string {
+    func ToString(format: string, provider: System.FormatProvider) -> string {
         var precision = -1
         let label = UnitPlaceholder.SplitPrecision(format, out precision)
         let unit = TemperatureDisplay.Unit(label)
         let display = if label.EndsWith(":name") { UnitDisplay.FullName } else { UnitDisplay.Symbol }
-        return TemperatureDisplay.Format(InUnit(unit), unit, display, precision, culture)
+        return TemperatureDisplay.Format(InUnit(unit), unit, display, precision, provider)
     }
 
     /// Formats the reading in the requested scale and culture.
@@ -109,14 +109,14 @@ internal static class TemperatureDisplay {
         }
     }
 
-    internal static func Format(amount: Decimal, unit: TemperatureUnit, display: UnitDisplay, precision: int, culture: Culture) -> string {
+    internal static func Format(amount: Decimal, unit: TemperatureUnit, display: UnitDisplay, precision: int, provider: FormatProvider) -> string {
         let format = if precision < 0 { "G" } else { "F" + precision.ToString() }
         if display == UnitDisplay.Symbol {
             let symbol = if unit == TemperatureUnit.Celsius { " °C" } else if unit == TemperatureUnit.Fahrenheit { " °F" } else { " K" }
-            return amount.ToString(format, culture) + symbol
+            return amount.ToString(format, provider) + symbol
         }
         let key = if unit == TemperatureUnit.Celsius { "celsius" } else if unit == TemperatureUnit.Fahrenheit { "fahrenheit" } else { "kelvin" }
         let digits: int = if precision < 0 { amount.Scale } else { precision }
-        return UnitNameFormatter(key, digits).Format(amount, format, culture)
+        return UnitNameFormatter(key, digits).Format(amount, format, provider)
     }
 }

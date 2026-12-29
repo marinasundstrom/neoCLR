@@ -3,7 +3,22 @@ module System.Globalization
 import System.Time.*
 
 /// Immutable, bounded formatting conventions; no ambient culture or locale resolver.
-public class Culture {
+public class Culture : System.FormatProvider {
+    /// Returns the supplied culture or selects the current culture when none was provided.
+    static func ForFormatting(provider: System.FormatProvider) -> Culture {
+        if provider is Culture culture { return culture }
+        if provider.GetFormat(typeof(Culture)) is Culture supplied { return supplied }
+        return Current
+    }
+
+    /// Supplies culture, number and date/time conventions by their descriptor type.
+    func GetFormat(formatType: System.Introspection.TypeInfo) -> object? {
+        if formatType.Equals(typeof(Culture)) { return self }
+        if formatType.Equals(typeof(NumberFormat)) { return NumberFormat }
+        if formatType.Equals(typeof(DateTimeFormat)) { return DateTimeFormat }
+        return null
+    }
+
     private var kind: int
 
     private init(value: int) {

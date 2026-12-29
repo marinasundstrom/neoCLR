@@ -69,6 +69,9 @@ public struct Double : Number, Parsable, EquatableTo<double>, Formattable {
     func ToString(format: string) -> string => ToString(format, Globalization.Culture.Current)
 
     /// Formats with explicit culture. R ignores valid precision; unsupported formats fault.
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        ToString(format, System.Globalization.NumberFormat.LayoutCulture(provider))
+
     func ToString(format: string, culture: Globalization.Culture) -> string {
         let code = Globalization.FloatingFormatting.FormatCode(format)
         let precision = Globalization.FloatingFormatting.Precision(format)

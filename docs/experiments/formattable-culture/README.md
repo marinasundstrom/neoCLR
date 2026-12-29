@@ -1,12 +1,15 @@
-# Culture-aware Formattable (development, 2026-10-20)
+# Culture and format provider dispatch
 
-`System.Formattable.ToString(format: string, culture: Culture)` replaces the
-one-argument development interface. Custom implementations must accept the culture;
-recompile consumers against the matching library. `String.Format` offers culture-first
-one-, two-, three-argument and params overloads. Existing overloads (including Console
-formatting) resolve one current-culture snapshot lazily for all Formattable arguments.
-Calls without Formattable arguments do not resolve a culture. This is an ordinary
-library interface change, with no runtime ABI, compiler configuration or host binding change.
+`System.Formattable.ToString(format: string, provider: FormatProvider)` receives
+the specifier and a provider. Rebuild implementations that used the earlier
+culture-only interface. `Culture.ForFormatting(provider)` selects a culture when the operation needs one.
+Numeric formatters request `NumberFormat` independently. A custom formattable can also
+forward the provider directly to another value.
+
+The fixture supplies US date conventions and Swedish number punctuation. It
+counts descriptor requests across repeated fields and a nested decimal formatter.
+A standalone number provider uses one current-culture snapshot for missing
+conventions. Literal-only composite calls skip lookup entirely.
 
 | Type | Supported formats |
 | --- | --- |
@@ -20,17 +23,14 @@ comma; invariant and Hebrew use a dot. Date/time formatting retains the existing
 explicit culture/calendar policies. Roundtrip forms use Gregorian regardless of
 selected calendar. Local civil values never acquire an offset or timezone.
 Unsupported formats fault, including custom patterns. Calendar range failures remain
-Result errors on DateTimeFormat and faults on ToString. Numeric primitive format
-specifiers, custom providers, arbitrary locale data and custom date patterns remain gaps.
+Result errors on DateTimeFormat and faults on ToString.
 
 ## Comparison and tradeoffs
 
-[.NET IFormattable](https://learn.microsoft.com/en-us/dotnet/api/system.iformattable.tostring?view=net-10.0)
-passes a format and IFormatProvider. This development API uses the existing concrete
-Culture instead: it makes propagation explicit without introducing a provider system
-before the library can support one. The cost is no pluggable provider and a future
-migration if provider extensibility is needed. Non-null arguments follow existing
-neoCLR API conventions; an empty format selects the default.
+[.NET IFormattable](https://learn.microsoft.com/en-us/dotnet/api/system.iformattable.tostring?view=net-11.0)
+accepts a format string and an [IFormatProvider](https://learn.microsoft.com/en-us/dotnet/api/system.iformatprovider?view=net-11.0). neoCLR follows the same division of responsibilities. In neoCLR
+`GetFormat` uses native `TypeInfo` to identify a descriptor. An empty format
+selects the default. The shared writer forwards formatting conventions across nested calls.
 
 [TimeSpan standard formats](https://learn.microsoft.com/en-us/dotnet/standard/base-types/standard-timespan-format-strings)
 guide Duration c/g/G. [Date/time standard formats](https://learn.microsoft.com/en-us/dotnet/standard/base-types/standard-date-and-time-format-strings)

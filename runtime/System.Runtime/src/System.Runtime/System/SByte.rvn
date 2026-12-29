@@ -48,6 +48,9 @@ public struct SByte : Number, Parsable, EquatableTo<sbyte>, Formattable {
     func ToString(format: string) -> string => ToString(format, Globalization.Culture.Current)
 
     /// Formats with explicit culture; unsupported formats or precision fault.
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        ToString(format, System.Globalization.NumberFormat.LayoutCulture(provider))
+
     func ToString(format: string, culture: Globalization.Culture) -> string {
         return Globalization.IntegerFormatting.Format((long)m_value, format, culture)
     }

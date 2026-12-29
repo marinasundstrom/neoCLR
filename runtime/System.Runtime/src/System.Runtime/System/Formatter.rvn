@@ -1,19 +1,19 @@
 module System
 
-/// Formats a value with typed options and an explicit culture into a shared UTF-8 destination.
+/// Formats a value with typed options and supplied conventions into a shared UTF-8 destination.
 public interface Formatter<T, TOptions> {
     /// Implementation hook. Write through writer and return false for insufficient capacity.
     /// Invoke nested formatters through writer.TryFormat to give them a rollback boundary.
-    func TryFormat(value: T, options: TOptions, culture: Globalization.Culture, writer: FormatWriter) -> bool
+    func TryFormat(value: T, options: TOptions, provider: FormatProvider, writer: FormatWriter) -> bool
 }
 
 /// String-producing operations for typed formatters.
 public extension FormatterExtensions<T, TOptions> for Formatter<T, TOptions> {
     /// Formats into an owned growing UTF-8 destination and returns its committed text.
-    /// Invokes the formatter once with the supplied culture. Allocation failures are terminal.
-    func Format(value: T, options: TOptions, culture: Globalization.Culture) -> string {
+    /// Invokes the formatter once with the supplied formatting conventions. Allocation failures are terminal.
+    func Format(value: T, options: TOptions, provider: FormatProvider) -> string {
         let writer = FormatWriter()
-        if !writer.TryFormat(value, options, culture, self) { Panic("Formatter could not produce text") }
+        if !writer.TryFormat(value, options, provider, self) { Panic("Formatter could not produce text") }
         return writer.GetText()
     }
 }

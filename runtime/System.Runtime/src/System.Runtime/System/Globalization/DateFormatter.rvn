@@ -9,8 +9,8 @@ public class DateFormatter : Formatter<Date, string> {
     /// Empty, G and d use the culture’s date order. O/o selects invariant Gregorian yyyy-MM-dd.
     /// Use ddd/dddd for weekday names and MMM/MMMM for month names in a custom pattern.
     /// A short destination returns false without advancing the writer. Unsupported formats fault.
-    func TryFormat(value: Date, options: string, culture: Culture, writer: FormatWriter) -> bool {
-        let Ok(written) = culture.DateTimeFormat.TryWriteDate(value, options, writer) else {
+    func TryFormat(value: Date, options: string, provider: System.FormatProvider, writer: FormatWriter) -> bool {
+        let Ok(written) = DateTimeFormat.ForFormatting(provider).TryWriteDate(value, options, writer) else {
             Panic("A supported culture must format every valid Date")
         }
         return written

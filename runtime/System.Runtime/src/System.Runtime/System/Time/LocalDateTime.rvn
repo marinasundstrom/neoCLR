@@ -100,6 +100,9 @@ public struct LocalDateTime : EquatableTo<LocalDateTime>, ComparableTo<LocalDate
     func ToString(format: string) -> string => ToString(format, Globalization.Culture.Current)
 
     /// Formats with an explicit culture; unsupported specifiers fault. O/o is invariant.
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        System.Globalization.LocalDateTimeFormatter().Format(self, format, provider)
+
     func ToString(format: string, culture: Globalization.Culture) -> string {
         let Ok(text) = culture.DateTimeFormat.FormatLocalDateTime(self, format) else {
             Panic("A supported culture must format every valid LocalDateTime")

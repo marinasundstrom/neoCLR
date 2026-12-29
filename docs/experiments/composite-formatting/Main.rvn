@@ -11,12 +11,18 @@ class Label {
 class CustomFormat : Formattable {
     override func ToString() -> string => "display"
 
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        ToString(format, System.Globalization.Culture.ForFormatting(provider))
+
     func ToString(format: string, culture: System.Globalization.Culture) -> string {
         return if format.IsEmpty { "default" } else { "custom:" + format }
     }
 }
 
 struct FormattedValue : Formattable {
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        ToString(format, System.Globalization.Culture.ForFormatting(provider))
+
     func ToString(format: string, culture: System.Globalization.Culture) -> string => "value:" + format
 }
 
@@ -25,6 +31,9 @@ struct FormattedPayload : Formattable {
     init(text: string) {
         self.text = text
     }
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        ToString(format, System.Globalization.Culture.ForFormatting(provider))
+
     func ToString(format: string, culture: System.Globalization.Culture) -> string => text + format
 }
 
@@ -38,6 +47,9 @@ class InterpolationTrace : Formattable {
         Trace += "P"
         return "plain"
     }
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        ToString(format, System.Globalization.Culture.ForFormatting(provider))
+
     func ToString(format: string, culture: System.Globalization.Culture) -> string {
         Trace += "F"
         return format

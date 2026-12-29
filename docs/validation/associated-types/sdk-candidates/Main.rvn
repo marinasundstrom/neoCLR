@@ -17,8 +17,8 @@ class PriceAdapter : Formatter<decimal, string> {
 
     init(formatter: Formatting<decimal, string>) { source = formatter }
 
-    func TryFormat(value: decimal, options: string, culture: Culture, writer: FormatWriter) -> bool {
-        return source.Write(value, options, culture, writer)
+    func TryFormat(value: decimal, options: string, provider: System.FormatProvider, writer: FormatWriter) -> bool {
+        return source.Write(value, options, Culture.ForFormatting(provider), writer)
     }
 }
 

@@ -29,14 +29,14 @@ public class LengthFormatter : Formatter<Length, LengthFormat> {
     }
 
     /// Selects the name from the displayed quantity after rounding. Use writer.TryFormat for rollback.
-    func TryFormat(value: Length, options: LengthFormat, culture: Culture, writer: FormatWriter) -> bool {
+    func TryFormat(value: Length, options: LengthFormat, provider: System.FormatProvider, writer: FormatWriter) -> bool {
         let amount = value.InUnit(options.Unit)
         if options.Display == UnitDisplay.Symbol {
             let symbol = if options.Unit == LengthUnit.Miles { " mi" } else if options.Unit == LengthUnit.Kilometers { " km" } else { " m" }
-            return writer.TryFormat(amount, options.NumberFormat, culture, numbers) && writer.TryWrite(symbol)
+            return writer.TryFormat(amount, options.NumberFormat, provider, numbers) && writer.TryWrite(symbol)
         }
         let rounded = Decimal.Round(amount, options.FractionDigits)
         let unit = if options.Unit == LengthUnit.Miles { "mile" } else if options.Unit == LengthUnit.Kilometers { "kilometer" } else { "meter" }
-        return names.TryWrite(unit, amount, rounded, options.FractionDigits, options.NumberFormat, culture, numbers, writer)
+        return names.TryWrite(unit, amount, rounded, options.FractionDigits, options.NumberFormat, provider, numbers, writer)
     }
 }

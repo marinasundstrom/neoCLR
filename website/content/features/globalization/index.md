@@ -32,6 +32,15 @@ It prints `lördag 16 september 2023`. Use `ddd` and `MMM` for abbreviated names
 
 Pass a `Culture` to the formatter for an explicit choice. Use `Culture.Current` for the host preference or a fixed provider for repeatable output. [Culture API](/docs/api/System/Globalization/Culture/)
 
+To select only numeric conventions, pass a `NumberFormat` directly. This prints `1 234,50 m` with a Swedish grouping space and decimal comma.
+
+```raven
+let numbers = Culture.SwedishSweden.NumberFormat
+Console.WriteLine(String.Format(numbers, "{0:N2} m", 1234.5m))
+```
+
+A message containing a date as well uses the current culture for the date. The numeric formatter asks only for number conventions. A formatter can request its own descriptor or pass the provider to a nested formatter. Fields that need a fallback culture share one selection for the message. [FormatProvider API](/docs/api/System/FormatProvider/)
+
 <a id="monetary-values-development"></a>
 
 ## Display a price in two cultures

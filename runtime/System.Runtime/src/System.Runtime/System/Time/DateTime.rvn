@@ -9,6 +9,9 @@ public union DateTime(LocalDateTime | ZonedDateTime) : Formattable {
     override func ToString() -> string => ToString("", Culture.Current)
 
     /// Formats the active value with the given culture. O/o uses an invariant timestamp.
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        System.Globalization.DateTimeFormatter().Format(self, format, provider)
+
     func ToString(format: string, culture: Culture) -> string {
         let writer = FormatWriter()
         _ = DateTimeFormatter().TryFormat(self, format, culture, writer)

@@ -4194,3 +4194,5 @@ Include `--with-units` when preparing the native reference inputs for the [Neo.U
 [CountedNoun](/docs/api/Neo/Humanizer/CountedNoun/) supplies forms and gender. [ToQuantity](/docs/api/Neo/Humanizer/QuantityExtensions/method_ToQuantity.html) renders the selected form with digits or words.
 
 [DisplayAttribute](/docs/api/Neo/Localization/DisplayAttribute/) and [GetDisplayName](/docs/api/Neo/Localization/EnumDisplayExtensions/method_GetDisplayName.html) document localized enum labels and member-name fallback.
+
+The [FormatProvider reference](/docs/api/System/FormatProvider/) and the provider-based formatter signatures come from the native System.Runtime, Neo.Units and Neo.Humanizer images. The historical CLI scaffold retains the earlier formatting signatures.

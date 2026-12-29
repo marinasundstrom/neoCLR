@@ -30,6 +30,9 @@ public struct IntPtr : ComparableTo<nint>, EquatableTo<nint>, Formattable, Parsa
     func ToString(format: string) -> string => ToString(format, Globalization.Culture.Current)
 
     /// Formats with explicit culture; unsupported formats or precision fault.
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        ToString(format, System.Globalization.NumberFormat.LayoutCulture(provider))
+
     func ToString(format: string, culture: Globalization.Culture) -> string {
         return Globalization.IntegerFormatting.Format(neoCLR.Runtime.IntPtrToInt64(m_value), format, culture)
     }

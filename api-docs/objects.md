@@ -549,9 +549,9 @@ ownership solution before that contract can avoid copying.
 `String.Format(format: string, arg0: object?) -> string`, corresponding two/three
 argument overloads, and `Format(format: string, params arguments: object?[])` share
 `{index[,alignment][:format]}` parsing. Double opening or closing braces escape literal braces. Null arguments
-produce empty text. The culture-first overloads pass the supplied culture to each
-formatted item. Otherwise the first formattable item selects the current culture
-for the whole call. A custom `Formattable.ToString(format, culture)` receives the
+produce empty text. Provider-first overloads accept a `Culture`, `NumberFormat` or custom `FormatProvider`.
+Formatters request descriptors as needed. Fields that need a fallback culture share
+one snapshot for the whole call. A custom `Formattable.ToString(format, provider)` receives the
 exact specifier, or an empty string for the default. Other objects use their
 parameterless `ToString()`.
 

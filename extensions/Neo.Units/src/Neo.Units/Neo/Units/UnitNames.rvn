@@ -12,7 +12,8 @@ internal class UnitNames {
     init(names: Localizer) { self.names = Some(names) }
 
     func TryWrite(unit: string, amount: Decimal, rounded: Decimal, digits: int, format: string,
-        culture: Culture, numbers: Formatter<Decimal, string>, writer: FormatWriter) -> bool {
+        provider: FormatProvider, numbers: Formatter<Decimal, string>, writer: FormatWriter) -> bool {
+        let culture = Culture.ForFormatting(provider)
         let category = PluralRules.Cardinal(rounded, digits, culture)
         var pattern = Pattern(unit, unit + "." + category, culture)
         // A noun can express a positive count on its own. Negative counts need a signed number.
@@ -23,7 +24,7 @@ internal class UnitNames {
         for i in 0..(bytes.Length - 2) {
             if bytes[i] == 123 && bytes[i + 1] == 48 && bytes[i + 2] == 125 {
                 return writer.TryWrite(pattern.SliceUtf8(0, i)!) &&
-                    writer.TryFormat(amount, format, culture, numbers) &&
+                    writer.TryFormat(amount, format, provider, numbers) &&
                     writer.TryWrite(pattern.SliceUtf8(i + 3, bytes.Length - i - 3)!)
             }
         }
@@ -45,6 +46,6 @@ internal class UnitNameFormatter : Formatter<Decimal, string> {
         self.key = key
         self.digits = digits
     }
-    func TryFormat(value: Decimal, format: string, culture: Culture, writer: FormatWriter) -> bool =>
-        UnitNames().TryWrite(key, value, Decimal.Round(value, digits), digits, format, culture, DecimalFormatter(), writer)
+    func TryFormat(value: Decimal, format: string, provider: System.FormatProvider, writer: FormatWriter) -> bool =>
+        UnitNames().TryWrite(key, value, Decimal.Round(value, digits), digits, format, provider, DecimalFormatter(), writer)
 }

@@ -9,7 +9,7 @@ public class InstantFormatter : Formatter<Instant, unit> {
     func Format(value: Instant, culture: Culture) -> string => value.ToString()
 
     /// Writes a complete UTC timestamp. Insufficient capacity leaves the committed prefix intact.
-    func TryFormat(value: Instant, options: unit, culture: Culture, writer: FormatWriter) -> bool {
+    func TryFormat(value: Instant, options: unit, provider: System.FormatProvider, writer: FormatWriter) -> bool {
         return value.TryWriteUtc(writer)
     }
 }
