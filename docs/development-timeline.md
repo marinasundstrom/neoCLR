@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-29 — Compose culture-aware formatting in application messages
+
+The author asked for formattable instants and durations and emphasized reusable building blocks for displaying data with a culture. The [Humanizer sample](../samples/humanizer/) supplies the values and comparison instant once. Each translation chooses its placeholders, the localizer supplies the culture, and the argument delegates to the existing temporal formatter or humanizer.
+
 ## 2026-12-29 — Calendar names and the scope of humanization
 
 The author selected all shipped cultures and both calendars for named date formatting, then asked what to finish before pausing Units and Humanizer. The review found that Mass selects noun forms locally while Length and Speed use unit catalogues and the shared plural rules. The proposed follow-up is to align Mass with that path. For Humanizer, a formattable relative date could carry the date and comparison date so a translation can select relative wording or an absolute date pattern. Age would need a separate anniversary policy for leap days. These are recommendations. [Humanizer temporal scenarios](https://humanizr.net/docs/scenarios/dates-times-durations-and-age/)

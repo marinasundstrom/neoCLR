@@ -1,0 +1,19 @@
+module Neo.Humanizer
+
+import System.*
+import System.Globalization.*
+import System.Time.*
+
+/// An instant and its explicit comparison instant for use in a formatted message.
+public record struct HumanizedInstant(val Value: Instant, val RelativeTo: Instant) : Formattable {
+    /// Displays the canonical UTC timestamp at the original tick precision.
+    override func ToString() -> string => Value.ToString()
+
+    /// The relative specifier describes the elapsed time in the supplied culture.
+    /// Empty, G and O/o display the canonical UTC timestamp. Unsupported formats fault.
+    func ToString(format: string, culture: Culture) -> string => match format {
+        "relative" => Value.Humanize(RelativeTo, culture)
+        "" | "G" | "O" | "o" => Value.ToString()
+        _ => Panic("Unsupported HumanizedInstant format")
+    }
+}
