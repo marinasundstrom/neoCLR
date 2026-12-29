@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Retain the shipping account handlers’ parameter attributes so the JIT can register the signed-in customer routes.
+
 - The shipping demo reads its optional account password through the process environment snapshot supported by the native JIT host.
 
 - Updated the shipping demo layout for mobile and desktop. The account separates parcel confirmation from shipment history and keeps sign-out in the header. The sample walkthrough traces the HTML forms, session cookie and PostgreSQL state.

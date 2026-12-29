@@ -1,6 +1,7 @@
 {
   "schemaVersion": 2,
   "types": [
+    {"name": "CustomerAccount", "retain": ["customAttributes"]},
     {"name": "MassXmlConverter", "retain": ["constructors", "properties"]},
     {"name": "Shipment", "retain": ["constructors", "properties", "customAttributes"]}
   ],
