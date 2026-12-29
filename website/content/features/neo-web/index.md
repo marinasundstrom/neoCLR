@@ -165,7 +165,7 @@ app.MapGet("/private", Who)!.RequireAuthorization()!
 Anonymous requests receive a 401 challenge. A verified user reaches `Who`.
 Pass a policy to `RequireAuthorization(policy)` when the route has an additional
 access rule. A denied user receives 403.
-The [shipping sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/shipping#sign-in-to-the-customer-account) shows a form login that sets a session cookie and redirects the browser to a protected account page.
+The [shipping sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/shipping#sign-in-to-the-customer-account) shows a public parcel quote that carries its destination and weight through form login. The customer confirms the shipment on a protected page and sees it in their account history.
 [Authentication contract](/docs/neo-web.html#request-authentication)
 
 ## Routing and lifetime

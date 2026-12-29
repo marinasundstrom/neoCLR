@@ -1,5 +1,6 @@
 """Submit duplicate requests to a disposable shipping sample and verify the database row."""
 import argparse
+import os
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
 from threading import Barrier
@@ -14,6 +15,16 @@ def main():
     parser.add_argument("postgres_container", help="local PostgreSQL container with the shipping database")
     args = parser.parse_args()
     key = uuid4().hex
+    with_login = HTTPConnection("127.0.0.1", args.http_port, timeout=30)
+    try:
+        form = urlencode({"username": "customer", "password": os.environ["SHIPPING_DEMO_PASSWORD"]})
+        with_login.request("POST", "/login", form, {"Content-Type": "application/x-www-form-urlencoded"})
+        login = with_login.getresponse()
+        assert login.status == 303
+        cookie = login.getheader("Set-Cookie").split(";", 1)[0]
+        login.read()
+    finally:
+        with_login.close()
 
     def post(keys, country="SE", grams=2500, barrier=None):
         connection = HTTPConnection("127.0.0.1", args.http_port, timeout=30)
@@ -22,6 +33,7 @@ def main():
             if barrier:
                 barrier.wait(timeout=10)
             connection.putrequest("POST", "/api/shipments")
+            connection.putheader("Cookie", cookie)
             for value in keys:
                 connection.putheader("Idempotency-Key", value)
             connection.putheader("Content-Type", "application/x-www-form-urlencoded")
@@ -48,7 +60,7 @@ def main():
 
     # Only the two random keys created by this run are inspected.
     query = ("SELECT shipment_id, country_code, grams FROM shipping_submissions "
-             f"WHERE request_key IN ('{key}', '{key}b') ORDER BY request_key")
+             f"WHERE customer_subject = 'customer' AND request_key IN ('customer:{key}', 'customer:{key}b') ORDER BY request_key")
     stored = subprocess.check_output(["docker", "exec", args.postgres_container, "psql",
                                      "-U", "postgres", "-d", "shipping", "-Atc", query], text=True)
     assert stored.splitlines() == [first[1] + "|SE|2500", distinct[1] + "|SE|2500"], stored

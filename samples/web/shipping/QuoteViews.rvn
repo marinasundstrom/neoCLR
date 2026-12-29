@@ -42,7 +42,9 @@ class QuoteViews {
     private val source: string
     private val english: Localizer
     private val swedish: Localizer
-    init(source: string, english: Localizer, swedish: Localizer) {
+    private val accountsEnabled: bool
+    init(source: string, english: Localizer, swedish: Localizer, accountsEnabled: bool) {
+        self.accountsEnabled = accountsEnabled
         self.source = source
         self.english = english
         self.swedish = swedish
@@ -55,7 +57,7 @@ class QuoteViews {
         let result = match page.Content {
             QuoteContent.Empty => ""
             QuoteContent.Problem(let key) => Escape(Messages(context)[key])
-            QuoteContent.Priced(let kg, let rate, let total) => RenderQuote(context, kg, rate, total)
+            QuoteContent.Priced(let kg, let rate, let total) => RenderQuote(context, kg, rate, total, country)
         }
         let messages = Messages(context)
         var html = source.Replace("@lang", context.UILanguage.Code)
@@ -77,11 +79,17 @@ class QuoteViews {
         return QuotePage(self, 200, QuoteContent.Priced(kg, rate, total), destination, input)
     }
 
-    private func RenderQuote(context: HttpContext, kg: Decimal, rate: Money, price: Money) -> string {
+    private func RenderQuote(context: HttpContext, kg: Decimal, rate: Money, price: Money, country: string) -> string {
         let messages = Messages(context)
         let total = currency.Format(price, "C", context.Culture)
         let detail = messages.Format("Breakdown", context.Culture, kg, currency.Format(rate, "C", context.Culture))
-        return "<h2>" + Escape(messages["Result"]) + "</h2><strong>" + Escape(total) + "</strong><p>" + Escape(detail) + "</p>"
+        var action = ""
+        if accountsEnabled {
+            let grams = (kg * 1000m).ToString("F0", Culture.Invariant)
+            let prefix = if context.User is AuthenticatedUser user { "/account/" } else { "/login/" }
+            action = "<p><a href=\"" + prefix + country + "/" + grams + "\">" + Escape(messages["Register"]) + "</a></p>"
+        }
+        return "<h2>" + Escape(messages["Result"]) + "</h2><strong>" + Escape(total) + "</strong><p>" + Escape(detail) + "</p>" + action
     }
 }
 

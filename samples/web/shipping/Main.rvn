@@ -36,7 +36,9 @@ async func Main(args: string[]) -> Task<int> {
     use app = builder.Build()!
     if accountsEnabled { accounts.MapRoutes(app) }
     MapQuotePages(app)
-    app.MapPost("/api/shipments", SubmitShipment)!.AddEndpointFilter(RequireSubmissionKey)!
+    if accountsEnabled {
+        _ = app.MapPost("/api/shipments", SubmitShipment)!.RequireAuthorization()!.AddEndpointFilter(RequireSubmissionKey)!
+    }
     app.MapGet("/api/shipment", ShipmentPreview)!
     app.MapGet("/api/weight", ParcelWeight)!
     let lifetime = app.RunAsync()
