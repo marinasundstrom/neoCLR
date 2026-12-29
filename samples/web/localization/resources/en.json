@@ -1,3 +1,6 @@
 {
-  "RunSummary": "Started {0:O}. Duration: {1:g}."
+  "RunSummary": "Started {0:O}. Duration: {1:g}.",
+  "Inbox": "Inbox: {0:digits}.",
+  "FileOne": "file",
+  "FileOther": "files"
 }

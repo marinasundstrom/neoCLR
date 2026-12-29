@@ -12,26 +12,42 @@ import Neo.Humanizer.*
 import Neo.Web.*
 import Neo.Web.HttpContext
 
-class ElapsedEndpoint {
+class LocalizedEndpoints {
     private val english: Localizer
     private val french: Localizer
+    private val swedish: Localizer
 
     private val started: HumanizedInstant
     private val elapsed: HumanizedDuration
 
-    init(english: Localizer, french: Localizer) {
+    init(english: Localizer, french: Localizer, swedish: Localizer) {
         self.english = english
         self.french = french
+        self.swedish = swedish
         let start = Instant.Parse("2024-03-01T09:00:00Z")!
         let asOf = Instant.Parse("2024-03-01T12:00:00Z")!
         started = HumanizedInstant(start, asOf)
         elapsed = HumanizedDuration(Duration.Parse("02:05:00.5")!)
     }
 
-    func Read(context: HttpContext) -> Task<Result<unit, WebError>> {
+    func Elapsed(context: HttpContext) -> Task<Result<unit, WebError>> {
         let messages = if context.UILanguage.Code == "fr" { french } else { english }
         let message = messages.Format("RunSummary", context.Culture, started, elapsed)
-        context.Response.SetHeader("Content-Language", context.UILanguage.Code)!
+        return Respond(context, if context.UILanguage.Code == "fr" { "fr" } else { "en" }, message)
+    }
+
+    func Inbox(context: HttpContext) -> Task<Result<unit, WebError>> {
+        let useSwedish = context.UILanguage.Code == "sv"
+        let messages = if useSwedish { swedish } else { english }
+        let wording = if useSwedish { Culture.SwedishSweden } else { Culture.EnglishUnitedStates }
+        let files = CountedNoun(messages["FileOne"], messages["FileOther"], GrammaticalGender.Common)
+        let provider = FormatProvider.Combine(context.Culture.NumberFormat, wording)
+        let message = messages.Format("Inbox", provider, HumanizedQuantity(21, files))
+        return Respond(context, wording.Language.Code, message)
+    }
+
+    private func Respond(context: HttpContext, language: string, message: string) -> Task<Result<unit, WebError>> {
+        context.Response.SetHeader("Content-Language", language)!
         context.Response.SetHeader("Vary", "Origin")!
         context.RespondText(message)
         return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
@@ -54,16 +70,18 @@ async func Check(client: HttpClient, url: string, preferences: string[], languag
 }
 
 async func Main() -> Task<()> {
-    let endpoint = ElapsedEndpoint(JsonLocalizerProvider.Load("resources/en.json")!,
-        JsonLocalizerProvider.Load("resources/fr.json")!)
+    let endpoints = LocalizedEndpoints(JsonLocalizerProvider.Load("resources/en.json")!,
+        JsonLocalizerProvider.Load("resources/fr.json")!, JsonLocalizerProvider.Load("resources/sv.json")!)
     use builder = WebApplication.CreateBuilder()
     builder.Services.ConfigureWebServer(options => { options.Port = 0 })!
     use app = builder.Build()!
     _ = app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English,
-        [Culture.SwedishSweden, Culture.FrenchFrance, Culture.FrenchSwitzerland], [Language.French])!
-    _ = app.MapContext("GET", "/elapsed", endpoint.Read)!
+        [Culture.SwedishSweden, Culture.FrenchFrance, Culture.FrenchSwitzerland], [Language.French, Language.Swedish])!
+    _ = app.MapContext("GET", "/elapsed", endpoints.Elapsed)!
+    _ = app.MapContext("GET", "/inbox", endpoints.Inbox)!
     let lifetime = app.RunAsync()
-    let url = "http://127.0.0.1:" + app.GetLocalPort()!.ToString() + "/elapsed"
+    let baseUrl = "http://127.0.0.1:" + app.GetLocalPort()!.ToString()
+    let url = baseUrl + "/elapsed"
     use client = HttpClient()
     let english = "Started 2024-03-01T09:00:00.0000000Z. Duration: 2:05:00.5."
     let swedishFormat = "Started 2024-03-01T09:00:00.0000000Z. Duration: 2:05:00,5."
@@ -75,6 +93,12 @@ async func Main() -> Task<()> {
     await Check(client, url, ["en-US;q=0, *"], "en", swedishFormat)
     await Check(client, url, ["sv;q=invalid, de"], "en", english)
     await Check(client, url, [], "en", english)
+    let inbox = baseUrl + "/inbox"
+    await Check(client, inbox, [], "en", "Inbox: 21 files.")
+    await Check(client, inbox, ["en-US"], "en", "Inbox: 21 files.")
+    await Check(client, inbox, ["sv-SE"], "sv", "Inkorgen innehåller tjugoen filer.")
+    await Check(client, inbox, ["en-US;q=0.4, sv-SE;q=0.9"], "sv", "Inkorgen innehåller tjugoen filer.")
+    await Check(client, inbox, ["fr-FR"], "en", "Inbox: 21 files.")
     app.Stop()
     (await lifetime)!
 }
