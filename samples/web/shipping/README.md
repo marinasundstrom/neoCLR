@@ -117,6 +117,13 @@ destination and weight through sign-in. Review the parcel, then select
 Refreshing the account page or resubmitting the same confirmation creates one
 shipment. Select **Sign out** to end the session.
 
+### Follow a quote into the account
+
+1. [QuoteViews.rvn](QuoteViews.rvn) renders the price and a link carrying the destination and whole grams. Getting a quote creates no shipment.
+2. [CustomerAccount.rvn](CustomerAccount.rvn) serves the [sign-in form](account/login.html). Hidden form fields carry the parcel through sign-in. A successful POST issues an opaque session cookie and redirects to confirmation. The browser sends the cookie on subsequent requests.
+3. The [account page](account/account.html) shows the parcel for review. Its registration form includes a fresh idempotency key. Only the confirmation POST writes to PostgreSQL.
+4. [ShipmentSubmissions.rvn](ShipmentSubmissions.rvn) stores the parcel under the authenticated subject. The handler redirects to the account, where a fresh query lists that customer's shipments. Signing out clears the session. Shipment history stays in the database.
+
 This demo has one account and one in-memory session. A new login replaces the
 previous session. The account HTML lives outside the public directory and its
 route requires authorization. Run the browser check with the same environment
