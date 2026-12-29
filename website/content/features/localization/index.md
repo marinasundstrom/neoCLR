@@ -28,6 +28,10 @@ invariant file, but the localizer still formats the amount with the Swedish
 decimal comma. Without a scope, the same search uses `sv-SE.json`, `sv.json`
 and `invariant.json`. [Browse the example catalogues](https://github.com/marinasundstrom/neoCLR/tree/main/extensions/Neo.Localization/test/Neo.Localization.Tests/resources)
 
+## Label an enum for display
+
+The orders sample declares `[Display("Order.AwaitingPayment")]` on `AwaitingPayment`. Calling `OrderStatus.AwaitingPayment.GetDisplayName(strings)` prints “Väntar på betalning” with its Swedish catalogue. A missing translation falls back to the member name. [Sample and enum definition](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/LocalizationIntro) · [Display lookup](/docs/api/Neo/Localization/EnumDisplayExtensions/method_GetDisplayName.html)
+
 ## Select a message for a file count
 
 Call `strings.GetPlural("Files", count)`. Each resource contains a whole sentence, so both the noun and verb can change. The localizer supplies the count to `{0}`.

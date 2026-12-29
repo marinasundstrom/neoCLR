@@ -1,0 +1,11 @@
+module Examples.Orders
+
+import Neo.Localization.*
+
+public enum OrderStatus {
+    [Display("Order.AwaitingPayment")]
+    AwaitingPayment
+    [Display("Order.Paid")]
+    Paid
+    Shipped
+}

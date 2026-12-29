@@ -1,0 +1,18 @@
+import Examples.Orders.*
+import Neo.Localization.*
+import System.*
+
+func Check(actual: string, expected: string) {
+    if actual != expected { Panic("Expected [" + expected + "], got [" + actual + "]") }
+}
+
+func Main() {
+    let en = JsonLocalizerProvider.Create("{\"Order.AwaitingPayment\":\"Awaiting payment\",\"Order.Paid\":\"\"}")!
+    let fr = JsonLocalizerProvider.Create("{\"Order.AwaitingPayment\":\"En attente de paiement\",\"Shipped\":\"unused\"}")!
+    Check(OrderStatus.AwaitingPayment.GetDisplayName(en), "Awaiting payment")
+    Check(OrderStatus.AwaitingPayment.GetDisplayName(fr), "En attente de paiement")
+    Check(OrderStatus.Paid.GetDisplayName(en), "")
+    Check(OrderStatus.Paid.GetDisplayName(fr), "Paid")
+    Check(OrderStatus.Shipped.GetDisplayName(fr), "Shipped")
+    Check(Enum.Parse<OrderStatus>("-42")!.GetDisplayName(en), "-42")
+}

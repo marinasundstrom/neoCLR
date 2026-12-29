@@ -9,6 +9,10 @@ Empty translations are present. Keys are ordinal and case-sensitive; stored UTF-
 text is preserved. `Localizer<T>` associates a catalogue with a resource type.
 
 
+## Display an enum member
+
+Apply `[Display("Order.AwaitingPayment")]` to the enum member and call `OrderStatus.AwaitingPayment.GetDisplayName(strings)`. The caller selects the catalogue. A missing key or attribute gives the declared name, and a present empty translation produces an empty string. An unknown integer displays its numeric value. Flag combinations without an exact member use the ordinary enum display. On the JIT, include field metadata and custom attributes for enum types used in display lookup. The sample runner derives a metadata-only policy from its compiled Orders library. [DisplayAttribute](/docs/api/Neo/Localization/DisplayAttribute/) · [GetDisplayName](/docs/api/Neo/Localization/EnumDisplayExtensions/method_GetDisplayName.html)
+
 ## Try it
 
 Create a small JSON catalogue and format a translated string. A missing key returns the key itself.

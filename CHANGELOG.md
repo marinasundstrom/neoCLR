@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Added `DisplayAttribute` and `GetDisplayName(localizer)` for localized enum labels with member-name fallback.
+
 - Native enum member metadata retains field attribute targets. Reflection enumerates named constants as public static literal fields on the interpreter and JIT.
 
 - Added French cardinal and ordinal spellout, numeric ordinals (1er or 1re) and masculine/feminine counted nouns for France and Switzerland. The new FrenchFrance numeric profile uses EUR and a decimal comma for currency. Documented the CLDR 48 comparison baseline, API sources and locale coverage.

@@ -1,0 +1,15 @@
+module Neo.Localization
+
+import System.*
+
+/// Associates an enum member with a case-sensitive catalogue key.
+[AttributeUsage(AttributeTargets.Field, Inherited: false)]
+public class DisplayAttribute : Attribute {
+    /// The key passed to Localizer.Find.
+    val Key: string
+
+    /// Uses the supplied key when resolving the member's display name.
+    init(key: string) {
+        Key = key
+    }
+}

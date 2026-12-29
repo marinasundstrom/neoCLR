@@ -8,8 +8,8 @@ import sys
 import tempfile
 
 
-def reflection_roots(runtime, assembly, names, run, constructors=False, methods=False, modules=(), attributes=False, module_attributes=(), *, json_mapping=False):
-    if sum((constructors, methods, attributes, bool(module_attributes), json_mapping)) > 1:
+def reflection_roots(runtime, assembly, names, run, constructors=False, methods=False, modules=(), attributes=False, module_attributes=(), *, json_mapping=False, enum_fields=False):
+    if sum((constructors, methods, attributes, bool(module_attributes), json_mapping, enum_fields)) > 1:
         raise ValueError('Choose one retention capability')
     if not names and not module_attributes:
         return []
@@ -70,10 +70,10 @@ def reflection_roots(runtime, assembly, names, run, constructors=False, methods=
     if methods:
         policy = dict(schemaVersion=8, types=[], moduleCatalogs=[], moduleFunctions=[],
                       typeCatalogs=[], methodTypes=[root['definition'] for root in selected])
-    if attributes or module_attributes:
+    if attributes or module_attributes or enum_fields:
         for root in selected:
             root.update(construct=False, properties=False, getters=False, setters=False,
-                        customAttributes=True, fields=False, fieldGetters=False,
+                        customAttributes=True, fields=enum_fields, fieldGetters=False,
                         fieldSetters=False, constructors=False)
         policy = dict(schemaVersion=8, types=selected, moduleCatalogs=[], moduleFunctions=[],
                       typeCatalogs=[], methodTypes=[])

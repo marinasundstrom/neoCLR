@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-29 — Localize enum display names
+
+The author asked for catalogue keys on enum members. The first cross-assembly fixture exposed field-target binding and missing native field origins. The author approved fixing both platform layers. The next requested slice covers localized month and weekday names in date formatting.
+
 ## 2026-12-29 — Reuse plural selection for counted nouns
 
 The author asked how Neo.Humanizer could learn from other platforms and adapt the concepts to Raven. .NET Humanizer combines English noun inflection with a count display option. Python humanize's AP style chooses words or digits from the magnitude. JavaScript's Intl.PluralRules exposes the locale's plural category independently of spelling. Neo.Humanizer gives the caller an explicit display choice and a reusable CountedNoun value. Providing both forms takes more input for regular English nouns and works directly for irregular English plurals and Swedish noun gender. Neo.Localization owns the shared category rule used by both this operation and Neo.Units. [Humanizer quantities](https://humanizr.net/docs/scenarios/inflection-and-quantities/) · [Python humanize number styles](https://humanize.readthedocs.io/en/stable/number/#apnumber) · [ECMA-402 plural rules](https://tc39.es/ecma402/#sec-resolveplural)
