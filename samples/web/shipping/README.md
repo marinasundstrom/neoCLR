@@ -51,7 +51,7 @@ carries an unqualified `unit="kg"` attribute. Both representations use the
 
 Run `python3 check-api.py http://127.0.0.1:5080` to check the HTML form, both representations and the error responses.
 
-[Main.rvn](Main.rvn) wires the services and routes and handles form submissions.
+[Main.rvn](Main.rvn) wires the services and routes. [QuoteHandlers.rvn](QuoteHandlers.rvn) handles form submissions.
 [QuoteViews.rvn](QuoteViews.rvn) owns the HTML and the choice to show ISO currency codes.
 [ShippingApi.rvn](ShippingApi.rvn) configures the mass wire format and XML output for the two API routes.
 Neo.Web supplies the default JSON output formatter.
@@ -69,15 +69,25 @@ Open the HTTPS address ending in `.trycloudflare.com` printed by that command on
 ## Follow one submission
 
 1. `GET /` renders the form. Request localization uses the browser’s language preferences to select English or Swedish, with English as the default. Both share one HTML template and stylesheet.
-2. `POST /quote` awaits `context.Request.ReadForm()`. The handler accepts exactly one country and one weight and rejects extra fields or files. An HTML number input submits its machine-readable value even when the browser displays a decimal comma.
+2. `POST /quote` awaits `request.ReadForm()`. The handler accepts exactly one country and one weight and rejects extra fields or files. An HTML number input submits its machine-readable value even when the browser displays a decimal comma.
 3. Neo.Web supplies the handler’s `ShippingRates` service from DI. The PostgreSQL implementation opens a connection for the request, binds the country as a SQL parameter and reads its price per kilogram and currency code as a Money value.
 4. The handler multiplies the decimal rate by the weight and formats the total to two decimal places. Changing the database rate affects the next quote. A quote creates no shipment or label.
 
 The sample rates are illustrative. Accepted weights run from one gram to 1,000 kg, in whole grams. Translations live in [resources](resources). The longer-term fulfillment scenario is described in the [shipping app plan](../../../docs/design/shipping-app.md).
 
-## Check the form
+## Test a shipping quote
 
-With the example rates loaded and the app running, run the browser check from this directory. It submits both language versions with JavaScript disabled, verifies the returned HTML and stylesheet, and checks malformed forms and missing rates.
+Run the [NeoClr.Testing suite](tests/Main.rvn) from this directory in the repository checkout:
+
+```sh
+./run.sh test interpreter
+```
+
+The direct tests pass a fake rate service to the same `Calculate` handler used by the app. They check the price and currency, verify that an invalid weight causes zero lookups, and simulate a rate service outage.
+
+The pipeline test registers the fake in dependency injection and submits forms with `InProcessServer.CreateClient()`. It exercises routing, request localization, form decoding and HTML rendering for English and Swedish without opening a socket or starting PostgreSQL.
+
+For the full-server smoke test, start the app with the sample database as described above. The browser submits the Swedish form over HTTP with JavaScript disabled and checks that 2.5 kg to Sweden costs 120,00 SEK.
 
 ```sh
 python3 -m venv .venv

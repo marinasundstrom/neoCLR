@@ -1,0 +1,65 @@
+import System.*
+import System.Concurrency.Tasks.*
+import System.Data.PostgreSql.*
+import System.Globalization.*
+import System.Result.*
+import System.Optional.*
+import Neo.DependencyInjection.*
+import Neo.Localization.*
+import System.Data.Json.*
+import System.Storage.*
+import System.Storage.FileText.*
+import System.Web.Http.*
+import Neo.Web.*
+import Neo.Web.Http.*
+import Neo.Web.HttpContext
+
+func Home(views: QuoteViews) -> QuotePage =>
+    QuotePage(views, 200, QuoteContent.Empty, "SE", "")
+
+async func Calculate(request: HttpServerRequest, rates: ShippingRates, views: QuoteViews) -> Task<QuotePage> {
+    let read = await request.ReadForm()
+    if read is Failure(HttpFormError.UnsupportedContentType) {
+        return views.ErrorPage(415, "UseForm", "", "")
+    }
+    let Ok(form) = read else { return views.ErrorPage(400, "InvalidForm", "", "") }
+    if form.Fields.Count != 2 || form.Files.Count != 0 {
+        return views.ErrorPage(400, "InvalidForm", "", "")
+    }
+    let Some(country) = form.GetSingle("country") else {
+        return views.ErrorPage(400, "InvalidForm", "", "")
+    }
+    let Some(weight) = form.GetSingle("weight") else {
+        return views.ErrorPage(400, "InvalidForm", "", "")
+    }
+    let destination = country.Trim().ToUpperInvariant()
+    // HTML number controls submit a machine-readable value regardless of the visible locale.
+    let Ok(kg) = Decimal.Parse(weight, Culture.Invariant) else {
+        return views.ErrorPage(400, "InvalidWeight", destination, "")
+    }
+    if kg <= 0m || kg > 1000m || kg != Decimal.Round(kg, 3) {
+        return views.ErrorPage(400, "InvalidWeight", destination, "")
+    }
+    let input = kg.ToString("G", Culture.Invariant)
+    let Ok(found) = await rates.Find(destination) else {
+        return views.ErrorPage(503, "Unavailable", destination, input)
+    }
+    let Some(rate) = found else {
+        return views.ErrorPage(404, "Unknown", destination, input)
+    }
+    return views.Quote(kg, rate, destination, input)
+}
+
+func LoadQuoteViews() -> Result<QuoteViews, FileReadError | JsonStringMapError> {
+    let template = ReadAllTextSync("quote.html", 16384)?
+    let english = JsonLocalizerProvider.Load("resources/en.json")?
+    let swedish = JsonLocalizerProvider.Load("resources/sv.json")?
+    return Ok(QuoteViews(template, english, swedish))
+}
+
+func MapQuotePages(app: WebApplication) {
+    app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English, [Culture.SwedishSweden], [Language.Swedish])!
+    app.UseStaticFiles("public")!
+    app.MapGet("/", Home)!
+    _ = app.MapPost("/quote", Calculate)!
+}

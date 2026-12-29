@@ -1078,3 +1078,31 @@ Call `EndpointBuilder.AddEndpointFilter(filter)` on a mapped route before startu
 An `EndpointFilter` receives an `EndpointFilterInvocationContext` and an `EndpointFilterDelegate`. The invocation exposes `HttpContext` and a request-owned `Arguments: Object?[]` in handler declaration order. Replace an argument with a compatible value before continuing. For a route mapped with a fixed request delegate, the sole argument is the HTTP context.
 
 Await `next(invocation)` once to run the rest of the chain. Its `Result<HttpResultMapping?, WebError>` carries the handler value and declared type for result mapping, or null when the response was configured directly. Return a different mapping to replace the value, or return one without calling next to short-circuit. Propagate a failure to retain the normal web error handling. The [shipping sample](../samples/web/shipping/ShipmentSubmissions.rvn) uses a filter to require an idempotency key before the handler writes a shipment.
+
+## Request authentication
+
+Register an `AuthenticationHandler` in the builder's services and call `app.UseAuthentication()` before middleware that consumes the identity. Each request resolves the handler from its own service scope. A missing registration follows the normal DI failure path. Authentication is opt-in.
+
+`Authenticate(context)` returns a `Task<AuthenticationResult>`. Return `Authenticated(user)` for a verified identity, `NoResult` for absent or inapplicable credentials, or `Rejected` for invalid credentials. Only the authenticated outcome exposes `HttpContext.User`. Its `Subject` identifies the user within the issuer. Applications can implement `AuthenticatedUser` with additional identity data.
+
+All three outcomes continue down the pipeline. An endpoint or middleware can inspect `HttpContext.Authentication` to decide access. The application supplies one handler and its HTTP challenge string. [ASP.NET Core authentication model](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/)
+
+## Endpoint authorization
+
+`RequireAuthorization()` requires a verified user for the matched endpoint.
+`RequireAuthorization(policy)` also runs an application-defined
+`AuthorizationPolicy.Allows(context, user)`. Register policies before startup.
+They run in registration order, and all must allow access. Policy instances are
+shared, and the context provides request-scoped services and captured route values.
+The endpoint descriptor exposes `RequiresAuthorization`.
+
+Missing or rejected credentials receive HTTP 401 with the handler's
+`WWW-Authenticate` challenge. An authenticated user denied by a policy receives
+403. Both checks run before binding handler arguments or invoking the handler.
+A protected endpoint reached without authentication middleware reports a server
+configuration failure and never invokes its handler.
+
+Public endpoints are the default. The built-in public output cache bypasses apps
+that enable authentication or declare protected routes, including when registered
+before authentication. Named policies, group or fallback policies, and explicit
+anonymous overrides can be layered onto the endpoint contract in future slices.

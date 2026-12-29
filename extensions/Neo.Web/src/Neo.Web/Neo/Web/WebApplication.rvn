@@ -97,6 +97,7 @@ public class WebApplication : Disposable {
         return Ok(mapped)
     }
 
+    internal var HasAuthenticationBoundary = false
     internal val CanRegister: bool => !started && !disposed
 
     /// Validates a shared route prefix without publishing an endpoint.
@@ -188,6 +189,15 @@ public class WebApplication : Disposable {
         if !CanRegister { return Failure(WebError.InvalidState) }
         if directory.IsEmpty { return Failure(WebError.InvalidOptions("Static files require a public directory")) }
         let stage = StaticFileMiddleware(directory)
+        return Use(stage.InvokeAsync)
+    }
+
+    /// Populates HttpContext.Authentication and User from the request-scoped AuthenticationHandler.
+    /// Register the handler before Build. Later middleware and endpoints decide access.
+    func UseAuthentication() -> Result<WebApplication, WebError> {
+        if !CanRegister { return Failure(WebError.InvalidState) }
+        HasAuthenticationBoundary = true
+        let stage = AuthenticationMiddleware()
         return Use(stage.InvokeAsync)
     }
 
@@ -340,6 +350,7 @@ public class WebApplication : Disposable {
         if selected is EndpointRegistration chosen {
             if captured is RouteMatch route {
                 context.SetEndpoint(chosen, route)
+                if chosen.RequiresAuthorization { return chosen.AuthorizeAndInvoke(context) }
                 return chosen.Handler(context)
             }
         }
@@ -363,6 +374,7 @@ public class WebApplication : Disposable {
             return Task.FromResult<Result<unit, HttpError>>(Result<unit, HttpError>.Ok(()))
         }
         let view = Neo.Web.HttpContext(request, response, aborted, scope!, emptyRoute, stopping.Token)
+        view.BypassOutputCache = HasAuthenticationBoundary
         let pending = pipeline!.Handler(view)
         let result = Promise<Result<unit, HttpError>>()
         // Outcome adapter: release the scope on success, typed failure and cancellation.

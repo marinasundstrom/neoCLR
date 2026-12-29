@@ -12,6 +12,16 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Restored three linked XML error-case pages omitted from the native API reference snapshot.
 
+- Added InProcessServer.CreateClient to the Neo.Web test harness. A buffered HttpHandler sends client requests through the app pipeline without opening sockets. The testing guide explains when to invoke handlers directly, use in-process requests or start a listening server. The shipping quote sample demonstrates all three with NeoClr.Testing handler and form tests using a fake rate service, plus a browser smoke test against PostgreSQL.
+
+- Added canonical RFC 4648 Base64 encoding and decoding in System.Text. Malformed input reports its UTF-8 byte offset. The Basic authentication test now consumes the standard library decoder.
+
+- Exercised authentication and endpoint authorization with an explicitly registered HTTP Basic test handler and an injected credential verifier.
+
+- Added endpoint authorization with a handler-provided HTTP challenge, optional application policies and authorization checks before argument binding. Public output caching bypasses authentication-enabled apps.
+
+- Added opt-in Neo.Web request authentication with a DI-resolved handler, a request-local identity and distinct outcomes for missing and rejected credentials.
+
 - Planned a [two-replica shipping idempotency sample](docs/design/shipping-app.md#follow-up-sample-retry-a-shipment-post-through-either-replica) with a Redis cache provider and durable PostgreSQL response replay.
 
 - Added [isolated PostgreSQL frame benchmarks](benchmarks/postgresql/README.md#frame-decoding) with interpreter, JIT and AOT timings and separate allocation measurements for headers, status messages and Unicode rows. The provider now decodes the five-byte header directly, saving one reader allocation per frame. Protocol tests cover all four header split points. The [shipping benchmark and profiling probes](docs/validation/shipping-warm-requests-20261229/README.md#four-simultaneous-quote-posts-with-direct-frame-decoding) record end-to-end timings on all three engines and stage timings on the interpreter. The matching JIT stage profile remains pending.

@@ -72,6 +72,8 @@ public class EndpointDescriptor {
     val Tags: Sequence<string>
     /// Null for an all-method route.
     val Method: HttpMethod?
+    /// Whether this endpoint requires a verified user.
+    val RequiresAuthorization: bool
     /// Original route template, including capture names.
     val Pattern: string
     internal val ParsedPattern: RoutePattern
@@ -93,6 +95,7 @@ public class EndpointDescriptor {
         Description = endpoint.Description
         Tags = endpoint.Tags
         Method = endpoint.Method
+        RequiresAuthorization = endpoint.RequiresAuthorization
         Pattern = endpoint.Source
         ParsedPattern = endpoint.Pattern
         ApiVersion = endpoint.ApiVersion

@@ -2,6 +2,7 @@ module NeoClr.WebTests
 
 import System.*
 import System.Collections.*
+import System.IO.*
 import System.Result.*
 import System.Optional.*
 import System.Concurrency.*
@@ -9,7 +10,7 @@ import System.Concurrency.Tasks.*
 import Neo.Web.*
 import System.Web.Http.*
 
-// Test-only server provider: no socket, listener, client or HttpServer instance.
+// Test-only server provider with direct dispatch and an optional in-memory client.
 class InProcessServer : WebServer {
     private var endpoint: Optional<(HttpServerRequest, HttpServerResponse, CancellationToken) -> Task<Result<unit, HttpError>>> = None
     private val lifetime = Promise<Result<unit, WebError>>()
@@ -40,6 +41,15 @@ class InProcessServer : WebServer {
         registration = token.Register(self.Stop)
         return lifetime.Task
     }
+    func CreateClient() -> HttpClient {
+        let client = HttpClient(InProcessClientHandler(self))
+        client.BaseUri = Some("http://test.local/")
+        return client
+    }
+
+    internal val AcceptingRequests: bool => !Disposed && !stopping && endpoint is Some(_)
+    internal val Shutdown: CancellationToken => aborted.Token
+
     func Send(method: HttpMethod, target: string) -> Task<Result<HttpServerResponse, HttpError>> {
         return Send(method, target, HttpHeaderCollection.Empty)
     }
@@ -47,12 +57,19 @@ class InProcessServer : WebServer {
         return Send(method, target, headers, HttpStringContent(""))
     }
     func Send(method: HttpMethod, target: string, headers: Sequence<HttpHeader>, content: HttpContent) -> Task<Result<HttpServerResponse, HttpError>> {
-        let Some(handler) = endpoint else { Panic("Server has not started") }
-        if stopping { Panic("Server has stopped") }
         let request = HttpServerRequest.Create(method, target, "test.local", headers, content)!
+        return Dispatch(request, aborted.Token)
+    }
+
+    internal func Dispatch(request: HttpServerRequest, requestAborted: CancellationToken) -> Task<Result<HttpServerResponse, HttpError>> {
+        if stopping || endpoint is None {
+            request.Dispose()
+            return Task.FromResult<Result<HttpServerResponse, HttpError>>(Result<HttpServerResponse, HttpError>.Failure(HttpError.InvalidRequest("In-process server is not running")))
+        }
+        let Some(handler) = endpoint else { Panic("Missing in-process dispatcher") }
         let response = HttpServerResponse()
         active += 1
-        let pending = handler(request, response, aborted.Token)
+        let pending = handler(request, response, requestAborted)
         let result = Promise<Result<HttpServerResponse, HttpError>>()
         // Outcome adapter: retain messages and join dispatch even when the handler task is cancelled.
         pending.OnCompleted(() => {
@@ -87,5 +104,68 @@ class InProcessServer : WebServer {
         if active != 0 { Panic("Request still active") }
         Disposed = true
         aborted.Dispose()
+    }
+}
+
+// Buffered test transport. HttpClient owns this adapter; the app owns the server.
+class InProcessClientHandler : HttpHandler {
+    private val server: InProcessServer
+    init(server: InProcessServer) { self.server = server }
+
+    override async func Send(request: HttpClientRequest, cancellationToken: CancellationToken = default) -> Task<Result<HttpClientResponse, HttpError>> {
+        if !server.AcceptingRequests { return Failure(HttpError.InvalidRequest("In-process server is not running")) }
+        use linked = InProcessCancellation(cancellationToken, server.Shutdown)
+        let token = linked.Token
+        let body = (await Snapshot(request.Content, token))?
+        let authority = request.Host + ":" + request.Port.ToString()
+        let headers = ArrayList<HttpHeader>(request.Headers)
+        headers.Add(HttpHeader("Host", authority))
+        if body.Length > 0 { headers.Add(HttpHeader("Content-Length", body.Length.ToString())) }
+        let contentType = body.GetContentType()?
+        if request.GetHeaderValues("Content-Type").Count == 0 && contentType is Some(let mediaType) {
+            headers.Add(HttpHeader("Content-Type", mediaType.ToString()))
+        }
+        let incoming = HttpServerRequest.Create(request.Method, request.Target, authority, headers, body, request.IsSecure)?
+        use response = (await server.Dispatch(incoming, token))?
+        let status = (int)response.StatusCode
+        if request.Method.Equals(HttpMethod.Head) || status < 200 || status == 204 || status == 304 {
+            return Ok(HttpClientResponse(response.StatusCode, response.Headers, HttpMemoryContent(default(ReadOnlyMemory<byte>))))
+        }
+        let content = (await Snapshot(response.Content, token))?
+        return Ok(HttpClientResponse(response.StatusCode, response.Headers, content))
+    }
+
+    private static async func Snapshot(content: HttpContent, token: CancellationToken) -> Task<Result<HttpContent, HttpError>> {
+        let stream = MemoryStream()
+        (await content.CopyTo(stream, token))?
+        let length = (int)stream.GetLength()!
+        stream.Seek(0)!
+        let bytes = System.Array<byte>.Create(length)
+        let input: SyncInputStream = stream
+        input.Read(bytes[..])!
+        let memory: ReadOnlyMemory<byte> = bytes
+        let kind = content.GetContentType()?
+        if let Some(mediaType) = kind { return Ok(HttpMemoryContent(memory, mediaType)) }
+        return Ok(HttpMemoryContent(memory))
+    }
+}
+
+class InProcessCancellation : Disposable {
+    private val source = CancellationTokenSource()
+    private val client: CancellationRegistration
+    private val server: CancellationRegistration
+    val Token: CancellationToken => source.Token
+
+    init(caller: CancellationToken, shutdown: CancellationToken) {
+        client = caller.Register(self.Cancel)
+        server = shutdown.Register(self.Cancel)
+    }
+
+    private func Cancel() { source.Cancel() }
+
+    func Dispose() {
+        client.Dispose()
+        server.Dispose()
+        source.Dispose()
     }
 }

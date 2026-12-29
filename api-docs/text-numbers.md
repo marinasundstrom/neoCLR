@@ -514,3 +514,15 @@ the original spelling. Raven initializes each shape once per site.
 takes a shallow snapshot and requires one fewer value than segments. Invalid
 arity faults. Format clauses do not convert the captured values. Tags can
 return any application-defined result. [Interpolation sample](../samples/interpolation-capture/README.md)
+
+## Base64
+
+`System.Text.Base64.Encode(bytes: ReadOnlySpan<byte>) -> string` produces
+standard padded Base64 with no line breaks. `Decode(text: string)` returns
+`Result<byte[], InvalidBase64Error>`. Empty input round-trips. The decoder
+checks the alphabet, quartet length, padding position and unused bits.
+`ByteOffset` identifies an invalid byte or the end of an incomplete quartet.
+The strict input contract lets callers validate a single wire representation.
+For comparison, .NET's Convert.FromBase64String accepts whitespace.
+[RFC 4648](https://www.rfc-editor.org/rfc/rfc4648.html) ·
+[.NET Convert.FromBase64String](https://learn.microsoft.com/en-us/dotnet/api/system.convert.frombase64string)

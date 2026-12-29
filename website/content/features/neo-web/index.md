@@ -149,6 +149,24 @@ Filters can inspect or replace a bound argument before calling `next` and inspec
 or replace the returned value afterward. When several filters are registered,
 the first one runs first and resumes last. [Filter registration](/docs/api/Neo/Web/EndpointBuilder/method_AddEndpointFilter.html) · [Shipping filter source](https://github.com/marinasundstrom/neoclr/blob/main/samples/web/shipping/ShipmentSubmissions.rvn)
 
+### Read the authenticated user
+
+Register an authentication handler in dependency injection, then call
+`app.UseAuthentication()` before middleware that needs the identity. An endpoint
+can read [`context.User`](/docs/api/Neo/Web/HttpContext/property_User.html).
+A test handler can supply the subject `customer-42` for one request and return
+an anonymous result for the next. To require an identity on one route, register it with
+`.RequireAuthorization()`:
+
+```raven
+app.MapGet("/private", Who)!.RequireAuthorization()!
+```
+
+Anonymous requests receive a 401 challenge. A verified user reaches `Who`.
+Pass a policy to `RequireAuthorization(policy)` when the route has an additional
+access rule. A denied user receives 403.
+[Authentication contract](/docs/neo-web.html#request-authentication)
+
 ## Routing and lifetime
 
 A literal route such as `/hello/world` wins over `/hello/{name}`. If no route

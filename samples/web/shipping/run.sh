@@ -2,9 +2,16 @@
 set -eu
 : "${NeoClrBundleRoot:?Set NeoClrBundleRoot to a development SDK with Neo.Web and System.Data.PostgreSql}"
 cd "$(dirname "$0")"
+project=ShippingQuotes.rvnproj
+if [[ ${1:-} == test ]]; then
+    project=tests/ShippingQuoteTests.rvnproj
+    shift
+fi
 engine=${1:-interpreter}
+name=$(basename "$project" .rvnproj)
+output="$(dirname "$project")/bin/neoclr/$name"
 lib="$NeoClrBundleRoot/lib"
-"${RVNC:-rvnc}" neoclr --project ShippingQuotes.rvnproj --no-build-references
+"${RVNC:-rvnc}" neoclr --project "$project" --no-build-references
 modules=()
 for name in System.Runtime System.Data System.Data.PostgreSql System.Networking System.Web \
     Neo.DependencyInjection.Abstractions Neo.DependencyInjection \
@@ -19,18 +26,23 @@ execution=(--execution "$engine")
 if [[ $engine == interpreter ]]; then
     execution+=(--instructions 1000000000)
 elif [[ $engine == jit ]]; then
-    python3 - "${NEOCLR:-neoclr}" <<'PYROOTS'
+    python3 - "${NEOCLR:-neoclr}" "$project" "$output.dll" <<'PYROOTS'
 from pathlib import Path
 import runpy
 import subprocess
 import sys
 resolve = runpy.run_path("../../../scripts/run-native-sample.py")["reflection_roots"]
 builder = runpy.run_path("../../../scripts/build-native-project.py")
-_, entries, _ = builder["project_retention"](Path("ShippingQuotes.rvnproj"))
-builder["resolve_project_retention"](sys.argv[1], Path("bin/neoclr/ShippingQuotes.dll"),
+_, entries, _ = builder["project_retention"](Path(sys.argv[2]))
+builder["resolve_project_retention"](sys.argv[1], Path(sys.argv[3]),
                                      entries, subprocess.check_call, [], resolve)
 PYROOTS
-    execution+=(--reflection-roots bin/neoclr/ShippingQuotes.reflection.json)
+    execution+=(--reflection-roots "$output.reflection.json")
 fi
-"${NEOCLR:-neoclr}" run bin/neoclr/ShippingQuotes.dll "${execution[@]}" "${modules[@]}" \
-    --system "$lib/System.runtime.neox" --object-root "$lib/System.Runtime.dll" -- "${2:-5080}" "${3:-5432}"
+if [[ $project == ShippingQuotes.rvnproj ]]; then
+    set -- -- "${2:-5080}" "${3:-5432}"
+else
+    set --
+fi
+"${NEOCLR:-neoclr}" run "$output.dll" "${execution[@]}" "${modules[@]}" \
+    --system "$lib/System.runtime.neox" --object-root "$lib/System.Runtime.dll" "$@"
