@@ -28,7 +28,7 @@ The combined provider uses the request’s number conventions and the selected c
 
 ## Read the count as JSON
 
-Request `GET /inbox.json?count=21` with `Accept: application/json`. The handler returns a JSON object. Its integer `count` is suitable for calculations, and its string `label` is ready to display.
+Request `GET /inbox.json?count=21` with `Accept: application/json`. The handler returns a `public record InboxMessage(count: int, label: string)` through `TypedResults.Ok`. Neo.Web’s JSON formatter reads the two public properties. Its integer `count` is suitable for calculations, and its string `label` is ready to display.
 
 | Accept-Language | JSON response |
 | --- | --- |
@@ -44,4 +44,4 @@ Set `NeoClrBundleRoot` to a matching development SDK and put its compiler and ru
 ./run.sh jit
 ```
 
-The JIT runner retains endpoint parameter attributes for the bound inbox handlers. Each run starts an ephemeral loopback listener, sends requests, checks the status, body and headers, then stops the application. The checks include weighted preferences, wildcard exclusion, malformed input and the US English default for an absent header.
+The [retention file](WebLocalization.retention.json) selects the handlers’ parameter attributes and the response record’s properties and attributes for JIT execution. Each run starts an ephemeral loopback listener, sends requests, checks the status, body and headers, then stops the application. The checks include weighted preferences, wildcard exclusion, malformed input and the US English default for an absent header.

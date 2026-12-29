@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "types": [
+    { "name": "Examples.WebLocalization.LocalizedEndpoints", "retain": ["customAttributes"] },
+    { "name": "Examples.WebLocalization.InboxMessage", "retain": ["properties", "customAttributes"] }
+  ]
+}

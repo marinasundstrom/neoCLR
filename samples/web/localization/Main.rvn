@@ -14,6 +14,8 @@ import Neo.Web.*
 import Neo.Web.HttpContext
 import Neo.Web.Http.*
 
+public record InboxMessage(count: int, label: string)
+
 class LocalizedEndpoints {
     private val english: Localizer
     private val french: Localizer
@@ -45,11 +47,7 @@ class LocalizedEndpoints {
 
     func InboxJson(context: HttpContext, count: int) -> HttpResult {
         if count < 0 { return TypedResults.BadRequest() }
-        let body = JsonObject.Create([
-            "count": JsonNumber.Parse(count.ToString())!,
-            "label": JsonString(InboxLabel(context, count))
-        ])!
-        return TypedResults.Ok(body)
+        return TypedResults.Ok(InboxMessage(count, InboxLabel(context, count)))
     }
 
     private func InboxLabel(context: HttpContext, count: int) -> string {

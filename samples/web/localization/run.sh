@@ -25,8 +25,10 @@ import runpy
 import subprocess
 import sys
 resolve = runpy.run_path("../../../scripts/run-native-sample.py")["reflection_roots"]
-resolve(sys.argv[1], Path("bin/neoclr/WebLocalization.dll"),
-        ["Examples.WebLocalization.LocalizedEndpoints"], subprocess.check_call, attributes=True)
+builder = runpy.run_path("../../../scripts/build-native-project.py")
+_, entries, _ = builder["project_retention"](Path("WebLocalization.rvnproj"))
+builder["resolve_project_retention"](sys.argv[1], Path("bin/neoclr/WebLocalization.dll"),
+                                     entries, subprocess.check_call, [], resolve)
 PYROOTS
     execution+=(--reflection-roots bin/neoclr/WebLocalization.reflection.json)
 fi

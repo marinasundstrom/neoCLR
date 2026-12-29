@@ -20,6 +20,18 @@ class RejectingCodeConverter : JsonConverter<ProductCode> {
     }
 }
 
+public record PublicInbox(count: int, label: string)
+internal record InternalInbox(count: int, label: string)
+
+[Test]
+func `Record serialization respects the declaring type visibility`() -> Result<unit, TestFailure> {
+    let written = JsonSerializer.Serialize(PublicInbox(21, "inbox"))
+    Assert.True(written is Ok("{\"count\":21,\"label\":\"inbox\"}"), "Serialize the public record properties")?
+    let denied = JsonSerializer.Serialize(InternalInbox(21, "inbox"))
+    return Assert.True(denied is Failure(JsonWriteMappingError.Reflection(ReflectionError.AccessDenied)),
+        "Preserve the reflection error for an internal record")
+}
+
 [Test]
 func `Nested converter failures preserve their original cases and payloads`() -> Result<unit, TestFailure> {
     let options = JsonSerializerOptions()
@@ -472,6 +484,7 @@ func `Enums default to numbers preserving the full Int32 domain`() -> Result<uni
 
 func Main(arguments: string[]) -> int {
     let suite = TestSuite()
+    suite.Add("json.mapping.record-visibility", "Record serialization respects the declaring type visibility", `Record serialization respects the declaring type visibility`)
     suite.Add("json.unions.classifier", "A custom classifier selects among cases with the same token shape", `A custom classifier selects among cases with the same token shape`)
     suite.Add("json.unions.values", "Union contracts preserve result and optional payloads", `Union contracts preserve result and optional payloads`)
     suite.Add("json.unions.errors", "Union contracts reject ambiguous and unmatched input", `Union contracts reject ambiguous and unmatched input`)
