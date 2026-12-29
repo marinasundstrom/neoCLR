@@ -2,6 +2,8 @@
 
 The shipping quote workload exercises HTML, JSON and XML responses and a form POST that reads a PostgreSQL rate. On an Apple M1, a native stack sample of the release interpreter showed it repeatedly resolving callees and validating type operands in method bodies. Its bounded call-target cache could fill during startup and permanently exclude later calls. The interpreter now reclaims both target maps when they reach their shared budget. Named and constructed type checks use the module’s existing name-and-arity index when available.
 
+For the sequence of changes from Field Notes through shipping startup, see the [runtime optimization history](runtime-optimization-history.md).
+
 ## Request profile
 
 A separate instrumented baseline interpreter recorded the Raven call stack every 509 guest instructions. On a warm form GET, 118 of 331 samples included request decoding and 101 included response encoding. On a shipment XML GET, 139 of 549 included request decoding and 125 included decimal division during conversion from grams. The quote POST also paid for PostgreSQL connection setup on each submission. These are instruction samples. They identify what the application executes, while the native profile identifies where interpreter CPU time goes.

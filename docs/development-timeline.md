@@ -28,6 +28,8 @@ The author asked to count repeated inventories in exact visit order and to disti
 
 The author directed the assistant to reuse ordered receiver lists and test shape discovery during a wave. The implementation retains the constructed prefix and scans newly appended shapes before the next applicable contract. The assistant compared both JITs on private shipping processes and verified the complete linked module and report against the control. [Paired startup results](validation/shipping-warm-requests-20261229/receiver-reuse.md#ordered-receiver-reuse-in-the-linker)
 
+The author asked to repeat shipping startup one build at a time, separate receiver-owned storage from process RSS, time first and repeated positive and negative conformance checks, and document the history. The assistant compared both JITs at pass boundaries and through a verified PostgreSQL quote. Peak receiver capacity fell from 1,930,910 to 1,032,487 bytes; both serial pairs peaked outside specialization. The author shared a proposal to trace temporary program representations through linker disposal and JIT initialization. Attribution of those process-wide peaks remains open. [Serial memory and timing evidence](validation/shipping-warm-requests-20261229/startup-memory/README.md) · [Runtime optimization history](validation/shipping-warm-requests-20261229/runtime-optimization-history.md)
+
 The author identified microcontrollers and apps embedding an interpreter on a JIT-restricted host, such as a future iPhone app, as possible uses. Their feasibility remains open. The assistant recorded the current engine roles in the [contributor guidelines](../AGENTS.md#choosing-an-execution-engine).
 
 ## 2026-12-29 — Website articles and development notes
