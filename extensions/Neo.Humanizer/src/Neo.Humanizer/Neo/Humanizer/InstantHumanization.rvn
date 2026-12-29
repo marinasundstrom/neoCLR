@@ -6,14 +6,21 @@ import System.Time.*
 /// Describes elapsed time between two instants.
 public extension InstantHumanization for Instant {
     /// Uses the largest whole day, hour, minute or second and the direction from relativeTo.
-    /// A difference under one second is “now”. Other languages use the target's UTC text.
+    /// English, Swedish and French use localized wording, including “maintenant” for French differences under one second.
+    /// Other languages use the target's UTC text.
     func Humanize(relativeTo: Instant, culture: Culture) -> string {
         if !TemporalWords.Supports(culture) { return self.ToString() }
         let target = self.UnixTimeTicks
         let origin = relativeTo.UnixTimeTicks
         let future = target > origin
         let seconds = if future { TemporalWords.SecondsBetween(origin, target) } else { TemporalWords.SecondsBetween(target, origin) }
-        if seconds == 0 { return if culture.Language.Code == "sv" { "nu" } else { "now" } }
+        if seconds == 0 {
+            return match culture.Language.Code {
+                "sv" => "nu"
+                "fr" => "maintenant"
+                _ => "now"
+            }
+        }
         let amount = if seconds >= 86400L { TemporalWords.Count(seconds / 86400L, TemporalUnit.Day, culture) }
             else if seconds >= 3600L { TemporalWords.Count(seconds / 3600L, TemporalUnit.Hour, culture) }
             else if seconds >= 60L { TemporalWords.Count(seconds / 60L, TemporalUnit.Minute, culture) }

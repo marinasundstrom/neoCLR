@@ -40,6 +40,11 @@ func Main() {
         Console.WriteLine(elapsed.Humanize(culture))
     }
 
+    let fr = Culture.FrenchFrance
+    Console.WriteLine(start.Humanize(asOf, fr))
+    Console.WriteLine(asOf.Humanize(start, fr))
+    Console.WriteLine(elapsed.Humanize(fr))
+
     let sv = Culture.SwedishSweden
     Console.WriteLine(1.ToWords(sv, GrammaticalGender.Common) + " fil")
     Console.WriteLine(1.ToWords(sv, GrammaticalGender.Neuter) + " brev")

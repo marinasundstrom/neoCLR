@@ -14,14 +14,13 @@ public extension DateHumanization for Date {
             if days == -1 { return "hier" }
             if days == 0 { return "aujourd’hui" }
             if days == 1 { return "demain" }
-            let amount = count.ToString("D", culture) + " jours"
-            return if days < 0 { "il y a " + amount } else { "dans " + amount }
+        } else {
+            if !TemporalWords.Supports(culture) { return self.ToString(culture) }
+            let swedish = culture.Language.Code == "sv"
+            if days == 0 { return if swedish { "i dag" } else { "today" } }
+            if days == -1 { return if swedish { "i går" } else { "yesterday" } }
+            if days == 1 { return if swedish { "i morgon" } else { "tomorrow" } }
         }
-        if !TemporalWords.Supports(culture) { return self.ToString(culture) }
-        let swedish = culture.Language.Code == "sv"
-        if days == 0 { return if swedish { "i dag" } else { "today" } }
-        if days == -1 { return if swedish { "i går" } else { "yesterday" } }
-        if days == 1 { return if swedish { "i morgon" } else { "tomorrow" } }
         return TemporalWords.Relative(TemporalWords.Count(count, TemporalUnit.Day, culture), days > 0, culture)
     }
 }

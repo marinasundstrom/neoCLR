@@ -20,6 +20,9 @@ yesterday
 i går
 för 3 timmar sedan
 2 timmar, 5 minuter
+il y a 3 heures
+dans 3 heures
+2 heures et 5 minutes
 en fil
 ett brev
 2 people

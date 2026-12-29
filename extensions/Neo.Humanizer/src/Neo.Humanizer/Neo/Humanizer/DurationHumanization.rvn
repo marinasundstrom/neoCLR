@@ -6,16 +6,17 @@ import System.Time.*
 /// Displays a signed duration in whole days, hours, minutes and seconds.
 public extension DurationHumanization for Duration {
     /// Lists nonzero components in descending order. Fractions truncate toward zero.
+    /// English, Swedish and French use localized unit names. French joins the final pair with “et”.
     /// Other languages use the culture's standard short duration format.
     func Humanize(culture: Culture) -> string {
         if !TemporalWords.Supports(culture) { return self.ToString("g", culture) }
         let whole = self.Ticks / 10000000L
         if whole == 0 { return TemporalWords.Count(0L, TemporalUnit.Second, culture) }
         let seconds = if whole < 0 { -whole } else { whole }
-        var text = TemporalWords.AppendPart("", seconds / 86400L, TemporalUnit.Day, culture)
-        text = TemporalWords.AppendPart(text, seconds / 3600L % 24L, TemporalUnit.Hour, culture)
-        text = TemporalWords.AppendPart(text, seconds / 60L % 60L, TemporalUnit.Minute, culture)
-        text = TemporalWords.AppendPart(text, seconds % 60L, TemporalUnit.Second, culture)
+        var text = TemporalWords.AppendPart("", seconds / 86400L, TemporalUnit.Day, culture, false)
+        text = TemporalWords.AppendPart(text, seconds / 3600L % 24L, TemporalUnit.Hour, culture, seconds % 3600L == 0L)
+        text = TemporalWords.AppendPart(text, seconds / 60L % 60L, TemporalUnit.Minute, culture, seconds % 60L == 0L)
+        text = TemporalWords.AppendPart(text, seconds % 60L, TemporalUnit.Second, culture, true)
         return if whole < 0 { "-" + text } else { text }
     }
 }

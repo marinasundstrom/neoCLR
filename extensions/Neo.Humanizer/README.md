@@ -81,15 +81,15 @@ The three names are case-sensitive. Ordinary integer placeholders such as `{0}` 
 
 Pass a comparison value to describe when something happened. Pass a duration on its own to describe how long it took. All three extensions take an explicit culture.
 
-| Expression | English | Swedish |
-| --- | --- | --- |
-| `published.Humanize(today, culture)` (February 29 compared with March 1) | yesterday | i går |
-| `start.Humanize(asOf, culture)` (09:00 UTC compared with 12:00 UTC) | 3 hours ago | för 3 timmar sedan |
-| `elapsed.Humanize(culture)` (125 minutes) | 2 hours, 5 minutes | 2 timmar, 5 minuter |
+| Expression | English | Swedish | French (France and Switzerland) |
+| --- | --- | --- | --- |
+| `published.Humanize(today, culture)` (February 29 compared with March 1) | yesterday | i går | hier |
+| `start.Humanize(asOf, culture)` (09:00 UTC compared with 12:00 UTC) | 3 hours ago | för 3 timmar sedan | il y a 3 heures |
+| `elapsed.Humanize(culture)` (125 minutes) | 2 hours, 5 minutes | 2 timmar, 5 minuter | 2 heures et 5 minutes |
 
-`Date` compares calendar days. Within one day of the reference it gives yesterday, today or tomorrow. `Instant` measures elapsed time and uses the largest whole unit from days through seconds. An elapsed day is 24 hours. Differences under one second read as “now” or “nu”.
+`Date` compares calendar days. Within one day of the reference it gives yesterday, today or tomorrow. `Instant` measures elapsed time and uses the largest whole unit from days through seconds. An elapsed day is 24 hours. Differences under one second read as “now”, “nu” or “maintenant”.
 
-`Duration` lists each nonzero component from days through seconds. It truncates fractional seconds toward zero and prefixes a negative amount with a single minus sign. Invariant culture uses English. Outside the supported languages, Date falls back to its localized display. Instant and Duration support English and Swedish, with UTC text or the short `g` format as their respective fallbacks. The overloads follow the distinction between calendar dates and elapsed time in [Humanizer’s temporal scenarios](https://humanizr.net/docs/scenarios/dates-times-durations-and-age/).
+`Duration` lists each nonzero component from days through seconds. It truncates fractional seconds toward zero and prefixes a negative amount with a single minus sign. Invariant culture uses English. Outside the supported languages, Date falls back to its localized display. Instant falls back to UTC text and Duration to the short `g` format. The overloads follow the distinction between calendar dates and elapsed time in [Humanizer’s temporal scenarios](https://humanizr.net/docs/scenarios/dates-times-durations-and-age/).
 
 ## Turn identifiers into labels and names
 
@@ -124,7 +124,7 @@ Coverage is specific to each operation. For example, CLDR defines a French `many
 When updating a locale, record the upstream release and rule file, compare the affected forms with the previous baseline, and add expected strings for any changed behavior. Run the same examples on the interpreter and JIT. The French tests include gender at 1, compounds at 21 and regional changes at 70, 80 and 90. [Consumer tests](tests/Main.rvn)
 
 
-French relative-day terms and past/future patterns follow the [CLDR 48 French date fields](https://github.com/unicode-org/cldr-json/blob/48.0.0/cldr-json/cldr-dates-full/main/fr/dateFields.json). neoCLR uses numeric counts starting at two days in both directions.
+French relative-time terms and past/future patterns follow the [CLDR 48 French date fields](https://github.com/unicode-org/cldr-json/blob/48.0.0/cldr-json/cldr-dates-full/main/fr/dateFields.json). Civil dates use numeric counts starting at two days in either direction. Instants use an elapsed count starting at one whole second. French durations follow the [CLDR unit list patterns](https://github.com/unicode-org/cldr-json/blob/48.0.0/cldr-json/cldr-misc-full/main/fr/listPatterns.json), with commas between earlier components and “et” before the last.
 
 ## Relative dates in messages
 

@@ -2,6 +2,7 @@ module Neo.Humanizer
 
 import System.*
 import System.Globalization.*
+import Neo.Localization.*
 
 internal enum TemporalUnit {
     Day
@@ -12,7 +13,7 @@ internal enum TemporalUnit {
 
 internal static class TemporalWords {
     static func Supports(culture: Culture) -> bool =>
-        culture.Name == "" || culture.Language.Code == "en" || culture.Language.Code == "sv"
+        culture.Name == "" || culture.Language.Code == "en" || culture.Language.Code == "sv" || culture.Language.Code == "fr"
 
     static func Count(value: long, unit: TemporalUnit, culture: Culture) -> string {
         let single = value == 1
@@ -25,6 +26,15 @@ internal static class TemporalWords {
                 _ => if single { "sekund" } else { "sekunder" }
             }
             return number + swedish
+        }
+        if culture.Language.Code == "fr" {
+            let french = match unit {
+                TemporalUnit.Day => "jour"
+                TemporalUnit.Hour => "heure"
+                TemporalUnit.Minute => "minute"
+                _ => "seconde"
+            }
+            return if PluralRules.Cardinal(Decimal(value), 0, culture) == "one" { number + french } else { number + french + "s" }
         }
         let word = match unit {
             TemporalUnit.Day => "day"
@@ -39,6 +49,9 @@ internal static class TemporalWords {
         if culture.Language.Code == "sv" {
             return if future { "om " + amount } else { "för " + amount + " sedan" }
         }
+        if culture.Language.Code == "fr" {
+            return if future { "dans " + amount } else { "il y a " + amount }
+        }
         return if future { "in " + amount } else { amount + " ago" }
     }
 
@@ -51,9 +64,11 @@ internal static class TemporalWords {
         return seconds + remainder / 10000000L
     }
 
-    static func AppendPart(text: string, value: long, unit: TemporalUnit, culture: Culture) -> string {
+    static func AppendPart(text: string, value: long, unit: TemporalUnit, culture: Culture, last: bool) -> string {
         if value == 0 { return text }
         let part = Count(value, unit, culture)
-        return if text == "" { part } else { text + ", " + part }
+        if text == "" { return part }
+        let separator = if last && culture.Language.Code == "fr" { " et " } else { ", " }
+        return text + separator + part
     }
 }
