@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Added dedicated feature guides for Neo.Units and Neo.Humanizer and refreshed native API reference source fingerprints.
+
 - The Neo.Web localization sample serves one run summary over HTTP. Accept-Language selects translated templates that render the same instant and duration as standard values or humanized wording.
 
 - Added HumanizedInstant and HumanizedDuration for translated placeholders that select relative instants or humanized durations alongside standard UTC and duration formats. The comparison instant is explicit.

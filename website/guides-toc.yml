@@ -64,6 +64,10 @@
       href: features/dependency-injection/index.md
     - name: "Globalization"
       href: features/globalization/index.md
+    - name: Units of measurement
+      href: features/units/index.md
+    - name: Humanizing values
+      href: features/humanizer/index.md
 - name: Runtime and tools
   items:
     - name: "neoIL: syntax and runtime contracts"

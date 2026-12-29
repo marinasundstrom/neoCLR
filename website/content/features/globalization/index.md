@@ -59,100 +59,17 @@ the stored amount; changing the culture does not convert currencies.
 
 <a id="composable-utf-8-formatting-development"></a>
 
-## Spell a number or a position
+<a id="spell-a-number-or-a-position"></a>
+<a id="describe-when-and-for-how-long"></a>
+<a id="turn-an-identifier-into-a-label"></a>
+<a id="write-a-formatted-value-into-utf-8"></a>
+<a id="compare-a-reading-and-a-temperature-change"></a>
+<a id="print-shipping-labels-in-kilograms-and-pounds"></a>
+<a id="read-a-quantity"></a>
 
-Import `Neo.Humanizer.*` and choose the form your reader needs. The sample displays the same value three ways.
+## Format quantities and reader-facing phrases
 
-| Raven | English (US) | Swedish |
-| --- | --- | --- |
-| `42.ToWords(culture)` | forty-two | fyrtiotvå |
-| `42.ToOrdinalWords(culture)` | forty-second | fyrtioandra |
-| `42.Ordinalize(culture)` | 42nd | 42:a |
-
-Omit the culture for invariant English or pass a culture such as `Culture.SwedishSweden`. Languages without spellout rules display localized digits. For rankings, `1.ToOrdinalWords(culture, GrammaticalGender.Feminine)` gives “première” in both regions. [Number words sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Word extensions](/docs/api/Neo/Humanizer/IntegerWordExtensions/) · [Locale sources and coverage](https://github.com/marinasundstrom/neoCLR/blob/main/extensions/Neo.Humanizer/README.md#sources-and-coverage) · [Ordinalize overloads](/docs/api/Neo/Humanizer/IntegerOrdinals/method_Ordinalize.html)
-
-For a counted noun, supply its Swedish grammatical gender. `1.ToWords(sv, GrammaticalGender.Common)` gives “en” for “en fil”. Select `Neuter` for “ett brev”. With culture alone, the standalone form is “ett”. [GrammaticalGender](/docs/api/Neo/Humanizer/GrammaticalGender/)
-
-For a short count label, supply the noun forms together. With `let people = CountedNoun("person", "people")`, `2.ToQuantity(people, Culture.EnglishUnitedStates)` gives “2 people”. Select `QuantityDisplay.Words` to get “two people”. With a feminine French noun, the same count of 71 gives “soixante-et-onze lettres” in France and “septante-et-une lettres” in Switzerland. [Counted-noun API](/docs/api/Neo/Humanizer/QuantityExtensions/method_ToQuantity.html)
-
-For a translated ranking, pass `HumanizedInteger(2)` to the localizer. The English resource uses `You finished {0:ordinal}.` and prints “You finished 2nd.” The Swedish resource uses `Du kom på {0:ordinal-words} plats.` and prints “Du kom på andra plats.” A resource can also use `{0:words}` for a count such as “two” or “två”. [HumanizedInteger API](/docs/api/Neo/Humanizer/HumanizedInteger/)
-
-## Describe when and for how long
-
-A post from February 29 reads as “yesterday” to someone viewing it on March 1. Pass both dates and the reader's culture to get that label.
-
-```raven
-let published = Date.Create(2024, 2, 29)!
-let today = Date.Create(2024, 3, 1)!
-published.Humanize(today, Culture.SwedishSweden) // "i går"
-```
-
-To give the translation control over the date, pass `HumanizedDate(published, today)` as the message argument. The English resource uses `Published {0:relative}.` and prints “Published yesterday.” The Swedish resource uses `Publicerad {0:dddd d MMMM yyyy}.` and prints “Publicerad torsdag 29 februari 2024.” The French resource uses `Publié {0:relative}.` and prints “Publié hier.” In France and Switzerland the same placeholder can display “aujourd’hui”, “demain” or a count such as “il y a 2 jours”. [HumanizedDate API](/docs/api/Neo/Humanizer/HumanizedDate/)
-
-For timestamps, compare two instants to express elapsed time, such as “3 hours ago”. Supply a culture to display a duration. For example, 125 minutes reads as “2 hours, 5 minutes” in English, “2 timmar, 5 minuter” in Swedish, or “2 heures et 5 minutes” in French. Comparing the same two instants in reverse order changes “il y a 3 heures” to “dans 3 heures”. [Runnable sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Date](/docs/api/Neo/Humanizer/DateHumanization/) · [Instant](/docs/api/Neo/Humanizer/InstantHumanization/) · [Duration](/docs/api/Neo/Humanizer/DurationHumanization/)
-
-A translated run summary can use the same two arguments differently. The French resource selects `{0:relative}` and `{1:humanized}` to show when a run started and how long it took. The Swedish resource uses `{0:O}` and `{1:c}` for the UTC timestamp and elapsed clock time. [HumanizedInstant](/docs/api/Neo/Humanizer/HumanizedInstant/) · [HumanizedDuration](/docs/api/Neo/Humanizer/HumanizedDuration/)
-
-## Turn an identifier into a label
-
-With `Neo.Humanizer.*` imported, `"HTTPServerResponseID".Humanize()` produces “HTTP server response ID”. The splitter recognizes the start of “Server” after “HTTP” and keeps both acronyms visible in the label.
-
-Use the same words for a route segment with `ToKebabCase()` (`http-server-response-id`) or a field name with `ToSnakeCase()` (`http_server_response_id`). PascalCase and camelCase conversions are available too. [Sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Identifier casing API](/docs/api/Neo/Humanizer/IdentifierCasing/)
-
-## Write a formatted value into UTF-8
-
-The optional Neo.Units library uses the same writer for a quantity and its unit. In Swedish, 2,400.5 metres displays as `2,40 km`. For full names, British English displays whole kilometres as `1 kilometre` or `2 kilometres`. The formatter selects the name after rounding to the requested precision. Supply a Neo.Localization localizer to override individual unit patterns. Missing translations fall back to the packaged catalogue for the requested culture.
-
-A distance created with `Length.FromKilometers(5m)` displays as `3.11 mi` with `LengthUnit.Miles` and two fractional digits. Read its `Miles` property to use the conversion in a calculation.
-
-Divide a `Length` by a `Duration` to calculate a `Speed`. Multiplying that speed by a duration gives a `Length`. A speed carries its unit through conversion. The same value can be displayed in kilometres per hour or metres per second.
-
-```raven
-func FormatQuantity<T>(value: T, unit: T::Unit, culture: Culture) -> string where T: Neo.Units.Quantity {
-    return value.ToString(unit, UnitDisplay.FullName, culture)
-}
-
-let speed = Speed.FromKilometersPerHour(36m)
-Console.WriteLine(speed.ToString())
-Console.WriteLine(FormatQuantity(speed, SpeedUnit.KilometersPerHour, Culture.EnglishUnitedKingdom))
-```
-
-The helper accepts either quantity. Its associated unit type requires a `SpeedUnit` for a speed and a `LengthUnit` for a length. The two lines print `10 m/s` and `36.0 kilometres per hour`. For a road speed, `Speed.FromKilometersPerHour(96.56064m)` displays as `60 mph` with `SpeedUnit.MilesPerHour`, or `60 miles per hour` with British English full names. Length and Speed are record structs. Equality uses the stored SI quantity, so 36 km/h compares equal to 10 m/s. A length follows the same convention: `Length(2.50m).ToString()` prints `2.50 m`. [Neo.Units API](/docs/api/Neo/Units/) · [Formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
-
-Pass a length or speed directly to a translated placeholder. With the Swedish template
-`Sträcka: {0}, fart: {1}`, a length of 2.50 metres and speed of 1.5 metres per second
-display as `Sträcka: 2,50 m, fart: 1,5 m/s`. A translation can also select
-the display unit. For a one-mile trip, Swedish `Sträcka: {0:km}` prints
-`Sträcka: 1,609344 km` and US English `Distance: {0:mi}` prints `Distance: 1 mi`.
-Use `{0:mi:name}` for a localized full name such as `1 mile` or `2 miles`.
-A final precision suffix sets the fractional digits after conversion. For example,
-`{0:km:F2}` shows one mile as `1,61 km` in Swedish, and `{0:mi:name:F0}`
-shows 1.4 miles as `1 mile` in US English.
-Plain interpolation keeps the invariant
-decimal point. [Neo.Units formatting examples](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
-
-### Compare a reading and a temperature change
-
-Subtract two `Temperature` readings to get a signed `TemperatureDelta`.
-For a room at 20 °C and a cellar at 10 °C, the Fahrenheit placeholder
-`{0:°F:F0}` displays the cellar as `50 °F` and the difference as `18 °F`.
-The difference uses only the scale factor. [Formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
-
-### Print shipping labels in kilograms and pounds
-
-The shipping-label sample uses [Mass](/docs/api/Neo/Units/Mass/) from Neo.Units. It reads 1250 grams and passes
-the quantity to two translations of the same key. Swedish prints
-`Paketets vikt: 1,25 kilogram`. US English prints `Shipping weight: 2.8 pounds`.
-The resource chooses the unit and precision. The app registers a JSON converter
-for storage and transport. A shipment received in grams is written as
-`{"Weight":{"value":1.25,"unit":"kg"}}` in either culture. [Shipping-label sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/shipping-labels)
-
-### Read a quantity
-
-`Length.Parse("1,5 km", Culture.SwedishSweden)` reads a decimal comma and
-returns 1500 metres. `Speed.Parse("36 km/h", Culture.Invariant)` returns
-10 metres per second. Match the result to distinguish an invalid number
-from an unsupported unit symbol. [Neo.Units API](/docs/api/Neo/Units/)
+Use [Neo.Units](/features/units/) to convert measurements and select a display unit for each translation. Use [Neo.Humanizer](/features/humanizer/) to spell out numbers, describe elapsed time and turn identifiers into labels. Both use the formatting culture you supply.
 
 <a id="render-a-captured-reading-in-two-cultures-development"></a>
 
