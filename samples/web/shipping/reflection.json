@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 5,
+  "types": [],
+  "moduleCatalogs": [
+    "[\"ShippingQuotes\",\"1.0.0.0\",\"\",\"\",\"0\"]"
+  ],
+  "moduleFunctions": [
+    {
+      "assembly": "[\"ShippingQuotes\",\"1.0.0.0\",\"\",\"\",\"0\"]",
+      "name": "",
+      "customAttributes": true
+    }
+  ]
+}
