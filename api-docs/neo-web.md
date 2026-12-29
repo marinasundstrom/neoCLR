@@ -1077,4 +1077,24 @@ Register an `AuthenticationHandler` in the builder's services and call `app.UseA
 
 `Authenticate(context)` returns a `Task<AuthenticationResult>`. Return `Authenticated(user)` for a verified identity, `NoResult` for absent or inapplicable credentials, or `Rejected` for invalid credentials. Only the authenticated outcome exposes `HttpContext.User`. Its `Subject` identifies the user within the issuer. Applications can implement `AuthenticatedUser` with additional identity data.
 
-All three outcomes continue down the pipeline. An endpoint or middleware can inspect `HttpContext.Authentication` to decide access. This first contract resolves one handler and supplies no built-in credential scheme or challenge policy. [ASP.NET Core authentication model](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/)
+All three outcomes continue down the pipeline. An endpoint or middleware can inspect `HttpContext.Authentication` to decide access. The application supplies one handler and its HTTP challenge string. [ASP.NET Core authentication model](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/)
+
+## Endpoint authorization
+
+`RequireAuthorization()` requires a verified user for the matched endpoint.
+`RequireAuthorization(policy)` also runs an application-defined
+`AuthorizationPolicy.Allows(context, user)`. Register policies before startup.
+They run in registration order, and all must allow access. Policy instances are
+shared, and the context provides request-scoped services and captured route values.
+The endpoint descriptor exposes `RequiresAuthorization`.
+
+Missing or rejected credentials receive HTTP 401 with the handler's
+`WWW-Authenticate` challenge. An authenticated user denied by a policy receives
+403. Both checks run before binding handler arguments or invoking the handler.
+A protected endpoint reached without authentication middleware reports a server
+configuration failure and never invokes its handler.
+
+Public endpoints are the default. The built-in public output cache bypasses apps
+that enable authentication or declare protected routes, including when registered
+before authentication. Named policies, group or fallback policies, and explicit
+anonymous overrides can be layered onto the endpoint contract in future slices.

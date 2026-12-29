@@ -2,7 +2,7 @@
 
 ## 2026-12-29 — A mockable authentication boundary
 
-The author asked for authentication contracts that can be mocked and extended, as a separate slice from shipping idempotency. ASP.NET Core is the reference model. Neo.Web resolves a handler from the request scope and exposes the identity to later pipeline stages. Raven's closed authentication result keeps verified identity, absent credentials and rejected credentials distinguishable. Concrete schemes, challenges and authorization policies remain future work.
+The author asked for authentication contracts that can be mocked and extended, as a separate slice from shipping idempotency. ASP.NET Core is the reference model. Neo.Web resolves a handler from the request scope and exposes the identity to later pipeline stages. Raven's closed authentication result keeps verified identity, absent credentials and rejected credentials distinguishable. The author then asked for endpoint `RequireAuthorization()`, citing [ASP.NET Core authorization](https://learn.microsoft.com/en-us/aspnet/core/security/authorization/introduction). The next slice adds the verified-user requirement and an optional application-defined policy. The author identified `AllowAnonymous()` as a later extension. With public endpoints as the default, its first concrete use is overriding an inherited or fallback policy.
 
 ## 2026-12-29 — Execution engines for development and deployment
 

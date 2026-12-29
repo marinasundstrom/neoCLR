@@ -137,8 +137,16 @@ Register an authentication handler in dependency injection, then call
 `app.UseAuthentication()` before middleware that needs the identity. An endpoint
 can read [`context.User`](/docs/api/Neo/Web/HttpContext/property_User.html).
 A test handler can supply the subject `customer-42` for one request and return
-an anonymous result for the next. A protected endpoint can inspect
-`context.Authentication` to decide whether the request can proceed.
+an anonymous result for the next. To require an identity on one route, register it with
+`.RequireAuthorization()`:
+
+```raven
+app.MapGet("/private", Who)!.RequireAuthorization()!
+```
+
+Anonymous requests receive a 401 challenge. A verified user reaches `Who`.
+Pass a policy to `RequireAuthorization(policy)` when the route has an additional
+access rule. A denied user receives 403.
 [Authentication contract](/docs/neo-web.html#request-authentication)
 
 ## Routing and lifetime

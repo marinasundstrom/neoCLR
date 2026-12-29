@@ -61,7 +61,10 @@ public class HttpContext {
     /// The verified user, or null when the request has no authenticated identity.
     val User: AuthenticatedUser? => authenticatedUser
 
-    internal func SetAuthentication(result: AuthenticationResult) {
+    internal var AuthenticationScheme: AuthenticationHandler? = null
+    internal var BypassOutputCache = false
+    internal func SetAuthentication(result: AuthenticationResult, handler: AuthenticationHandler) {
+        AuthenticationScheme = handler
         EnsureActive()
         authenticatedUser = null
         credentialsRejected = result is AuthenticationResult.Rejected

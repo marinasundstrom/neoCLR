@@ -14,15 +14,27 @@ class TestUser : AuthenticatedUser {
 
 // The fixture controls the outcome. No request header is trusted as an identity.
 class TestHandler : AuthenticationHandler {
-    var Calls: int = 0
+    val Challenge: string = "Test realm=\"shipping\""
+    var SignedIn = false
+    var Reject = false
 
     func Authenticate(context: HttpContext) -> Task<AuthenticationResult> {
-        Calls += 1
-        if Calls == 2 { return Task.FromResult<AuthenticationResult>(AuthenticationResult.Authenticated(TestUser())) }
-        if Calls == 3 { return Task.FromResult<AuthenticationResult>(AuthenticationResult.Rejected) }
+        if SignedIn { return Task.FromResult<AuthenticationResult>(AuthenticationResult.Authenticated(TestUser())) }
+        if Reject { return Task.FromResult<AuthenticationResult>(AuthenticationResult.Rejected) }
         return Task.FromResult<AuthenticationResult>(AuthenticationResult.NoResult)
     }
 }
+
+class TestPolicy : AuthorizationPolicy {
+    var Permitted = false
+    var Calls = 0
+    func Allows(context: HttpContext, user: AuthenticatedUser) -> Task<bool> {
+        Calls += 1
+        return Task.FromResult<bool>(Permitted && user.Subject == "customer-42")
+    }
+}
+
+func Number(value: int) -> string => value.ToString()
 
 func Who(context: HttpContext) -> string {
     if context.User is AuthenticatedUser user { return user.Subject }
@@ -40,21 +52,52 @@ async func Main() -> Task<int> {
     builder.Services.AddSingleton<WebServer>(server)!
     builder.Services.AddSingleton<AuthenticationHandler>(fake)!
     use app = builder.Build()!
+    let cache = OutputCacheMiddleware()
+    cache.Include("/private", MediaType.Parse("text/plain; charset=utf-8")!)
+    app.Use((context, next) => cache.InvokeAsync(context, next))!
     app.UseAuthentication()!
     app.MapGet("/who", Who)!
+    let policy = TestPolicy()
+    app.MapGet("/private", Who)!.RequireAuthorization()!
+    let allowed = TestPolicy()
+    allowed.Permitted = true
+    let guarded = app.MapGet("/number", Number)!.RequireAuthorization(allowed)!.RequireAuthorization(policy)!
     let lifetime = app.RunAsync()
+    let closed = guarded.RequireAuthorization()
     var passed = await Expect(server, "anonymous")
+    fake.SignedIn = true
     passed = (await Expect(server, "customer-42")) && passed
+    fake.SignedIn = false
+    fake.Reject = true
     passed = (await Expect(server, "rejected")) && passed
+    passed = (await Status(server, "/private", 401)) && passed
+    fake.Reject = false
     passed = (await Expect(server, "anonymous")) && passed
+    passed = (await Status(server, "/number", 401)) && passed
+    fake.SignedIn = true
+    passed = (await Status(server, "/private", 200)) && passed
+    passed = (await Status(server, "/number", 403)) && passed
+    policy.Permitted = true
+    passed = (await Status(server, "/number", 400)) && passed
+    passed = (await Status(server, "/number?value=7", 200)) && passed
+    fake.SignedIn = false
+    passed = (await Status(server, "/private", 401)) && passed
     app.Stop()
     (await lifetime)!
-    if !passed || fake.Calls != 4 { return 1 }
-    Console.WriteLine("Authentication outcomes and request isolation passed")
+    if !passed || policy.Calls != 3 || allowed.Calls != 3 || cache.Hits != 0 || cache.Misses != 0 || closed is Ok(_) { return 1 }
+    Console.WriteLine("Authentication, challenge, policy denial and authorization before binding passed")
     return 0
 }
 
 async func Expect(server: InProcessServer, expected: string) -> Task<bool> {
     use response = (await server.Send(HttpMethod.Get, "/who"))!
     return (int)response.StatusCode == 200 && (await HttpStringContent.Read(response.Content))! == expected
+}
+
+async func Status(server: InProcessServer, path: string, expected: int) -> Task<bool> {
+    use response = (await server.Send(HttpMethod.Get, path))!
+    if (int)response.StatusCode != expected { return false }
+    let challenges = response.GetHeaderValues("WWW-Authenticate")
+    if expected == 401 { return challenges.Count == 1 && challenges[0] == "Test realm=\"shipping\"" }
+    return challenges.Count == 0
 }

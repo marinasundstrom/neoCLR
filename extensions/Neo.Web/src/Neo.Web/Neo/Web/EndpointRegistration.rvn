@@ -2,6 +2,7 @@ module Neo.Web
 
 import System.*
 import System.Optional.*
+import System.Result.*
 import System.Collections.*
 import System.Linq.*
 import System.Concurrency.Tasks.*
@@ -22,6 +23,14 @@ internal class EndpointRegistration {
     }
 
     func InvalidateDescriptor() { descriptor = null }
+
+    var RequiresAuthorization = false
+    private var policies: ArrayList<AuthorizationPolicy>? = null
+
+    func AddPolicy(policy: AuthorizationPolicy) {
+        if policies is null { policies = ArrayList<AuthorizationPolicy>() }
+        policies!.Add(policy)
+    }
 
     var IsOpenApi = false
     var Name: string? = null
@@ -57,6 +66,31 @@ internal class EndpointRegistration {
 
     val Priority: int
     val Handler: RequestDelegate
+
+    async func AuthorizeAndInvoke(context: HttpContext) -> Task<Result<unit, WebError>> {
+        let user = context.User
+        if user is null {
+            let scheme = context.AuthenticationScheme
+            if scheme is null { return Failure(WebError.InvalidState) }
+            let challenge = scheme!.Challenge
+            if challenge.Trim().IsEmpty { return Failure(WebError.InvalidState) }
+            context.Respond(401)
+            if context.Response.SetHeader("WWW-Authenticate", challenge) is Failure(_) { return Failure(WebError.InvalidState) }
+            return Ok(())
+        }
+        if policies is ArrayList<AuthorizationPolicy> required {
+            var index = 0
+            while index < required.Count {
+                let policy = required[index]
+                index += 1
+                if !(await policy.Allows(context, user!)) {
+                    context.Respond(403)
+                    return Ok(())
+                }
+            }
+        }
+        return await self.Handler(context)
+    }
 
     init(method: HttpMethod?, pattern: RoutePattern, source: string,
         handler: RequestDelegate, plan: Optional<HandlerPlan>,

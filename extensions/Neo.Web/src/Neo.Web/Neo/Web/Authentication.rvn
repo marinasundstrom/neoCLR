@@ -24,6 +24,9 @@ public union AuthenticationResult {
 /// Registered in dependency injection and resolved from the current request scope.
 /// Implementations own credential verification. Tests may supply a deterministic identity.
 public interface AuthenticationHandler {
+    /// HTTP authentication challenge advertised when a protected endpoint needs credentials.
+    val Challenge: string { get }
+
     /// Determines the request identity. The application decides whether access is allowed.
     func Authenticate(context: HttpContext) -> Task<AuthenticationResult>
 }
@@ -38,7 +41,7 @@ internal class AuthenticationMiddleware {
 
     private async func Continue(context: HttpContext, next: RequestDelegate, handler: AuthenticationHandler) -> Task<Result<unit, WebError>> {
         let outcome = await handler.Authenticate(context)
-        context.SetAuthentication(outcome)
+        context.SetAuthentication(outcome, handler)
         return await next(context)
     }
 }

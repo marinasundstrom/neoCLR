@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Added endpoint authorization with a handler-provided HTTP challenge, optional application policies and authorization checks before argument binding. Public output caching bypasses authentication-enabled apps.
+
 - Added opt-in Neo.Web request authentication with a DI-resolved handler, a request-local identity and distinct outcomes for missing and rejected credentials.
 
 - Planned a [two-replica shipping idempotency sample](docs/design/shipping-app.md#follow-up-sample-retry-a-shipment-post-through-either-replica) with a Redis cache provider and durable PostgreSQL response replay.

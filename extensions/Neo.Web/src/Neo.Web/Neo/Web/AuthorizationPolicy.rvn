@@ -1,0 +1,10 @@
+module Neo.Web
+
+import System.Concurrency.Tasks.*
+
+/// A reusable endpoint access rule evaluated for a verified user before handler binding.
+/// Use the request context for scoped services and route values. Keep request data out of policy fields.
+public interface AuthorizationPolicy {
+    /// True permits evaluation to continue. False denies access to this endpoint.
+    func Allows(context: HttpContext, user: AuthenticatedUser) -> Task<bool>
+}
