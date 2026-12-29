@@ -4,12 +4,13 @@ import System.*
 import System.Globalization.*
 
 internal static class IntegerWords {
-    static func Render(value: int, culture: Culture, ordinal: bool, gender: GrammaticalGender) -> string {
+    static func Render(value: int, provider: FormatProvider, ordinal: bool, gender: GrammaticalGender) -> string {
+        let culture = Culture.ForFormatting(provider)
         if culture.Language.Code == "fr" {
             return FrenchNumbers.Render(value, ordinal, culture.Name == "fr-CH", gender == GrammaticalGender.Feminine)
         }
         let swedish = culture.Language.Code == "sv"
-        if !swedish && culture.Language.Code != "en" && culture.Name != "" { return value.ToString("D", culture) }
+        if !swedish && culture.Language.Code != "en" && culture.Name != "" { return value.ToString("D", provider) }
         let signed: long = value
         let magnitude = if signed < 0 { -signed } else { signed }
         let words = Group(magnitude, ordinal, swedish, culture.Name == "en-GB", gender)

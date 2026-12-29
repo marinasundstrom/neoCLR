@@ -18,7 +18,7 @@ For a counted noun, supply its Swedish grammatical gender. `1.ToWords(sv, Gramma
 
 For a short count label, supply the noun forms together. With `let people = CountedNoun("person", "people")`, `2.ToQuantity(people, Culture.EnglishUnitedStates)` gives “2 people”. Select `QuantityDisplay.Words` to get “two people”. With a feminine French noun, the same count of 71 gives “soixante-et-onze lettres” in France and “septante-et-une lettres” in Switzerland. [Counted-noun API](/docs/api/Neo/Humanizer/QuantityExtensions/method_ToQuantity.html)
 
-For a translated ranking, pass `HumanizedInteger(2)` to the localizer. The English resource uses `You finished {0:ordinal}.` and prints “You finished 2nd.” The Swedish resource uses `Du kom på {0:ordinal-words} plats.` and prints “Du kom på andra plats.” A resource can also use `{0:words}` for a count such as “two” or “två”. [HumanizedInteger API](/docs/api/Neo/Humanizer/HumanizedInteger/)
+For a translated ranking, pass `HumanizedInteger(2)` to the localizer. The English resource uses `You finished {0:ordinal}.` and prints “You finished 2nd.” The Swedish resource uses `Du kom på {0:ordinal-words} plats.` and prints “Du kom på andra plats.” With `FormatProvider.Combine(Culture.ArabicEgypt.NumberFormat, Culture.SwedishSweden)`, the same rank displays as `٢:a` for `ordinal` and `andra` for `ordinal-words`. A resource can also use `{0:words}` for a count such as “two” or “två”. [HumanizedInteger API](/docs/api/Neo/Humanizer/HumanizedInteger/)
 
 ## Describe when and for how long
 

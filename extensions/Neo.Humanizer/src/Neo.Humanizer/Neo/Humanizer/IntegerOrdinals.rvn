@@ -13,8 +13,12 @@ public extension IntegerOrdinals for int {
     func Ordinalize(culture: Culture) -> string => self.Ordinalize(culture, GrammaticalGender.Masculine)
 
     /// Uses 1re for a feminine French first position and 1er otherwise.
-    func Ordinalize(culture: Culture, gender: GrammaticalGender) -> string {
-        let number = self.ToString("D", culture)
+    func Ordinalize(culture: Culture, gender: GrammaticalGender) -> string =>
+        self.OrdinalizeWithProvider(culture, gender)
+
+    internal func OrdinalizeWithProvider(provider: FormatProvider, gender: GrammaticalGender) -> string {
+        let culture = Culture.ForFormatting(provider)
+        let number = self.ToString("D", provider)
         // The remainder fits even when the magnitude of the original integer does not.
         let remainder = self % 100
         let lastTwo = if remainder < 0 { -remainder } else { remainder }

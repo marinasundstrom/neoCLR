@@ -8,12 +8,12 @@ public record struct HumanizedInteger(val Value: int) : Formattable {
     /// Displays the integer using invariant digits.
     override func ToString() -> string => Value.ToString()
 
-    /// Accepts ordinal, words and ordinal-words using the supplied culture.
+    /// Uses the provider’s culture for ordinal suffixes and words, and its numeric conventions for digits.
     /// Empty and standard integer formats use the usual Int32 formatting rules.
     func ToString(format: string, provider: FormatProvider) -> string => match format {
-        "ordinal" => Value.Ordinalize(Culture.ForFormatting(provider))
-        "words" => Value.ToWords(Culture.ForFormatting(provider))
-        "ordinal-words" => Value.ToOrdinalWords(Culture.ForFormatting(provider))
+        "ordinal" => Value.OrdinalizeWithProvider(provider, GrammaticalGender.Masculine)
+        "words" => IntegerWords.Render(Value, provider, false, GrammaticalGender.Neuter)
+        "ordinal-words" => IntegerWords.Render(Value, provider, true, GrammaticalGender.Neuter)
         _ => Value.ToString(format, provider)
     }
 }

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Numeric ordinals and digit fallbacks in `HumanizedInteger` honor the numeric provider. The formatting culture selects ordinal suffixes and spelled-out words.
+
 - Fixed `HumanizedDuration`, `HumanizedDate`, and `HumanizedInstant` dropping the numeric descriptor when formatting duration components and relative counts. Translations can combine Swedish unit names with Egyptian Arabic digits and the corresponding negative sign.
 
 - Verified Swedish unit names and plural selection with independent numeric punctuation through `String.Format`, `FormattableText.Render` and `Localizer.Format`.
