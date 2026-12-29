@@ -1,0 +1,20 @@
+diff --git a/runtime/codegen/src/specialization.rs b/runtime/codegen/src/specialization.rs
+--- a/runtime/codegen/src/specialization.rs
++++ b/runtime/codegen/src/specialization.rs
+@@ -1206,0 +1207 @@
++    let elapsed = std::time::Instant::now();
+@@ -1214 +1215 @@
+-    input.with_metadata_lookups(|input| {
++    let output = input.with_metadata_lookups(|input| {
+@@ -1216 +1217,3 @@
+-    })
++    });
++    eprintln!("SPEC_PASS {} {}", elapsed.elapsed().as_nanos(), processed_methods.len());
++    output
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -1841,0 +1842,3 @@
++    if let Some(path) = std::env::var_os("SPEC_OUTPUT") {
++        serde_json::to_writer(std::io::BufWriter::new(std::fs::File::create(path)?), &(&selected, &report))?;
++    }

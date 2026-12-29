@@ -22,6 +22,8 @@ The author asked to profile existing generic method-instance searches and retain
 
 The author asked how much compilation lazy JIT avoids through the shipping app’s first page and first quote. They shared a proposal to distinguish compiler work from linker preparation and to measure cumulative code size. The assistant placed a thread CPU probe around Cranelift compilation, separated managed bodies from entry trampolines and helpers, and included repeated requests on the same routes. At the first verified PostgreSQL quote, lazy JIT had compiled 2,899 of 12,867 managed bodies and consumed 13.90 seconds of Cranelift thread CPU, compared with 42.46 seconds for eager. Broader route coverage and exclusive specialization timings remain separate questions. [Shipping compilation profile](validation/shipping-warm-requests-20261229/jit-compilation.md)
 
+The author asked for exclusive specialization timings and shared an argument for lazy JIT based on the observed plateau in compiled bodies. The assistant kept the default-engine decision separate from this measurement and compared two private shipping processes. In both expansion passes, building dispatch receiver sets and checking conformance dominated. The assistant proposed testing reuse of receiver sets while respecting newly discovered shapes. [Exclusive phase measurements](validation/shipping-warm-requests-20261229/specialization-phases.md)
+
 The author identified microcontrollers and apps embedding an interpreter on a JIT-restricted host, such as a future iPhone app, as possible uses. Their feasibility remains open. The assistant recorded the current engine roles in the [contributor guidelines](../AGENTS.md#choosing-an-execution-engine).
 
 ## 2026-12-29 — Website articles and development notes

@@ -1,0 +1,127 @@
+diff --git a/runtime/codegen/src/specialization.rs b/runtime/codegen/src/specialization.rs
+--- a/runtime/codegen/src/specialization.rs
++++ b/runtime/codegen/src/specialization.rs
+@@ -4,0 +5 @@
++use neoclr::specialization_probe::{phase, Phase};
+@@ -40,0 +42 @@
++        let _phase = phase(Phase::Constraint);
+@@ -93,0 +96 @@
++        let _phase = phase(Phase::Resolution);
+@@ -246,0 +250 @@
++        let _phase = phase(Phase::Shapes);
+@@ -383,0 +388 @@
++        let checks = phase(Phase::Constraint);
+@@ -420,0 +426 @@
++        drop(checks);
+@@ -577,0 +584 @@
++        let _phase = phase(Phase::Resolution);
+@@ -710,0 +718 @@
++        let _phase = phase(Phase::Body);
+@@ -1206,0 +1215 @@
++    neoclr::specialization_probe::begin();
+@@ -1217,0 +1227 @@
++    neoclr::specialization_probe::finish();
+@@ -1308,0 +1319 @@
++        let _work = phase(Phase::Worklist);
+@@ -1369,0 +1381 @@
++        let _init = phase(Phase::Initializers);
+@@ -1404,0 +1417 @@
++        let _inventory = phase(Phase::Inventory);
+@@ -1512,0 +1526 @@
++        let _dispatch = phase(Phase::Dispatch);
+@@ -1529,0 +1544 @@
++            let receivers_phase = phase(Phase::ReceiverSets);
+@@ -1555,0 +1571 @@
++            drop(receivers_phase);
+@@ -1656,0 +1673 @@
++    let _emit = phase(Phase::Emit);
+diff --git a/runtime/codegen/src/selection.rs b/runtime/codegen/src/selection.rs
+--- a/runtime/codegen/src/selection.rs
++++ b/runtime/codegen/src/selection.rs
+@@ -443,0 +444 @@
++    let _phase = neoclr::specialization_probe::phase(neoclr::specialization_probe::Phase::Conformance);
+diff --git a/src/constraints.rs b/src/constraints.rs
+--- a/src/constraints.rs
++++ b/src/constraints.rs
+@@ -164,0 +165 @@
++    let _phase = crate::specialization_probe::phase(crate::specialization_probe::Phase::Constraint);
+@@ -349,0 +351 @@
++    let _phase = crate::specialization_probe::phase(crate::specialization_probe::Phase::Constraint);
+diff --git a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -258,0 +259,3 @@
++
++#[doc(hidden)]
++pub mod specialization_probe;
+diff --git a/src/metadata.rs b/src/metadata.rs
+--- a/src/metadata.rs
++++ b/src/metadata.rs
+@@ -1469,0 +1470 @@
++        let _phase = crate::specialization_probe::phase(crate::specialization_probe::Phase::Substitute);
+diff --git a/src/specialization_probe.rs b/src/specialization_probe.rs
+new file mode 100644
+--- /dev/null
++++ b/src/specialization_probe.rs
+@@ -0,0 +1,61 @@
++use std::cell::RefCell;
++use std::time::{Duration, Instant};
++
++#[derive(Clone, Copy, PartialEq, Eq)]
++pub enum Phase {
++    Other, Body, Substitute, Constraint, Resolution, Worklist, Initializers,
++    Inventory, ReceiverSets, Dispatch, Conformance, Shapes, Emit,
++}
++use Phase::*;
++const LABELS: [&str; 13] = [
++    "other", "body", "substitution", "constraints", "resolution", "worklist",
++    "initializers", "inventory", "receiver_sets", "dispatch", "conformance", "shapes", "emit",
++];
++
++struct Clock {
++    current: Phase,
++    start: Instant,
++    last: Instant,
++    elapsed: [Duration; 13],
++}
++impl Clock {
++    fn switch(&mut self, next: Phase) -> Phase {
++        let now = Instant::now();
++        self.elapsed[self.current as usize] += now - self.last;
++        self.last = now;
++        std::mem::replace(&mut self.current, next)
++    }
++}
++thread_local! { static CLOCK: RefCell<Option<Clock>> = const { RefCell::new(None) }; }
++pub fn begin() {
++    CLOCK.with_borrow_mut(|state| {
++        assert!(state.is_none());
++        let start = Instant::now();
++        *state = Some(Clock { current: Other, start, last: start, elapsed: Default::default() });
++    });
++}
++
++pub struct Scope(Option<Phase>);
++pub fn phase(next: Phase) -> Scope {
++    Scope(CLOCK.with_borrow_mut(|state| state.as_mut().and_then(|c| {
++        (c.current != next).then(|| c.switch(next))
++    })))
++}
++impl Drop for Scope {
++    fn drop(&mut self) {
++        if let Some(previous) = self.0 {
++            CLOCK.with_borrow_mut(|state| { state.as_mut().unwrap().switch(previous); });
++        }
++    }
++}
++
++pub fn finish() {
++    let mut clock = CLOCK.with_borrow_mut(|state| state.take().unwrap());
++    assert!(clock.current == Other);
++    clock.switch(Other);
++    let elapsed = (clock.last - clock.start).as_nanos();
++    assert_eq!(clock.elapsed.iter().map(Duration::as_nanos).sum::<u128>(), elapsed);
++    let rows: Vec<_> = LABELS.iter().zip(clock.elapsed)
++        .map(|(name, time)| format!("{name}={}", time.as_nanos())).collect();
++    eprintln!("SPEC_EXCLUSIVE {elapsed} {}", rows.join(" "));
++}
