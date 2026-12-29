@@ -4,6 +4,8 @@ The development goal is a short time from editing a handler to seeing its first 
 
 **Recommendation.** Target lazy JIT for application development. Keep it opt-in until shared preparation is substantially faster and a cold handler allows unrelated ready requests to make progress. Keep eager available for predictable first calls and native qualification. The current data supports continuing the experiment. It does not qualify a default switch.
 
+The [shipping compilation profile](jit-compilation.md) counts managed bodies and measures Cranelift compiler-thread CPU through listener readiness, the first page, the first PostgreSQL quote and 100 requests.
+
 ## Shipping app results
 
 One fresh process per mode ran the same integrated assembly and native host, with a paced collector, local PostgreSQL and separate loopback ports on an Apple M1. Both started together. They competed for CPU and memory on an active development machine. This is a paired functional qualification and a timing observation, not an isolated performance estimate. The 20 quote measurements are sequential and use fresh HTTP connections. Each POST verifies the English 120.00 SEK quote for a 2.5 kg parcel. Times include a local curl subprocess. The startup clock starts at codegen launch with an already built app. It excludes the Raven build, debugger attachment and the public tunnel. [Raw timings, checks and binary fingerprints](jit-startup.json)
