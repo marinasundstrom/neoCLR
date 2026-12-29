@@ -6,108 +6,46 @@ import System.Result.*
 import System.Optional.*
 import Neo.DependencyInjection.*
 import Neo.Localization.*
-import Neo.Units.*
-import System.Data.Xml.*
 import System.Storage.FileText.*
 import System.Web.Http.*
 import Neo.Web.*
 import Neo.Web.Http.*
 import Neo.Web.HttpContext
 
-class QuotePage : HttpResult {
-    val StatusCode: int
-    private val body: string
-
-    init(status: int, html: string) {
-        StatusCode = status
-        body = html
-    }
-
-    func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> {
-        let content = HttpStringContent.Create(body, MediaType.Parse("text/html; charset=utf-8")!)!
-        context.Response.Respond((HttpStatusCode)StatusCode, content)
-        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
-    }
-}
-
-class QuoteViews {
-    private val source: string
-    private val english: Localizer
-    private val swedish: Localizer
-    init(source: string, english: Localizer, swedish: Localizer) {
-        self.source = source
-        self.english = english
-        self.swedish = swedish
-    }
-
-    func Messages(context: HttpContext) -> Localizer =>
-        if context.UILanguage.Code == "sv" { swedish } else { english }
-
-    func Page(context: HttpContext, status: int, result: string, country: string, weight: string) -> QuotePage {
-        let messages = Messages(context)
-        var html = source.Replace("@lang", context.UILanguage.Code)
-        for key in ["Title", "Intro", "Country", "Sweden", "France", "USA", "Weight", "Submit", "Result"] {
-            html = html.Replace("@" + key, Escape(messages[key]))
-        }
-        html = html.Replace("@weightValue", Escape(weight))
-        for code in ["SE", "FR", "US"] {
-            html = html.Replace("@" + code, if country == code { "selected" } else { "" })
-        }
-        return QuotePage(status, html.Replace("<!-- quote -->", result))
-    }
-}
-
-func Escape(text: string) -> string =>
-    text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;")
-
 func Home(context: HttpContext, views: QuoteViews) -> QuotePage =>
     views.Page(context, 200, "", "SE", "")
 
 async func Calculate(context: HttpContext, rates: ShippingRates, views: QuoteViews) -> Task<QuotePage> {
-    let messages = views.Messages(context)
     let read = await context.Request.ReadForm()
     if read is Failure(HttpFormError.UnsupportedContentType) {
-        return views.Page(context, 415, Escape(messages["UseForm"]), "", "")
+        return views.ErrorPage(context, 415, "UseForm", "", "")
     }
-    let Ok(form) = read else { return views.Page(context, 400, Escape(messages["InvalidForm"]), "", "") }
+    let Ok(form) = read else { return views.ErrorPage(context, 400, "InvalidForm", "", "") }
     if form.Fields.Count != 2 || form.Files.Count != 0 {
-        return views.Page(context, 400, Escape(messages["InvalidForm"]), "", "")
+        return views.ErrorPage(context, 400, "InvalidForm", "", "")
     }
-    let Some(country) = form.GetSingle("country") else { return views.Page(context, 400, Escape(messages["InvalidForm"]), "", "") }
-    let Some(weight) = form.GetSingle("weight") else { return views.Page(context, 400, Escape(messages["InvalidForm"]), "", "") }
+    let Some(country) = form.GetSingle("country") else {
+        return views.ErrorPage(context, 400, "InvalidForm", "", "")
+    }
+    let Some(weight) = form.GetSingle("weight") else {
+        return views.ErrorPage(context, 400, "InvalidForm", "", "")
+    }
     let destination = country.Trim().ToUpperInvariant()
     // HTML number controls submit a machine-readable value regardless of the visible locale.
     let Ok(kg) = Decimal.Parse(weight, Culture.Invariant) else {
-        return views.Page(context, 400, Escape(messages["InvalidWeight"]), destination, "")
+        return views.ErrorPage(context, 400, "InvalidWeight", destination, "")
     }
     if kg <= 0m || kg > 1000m || kg != Decimal.Round(kg, 3) {
-        return views.Page(context, 400, Escape(messages["InvalidWeight"]), destination, "")
+        return views.ErrorPage(context, 400, "InvalidWeight", destination, "")
     }
     let input = kg.ToString("G", Culture.Invariant)
     let Ok(found) = await rates.Find(destination) else {
-        return views.Page(context, 503, Escape(messages["Unavailable"]), destination, input)
+        return views.ErrorPage(context, 503, "Unavailable", destination, input)
     }
     let Some(rate) = found else {
-        return views.Page(context, 404, Escape(messages["Unknown"]), destination, input)
+        return views.ErrorPage(context, 404, "Unknown", destination, input)
     }
-    let money = MoneyFormatter(CurrencyDisplay.Code)
-    let total = money.Format(Money(kg * rate.Amount, rate.Currency), "C", context.Culture)
-    let detail = messages.Format("Breakdown", context.Culture, kg, money.Format(rate, "C", context.Culture))
-    let result = "<h2>" + Escape(messages["Result"]) + "</h2><strong>" + Escape(total) + "</strong><p>" + Escape(detail) + "</p>"
-    return views.Page(context, 200, result, destination, input)
-}
-
-// The same parcel can be requested as a shipment document or just its weight.
-func ShipmentPreview(grams: int) -> HttpResult {
-    if grams < 1 || grams > 1000000 { return TypedResults.BadRequest() }
-    let shipment = Shipment()
-    shipment.Weight = Mass.FromGrams(grams)
-    return TypedResults.Ok(shipment)
-}
-
-func ParcelWeight(grams: int) -> HttpResult {
-    if grams < 1 || grams > 1000000 { return TypedResults.BadRequest() }
-    return TypedResults.Ok(Mass.FromGrams(grams))
+    return views.Quote(context, kg, rate, destination, input)
 }
 
 async func Main(args: string[]) -> Task<int> {
@@ -121,13 +59,7 @@ async func Main(args: string[]) -> Task<int> {
     builder.Services.ConfigureWebServer(options => { options.Port = httpPort })!
     builder.Services.AddSingleton<ShippingRates>(PostgresShippingRates(PostgresDatabase("shipping", "postgres", pgPort, 5000)))!
     builder.Services.AddSingleton<QuoteViews>(views)!
-    builder.Services.ConfigureHttpJsonOptions(options => {
-        options.SerializerOptions.Converters.Add(MassJsonConverter())!
-    })!
-    let xml = XmlSerializerOptions()
-    xml.Converters.Add<Mass>("mass", MassXmlConverter())!
-    builder.Services.AddSingleton<XmlHttpOutputFormatter>(XmlHttpOutputFormatter([typeof(Shipment), typeof(Mass)], xml))!
-    builder.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
+    ConfigureShipmentSerialization(builder)
     use app = builder.Build()!
     app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English, [Culture.SwedishSweden], [Language.Swedish])!
     app.UseStaticFiles("public")!

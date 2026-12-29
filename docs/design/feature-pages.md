@@ -162,6 +162,14 @@ project or additional context; a link alone does not replace the on-page example
 Apply this when developing and reviewing feature pages, without inflating a simple
 sample into a large application.
 
+Keep the sample’s main scenario visible from its entry point. Keep closely related
+steps together so a reader can trace an input to its result in one pass. A single
+file works well for a small example. When setup or presentation starts to obscure
+the feature, move it into a file named for its role. For example, the shipping
+sample keeps form validation and the rate lookup together and puts HTML rendering
+in `QuoteViews.rvn`. When several files matter, use the README to show where to
+start and where to find the supporting code.
+
 Present samples as coherent application cases, especially paired HTTP clients and
 servers. For Web, introduce a general HttpClient sample and its capabilities first;
 then show a server followed by the client that connects to it (author clarification
