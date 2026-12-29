@@ -94,6 +94,8 @@ Serve static assets with [`app.UseStaticFiles("public")!`](/docs/api/Neo/Web/Web
 
 Enable request localization with [`UseRequestLocalization`](/docs/api/Neo/Web/WebApplication/method_UseRequestLocalization.html). An endpoint can choose its message with `context.UILanguage` and pass `context.Culture` to the selected localizer’s `Format` method. Applications configure the supported values and defaults for each. The [run-summary sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization) passes a `HumanizedInstant` and a `HumanizedDuration` to the selected template. An English reader gets a UTC timestamp and a clock duration. With `Accept-Language: fr-CH`, the French template produces “Début : il y a 3 heures. Durée : 2 heures et 5 minutes.” [API reference](/docs/neo-web.html#request-localization-development-after-preview-20)
 
+The same sample serves a count of 21 at `/inbox`. With `Accept-Language: en-US`, the English translation chooses `{0:digits}` and returns “Inbox: 21 files.” With `sv-SE`, the Swedish translation chooses `{0:words}` and returns “Inkorgen innehåller tjugoen filer.” The response reports `Content-Language: sv`. [Handler and catalogues](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization)
+
 ## Start with one request handler
 
 A [`RequestDelegate`](/docs/api/Neo/Web/RequestDelegate/) handles one [`HttpContext`](/docs/api/Neo/Web/HttpContext/) and returns a `Task<Result<unit, WebError>>`. Middleware receives its downstream handler as `next: RequestDelegate`.

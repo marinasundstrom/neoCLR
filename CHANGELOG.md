@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
-- Added `HumanizedQuantity(count, noun)` so a translation can select `digits` or `words` for the same counted noun.
+- Added `HumanizedQuantity(count, noun)` so a translation can select `digits` or `words` for the same counted noun. The Neo.Web localization sample serves an English digit count or a Swedish spelled-out count at `/inbox` based on `Accept-Language`.
 
 - Added `ToQuantity` overloads accepting a `FormatProvider`. Numeric counts use its digits and sign, while its culture selects the noun form and spells counts using the noun’s gender.
 
