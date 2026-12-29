@@ -10,7 +10,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Reuse checked method identities when linking repeated call references. The shipping verification input produces identical bound modules with less time spent resolving calls.
 
-- Native dispatch selection now scans reachable bodies once per reachability wave and reuses the final receiver set when emitting dispatch tables.
+- Native dispatch selection now scans reachable bodies once per reachability wave and reuses the final receiver set when emitting dispatch tables. Adding an already processed and selected host root now reuses the inventory and records the adapter at its requested position.
 
 - Compared eager and lazy JIT startup on the shipping app and added a repeatable first-request and overlapping-route probe. Recorded current framework parity and the remaining preparation and scheduling costs.
 
