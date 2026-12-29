@@ -6,7 +6,7 @@ import System.*
 public class UInt32Formatter : Formatter<uint, string> {
     /// Returns false without advancing a short destination. Unsupported formats fault.
     func TryFormat(value: uint, options: string, provider: System.FormatProvider, writer: FormatWriter) -> bool {
-        let culture = NumberFormat.LayoutCulture(provider)
-        return IntegerFormatting.TryWriteUnsigned((ulong)value, options, culture, writer)
+        let numbers = NumberFormat.ForFormatting(provider)
+        return IntegerFormatting.TryWriteUnsigned((ulong)value, options, numbers, writer)
     }
 }

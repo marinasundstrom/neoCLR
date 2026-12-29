@@ -110,10 +110,10 @@ public struct Currency : EquatableTo<Currency> {
 
     /// Formats an amount using this currency's display precision and explicit culture.
     /// Display rounding leaves the input unchanged; no conversion or cash rounding occurs.
-    func Format(amount: Decimal, culture: Culture) -> string => amount.FormatCurrency(self, DecimalDigits, culture)
+    func Format(amount: Decimal, culture: Culture) -> string => amount.FormatCurrency(self, DecimalDigits, culture.NumberFormat)
 
     /// Formats with explicit fractional precision from zero through 99; invalid precision faults.
-    func Format(amount: Decimal, precision: int, culture: Culture) -> string => amount.FormatCurrency(self, precision, culture)
+    func Format(amount: Decimal, precision: int, culture: Culture) -> string => amount.FormatCurrency(self, precision, culture.NumberFormat)
 
     /// Parses an amount with this expected currency and exact culture punctuation.
     /// Currency symbols/codes must match; an ambiguous symbol never selects another currency.

@@ -102,6 +102,16 @@ public class LengthFormat {
         NumberFormat = "F" + digits.ToString()
     }
 
+    private init(source: LengthFormat, format: string) {
+        Unit = source.Unit
+        Display = source.Display
+        FractionDigits = source.FractionDigits
+        NumberFormat = format
+    }
+
+    /// Formats the displayed amount with the numeric provider's group sizes and separator.
+    func WithGrouping() -> LengthFormat => LengthFormat(self, "N" + FractionDigits.ToString())
+
     /// Creates a fixed-point format with 0–28 visible fractional digits.
     static func Create(unit: LengthUnit, display: UnitDisplay, fractionDigits: int) -> Result<LengthFormat, InvalidLengthPrecisionError> {
         if fractionDigits < 0 || fractionDigits > 28 { return Failure(InvalidLengthPrecisionError(fractionDigits)) }

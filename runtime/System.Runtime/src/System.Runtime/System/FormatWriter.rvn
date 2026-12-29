@@ -72,11 +72,14 @@ public class FormatWriter {
         return start + width
     }
 
-    internal func TryWriteFloating(value: double, single: int, format: string, culture: Globalization.Culture) -> bool {
+    internal func TryWriteFloating(value: double, single: int, format: string, numbers: Globalization.NumberFormat) -> bool {
         let code = Globalization.FloatingFormatting.FormatCode(format)
         let precision = Globalization.FloatingFormatting.Precision(format)
-        let grouping = Globalization.NumberGrouping.ForCulture(culture)
-        let punctuation = culture.FloatingPunctuation
+        if (code == 78 || code == 110) && numbers.HasCustomGrouping {
+            return TryWrite(Globalization.FloatingFormatting.FormatGrouped(value, single, precision, numbers))
+        }
+        let grouping = numbers.Grouping
+        let punctuation = numbers.FloatingPunctuation
         var end = neoCLR.Runtime.TryWriteFloating(value, single, code, precision, grouping.Secondary, punctuation, buffer, written)
         if end < 0 {
             if !EnsureSpace(-end) { return false }

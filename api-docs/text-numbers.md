@@ -305,13 +305,15 @@ NumberStyles.Currency, accounting formats or customizable culture providers.
 `Language.IsRightToLeft` is true for Hebrew and false for English, Swedish and
 Undetermined. This is default writing direction, not a Unicode bidi layout engine.
 
+For numeric display, derive an immutable [NumberFormat](/docs/api/System/Globalization/NumberFormat/) with `WithGroupSeparator(separator)`. The N format uses the supplied string between groups. An empty string suppresses the marks. Decimal punctuation, group sizes and currency conventions come from the original descriptor. Parsing continues to use the culture supplied to the parser.
+
 ## Composable UTF-8 formatting (development)
 
 Import `System.*` and call `formatter.Format(value, options, culture)` to return a string. This extension invokes the formatter once, grows its owned UTF-8 destination as needed, and decodes the committed bytes. Empty output returns an empty string. Allocation limits and a formatter returning false on this growing writer cause terminal failure.
 
 Construct a System.FormatWriter over a caller-owned byte array and read BytesWritten to locate the committed prefix. A writer has one synchronous owner. TryWrite appends an entire string, including an empty string at capacity. TryWriteAscii writes one byte in the range 0–127. An out-of-range byte faults, including when the buffer is full. Both operations return false for insufficient capacity.
 
-Implement System.Formatter<T, TOptions> to supply a representation for an application or framework type. Pass the formatter and an explicit Culture to the writer’s TryFormat method. Each invocation saves the current cursor. A formatter that cannot fit its output returns false, and the writer restores that cursor. Earlier committed bytes remain available. Treat bytes beyond BytesWritten as scratch. Retry with a larger destination or use a shorter representation. Calling the implementation hook directly bypasses the writer’s rollback boundary.
+Implement System.Formatter<T, TOptions> to supply a representation for an application or framework type. Pass the formatter and a format provider to the writer’s TryFormat method. Each invocation saves the current cursor. A formatter that cannot fit its output returns false, and the writer restores that cursor. Earlier committed bytes remain available. Treat bytes beyond BytesWritten as scratch. Retry with a larger destination or use a shorter representation. Calling the implementation hook directly bypasses the writer’s rollback boundary.
 
 System.Globalization.DecimalFormatter accepts Decimal and a Decimal format string. It shares specifier validation, ties-to-even rounding, grouping and currency placement with Decimal.ToString. It checks the complete UTF-8 byte length and writes directly into the caller’s storage. A short destination returns false before any decimal bytes are written.
 
@@ -319,9 +321,9 @@ System.Globalization.MoneyFormatter implements Formatter<Money, string>. Constru
 
 The [shipping-label sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/shipping-labels) uses [Neo.Units.Mass](/docs/api/Neo/Units/Mass/) to format a parcel weight in kilograms or pounds. Use `{0:g}` for grams and `{0:G}` for the default kilogram display.
 
-The [Length sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting) composes a numeric formatter with metre, kilometre and international-mile units from [Neo.Units](/docs/api/Neo/Units/). Its nested call receives the same culture and writer as its caller.
+The [Length sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting) composes a numeric formatter with metre, kilometre and international-mile units from [Neo.Units](/docs/api/Neo/Units/). Use `LengthFormat.WithGrouping()` for grouped display. Its nested decimal formatter receives the same formatting conventions and writer as its caller.
 
-Single and Double N/n formatting rounds to the requested fixed precision before grouping. It renders localized UTF-8 in bounded native storage and creates the returned string once, including for Hindi, Swiss French and Egyptian Arabic.
+Single and Double N/n formatting rounds to the requested fixed precision before grouping. Built-in separators use the native UTF-8 path. With a custom separator, the floating formatter substitutes the separator in the native grouped text before committing the result.
 
 ### Hindi (India) numeric profile
 

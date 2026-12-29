@@ -41,6 +41,8 @@ Console.WriteLine(String.Format(numbers, "{0:N2} m", 1234.5m))
 
 A message containing a date as well uses the current culture for the date. The numeric formatter asks only for number conventions. A formatter can request its own descriptor or pass the provider to a nested formatter. Fields that need a fallback culture share one selection for the message. [FormatProvider API](/docs/api/System/FormatProvider/)
 
+To change grouping for one display, derive a descriptor with `WithGroupSeparator`. With Swedish conventions, `1234567.5m.ToString("N2", grouped)` displays `1·234·567,50` when `grouped` uses a middle dot. The same descriptor works in `String.Format` and with grouped length formatting. [Formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
+
 <a id="monetary-values-development"></a>
 
 ## Display a price in two cultures

@@ -22,7 +22,7 @@ internal struct DecimalFormatLayout {
     private val after: bool
     private val length: int
 
-    init(magnitude: DecimalMagnitude, scale: int, negative: bool, code: int, precision: int, culture: Culture, token: string) {
+    init(magnitude: DecimalMagnitude, scale: int, negative: bool, code: int, precision: int, numbers: NumberFormat, token: string) {
         self.magnitude = magnitude
         self.scale = scale
         fraction = if code == 71 { scale } else { precision }
@@ -36,16 +36,16 @@ internal struct DecimalFormatLayout {
             leading /= (ulong)10
         }
         integerDigits = if digits > scale { digits - scale } else { 1 }
-        grouping = NumberGrouping.ForCulture(culture)
-        arabic = culture.Name == "ar-EG"
+        grouping = numbers.Grouping
+        arabic = numbers.ArabicDigits
         grouped = code == 78 || code == 67
         let monetary = code == 67
-        separator = if monetary { NumberFormat.MonetaryDecimalSeparator(culture) } else { NumberFormat.DecimalSeparator(culture) }
-        group = NumberFormat.GroupSeparator(culture)
-        after = monetary && CurrencyFormatting.SymbolAfter(culture)
-        direction = if monetary { CurrencyFormatting.DirectionMark(culture) } else { "" }
+        separator = if monetary { numbers.CurrencyDecimalSeparator } else { numbers.NumberDecimalSeparator }
+        group = if monetary { numbers.CurrencyGroupSeparator } else { numbers.NumberGroupSeparator }
+        after = monetary && numbers.CurrencyPositivePattern == 3
+        direction = if monetary { numbers.CurrencyDirectionMark } else { "" }
         symbol = token
-        let minus = if monetary { CurrencyFormatting.NegativeSign(culture) } else if arabic { ArabicNumerals.Minus } else { "-" }
+        let minus = if monetary { numbers.CurrencyNegativeSign } else { numbers.NegativeSign }
         sign = if negative && !magnitude.IsZero { minus } else { "" }
         space = if after { " " } else if monetary { CurrencyFormatting.PrefixSpace(symbol) } else { "" }
         let groups = if grouped { grouping.Count(integerDigits) } else { 0 }

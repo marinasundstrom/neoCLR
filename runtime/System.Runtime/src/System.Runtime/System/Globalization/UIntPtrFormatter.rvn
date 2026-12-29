@@ -6,7 +6,7 @@ import System.*
 public class UIntPtrFormatter : Formatter<nuint, string> {
     /// Returns false without advancing a short destination. Unsupported formats fault.
     func TryFormat(value: nuint, options: string, provider: System.FormatProvider, writer: FormatWriter) -> bool {
-        let culture = NumberFormat.LayoutCulture(provider)
-        return IntegerFormatting.TryWriteUnsigned(neoCLR.Runtime.UIntPtrToUInt64(value), options, culture, writer)
+        let numbers = NumberFormat.ForFormatting(provider)
+        return IntegerFormatting.TryWriteUnsigned(neoCLR.Runtime.UIntPtrToUInt64(value), options, numbers, writer)
     }
 }
