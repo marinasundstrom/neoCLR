@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Main.rvn" />
+    <Compile Include="BasicAuthentication.rvn" />
     <Compile Include="../Neo.Web.Tests/InProcessServer.rvn" />
   </ItemGroup>
 </Project>

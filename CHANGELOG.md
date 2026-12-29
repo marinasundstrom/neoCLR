@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Exercised authentication and endpoint authorization with an explicitly registered HTTP Basic test handler and an injected credential verifier.
+
 - Added endpoint authorization with a handler-provided HTTP challenge, optional application policies and authorization checks before argument binding. Public output caching bypasses authentication-enabled apps.
 
 - Added opt-in Neo.Web request authentication with a DI-resolved handler, a request-local identity and distinct outcomes for missing and rejected credentials.

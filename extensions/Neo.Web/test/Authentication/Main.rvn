@@ -85,8 +85,49 @@ async func Main() -> Task<int> {
     app.Stop()
     (await lifetime)!
     if !passed || policy.Calls != 3 || allowed.Calls != 3 || cache.Hits != 0 || cache.Misses != 0 || closed is Ok(_) { return 1 }
+    if !(await CheckBasic()) { return 2 }
+    Console.WriteLine("HTTP Basic fixture passed")
     Console.WriteLine("Authentication, challenge, policy denial and authorization before binding passed")
     return 0
+}
+
+// These credentials are test vectors for the in-process server.
+class TestCredentials : BasicCredentialVerifier {
+    func Verify(username: string, password: string) -> Task<AuthenticationResult> {
+        if username == "sam" && password == "thé:42" {
+            return Task.FromResult<AuthenticationResult>(AuthenticationResult.Authenticated(TestUser()))
+        }
+        return Task.FromResult<AuthenticationResult>(AuthenticationResult.Rejected)
+    }
+}
+
+async func CheckBasic() -> Task<bool> {
+    let server = InProcessServer()
+    use builder = WebApplication.CreateBuilder()
+    builder.Services.AddSingleton<WebServer>(server)!
+    builder.Services.AddSingleton<AuthenticationHandler>(BasicTestAuthentication(TestCredentials()))!
+    use app = builder.Build()!
+    app.UseAuthentication()!
+    app.MapGet("/private", Who)!.RequireAuthorization()!
+    let lifetime = app.RunAsync()
+    var passed = await BasicResponse(server, [], 401)
+    for invalid in ["Basic !!!=", "Basic YQ==", "Basic dTr/", "Basic c2FtOng=", "Basic dToK", "Bearer other"] {
+        passed = (await BasicResponse(server, [HttpHeader("Authorization", invalid)], 401)) && passed
+    }
+    let valid = HttpHeader("Authorization", "bAsIc  c2FtOnRow6k6NDI=")
+    passed = (await BasicResponse(server, [valid, valid], 401)) && passed
+    passed = (await BasicResponse(server, [valid], 200)) && passed
+    app.Stop()
+    (await lifetime)!
+    return passed
+}
+
+async func BasicResponse(server: InProcessServer, headers: HttpHeader[], status: int) -> Task<bool> {
+    use response = (await server.Send(HttpMethod.Get, "/private", headers))!
+    if (int)response.StatusCode != status { return false }
+    if status == 200 { return (await HttpStringContent.Read(response.Content))! == "customer-42" }
+    let challenges = response.GetHeaderValues("WWW-Authenticate")
+    return challenges.Count == 1 && challenges[0] == "Basic realm=\"test\", charset=\"UTF-8\""
 }
 
 async func Expect(server: InProcessServer, expected: string) -> Task<bool> {

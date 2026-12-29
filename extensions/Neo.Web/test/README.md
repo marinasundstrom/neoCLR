@@ -48,3 +48,10 @@ running the compiled fixture on the JIT.
 The `Authentication` executable runs an in-process app with a deterministic
 handler registered through DI. It checks all three authentication outcomes
 across successive requests, including that an earlier user does not leak.
+
+The same fixture explicitly registers a test-only HTTP Basic handler on a second
+in-process app. It verifies the 401 challenge, malformed and duplicate headers,
+wrong credentials, and a valid UTF-8 password containing a colon. Only the test
+verifier knows the fixture credentials. No listener or shipping endpoint uses
+them. A network deployment of Basic requires HTTPS because Base64 credentials
+are reversible. [HTTP Basic specification](https://www.rfc-editor.org/rfc/rfc7617.html)

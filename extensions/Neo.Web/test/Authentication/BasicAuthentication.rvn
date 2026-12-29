@@ -1,0 +1,82 @@
+module NeoClr.WebTests
+
+import System.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.Result.*
+import System.Text.*
+import Neo.Web.*
+import Neo.Web.HttpContext
+
+// Test infrastructure only. The handler is active only when explicitly registered.
+interface BasicCredentialVerifier {
+    func Verify(username: string, password: string) -> Task<AuthenticationResult>
+}
+
+class BasicTestAuthentication : AuthenticationHandler {
+    val Challenge: string = "Basic realm=\"test\", charset=\"UTF-8\""
+    private val verifier: BasicCredentialVerifier
+
+    init(verifier: BasicCredentialVerifier) { self.verifier = verifier }
+
+    func Authenticate(context: HttpContext) -> Task<AuthenticationResult> {
+        let headers = context.Request.GetHeaderValues("Authorization")
+        if headers.Count == 0 { return Task.FromResult<AuthenticationResult>(AuthenticationResult.NoResult) }
+        if headers.Count != 1 { return Rejected() }
+        let bytes = headers[0].Utf8Bytes
+        var token = 0
+        while token < bytes.Length && bytes[token] != 32 { token += 1 }
+        let scheme = Encodings.Utf8.Decode(bytes[..token])!
+        if String.CompareOrdinalIgnoreCase(scheme, "Basic") != 0 {
+            return Task.FromResult<AuthenticationResult>(AuthenticationResult.NoResult)
+        }
+        while token < bytes.Length && bytes[token] == 32 { token += 1 }
+        let decoded = ArrayList<byte>()
+        if !DecodeToken(bytes[token..], decoded) { return Rejected() }
+        var separator = -1
+        for index in 0..decoded.Count {
+            let b = decoded[index]
+            if b < 32 || b == 127 { return Rejected() }
+            if b == 58 && separator == -1 { separator = index }
+        }
+        if separator == -1 { return Rejected() }
+        let Ok(username) = Encodings.Utf8.Decode(decoded[..separator]) else { return Rejected() }
+        let Ok(password) = Encodings.Utf8.Decode(decoded[(separator + 1)..decoded.Count]) else { return Rejected() }
+        return verifier.Verify(username, password)
+    }
+
+    private static func Rejected() -> Task<AuthenticationResult> =>
+        Task.FromResult<AuthenticationResult>(AuthenticationResult.Rejected)
+
+    private static func Digit(b: byte) -> int {
+        if b >= 65 && b <= 90 { return (int)b - 65 }
+        if b >= 97 && b <= 122 { return (int)b - 97 + 26 }
+        if b >= 48 && b <= 57 { return (int)b - 48 + 52 }
+        if b == 43 { return 62 }
+        if b == 47 { return 63 }
+        return -1
+    }
+
+    private static func DecodeToken(token: ReadOnlySpan<byte>, output: ArrayList<byte>) -> bool {
+        if token.Length == 0 || token.Length % 4 != 0 { return false }
+        var index = 0
+        while index < token.Length {
+            let a = Digit(token[index])
+            let b = Digit(token[index + 1])
+            let third = token[index + 2]
+            let fourth = token[index + 3]
+            index += 4
+            if a < 0 || b < 0 { return false }
+            output.Add((byte)(a * 4 + b / 16))
+            if third == 61 { return index == token.Length && fourth == 61 && b % 16 == 0 }
+            let c = Digit(third)
+            if c < 0 { return false }
+            output.Add((byte)((b % 16) * 16 + c / 4))
+            if fourth == 61 { return index == token.Length && c % 4 == 0 }
+            let d = Digit(fourth)
+            if d < 0 { return false }
+            output.Add((byte)((c % 4) * 64 + d))
+        }
+        return true
+    }
+}
