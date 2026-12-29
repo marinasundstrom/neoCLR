@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 2,
+  "types": [
+    {"name": "MassXmlConverter", "retain": ["constructors", "properties"]},
+    {"name": "Shipment", "retain": ["constructors", "properties", "customAttributes"]}
+  ],
+  "modules": [
+    {"assembly": "ShippingQuotes", "name": "", "retain": ["customAttributes"]}
+  ]
+}

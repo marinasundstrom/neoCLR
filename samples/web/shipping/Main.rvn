@@ -6,6 +6,8 @@ import System.Result.*
 import System.Optional.*
 import Neo.DependencyInjection.*
 import Neo.Localization.*
+import Neo.Units.*
+import System.Data.Xml.*
 import System.Storage.FileText.*
 import System.Web.Http.*
 import Neo.Web.*
@@ -95,6 +97,19 @@ async func Calculate(context: HttpContext, rates: ShippingRates, views: QuoteVie
     return views.Page(context, 200, result, destination, input)
 }
 
+// The same parcel can be requested as a shipment document or just its weight.
+func ShipmentPreview(grams: int) -> HttpResult {
+    if grams < 1 || grams > 1000000 { return TypedResults.BadRequest() }
+    let shipment = Shipment()
+    shipment.Weight = Mass.FromGrams(grams)
+    return TypedResults.Ok(shipment)
+}
+
+func ParcelWeight(grams: int) -> HttpResult {
+    if grams < 1 || grams > 1000000 { return TypedResults.BadRequest() }
+    return TypedResults.Ok(Mass.FromGrams(grams))
+}
+
 async func Main(args: string[]) -> Task<int> {
     if args.Length != 2 { Console.WriteLine("Usage: ShippingQuotes <http-port> <postgres-port>"); return 1 }
     let Ok(httpPort) = Int32.Parse(args[0]) else { return 1 }
@@ -106,11 +121,20 @@ async func Main(args: string[]) -> Task<int> {
     builder.Services.ConfigureWebServer(options => { options.Port = httpPort })!
     builder.Services.AddSingleton<ShippingRates>(PostgresShippingRates(PostgresDatabase("shipping", "postgres", pgPort, 5000)))!
     builder.Services.AddSingleton<QuoteViews>(views)!
+    builder.Services.ConfigureHttpJsonOptions(options => {
+        options.SerializerOptions.Converters.Add(MassJsonConverter())!
+    })!
+    let xml = XmlSerializerOptions()
+    xml.Converters.Add<Mass>("mass", MassXmlConverter())!
+    builder.Services.AddSingleton<XmlHttpOutputFormatter>(XmlHttpOutputFormatter([typeof(Shipment), typeof(Mass)], xml))!
+    builder.Formatting.AddOutput<XmlHttpOutputFormatter>("application/xml; charset=utf-8")!
     use app = builder.Build()!
     app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English, [Culture.SwedishSweden], [Language.Swedish])!
     app.UseStaticFiles("public")!
     app.MapGet("/", Home)!
     app.MapPost("/quote", Calculate)!
+    app.MapGet("/api/shipment", ShipmentPreview)!
+    app.MapGet("/api/weight", ParcelWeight)!
     let lifetime = app.RunAsync()
     Console.WriteLine("LISTENING http://127.0.0.1:" + app.GetLocalPort()!.ToString())
     let outcome = await lifetime

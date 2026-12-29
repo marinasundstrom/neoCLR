@@ -4,7 +4,7 @@ Choose a destination and enter a parcel weight in kilograms. The browser posts a
 
 ## Run locally
 
-Use a development SDK containing Neo.Web, Neo.Localization and System.Data.PostgreSql. Set `NeoClrBundleRoot` to the SDK root and put its tools on PATH. The prototype PostgreSQL binding connects to 127.0.0.1 with trust authentication. Use a disposable loopback-only database for this sample.
+Use a development SDK containing Neo.Web, Neo.Localization, Neo.Units and System.Data.PostgreSql. Set `NeoClrBundleRoot` to the SDK root and put its tools on PATH. The prototype PostgreSQL binding connects to 127.0.0.1 with trust authentication. Use a disposable loopback-only database for this sample.
 
 From this directory, initialize the sample database on your local PostgreSQL server:
 
@@ -15,6 +15,26 @@ psql -h 127.0.0.1 -U postgres -d shipping -v ON_ERROR_STOP=1 -f rates.sql
 ```
 
 Open [the quote page](http://127.0.0.1:5080/). Use `jit` as the first argument to run the same app on the JIT. The other arguments are the HTTP and PostgreSQL ports.
+
+## Request a shipment representation
+
+Use `GET /api/shipment?grams=1250` for the shipment document or
+`GET /api/weight?grams=1250` for the mass alone. Both accept whole grams from
+1 through 1,000,000 and return 400 for invalid weights. These previews do not
+create a shipment. The handler returns the same value for both media types.
+Neo.Web selects its formatter from the request’s `Accept` header.
+
+```sh
+curl -H 'Accept: application/json' 'http://127.0.0.1:5080/api/shipment?grams=1250'
+curl -H 'Accept: application/xml' 'http://127.0.0.1:5080/api/shipment?grams=1250'
+```
+
+The JSON weight contains a numeric value of 1.25 and the unit `kg`. In XML,
+the shipment and weight elements belong to `urn:shipping`, and the weight
+carries an unqualified `unit="kg"` attribute. Both representations use the
+[shipping label converters](../../shipping-labels/README.md).
+
+Run `python3 check-api.py http://127.0.0.1:5080` to check the HTML form, both representations and the error responses.
 
 ## Test from a phone
 

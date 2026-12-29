@@ -869,6 +869,7 @@ representations before Build. These types belong to `Neo.Web.Http`:
 | `JsonHttpOutputFormatter.init()`, `CanWrite`, `Write` | Built-in bounded JSON serializer; null becomes JSON null. CanWrite admits types for serialization; unsupported values return InvalidOptions. Native DTO properties need reflection retention. UTF-8 only. |
 | `XmlHttpOutputFormatter.init()` | Enable string, int and bool mappings. Register the formatter and a media type before Build. |
 | `XmlHttpOutputFormatter.init(objectTypes: TypeInfo[])` | Also enable exact object types passing XmlSerializer.CanSerialize at construction. Supply explicit typeof tokens with retained public properties. Unsupported mappings are skipped. |
+| `XmlHttpOutputFormatter.init(objectTypes: TypeInfo[], options: XmlSerializerOptions)` | Use these XML converter registrations when checking the allowlist and writing response bodies. |
 | `XmlHttpOutputFormatter.CanWrite`, `Write` | CanWrite checks scalars and the captured mappings. After selection Write returns buffered UTF-8 HttpMemoryContent with the negotiated media type. Nulls and serialization errors return InvalidOptions and a sanitized 500. |
 | `TextHttpOutputFormatter.init()`, `CanWrite`, `Write` | Built-in UTF-8 formatter for strings; other types reject capability selection. |
 | `WebError.NotAcceptable` | No enabled, supported representation satisfies Accept and the explicit result constraint; the pipeline returns 406. |

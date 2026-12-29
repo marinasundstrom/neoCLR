@@ -21720,7 +21720,7 @@ This does not admit executable open types or change metadata encoding. See the
 
 The neoCLR code generator and native root probe admit 12,288 selected functions.
 The 8,192 clone and raw linked declaration budgets remain separate, as does the
-16,384 intermediate function budget. These are native implementation bounds.
+24,576 intermediate function budget. These are native implementation bounds.
 Raven source semantics, Runtime Contract settings, temporary CLI encoding and
 native metadata are unchanged. [Evidence](validation/native-function-capacity-20261212/README.md).
 
