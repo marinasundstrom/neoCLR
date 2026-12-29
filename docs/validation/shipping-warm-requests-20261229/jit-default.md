@@ -142,6 +142,21 @@ The linker restores original declarations in its report for both selected and ex
 
 A private release binary contained both lookup implementations. Each pair used the same shipping assembly, host, PostgreSQL service and loopback request. Scan and index processes started together, first in lazy mode and then in eager mode. Restoration timing includes index construction, updates and disposal. First-page timing also includes serializing the final module and report in each process. Each process verified the English home page and the 120.00 quote for 2.5 kg to Sweden. The complete serialized outputs matched byte for byte in all four runs, including specialization discovery order. Each configuration ran once on a shared machine, so the restoration timings give a more direct measure of the change than the first-page timings. [Output hashes, lookup counts and timing samples](source-identity-restoration.json)
 
+### Looking up existing method instances
+
+After resolving the source method and checking its constraints, the specializer looks for an existing instance with the same owner type arguments and method arguments. The linker now keeps instance positions grouped by source method for the lifetime of one expansion. It compares argument vectors within that group, keeps the original discovery order and uses the existing vectors for reporting. Explicit host roots enter the same index.
+
+Over the shipping app’s two specialization passes, each run observed 170,374 hits and 22,246 misses. The original scan compared 956,900,595 candidate instances. The indexed lookup compared 4,242,120. At the end of the larger pass, the index reserved 504,096 bytes in its vectors, excluding allocator overhead. The largest group contained 258 instances.
+
+| Engine | Existing-instance lookup, scan → index | Specialization passes, scan → index | Launch to first verified page, scan → index |
+| --- | ---: | ---: | ---: |
+| Lazy JIT | 1.414 → 0.237 s | 217.67 → 215.09 s | 503.95 → 501.10 s |
+| Eager JIT | 1.008 → 0.132 s | 153.33 → 152.88 s | 572.51 → 572.93 s |
+
+A private release probe timed exact-instance searches in method resolution, after overload resolution and constraint checks and before cloning the result. It derived comparisons from the first match position or the length searched on a miss. The specialization timer includes the lookup, index maintenance and worklist processing from context construction through final report creation. Entry and host-root admissions are included in the instance totals and have their own admission path. A miss assigns an instance row. Body rewriting and discovery occur when the worklist processes that row.
+
+Each engine ran one simultaneous scan/index pair on private loopback ports. Both paths served the English home page and the expected 120.00 PostgreSQL quote. All four final linked modules and reports matched the previous shipping output byte for byte. The report file creation and launch log creation timestamps give an approximate link-completion boundary. The interval from that boundary to listening includes report serialization, JIT preparation and managed initialization. The timing record also gives the first request interval from observation of the listener. These runs measured one home request per process and did not instrument Cranelift or count compiled bodies. Startup is subject to host load. The isolated lookup timing and comparison counts support using the index. Lookup accounted for less than 1% of the original specialization time in this workload. [Per-pass counts, timings, index capacity and hashes](method-instance-lookup.json)
+
 ### CoreCLR reference workload
 
 A .NET 11.0.0 ASP.NET Core app serves a small English HTML form and handles the same Swedish-destination quote through a parameterized Npgsql query against the same local PostgreSQL rates table. It registers the data source with dependency injection and disables connection pooling. It omits the shipping app’s accounts, localization, serialization and other endpoints. This measures a common request path and illustrates the effects of CoreCLR settings. It cannot measure a framework-to-framework speed ratio. [Reference app](coreclr-quote/Program.cs)
