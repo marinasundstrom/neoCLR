@@ -208,9 +208,60 @@ internal class OpenApiDocument {
                 Append("}},")
             }
         }
+        FormBody(endpoint)
         Responses(endpoint)
         Append("}")
         return Ok(())
+    }
+
+    private func FormBody(endpoint: EndpointDescriptor) {
+        var hasForm = false
+        var needsFile = false
+        for parameter in endpoint.Parameters {
+            if parameter.Source == EndpointParameterSource.Form {
+                hasForm = true
+                if parameter.ParameterType.Equals(typeof(HttpFormFile)) || parameter.ParameterType.Equals(typeof(List<HttpFormFile>)) {
+                    needsFile = true
+                }
+            }
+        }
+        if !hasForm { return }
+        Append("\"requestBody\":{\"required\":true,\"content\":{")
+        if !needsFile {
+            Quote("application/x-www-form-urlencoded")
+            Append(":")
+            FormSchema(endpoint)
+            Append(",")
+        }
+        Quote("multipart/form-data")
+        Append(":")
+        FormSchema(endpoint)
+        Append("}},")
+    }
+
+    private func FormSchema(endpoint: EndpointDescriptor) {
+        Append("{\"schema\":{\"type\":\"object\",\"properties\":{")
+        let required = ArrayList<string>()
+        for parameter in endpoint.Parameters {
+            if parameter.Source != EndpointParameterSource.Form || parameter.ParameterType.Equals(typeof(FormCollection)) ||
+                parameter.ParameterType.Equals(typeof(List<HttpFormFile>)) { continue }
+            if required.Count > 0 { Append(",") }
+            required.Add(parameter.BindingName)
+            Quote(parameter.BindingName)
+            Append(":")
+            if parameter.ParameterType.Equals(typeof(HttpFormFile)) { Append("{\"type\":\"string\",\"format\":\"binary\"}") }
+            else { Schema(parameter.ParameterType) }
+        }
+        Append("}")
+        if required.Count > 0 {
+            Append(",\"required\":[")
+            for i in 0..required.Count {
+                if i > 0 { Append(",") }
+                Quote(required[i])
+            }
+            Append("]")
+        }
+        Append("}}")
     }
 
     private func Parameter(name: string, location: string, type: TypeInfo) {

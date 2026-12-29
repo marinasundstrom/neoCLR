@@ -9,7 +9,7 @@ import System.Web.Http.*
 import Neo.Web.Http.*
 
 /// Where the handler binder obtains an argument. Route, Query and Body are required client inputs.
-public enum EndpointParameterSource { Service, Context, Route, Query, Body, Request, Response, CancellationToken }
+public enum EndpointParameterSource { Service, Context, Route, Query, Body, Request, Response, CancellationToken, Form }
 
 /// A handler parameter in declaration order, including its resolved binding source.
 public class EndpointParameter {

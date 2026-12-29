@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 5,
+  "types": [],
+  "moduleCatalogs": [
+    "[\"FormBinding\",\"1.0.0.0\",\"\",\"\",\"0\"]"
+  ],
+  "moduleFunctions": [
+    {
+      "assembly": "[\"FormBinding\",\"1.0.0.0\",\"\",\"\",\"0\"]",
+      "name": "NeoClr.WebTests",
+      "customAttributes": true
+    }
+  ]
+}

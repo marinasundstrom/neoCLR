@@ -37,3 +37,10 @@ middleware. Build its project against the development bundle, then invoke
 `python3 StaticFiles/verify.py <neoCLR run command ending in -->`. The driver
 creates a disposable public directory and checks exact binary bytes, HEAD,
 content types, missing files, unsupported methods and path handling.
+
+[FormBinding](FormBinding/Main.rvn) is an in-process consumer of the public
+endpoint binder. Its upload handler accepts a parsed form, a named file, all
+uploaded files and a named integer field. The fixture checks the resulting
+response, registration conflicts, 400 and 415 responses, and the OpenAPI
+request body. Pass `--reflection-roots FormBinding/reflection.json` when
+running the compiled fixture on the JIT.

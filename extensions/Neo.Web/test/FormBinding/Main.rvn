@@ -1,0 +1,61 @@
+module NeoClr.WebTests
+
+import System.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.Http.*
+
+func Upload(form: FormCollection, attachment: HttpFormFile, files: List<HttpFormFile>,
+    [FromForm(Name: "copies")] count: int) -> string =>
+    attachment.FileName + "/" + files.Count.ToString() + "/" + form.Fields.Count.ToString() + "/" + count.ToString()
+
+func Label([FromForm] title: string) -> string => title
+func Mirror([FromBody] value: string) -> string => value
+func Conflict(form: FormCollection, [FromBody] message: string) -> string => message
+
+async func Main() -> Task<int> {
+    let server = InProcessServer()
+    use builder = WebApplication.CreateBuilder()
+    builder.Services.AddSingleton<WebServer>(server)!
+    builder.Services.AddOpenApi()!
+    use app = builder.Build()!
+    if app.MapPost("/invalid", Conflict) is Ok(_) { return 1 }
+    app.MapPost("/upload", Upload)!
+    app.MapPost("/label", Label)!
+    app.MapPost("/body", Mirror)!
+    let doc = app.GenerateOpenApi("Form binding", "v1")!
+    if !doc.ContainsOrdinal("multipart/form-data") || !doc.ContainsOrdinal("application/x-www-form-urlencoded") ||
+        !doc.ContainsOrdinal("\"attachment\":{\"type\":\"string\",\"format\":\"binary\"}") { return 2 }
+    let lifetime = app.RunAsync()
+    let outcome = await Check(server)
+    app.Stop()
+    (await lifetime)!
+    return outcome
+}
+
+async func Expect(server: InProcessServer, path: string, header: HttpHeader, body: string,
+    status: int, expected: string) -> Task<bool> {
+    use response = (await server.Send(HttpMethod.Post, path, [header], HttpStringContent(body)))!
+    if (int)response.StatusCode != status { return false }
+    return (await HttpStringContent.Read(response.Content))! == expected
+}
+
+async func Check(server: InProcessServer) -> Task<int> {
+    let encoded = HttpHeader("Content-Type", "application/x-www-form-urlencoded")
+    if !(await Expect(server, "/label", encoded, "title=Hello+Raven", 200, "Hello Raven")) { return 3 }
+    let multipart = HttpHeader("Content-Type", "multipart/form-data; boundary=a")
+    let data = "--a\r\nContent-Disposition: form-data; name=\"copies\"\r\n\r\n2\r\n--a\r\nContent-Disposition: form-data; name=\"extra\"; filename=\"extra.txt\"\r\n\r\nabc\r\n--a\r\nContent-Disposition: form-data; name=\"attachment\"; filename=\"invoice.pdf\"\r\n\r\nxyz\r\n--a--\r\n"
+    if !(await Expect(server, "/upload", multipart, data, 200, "invoice.pdf/2/1/2")) { return 4 }
+    if !(await Expect(server, "/upload", multipart, "--a--\r\n", 400, "Bad request")) { return 5 }
+    if !(await Expect(server, "/label", encoded, "title=a&title=b", 400, "Bad request")) { return 6 }
+    let json = HttpHeader("Content-Type", "application/json")
+    if !(await Expect(server, "/label", json, "{}", 415, "Unsupported media type")) { return 7 }
+    if !(await Expect(server, "/body", json, "\"hello\"", 200, "hello")) { return 8 }
+    Console.WriteLine("Form handler parameters, JSON body binding and OpenAPI passed")
+    return 0
+}
