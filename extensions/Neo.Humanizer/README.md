@@ -20,11 +20,11 @@ The parameterless overload uses invariant digits and English suffixes. Pass a cu
 | `42.ToOrdinalWords(culture)` | forty-second | fyrtioandra |
 | `42.Ordinalize(culture)` | 42nd | 42:a |
 
-Both word methods accept the full signed `int` range. Omit the culture for invariant English. British English includes “and” in readings such as “one hundred and one”. US and invariant English use “one hundred one”. Swedish uses standalone `ett` and the ordinal forms `första` and `andra`. French also supports cardinal and ordinal words. A culture without a rule for the requested form receives localized digits. [Runnable number words sample](../../samples/humanizer/) · [Swedish CLDR spellout rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/sv.xml)
+Both word methods accept the full signed `int` range. Omit the culture for invariant English. British English includes “and” in readings such as “one hundred and one”. US and invariant English use “one hundred one”. Swedish uses standalone `ett` and the ordinal forms `första` and `andra`. French also supports cardinal and ordinal words. A culture without a rule for the requested form receives localized digits. [Runnable number words sample](../../samples/humanizer/) · [Swedish CLDR spellout rules](https://github.com/unicode-org/cldr/blob/release-48/common/rbnf/sv.xml)
 
 ### Describe a position in French
 
-For a first position, the default is masculine: `1.Ordinalize(culture)` gives `1er` and `1.ToOrdinalWords(culture)` gives `premier`. Pass `GrammaticalGender.Feminine` to get `1re` and `première`. Both genders use `21e` and `vingt-et-unième` for 21. At 90, the numeric form is `90e` in both regions. The word is `quatre-vingt-dixième` in France and `nonantième` in Switzerland. [French ordinal rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/fr.xml) · [Swiss French ordinal rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/fr_CH.xml)
+For a first position, the default is masculine: `1.Ordinalize(culture)` gives `1er` and `1.ToOrdinalWords(culture)` gives `premier`. Pass `GrammaticalGender.Feminine` to get `1re` and `première`. Both genders use `21e` and `vingt-et-unième` for 21. At 90, the numeric form is `90e` in both regions. The word is `quatre-vingt-dixième` in France and `nonantième` in Switzerland. [French ordinal rules](https://github.com/unicode-org/cldr/blob/release-48/common/rbnf/fr.xml) · [Swiss French ordinal rules](https://github.com/unicode-org/cldr/blob/release-48/common/rbnf/fr_CH.xml)
 
 ### Choose Swedish en or ett
 
@@ -36,7 +36,7 @@ let sv = Culture.SwedishSweden
 1.ToWords(sv, GrammaticalGender.Neuter) // ett
 ```
 
-The same choice gives `tjugoen` or `tjugoett` for 21. Scale words have their own agreement: one million is `en miljon` with either gender. English number words and the localized-digit fallback for other languages keep their existing forms. [Swedish CLDR cardinal rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/sv.xml)
+The same choice gives `tjugoen` or `tjugoett` for 21. Scale words have their own agreement: one million is `en miljon` with either gender. English number words and the localized-digit fallback for other languages keep their existing forms. [Swedish CLDR cardinal rules](https://github.com/unicode-org/cldr/blob/release-48/common/rbnf/sv.xml)
 
 ## Display a counted noun
 
@@ -63,7 +63,7 @@ Use the same noun with either French culture. Both give `une lettre` for one and
 | 80 | quatre-vingts lettres | huitante lettres |
 | 91 | quatre-vingt-onze lettres | nonante-et-une lettres |
 
-The Swiss profile follows CLDR's choice of `huitante`. For an exact million or milliard expressed in words, the default phrase is `de` plus the plural, as in `un million de fichiers`. Supply the fourth noun argument for elision, as in `CountedNoun("arbre", "arbres", GrammaticalGender.Masculine, "d’arbres")`. [France spellout rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/fr.xml) · [Swiss spellout rules](https://github.com/unicode-org/cldr/blob/main/common/rbnf/fr_CH.xml)
+The Swiss profile follows CLDR's choice of `huitante`. For an exact million or milliard expressed in words, the default phrase is `de` plus the plural, as in `un million de fichiers`. Supply the fourth noun argument for elision, as in `CountedNoun("arbre", "arbres", GrammaticalGender.Masculine, "d’arbres")`. [France spellout rules](https://github.com/unicode-org/cldr/blob/release-48/common/rbnf/fr.xml) · [Swiss spellout rules](https://github.com/unicode-org/cldr/blob/release-48/common/rbnf/fr_CH.xml)
 
 ## Let the translation choose the form
 
@@ -109,4 +109,16 @@ Labels preserve words written entirely in capitals. Identifier conversions apply
 
 Include `--with-humanizer` when building the native library bundle. The [consumer tests](tests/Main.rvn) exercise the extensions through a compiled library.
 
-The name follows Humanizer's distinction between numeric ordinals, cardinal words and ordinal words. The suffix rules follow CLDR's English and Swedish ordinal categories. [Humanizer number scenarios](https://humanizr.net/docs/scenarios/numbers-in-words-and-ordinals/) · [CLDR language rules](https://www.unicode.org/cldr/charts/49/supplemental/language_plural_rules.html)
+## Sources and coverage
+
+Unicode CLDR supplies the locale rules. Release 48 is the comparison baseline for the sources below. Neo.Humanizer implements the supported forms in Raven, so formatting works offline and gives repeatable results across engines.
+
+| Question | Source and how we use it |
+| --- | --- |
+| How do we spell a number or a position? | CLDR’s rule-based number formatting data supplies the words, agreement and regional variants. For example, 90th is `quatre-vingt-dixième` in France and `nonantième` in Switzerland. [English](https://github.com/unicode-org/cldr/blob/release-48/common/rbnf/en.xml) · [Swedish](https://github.com/unicode-org/cldr/blob/release-48/common/rbnf/sv.xml) · [French](https://github.com/unicode-org/cldr/blob/release-48/common/rbnf/fr.xml) · [Swiss French](https://github.com/unicode-org/cldr/blob/release-48/common/rbnf/fr_CH.xml) |
+| Which noun form or numeric ordinal suffix applies? | Neo.Localization selects the cardinal category. Neo.Humanizer uses ordinal rules for positions and the locale’s digit-ordinal spellings for suffixes such as French `er` and `re`. [Cardinal rules](https://github.com/unicode-org/cldr/blob/release-48/common/supplemental/plurals.xml) · [Ordinal rules](https://github.com/unicode-org/cldr/blob/release-48/common/supplemental/ordinals.xml) |
+| Why expose separate operations for digits, words and quantities? | .NET Humanizer provides the API precedent. In neoCLR, callers can supply the culture and carry noun forms and gender together in a `CountedNoun`. [Numbers and ordinals](https://humanizr.net/docs/scenarios/numbers-in-words-and-ordinals/) · [Inflection and quantities](https://humanizr.net/docs/scenarios/inflection-and-quantities/) |
+
+Coverage is specific to each operation. For example, CLDR defines a French `many` cardinal category for certain multiples of a million. Today Neo.Localization selects `one` or `other` for French, and a counted noun supplies two forms. [Implemented plural rules](../Neo.Localization/src/Neo.Localization.Abstractions/Neo/Localization/PluralRules.rvn)
+
+When updating a locale, record the upstream release and rule file, compare the affected forms with the previous baseline, and add expected strings for any changed behavior. Run the same examples on the interpreter and JIT. The French tests include gender at 1, compounds at 21 and regional changes at 70, 80 and 90. [Consumer tests](tests/Main.rvn)
