@@ -26,6 +26,15 @@ Supply a nonnegative 32-bit integer. A missing, malformed, out-of-range or negat
 
 The combined provider uses the request’s number conventions and the selected catalogue’s language for wording. The inbox falls back to English for French requests. Both endpoints report the language actually served. The inbox’s typed response also varies on `Accept` because Neo.Web negotiates its representation. [English catalogue](resources/en.json) · [Swedish catalogue](resources/sv.json)
 
+## Read the count as JSON
+
+Request `GET /inbox.json?count=21` with `Accept: application/json`. The handler returns a JSON object. Its integer `count` is suitable for calculations, and its string `label` is ready to display.
+
+| Accept-Language | JSON response |
+| --- | --- |
+| `en-US` | `{"count":21,"label":"Inbox: 21 files."}` |
+| `sv-SE` | `{"count":21,"label":"Inkorgen innehåller tjugoen filer."}` |
+
 ## Run the sample
 
 Set `NeoClrBundleRoot` to a matching development SDK and put its compiler and runtime on your path (or set `RVNC` and `NEOCLR`). From this folder, run:
@@ -35,4 +44,4 @@ Set `NeoClrBundleRoot` to a matching development SDK and put its compiler and ru
 ./run.sh jit
 ```
 
-The JIT runner retains parameter attribute metadata for the class containing the bound inbox handler. Each run starts an ephemeral loopback listener, sends requests, checks the status, body and headers, then stops the application. The checks include weighted preferences, wildcard exclusion, malformed input and the US English default for an absent header.
+The JIT runner retains endpoint parameter attributes for the bound inbox handlers. Each run starts an ephemeral loopback listener, sends requests, checks the status, body and headers, then stops the application. The checks include weighted preferences, wildcard exclusion, malformed input and the US English default for an absent header.

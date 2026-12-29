@@ -3,6 +3,7 @@ module Examples.WebLocalization
 import System.*
 import System.Result.*
 import System.Concurrency.Tasks.*
+import System.Data.Json.*
 import System.Globalization.*
 import System.Time.*
 import System.Web.Http.*
@@ -39,6 +40,19 @@ class LocalizedEndpoints {
 
     func Inbox(context: HttpContext, count: int) -> HttpResult {
         if count < 0 { return TypedResults.BadRequest() }
+        return TypedResults.Ok(InboxLabel(context, count))
+    }
+
+    func InboxJson(context: HttpContext, count: int) -> HttpResult {
+        if count < 0 { return TypedResults.BadRequest() }
+        let body = JsonObject.Create([
+            "count": JsonNumber.Parse(count.ToString())!,
+            "label": JsonString(InboxLabel(context, count))
+        ])!
+        return TypedResults.Ok(body)
+    }
+
+    private func InboxLabel(context: HttpContext, count: int) -> string {
         let useSwedish = context.UILanguage.Code == "sv"
         let messages = if useSwedish { swedish } else { english }
         let wording = if useSwedish { Culture.SwedishSweden } else { Culture.EnglishUnitedStates }
@@ -46,7 +60,7 @@ class LocalizedEndpoints {
         let provider = FormatProvider.Combine(context.Culture.NumberFormat, wording)
         let message = messages.Format("Inbox", provider, HumanizedQuantity(count, files))
         SetLanguage(context, wording.Language.Code)
-        return TypedResults.Ok(message)
+        return message
     }
 
     private func Respond(context: HttpContext, language: string, message: string) -> Task<Result<unit, WebError>> {
@@ -75,6 +89,27 @@ async func Check(client: HttpClient, url: string, preferences: string[], languag
     Console.WriteLine(body)
 }
 
+async func CheckInboxJson(client: HttpClient, url: string, count: int, preference: string, language: string, label: string) -> Task<()> {
+    use request = HttpClientRequest.Create(HttpMethod.Get, url + "?count=" + count.ToString())!
+    request.Headers.Append("Accept", "application/json")!
+    request.Headers.Append("Accept-Language", preference)!
+    use response = (await client.Send(request))!
+    let body = (await HttpStringContent.Read(response.Content))!
+    let media = MediaType.Parse(response.GetHeaderValues("Content-Type")[0])!
+    if (int)response.StatusCode != 200 || media.Type != "application" || media.SubType != "json" ||
+        response.GetHeaderValues("Content-Language")[0] != language ||
+        response.GetHeaderValues("Vary")[0] != "Origin, Accept, Accept-Language" {
+        Panic("Unexpected JSON inbox response: " + ((int)response.StatusCode).ToString() + " " + media.ToString() + " " + body)
+    }
+    if JsonSerializer.DeserializeNode(body)! is JsonObject inbox && inbox.Count == 2 &&
+        inbox["count"] is JsonNumber number && number.AsInt32()! == count &&
+        inbox["label"] is JsonString text && text.Value == label {
+        Console.WriteLine(body)
+        return
+    }
+    Panic("Unexpected JSON inbox body: " + body)
+}
+
 async func CheckInbox(client: HttpClient, inbox: string) -> Task<()> {
     let vary = "Origin, Accept, Accept-Language"
     await Check(client, inbox + "?count=0", ["en-US"], "en", "Inbox: 0 files.", vary)
@@ -101,6 +136,7 @@ async func Main() -> Task<()> {
         [Culture.SwedishSweden, Culture.FrenchFrance, Culture.FrenchSwitzerland], [Language.French, Language.Swedish])!
     _ = app.MapContext("GET", "/elapsed", endpoints.Elapsed)!
     _ = app.MapGet("/inbox", endpoints.Inbox)!
+    _ = app.MapGet("/inbox.json", endpoints.InboxJson)!
     let lifetime = app.RunAsync()
     let baseUrl = "http://127.0.0.1:" + app.GetLocalPort()!.ToString()
     let url = baseUrl + "/elapsed"
@@ -116,6 +152,13 @@ async func Main() -> Task<()> {
     await Check(client, url, ["sv;q=invalid, de"], "en", english)
     await Check(client, url, [], "en", english)
     await CheckInbox(client, baseUrl + "/inbox")
+    let json = baseUrl + "/inbox.json"
+    await CheckInboxJson(client, json, 0, "en-US", "en", "Inbox: 0 files.")
+    await CheckInboxJson(client, json, 0, "sv-SE", "sv", "Inkorgen innehåller noll filer.")
+    await CheckInboxJson(client, json, 1, "en-US", "en", "Inbox: 1 file.")
+    await CheckInboxJson(client, json, 1, "sv-SE", "sv", "Inkorgen innehåller en fil.")
+    await CheckInboxJson(client, json, 21, "en-US", "en", "Inbox: 21 files.")
+    await CheckInboxJson(client, json, 21, "sv-SE", "sv", "Inkorgen innehåller tjugoen filer.")
     app.Stop()
     (await lifetime)!
 }
