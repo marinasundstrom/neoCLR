@@ -132,6 +132,8 @@ Pass `HumanizedDate(published, comparisonDate)` to `String.Format` or to a local
 
 ## Elapsed time in translated messages
 
+A combined provider can select Swedish wording and Egyptian Arabic digits for both relative arguments. A date twelve days in the past displays as `för ١٢ dagar sedan`, and an instant one hour ahead displays as `om ١ timme`.
+
 Pass `HumanizedInstant(start, asOf)` and `HumanizedDuration(elapsed)` as arguments. Each translation selects its own presentation.
 
 For a humanized duration, the provider’s culture selects unit names and plurals. Its number conventions supply the digits and negative sign. For example, `FormatProvider.Combine(Culture.ArabicEgypt.NumberFormat, Culture.SwedishSweden)` renders 62 minutes as `١ timme, ٢ minuter`. Temporal unit names use the same cardinal rule as counted nouns. For example, a duration below one second displays as `0 seconds` in English, `0 sekunder` in Swedish and `0 seconde` in French.

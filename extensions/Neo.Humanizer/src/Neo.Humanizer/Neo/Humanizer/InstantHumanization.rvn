@@ -1,5 +1,6 @@
 module Neo.Humanizer
 
+import System.*
 import System.Globalization.*
 import System.Time.*
 
@@ -8,7 +9,10 @@ public extension InstantHumanization for Instant {
     /// Uses the largest whole day, hour, minute or second and the direction from relativeTo.
     /// English, Swedish and French use localized wording, including “maintenant” for French differences under one second.
     /// Other languages use the target's UTC text.
-    func Humanize(relativeTo: Instant, culture: Culture) -> string {
+    func Humanize(relativeTo: Instant, culture: Culture) -> string => self.HumanizeWithProvider(relativeTo, culture)
+
+    internal func HumanizeWithProvider(relativeTo: Instant, provider: FormatProvider) -> string {
+        let culture = Culture.ForFormatting(provider)
         if !TemporalWords.Supports(culture) { return self.ToString() }
         let target = self.UnixTimeTicks
         let origin = relativeTo.UnixTimeTicks
@@ -21,10 +25,11 @@ public extension InstantHumanization for Instant {
                 _ => "now"
             }
         }
-        let amount = if seconds >= 86400L { TemporalWords.Count(seconds / 86400L, TemporalUnit.Day, culture) }
-            else if seconds >= 3600L { TemporalWords.Count(seconds / 3600L, TemporalUnit.Hour, culture) }
-            else if seconds >= 60L { TemporalWords.Count(seconds / 60L, TemporalUnit.Minute, culture) }
-            else { TemporalWords.Count(seconds, TemporalUnit.Second, culture) }
+        let numbers = NumberFormat.ForFormatting(provider)
+        let amount = if seconds >= 86400L { TemporalWords.Count(seconds / 86400L, TemporalUnit.Day, culture, numbers) }
+            else if seconds >= 3600L { TemporalWords.Count(seconds / 3600L, TemporalUnit.Hour, culture, numbers) }
+            else if seconds >= 60L { TemporalWords.Count(seconds / 60L, TemporalUnit.Minute, culture, numbers) }
+            else { TemporalWords.Count(seconds, TemporalUnit.Second, culture, numbers) }
         return TemporalWords.Relative(amount, future, culture)
     }
 }

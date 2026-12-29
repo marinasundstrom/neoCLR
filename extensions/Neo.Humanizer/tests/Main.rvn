@@ -18,6 +18,7 @@ func Main() {
     CheckTemporal()
     CheckTemporalArguments()
     CheckSwedishDurationProvider()
+    CheckSwedishRelativeProvider()
     Check(2.Ordinalize(), "2nd")
     let sv = Culture.SwedishSweden
     Check(3.Ordinalize(sv), "3:e")
@@ -272,6 +273,25 @@ func CheckSwedishDurationProvider() {
     Check(captured.Render(provider), expected)
     Check(resources.Format("Elapsed", provider, elapsed), expected)
     Check(String.Format(provider, "{0:humanized}", HumanizedDuration(Duration.FromTicks(1L))), "٠ sekunder")
+}
+
+func CheckSwedishRelativeProvider() {
+    let provider = FormatProvider.Combine(Culture.ArabicEgypt.NumberFormat, Culture.SwedishSweden)
+    let date = Date.Create(2024, 3, 1)!
+    let publication = HumanizedDate(date.AddDays(-12)!, date)
+    let now = Instant.Parse("2024-03-01T10:00:00Z")!
+    let next = HumanizedInstant(Instant.Parse("2024-03-01T11:00:00Z")!, now)
+    let expected = "Publicerad för ١٢ dagar sedan, nästa om ١ timme"
+    let resources = JsonLocalizerProvider.Create("{\"Schedule\":\"Publicerad {0:relative}, nästa {1:relative}\"}")!
+
+    Check(String.Format(provider, "Publicerad {0:relative}, nästa {1:relative}", publication, next), expected)
+    let captured: FormattableText = "Publicerad ${publication:relative}, nästa ${next:relative}"
+    Check(captured.Render(provider), expected)
+    Check(resources.Format("Schedule", provider, publication, next), expected)
+    Check(String.Format(provider, "{0:relative} / {1:relative}", HumanizedDate(date, date), HumanizedInstant(now, now)), "i dag / nu")
+    let calendar = Culture.HebrewIsrael.DateTimeFormat.WithCalendar(Calendar.Hebrew)
+    let fallback = FormatProvider.Combine(calendar, Culture.HindiIndia)
+    Check(String.Format(fallback, "{0:relative}", publication), publication.Value.ToString("", calendar))
 }
 
 func CheckTemporalArguments() {
