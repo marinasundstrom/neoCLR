@@ -4,6 +4,8 @@
 
 The author asked for authentication contracts that can be mocked and extended, as a separate slice from shipping idempotency. ASP.NET Core is the reference model. Neo.Web resolves a handler from the request scope and exposes the identity to later pipeline stages. Raven's closed authentication result keeps verified identity, absent credentials and rejected credentials distinguishable. The author then asked for endpoint `RequireAuthorization()`, citing [ASP.NET Core authorization](https://learn.microsoft.com/en-us/aspnet/core/security/authorization/introduction). The next slice adds the verified-user requirement and an optional application-defined policy. The author identified `AllowAnonymous()` as a later extension. With public endpoints as the default, its first concrete use is overriding an inherited or fallback policy.
 
+The author asked to make cookie authentication visible in the shipping demo: post a sign-in form and open a different screen. The sample serves a private account page through an authorized route and exercises the flow with a real browser. Its single-account session lives in memory. [Sample and browser check](../samples/web/shipping/README.md#sign-in-to-the-customer-account)
+
 ## 2026-12-29 — Execution engines for development and deployment
 
 After testing the shipping quote through localhost and a phone tunnel, the author identified the JIT as the preferred engine for application development and AOT as the deployment target. The author also wants the interpreter as a comparison when diagnosing shared bottlenecks. The [shipping measurements](validation/shipping-warm-requests-20261229/README.md#postgresql-connection-setup-and-scheduling) illustrate why both the engine and the network path matter.

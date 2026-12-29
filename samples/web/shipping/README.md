@@ -103,3 +103,19 @@ Start a separate local instance with the seeded rates and run
 `python3 benchmark.py 5080` from this directory. The client warms the four routes,
 then reports latency, successful requests per second and failures with one and four
 clients. Use `--rounds` and `--clients` to change the workload.
+
+## Sign in to the customer account
+
+Set `SHIPPING_DEMO_PASSWORD` before starting the app to enable the **Sign in**
+link on the quote page. Use the username `customer` and the password you set.
+The browser posts the form to `/login` and follows a redirect to `/account`.
+Refresh the page to reuse the session, or select **Sign out** to end it.
+
+This demo has one account and one in-memory session. A new login replaces the
+previous session. The account HTML lives outside the public directory and its
+route requires authorization. Run the browser check with the same environment
+variable and the running app’s address:
+
+```sh
+.venv/bin/python check-account.py http://127.0.0.1:5080
+```

@@ -17,15 +17,24 @@ async func Main(args: string[]) -> Task<int> {
     let Ok(httpPort) = Int32.Parse(args[0]) else { return 1 }
     let Ok(pgPort) = Int32.Parse(args[1]) else { return 1 }
     if httpPort < 0 || httpPort > 65535 || pgPort < 1 || pgPort > 65535 { return 1 }
-    let Ok(views) = LoadQuoteViews() else { return 1 }
+    let configured = Environment.GetEnvironmentVariable("SHIPPING_DEMO_PASSWORD")!
+    let password = match configured {
+        Some(let value) => value
+        _ => ""
+    }
+    let accountsEnabled = !password.IsEmpty
+    let Ok(views) = LoadQuoteViews(accountsEnabled) else { return 1 }
     use builder = WebApplication.CreateBuilder()
     builder.Services.ConfigureWebServer(options => { options.Port = httpPort })!
     let database = PostgresDatabase("shipping", "postgres", pgPort, 5000)
     builder.Services.AddSingleton<ShippingRates>(PostgresShippingRates(database))!
     builder.Services.AddSingleton<ShipmentStore>(ShipmentStore(database))!
     builder.Services.AddSingleton<QuoteViews>(views)!
+    let accounts = CustomerAccount(password)
+    if accountsEnabled { builder.Services.AddSingleton<AuthenticationHandler>(accounts)! }
     ConfigureShipmentSerialization(builder)
     use app = builder.Build()!
+    if accountsEnabled { accounts.MapRoutes(app) }
     MapQuotePages(app)
     app.MapPost("/api/shipments", SubmitShipment)!.AddEndpointFilter(RequireSubmissionKey)!
     app.MapGet("/api/shipment", ShipmentPreview)!

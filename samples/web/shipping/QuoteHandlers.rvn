@@ -50,11 +50,12 @@ async func Calculate(request: HttpServerRequest, rates: ShippingRates, views: Qu
     return views.Quote(kg, rate, destination, input)
 }
 
-func LoadQuoteViews() -> Result<QuoteViews, FileReadError | JsonStringMapError> {
+func LoadQuoteViews(accountsEnabled: bool = false) -> Result<QuoteViews, FileReadError | JsonStringMapError> {
     let template = ReadAllTextSync("quote.html", 16384)?
     let english = JsonLocalizerProvider.Load("resources/en.json")?
     let swedish = JsonLocalizerProvider.Load("resources/sv.json")?
-    return Ok(QuoteViews(template, english, swedish))
+    let signIn = if accountsEnabled { "<a href=\"/login\">@SignIn</a>" } else { "" }
+    return Ok(QuoteViews(template.Replace("<!-- sign-in -->", signIn), english, swedish))
 }
 
 func MapQuotePages(app: WebApplication) {

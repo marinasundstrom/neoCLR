@@ -1,0 +1,103 @@
+import System.*
+import System.Concurrency.Tasks.*
+import System.Optional.*
+import System.Result.*
+import System.Text.*
+import System.Storage.FileText.*
+import System.Web.Http.*
+import Neo.Web.*
+import Neo.Web.Http.*
+import Neo.Web.HttpContext
+
+class ShippingCustomer : AuthenticatedUser {
+    val Subject: string = "customer"
+}
+
+class AccountResponse : HttpResult {
+    val StatusCode: int
+    private val page: string
+    init(statusCode: int, page: string = "") {
+        StatusCode = statusCode
+        self.page = page
+    }
+
+    func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> {
+        context.Response.SetHeader("Cache-Control", "no-store")!
+        if page.IsEmpty {
+            context.Respond(StatusCode)
+        } else {
+            let html = HttpStringContent.Create(page, MediaType.Parse("text/html; charset=utf-8")!)!
+            context.Response.Respond((HttpStatusCode)StatusCode, html)
+        }
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    }
+}
+
+// This single-account demo keeps one opaque session in memory. Signing in rotates it.
+class CustomerAccount : AuthenticationHandler {
+    val Challenge: string = "Session"
+    private val password: string
+    private var signIn = ""
+    private var account = ""
+    private var ticket = ""
+
+    init(password: string) { self.password = password }
+
+    func MapRoutes(app: WebApplication) {
+        signIn = ReadAllTextSync("account/login.html", 8192)!
+        account = ReadAllTextSync("account/account.html", 8192)!
+        app.UseAuthentication()!
+        app.MapGet("/login", SignInPage)!
+        app.MapPost("/login", Login)!
+        app.MapGet("/account", AccountPage)!.RequireAuthorization()!
+        _ = app.MapPost("/logout", Logout)!.RequireAuthorization()!
+    }
+
+    func Authenticate(context: HttpContext) -> Task<AuthenticationResult> {
+        if ticket != "" {
+            for header in context.Request.GetHeaderValues("Cookie") {
+                let bytes = header.Utf8Bytes
+                var start = 0
+                for i in 0..(bytes.Length + 1) {
+                    if i == bytes.Length || bytes[i] == 59 {
+                        let part = Encodings.Utf8.Decode(bytes[start..i])!
+                        start = i + 1
+                        if part.Trim() == "northline-session=" + ticket {
+                            return Task.FromResult<AuthenticationResult>(AuthenticationResult.Authenticated(ShippingCustomer()))
+                        }
+                    }
+                }
+            }
+        }
+        return Task.FromResult<AuthenticationResult>(AuthenticationResult.NoResult)
+    }
+
+    async func Login(context: HttpContext) -> Task<AccountResponse> {
+        let formResult = await context.Request.ReadForm()
+        let Ok(form) = formResult else { return AccountResponse(400) }
+        if form.GetSingle("username") is Some(let username) && username == "customer" &&
+            form.GetSingle("password") is Some(let supplied) && supplied == password {
+            ticket = Guid.NewGuid().ToString()
+            SetSession(context, ticket, "")
+            context.Response.SetHeader("Location", "/account")!
+            return AccountResponse(303)
+        }
+        return AccountResponse(401, signIn.Replace("<!-- error -->", "<p role=\"alert\">Incorrect username or password.</p>"))
+    }
+
+    func Logout(context: HttpContext) -> AccountResponse {
+        ticket = ""
+        SetSession(context, "", "; Max-Age=0")
+        context.Response.SetHeader("Location", "/login")!
+        return AccountResponse(303)
+    }
+
+    private func SetSession(context: HttpContext, value: string, expiry: string) {
+        context.Response.SetHeader("Cache-Control", "no-store")!
+        context.Response.SetHeader("Set-Cookie", "northline-session=" + value + "; Path=/; HttpOnly; SameSite=Strict; Secure" + expiry)!
+    }
+
+    func SignInPage() -> AccountResponse => AccountResponse(200, signIn)
+
+    func AccountPage() -> AccountResponse => AccountResponse(200, account)
+}
