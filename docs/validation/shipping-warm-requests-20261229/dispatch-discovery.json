@@ -1,0 +1,310 @@
+{
+  "baseline_commit": "b83cf0171",
+  "host": "macOS ARM64, Apple M1",
+  "workload": "Lazy JIT shipping home GET then PostgreSQL POST /quote (country=SE, weight=2.5). One private launch per binary. Builds and tests competed for CPU.",
+  "hashes": {
+    "shipping": "fecc5191981c1cea73e6ee188a1143922507e74cfd8e3942673b20c78ec21485",
+    "retention": "604136a0c430c386c6e68f8b508fc804c480511cf3c2f74efe9d6104c7f8ed82",
+    "native_host": "e4eae980b233f04fe15fe0a25341c67c8565c54ea230c1fc4524665c5f993feb",
+    "instrumented_baseline": "5c46ad5b3902deefe095f1c0a81a689e7261b3d05a509bb62ce9a72a042818c2",
+    "instrumented_updated": "7655a3589b41cc8b2cfee28ab9ac6c7f18d0268095c5b7c2c4ae210156492b8a"
+  },
+  "compared_bytes": 24556671,
+  "compared_sha256": "08e668c47e90eb5e3e9cd852c92b2e970c4e0f9528d0627edb875457bc8b5755",
+  "selection_passes": [
+    {
+      "wave_sizes": [
+        3251,
+        5888,
+        7385,
+        8338,
+        9365,
+        10579,
+        10814,
+        11106,
+        11292,
+        11324,
+        11348,
+        11368,
+        11390,
+        11394
+      ],
+      "nonempty_contract_queries": 8131,
+      "ordered_receiver_method_pairs": 49340,
+      "selected_methods": 11394,
+      "selected_types": 3554,
+      "final_table_entries": {
+        "interfaceDispatch": 599,
+        "objectDisplayDispatch": 3,
+        "classVirtualDispatch": 18,
+        "stringInterfaceDispatch": 5,
+        "charObjectDispatch": 1,
+        "scalarInterfaceDispatch": 1
+      }
+    },
+    {
+      "wave_sizes": [
+        3254,
+        5891,
+        7388,
+        8341,
+        9368,
+        10582,
+        10817,
+        11109,
+        11295,
+        11327,
+        11351,
+        11371,
+        11393,
+        11397
+      ],
+      "nonempty_contract_queries": 8131,
+      "ordered_receiver_method_pairs": 49340,
+      "selected_methods": 11397,
+      "selected_types": 3554,
+      "final_table_entries": {
+        "interfaceDispatch": 599,
+        "objectDisplayDispatch": 3,
+        "classVirtualDispatch": 18,
+        "stringInterfaceDispatch": 5,
+        "charObjectDispatch": 1,
+        "scalarInterfaceDispatch": 1
+      }
+    },
+    {
+      "wave_sizes": [
+        3254,
+        5891,
+        7388,
+        8341,
+        9368,
+        10582,
+        10817,
+        11109,
+        11295,
+        11327,
+        11351,
+        11371,
+        11393,
+        11397
+      ],
+      "nonempty_contract_queries": 8131,
+      "ordered_receiver_method_pairs": 49340,
+      "selected_methods": 11397,
+      "selected_types": 3554,
+      "final_table_entries": {
+        "interfaceDispatch": 599,
+        "objectDisplayDispatch": 3,
+        "classVirtualDispatch": 18,
+        "stringInterfaceDispatch": 5,
+        "charObjectDispatch": 1,
+        "scalarInterfaceDispatch": 1
+      }
+    }
+  ],
+  "baseline": {
+    "launch_seconds": {
+      "listen": 1444.3871851659999,
+      "page": 1454.658204875,
+      "get": 10.270995875000153,
+      "quote": 7.07684283399999
+    },
+    "selection_seconds": [
+      436.661,
+      276.432,
+      195.406
+    ]
+  },
+  "updated": {
+    "launch_seconds": {
+      "listen": 842.560956083,
+      "page": 851.6512567909999,
+      "get": 9.090269084000056,
+      "quote": 4.304972166000084
+    },
+    "selection_seconds": [
+      120.721,
+      28.805,
+      56.214
+    ]
+  },
+  "kestrel_net11_seconds": [
+    {
+      "r2r": 1,
+      "tiered": 1,
+      "listen": 0.173872708,
+      "first": 0.24203712500000002,
+      "second": 0.001626791999999988,
+      "quote": 0.29718904199999996
+    },
+    {
+      "r2r": 0,
+      "tiered": 1,
+      "listen": 0.4873306660000001,
+      "first": 0.660882333,
+      "second": 0.0011107080000001268,
+      "quote": 0.143575542
+    },
+    {
+      "r2r": 0,
+      "tiered": 0,
+      "listen": 0.5773407500000001,
+      "first": 0.9193906249999999,
+      "second": 0.0036810000000002674,
+      "quote": 0.4084624589999999
+    },
+    {
+      "r2r": 1,
+      "tiered": 0,
+      "listen": 0.1250422910000002,
+      "first": 0.18932566600000023,
+      "second": 0.0010923339999999726,
+      "quote": 0.29589629100000003
+    },
+    {
+      "r2r": 1,
+      "tiered": 0,
+      "listen": 0.13958379199999982,
+      "first": 0.20819454199999976,
+      "second": 0.0012083750000000393,
+      "quote": 0.28959291600000014
+    },
+    {
+      "r2r": 0,
+      "tiered": 0,
+      "listen": 0.5840261670000002,
+      "first": 0.9160467920000004,
+      "second": 0.0008871249999993225,
+      "quote": 0.358592958
+    },
+    {
+      "r2r": 0,
+      "tiered": 1,
+      "listen": 0.3240638750000002,
+      "first": 0.48778695800000005,
+      "second": 0.001741292000000172,
+      "quote": 0.1363961250000001
+    },
+    {
+      "r2r": 1,
+      "tiered": 1,
+      "listen": 0.10454666600000007,
+      "first": 0.15329220799999987,
+      "second": 0.00103141700000009,
+      "quote": 0.11058045900000035
+    },
+    {
+      "r2r": 0,
+      "tiered": 1,
+      "listen": 0.35723754099999994,
+      "first": 0.5144247499999999,
+      "second": 0.0009567910000001234,
+      "quote": 0.2725592500000005
+    },
+    {
+      "r2r": 1,
+      "tiered": 0,
+      "listen": 0.1276539579999998,
+      "first": 0.18704720800000008,
+      "second": 0.002129625000000246,
+      "quote": 0.2781672500000001
+    },
+    {
+      "r2r": 1,
+      "tiered": 1,
+      "listen": 0.11547962500000075,
+      "first": 0.1783630830000007,
+      "second": 0.00244695899999936,
+      "quote": 0.10298612500000015
+    },
+    {
+      "r2r": 0,
+      "tiered": 0,
+      "listen": 0.5791324579999992,
+      "first": 0.9111821250000007,
+      "second": 0.002313540999999475,
+      "quote": 0.3666086249999996
+    }
+  ],
+  "separate_updated_stage_probe": {
+    "milestones_seconds_since_launch": {
+      "native": 0.7222802639007568,
+      "host_invoke": 504.1035122871399,
+      "first_body_publication": 504.10785722732544,
+      "listener_observed": 527.148814375,
+      "first_page": 535.858193333,
+      "second_page": 536.0195572920001,
+      "quote": 540.4547300840001
+    },
+    "cumulative_body_compilation_at_milestones": {
+      "native": {
+        "methods": 0,
+        "lower_s": 0,
+        "codegen_validate_publish_s": 0
+      },
+      "host_invoke": {
+        "methods": 0,
+        "lower_s": 0,
+        "codegen_validate_publish_s": 0
+      },
+      "first_body_publication": {
+        "methods": 1,
+        "lower_s": 0.002112,
+        "codegen_validate_publish_s": 0.001629
+      },
+      "listener_observed": {
+        "methods": 1602,
+        "lower_s": 14.689191,
+        "codegen_validate_publish_s": 7.990727
+      },
+      "first_page": {
+        "methods": 2222,
+        "lower_s": 21.01749,
+        "codegen_validate_publish_s": 10.251408
+      },
+      "second_page": {
+        "methods": 2273,
+        "lower_s": 21.065645,
+        "codegen_validate_publish_s": 10.356435
+      },
+      "quote": {
+        "methods": 2895,
+        "lower_s": 23.913113,
+        "codegen_validate_publish_s": 11.720454
+      }
+    },
+    "phase_seconds": {
+      "specialization": [
+        95.876914,
+        61.514695,
+        92.672987
+      ],
+      "selection": [
+        30.647742,
+        23.267723,
+        34.983999
+      ],
+      "load": [
+        0.625324
+      ],
+      "preparation": [
+        432.973935
+      ],
+      "module": [
+        68.687312
+      ],
+      "trampolines": [
+        0.644347
+      ]
+    },
+    "other_link_preparation_seconds": 94.00987499999997,
+    "minimal_lazy_process_to_exit_ms": [
+      522.008292,
+      244.10816600000007,
+      84.05258299999996,
+      95.24308299999996,
+      95.59066699999997
+    ]
+  }
+}

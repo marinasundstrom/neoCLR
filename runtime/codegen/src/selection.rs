@@ -739,26 +739,16 @@ pub(super) fn projected_value_member(ty: &Type) -> bool {
 fn scalar_interface_targets(
     input: &neoclr::Module,
     contract: usize,
-    reached: &BTreeSet<usize>,
+    primitives: &[Type],
 ) -> Result<Vec<(Type, usize)>, Error> {
     let f = &input.functions[contract];
     if !interface_contract(input, f) {
         return Ok(vec![]);
     }
-    let mut primitives = vec![];
-    for &index in reached {
-        for op in &input.functions[index].body {
-            if let Op::BoxValue(ty) = op
-                && projected_primitive(ty)
-                && !primitives.contains(ty)
-                && implements_interface(input, ty, f.owner.as_ref().unwrap())
-            {
-                primitives.push(ty.clone());
-            }
-        }
-    }
     primitives
-        .into_iter()
+        .iter()
+        .filter(|ty| implements_interface(input, ty, f.owner.as_ref().unwrap()))
+        .cloned()
         .map(|ty| {
             let target = implicit_implementation(input, &ty, f)?.0;
             Ok((ty, target))
@@ -802,7 +792,6 @@ impl<'a> DispatchRelations<'a> {
     }
 }
 
-/// Exact implicit implementations for classes constructed by the reachable program.
 // Dynamic invocation is lowered after selection and boxes owned value results.
 // Account for those generated box sites before pruning conformance/dispatch.
 fn dynamic_result_boxes<'a>(
@@ -815,13 +804,7 @@ fn dynamic_result_boxes<'a>(
     let mut values = BTreeSet::new();
     for &i in reached {
         for op in &input.functions[i].body {
-            if let Op::BindFunction { function_type: Type::Function(shape), .. } = op
-                && !shape.no_result
-                && let Some(ty) = input.type_definition(&shape.returns)
-                && !ty.is_reference_type
-                && ty.representation == neoclr::metadata::Representation::Record
-                && ty.memory_view.is_none()
-            {
+            if let Some(ty) = dynamic_result_box(input, op) {
                 values.insert(ty.name.as_str());
             }
         }
@@ -829,15 +812,158 @@ fn dynamic_result_boxes<'a>(
     values
 }
 
+fn dynamic_result_box<'a>(
+    input: &'a neoclr::Module,
+    op: &Op,
+) -> Option<&'a neoclr::metadata::TypeDef> {
+    if let Op::BindFunction {
+        function_type: Type::Function(shape),
+        ..
+    } = op
+        && !shape.no_result
+        && let Some(ty) = input.type_definition(&shape.returns)
+        && !ty.is_reference_type
+        && ty.representation == neoclr::metadata::Representation::Record
+        && ty.memory_view.is_none()
+    {
+        Some(ty)
+    } else {
+        None
+    }
+}
+
+// One snapshot per reachability wave. The next wave can introduce receivers even
+// for contracts that were already reachable, so targets themselves are never cached.
+#[derive(Default)]
+pub(super) struct DispatchReceivers<'a> {
+    constructed: BTreeSet<&'a str>,
+    nominal_boxes: BTreeSet<&'a str>,
+    display_boxes: BTreeSet<&'a str>,
+    primitives: Vec<Type>,
+    nominal_error: Option<String>,
+    display_error: Option<String>,
+}
+
+impl<'a> DispatchReceivers<'a> {
+    pub(super) fn scan(
+        input: &'a neoclr::Module,
+        reached: &BTreeSet<usize>,
+        array_backing: Option<usize>,
+        reference_backings: &[usize],
+    ) -> Self {
+        let mut receivers = Self::default();
+        let byte_backing = array_backing
+            .map(|i| input.types[i].name.as_str())
+            .or_else(|| {
+                let Type::Named(owner) = byte_array_owner(input)? else {
+                    return None;
+                };
+                input
+                    .types
+                    .iter()
+                    .find(|t| t.name == owner)
+                    .map(|t| t.name.as_str())
+            });
+        let dynamic_invoke = reached
+            .iter()
+            .any(|&i| input.functions[i].name == "neoCLR.Runtime.InvokeFunction");
+        let mut seen_boxes = std::collections::HashSet::new();
+        let mut array_types = std::collections::HashSet::new();
+        let bytes = Type::ArrayRef(Box::new(Type::Byte));
+        for &i in reached {
+            let f = &input.functions[i];
+            array_types.insert(f.returns.clone());
+            for (pc, op) in f.body.iter().enumerate() {
+                match op {
+                    Op::BindFunction { .. } if dynamic_invoke => {
+                        if let Some(t) = dynamic_result_box(input, op) {
+                            receivers.nominal_boxes.insert(&t.name);
+                        }
+                    }
+                    Op::Construct(target) => {
+                        if let Some(Type::Named(name)) = &target.owner {
+                            receivers.constructed.insert(name);
+                        }
+                    }
+                    Op::NewArray(element) | Op::ReserveArray(element) => {
+                        array_types.insert(Type::ArrayRef(Box::new(element.clone())));
+                    }
+                    Op::BoxValue(ty) if seen_boxes.insert(ty) => {
+                        if projected_primitive(ty) {
+                            receivers.primitives.push(ty.clone());
+                        }
+                        let nominal = matches!(ty, Type::Named(_) | Type::Constructed { .. });
+                        if let Some(t) = input.type_definition(ty) {
+                            if !t.is_reference_type
+                                && t.representation == neoclr::metadata::Representation::Record
+                            {
+                                if nominal {
+                                    receivers.nominal_boxes.insert(&t.name);
+                                } else {
+                                    receivers.display_boxes.insert(&t.name);
+                                }
+                            }
+                        } else if !matches!(
+                            ty,
+                            Type::Int32 | Type::Int64 | Type::Boolean | Type::String
+                        ) && !input.is_object_reference_type(ty)
+                        {
+                            // Diagnose only when a contract consumes this kind of box.
+                            let error = format!(
+                                "Object display does not support boxed type {ty:?} in {} at instruction {pc}",
+                                f.name
+                            );
+                            receivers.display_error.get_or_insert_with(|| error.clone());
+                            if nominal {
+                                receivers.nominal_error.get_or_insert(error);
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        if array_types.contains(&bytes)
+            && let Some(name) = byte_backing
+        {
+            receivers.constructed.insert(name);
+        }
+        for &index in reference_backings {
+            let t = &input.types[index];
+            if t.fields
+                .first()
+                .is_some_and(|field| array_types.contains(&field.ty))
+            {
+                receivers.constructed.insert(&t.name);
+            }
+        }
+        receivers
+    }
+}
+
+pub(super) fn conformance_receivers<'a>(
+    input: &'a neoclr::Module,
+    types: &BTreeSet<usize>,
+) -> BTreeSet<&'a str> {
+    types
+        .iter()
+        .map(|&i| &input.types[i])
+        .filter(|t| {
+            t.is_reference_type
+                && t.representation == neoclr::metadata::Representation::Record
+                && !t.is_abstract
+        })
+        .map(|t| t.name.as_str())
+        .collect()
+}
+
 /// Optional conformance types add verification-only roots; omit them for dispatch tables.
 /// Original conformance is verified before private projection; this is not a binder.
-pub(super) fn dispatch_targets_with_array(
+pub(super) fn dispatch_targets(
     relations: &mut DispatchRelations<'_>,
     contract: usize,
-    reached: &BTreeSet<usize>,
-    array_backing: Option<usize>,
-    reference_backings: &[usize],
-    conformance_types: Option<&BTreeSet<usize>>,
+    receivers: &DispatchReceivers<'_>,
+    conformance_names: Option<&BTreeSet<&str>>,
 ) -> Result<Vec<(usize, usize)>, Error> {
     let input = relations.input;
     let f = &input.functions[contract];
@@ -853,98 +979,31 @@ pub(super) fn dispatch_targets_with_array(
     {
         return Err("interface dispatch requires a bodyless nongeneric instance contract".into());
     }
-    let mut boxed_values = dynamic_result_boxes(input, reached);
-    let mut constructed = boxed_values.clone();
-    if !display {
-        for &index in conformance_types.into_iter().flatten() {
-            let ty = &input.types[index];
-            if ty.is_reference_type
-                && ty.representation == neoclr::metadata::Representation::Record
-                && !ty.is_abstract
-            {
-                constructed.insert(ty.name.as_str());
-            }
-        }
+    let object_display = object_display_contract(f);
+    let error = if object_display {
+        &receivers.display_error
+    } else {
+        &receivers.nominal_error
+    };
+    if let Some(error) = error {
+        return Err(error.clone().into());
     }
-    let array_owner = array_backing
-        .map(|i| Type::Named(input.types[i].name.clone()))
-        .or_else(|| byte_array_owner(input));
-    for &i in reached {
-        if input.functions[i].returns == Type::ArrayRef(Box::new(Type::Byte))
-            && let Some(Type::Named(name)) = &array_owner
-        {
-            constructed.insert(name.as_str());
-        }
-        for &index in reference_backings {
-            if input.types[index]
-                .fields
-                .first()
-                .is_some_and(|f| f.ty == input.functions[i].returns)
-            {
-                constructed.insert(input.types[index].name.as_str());
-            }
-        }
-        for (pc, op) in input.functions[i].body.iter().enumerate() {
-            if let Op::BoxValue(ty) = op {
-                // Nominal value boxes retain interface identity as well as Object
-                // overrides. Scalar boxes still use their explicit projections.
-                if object_display_contract(f)
-                    || matches!(ty, Type::Named(_) | Type::Constructed { .. })
-                {
-                    if let Some(t) = input.type_definition(ty) {
-                        if !t.is_reference_type
-                            && t.representation == neoclr::metadata::Representation::Record
-                        {
-                            constructed.insert(t.name.as_str());
-                            boxed_values.insert(t.name.as_str());
-                        }
-                    } else if !matches!(
-                        ty,
-                        Type::Int32 | Type::Int64 | Type::Boolean | Type::String
-                    ) && !input.is_object_reference_type(ty)
-                    {
-                        return Err(format!("Object display does not support boxed type {ty:?} in {} at instruction {pc}", input.functions[i].name).into());
-                    }
-                }
-            }
-            if matches!(op, Op::NewArray(Type::Byte) | Op::ReserveArray(Type::Byte))
-                && let Some(Type::Named(name)) = &array_owner
-            {
-                constructed.insert(name.as_str());
-            }
-            if let Op::NewArray(element) | Op::ReserveArray(element) = op {
-                for &index in reference_backings {
-                    let ty = &input.types[index];
-                    if ty
-                        .fields
-                        .first()
-                        .is_some_and(|f| f.ty == Type::ArrayRef(Box::new(element.clone())))
-                    {
-                        constructed.insert(ty.name.as_str());
-                    }
-                }
-            }
-            if let Op::Construct(target) = op
-                && let Some(Type::Named(name)) = &target.owner
-            {
-                constructed.insert(name.as_str());
-            }
-        }
-    }
+
     let mut targets = vec![];
     for (ti, t) in input.types.iter().enumerate() {
-        if !constructed.contains(t.name.as_str())
-            || (!display && !relations.implements(ti, f.owner.as_ref().unwrap()))
-        {
+        let name = t.name.as_str();
+        let boxed = receivers.nominal_boxes.contains(name)
+            || (object_display && receivers.display_boxes.contains(name));
+        let constructed = boxed
+            || receivers.constructed.contains(name)
+            || (!display && conformance_names.is_some_and(|names| names.contains(name)));
+        if !constructed || (!display && !relations.implements(ti, f.owner.as_ref().unwrap())) {
             continue;
         }
-        // A value constructor alone cannot contribute a reference dispatch target.
-        // Only reachable boxes contribute value-type interface dispatch targets.
-        if !t.is_reference_type && !boxed_values.contains(t.name.as_str()) {
+        if !t.is_reference_type && !boxed {
             continue;
         }
-        if (!t.is_reference_type && !boxed_values.contains(t.name.as_str()))
-            || !t.generic_parameters.is_empty()
+        if !t.generic_parameters.is_empty()
             || t.representation != neoclr::metadata::Representation::Record
         {
             return Err("interface dispatch requires nongeneric constructed classes".into());
@@ -1221,7 +1280,7 @@ fn select_validated_inventory(
     let mut functions = BTreeSet::new();
     let mut pending = vec![*root_index];
     pending.extend_from_slice(host_roots);
-    loop {
+    let receivers = loop {
         while let Some(i) = pending.pop() {
             if !functions.insert(i) {
                 continue;
@@ -1281,17 +1340,11 @@ fn select_validated_inventory(
                 pending.push(initializer);
             }
         }
-        // The selected set is fixed throughout this dispatch pass: newly found
-        // targets only enter pending. Recompute after processing the next wave,
-        // rather than rescanning every selected body for every contract.
-        let boxes_char = functions.iter().any(|i| {
-            input.functions[*i]
-                .body
-                .iter()
-                .any(|op| matches!(op, Op::BoxValue(Type::Char)))
-        });
+        let receivers = DispatchReceivers::scan(input, &functions, None, reference_backings);
+        let conformance_names = conformance_receivers(input, &conformance_types);
+        let boxes_char = receivers.primitives.contains(&Type::Char);
         for &contract in &functions {
-            for (_, target) in scalar_interface_targets(input, contract, &functions)? {
+            for (_, target) in scalar_interface_targets(input, contract, &receivers.primitives)? {
                 if !functions.contains(&target) {
                     pending.push(target);
                 }
@@ -1307,13 +1360,11 @@ fn select_validated_inventory(
             {
                 pending.push(target);
             }
-            for (_, target) in dispatch_targets_with_array(
+            for (_, target) in dispatch_targets(
                 &mut relations,
                 contract,
-                &functions,
-                None,
-                reference_backings,
-                Some(&conformance_types),
+                &receivers,
+                Some(&conformance_names),
             )? {
                 if !functions.contains(&target) {
                     pending.push(target);
@@ -1321,9 +1372,9 @@ fn select_validated_inventory(
             }
         }
         if pending.is_empty() {
-            break;
+            break receivers;
         }
-    }
+    };
     let types = retained_types(input, &functions, reference_backings)?;
     let rows: Vec<_> = functions.iter().copied().collect();
     let type_rows: Vec<_> = types.iter().copied().collect();
@@ -1470,7 +1521,7 @@ fn select_validated_inventory(
     let mut char_dispatch = vec![];
     let mut scalar_dispatch = vec![];
     for (compiled, source) in rows.iter().enumerate() {
-        for (primitive, target) in scalar_interface_targets(input, *source, &functions)? {
+        for (primitive, target) in scalar_interface_targets(input, *source, &receivers.primitives)? {
             scalar_dispatch.push(json!({"contractCompiledIndex":compiled,"primitive":primitive,"functionCompiledIndex":rows.binary_search(&target).unwrap()}));
         }
         if let Some(target) = string_dispatch_target(input, *source)? {
@@ -1485,12 +1536,10 @@ fn select_validated_inventory(
         let display = object_dispatch_contract(&input.functions[*source]);
         let class = class_contract(input, &input.functions[*source]);
         if interface_contract(input, &input.functions[*source]) || display || class {
-            let targets = dispatch_targets_with_array(
+            let targets = dispatch_targets(
                 &mut relations,
                 *source,
-                &functions,
-                None,
-                reference_backings,
+                &receivers,
                 None,
             )?;
             let inventory = if display {
@@ -1571,6 +1620,44 @@ ret
             BTreeSet::from(["Payload"]));
     }
 
+
+    #[test]
+    fn box_diagnostics_follow_the_contract_that_needs_the_receiver() {
+        let mut module = neoclr::assemble(r#"
+.module BoxDiagnostics
+.type class System.Object
+.method instance virtual ToString() -> String
+ldstr ""
+ret
+.end
+.end
+.interface Format
+.method instance Render() -> Int32
+.end
+.end
+.function Main() -> Int32
+ldc.i4 0
+ret
+.end
+"#).unwrap();
+        let method = |name| module.functions.iter().position(|f| f.name == name).unwrap();
+        let display = method("System.Object.ToString");
+        let interface = method("Format.Render");
+        let main = method("Main");
+        // Exercise the selector's own diagnostics on an unverified inventory.
+        module.functions[main].body = vec![
+            Op::BoxValue(Type::Double),
+            Op::BoxValue(Type::Named("Missing".into())),
+            Op::BoxValue(Type::Double),
+        ];
+        let receivers = DispatchReceivers::scan(&module, &BTreeSet::from([main]), None, &[]);
+        let mut relations = DispatchRelations::new(&module);
+        assert!(dispatch_targets(&mut relations, main, &receivers, None).unwrap().is_empty());
+        for (contract, pc) in [(display, 0), (interface, 1)] {
+            let error = dispatch_targets(&mut relations, contract, &receivers, None).unwrap_err();
+            assert!(error.to_string().ends_with(&format!("in Main at instruction {pc}")), "{error}");
+        }
+    }
 
     #[test]
     fn char_boxing_discovered_through_dispatch_retains_object_override() {
@@ -1863,20 +1950,10 @@ ret
             .iter()
             .position(|t| t.name == "Payload")
             .unwrap();
-        let targets = dispatch_targets_with_array(
-            &mut DispatchRelations::new(&module),
-            contract,
-            &BTreeSet::from([main]),
-            None,
-            &[],
-            None,
-        )
-        .unwrap();
         let mut relations = DispatchRelations::new(&module);
         for reached in [BTreeSet::new(), BTreeSet::from([main]), BTreeSet::new()] {
-            let cached =
-                dispatch_targets_with_array(&mut relations, contract, &reached, None, &[], None)
-                    .unwrap();
+            let receivers = DispatchReceivers::scan(&module, &reached, None, &[]);
+            let cached = dispatch_targets(&mut relations, contract, &receivers, None).unwrap();
             assert_eq!(
                 cached,
                 if reached.is_empty() {
@@ -1886,19 +1963,6 @@ ret
                 }
             );
         }
-        assert_eq!(targets, vec![(value, method)]);
-        assert!(
-            dispatch_targets_with_array(
-                &mut DispatchRelations::new(&module),
-                contract,
-                &BTreeSet::new(),
-                None,
-                &[],
-                None
-            )
-            .unwrap()
-            .is_empty()
-        );
     }
 
     #[test]

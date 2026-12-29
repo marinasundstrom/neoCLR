@@ -375,6 +375,7 @@ impl<'a> Profile<'a> {
             layout(&mut p, i, &mut states)?;
         }
         let mut relations = crate::selection::DispatchRelations::new(input);
+        let mut receivers = None;
         for (i, f) in input.functions.iter().enumerate() {
             p.names.entry(&f.name).or_default().push(i);
             let interface = references && crate::selection::interface_contract(input, f);
@@ -382,17 +383,15 @@ impl<'a> Profile<'a> {
                 p.dispatch
                     .insert(i, interface_dispatch.unwrap()[&i].clone());
             } else if interface {
-                let reached = (0..input.functions.len()).collect();
+                let receivers = receivers.get_or_insert_with(|| {
+                    let reached = (0..input.functions.len()).collect();
+                    crate::selection::DispatchReceivers::scan(
+                        input, &reached, array_backing, reference_backings,
+                    )
+                });
                 p.dispatch.insert(
                     i,
-                    crate::selection::dispatch_targets_with_array(
-                        &mut relations,
-                        i,
-                        &reached,
-                        array_backing,
-                        reference_backings,
-                        None,
-                    )?,
+                    crate::selection::dispatch_targets(&mut relations, i, receivers, None)?,
                 );
             }
             let class = references && crate::selection::class_contract(input, f);
