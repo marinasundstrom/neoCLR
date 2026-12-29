@@ -69,7 +69,7 @@ impl<'a> Conformance<'a> {
         }
     }
 
-    fn type_id(&mut self, ty: &Type) -> Option<u16> {
+    pub(super) fn type_id(&mut self, ty: &Type) -> Option<u16> {
         if let Some(&id) = self.types.get(ty) {
             return Some(id);
         }
@@ -81,8 +81,25 @@ impl<'a> Conformance<'a> {
         Some(id)
     }
 
-    pub(super) fn implements(&mut self, receiver: &Type, target: &Type) -> bool {
+    /// Inventories grow by appending shapes. A display contract may see a shorter prefix.
+    pub(super) fn prepare_receivers(&mut self, ids: &mut Vec<Option<u16>>, owners: &[Type]) {
+        if let Some(new) = owners.get(ids.len()..) {
+            ids.extend(new.iter().map(|owner| self.type_id(owner)));
+        }
+    }
+
+    #[cfg(test)]
+    fn implements(&mut self, receiver: &Type, target: &Type) -> bool {
         let ids = (self.type_id(receiver), self.type_id(target));
+        self.check(receiver, target, ids)
+    }
+
+    pub(super) fn check(
+        &mut self,
+        receiver: &Type,
+        target: &Type,
+        ids: (Option<u16>, Option<u16>),
+    ) -> bool {
         let (Some(receiver_id), Some(target_id)) = ids else {
             return crate::selection::implements_interface(self.source, receiver, target);
         };
@@ -133,6 +150,24 @@ mod tests {
             cache.implements(&Type::String, &target(Type::Byte)),
             crate::selection::implements_interface(&with_impl, &Type::String, &target(Type::Byte))
         );
+    }
+
+    #[test]
+    fn unadmitted_inventory_entries_still_use_the_modules_positive_conformance() {
+        let module = neoclr::assemble(
+            ".module Cases\n.interface Marker\n.end\n.type class Parcel\n.implements Marker\n.end\n",
+        ).unwrap();
+        let mut cache = Conformance::new(&module);
+        let target = Type::Named("Marker".into());
+        let target_id = cache.type_id(&target);
+        for n in 1..MAX_TYPES {
+            cache.type_id(&Type::Named(format!("Unused{n}")));
+        }
+        let receiver = Type::Named("Parcel".into());
+        let mut ids = Vec::new();
+        cache.prepare_receivers(&mut ids, std::slice::from_ref(&receiver));
+        assert_eq!(ids, [None]);
+        assert!(cache.check(&receiver, &target, (ids[0], target_id)));
     }
 
     #[test]

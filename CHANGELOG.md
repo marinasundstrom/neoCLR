@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-30
 
-- Prototype a bounded pass-local cache of negative receiver conformance checks in native specialization. An evicted answer is checked again.
+- Prototype a bounded pass-local cache of negative receiver conformance checks in native specialization. An evicted answer is checked again. The follow-up resolves receiver identities as each wave inventory grows and resolves the target identity once per contract.
 
 ### 2026-12-29
 

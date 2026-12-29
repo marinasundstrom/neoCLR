@@ -1350,6 +1350,7 @@ fn expand_validated(
     }
     let mut visited = std::collections::HashSet::new();
     let mut dispatch_conformance = crate::specialization_conformance::Conformance::new(input);
+    let string_id = dispatch_conformance.type_id(&Type::String);
     let mut expanded = input.clone();
     loop {
         while let Some(instance) = pending.pop() {
@@ -1557,9 +1558,16 @@ fn expand_validated(
             }
         }
         let mut receivers = WaveReceivers::new(constructed);
+        let mut receiver_ids = Vec::new();
         for contract in contracts {
+            let target = contract.owner.as_ref();
+            let target_id = target.and_then(|ty| dispatch_conformance.type_id(ty));
             if super::selection::interface_contract(input, &contract)
-                && dispatch_conformance.implements(&Type::String, contract.owner.as_ref().unwrap())
+                && dispatch_conformance.check(
+                    &Type::String,
+                    target.unwrap(),
+                    (string_id, target_id),
+                )
             {
                 let (_, reference) =
                     super::selection::implicit_implementation(input, &Type::String, &contract)?;
@@ -1569,15 +1577,20 @@ fn expand_validated(
                 }
             }
             let display = super::selection::object_dispatch_contract(&contract);
-            for owner in receivers.for_contract(input, &context.shapes, display) {
-                if *owner == Type::String {
-                    continue;
-                }
-                if !display
-                    && !dispatch_conformance.implements(owner, contract.owner.as_ref().unwrap())
-                {
-                    continue;
-                }
+            let owners = receivers.for_contract(input, &context.shapes, display);
+            if !display {
+                dispatch_conformance.prepare_receivers(&mut receiver_ids, owners);
+            }
+            let candidates = owners.iter().enumerate().filter(|(index, owner)| {
+                **owner != Type::String
+                    && (display
+                        || dispatch_conformance.check(
+                            owner,
+                            target.unwrap(),
+                            (receiver_ids[*index], target_id),
+                        ))
+            });
+            for (_, owner) in candidates {
                 // Scalar interface implementations can call generic helpers too. Discover
                 // them before selection so their complete bodies are specialized.
                 if super::selection::projected_primitive(owner) {
@@ -1937,6 +1950,7 @@ fn expand_validated(
     }
     // Intrinsic storage does not consume nominal shapes. Preserve its verified,
     // reached closed interface views through the same argument-erasure path.
+    let mut intrinsic_targets = Vec::new();
     for intrinsic in std::iter::once(&Type::String).chain(super::selection::SCALAR_PRIMITIVES) {
         let Some(original) = input.type_definition(intrinsic) else {
             continue;
@@ -1944,6 +1958,8 @@ fn expand_validated(
         let Some(projected) = expanded.types.iter_mut().find(|t| t.name == original.name) else {
             continue;
         };
+        let intrinsic_id = dispatch_conformance.type_id(intrinsic);
+        let mut target_index = 0;
         projected.implements = context
             .shapes
             .iter()
@@ -1962,7 +1978,13 @@ fn expand_validated(
                         arguments: shape.arguments.clone(),
                     }
                 };
-                dispatch_conformance.implements(intrinsic, &target)
+                if target_index == intrinsic_targets.len() {
+                    intrinsic_targets.push(dispatch_conformance.type_id(&target));
+                }
+                let target_id = intrinsic_targets[target_index];
+                target_index += 1;
+                dispatch_conformance
+                    .check(intrinsic, &target, (intrinsic_id, target_id))
                     .then(|| Type::Named(shape.name.clone()))
             })
             .collect();
@@ -2139,7 +2161,11 @@ mod tests {
         };
         let label = Type::Named("Label".into());
         let mut receivers = WaveReceivers::new(vec![label.clone()]);
+        let mut cache = crate::specialization_conformance::Conformance::new(&module);
+        let mut ids = Vec::new();
         let mut shapes = vec![shape(0, vec![Type::Int32])];
+        cache.prepare_receivers(&mut ids, receivers.for_contract(&module, &shapes, false));
+        let prefix = ids.clone();
         assert_eq!(
             receivers.for_contract(&module, &shapes, false),
             &[label.clone(), parcel(Type::Int32)]
@@ -2151,6 +2177,12 @@ mod tests {
             receivers.for_contract(&module, &shapes, true),
             std::slice::from_ref(&label)
         );
+        cache.prepare_receivers(&mut ids, receivers.for_contract(&module, &shapes, true));
+        assert_eq!(ids, prefix);
+        cache.prepare_receivers(&mut ids, receivers.for_contract(&module, &shapes, false));
+        assert_eq!(&ids[..2], &prefix);
+        assert_eq!(ids[2], cache.type_id(&parcel(Type::Byte)));
+        assert_ne!(ids[1], ids[2]);
         let expected = [label.clone(), parcel(Type::Int32), parcel(Type::Byte)];
         assert_eq!(receivers.for_contract(&module, &shapes, false), expected);
         assert_eq!(receivers.for_contract(&module, &shapes, false), expected);
