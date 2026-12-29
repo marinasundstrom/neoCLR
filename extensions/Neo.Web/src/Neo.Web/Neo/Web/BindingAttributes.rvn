@@ -35,3 +35,10 @@ public class FromBodyAttribute : Attribute {
     /// Selects a required body, including on GET endpoints.
     init() {}
 }
+
+/// Selects a required UTF-8 form field or file. Name overrides the handler parameter name.
+[AttributeUsage(AttributeTargets.Parameter)]
+public class FromFormAttribute : Attribute {
+    init() {}
+    var Name: string? = null
+}

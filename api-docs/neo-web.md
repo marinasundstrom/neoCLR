@@ -318,9 +318,9 @@ No runtime code generation is required.
 
 Parameters bind in this order:
 
-1. `FromRoute`, `FromQuery`, `FromBody` or `FromServices` explicitly selects the source.
+1. `FromRoute`, `FromQuery`, `FromForm`, `FromBody` or `FromServices` explicitly selects the source.
 2. `CancellationToken` receives `context.RequestAborted`. `Neo.Web.HttpContext`, `System.Web.Http.HttpServerRequest` and `HttpServerResponse` receive
-   the active request's framework values.
+   the active request's framework values. Form parameters can receive the parsed `FormCollection`, one named `HttpFormFile`, or all files as a read-only `List<HttpFormFile>`.
 3. Required `string`, `int` and `bool` parameters use matching route captures,
    otherwise query values. Missing values and invalid conversions return 400.
 4. Registered reference services use the request scope. `ServiceProvider.IsService`
@@ -332,7 +332,11 @@ They now infer DI only when the catalog reports a service; otherwise POST infers
 body and GET rejects implicit body binding. Use FromServices to force service
 resolution (and retain request-time missing-service failure).
 
-Only one body parameter is allowed. [Request formatters](#request-formatters-development)
+Form parameters on a POST share one call to [ReadForm](api/System/Web/Http/HttpServerRequest/method_ReadForm.html). An individual file binds to the first upload whose field name matches the parameter name (case-insensitive). A file list includes every upload in submission order. Use `[FromForm(Name: "copies")] count: int` to require one named field and convert its text. Supported scalar types are string, int and bool. Multiple form parameters can share a handler. GET and HEAD require an explicit form attribute.
+
+A missing file or an invalid field produces 400, an unsupported media type produces 415, and a form exceeding the reader’s limits produces 413. OpenAPI describes named fields and files in the request body. Endpoints with files advertise multipart encoding. Form binding handles input decoding. Applications that need anti-forgery validation must supply it separately.
+
+Only one formatted body parameter is allowed, and it cannot be combined with a form parameter. [Request formatters](#request-formatters-development)
 use Content-Type to select JSON by default or another enabled reader. Missing or
 unsupported media types return 415. Invalid input returns 400 before
 handler invocation. Explicit services are resolved even when not registered; a
@@ -689,6 +693,7 @@ Unrelated attributes do not affect binding.
 | `FromServicesAttribute()` | `[FromServices]` resolves the declared reference type from the request scope, even if the parameter name matches a capture. Explicit string services are supported. |
 | `FromQueryAttribute()` | Selects a required query string/int/bool value even when a route capture has the same name. |
 | `var FromQueryAttribute.Name: string?` | Null uses the handler parameter name; otherwise uses the external query key. |
+| `FromFormAttribute()` | Selects a required field, file or parsed form. Set `Name` to override the field name. |
 | `FromBodyAttribute()` | Selects the endpoint's required request body, including explicitly on GET. No options in this slice. |
 
 Route names follow HttpServer's current case-sensitive capture contract. Open,

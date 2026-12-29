@@ -10,6 +10,8 @@ The author then narrowed the starting point to a styled, server-rendered quote f
 
 The author requested an asynchronous request-level form reader, including multipart fields and uploaded files, and chose the name `ReadForm`. ASP.NET Core returns an awaitable form collection. The [neoCLR reader](../api-docs/http-server.md#reading-submitted-forms) carries the collection or a typed read failure inside the task. The [cross-assembly fixture](../runtime/System.Web/test/HttpFormTests/Main.rvn) exercises cached reads, repeated fields and binary uploads on both engines.
 
+The author then pointed to [ASP.NET Core Minimal API parameter binding](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/parameter-binding) and requested equivalent support independently of the quote sample. The [endpoint fixture](../extensions/Neo.Web/test/FormBinding/Main.rvn) submits a named file and a scalar field to the same handler as the complete form and file list.
+
 ## 2026-12-29 — Compose culture-aware formatting in application messages
 
 The author asked for formattable instants and durations and emphasized reusable building blocks for displaying data with a culture. The [Humanizer sample](../samples/humanizer/) supplies the values and comparison instant once. Each translation chooses its placeholders, the localizer supplies the culture, and the argument delegates to the existing temporal formatter or humanizer.

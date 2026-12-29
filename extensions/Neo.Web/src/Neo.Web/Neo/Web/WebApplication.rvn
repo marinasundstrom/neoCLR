@@ -377,6 +377,8 @@ public class WebApplication : Disposable {
                         completedResponse.Respond(HttpStatusCode.BadRequest, HttpStringContent("Bad request"))
                     } else if error is WebError.NotAcceptable {
                         completedResponse.Respond((HttpStatusCode)406, HttpStringContent("Not acceptable"))
+                    } else if error is WebError.FormLimitExceeded {
+                        completedResponse.Respond((HttpStatusCode)413, HttpStringContent("Form limit exceeded"))
                     } else if error is WebError.UnsupportedMediaType {
                         completedResponse.Respond((HttpStatusCode)415, HttpStringContent("Unsupported media type"))
                     } else {

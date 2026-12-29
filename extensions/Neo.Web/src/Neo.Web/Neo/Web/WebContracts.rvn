@@ -24,6 +24,7 @@ public union WebError : Error {
     case ServiceRegistration(error: InvalidServiceRegistrationError)
     case ServiceBuild(error: ServiceBuildError)
     case Transport(error: HttpError)
+    case FormLimitExceeded
 }
 
 /// Listener settings bound from Server configuration, then configured through ordered DI callbacks.

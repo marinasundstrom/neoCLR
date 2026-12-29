@@ -61,6 +61,7 @@ internal class HandlerPlan {
         let names = pattern.GetParameterNames()
         let bindings = ArrayList<HandlerParameter>()
         var bodyCount = 0
+        var hasForm = false
         for parameter in method.GetParameters() {
             let type = parameter.ParameterType
             if parameter.IsOut || parameter.IsOutWhenTrue || parameter.IsReadOnly || type.IsByRef || type.ContainsGenericParameters {
@@ -75,12 +76,13 @@ internal class HandlerPlan {
                 else if attribute.AttributeType.Equals(typeof(FromServicesAttribute)) { selected = 2 }
                 else if attribute.AttributeType.Equals(typeof(FromQueryAttribute)) { selected = 3 }
                 else if attribute.AttributeType.Equals(typeof(FromBodyAttribute)) { selected = 4 }
+                else if attribute.AttributeType.Equals(typeof(FromFormAttribute)) { selected = 5 }
                 if selected != 0 {
                     if source != 0 {
                         return Failure(EndpointRegistrationError.InvalidHandler("Conflicting binding sources: " + parameter.Name))
                     }
                     source = selected
-                    if selected == 1 || selected == 3 {
+                    if selected == 1 || selected == 3 || selected == 5 {
                         for argument in attribute.GetNamedArguments() {
                             if argument.MemberName == "Name" {
                                 if argument.TypedValue.Value is string explicitName {
@@ -105,6 +107,15 @@ internal class HandlerPlan {
             } else if source == 3 {
                 if !scalar { return Failure(EndpointRegistrationError.InvalidHandler("Query parameter must be string, int or bool: " + parameter.Name)) }
                 binding = EndpointParameterSource.Query
+            } else if source == 5 || (source == 0 && IsFormType(type)) {
+                if !scalar && !IsFormType(type) {
+                    return Failure(EndpointRegistrationError.InvalidHandler("Unsupported form parameter: " + parameter.Name))
+                }
+                if source == 0 && (verb.Equals(HttpMethod.Get) || verb.Equals(HttpMethod.Head)) {
+                    return Failure(EndpointRegistrationError.InvalidHandler("Form binding on GET or HEAD requires FromForm"))
+                }
+                hasForm = true
+                binding = EndpointParameterSource.Form
             } else if source == 4 { binding = EndpointParameterSource.Body }
             else if source == 2 {
                 if type.IsValueType || type.IsFunctionType || type.IsPointer {
@@ -128,6 +139,9 @@ internal class HandlerPlan {
                 if type.IsFunctionType || type.IsPointer || type.IsInterface {
                     return Failure(EndpointRegistrationError.InvalidHandler("Unsupported body type: " + parameter.Name))
                 }
+            }
+            if hasForm && bodyCount > 0 {
+                return Failure(EndpointRegistrationError.InvalidHandler("Form and formatted body parameters cannot share an endpoint"))
             }
             var body: HttpBodyBinding? = null
             if binding == EndpointParameterSource.Body {
@@ -164,13 +178,10 @@ internal class HandlerPlan {
                     text = query!.Get(parameter.Name)?
                 }
                 arguments[index] = ConvertScalar(text, parameter)?
-            } else if parameter.Kind == EndpointParameterSource.Body {
-                let formatter = HttpInputFormatting.Select(context)?
-                let value = (await formatter.Read(context, parameter.Body!))?
-                if !value.GetType().Equals(parameter.Type) {
-                    return Failure(WebError.InvalidOptions("Input formatter returned the wrong type"))
-                }
-                arguments[index] = value
+            } else if parameter.Kind == EndpointParameterSource.Form || parameter.Kind == EndpointParameterSource.Body {
+                let read = await ReadContentArgument(context, parameter)
+                let contentArgument = read?
+                arguments[index] = contentArgument
             } else {
                 let resolved = context.Services.GetRequiredService(parameter.Type)
                 if let Failure(error) = resolved { return Failure(WebError.Services(error)) }
@@ -179,6 +190,54 @@ internal class HandlerPlan {
             index += 1
         }
         return Ok(arguments)
+    }
+
+    private static func ReadContentArgument(context: HttpContext, parameter: HandlerParameter) -> Task<Result<Object, WebError>> {
+        if parameter.Kind == EndpointParameterSource.Form { return ReadFormArgument(context, parameter) }
+        return ReadBodyArgument(context, parameter)
+    }
+
+    private static async func ReadBodyArgument(context: HttpContext, parameter: HandlerParameter) -> Task<Result<Object, WebError>> {
+        let formatter = HttpInputFormatting.Select(context)?
+        let value = (await formatter.Read(context, parameter.Body!))?
+        if !value.GetType().Equals(parameter.Type) {
+            return Failure(WebError.InvalidOptions("Input formatter returned the wrong type"))
+        }
+        return Ok(value)
+    }
+
+    private static async func ReadFormArgument(context: HttpContext, parameter: HandlerParameter) -> Task<Result<Object, WebError>> {
+        let read = await context.Request.ReadForm()
+        return match read {
+            Ok(let form) => BindForm(form, parameter)
+            Failure(let error) => Failure(FormFailure(error))
+        }
+    }
+
+    private static func FormFailure(error: HttpFormError) -> WebError => match error {
+        HttpFormError.UnsupportedContentType => WebError.UnsupportedMediaType
+        HttpFormError.Read(let cause) => WebError.Transport(HttpError.Content(cause))
+        HttpFormError.BodyUnavailable => WebError.InvalidState
+        HttpFormError.LimitExceeded => WebError.FormLimitExceeded
+        HttpFormError.Malformed(let message) => WebError.BadRequest(message)
+    }
+
+    private static func IsFormType(type: TypeInfo) -> bool =>
+        type.Equals(typeof(FormCollection)) || type.Equals(typeof(HttpFormFile)) || type.Equals(typeof(List<HttpFormFile>))
+
+    private static func BindForm(form: FormCollection, parameter: HandlerParameter) -> Result<Object, WebError> {
+        if parameter.Type.Equals(typeof(FormCollection)) { return Ok(form) }
+        if parameter.Type.Equals(typeof(List<HttpFormFile>)) { return Ok(form.Files) }
+        if parameter.Type.Equals(typeof(HttpFormFile)) {
+            for file in form.Files {
+                if String.CompareOrdinalIgnoreCase(file.Name, parameter.Name) == 0 { return Ok(file) }
+            }
+            return Failure(WebError.BadRequest("Missing form file: " + parameter.Name))
+        }
+        let Some(value) = form.GetSingle(parameter.Name) else {
+            return Failure(WebError.BadRequest("Expected one form field: " + parameter.Name))
+        }
+        return ConvertScalar(value, parameter)
     }
 
     private static func ConvertScalar(text: string, parameter: HandlerParameter) -> Result<Object, WebError> {
