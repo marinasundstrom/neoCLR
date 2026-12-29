@@ -35,17 +35,11 @@ public class MassJsonConverter : JsonConverter<Mass> {
         }
         if magnitude == "" { return Failure(JsonReadMappingError.MissingField("value")) }
         if !hasUnit { return Failure(JsonReadMappingError.MissingField("unit")) }
-        let amount = MassNumber.Read(magnitude)?
-        if symbol == "kg" { return Ok(Mass(amount)) }
-        if symbol != "g" && symbol != "lb" {
-            return Failure(JsonReadMappingError.ConverterFailure(JsonError.Converter("Unsupported mass unit: " + symbol)))
-        }
-        let result = if symbol == "g" { Mass.FromGrams(amount) } else { Mass.FromPounds(amount) }
-        // Division by 1000 adds three places. The pound factor, 0.45359237,
-        // adds eight and its coefficient has no factor of two or five.
-        let required = MassNumber.MinimumScale(amount) + (if symbol == "g" { 3 } else { 8 })
-        if amount != 0m && result.Kilograms.Scale < required { return Failure(MassNumber.RangeError()) }
-        return Ok(result)
+        let amount = MassNumber.Read(magnitude).MapError(error => JsonReadMappingError.ConverterFailure(JsonError.NumberOutOfRange))?
+        return MassNumber.Convert(amount, symbol).MapError(error => error match {
+            .UnsupportedUnit(let unit) => JsonReadMappingError.ConverterFailure(JsonError.Converter("Unsupported mass unit: " + unit))
+            .InvalidNumber(_) => JsonReadMappingError.ConverterFailure(JsonError.NumberOutOfRange)
+        })
     }
 
     override func Write(writer: Utf8JsonWriter, value: Mass, options: JsonSerializerOptions) -> Result<unit, JsonWriteMappingError> {

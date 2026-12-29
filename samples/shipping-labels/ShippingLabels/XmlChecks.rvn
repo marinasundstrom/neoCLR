@@ -1,0 +1,49 @@
+import System.*
+import System.Data.Xml.*
+import System.Result.*
+import Neo.Units.*
+
+func CheckShipmentXml(xml: ShippingXml) {
+    let precise = Mass(9007199254740993.123456789012m)
+    let wire = xml.WriteMass(precise)!
+    let restored = xml.ReadMass(wire)!
+    if wire != "<mass unit=\"kg\">9007199254740993.123456789012</mass>" ||
+        restored.Kilograms != precise.Kilograms { Panic("XML root mass lost precision") }
+    let shipment = Shipment()
+    shipment.Weight = precise
+    let document = xml.WriteShipment(shipment)!
+    let decoded = xml.ReadShipment(document)!
+    let decodedMass = decoded.Weight
+    if decodedMass.Kilograms != precise.Kilograms { Panic("XML shipment lost precision") }
+    let tree = XmlSerializer.DeserializeNode(document)!
+    let weightName = XmlName.Create("weight", "urn:shipping")!
+    let child = tree.Element(weightName)!
+    if tree.Name != XmlName.Create("shipment", "urn:shipping")! ||
+        child.AttributeValue("unit")! != "kg" { Panic("Incorrect expanded XML names") }
+
+    let pound = xml.ReadShipment("<s:shipment xmlns:s='urn:shipping'><s:weight unit='lb'>1</s:weight></s:shipment>")!
+    let poundMass = pound.Weight
+    if poundMass.Kilograms != 0.45359237m { Panic("XML pound conversion") }
+    let grams = xml.ReadMass("<mass unit='g'>1250</mass>")!
+    if grams.Kilograms != 1.25m { Panic("XML gram conversion") }
+    let unknown = xml.ReadMass("<mass unit='oz'>1</mass>")
+    let nested = xml.ReadShipment("<shipment xmlns='urn:shipping'><weight unit='oz'>1</weight></shipment>")
+    if !(unknown is Failure(XmlConverterReadError unknownError) &&
+        unknownError is XmlConverterReadError.InvalidValue(QuantityParseError unknownCause) && unknownCause is QuantityParseError.UnsupportedUnit("oz")) ||
+        !(nested is Failure(XmlConverterReadError nestedError) &&
+        nestedError is XmlConverterReadError.InvalidValue(QuantityParseError nestedCause) && nestedCause is QuantityParseError.UnsupportedUnit("oz")) {
+        Panic("XML mass unit cause lost")
+    }
+    let tiny = xml.ReadMass("<mass unit='g'>0.0000000000000000000000000001</mass>")
+    if !(tiny is Failure(XmlConverterReadError tinyError) &&
+        tinyError is XmlConverterReadError.InvalidValue(QuantityParseError tinyCause) && tinyCause is QuantityParseError.InvalidNumber(NumberParseError.Overflow)) {
+        Panic("XML mass rounded")
+    }
+    for bad in ["<mass>1</mass>", "<mass unit='kg'>1,5</mass>", "<mass unit='kg'><n>1</n></mass>",
+        "<mass xmlns:s='urn:shipping' s:unit='kg'>1</mass>", "<wrong unit='kg'>1</wrong>"] {
+        if xml.ReadMass(bad) is Ok(_) { Panic("Unexpected XML mass: " + bad) }
+    }
+    if xml.ReadShipment("<shipment xmlns='urn:shipping'><weight xmlns='' unit='kg'>1</weight></shipment>") is Ok(_) {
+        Panic("Accepted weight from the wrong namespace")
+    }
+}
