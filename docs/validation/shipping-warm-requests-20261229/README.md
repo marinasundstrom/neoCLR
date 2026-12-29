@@ -105,3 +105,31 @@ The final comparison used the repository shipping benchmark, four clients, twelv
 | AOT, paced collection | 12/12 → 12/12 | 171 → 134 ms | 55.99 → 51.49 |
 
 The stress AOT baseline timed out on 4/12 quotes in an earlier run. The updated provider completed all 48 checked responses in each engine configuration in the final run. Paced AOT had a lower quote median but a lower overall throughput and higher quote p95 (199 → 271 ms). These short runs establish behavior under the sample workload and give approximate latency. They do not establish a general throughput gain.
+
+## Four simultaneous quote POSTs with direct frame decoding
+
+This comparison isolates the [five-byte PostgreSQL header change](../../../benchmarks/postgresql/README.md#direct-five-byte-header). Each client submitted `country=SE&weight=2.5` to `POST /quote` with English formatting and a fresh loopback HTTP connection. A successful response had to contain the rendered **SEK 120.00** quote and have the HTML media type. Every POST opened a database session, queried the seeded rate on local PostgreSQL and rendered the response. Both versions used the same five-second database operation deadlines. The client timeout was 60 seconds.
+
+The two providers came from `633756682` and `73e851c51`. They served the same private application assembly, which logged the transport cause on failure. Four clients started each wave at a barrier. Each block contained two waves after two excluded sequential warmup POSTs. Four blocks per version alternated the measurement order, giving 32 measured POSTs per engine and decoder. Latency runs excluded compilation and used a direct database connection. The shared app and public tunnel took no benchmark traffic.
+
+| Engine | Median before → after | p95 before → after | Timeouts before → after |
+| --- | ---: | ---: | ---: |
+| Interpreter | 1879.80 → 1792.81 ms | 4159.42 → 2635.90 ms | 0/32 → 0/32 |
+| JIT | 72.15 → 74.20 ms | 84.32 → 86.26 ms | 0/32 → 0/32 |
+| AOT, paced collection | 71.13 → 71.76 ms | 81.38 → 87.56 ms | 0/32 → 0/32 |
+
+All 192 measured POSTs returned HTTP 200 and the expected quote. There were no database deadline failures, client timeouts or other request errors. The p95 is the nearest-rank percentile across 32 individual requests per cell. Each AOT executable used the same paced collector and 1 MiB heap. The JIT instances stayed warm across blocks. Interpreter and AOT blocks started fresh processes. Background load on this development machine was uncontrolled.
+
+The interpreter median fell 4.6%, but each provider won two of four paired blocks. The slowest baseline block had a median of 3117 ms, compared with 1684–1906 ms for the other three. Treat the interpreter tail difference cautiously. Native medians stayed within 3% of their baselines. This run confirms the allocation saving can coexist with essentially unchanged end-to-end native latency. It does not establish a repeatable quote speedup or a change in timeout rate. The [individual requests](quote-header-runs.json) include block order, warmups, statuses, transport errors and binary fingerprints.
+
+## Where a four-client quote POST spends its time
+
+The private interpreter instance served the instrumented shipping assembly and direct-header PostgreSQL provider on loopback. The matching JIT run was paused during compilation, before any stage measurements. The [profiling patch](quote-stage-probes.patch) can be applied to a separate checkout to reproduce the stage boundaries. Each successful quote returned seven timestamps in one diagnostic header. A request-local `Stopwatch` started on entry to `Calculate`. It recorded the call and return of the awaited `database.Open()` and `connection.Execute(statement)`, the start of `views.Quote`, the start of template substitution in `Page`, and the return of the finished page. Header construction followed the last timestamp. The sample and public instance were unchanged.
+
+After two sequential warmups and a four-client warmup, the interpreter served four sequential control POSTs and eight measured waves of four simultaneous POSTs. Timing started at the client immediately before sending the request and ended after reading the complete HTML body. The checks required HTML, HTTP 200 and the rendered SEK 120.00 quote. The sample used the seeded PostgreSQL rate and five-second operation deadlines. The server and client used monotonic clocks for elapsed time.
+
+Connection and query times include the wait to resume the request on the runtime. HTML time includes currency formatting, localization, escaping and template substitution. Other handler time includes reading the form, validating inputs, creating parameters, mapping the row and disposing the session. Subtracting elapsed handler time from client latency gives the time outside the handler, including request dispatch, response preparation, the diagnostic header and transport.
+
+All 32 concurrent POSTs returned the expected quote. Mean client latency was 1768 ms. Of that, 565 ms was inside Open, 171 ms inside Execute, 15 ms in HTML rendering, 104 ms in other handler work and 912 ms outside the timed handler. With one client the mean Open, Execute and HTML times were 62, 43 and 15 ms. Awaited intervals include time waiting for the runtime to resume each request.
+
+An independent interpreter run measured a mean of 633 ms before handler entry and 384 ms after rendering. A loopback PostgreSQL observer recorded 12 sessions: median startup packet to first ReadyForQuery was 3.3 ms and query Sync to ReadyForQuery was 2.5 ms. In a separate diagnostic run, 2,053 of 9,066 guest instruction samples included HTTP request decoding and 1,623 included response encoding. The timing header adds work to response encoding. The [raw observations](quote-stage-profile.json) preserve the interpreter measurements. Resume with the same stage probes on the JIT to quantify the per-stage engine gap.

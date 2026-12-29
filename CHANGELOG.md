@@ -10,7 +10,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Planned a [two-replica shipping idempotency sample](docs/design/shipping-app.md#follow-up-sample-retry-a-shipment-post-through-either-replica) with a Redis cache provider and durable PostgreSQL response replay.
 
-- Added [isolated PostgreSQL frame benchmarks](benchmarks/postgresql/README.md#frame-decoding) with interpreter, JIT and AOT timings and separate allocation measurements for headers, status messages and Unicode rows. The provider now decodes the five-byte header directly, saving one reader allocation per frame. Protocol tests cover all four header split points.
+- Added [isolated PostgreSQL frame benchmarks](benchmarks/postgresql/README.md#frame-decoding) with interpreter, JIT and AOT timings and separate allocation measurements for headers, status messages and Unicode rows. The provider now decodes the five-byte header directly, saving one reader allocation per frame. Protocol tests cover all four header split points. The [shipping benchmark and profiling probes](docs/validation/shipping-warm-requests-20261229/README.md#four-simultaneous-quote-posts-with-direct-frame-decoding) record end-to-end timings on all three engines and stage timings on the interpreter. The matching JIT stage profile remains pending.
 
 - Updated PostgreSQL socket awaits to use task continuations and reduced wire-buffer copying. The [four-client shipping comparison](docs/validation/shipping-warm-requests-20261229/README.md#postgresql-connection-setup-and-scheduling) covers the interpreter, JIT and AOT with the existing deadlines.
 

@@ -1,0 +1,50 @@
+{
+  "app": "d3715320f389036894d5d3671ffae0e4386aced86b6c248a6d3748e51db4e1ac",
+  "providers": {
+    "before": "da6e13f188e4102a6170a366c4db478b621a951acc94ce23ff19f146eba1fb0a",
+    "after": "9165807d72d4b05d9a0c1b3c1c2d07c7103c70f1b62a915d0c9843b769268246"
+  },
+  "interpreter": "5c52520c793be261edc345a7a12417078a8bd3dcf8d0313b65481b3115a68960",
+  "codegen": "ebb45f62a66c31d3da6add8dbf5fd26c3d7b81909246653de71be7e5423a3a16",
+  "aotExecutables": {
+    "before": "e300681c27618ab8a0ec5e32c69f0c011b4ca9ec1ae1fd75e094757c8b763aa5",
+    "after": "77e9ca329965c7f3b3806ec3745e6eee481a399834cb19ee9002fa3c86b582e1"
+  },
+  "providerSourceRevisions": {
+    "before": "633756682",
+    "after": "73e851c51"
+  },
+  "date": "2026-12-29",
+  "clients": 4,
+  "wavesPerBlock": 2,
+  "measurement": "client wall milliseconds through complete response body",
+  "pgPort": 5432,
+  "clientTimeoutSeconds": 60,
+  "databaseDeadlineMilliseconds": 5000,
+  "blocks": [
+    {"block": 1, "engine": "interpreter", "variant": "before", "transportErrors": [], "warmupMs": [470.98, 464.64], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [1704.06, 1862.28, 1858.37, 1806.64, 1964.31, 1793.19, 1966.9, 1905.91]},
+    {"block": 1, "engine": "interpreter", "variant": "after", "transportErrors": [], "warmupMs": [651.96, 512.08], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [2635.9, 2460.96, 2641.89, 2578.25, 2079.61, 2149.55, 2152.2, 1955.79]},
+    {"block": 2, "engine": "interpreter", "variant": "after", "transportErrors": [], "warmupMs": [447.12, 441.36], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [1758.63, 1810.49, 1657.26, 1814.13, 1655.7, 1708.4, 1551.9, 1711.11]},
+    {"block": 2, "engine": "interpreter", "variant": "before", "transportErrors": [], "warmupMs": [461.56, 453.13], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [1786.4, 1951.35, 1954.73, 1897.2, 1862.39, 1917.48, 1915.41, 1758.73]},
+    {"block": 3, "engine": "interpreter", "variant": "before", "transportErrors": [], "warmupMs": [496.17, 474.18], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [4085.86, 4159.42, 3922.59, 4166.23, 2137.71, 2250.95, 2308.15, 2311.31]},
+    {"block": 3, "engine": "interpreter", "variant": "after", "transportErrors": [], "warmupMs": [477.44, 479.28], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [1935.27, 1930.31, 1751.72, 1869.63, 1943.84, 1886.05, 1946.14, 1775.12]},
+    {"block": 4, "engine": "interpreter", "variant": "after", "transportErrors": [], "warmupMs": [495.14, 466.46], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [1654.47, 1706.1, 1553.71, 1709.52, 1747.25, 1692.54, 1745.0, 1591.53]},
+    {"block": 4, "engine": "interpreter", "variant": "before", "transportErrors": [], "warmupMs": [431.56, 424.05], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [1748.76, 1587.8, 1745.13, 1693.05, 1631.63, 1685.21, 1683.12, 1530.71]},
+    {"block": 1, "engine": "jit", "variant": "before", "transportErrors": [], "warmupMs": [42.51, 34.14], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [68.76, 76.26, 83.57, 57.02, 56.78, 76.37, 83.84, 68.82]},
+    {"block": 1, "engine": "jit", "variant": "after", "transportErrors": [], "warmupMs": [23.84, 18.8], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [67.1, 74.87, 82.08, 55.34, 70.33, 58.65, 78.97, 86.26]},
+    {"block": 1, "engine": "aot", "variant": "before", "transportErrors": [], "warmupMs": [48.39, 21.08], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [65.59, 80.42, 54.07, 73.12, 73.32, 65.63, 54.12, 80.54]},
+    {"block": 1, "engine": "aot", "variant": "after", "transportErrors": [], "warmupMs": [28.84, 19.5], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [53.01, 64.33, 71.64, 79.15, 53.05, 72.38, 79.11, 64.72]},
+    {"block": 2, "engine": "aot", "variant": "after", "transportErrors": [], "warmupMs": [23.4, 20.49], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [70.26, 78.22, 85.84, 58.18, 53.45, 72.51, 79.33, 64.8]},
+    {"block": 2, "engine": "aot", "variant": "before", "transportErrors": [], "warmupMs": [19.21, 17.4], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [79.19, 53.75, 72.28, 65.21, 69.98, 85.29, 56.95, 77.72]},
+    {"block": 2, "engine": "jit", "variant": "after", "transportErrors": [], "warmupMs": [19.62, 19.76], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [88.49, 60.99, 81.13, 73.53, 68.04, 56.2, 83.02, 75.87]},
+    {"block": 2, "engine": "jit", "variant": "before", "transportErrors": [], "warmupMs": [20.99, 19.59], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [83.84, 76.57, 56.88, 68.89, 76.91, 69.21, 84.32, 57.28]},
+    {"block": 3, "engine": "jit", "variant": "before", "transportErrors": [], "warmupMs": [19.81, 19.24], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [56.29, 75.61, 68.11, 83.27, 84.6, 77.28, 69.6, 57.5]},
+    {"block": 3, "engine": "jit", "variant": "after", "transportErrors": [], "warmupMs": [19.4, 19.77], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [67.98, 75.64, 82.64, 56.39, 56.55, 83.64, 68.05, 76.34]},
+    {"block": 3, "engine": "aot", "variant": "before", "transportErrors": [], "warmupMs": [25.81, 19.63], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [81.38, 55.66, 74.54, 67.29, 54.23, 80.92, 66.04, 73.75]},
+    {"block": 3, "engine": "aot", "variant": "after", "transportErrors": [], "warmupMs": [22.43, 20.67], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [53.61, 79.77, 72.41, 64.99, 52.83, 71.88, 78.4, 64.31]},
+    {"block": 4, "engine": "aot", "variant": "after", "transportErrors": [], "warmupMs": [23.83, 19.43], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [53.77, 79.8, 72.52, 65.13, 53.61, 79.62, 94.3, 87.56]},
+    {"block": 4, "engine": "aot", "variant": "before", "transportErrors": [], "warmupMs": [21.66, 17.46], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [72.92, 79.75, 65.44, 54.17, 54.24, 65.69, 73.23, 80.8]},
+    {"block": 4, "engine": "jit", "variant": "after", "transportErrors": [], "warmupMs": [19.12, 18.91], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [69.53, 84.28, 77.06, 57.12, 75.7, 83.27, 67.71, 55.87]},
+    {"block": 4, "engine": "jit", "variant": "before", "transportErrors": [], "warmupMs": [19.32, 18.77], "statuses": ["200", "200", "200", "200", "200", "200", "200", "200"], "latencyMs": [67.19, 55.27, 81.6, 74.7, 83.0, 56.06, 67.89, 75.78]}
+  ]
+}
