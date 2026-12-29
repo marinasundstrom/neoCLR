@@ -53,3 +53,5 @@ With a matching development Raven compiler, the interpolated example prints
 `[👩‍💻  ] item=007`. Use a plain hole for ordinary display, a colon for a format,
 and a comma for alignment. Use culture-first String.Format when a caller must
 choose the culture explicitly.
+
+The date pattern `dddd d MMMM yyyy` displays September 16, 2023 as `lördag 16 september 2023` in Swedish.

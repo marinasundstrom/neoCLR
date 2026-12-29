@@ -391,6 +391,8 @@ Use `System.Globalization.PersonName` as the default application name value. Sup
 
 `System.Globalization.DateFormatter` implements `Formatter<System.Time.Date, string>`. Call `Format(date, options, culture)` for a string or `TryFormat(date, options, culture, writer)` to append UTF-8. Both share the renderer used by `Date.ToString()`, which selects the current culture. Empty, `G` and `d` use the culture’s short date convention and default Gregorian calendar. `O` and `o` always produce Gregorian `yyyy-MM-dd`. Unsupported specifiers fault.
 
+For a custom date, use `ddd` or `dddd` for abbreviated or full weekday names and `MMM` or `MMMM` for month names. Combine them with `d`, `dd`, `M`, `MM`, `yy` or `yyyy`. A single `d` still selects the standard short date. Supported separators are space, comma, period, hyphen and `/` (the culture’s date separator). Enclose other literal text in single quotes. These are display patterns. Parsing continues to accept the existing numeric forms.
+
 For an explicit calendar, obtain a `DateTimeFormat` with `WithCalendar(calendar)`. Its `TryWriteDate(date: Date, format: string, writer: FormatWriter) -> Result<bool, InvalidDateError>` returns `Ok(true)` on success, `Ok(false)` when the entire date cannot fit, or a typed failure for a date outside the selected calendar’s range. Both failure paths preserve the committed prefix. The invariant formats work across the full Gregorian range.
 
 Egyptian Arabic general and short date formats use Arabic-Indic digits in

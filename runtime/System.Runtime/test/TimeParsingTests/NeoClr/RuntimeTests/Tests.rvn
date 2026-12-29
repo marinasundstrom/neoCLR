@@ -307,3 +307,30 @@ func `Time of day formatter preserves clock conventions and tick precision`() ->
     Assert.True(!clock.TryFormat(time, "G", Culture.ArabicEgypt, shortWriter), "One byte short")?
     return Assert.True(shortWriter.BytesWritten == 1 && shortBytes[0] == (byte)62, "Preserved prefix")
 }
+
+[Test]
+func `Named date fields use culture and calendar with atomic writes`() -> Result<unit, TestFailure> {
+    let date = Date.Create(2024, 2, 29)!
+    let cultures = [Culture.Invariant, Culture.EnglishUnitedStates, Culture.EnglishUnitedKingdom,
+        Culture.SwedishSweden, Culture.HebrewIsrael, Culture.HindiIndia, Culture.ArabicEgypt,
+        Culture.FrenchFrance, Culture.FrenchSwitzerland]
+    let expected = ["Thursday 29 February", "Thursday 29 February", "Thursday 29 February",
+        "torsdag 29 februari", "יום חמישי 29 פברואר", "गुरुवार 29 फ़रवरी", "الخميس ٢٩ فبراير",
+        "jeudi 29 février", "jeudi 29 février"]
+    let leapMonth = ["Adar I", "Adar I", "Adar I", "adár I", "אדר א׳", "Adar I", "آذار الأول", "adar I", "adar I"]
+    for i in 0..cultures.Length {
+        let calendarFormat = cultures[i].DateTimeFormat.WithCalendar(Calendar.Hebrew)
+        Assert.Equal(leapMonth[i], calendarFormat.FormatDate(date, "MMMM")!)?
+        Assert.Equal(expected[i], date.ToString("dddd d MMMM", cultures[i]))?
+    }
+    let hebrew = Culture.EnglishUnitedStates.DateTimeFormat.WithCalendar(Calendar.Hebrew)
+    Assert.Equal("Adar I", hebrew.FormatDate(date, "MMMM")!)?
+    Assert.Equal("Adar II", hebrew.FormatDate(Calendar.Hebrew.CreateDate(5784, 7, 1)!, "MMMM")!)?
+    Assert.Equal("Adar", hebrew.FormatDate(Calendar.Hebrew.CreateDate(5785, 6, 1)!, "MMMM")!)?
+    Assert.Equal("Nisan", hebrew.FormatDate(Calendar.Hebrew.CreateDate(5785, 7, 1)!, "MMMM")!)?
+    Assert.Equal("Thu, 29 Feb 2024", date.ToString("ddd, dd MMM yyyy", Culture.Invariant))?
+    let writer = FormatWriter(System.Array<byte>.Create(6))
+    Assert.True(writer.TryWrite("x"), "prefix")?
+    Assert.True(!hebrew.TryWriteDate(date, "ddd MMMM", writer)!, "short destination")?
+    return Assert.Equal(1, writer.BytesWritten)
+}

@@ -20,6 +20,14 @@ September 16, 2023 in the Gregorian calendar is 1 Tishri 5784 in the Hebrew cale
 
 The last line uses Latin digits but still contains Hebrew calendar fields. To serialize a Gregorian date, explicitly select the Gregorian calendar. `Culture.HebrewIsrael` defaults to Gregorian. [Download the calendar sample](../../samples/library-date-formatting.rvn)
 
+The formatting sample uses the same date with a Swedish pattern:
+
+```raven
+dates.Format(newYear, "dddd d MMMM yyyy", Culture.SwedishSweden)
+```
+
+It prints `lördag 16 september 2023`. Use `ddd` and `MMM` for abbreviated names. With the Hebrew calendar, the month name follows the selected year, including Adar I and Adar II in leap years. [Date formatting reference](/docs/api/System/Globalization/DateTimeFormat/)
+
 ## Explicit preferences or system discovery
 
 Pass a `Culture` to the formatter for an explicit choice. Use `Culture.Current` for the host preference or a fixed provider for repeatable output. [Culture API](/docs/api/System/Globalization/Culture/)

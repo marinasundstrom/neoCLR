@@ -1,0 +1,128 @@
+module System.Globalization
+
+// Format-context names from ICU 77.1, CLDR 47.0. Weekdays start on Monday.
+internal class CalendarNames {
+    private static val SwedishWeekdaysShort: string[] = ["mån", "tis", "ons", "tors", "fre", "lör", "sön"]
+    private static val SwedishWeekdays: string[] = ["måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"]
+    private static val HebrewWeekdaysShort: string[] = ["יום ב׳", "יום ג׳", "יום ד׳", "יום ה׳", "יום ו׳", "שבת", "יום א׳"]
+    private static val HebrewWeekdays: string[] = ["יום שני", "יום שלישי", "יום רביעי", "יום חמישי", "יום שישי", "יום שבת", "יום ראשון"]
+    private static val HindiWeekdaysShort: string[] = ["सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि", "रवि"]
+    private static val HindiWeekdays: string[] = ["सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार", "रविवार"]
+    private static val ArabicWeekdays: string[] = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
+    private static val FrenchWeekdaysShort: string[] = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+    private static val FrenchWeekdays: string[] = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+    private static val EnglishWeekdaysShort: string[] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    private static val EnglishWeekdays: string[] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    private static val SwedishMonthsShort: string[] = ["jan.", "feb.", "mars", "apr.", "maj", "juni", "juli", "aug.", "sep.", "okt.", "nov.", "dec."]
+    private static val SwedishMonths: string[] = ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"]
+    private static val HebrewGregorianMonthsShort: string[] = ["ינו׳", "פבר׳", "מרץ", "אפר׳", "מאי", "יוני", "יולי", "אוג׳", "ספט׳", "אוק׳", "נוב׳", "דצמ׳"]
+    private static val HebrewGregorianMonths: string[] = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"]
+    private static val HindiMonthsShort: string[] = ["जन॰", "फ़र॰", "मार्च", "अप्रैल", "मई", "जून", "जुल॰", "अग॰", "सित॰", "अक्टू॰", "नव॰", "दिस॰"]
+    private static val HindiMonths: string[] = ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"]
+    private static val ArabicMonths: string[] = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
+    private static val FrenchMonthsShort: string[] = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+    private static val FrenchMonths: string[] = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+    private static val BritishMonthsShort: string[] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"]
+    private static val EnglishMonthsShort: string[] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    private static val EnglishMonths: string[] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    private static val SwedishHebrewMonths: string[] = ["tishrí", "heshván", "kislév", "tevét", "shevát", "adár I", "adár II", "nisán", "ijjár", "siván", "tammúz", "ab", "elúl", "adár"]
+    private static val HebrewMonths: string[] = ["תשרי", "חשוון", "כסלו", "טבת", "שבט", "אדר א׳", "אדר ב׳", "ניסן", "אייר", "סיוון", "תמוז", "אב", "אלול", "אדר"]
+    private static val ArabicHebrewMonths: string[] = ["تشري", "مرحشوان", "كيسلو", "طيفت", "شباط", "آذار الأول", "آذار الثاني", "نيسان", "أيار", "سيفان", "تموز", "آب", "أيلول", "آذار"]
+    private static val FrenchHebrewMonthsShort: string[] = ["tich.", "hèch.", "kis.", "tév.", "chev.", "ad.I", "ad.II", "nis.", "iyar", "siv.", "tam.", "av", "él.", "adar"]
+    private static val FrenchHebrewMonths: string[] = ["tichri", "hèchvan", "kislev", "téveth", "chevat", "adar I", "adar II", "nissan", "iyar", "sivan", "tamouz", "av", "éloul", "adar"]
+    private static val EnglishHebrewMonths: string[] = ["Tishri", "Heshvan", "Kislev", "Tevet", "Shevat", "Adar I", "Adar II", "Nisan", "Iyar", "Sivan", "Tamuz", "Av", "Elul", "Adar"]
+
+    static func Weekday(locale: string, abbreviated: bool, index: int) -> string {
+        if locale == "sv-SE" {
+            if abbreviated {
+                return SwedishWeekdaysShort[index]
+            }
+            return SwedishWeekdays[index]
+        }
+        if locale == "he-IL" {
+            if abbreviated {
+                return HebrewWeekdaysShort[index]
+            }
+            return HebrewWeekdays[index]
+        }
+        if locale == "hi-IN" {
+            if abbreviated {
+                return HindiWeekdaysShort[index]
+            }
+            return HindiWeekdays[index]
+        }
+        if locale == "ar-EG" {
+            return ArabicWeekdays[index]
+        }
+        if locale == "fr-FR" || locale == "fr-CH" {
+            if abbreviated {
+                return FrenchWeekdaysShort[index]
+            }
+            return FrenchWeekdays[index]
+        }
+        if abbreviated {
+            return EnglishWeekdaysShort[index]
+        }
+        return EnglishWeekdays[index]
+    }
+
+    static func Month(locale: string, abbreviated: bool, index: int) -> string {
+        if locale == "sv-SE" {
+            if abbreviated {
+                return SwedishMonthsShort[index]
+            }
+            return SwedishMonths[index]
+        }
+        if locale == "he-IL" {
+            if abbreviated {
+                return HebrewGregorianMonthsShort[index]
+            }
+            return HebrewGregorianMonths[index]
+        }
+        if locale == "hi-IN" {
+            if abbreviated {
+                return HindiMonthsShort[index]
+            }
+            return HindiMonths[index]
+        }
+        if locale == "ar-EG" {
+            return ArabicMonths[index]
+        }
+        if locale == "fr-FR" || locale == "fr-CH" {
+            if abbreviated {
+                return FrenchMonthsShort[index]
+            }
+            return FrenchMonths[index]
+        }
+        if locale == "en-GB" {
+            if abbreviated {
+                return BritishMonthsShort[index]
+            }
+            return EnglishMonths[index]
+        }
+        if abbreviated {
+            return EnglishMonthsShort[index]
+        }
+        return EnglishMonths[index]
+    }
+
+    // Leap-year order, followed by the single Adar used in common years.
+    static func HebrewMonth(locale: string, abbreviated: bool, index: int) -> string {
+        if locale == "sv-SE" {
+            return SwedishHebrewMonths[index]
+        }
+        if locale == "he-IL" {
+            return HebrewMonths[index]
+        }
+        if locale == "ar-EG" {
+            return ArabicHebrewMonths[index]
+        }
+        if locale == "fr-FR" || locale == "fr-CH" {
+            if abbreviated {
+                return FrenchHebrewMonthsShort[index]
+            }
+            return FrenchHebrewMonths[index]
+        }
+        return EnglishHebrewMonths[index]
+    }
+}
