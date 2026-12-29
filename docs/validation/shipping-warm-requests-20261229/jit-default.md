@@ -129,7 +129,18 @@ The task-queue root introduced three selected methods, so both versions ran disc
 | Lazy JIT | 416.66 → 295.97 s | 590.01 → 374.19 s | 704.76 → 489.48 s (30.5% shorter) |
 | Eager JIT | 401.50 → 304.20 s | 446.98 → 347.05 s | 637.77 → 545.78 s (14.4% shorter) |
 
-Both engines returned the expected page and the 120.00 quote before and after the change. The earlier 24-minute observation came from a different comparison. For future lookup work, one candidate to profile is source-identity restoration, which searches specialization rows by expanded index for each applicable selected row. [Inputs, hashes, pass counts and HTTP timings](host-root-reuse.json)
+Both engines returned the expected page and the 120.00 quote before and after the change. The earlier 24-minute observation came from a different comparison. [Inputs, hashes, pass counts and HTTP timings](host-root-reuse.json)
+
+### Restoring specialized source identities
+
+The linker restores original declarations in its report for both selected and excluded rows. On the shipping app, 17,115 method rows and 3,963 type rows needed a lookup. Replaying the original first-match search against the recorded expansion order gives 89,348,154 method comparisons and 6,704,780 type comparisons. The new path builds two temporary indexes over 6,427 specialized methods and 2,447 specialized types. It looks up each row once and preserves the report order.
+
+| Engine | Restoration, scan → index | Launch to first verified page, scan → index |
+| --- | ---: | ---: |
+| Eager JIT | 6.78 s → 26.9 ms | 587.38 → 583.03 s |
+| Lazy JIT | 6.90 s → 39.8 ms | 522.84 → 517.53 s |
+
+A private release binary contained both lookup implementations. Each pair used the same shipping assembly, host, PostgreSQL service and loopback request. Scan and index processes started together, first in lazy mode and then in eager mode. Restoration timing includes index construction, updates and disposal. First-page timing also includes serializing the final module and report in each process. Each process verified the English home page and the 120.00 quote for 2.5 kg to Sweden. The complete serialized outputs matched byte for byte in all four runs, including specialization discovery order. Each configuration ran once on a shared machine, so the restoration timings give a more direct measure of the change than the first-page timings. [Output hashes, lookup counts and timing samples](source-identity-restoration.json)
 
 ### CoreCLR reference workload
 
