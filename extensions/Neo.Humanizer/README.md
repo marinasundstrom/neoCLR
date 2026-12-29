@@ -89,7 +89,7 @@ Pass a comparison value to describe when something happened. Pass a duration on 
 
 `Date` compares calendar days. Within one day of the reference it gives yesterday, today or tomorrow. `Instant` measures elapsed time and uses the largest whole unit from days through seconds. An elapsed day is 24 hours. Differences under one second read as “now” or “nu”.
 
-`Duration` lists each nonzero component from days through seconds. It truncates fractional seconds toward zero and prefixes a negative amount with a single minus sign. Invariant culture uses English. Other languages fall back to the date's localized display, the instant's UTC text or the duration's short `g` format. The overloads follow the distinction between calendar dates and elapsed time in [Humanizer’s temporal scenarios](https://humanizr.net/docs/scenarios/dates-times-durations-and-age/).
+`Duration` lists each nonzero component from days through seconds. It truncates fractional seconds toward zero and prefixes a negative amount with a single minus sign. Invariant culture uses English. Outside the supported languages, Date falls back to its localized display. Instant and Duration support English and Swedish, with UTC text or the short `g` format as their respective fallbacks. The overloads follow the distinction between calendar dates and elapsed time in [Humanizer’s temporal scenarios](https://humanizr.net/docs/scenarios/dates-times-durations-and-age/).
 
 ## Turn identifiers into labels and names
 
@@ -124,6 +124,8 @@ Coverage is specific to each operation. For example, CLDR defines a French `many
 When updating a locale, record the upstream release and rule file, compare the affected forms with the previous baseline, and add expected strings for any changed behavior. Run the same examples on the interpreter and JIT. The French tests include gender at 1, compounds at 21 and regional changes at 70, 80 and 90. [Consumer tests](tests/Main.rvn)
 
 
+French relative-day terms and past/future patterns follow the [CLDR 48 French date fields](https://github.com/unicode-org/cldr-json/blob/48.0.0/cldr-json/cldr-dates-full/main/fr/dateFields.json). neoCLR uses numeric counts starting at two days in both directions.
+
 ## Relative dates in messages
 
-Pass `HumanizedDate(published, comparisonDate)` to `String.Format` or to a localizer. The resource chooses `{0:relative}` for wording such as “yesterday” or “i går”, or a date pattern such as `{0:dddd d MMMM yyyy}` for an absolute date. A plain `{0}` uses the ordinary date format for the supplied culture. Relative wording is available in English and Swedish. Other languages use the same fallback as `Date.Humanize`, the absolute date in the requested culture.
+Pass `HumanizedDate(published, comparisonDate)` to `String.Format` or to a localizer. The resource chooses `{0:relative}` for wording such as “yesterday” or “i går”, or a date pattern such as `{0:dddd d MMMM yyyy}` for an absolute date. A plain `{0}` uses the ordinary date format for the supplied culture. Relative wording is available in English, Swedish and French. In France and Switzerland the three adjacent days read “hier”, “aujourd’hui” and “demain”. Larger differences use a count, such as “il y a 2 jours” or “dans 2 jours”. Other languages use the same fallback as `Date.Humanize`, the absolute date in the requested culture.

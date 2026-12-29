@@ -11,6 +11,9 @@ Du kom på andra plats.
 1 fil är klar.
 2 files are ready.
 2 filer är klara.
+Published yesterday.
+Publicerad torsdag 29 februari 2024.
+Publié hier.
 yesterday
 3 hours ago
 2 hours, 5 minutes
@@ -52,4 +55,4 @@ Build a development SDK with `--with-humanizer`, set `NeoClrBundleRoot` to that 
 
 ## Relative dates in messages
 
-Pass `HumanizedDate(published, comparisonDate)` to `String.Format` or to a localizer. The resource chooses `{0:relative}` for wording such as “yesterday” or “i går”, or a date pattern such as `{0:dddd d MMMM yyyy}` for an absolute date. A plain `{0}` uses the ordinary date format for the supplied culture. Relative wording is available in English and Swedish. Other languages use the same fallback as `Date.Humanize`, the absolute date in the requested culture.
+Pass `HumanizedDate(published, comparisonDate)` to `String.Format` or to a localizer. The resource chooses `{0:relative}` for wording such as “yesterday” or “i går”, or a date pattern such as `{0:dddd d MMMM yyyy}` for an absolute date. A plain `{0}` uses the ordinary date format for the supplied culture. Relative wording is available in English, Swedish and French. In France and Switzerland the three adjacent days read “hier”, “aujourd’hui” and “demain”. Larger differences use a count, such as “il y a 2 jours” or “dans 2 jours”. Other languages use the same fallback as `Date.Humanize`, the absolute date in the requested culture.
