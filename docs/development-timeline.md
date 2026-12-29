@@ -10,6 +10,8 @@ The author asked to make cookie authentication visible in the shipping demo: pos
 
 After testing the shipping quote through localhost and a phone tunnel, the author identified the JIT as the preferred engine for application development and AOT as the deployment target. The author also wants the interpreter as a comparison when diagnosing shared bottlenecks. The [shipping measurements](validation/shipping-warm-requests-20261229/README.md#postgresql-connection-setup-and-scheduling) illustrate why both the engine and the network path matter.
 
+The author asked whether lazy JIT should become the development default, accepting a slower first call while expecting the app to start promptly. The assistant compared both modes on the integrated shipping app and checked reflected handlers, localization, serialization and authentication. In the matched run lazy served its first page 98 seconds earlier, but both spent over nineteen minutes preparing and a cold JSON request delayed an unrelated warm page by five seconds. The [investigation](validation/shipping-warm-requests-20261229/jit-default.md) recommends prioritizing shared preparation and first-call scheduling before promotion.
+
 The author identified microcontrollers and apps embedding an interpreter on a JIT-restricted host, such as a future iPhone app, as possible uses. Their feasibility remains open. The assistant recorded the current engine roles in the [contributor guidelines](../AGENTS.md#choosing-an-execution-engine).
 
 ## 2026-12-29 — Website articles and development notes

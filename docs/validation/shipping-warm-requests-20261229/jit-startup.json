@@ -1,0 +1,110 @@
+{
+  "source_commit": "ccaa74bc2",
+  "host": "macOS ARM64, Apple M1",
+  "concurrently_launched": true,
+  "quote_warm_requests": 20,
+  "hashes": {
+    "shipping": "fecc5191981c1cea73e6ee188a1143922507e74cfd8e3942673b20c78ec21485",
+    "retention": "604136a0c430c386c6e68f8b508fc804c480511cf3c2f74efe9d6104c7f8ed82",
+    "codegen": "da07d1d5a115ab3e431278813d4fd8982e50dee95f2abf97c683f5e8110eb0e9",
+    "host": "e4eae980b233f04fe15fe0a25341c67c8565c54ea230c1fc4524665c5f993feb"
+  },
+  "eager": {
+    "listen_s": 1252.96,
+    "first_reply_s": 1253.24,
+    "home_ms": 40.4,
+    "quote_ms": 46.4,
+    "warm_median_ms": 35.849999999999994,
+    "warm_p95_ms": 37.5,
+    "warm_ms": [
+      35.8,
+      35.9,
+      34.4,
+      34.1,
+      34.3,
+      35.2,
+      36.3,
+      36.3,
+      36.0,
+      36.3,
+      36.7,
+      37.5,
+      35.8,
+      35.4,
+      36.0,
+      42.8,
+      34.4,
+      34.5,
+      35.5,
+      35.9
+    ],
+    "mixed_route": {
+      "warm_home_control_ms": [
+        16.5,
+        16.8,
+        16.9,
+        16.9,
+        17.0
+      ],
+      "cold_pending_at_home_start": false,
+      "overlapping_home_ms": 17.1,
+      "first_shipment_json_ms": 25.8,
+      "second_shipment_json_ms": 23.7
+    },
+    "checks": [
+      "shipment JSON, XML, 406 and invalid weight passed",
+      "weight JSON, XML, 406 and invalid weight passed",
+      "PASS form sign-in, session cookie, private page, client isolation and sign-out",
+      "sv-SE 120,00 SEK"
+    ]
+  },
+  "lazy": {
+    "listen_s": 1142.01,
+    "first_reply_s": 1155.51,
+    "home_ms": 13374.6,
+    "quote_ms": 7260.3,
+    "warm_median_ms": 52.05,
+    "warm_p95_ms": 70.7,
+    "warm_ms": [
+      71.6,
+      56.8,
+      50.7,
+      48.3,
+      51.5,
+      70.7,
+      54.8,
+      57.9,
+      65.5,
+      44.5,
+      45.6,
+      47.7,
+      50.9,
+      70.4,
+      48.7,
+      49.4,
+      54.7,
+      52.6,
+      54.9,
+      49.4
+    ],
+    "mixed_route": {
+      "warm_home_control_ms": [
+        25.6,
+        27.0,
+        24.0,
+        28.2,
+        34.8
+      ],
+      "cold_pending_at_home_start": true,
+      "overlapping_home_ms": 5233.4,
+      "first_shipment_json_ms": 5251.8,
+      "second_shipment_json_ms": 31.2
+    },
+    "checks": [
+      "shipment JSON, XML, 406 and invalid weight passed",
+      "weight JSON, XML, 406 and invalid weight passed",
+      "PASS form sign-in, session cookie, private page, client isolation and sign-out",
+      "sv-SE 120,00 SEK"
+    ]
+  }
+}
