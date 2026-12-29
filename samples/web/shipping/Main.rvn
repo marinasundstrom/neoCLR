@@ -63,14 +63,16 @@ func Home(context: HttpContext, views: QuoteViews) -> QuotePage =>
 
 async func Calculate(context: HttpContext, rates: ShippingRates, views: QuoteViews) -> Task<QuotePage> {
     let messages = views.Messages(context)
-    let Ok(Some(media)) = context.Request.GetContentType() else { return views.Page(context, 415, Escape(messages["UseForm"]), "", "") }
-    if media.Type != "application" || media.SubType != "x-www-form-urlencoded" {
+    let read = await context.Request.ReadForm()
+    if read is Failure(HttpFormError.UnsupportedContentType) {
         return views.Page(context, 415, Escape(messages["UseForm"]), "", "")
     }
-    let Ok(body) = await HttpStringContent.Read(context.Request.Content) else { return views.Page(context, 400, Escape(messages["InvalidForm"]), "", "") }
-    let Some(form) = ParcelForm.Parse(body) else { return views.Page(context, 400, Escape(messages["InvalidForm"]), "", "") }
-    let country = form.Country
-    let weight = form.Weight
+    let Ok(form) = read else { return views.Page(context, 400, Escape(messages["InvalidForm"]), "", "") }
+    if form.Fields.Count != 2 || form.Files.Count != 0 {
+        return views.Page(context, 400, Escape(messages["InvalidForm"]), "", "")
+    }
+    let Some(country) = form.GetSingle("country") else { return views.Page(context, 400, Escape(messages["InvalidForm"]), "", "") }
+    let Some(weight) = form.GetSingle("weight") else { return views.Page(context, 400, Escape(messages["InvalidForm"]), "", "") }
     let destination = country.Trim().ToUpperInvariant()
     // HTML number controls submit a machine-readable value regardless of the visible locale.
     let Ok(kg) = Decimal.Parse(weight, Culture.Invariant) else {

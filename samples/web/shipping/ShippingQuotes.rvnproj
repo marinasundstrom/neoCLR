@@ -7,7 +7,6 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="ParcelForm.rvn" />
     <Compile Include="ShippingRates.rvn" />
     <Compile Include="Main.rvn" />
   </ItemGroup>
