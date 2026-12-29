@@ -21,15 +21,17 @@ Open [the quote page](http://127.0.0.1:5080/). Use `jit` as the first argument t
 Send a client-generated key with the state-changing POST. Reuse that key for every retry of the same parcel, including after a lost response.
 
 ```sh
-curl -i http://127.0.0.1:5080/api/shipments \
+curl -s -c cookies.txt -o /dev/null http://127.0.0.1:5080/login \
+  --data-urlencode 'username=customer' --data-urlencode "password=$SHIPPING_DEMO_PASSWORD"
+curl -i -b cookies.txt http://127.0.0.1:5080/api/shipments \
   -H 'Idempotency-Key: parcel-73' -d 'country=SE&grams=2500'
 ```
 
 The first submission and a matching retry both return HTTP 201 and the same shipment ID as plain text. A different destination or weight with that key returns 409. A fresh key creates another shipment, even for an identical parcel. Country codes are trimmed and uppercased, and weight is compared as whole grams. Supply a destination in the rates table and 1 through 1,000,000 grams.
 
-The endpoint filter requires one key of 1–128 ASCII letters, digits, hyphens or underscores. The sample has one customer scope. Keys are case-sensitive and retained with the shipment. The unique database constraint arbitrates concurrent inserts before a retry reads the winning row. A multi-customer service should scope the unique key and replay lookup to the authenticated customer.
+The endpoint filter requires one key of 1–128 ASCII letters, digits, hyphens or underscores. Registration requires sign-in. Keys are case-sensitive and scoped to the signed-in customer. The unique database constraint arbitrates concurrent inserts before a retry reads the winning row.
 
-Run `python3 check-submission.py 5080 <postgres-container>` against a disposable sample database. It races two requests, retries the winner, checks conflicts and verifies the stored rows through PostgreSQL.
+With `SHIPPING_DEMO_PASSWORD` set in both shells, run `python3 check-submission.py 5080 <postgres-container>` against a disposable sample database. It races two requests, retries the winner, checks conflicts and verifies the stored rows through PostgreSQL.
 
 ## Request a shipment representation
 
@@ -109,7 +111,11 @@ clients. Use `--rounds` and `--clients` to change the workload.
 Set `SHIPPING_DEMO_PASSWORD` before starting the app to enable the **Sign in**
 link on the quote page. Use the username `customer` and the password you set.
 The browser posts the form to `/login` and follows a redirect to `/account`.
-Refresh the page to reuse the session, or select **Sign out** to end it.
+Start with a parcel quote and select **Register this shipment** to carry the
+destination and weight through sign-in. Review the parcel, then select
+**Register shipment**. Your account shows your 50 most recent registrations.
+Refreshing the account page or resubmitting the same confirmation creates one
+shipment. Select **Sign out** to end the session.
 
 This demo has one account and one in-memory session. A new login replaces the
 previous session. The account HTML lives outside the public directory and its
@@ -119,3 +125,5 @@ variable and the running app’s address:
 ```sh
 .venv/bin/python check-account.py http://127.0.0.1:5080
 ```
+
+Use `check-account.py URL --register` against a disposable, freshly seeded database to exercise the full registration and replay flow. Existing sample databases can rerun `rates.sql` to add the owner column. Earlier unowned shipments stay out of account history.

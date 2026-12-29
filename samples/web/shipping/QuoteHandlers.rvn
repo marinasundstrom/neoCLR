@@ -55,7 +55,7 @@ func LoadQuoteViews(accountsEnabled: bool = false) -> Result<QuoteViews, FileRea
     let english = JsonLocalizerProvider.Load("resources/en.json")?
     let swedish = JsonLocalizerProvider.Load("resources/sv.json")?
     let signIn = if accountsEnabled { "<a href=\"/login\">@SignIn</a>" } else { "" }
-    return Ok(QuoteViews(template.Replace("<!-- sign-in -->", signIn), english, swedish))
+    return Ok(QuoteViews(template.Replace("<!-- sign-in -->", signIn), english, swedish, accountsEnabled))
 }
 
 func MapQuotePages(app: WebApplication) {

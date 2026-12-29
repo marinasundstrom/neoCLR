@@ -48,8 +48,11 @@ class CustomerAccount : AuthenticationHandler {
         account = ReadAllTextSync("account/account.html", 8192)!
         app.UseAuthentication()!
         app.MapGet("/login", SignInPage)!
+        app.MapGet("/login/{country}/{grams}", ParcelLogin)!
         app.MapPost("/login", Login)!
         app.MapGet("/account", AccountPage)!.RequireAuthorization()!
+        app.MapGet("/account/{country}/{grams}", ConfirmParcel)!.RequireAuthorization()!
+        app.MapPost("/account/shipments", RegisterParcel)!.RequireAuthorization()!
         _ = app.MapPost("/logout", Logout)!.RequireAuthorization()!
     }
 
@@ -75,14 +78,20 @@ class CustomerAccount : AuthenticationHandler {
     async func Login(context: HttpContext) -> Task<AccountResponse> {
         let formResult = await context.Request.ReadForm()
         let Ok(form) = formResult else { return AccountResponse(400) }
+        var location = "/account"
+        var fields = ""
+        if form.GetSingle("country") is Some(let country) && form.GetSingle("grams") is Some(let input) && Int32.Parse(input) is Ok(let grams) && ValidParcel(country, grams) {
+            location = "/account/" + country + "/" + grams.ToString()
+            fields = ParcelFields(country, grams)
+        }
         if form.GetSingle("username") is Some(let username) && username == "customer" &&
             form.GetSingle("password") is Some(let supplied) && supplied == password {
             ticket = Guid.NewGuid().ToString()
             SetSession(context, ticket, "")
-            context.Response.SetHeader("Location", "/account")!
+            context.Response.SetHeader("Location", location)!
             return AccountResponse(303)
         }
-        return AccountResponse(401, signIn.Replace("<!-- error -->", "<p role=\"alert\">Incorrect username or password.</p>"))
+        return AccountResponse(401, signIn.Replace("<!-- parcel -->", fields).Replace("<!-- error -->", "<p role=\"alert\">Incorrect username or password.</p>"))
     }
 
     func Logout(context: HttpContext) -> AccountResponse {
@@ -99,5 +108,56 @@ class CustomerAccount : AuthenticationHandler {
 
     func SignInPage() -> AccountResponse => AccountResponse(200, signIn)
 
-    func AccountPage() -> AccountResponse => AccountResponse(200, account)
+    func ParcelLogin(country: string, grams: int) -> AccountResponse {
+        if !ValidParcel(country, grams) { return AccountResponse(400) }
+        return AccountResponse(200, signIn.Replace("<!-- parcel -->", ParcelFields(country, grams)))
+    }
+
+    private func ValidParcel(country: string, grams: int) -> bool =>
+        (country == "SE" || country == "FR" || country == "US") && grams >= 1 && grams <= 1000000
+
+    private func ParcelFields(country: string, grams: int) -> string =>
+        "<input type=\"hidden\" name=\"country\" value=\"" + country + "\"><input type=\"hidden\" name=\"grams\" value=\"" + grams.ToString() + "\">"
+
+    async func AccountPage(context: HttpContext, store: ShipmentStore) -> Task<AccountResponse> =>
+        await RenderAccount(context, store, "")
+
+    async func ConfirmParcel(context: HttpContext, store: ShipmentStore, country: string, grams: int) -> Task<AccountResponse> {
+        if !ValidParcel(country, grams) { return AccountResponse(400) }
+        let parcel = "<p>Destination: " + country + " · " + grams.ToString() + " g</p>"
+        let key = "<input type=\"hidden\" name=\"key\" value=\"" + Guid.NewGuid().ToString() + "\">"
+        let form = parcel + "<form method=\"post\" action=\"/account/shipments\">" + ParcelFields(country, grams) + key + "<button>Register shipment</button></form>"
+        return await RenderAccount(context, store, form)
+    }
+
+    private async func RenderAccount(context: HttpContext, store: ShipmentStore, form: string) -> Task<AccountResponse> {
+        let user = context.User
+        if user is null { return AccountResponse(401) }
+        let Ok(rows) = await store.Recent(user!.Subject) else { return AccountResponse(503) }
+        var history = "<p>No shipments yet.</p>"
+        if rows.Count > 0 {
+            history = "<ol>"
+            for i in 0..rows.Count {
+                let row = rows.Row(i)
+                let Ok(id) = row.RequiredText("id") else { return AccountResponse(503) }
+                let Ok(country) = row.RequiredText("country_code") else { return AccountResponse(503) }
+                let Ok(grams) = row.Int32("grams") else { return AccountResponse(503) }
+                history += "<li>Shipment " + Escape(id) + " · " + Escape(country) + " · " + grams.ToString() + " g</li>"
+            }
+            history += "</ol>"
+        }
+        let html = account.Replace("<!-- parcel -->", form).Replace("<!-- shipments -->", history)
+        return AccountResponse(200, html)
+    }
+
+    async func RegisterParcel(context: HttpContext, store: ShipmentStore, [FromForm] country: string, [FromForm] grams: int, [FromForm] key: string) -> Task<AccountResponse> {
+        let user = context.User
+        if user is null { return AccountResponse(401) }
+        if !ValidParcel(country, grams) || !ValidSubmissionKey(key) { return AccountResponse(400) }
+        let Ok(result) = await store.Submit(user!.Subject, key, country, grams) else { return AccountResponse(503) }
+        if result is Submission.DifferentParcel { return AccountResponse(409) }
+        if result is Submission.UnknownCountry { return AccountResponse(400) }
+        context.Response.SetHeader("Location", "/account")!
+        return AccountResponse(303)
+    }
 }

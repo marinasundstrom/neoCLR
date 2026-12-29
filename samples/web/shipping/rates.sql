@@ -14,3 +14,8 @@ CREATE TABLE IF NOT EXISTS shipping_submissions (
     country_code text NOT NULL REFERENCES shipping_rates(country_code),
     grams integer NOT NULL CHECK (grams BETWEEN 1 AND 1000000)
 );
+
+-- Legacy submissions have no customer and do not appear in an account.
+ALTER TABLE shipping_submissions ADD COLUMN IF NOT EXISTS customer_subject text;
+CREATE INDEX IF NOT EXISTS shipping_submissions_customer_id
+    ON shipping_submissions (customer_subject, shipment_id DESC);

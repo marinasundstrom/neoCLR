@@ -30,6 +30,37 @@ with sync_playwright() as playwright:
     assert cookie["name"] == "northline-session" and cookie["httpOnly"] and cookie["secure"]
     visitor = browser.new_context(java_script_enabled=False)
     assert visitor.new_page().goto(base + "/account").status == 401
+    if "--register" in sys.argv[2:]:
+        # A fresh browser starts with a public quote and keeps the parcel through login.
+        shopper = visitor.pages[0]
+        shopper.goto(base)
+        shopper.get_by_label("Destination country").select_option("SE")
+        shopper.locator("#weight").fill("2.5")
+        shopper.get_by_role("button", name="Calculate quote").click()
+        assert "120.00" in shopper.locator(".result strong").inner_text()
+        shopper.get_by_role("link", name="Register this shipment").click()
+        shopper.get_by_label("Username").fill("customer")
+        shopper.get_by_label("Password").fill(os.environ["SHIPPING_DEMO_PASSWORD"])
+        shopper.get_by_role("button", name="Sign in").click()
+        shopper.wait_for_url(base + "/account/SE/2500")
+        count_before = shopper.locator("main ol li").count()
+        key = shopper.locator("input[name=key]").input_value()
+        shopper.get_by_role("button", name="Register shipment").click()
+        shopper.wait_for_url(base + "/account")
+        assert "SE · 2500 g" in shopper.locator("main ol li").first.inner_text()
+        assert shopper.locator("main ol li").count() == count_before + 1
+        replay = visitor.request.post(base + "/account/shipments",
+                                      form={"country": "SE", "grams": "2500", "key": key},
+                                      max_redirects=0)
+        assert replay.status == 303
+        shopper.reload()
+        assert shopper.locator("main ol li").count() == count_before + 1
+        # The second sign-in rotated the demo account's single active session.
+        assert page.goto(base + "/account").status == 401
+        session, visitor = visitor, session
+        page = shopper
+        cookie, = session.cookies()
+        visitor.clear_cookies()
     assert page.goto(base + "/account/account.html").status == 404
     page.goto(base + "/account")
     page.get_by_role("button", name="Sign out").click()

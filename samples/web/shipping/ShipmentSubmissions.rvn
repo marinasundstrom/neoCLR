@@ -16,13 +16,17 @@ class ShipmentStore {
     private val database: SqlDatabase
     init(database: SqlDatabase) { self.database = database }
 
-    async func Submit(key: string, country: string, grams: int) -> Task<Result<Submission, SqlError>> {
+    async func Submit(owner: string, key: string, country: string, grams: int) -> Task<Result<Submission, SqlError>> {
         use connection = (await database.Open())?
         let values = ArrayList<SqlValue>()
-        values.Add(SqlValue.Text(key))
+        // Browser keys and API keys share the same owner-specific replay namespace.
+        let scopedKey = owner + ":" + key
+        values.Add(SqlValue.Text(scopedKey))
         values.Add(SqlValue.Text(country))
         values.Add(SqlValue.Integer(grams))
-        let insert = "INSERT INTO shipping_submissions (request_key, country_code, grams) SELECT $1, country_code, $3::integer FROM shipping_rates WHERE country_code = $2 ON CONFLICT (request_key) DO NOTHING RETURNING shipment_id::text AS id"
+        let lookup = ArrayList<SqlValue>(values)
+        values.Add(SqlValue.Text(owner))
+        let insert = "INSERT INTO shipping_submissions (request_key, country_code, grams, customer_subject) SELECT $1, country_code, $3::integer, NULLIF($4, '') FROM shipping_rates WHERE country_code = $2 ON CONFLICT (request_key) DO NOTHING RETURNING shipment_id::text AS id"
         let inserted = (await connection.Execute(SqlStatement(insert, values)))?
         if inserted.Count == 1 {
             let Ok(id) = inserted.Row(0).RequiredText("id") else { return Failure(SqlError.InvalidState("Missing shipment ID")) }
@@ -31,7 +35,7 @@ class ShipmentStore {
 
         // A separate statement sees the winning transaction after ON CONFLICT waits for it.
         let select = "SELECT shipment_id::text AS id, CASE WHEN country_code = $2 AND grams = $3::integer THEN 1 ELSE 0 END AS matches FROM shipping_submissions WHERE request_key = $1"
-        let existing = (await connection.Execute(SqlStatement(select, values)))?
+        let existing = (await connection.Execute(SqlStatement(select, lookup)))?
         if existing.Count == 0 { return Ok(Submission.UnknownCountry) }
         let row = existing.Row(0)
         let Ok(matches) = row.Int32("matches") else { return Failure(SqlError.InvalidState("Missing submission comparison")) }
@@ -39,6 +43,15 @@ class ShipmentStore {
         let Ok(id) = row.RequiredText("id") else { return Failure(SqlError.InvalidState("Missing shipment ID")) }
         return Ok(Submission.Accepted(id))
     }
+
+    async func Recent(owner: string) -> Task<Result<SqlResult, SqlError>> {
+        use connection = (await database.Open())?
+        let parameters = ArrayList<SqlValue>()
+        parameters.Add(SqlValue.Text(owner))
+        let sql = "SELECT shipment_id::text AS id, country_code, grams FROM shipping_submissions WHERE customer_subject = $1 ORDER BY shipment_id DESC LIMIT 50"
+        return await connection.Execute(SqlStatement(sql, parameters))
+    }
+
 }
 
 func ValidSubmissionKey(value: string) -> bool {
@@ -63,7 +76,10 @@ async func SubmitShipment(context: HttpContext, store: ShipmentStore, [FromForm]
     let destination = country.Trim().ToUpperInvariant()
     if destination.Length != 2 || grams < 1 || grams > 1000000 { return TypedResults.BadRequest() }
     let key = context.Request.GetHeaderValues("Idempotency-Key")[0]
-    let Ok(result) = await store.Submit(key, destination, grams) else { return StatusCodeResult(503) }
+    let user = context.User
+    if user is null { return StatusCodeResult(401) }
+    let owner = user!.Subject
+    let Ok(result) = await store.Submit(owner, key, destination, grams) else { return StatusCodeResult(503) }
     return match result {
         Submission.Accepted(let id) => TypedResults.Created(id)
         Submission.DifferentParcel => StatusCodeResult(409)
