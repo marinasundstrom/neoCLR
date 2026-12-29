@@ -87,7 +87,7 @@ let today = Date.Create(2024, 3, 1)!
 published.Humanize(today, Culture.SwedishSweden) // "i går"
 ```
 
-To give the translation control over the date, pass `HumanizedDate(published, today)` as the message argument. The English resource uses `Published {0:relative}.` and prints “Published yesterday.” The Swedish resource uses `Publicerad {0:dddd d MMMM yyyy}.` and prints “Publicerad torsdag 29 februari 2024.” [HumanizedDate API](/docs/api/Neo/Humanizer/HumanizedDate/)
+To give the translation control over the date, pass `HumanizedDate(published, today)` as the message argument. The English resource uses `Published {0:relative}.` and prints “Published yesterday.” The Swedish resource uses `Publicerad {0:dddd d MMMM yyyy}.` and prints “Publicerad torsdag 29 februari 2024.” The French resource uses `Publié {0:relative}.` and prints “Publié hier.” In France and Switzerland the same placeholder can display “aujourd’hui”, “demain” or a count such as “il y a 2 jours”. [HumanizedDate API](/docs/api/Neo/Humanizer/HumanizedDate/)
 
 For timestamps, compare two instants to express elapsed time, such as “3 hours ago”. Supply a culture to display a duration. For example, 125 minutes reads as “2 hours, 5 minutes” in English and “2 timmar, 5 minuter” in Swedish. [Runnable sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Date](/docs/api/Neo/Humanizer/DateHumanization/) · [Instant](/docs/api/Neo/Humanizer/InstantHumanization/) · [Duration](/docs/api/Neo/Humanizer/DurationHumanization/)
 

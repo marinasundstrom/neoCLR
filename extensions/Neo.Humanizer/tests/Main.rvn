@@ -77,7 +77,15 @@ func CheckTemporal() {
     Check(String.Format(sv, "{0:dddd d MMMM yyyy}", publication), "torsdag 29 februari 2024")
     Check(String.Format(en, "{0}", publication), leap.ToString(en))
     Check(publication.ToString(), leap.ToString(Culture.Invariant))
-    Check(String.Format(Culture.FrenchFrance, "{0:relative}", publication), leap.ToString(Culture.FrenchFrance))
+    for culture in [Culture.FrenchFrance, Culture.FrenchSwitzerland] {
+        Check(String.Format(culture, "{0:relative}", publication), "hier")
+        Check(march.Humanize(march, culture), "aujourd’hui")
+        Check(march.Humanize(leap, culture), "demain")
+        Check(leap.AddDays(-1)!.Humanize(march, culture), "il y a 2 jours")
+        Check(march.AddDays(1)!.Humanize(leap, culture), "dans 2 jours")
+        Check(leap.Humanize(leap.AddDays(21)!, culture), "il y a 21 jours")
+    }
+    Check(String.Format(Culture.HindiIndia, "{0:relative}", publication), leap.ToString(Culture.HindiIndia))
     Check(leap.Humanize(march, en), "yesterday")
     Check(leap.Humanize(march, sv), "i går")
     Check(march.Humanize(leap, sv), "i morgon")

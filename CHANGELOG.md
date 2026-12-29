@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
-- Added Neo.Humanizer.HumanizedDate. A translated placeholder can select relative wording or an absolute date pattern using the same date and explicit comparison date.
+- Added Neo.Humanizer.HumanizedDate. A translated placeholder can select relative wording or an absolute date pattern using the same date and explicit comparison date. French civil dates in France and Switzerland use hier, aujourd’hui, demain and numeric past or future day counts.
 
 - Mass now selects gram, kilogram and pound names from the packaged unit catalogues after conversion and rounding. Arabic negative quantities retain their sign when the positive noun alone expresses the count.
 
