@@ -10,7 +10,7 @@ public class ZonedDateTimeFormatter : Formatter<ZonedDateTime, unit> {
 
     /// Writes seven fractional digits and an offset, including offset seconds when needed.
     /// A short destination returns false and leaves the committed prefix intact.
-    func TryFormat(value: ZonedDateTime, options: unit, culture: Culture, writer: FormatWriter) -> bool {
+    func TryFormat(value: ZonedDateTime, options: unit, provider: System.FormatProvider, writer: FormatWriter) -> bool {
         return value.TryWriteZoned(writer)
     }
 }

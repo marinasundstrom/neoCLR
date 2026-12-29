@@ -8,6 +8,12 @@ import System.Result.*
 
 /// Provisional explicit civil formatting with independent culture and calendar.
 public class DateTimeFormat {
+    /// Selects an explicit date/time descriptor or the provider's fallback culture conventions.
+    static func ForFormatting(provider: System.FormatProvider) -> DateTimeFormat {
+        if provider.GetFormat(typeof(DateTimeFormat)) is DateTimeFormat supplied { return supplied }
+        return System.Globalization.Culture.ForFormatting(provider).DateTimeFormat
+    }
+
     private var culture: Culture
     private var calendar: System.Time.Calendar
     private var rules: DateTimeFormatRules

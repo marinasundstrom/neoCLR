@@ -222,6 +222,9 @@ public struct Date : ComparableTo<Date>, EquatableTo<Date>, Formattable, Parsabl
     func ToString(format: string) -> string => ToString(format, Globalization.Culture.Current)
 
     /// Formats with an explicit culture; unsupported specifiers fault. O/o is invariant.
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        System.Globalization.DateFormatter().Format(self, format, provider)
+
     func ToString(format: string, culture: Globalization.Culture) -> string {
         let Ok(text) = culture.DateTimeFormat.FormatDate(self, format) else {
             Panic("A supported culture must format every valid Date")

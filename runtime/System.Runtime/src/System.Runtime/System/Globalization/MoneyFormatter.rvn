@@ -20,7 +20,8 @@ public class MoneyFormatter : System.Formatter<Money, string> {
 
     /// Accepts an empty format or C/c with optional precision 0–99. Invalid formats fault.
     /// Returns false without advancing the writer when the complete amount cannot fit.
-    func TryFormat(value: Money, options: string, culture: Culture, writer: System.FormatWriter) -> bool {
+    func TryFormat(value: Money, options: string, provider: System.FormatProvider, writer: System.FormatWriter) -> bool {
+        let culture = NumberFormat.LayoutCulture(provider)
         let precision = value.DisplayPrecision(options)
         let token = if display == CurrencyDisplay.Code { value.Currency.Code } else { value.Currency.GetSymbol(culture) }
         return value.Amount.CurrencyLayout(token, precision, culture).TryWrite(writer)

@@ -193,6 +193,9 @@ public struct Guid : EquatableTo<Guid>, ComparableTo<Guid>, Formattable {
     }
 
     /// GUID formatting is culture-independent.
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        ToString(format)
+
     func ToString(format: string, culture: Globalization.Culture) -> string => ToString(format)
 
     private static func HexDigit(value: int) -> int {

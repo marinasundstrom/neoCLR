@@ -11,8 +11,8 @@ public record struct HumanizedInstant(val Value: Instant, val RelativeTo: Instan
 
     /// The relative specifier describes the elapsed time in the supplied culture.
     /// Empty, G and O/o display the canonical UTC timestamp. Unsupported formats fault.
-    func ToString(format: string, culture: Culture) -> string => match format {
-        "relative" => Value.Humanize(RelativeTo, culture)
+    func ToString(format: string, provider: FormatProvider) -> string => match format {
+        "relative" => Value.Humanize(RelativeTo, Culture.ForFormatting(provider))
         "" | "G" | "O" | "o" => Value.ToString()
         _ => Panic("Unsupported HumanizedInstant format")
     }

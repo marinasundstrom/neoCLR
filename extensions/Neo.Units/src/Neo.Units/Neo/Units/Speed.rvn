@@ -48,7 +48,7 @@ public record struct Speed(val MetersPerSecond: Decimal) : Quantity, Formattable
     /// Append :name to a unit symbol (for example mph:name) to use its localized full name.
     /// An optional final :F0 through :F28 sets fractional digits after unit conversion.
     /// Empty, G and g use the default SI unit. Unit symbols are case-sensitive and unknown formats fault.
-    func ToString(format: string, culture: Culture) -> string {
+    func ToString(format: string, provider: System.FormatProvider) -> string {
         var digits = -1
         let unitFormat = UnitPlaceholder.SplitPrecision(format, out digits)
         let unit = match unitFormat {
@@ -58,7 +58,7 @@ public record struct Speed(val MetersPerSecond: Decimal) : Quantity, Formattable
             _ => Panic("Unsupported Speed format")
         }
         let display = if unitFormat.EndsWith(":name") { UnitDisplay.FullName } else { UnitDisplay.Symbol }
-        return SpeedFormatter(display, digits).Format(self, unit, culture)
+        return SpeedFormatter(display, digits).Format(self, unit, provider)
     }
 
     /// Formats the speed with the chosen unit, display style and culture.
@@ -102,23 +102,23 @@ public class SpeedFormatter : Formatter<Speed, SpeedUnit> {
     }
 
     /// Formats the speed with general decimal precision in the requested culture.
-    func TryFormat(value: Speed, options: SpeedUnit, culture: Culture, writer: FormatWriter) -> bool {
+    func TryFormat(value: Speed, options: SpeedUnit, provider: System.FormatProvider, writer: FormatWriter) -> bool {
         if options == SpeedUnit.MilesPerHour {
-            return WriteUnit(value.MilesPerHour, " mph", "mile-per-hour", culture, writer)
+            return WriteUnit(value.MilesPerHour, " mph", "mile-per-hour", provider, writer)
         }
         if options == SpeedUnit.KilometersPerHour {
-            return WriteUnit(value.KilometersPerHour, " km/h", "kilometer-per-hour", culture, writer)
+            return WriteUnit(value.KilometersPerHour, " km/h", "kilometer-per-hour", provider, writer)
         }
-        return WriteUnit(value.MetersPerSecond, " m/s", "meter-per-second", culture, writer)
+        return WriteUnit(value.MetersPerSecond, " m/s", "meter-per-second", provider, writer)
     }
 
-    private func WriteUnit(amount: Decimal, symbol: string, unit: string, culture: Culture, writer: FormatWriter) -> bool {
+    private func WriteUnit(amount: Decimal, symbol: string, unit: string, provider: FormatProvider, writer: FormatWriter) -> bool {
         let format = if fractionDigits < 0 { "G" } else { "F" + fractionDigits.ToString() }
         if display == UnitDisplay.FullName {
             let digits = if fractionDigits < 0 { (int)amount.Scale } else { fractionDigits }
             let rounded = Decimal.Round(amount, digits)
-            return names.TryWrite(unit, amount, rounded, digits, format, culture, numbers, writer)
+            return names.TryWrite(unit, amount, rounded, digits, format, provider, numbers, writer)
         }
-        return writer.TryFormat(amount, format, culture, numbers) && writer.TryWrite(symbol)
+        return writer.TryFormat(amount, format, provider, numbers) && writer.TryWrite(symbol)
     }
 }

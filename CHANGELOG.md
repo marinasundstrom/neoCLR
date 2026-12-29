@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Added `System.FormatProvider` to `Culture` and `NumberFormat`. Composite and nested formatters request descriptors independently and share any fallback culture. Recompile custom `Formattable` and `Formatter<T, TOptions>` implementations with the new provider parameter.
+
 - Added asynchronous `HttpServerRequest.ReadForm()` for URL-encoded fields and multipart fields and files. The shipping sample reads its fields through the shared request API. Typed Neo.Web handlers can bind the form, named fields and uploaded files, with form request bodies described in OpenAPI.
 
 - Added a localized, server-rendered Neo.Web shipping quote sample. It accepts a URL-encoded parcel form and uses an injected PostgreSQL service to price the shipment by weight in the tariff’s stored currency. Its JIT launcher retains module-level handler parameter metadata. Its README includes a temporary HTTP tunnel for testing the form from a phone.

@@ -106,11 +106,11 @@ public class FormatWriter {
         return true
     }
 
-    /// Invokes the formatter with this writer and the supplied culture. On false, restores
+    /// Invokes the formatter with this writer and the supplied formatting conventions. On false, restores
     /// BytesWritten to its value before the call. Bytes beyond the committed prefix are scratch.
-    func TryFormat<T, TOptions>(value: T, options: TOptions, culture: Globalization.Culture, formatter: Formatter<T, TOptions>) -> bool {
+    func TryFormat<T, TOptions>(value: T, options: TOptions, provider: FormatProvider, formatter: Formatter<T, TOptions>) -> bool {
         let start = written
-        if formatter.TryFormat(value, options, culture, self) { return true }
+        if formatter.TryFormat(value, options, FormattingContext.Share(provider), self) { return true }
         Rollback(start)
         return false
     }

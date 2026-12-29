@@ -361,19 +361,19 @@ Use `System.Globalization.PersonName` as the default application name value. Sup
 
 `System.Globalization.TimeOffsetFormatter` implements `Formatter<System.Time.TimeOffset, unit>`. Its `Format(value: TimeOffset, culture: Culture) -> string` convenience method and `TimeOffset.ToString() -> string` use the same ASCII representation. Zero becomes `Z`. Other offsets include a sign, two hour digits and two minute digits separated by a colon. A nonzero seconds field adds another colon and two digits. All outputs round-trip through `TimeOffset.Parse`, including both 18-hour limits.
 
-`TryFormat(value: TimeOffset, options: unit, culture: Culture, writer: FormatWriter) -> bool` appends one, six or nine bytes. It returns false when the complete representation cannot fit and preserves the committed prefix. Culture is explicit for formatter composition. The offset spelling is invariant.
+`TryFormat(value: TimeOffset, options: unit, provider: FormatProvider, writer: FormatWriter) -> bool` appends one, six or nine bytes. It returns false when the complete representation cannot fit and preserves the committed prefix. The invariant offset spelling needs no formatting descriptor.
 
 ## InstantFormatter (development after Preview 20)
 
 `System.Globalization.InstantFormatter` implements `Formatter<System.Time.Instant, unit>`. Both `Format(value: Instant, culture: Culture) -> string` and `Instant.ToString() -> string` return Gregorian UTC in ASCII, with seven fractional digits followed by Z. Culture is explicit for composition. The year uses four digits for 0001 through 9999. Other years use a sign and six digits, including `+000000` for the year before 0001.
 
-`TryFormat(value: Instant, options: unit, culture: Culture, writer: FormatWriter) -> bool` appends the same 28 or 31 bytes. Insufficient capacity leaves the committed prefix intact. Every output round-trips through `Instant.Parse` at 100 ns precision, including both signed Unix tick limits. Expanded years require Z and a valid Gregorian date. The ordinary four-digit parser continues to accept explicit offsets and optional fractions of one through seven digits.
+`TryFormat(value: Instant, options: unit, provider: FormatProvider, writer: FormatWriter) -> bool` appends the same 28 or 31 bytes. Insufficient capacity leaves the committed prefix intact. Every output round-trips through `Instant.Parse` at 100 ns precision, including both signed Unix tick limits. Expanded years require Z and a valid Gregorian date. The ordinary four-digit parser continues to accept explicit offsets and optional fractions of one through seven digits.
 
 ## ZonedDateTimeFormatter (development after Preview 20)
 
 `System.Globalization.ZonedDateTimeFormatter` implements `Formatter<System.Time.ZonedDateTime, unit>`. Both `Format(value: ZonedDateTime, culture: Culture) -> string` and `ZonedDateTime.ToString() -> string` render the stored local Gregorian date and clock time with seven fractional digits. The suffix records the actual UTC offset as Z, signed HH:mm, or signed HH:mm:ss for historical offsets with nonzero seconds. The ASCII spelling is independent of culture.
 
-`TryFormat(value: ZonedDateTime, options: unit, culture: Culture, writer: FormatWriter) -> bool` appends the same 28, 33 or 36 bytes. If the timestamp cannot fit, it returns false and preserves the committed prefix. Supply the original named zone to `ZonedDateTime.Parse(text, zone)` to recover the same instant and zone under the same rules. The numeric offset distinguishes the two occurrences of an overlapping local time. Persist the zone identifier separately when the reader needs to recover it.
+`TryFormat(value: ZonedDateTime, options: unit, provider: FormatProvider, writer: FormatWriter) -> bool` appends the same 28, 33 or 36 bytes. If the timestamp cannot fit, it returns false and preserves the committed prefix. Supply the original named zone to `ZonedDateTime.Parse(text, zone)` to recover the same instant and zone under the same rules. The numeric offset distinguishes the two occurrences of an overlapping local time. Persist the zone identifier separately when the reader needs to recover it.
 
 ## LocalDateTimeFormatter (development after Preview 20)
 
@@ -385,7 +385,7 @@ Use `System.Globalization.PersonName` as the default application name value. Sup
 | `O` or `o` | Invariant Gregorian `yyyy-MM-ddTHH:mm:ss.fffffff`. Parse with `Culture.Invariant` to recover every tick. |
 | `s` | Invariant Gregorian `yyyy-MM-ddTHH:mm:ss`, at whole-second precision. |
 
-`TryFormat(value: LocalDateTime, options: string, culture: Culture, writer: FormatWriter) -> bool` returns false when the complete representation cannot fit and preserves the committed prefix. UTF-8 sizing includes multibyte separators. Unsupported formats fault as in LocalDateTime.ToString. For a separately selected calendar, DateTimeFormat.FormatLocalDateTime retains its typed calendar range error.
+`TryFormat(value: LocalDateTime, options: string, provider: FormatProvider, writer: FormatWriter) -> bool` returns false when the complete representation cannot fit and preserves the committed prefix. UTF-8 sizing includes multibyte separators. Unsupported formats fault as in LocalDateTime.ToString. For a separately selected calendar, DateTimeFormat.FormatLocalDateTime retains its typed calendar range error.
 
 ## DateFormatter (development after Preview 20)
 

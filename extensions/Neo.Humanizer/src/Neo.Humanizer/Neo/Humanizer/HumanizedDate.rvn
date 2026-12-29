@@ -11,6 +11,6 @@ public record struct HumanizedDate(val Value: Date, val RelativeTo: Date) : Form
 
     /// The relative specifier uses Date.Humanize with the stored comparison date and supplied culture.
     /// All other formats, including an empty format, use Date.ToString with the supplied culture.
-    func ToString(format: string, culture: Culture) -> string =>
-        if format == "relative" { Value.Humanize(RelativeTo, culture) } else { Value.ToString(format, culture) }
+    func ToString(format: string, provider: FormatProvider) -> string =>
+        if format == "relative" { Value.Humanize(RelativeTo, Culture.ForFormatting(provider)) } else { Value.ToString(format, provider) }
 }

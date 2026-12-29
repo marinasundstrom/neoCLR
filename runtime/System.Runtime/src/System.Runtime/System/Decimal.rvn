@@ -602,6 +602,9 @@ public struct Decimal : Number, Parsable, EquatableTo<Decimal>, Formattable {
     /// Formats G/G0, F, N or C with Culture.Current; F/N precision is 0–99.
     func ToString(format: string) -> string => ToString(format, Globalization.Culture.Current)
     /// Formats G/G0, F, N or C with an explicit culture; unsupported formats fault.
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        ToString(format, System.Globalization.NumberFormat.LayoutCulture(provider))
+
     func ToString(format: string, culture: Globalization.Culture) -> string {
         let layout = CreateFormatLayout(format, culture)
         return layout.ToText()

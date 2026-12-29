@@ -9,6 +9,9 @@ import NeoClr.Testing.*
 class CultureSnapshot : Formattable {
     private var previous: Culture? = null
     var SameCulture: bool = true
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        ToString(format, System.Globalization.Culture.ForFormatting(provider))
+
     func ToString(format: string, culture: Culture) -> string {
         if previous is Culture selected {
             SameCulture = SameCulture && Object.ReferenceEquals(selected, culture)
@@ -19,7 +22,75 @@ class CultureSnapshot : Formattable {
 }
 
 class CultureEcho : Formattable {
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        ToString(format, System.Globalization.Culture.ForFormatting(provider))
+
     func ToString(format: string, culture: Culture) -> string => culture.Name + format
+}
+
+class MixedProvider : FormatProvider {
+    var CultureRequests: int = 0
+    var NumberRequests: int = 0
+
+    func GetFormat(formatType: System.Introspection.TypeInfo) -> object? {
+        if formatType.Equals(typeof(Culture)) {
+            CultureRequests += 1
+            return Culture.EnglishUnitedStates
+        }
+        if formatType.Equals(typeof(NumberFormat)) {
+            NumberRequests += 1
+            return Culture.SwedishSweden.NumberFormat
+        }
+        return null
+    }
+}
+
+class LabelStyle : FormatProvider {
+    var OtherRequests: int = 0
+
+    func GetFormat(formatType: System.Introspection.TypeInfo) -> object? {
+        if formatType.Equals(typeof(LabelStyle)) { return self }
+        OtherRequests += 1
+        return null
+    }
+
+    val Prefix: string = "#"
+}
+
+class Label : Formattable {
+    func ToString(format: string, provider: FormatProvider) -> string {
+        if provider.GetFormat(typeof(LabelStyle)) is LabelStyle style { return style.Prefix + format }
+        return format
+    }
+}
+
+class NestedAmount : Formattable {
+    func ToString(format: string, provider: FormatProvider) -> string =>
+        DecimalFormatter().Format(12.5m, format, provider)
+}
+
+[Test]
+func `A composite shares number conventions and fallback culture across nested calls`() -> Result<unit, TestFailure> {
+    let provider = MixedProvider()
+    let date = Date.Create(2026, 10, 20)!
+    let amount: Formattable = 12.5m
+    let swedish = Culture.SwedishSweden.NumberFormat
+    Assert.Equal("12,50", amount.ToString("F2", swedish))?
+    Assert.Equal(date.ToString("d", Culture.Current), String.Format(swedish, "{0:d}", date))?
+    Assert.Equal("literal", String.Format(provider, "literal", amount))?
+    Assert.Equal(0, provider.CultureRequests)?
+    let style = LabelStyle()
+    Assert.Equal("#A", String.Format(style, "{0:A}", Label()))?
+    Assert.Equal(0, style.OtherRequests)?
+    let numericOnly = MixedProvider()
+    Assert.Equal("12,50", String.Format(numericOnly, "{0:F2}", NestedAmount()))?
+    Assert.Equal(0, numericOnly.CultureRequests)?
+    Assert.Equal(1, numericOnly.NumberRequests)?
+    let arguments: object?[] = [date, NestedAmount(), 1234]
+    let text = String.Format(provider, "{0:d}|{1:F2}|{2:N0}|{1:F1}", arguments)
+    Assert.Equal(date.ToString("d", Culture.EnglishUnitedStates) + "|12,50|1 234|12,5", text)?
+    Assert.Equal(1, provider.CultureRequests)?
+    return Assert.Equal(1, provider.NumberRequests)
 }
 
 [Test]
@@ -81,6 +152,7 @@ func `Culture formatting preserves duration civil values and shared culture disp
 func Main() -> int {
     let suite = TestSuite()
     suite.Add("culture-formatting", "Culture formatting preserves duration civil values and shared culture dispatch", `Culture formatting preserves duration civil values and shared culture dispatch`)
+    suite.Add("format-provider", "shared format provider", `A composite shares number conventions and fallback culture across nested calls`)
     let report = suite.Run()
     ConsoleReporter.Write(report)
     return report.ExitCode

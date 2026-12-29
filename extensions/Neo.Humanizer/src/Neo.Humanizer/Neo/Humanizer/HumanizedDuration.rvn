@@ -11,6 +11,6 @@ public record struct HumanizedDuration(val Value: Duration) : Formattable {
 
     /// The humanized specifier lists whole duration components in the supplied culture.
     /// All other formats are handled by Duration.ToString(format, culture).
-    func ToString(format: string, culture: Culture) -> string =>
-        if format == "humanized" { Value.Humanize(culture) } else { Value.ToString(format, culture) }
+    func ToString(format: string, provider: FormatProvider) -> string =>
+        if format == "humanized" { Value.Humanize(Culture.ForFormatting(provider)) } else { Value.ToString(format, provider) }
 }

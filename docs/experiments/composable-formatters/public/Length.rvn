@@ -22,11 +22,11 @@ class LengthFormatter : Formatter<Length, LengthUnit> {
 
     init(numbers: Formatter<Decimal, string>) { self.numbers = numbers }
 
-    func TryFormat(value: Length, options: LengthUnit, culture: Culture, writer: FormatWriter) -> bool {
+    func TryFormat(value: Length, options: LengthUnit, provider: System.FormatProvider, writer: FormatWriter) -> bool {
         let kilometers = options == LengthUnit.Kilometers
         let amount = if kilometers { Kilometers(value) } else { Decimal(value.Meters) }
         let digits = if kilometers { "F2" } else { "F0" }
-        if !writer.TryFormat(amount, digits, culture, numbers) { return false }
+        if !writer.TryFormat(amount, digits, provider, numbers) { return false }
         return writer.TryWrite(if kilometers { " km" } else { " m" })
     }
 }

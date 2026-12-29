@@ -1,0 +1,44 @@
+module System
+
+/// Supplies formatting conventions identified by their descriptor type.
+public interface FormatProvider {
+    /// Returns the requested descriptor, or null when the provider has no such conventions.
+    func GetFormat(formatType: Introspection.TypeInfo) -> object?
+}
+
+// Per-operation lookup. A formatter that only needs numbers never has to request a culture.
+internal class FormattingContext : FormatProvider {
+    private val source: FormatProvider?
+    private var fallback: Globalization.Culture?
+    private var numbers: Globalization.NumberFormat?
+
+    private init(provider: FormatProvider?) { source = provider }
+
+    static func Share(provider: FormatProvider?) -> FormatProvider {
+        if provider is Globalization.Culture culture { return culture }
+        if provider is FormattingContext context { return context }
+        return FormattingContext(provider)
+    }
+
+    func GetFormat(formatType: Introspection.TypeInfo) -> object? {
+        if formatType.Equals(typeof(Globalization.Culture)) { return GetCulture() }
+        if formatType.Equals(typeof(Globalization.NumberFormat)) {
+            if numbers is Globalization.NumberFormat cached { return cached }
+            if source is FormatProvider supplied && supplied.GetFormat(formatType) is Globalization.NumberFormat found {
+                numbers = found
+                return found
+            }
+            numbers = GetCulture().NumberFormat
+            return numbers
+        }
+        if source is FormatProvider supplied { return supplied.GetFormat(formatType) }
+        return null
+    }
+
+    private func GetCulture() -> Globalization.Culture {
+        if fallback is Globalization.Culture cached { return cached }
+        let selected = if source is FormatProvider supplied { Globalization.Culture.ForFormatting(supplied) } else { Globalization.Culture.Current }
+        fallback = selected
+        return selected
+    }
+}

@@ -5,8 +5,8 @@ import System.*
 // Shared composite formatting engine. Scan ASCII syntax in borrowed UTF-8;
 // never enumerate graphemes merely to find braces or decimal indexes.
 internal static class CompositeFormatting {
-    static func Format(format: string, count: int, arg0: object?, arg1: object?, arg2: object?, arguments: object?[]?, culture: Globalization.Culture?) -> string {
-        var selectedCulture = culture
+    static func Format(format: string, count: int, arg0: object?, arg1: object?, arg2: object?, arguments: object?[]?, provider: FormatProvider?) -> string {
+        var selected: FormatProvider? = null
         let bytes = format.Utf8Bytes
         // Keep brace-free literals on the identity path, including long literals.
         var position = 0
@@ -103,7 +103,8 @@ internal static class CompositeFormatting {
             } else {
                 argument = arg2
             }
-            selectedCulture = AppendField(writer, argument, itemFormat, if left { -width } else { width }, selectedCulture)
+            if selected is null && argument is Formattable { selected = FormattingContext.Share(provider) }
+            RequireSpace(TryAppendField(writer, argument, itemFormat, if left { -width } else { width }, selected))
             literal = position
         }
         AppendLiteral(writer, bytes, literal, position - literal)
@@ -119,9 +120,9 @@ internal static class CompositeFormatting {
         return selectedCulture
     }
 
-    internal static func TryAppendField(writer: FormatWriter, argument: object?, itemFormat: string, alignment: int, culture: Globalization.Culture?) -> bool {
+    internal static func TryAppendField(writer: FormatWriter, argument: object?, itemFormat: string, alignment: int, provider: FormatProvider?) -> bool {
         let fieldStart = writer.BytesWritten
-        if argument is Formattable formattable && culture is Globalization.Culture selected {
+        if argument is Formattable formattable && provider is FormatProvider selected {
             if !WriteField(formattable, itemFormat, selected, writer) { return false }
         } else if argument is object present {
             if !writer.TryWrite(present.ToString()) { return false }
@@ -131,68 +132,69 @@ internal static class CompositeFormatting {
         return TryAlign(writer, fieldStart, if left { -alignment } else { alignment }, left)
     }
 
-    private static func WriteField(argument: Formattable, format: string, culture: Globalization.Culture, writer: FormatWriter) -> bool {
+    private static func WriteField(argument: Formattable, format: string, provider: FormatProvider, writer: FormatWriter) -> bool {
         if argument is int value {
-            return Globalization.IntegerFormatting.TryWrite((long)value, format, culture, writer)
+            return Globalization.IntegerFormatting.TryWrite((long)value, format, Globalization.NumberFormat.LayoutCulture(provider), writer)
         }
         if argument is double value {
-            return writer.TryWriteFloating(value, 0, format, culture)
+            return writer.TryWriteFloating(value, 0, format, Globalization.NumberFormat.LayoutCulture(provider))
         }
         if argument is decimal value {
-            return value.TryFormatUtf8(format, culture, writer)
+            return value.TryFormatUtf8(format, Globalization.NumberFormat.LayoutCulture(provider), writer)
         }
         if argument is float value {
-            return writer.TryWriteFloating((double)value, 1, format, culture)
+            return writer.TryWriteFloating((double)value, 1, format, Globalization.NumberFormat.LayoutCulture(provider))
         }
         if argument is Guid value {
             return value.TryWriteGuid(format, writer)
         }
         if argument is Time.Duration value {
-            return value.TryWriteDuration(format, Globalization.NumberFormat.DecimalSeparator(culture), writer)
+            return value.TryWriteDuration(format, Globalization.NumberFormat.DecimalSeparator(Globalization.NumberFormat.LayoutCulture(provider)), writer)
         }
         if argument is Time.Date value {
-            return culture.DateTimeFormat.TryWriteDate(value, format, writer)!
+            return Globalization.DateTimeFormat.ForFormatting(provider).TryWriteDate(value, format, writer)!
         }
         if argument is Time.LocalDateTime value {
-            return culture.DateTimeFormat.TryWriteLocalDateTime(value, format, writer)!
+            return Globalization.DateTimeFormat.ForFormatting(provider).TryWriteLocalDateTime(value, format, writer)!
         }
         if argument is Time.TimeOfDay value {
-            return culture.DateTimeFormat.TryWriteTime(value, format, writer)
+            return Globalization.DateTimeFormat.ForFormatting(provider).TryWriteTime(value, format, writer)
         }
         if argument is Time.DateTime value {
-            return Globalization.DateTimeFormatter().TryFormat(value, format, culture, writer)
+            return Globalization.DateTimeFormatter().TryFormat(value, format, provider, writer)
         }
         if argument is Globalization.Money value {
+            let culture = Globalization.NumberFormat.LayoutCulture(provider)
             return value.Amount.CurrencyLayout(value.Currency.GetSymbol(culture), value.DisplayPrecision(format), culture).TryWrite(writer)
         }
         if argument is long value {
-            return Globalization.IntegerFormatting.TryWrite((long)value, format, culture, writer)
+            return Globalization.IntegerFormatting.TryWrite((long)value, format, Globalization.NumberFormat.LayoutCulture(provider), writer)
         }
         if argument is short value {
-            return Globalization.IntegerFormatting.TryWrite((long)value, format, culture, writer)
+            return Globalization.IntegerFormatting.TryWrite((long)value, format, Globalization.NumberFormat.LayoutCulture(provider), writer)
         }
         if argument is sbyte value {
-            return Globalization.IntegerFormatting.TryWrite((long)value, format, culture, writer)
+            return Globalization.IntegerFormatting.TryWrite((long)value, format, Globalization.NumberFormat.LayoutCulture(provider), writer)
         }
         if argument is byte value {
-            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, culture, writer)
+            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, Globalization.NumberFormat.LayoutCulture(provider), writer)
         }
         if argument is uint value {
-            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, culture, writer)
+            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, Globalization.NumberFormat.LayoutCulture(provider), writer)
         }
         if argument is ulong value {
-            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, culture, writer)
+            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, Globalization.NumberFormat.LayoutCulture(provider), writer)
         }
         if argument is ushort value {
-            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, culture, writer)
+            return Globalization.IntegerFormatting.TryWriteUnsigned((ulong)value, format, Globalization.NumberFormat.LayoutCulture(provider), writer)
         }
         if argument is IntPtr value {
-            return Globalization.IntegerFormatting.TryWrite(neoCLR.Runtime.IntPtrToInt64(value), format, culture, writer)
+            return Globalization.IntegerFormatting.TryWrite(neoCLR.Runtime.IntPtrToInt64(value), format, Globalization.NumberFormat.LayoutCulture(provider), writer)
         }
         if argument is UIntPtr value {
-            return Globalization.IntegerFormatting.TryWriteUnsigned(neoCLR.Runtime.UIntPtrToUInt64(value), format, culture, writer)
+            return Globalization.IntegerFormatting.TryWriteUnsigned(neoCLR.Runtime.UIntPtrToUInt64(value), format, Globalization.NumberFormat.LayoutCulture(provider), writer)
         }
-        return writer.TryWrite(argument.ToString(format, culture))
+        return writer.TryWrite(argument.ToString(format, provider))
     }
 
     private static func RequireSpace(success: bool) {

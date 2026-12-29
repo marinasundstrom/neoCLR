@@ -1,9 +1,8 @@
 module System
 
-/// Formats a value with a type-defined format and an explicit supported culture.
+/// Formats a value with a type-defined format and supplied formatting conventions.
 public interface Formattable {
-    /// Formats using a non-null format and culture; empty requests the type's default representation.
-    /// Implementations validate specifiers. Culture is explicit; custom format providers are not supported.
-    /// String.Format without a culture resolves Culture.Current once, when a formattable item is first used.
-    func ToString(format: string, culture: Globalization.Culture) -> string
+    /// An empty format requests the default representation. Implementations can forward the
+    /// provider to nested values or resolve a culture with Culture.ForFormatting.
+    func ToString(format: string, provider: FormatProvider) -> string
 }

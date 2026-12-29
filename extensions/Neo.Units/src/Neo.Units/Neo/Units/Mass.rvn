@@ -40,9 +40,9 @@ public record struct Mass(val Kilograms: Decimal) : Quantity, Formattable {
         Format(unit, display, -1, culture)
 
     /// Formats kg, g or lb with optional :name and :F0 through :F28. Full names use the packaged unit catalogue and the plural category of the rounded display value.
-    func ToString(format: string, culture: Culture) -> string {
+    func ToString(format: string, provider: System.FormatProvider) -> string {
         if format == "" || format == "G" {
-            return ToString(MassUnit.Kilograms, UnitDisplay.Symbol, culture)
+            return Format(MassUnit.Kilograms, UnitDisplay.Symbol, -1, provider)
         }
         var digits = -1
         let label = UnitPlaceholder.SplitPrecision(format, out digits, true)
@@ -53,10 +53,10 @@ public record struct Mass(val Kilograms: Decimal) : Quantity, Formattable {
             _ => Panic("Unsupported Mass format")
         }
         let display = if label.EndsWith(":name") { UnitDisplay.FullName } else { UnitDisplay.Symbol }
-        return Format(unit, display, digits, culture)
+        return Format(unit, display, digits, provider)
     }
 
-    private func Format(unit: MassUnit, display: UnitDisplay, precision: int, culture: Culture) -> string {
+    private func Format(unit: MassUnit, display: UnitDisplay, precision: int, provider: FormatProvider) -> string {
         let amount = match unit {
             .Grams => Grams
             .Pounds => Pounds
@@ -65,7 +65,7 @@ public record struct Mass(val Kilograms: Decimal) : Quantity, Formattable {
         let numberFormat = if precision < 0 { "G" } else { "F" + precision.ToString() }
         if display == UnitDisplay.Symbol {
             let symbol = if unit == MassUnit.Grams { "g" } else if unit == MassUnit.Pounds { "lb" } else { "kg" }
-            return amount.ToString(numberFormat, culture) + " " + symbol
+            return amount.ToString(numberFormat, provider) + " " + symbol
         }
         let key = match unit {
             .Grams => "gram"
@@ -73,6 +73,6 @@ public record struct Mass(val Kilograms: Decimal) : Quantity, Formattable {
             _ => "kilogram"
         }
         let digits: int = if precision < 0 { amount.Scale } else { precision }
-        return UnitNameFormatter(key, digits).Format(amount, numberFormat, culture)
+        return UnitNameFormatter(key, digits).Format(amount, numberFormat, provider)
     }
 }

@@ -55,6 +55,9 @@ public struct Int32 : Number, Parsable, EquatableTo<int>, Formattable {
 
     /// Formats with explicit culture. D pads integer digits; F adds fractional zeros; N also groups.
     /// Unsupported specifiers or precision fault. Parsing remains invariant.
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        ToString(format, System.Globalization.NumberFormat.LayoutCulture(provider))
+
     func ToString(format: string, culture: Globalization.Culture) -> string {
         return Globalization.IntegerFormatting.Format((long)m_value, format, culture)
     }

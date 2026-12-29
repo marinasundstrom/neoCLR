@@ -56,6 +56,9 @@ public struct Duration : ComparableTo<Duration>, EquatableTo<Duration>, Formatta
     /// Supports empty/c/t/T (invariant), g (optional day and fractional digits) and
     /// G (day and seven fractional digits always present). Swedish g/G uses a comma.
     /// Unsupported specifiers fault. All signed Int64 tick values are supported.
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        ToString(format, System.Globalization.NumberFormat.LayoutCulture(provider))
+
     func ToString(format: string, culture: Globalization.Culture) -> string {
         let separator = Globalization.NumberFormat.DecimalSeparator(culture)
         return FormatDuration(format, separator)

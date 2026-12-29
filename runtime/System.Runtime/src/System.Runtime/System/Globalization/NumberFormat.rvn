@@ -2,7 +2,26 @@ module System.Globalization
 
 /// Immutable numeric conventions for the bounded built-in cultures.
 /// This describes formatting data; primitive numeric format specifiers remain separate APIs.
-public class NumberFormat {
+public class NumberFormat : System.FormatProvider {
+    /// Supplies this descriptor to formatters that request numeric conventions.
+    func GetFormat(formatType: System.Introspection.TypeInfo) -> object? {
+        if formatType.Equals(typeof(NumberFormat)) { return self }
+        return null
+    }
+
+    /// Selects numeric conventions, using the provider's culture when it supplies no descriptor.
+    static func ForFormatting(provider: System.FormatProvider) -> NumberFormat {
+        if provider is NumberFormat numbers { return numbers }
+        if provider.GetFormat(typeof(NumberFormat)) is NumberFormat supplied { return supplied }
+        return Culture.ForFormatting(provider).NumberFormat
+    }
+
+    // Built-in numeric layouts currently index immutable conventions by their originating culture.
+    internal static func LayoutCulture(provider: System.FormatProvider) -> Culture {
+        if provider is Culture selected { return selected }
+        return ForFormatting(provider).culture
+    }
+
     private val culture: Culture
 
     private init(culture: Culture) {

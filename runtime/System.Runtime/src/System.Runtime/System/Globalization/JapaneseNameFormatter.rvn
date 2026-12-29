@@ -13,7 +13,7 @@ public class JapaneseNameFormatter : System.Formatter<JapaneseName, NameDisplay>
     /// Native display joins family and given names in that order. International display
     /// uses the preferred spelling verbatim when present. Both work in any display culture.
     /// Returns false for insufficient space. FormatWriter.TryFormat rolls back partial output.
-    func TryFormat(value: JapaneseName, options: NameDisplay, culture: Culture, writer: System.FormatWriter) -> bool {
+    func TryFormat(value: JapaneseName, options: NameDisplay, provider: System.FormatProvider, writer: System.FormatWriter) -> bool {
         if options == NameDisplay.International && value.PreferredInternationalSpelling is string spelling {
             return writer.TryWrite(spelling)
         }

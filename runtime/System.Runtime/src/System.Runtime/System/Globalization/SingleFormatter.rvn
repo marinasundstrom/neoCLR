@@ -5,7 +5,8 @@ import System.*
 /// Writes Single with the rounding, punctuation and precision of its formatted ToString.
 public class SingleFormatter : Formatter<float, string> {
     /// G, R, F, N and E use the supplied culture. A short destination retains its prefix.
-    func TryFormat(value: float, options: string, culture: Culture, writer: FormatWriter) -> bool {
+    func TryFormat(value: float, options: string, provider: System.FormatProvider, writer: FormatWriter) -> bool {
+        let culture = NumberFormat.LayoutCulture(provider)
         return writer.TryWriteFloating(value, 1, options, culture)
     }
 }

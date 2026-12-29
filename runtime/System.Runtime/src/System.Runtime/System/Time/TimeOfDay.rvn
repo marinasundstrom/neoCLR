@@ -121,6 +121,9 @@ public struct TimeOfDay : ComparableTo<TimeOfDay>, EquatableTo<TimeOfDay>, Forma
     func ToString(format: string) -> string => ToString(format, Globalization.Culture.Current)
 
     /// Formats with an explicit culture; unsupported specifiers fault. O/o is invariant.
+    func ToString(format: string, provider: System.FormatProvider) -> string =>
+        System.Globalization.TimeOfDayFormatter().Format(self, format, provider)
+
     func ToString(format: string, culture: Globalization.Culture) -> string {
         return culture.DateTimeFormat.FormatTime(self, format)
     }

@@ -5,7 +5,8 @@ public class DurationFormatter : System.Formatter<System.Time.Duration, string> 
     /// Appends the entire duration in UTF-8. Empty, c, t and T use the invariant
     /// constant form. g and G use the supplied culture's fractional separator.
     /// A short destination returns false without advancing the writer. Invalid formats fault.
-    func TryFormat(value: System.Time.Duration, options: string, culture: Culture, writer: System.FormatWriter) -> bool {
+    func TryFormat(value: System.Time.Duration, options: string, provider: System.FormatProvider, writer: System.FormatWriter) -> bool {
+        let culture = NumberFormat.LayoutCulture(provider)
         return value.TryWriteDuration(options, NumberFormat.DecimalSeparator(culture), writer)
     }
 }
