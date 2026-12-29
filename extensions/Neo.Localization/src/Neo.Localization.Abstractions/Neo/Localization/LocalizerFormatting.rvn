@@ -110,15 +110,18 @@ public extension LocalizerFormatting for Localizer {
     /// Selects key.category for an integer count, then key.other, then the ordinary key.
     /// Formats the whole translation with the signed count at {0} and the localizer's culture.
     /// A missing base key is returned literally. An empty translation is present.
-    func GetPlural(key: string, count: int) -> string {
-        let culture = self.Culture
-        let category = PluralRules.Cardinal(Decimal(count), 0, culture)
+    func GetPlural(key: string, count: int) -> string =>
+        self.GetPlural(key, count, self.Culture)
+
+    /// Selects the plural form with the lookup culture and formats the signed count with the provider.
+    func GetPlural(key: string, count: int, provider: FormatProvider) -> string {
+        let category = PluralRules.Cardinal(Decimal(count), 0, self.Culture)
         if self.Find(key + "." + category) is Some(let selected) {
-            return String.Format(culture, selected, count)
+            return String.Format(provider, selected, count)
         }
         if category != "other" && self.Find(key + ".other") is Some(let other) {
-            return String.Format(culture, other, count)
+            return String.Format(provider, other, count)
         }
-        return self[key, count]
+        return self.Format(key, provider, count)
     }
 }

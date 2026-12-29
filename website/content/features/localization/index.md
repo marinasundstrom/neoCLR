@@ -56,7 +56,7 @@ let numbers = Culture.EnglishUnitedStates.NumberFormat.WithGroupSeparator("·")
 Console.WriteLine(strings.Format("Amount", numbers, 1234.5m))
 ```
 
-This prints `Belopp: 1·234.50`. The same catalogue uses `Leverans: {0:d}` for a delivery date. Passing a Hebrew-calendar descriptor renders September 16, 2023 as `Leverans: א׳ תשרי ה׳תשפ״ד`. The provider applies only to the placeholders in that call. [Localization sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/LocalizationIntro)
+This prints `Belopp: 1·234.50`. The same catalogue uses `Leverans: {0:d}` for a delivery date. Passing a Hebrew-calendar descriptor renders September 16, 2023 as `Leverans: א׳ תשרי ה׳תשפ״ד`. With the same number provider, `strings.GetPlural("Files", 1234, numbers)` prints `1·234 filer är klara.` for the template `{0:N0} filer är klara.` The lookup culture selects the plural form. [Localization sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/LocalizationIntro)
 
 <a id="small-json-catalogues"></a>
 

@@ -289,5 +289,13 @@ func `Plural messages select the whole translation and keep the signed count`() 
     Assert.Equal("", labels.GetPlural("Empty", 1))?
     Assert.Equal("Count: 1", labels.GetPlural("Only", 1))?
     Assert.Equal("Base 2", labels.GetPlural("Base", 2))?
-    return Assert.Equal("Missing {0}", labels.GetPlural("Missing {0}", 2))
+    Assert.Equal("Missing {0}", labels.GetPlural("Missing {0}", 2))?
+    let french = Culture.FrenchFrance
+    let forms = JsonLocalizerProvider.Create("{\"Files.one\":\"One {0:F2}\",\"Files.other\":\"Other {0:F2}\",\"Only.other\":\"Fallback {0:F2}\",\"Base\":\"Base {0:F2}\"}")!
+    Assert.Equal("Other 0,00", forms.GetPlural("Files", 0, french))?
+    Assert.Equal("One -1,00", forms.GetPlural("Files", -1, french))?
+    Assert.Equal("Fallback 1,00", forms.GetPlural("Only", 1, french))?
+    Assert.Equal("Base 2,00", forms.GetPlural("Base", 2, french))?
+    Assert.Equal("", labels.GetPlural("Empty", 1, french))?
+    return Assert.Equal("Missing {0}", labels.GetPlural("Missing {0}", 2, french))
 }
