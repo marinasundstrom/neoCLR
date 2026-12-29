@@ -1,0 +1,229 @@
+{
+  "source_commit": "e82bcb114",
+  "platform": "Apple M1, macOS ARM64",
+  "cranelift_version": "0.121.2",
+  "inputs": {
+    "ShippingQuotes.dll": "fecc5191981c1cea73e6ee188a1143922507e74cfd8e3942673b20c78ec21485",
+    "ShippingQuotes.reflection.json": "604136a0c430c386c6e68f8b508fc804c480511cf3c2f74efe9d6104c7f8ed82",
+    "qualified-host.dylib": "e4eae980b233f04fe15fe0a25341c67c8565c54ea230c1fc4524665c5f993feb"
+  },
+  "jit_input_method_count": 12867,
+  "runs": {
+    "eager": {
+      "mode": "eager",
+      "selected_method_ids_sha256": "60b1cb0c4a977efab6e46954f0ed6e8c5a4d909a51024afbc1b3c03d8dd24ea9",
+      "stages": {
+        "link_complete": {
+          "body": {
+            "count": 0,
+            "cpu_ns": 0,
+            "code_bytes": 0
+          },
+          "trampoline": {
+            "count": 0,
+            "cpu_ns": 0,
+            "code_bytes": 0
+          },
+          "helper": {
+            "count": 0,
+            "cpu_ns": 0,
+            "code_bytes": 0
+          }
+        },
+        "managed_host_entry": {
+          "body": {
+            "count": 12867,
+            "cpu_ns": 42447291389,
+            "code_bytes": 95910400
+          },
+          "trampoline": {
+            "count": 0,
+            "cpu_ns": 0,
+            "code_bytes": 0
+          },
+          "helper": {
+            "count": 8,
+            "cpu_ns": 14240458,
+            "code_bytes": 53852
+          }
+        },
+        "listener": {
+          "body": {
+            "count": 12867,
+            "cpu_ns": 42447291389,
+            "code_bytes": 95910400
+          },
+          "trampoline": {
+            "count": 0,
+            "cpu_ns": 0,
+            "code_bytes": 0
+          },
+          "helper": {
+            "count": 8,
+            "cpu_ns": 14240458,
+            "code_bytes": 53852
+          }
+        },
+        "first_page": {
+          "body": {
+            "count": 12867,
+            "cpu_ns": 42447291389,
+            "code_bytes": 95910400
+          },
+          "trampoline": {
+            "count": 0,
+            "cpu_ns": 0,
+            "code_bytes": 0
+          },
+          "helper": {
+            "count": 8,
+            "cpu_ns": 14240458,
+            "code_bytes": 53852
+          }
+        },
+        "first_quote": {
+          "body": {
+            "count": 12867,
+            "cpu_ns": 42447291389,
+            "code_bytes": 95910400
+          },
+          "trampoline": {
+            "count": 0,
+            "cpu_ns": 0,
+            "code_bytes": 0
+          },
+          "helper": {
+            "count": 8,
+            "cpu_ns": 14240458,
+            "code_bytes": 53852
+          }
+        },
+        "request_100": {
+          "body": {
+            "count": 12867,
+            "cpu_ns": 42447291389,
+            "code_bytes": 95910400
+          },
+          "trampoline": {
+            "count": 0,
+            "cpu_ns": 0,
+            "code_bytes": 0
+          },
+          "helper": {
+            "count": 8,
+            "cpu_ns": 14240458,
+            "code_bytes": 53852
+          }
+        }
+      }
+    },
+    "lazy": {
+      "mode": "lazy",
+      "selected_method_ids_sha256": "60b1cb0c4a977efab6e46954f0ed6e8c5a4d909a51024afbc1b3c03d8dd24ea9",
+      "stages": {
+        "link_complete": {
+          "body": {
+            "count": 0,
+            "cpu_ns": 0,
+            "code_bytes": 0
+          },
+          "trampoline": {
+            "count": 0,
+            "cpu_ns": 0,
+            "code_bytes": 0
+          },
+          "helper": {
+            "count": 0,
+            "cpu_ns": 0,
+            "code_bytes": 0
+          }
+        },
+        "managed_host_entry": {
+          "body": {
+            "count": 0,
+            "cpu_ns": 0,
+            "code_bytes": 0
+          },
+          "trampoline": {
+            "count": 12867,
+            "cpu_ns": 651663289,
+            "code_bytes": 2368348
+          },
+          "helper": {
+            "count": 8,
+            "cpu_ns": 19463875,
+            "code_bytes": 53852
+          }
+        },
+        "listener": {
+          "body": {
+            "count": 1590,
+            "cpu_ns": 8778435604,
+            "code_bytes": 12545268
+          },
+          "trampoline": {
+            "count": 12867,
+            "cpu_ns": 651663289,
+            "code_bytes": 2368348
+          },
+          "helper": {
+            "count": 8,
+            "cpu_ns": 19463875,
+            "code_bytes": 53852
+          }
+        },
+        "first_page": {
+          "body": {
+            "count": 2231,
+            "cpu_ns": 11587494073,
+            "code_bytes": 18635196
+          },
+          "trampoline": {
+            "count": 12867,
+            "cpu_ns": 651663289,
+            "code_bytes": 2368348
+          },
+          "helper": {
+            "count": 8,
+            "cpu_ns": 19463875,
+            "code_bytes": 53852
+          }
+        },
+        "first_quote": {
+          "body": {
+            "count": 2899,
+            "cpu_ns": 13229745936,
+            "code_bytes": 22567208
+          },
+          "trampoline": {
+            "count": 12867,
+            "cpu_ns": 651663289,
+            "code_bytes": 2368348
+          },
+          "helper": {
+            "count": 8,
+            "cpu_ns": 19463875,
+            "code_bytes": 53852
+          }
+        },
+        "request_100": {
+          "body": {
+            "count": 2901,
+            "cpu_ns": 13231059769,
+            "code_bytes": 22570328
+          },
+          "trampoline": {
+            "count": 12867,
+            "cpu_ns": 651663289,
+            "code_bytes": 2368348
+          },
+          "helper": {
+            "count": 8,
+            "cpu_ns": 19463875,
+            "code_bytes": 53852
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+diff --git a/runtime/codegen/src/jit.rs b/runtime/codegen/src/jit.rs
+index 70067df7a..db35271d1 100644
+--- a/runtime/codegen/src/jit.rs
++++ b/runtime/codegen/src/jit.rs
+@@ -355,0 +356 @@ impl PreparedManaged {
++        eprintln!("JIT_MARK managed_host_entry");
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 751671c38..e42494ecd 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -1841,0 +1842 @@ pub fn prepare(
++    eprintln!("JIT_MARK link_complete");
