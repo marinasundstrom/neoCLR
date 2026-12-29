@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
-- Added `Localizer.Format(key, provider, ...)` for custom number and calendar conventions. Each call uses the localizer’s existing catalogue and fallback chain to find the translation.
+- Added `Localizer.Format(key, provider, ...)` for custom number and calendar conventions. The new `GetPlural(key, count, provider)` overload selects the plural form with the lookup culture and formats the count with the provider, including in fallback templates.
 
 - Captured text accepts a format provider in `Render` and `TryRender`. Pass a `DateTimeFormat` directly to use its selected calendar for formatted date holes.
 

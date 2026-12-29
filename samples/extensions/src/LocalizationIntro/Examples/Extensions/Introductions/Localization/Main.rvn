@@ -8,7 +8,10 @@ import System.Time.*
 import Neo.Localization.*
 
 func Main() -> int {
-    let Ok(strings) = JsonLocalizerProvider.Create("{\"Greeting\":\"Hej {0}!\",\"Order.AwaitingPayment\":\"Väntar på betalning\",\"Amount\":\"Belopp: {0:N2}\",\"Delivery\":\"Leverans: {0:d}\"}") else { return 1 }
+    let catalogue = "{\"Greeting\":\"Hej {0}!\",\"Order.AwaitingPayment\":\"Väntar på betalning\"," +
+        "\"Amount\":\"Belopp: {0:N2}\",\"Delivery\":\"Leverans: {0:d}\"," +
+        "\"Files.one\":\"{0:N0} fil är klar.\",\"Files.other\":\"{0:N0} filer är klara.\"}"
+    let Ok(strings) = JsonLocalizerProvider.Create(catalogue) else { return 1 }
     Console.WriteLine(strings["Greeting", "Ada"])
     Console.WriteLine(OrderStatus.AwaitingPayment.GetDisplayName(strings))
     let numbers = Culture.EnglishUnitedStates.NumberFormat.WithGroupSeparator("·")
@@ -16,5 +19,6 @@ func Main() -> int {
     let date = Date.Create(2023, 9, 16)!
     Console.WriteLine(strings.Format("Amount", numbers, 1234.5m))
     Console.WriteLine(strings.Format("Delivery", calendar, date))
+    Console.WriteLine(strings.GetPlural("Files", 1234, numbers))
     return 0
 }
