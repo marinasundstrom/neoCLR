@@ -69,6 +69,15 @@ func Main() {
     Check(String.Format(sv, forms, rank), "2:a / två / andra")
     Check(String.Format(sv, "{0} / {0:D3}", rank), "2 / 002")
     Check(String.Format(ar, forms, HumanizedInteger(dozen)), dozen.ToString("D", ar) + " / " + dozen.ToString("D", ar) + " / " + dozen.ToString("D", ar))
+    let provider = FormatProvider.Combine(ar.NumberFormat, sv)
+    let expected = "٢:a / två / andra"
+    Check(String.Format(provider, forms, rank), expected)
+    let captured: FormattableText = "${rank:ordinal} / ${rank:words} / ${rank:ordinal-words}"
+    Check(captured.Render(provider), expected)
+    let resources = JsonLocalizerProvider.Create("{\"Rank\":\"{0:ordinal} / {0:words} / {0:ordinal-words}\"}")!
+    Check(resources.Format("Rank", provider, rank), expected)
+    let fallback = FormatProvider.Combine(sv.NumberFormat, ar)
+    Check(String.Format(fallback, forms, rank), "2 / 2 / 2")
 }
 
 func CheckTemporal() {
