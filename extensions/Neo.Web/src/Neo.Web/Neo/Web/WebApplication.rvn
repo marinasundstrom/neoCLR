@@ -272,6 +272,7 @@ public class WebApplication : Disposable {
             return cancelled.Task
         }
         started = true
+        for endpoint in endpoints { endpoint.PrepareFilters() }
         pipeline = BuildPipeline()
         running = true
         let registration = cancellationToken.Register(self.Stop)

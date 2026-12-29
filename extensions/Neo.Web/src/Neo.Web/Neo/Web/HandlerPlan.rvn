@@ -156,7 +156,7 @@ internal class HandlerPlan {
         return Ok(HandlerPlan(handler, bindings, asynchronous, result))
     }
 
-    private async func Bind(context: HttpContext) -> Task<Result<Object?[], WebError>> {
+    internal async func Bind(context: HttpContext) -> Task<Result<Object?[], WebError>> {
         let arguments = System.Array<Object?>.Create(parameters.Count)
         var query: QueryValues? = null
         var index = 0
@@ -253,9 +253,12 @@ internal class HandlerPlan {
         return Failure(WebError.BadRequest("Invalid boolean: " + parameter.Name))
     }
 
-    async func Execute(context: HttpContext) -> Task<Result<unit, WebError>> {
-        let arguments = (await Bind(context))?
-        let invoked = FunctionReflection.Invoke(handler, arguments)
+    func Execute(context: HttpContext) -> Task<Result<unit, WebError>> => ExecuteWithArguments(context, null)
+
+    internal async func ExecuteWithArguments(context: HttpContext, bound: Object?[]?) -> Task<Result<unit, WebError>> {
+        var arguments = bound
+        if arguments is null { arguments = (await Bind(context))? }
+        let invoked = FunctionReflection.Invoke(handler, arguments!)
         if let Failure(_) = invoked { return Failure(WebError.InvalidOptions("Handler invocation failed")) }
         var value = invoked!
         if asynchronous {

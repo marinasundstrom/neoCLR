@@ -18,6 +18,27 @@ func Label([FromForm] title: string) -> string => title
 func Mirror([FromBody] value: string) -> string => value
 func Conflict(form: FormCollection, [FromBody] message: string) -> string => message
 
+async func OuterFilter(call: EndpointFilterInvocationContext, next: EndpointFilterDelegate) -> Task<Result<HttpResultMapping?, WebError>> {
+    let title = (string)call.Arguments[0]!
+    if title == "stop" { return Ok(HttpResultMapping(TypedResults.BadRequest(), typeof(HttpResult))) }
+    call.Arguments[0] = title + "-outer"
+    let mapping = (await next(call))?
+    if mapping is null || !mapping!.ValueType.Equals(typeof(string)) { return Failure(WebError.InvalidState) }
+    return Ok(HttpResultMapping((string)mapping!.Value! + "-done", typeof(string)))
+}
+
+async func InnerFilter(call: EndpointFilterInvocationContext, next: EndpointFilterDelegate) -> Task<Result<HttpResultMapping?, WebError>> {
+    call.Arguments[0] = (string)call.Arguments[0]! + "-inner"
+    return await next(call)
+}
+
+async func RawFilter(call: EndpointFilterInvocationContext, next: EndpointFilterDelegate) -> Task<Result<HttpResultMapping?, WebError>> {
+    if call.Arguments.Length != 1 || !Object.ReferenceEquals(call.Arguments[0], call.HttpContext) { return Failure(WebError.InvalidState) }
+    let outcome = (await next(call))?
+    if outcome is not null { return Failure(WebError.InvalidState) }
+    return Ok(null)
+}
+
 async func Main() -> Task<int> {
     let server = InProcessServer()
     use builder = WebApplication.CreateBuilder()
@@ -28,13 +49,21 @@ async func Main() -> Task<int> {
     app.MapPost("/upload", Upload)!
     app.MapPost("/label", Label)!
     app.MapPost("/body", Mirror)!
+    let filtered = app.MapPost("/filtered", Label)!
+    filtered.AddEndpointFilter(OuterFilter)!.AddEndpointFilter(InnerFilter)!
+    app.MapContext("POST", "/raw", (ctx) => {
+        ctx.RespondText("raw response")
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    })!.AddEndpointFilter(RawFilter)!
     let doc = app.GenerateOpenApi("Form binding", "v1")!
     if !doc.ContainsOrdinal("multipart/form-data") || !doc.ContainsOrdinal("application/x-www-form-urlencoded") ||
         !doc.ContainsOrdinal("\"attachment\":{\"type\":\"string\",\"format\":\"binary\"}") { return 2 }
     let lifetime = app.RunAsync()
+    let closed = filtered.AddEndpointFilter(InnerFilter)
     let outcome = await Check(server)
     app.Stop()
     (await lifetime)!
+    if closed is Ok(_) { return 12 }
     return outcome
 }
 
@@ -56,6 +85,10 @@ async func Check(server: InProcessServer) -> Task<int> {
     let json = HttpHeader("Content-Type", "application/json")
     if !(await Expect(server, "/label", json, "{}", 415, "Unsupported media type")) { return 7 }
     if !(await Expect(server, "/body", json, "\"hello\"", 200, "hello")) { return 8 }
-    Console.WriteLine("Form handler parameters, JSON body binding and OpenAPI passed")
+    if !(await Expect(server, "/filtered", encoded, "title=test", 200, "test-outer-inner-done")) { return 9 }
+    if !(await Expect(server, "/filtered", encoded, "title=stop", 400, "")) { return 10 }
+    if !(await Expect(server, "/filtered", encoded, "wrong=field", 400, "Bad request")) { return 11 }
+    if !(await Expect(server, "/raw", encoded, "unused=yes", 200, "raw response")) { return 13 }
+    Console.WriteLine("Form binding, endpoint filters and OpenAPI passed")
     return 0
 }

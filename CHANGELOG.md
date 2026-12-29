@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Added Neo.Web endpoint filters with access to bound arguments and handler results. The shipping sample guards shipment creation with an idempotency key and a PostgreSQL uniqueness constraint.
+
+- Restored three linked XML error-case pages omitted from the native API reference snapshot.
+
 - Planned a [two-replica shipping idempotency sample](docs/design/shipping-app.md#follow-up-sample-retry-a-shipment-post-through-either-replica) with a Redis cache provider and durable PostgreSQL response replay.
 
 - Added [isolated PostgreSQL frame benchmarks](benchmarks/postgresql/README.md#frame-decoding) with interpreter, JIT and AOT timings and separate allocation measurements for headers, status messages and Unicode rows. The provider now decodes the five-byte header directly, saving one reader allocation per frame. Protocol tests cover all four header split points. The [shipping benchmark and profiling probes](docs/validation/shipping-warm-requests-20261229/README.md#four-simultaneous-quote-posts-with-direct-frame-decoding) record end-to-end timings on all three engines and stage timings on the interpreter. The matching JIT stage profile remains pending.

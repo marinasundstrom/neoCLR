@@ -131,6 +131,24 @@ the function on the application or a route group. Registration fails if its
 binding instructions conflict. [Handler signatures and results](/docs/neo-web.html) ·
 [Endpoint registration errors](/docs/api/Neo/Web/EndpointRegistrationError/)
 
+### Filter an endpoint
+
+An endpoint filter runs after Neo.Web binds the handler arguments. The shipping
+sample attaches a filter to the route that creates a shipment:
+
+```raven
+app.MapPost("/api/shipments", SubmitShipment)!.AddEndpointFilter(RequireSubmissionKey)!
+```
+
+If the request has a missing or invalid `Idempotency-Key`, the filter returns
+HTTP 400 before the handler runs. With a valid key it calls `await next(invocation)`.
+PostgreSQL enforces uniqueness, so two submissions with the same key and parcel
+return the same shipment ID.
+
+Filters can inspect or replace a bound argument before calling `next` and inspect
+or replace the returned value afterward. When several filters are registered,
+the first one runs first and resumes last. [Filter registration](/docs/api/Neo/Web/EndpointBuilder/method_AddEndpointFilter.html) · [Shipping filter source](https://github.com/marinasundstrom/neoclr/blob/main/samples/web/shipping/ShipmentSubmissions.rvn)
+
 ## Routing and lifetime
 
 A literal route such as `/hello/world` wins over `/hello/{name}`. If no route
