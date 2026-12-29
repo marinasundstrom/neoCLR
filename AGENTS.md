@@ -187,6 +187,16 @@ See [the changelog workflow](docs/changelog.md) for consolidation and release ha
   directions. This author direction, clarified 2026-09-27, supersedes earlier routine
   build requirements. Keep website/API content and necessary snapshot checks current.
 
+### Choosing an execution engine
+
+- Prefer the JIT for developing applications. Qualify deployment behavior and
+  performance with the intended AOT build and host configuration.
+- When investigating a runtime bottleneck, compare the same workload on the
+  interpreter and JIT. A slowdown shared by both is a reason to inspect common
+  framework and I/O paths. A difference is a reason to profile the engines.
+  Keep inputs, concurrency and measurement boundaries comparable, and measure
+  startup separately from warm execution.
+
 ### Choosing a test or benchmark
 
 - Use [NeoClr.Testing](tools/testing/README.md) for observable behavior. For example,
