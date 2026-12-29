@@ -16,6 +16,16 @@ psql -h 127.0.0.1 -U postgres -d shipping -v ON_ERROR_STOP=1 -f rates.sql
 
 Open [the quote page](http://127.0.0.1:5080/). Use `jit` as the first argument to run the same app on the JIT. The other arguments are the HTTP and PostgreSQL ports.
 
+## Test from a phone
+
+Keep the app running. In a second terminal with `cloudflared` installed, start a temporary Cloudflare Quick Tunnel to the app’s HTTP port (5080 in the example above).
+
+```sh
+cloudflared tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:5080
+```
+
+Open the HTTPS address ending in `.trycloudflare.com` printed by that command on your phone. Anyone with the address can use the sample while the tunnel is running. PostgreSQL stays on loopback. Submit a parcel quote to check the round trip, then press Ctrl+C in the tunnel terminal to close public access. A new tunnel generates a new address.
+
 ## Follow one submission
 
 1. `GET /` renders the form. Request localization uses the browser’s language preferences to select English or Swedish, with English as the default. Both share one HTML template and stylesheet.
