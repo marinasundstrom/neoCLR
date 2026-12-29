@@ -1,5 +1,6 @@
 module Neo.Humanizer
 
+import System.*
 import System.Globalization.*
 import System.Time.*
 
@@ -8,15 +9,19 @@ public extension DurationHumanization for Duration {
     /// Lists nonzero components in descending order. Fractions truncate toward zero.
     /// English, Swedish and French use localized unit names. French joins the final pair with “et”.
     /// Other languages use the culture's standard short duration format.
-    func Humanize(culture: Culture) -> string {
-        if !TemporalWords.Supports(culture) { return self.ToString("g", culture) }
+    func Humanize(culture: Culture) -> string => self.HumanizeWithProvider(culture)
+
+    internal func HumanizeWithProvider(provider: FormatProvider) -> string {
+        let culture = Culture.ForFormatting(provider)
+        if !TemporalWords.Supports(culture) { return self.ToString("g", provider) }
+        let numbers = NumberFormat.ForFormatting(provider)
         let whole = self.Ticks / 10000000L
-        if whole == 0 { return TemporalWords.Count(0L, TemporalUnit.Second, culture) }
+        if whole == 0 { return TemporalWords.Count(0L, TemporalUnit.Second, culture, numbers) }
         let seconds = if whole < 0 { -whole } else { whole }
-        var text = TemporalWords.AppendPart("", seconds / 86400L, TemporalUnit.Day, culture, false)
-        text = TemporalWords.AppendPart(text, seconds / 3600L % 24L, TemporalUnit.Hour, culture, seconds % 3600L == 0L)
-        text = TemporalWords.AppendPart(text, seconds / 60L % 60L, TemporalUnit.Minute, culture, seconds % 60L == 0L)
-        text = TemporalWords.AppendPart(text, seconds % 60L, TemporalUnit.Second, culture, true)
-        return if whole < 0 { "-" + text } else { text }
+        var text = TemporalWords.AppendPart("", seconds / 86400L, TemporalUnit.Day, culture, numbers, false)
+        text = TemporalWords.AppendPart(text, seconds / 3600L % 24L, TemporalUnit.Hour, culture, numbers, seconds % 3600L == 0L)
+        text = TemporalWords.AppendPart(text, seconds / 60L % 60L, TemporalUnit.Minute, culture, numbers, seconds % 60L == 0L)
+        text = TemporalWords.AppendPart(text, seconds % 60L, TemporalUnit.Second, culture, numbers, true)
+        return if whole < 0 { numbers.NegativeSign + text } else { text }
     }
 }

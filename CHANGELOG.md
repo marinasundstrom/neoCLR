@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-29
 
+- Fixed `HumanizedDuration` dropping the numeric descriptor when formatting whole components. Translations can combine Swedish unit names with Egyptian Arabic digits and the corresponding negative sign.
+
 - Verified Swedish unit names and plural selection with independent numeric punctuation through `String.Format`, `FormattableText.Render` and `Localizer.Format`.
 
 - Added `Localizer.Format(key, provider, ...)` for custom number and calendar conventions. The new `GetPlural(key, count, provider)` overload selects the plural form with the lookup culture and formats the count with the provider, including in fallback templates. Added `FormatProvider.Combine(first, second)` to use the first available descriptor per lookup. The localization sample combines number and calendar descriptors for a single translated order summary.

@@ -1,4 +1,6 @@
 import Neo.Humanizer.*
+import Neo.Localization.*
+import System.Text.*
 import System.*
 import System.Globalization.*
 import System.Time.*
@@ -15,6 +17,7 @@ func Main() {
     CheckIdentifiers()
     CheckTemporal()
     CheckTemporalArguments()
+    CheckSwedishDurationProvider()
     Check(2.Ordinalize(), "2nd")
     let sv = Culture.SwedishSweden
     Check(3.Ordinalize(sv), "3:e")
@@ -256,6 +259,19 @@ func CheckFrenchOrdinals() {
     Check(80.ToOrdinalWords(ch), "huitantième")
     Check(90.ToOrdinalWords(fr), "quatre-vingt-dixième")
     Check(90.ToOrdinalWords(ch), "nonantième")
+}
+
+func CheckSwedishDurationProvider() {
+    let provider = FormatProvider.Combine(Culture.ArabicEgypt.NumberFormat, Culture.SwedishSweden)
+    let elapsed = HumanizedDuration(Duration.Parse("-01:02:00")!)
+    let expected = "Tid: ؜-١ timme, ٢ minuter"
+    let resources = JsonLocalizerProvider.Create("{\"Elapsed\":\"Tid: {0:humanized}\"}")!
+
+    Check(String.Format(provider, "Tid: {0:humanized}", elapsed), expected)
+    let captured: FormattableText = "Tid: ${elapsed:humanized}"
+    Check(captured.Render(provider), expected)
+    Check(resources.Format("Elapsed", provider, elapsed), expected)
+    Check(String.Format(provider, "{0:humanized}", HumanizedDuration(Duration.FromTicks(1L))), "٠ sekunder")
 }
 
 func CheckTemporalArguments() {

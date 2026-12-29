@@ -9,8 +9,8 @@ public record struct HumanizedDuration(val Value: Duration) : Formattable {
     /// Displays the invariant constant duration format.
     override func ToString() -> string => Value.ToString()
 
-    /// The humanized specifier lists whole duration components in the supplied culture.
-    /// All other formats are handled by Duration.ToString(format, culture).
+    /// The humanized specifier lists whole components using the provider’s culture for wording and number conventions for digits and sign.
+    /// All other formats are handled by Duration.ToString(format, provider).
     func ToString(format: string, provider: FormatProvider) -> string =>
-        if format == "humanized" { Value.Humanize(Culture.ForFormatting(provider)) } else { Value.ToString(format, provider) }
+        if format == "humanized" { Value.HumanizeWithProvider(provider) } else { Value.ToString(format, provider) }
 }
