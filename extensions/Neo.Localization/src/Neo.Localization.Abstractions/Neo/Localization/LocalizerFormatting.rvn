@@ -13,9 +13,13 @@ public extension LocalizerFormatting for Localizer {
     }
 
     /// Formats a found translation using the supplied culture. Missing keys retain ordinary lookup behavior.
-    func Format(key: string, culture: Globalization.Culture, arg0: object?) -> string {
+    func Format(key: string, culture: Globalization.Culture, arg0: object?) -> string =>
+        self.Format(key, (FormatProvider)culture, arg0)
+
+    /// Looks up the translation in this catalogue, then formats its fields with the supplied provider.
+    func Format(key: string, provider: FormatProvider, arg0: object?) -> string {
         if self.Find(key) is Some(let template) {
-            return String.Format(culture, template, arg0)
+            return String.Format(provider, template, arg0)
         }
         return self[key]
     }
@@ -34,9 +38,13 @@ public extension LocalizerFormatting for Localizer {
     }
 
     /// Formats a found translation using the supplied culture. Missing keys retain ordinary lookup behavior.
-    func Format(key: string, culture: Globalization.Culture, arg0: object?, arg1: object?) -> string {
+    func Format(key: string, culture: Globalization.Culture, arg0: object?, arg1: object?) -> string =>
+        self.Format(key, (FormatProvider)culture, arg0, arg1)
+
+    /// Looks up the translation in this catalogue, then formats its fields with the supplied provider.
+    func Format(key: string, provider: FormatProvider, arg0: object?, arg1: object?) -> string {
         if self.Find(key) is Some(let template) {
-            return String.Format(culture, template, arg0, arg1)
+            return String.Format(provider, template, arg0, arg1)
         }
         return self[key]
     }
@@ -55,9 +63,13 @@ public extension LocalizerFormatting for Localizer {
     }
 
     /// Formats a found translation using the supplied culture. Missing keys retain ordinary lookup behavior.
-    func Format(key: string, culture: Globalization.Culture, arg0: object?, arg1: object?, arg2: object?) -> string {
+    func Format(key: string, culture: Globalization.Culture, arg0: object?, arg1: object?, arg2: object?) -> string =>
+        self.Format(key, (FormatProvider)culture, arg0, arg1, arg2)
+
+    /// Looks up the translation in this catalogue, then formats its fields with the supplied provider.
+    func Format(key: string, provider: FormatProvider, arg0: object?, arg1: object?, arg2: object?) -> string {
         if self.Find(key) is Some(let template) {
-            return String.Format(culture, template, arg0, arg1, arg2)
+            return String.Format(provider, template, arg0, arg1, arg2)
         }
         return self[key]
     }
@@ -76,9 +88,13 @@ public extension LocalizerFormatting for Localizer {
     }
 
     /// Formats a found translation using the supplied culture. Missing keys retain ordinary lookup behavior.
-    func Format(key: string, culture: Globalization.Culture, params arguments: object?[]) -> string {
+    func Format(key: string, culture: Globalization.Culture, params arguments: object?[]) -> string =>
+        self.Format(key, (FormatProvider)culture, arguments)
+
+    /// Looks up the translation in this catalogue, then formats its fields with the supplied provider.
+    func Format(key: string, provider: FormatProvider, params arguments: object?[]) -> string {
         if self.Find(key) is Some(let template) {
-            return String.Format(culture, template, arguments)
+            return String.Format(provider, template, arguments)
         }
         return self[key]
     }

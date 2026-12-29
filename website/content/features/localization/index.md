@@ -46,6 +46,18 @@ Call `strings.GetPlural("Files", count)`. Each resource contains a whole sentenc
 With a count of 2 the Swedish message reads “2 filer är klara.” Zero uses the same form. [Runnable example](https://github.com/marinasundstrom/neoCLR/tree/main/samples/humanizer) · [Plural lookup and fallback](/docs/localization.html#select-a-whole-message-by-count)
 
 <a id="lookup-first-then-format"></a>
+
+## Format values in a translation
+
+The orders sample keeps the Swedish message `Belopp: {0:N2}` and supplies US decimal punctuation with a middle dot for grouping:
+
+```raven
+let numbers = Culture.EnglishUnitedStates.NumberFormat.WithGroupSeparator("·")
+Console.WriteLine(strings.Format("Amount", numbers, 1234.5m))
+```
+
+This prints `Belopp: 1·234.50`. The same catalogue uses `Leverans: {0:d}` for a delivery date. Passing a Hebrew-calendar descriptor renders September 16, 2023 as `Leverans: א׳ תשרי ה׳תשפ״ד`. The provider applies only to the placeholders in that call. [Localization sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/extensions/src/LocalizationIntro)
+
 <a id="small-json-catalogues"></a>
 
 ## Handle a missing translation

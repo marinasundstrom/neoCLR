@@ -1,1 +1,6 @@
-{"neutral":"sv","shared":"neutral"}
+{
+  "neutral": "sv",
+  "shared": "neutral",
+  "amount": "Belopp: {0:N2}",
+  "delivery": "Leverans: {0:d}"
+}

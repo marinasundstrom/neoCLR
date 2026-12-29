@@ -206,10 +206,21 @@ func `Localizer resolves templates before formatting arguments`() -> Result<unit
         return Assert.True(false, "Culture formatting fixture")
     }
     Assert.Equal("12,00", swedish["number", 12])?
+    let numbers = Culture.EnglishUnitedStates.NumberFormat.WithGroupSeparator("·")
+    let calendar = Culture.HebrewIsrael.DateTimeFormat.WithCalendar(Calendar.Hebrew)
+    let date = Date.Create(2023, 9, 16)!
+    Assert.Equal("Belopp: 1·234.50", swedish.Format("amount", numbers, 1234.5m))?
+    Assert.Equal("Leverans: א׳ תשרי ה׳תשפ״ד", swedish.Format("delivery", calendar, date))?
+    Assert.Equal("Belopp: 1 234,50", swedish["amount", 1234.5m])?
+    Assert.Equal("A/B", strings.Format("pair", numbers, "A", "B"))?
+    Assert.Equal("A/B/C", strings.Format("triple", calendar, "A", "B", "C"))?
+    let arguments: object?[] = ["A", "B", "C", "D"]
+    Assert.Equal("A/B/C/D", strings.Format("many", numbers, arguments))?
+    Assert.Equal("", swedish.Format("empty", calendar, date))?
     let missing = MissingKeys()
     let reporting = swedish.WithMissingKeyHandler(key => missing.Report(key))
     Assert.Equal("12,00", reporting["number", 12])?
-    Assert.Equal("missing {0}", reporting["missing {0}", 12])?
+    Assert.Equal("missing {0}", reporting.Format("missing {0}", numbers, 12))?
     Assert.True(reporting.Find("missing {0}", 12) is None, "Quiet formatted lookup")?
     return Assert.Equal(1, missing.Count)
 }
