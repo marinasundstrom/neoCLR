@@ -43,10 +43,7 @@ A unit picker can enumerate `Mass.Info.Units`. The quantity descriptor gives the
 Generic code can read `Quantity.Info` through the interface. Mass and length provide catalogues. Speed, temperature and temperature differences currently return `null`.
 
 ```raven
-func Discover<T>(value: T) -> QuantityInfo<T::Unit>? where T: Neo.Units.Quantity {
-    let quantity: Quantity<T::Unit> = value
-    return quantity.Info
-}
+func Discover<T>() -> QuantityInfo<T::Unit>? where T: Neo.Units.Quantity => T.Info
 ```
 
 ```raven

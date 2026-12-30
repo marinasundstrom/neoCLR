@@ -10,16 +10,13 @@ func FormatQuantity<T>(value: T, unit: T::Unit, culture: Culture) -> string wher
     return value.ToString(unit, UnitDisplay.FullName, culture)
 }
 
-func Discover<T>(value: T) -> QuantityInfo<T::Unit>? where T: Neo.Units.Quantity {
-    let quantity: Quantity<T::Unit> = value
-    return quantity.Info
-}
+func Discover<T>() -> QuantityInfo<T::Unit>? where T: Neo.Units.Quantity => T.Info
 
 func CheckLengthInfo() {
-    let quantity: QuantityInfo<LengthUnit> = Discover(Length(1m))!
-    let mass: QuantityInfo<MassUnit> = Discover(Mass(1m))!
+    let quantity: QuantityInfo<LengthUnit> = Discover<Length>()!
+    let mass: QuantityInfo<MassUnit> = Discover<Mass>()!
     if mass.BaseUnit != MassUnit.Kilograms || mass.Units.Count != 3 { Panic("Generic mass discovery") }
-    if Discover(Speed(1m)) != null { Panic("Speed has no unit catalogue yet") }
+    if Discover<Speed>() != null { Panic("Speed has no unit catalogue yet") }
     if quantity.Name != "Length" || quantity.BaseUnit != LengthUnit.Meters || quantity.Units.Count != 6 {
         Panic("Length quantity metadata")
     }

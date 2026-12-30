@@ -179,7 +179,7 @@ including conversion to the stored SI quantity, gives
 
 ## Discover units through a quantity
 
-Read the nullable `Info` property on a `Quantity<T::Unit>` interface value. The selector type stays specific to the quantity. Mass and length supply descriptors through this property and through their concrete static `Info` properties. Other quantity implementations can return `null` until a catalogue is available. Implementers of `Quantity` now need to supply this accessor.
+Use `T.Info` in a generic function constrained by `where T: Neo.Units.Quantity`. The selector type stays specific to the quantity. Mass and length supply descriptors through this property and through their concrete static `Info` properties. Other quantity implementations can return `null` until a catalogue is available. Implementers of `Quantity` now need to supply this accessor.
 
 ## Format a quantity in its own unit
 

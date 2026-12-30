@@ -8,7 +8,6 @@ import System.Time.*
 /// A signed length stored in decimal metres.
 public record struct Length(val Meters: Decimal) : Quantity, Formattable {
     type Unit = LengthUnit
-    val Quantity<LengthUnit>.Info: QuantityInfo<LengthUnit>? => Length.Info
 
     private static val MetersPerMile: Decimal => 1609.344m
 

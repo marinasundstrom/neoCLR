@@ -21923,3 +21923,8 @@ macro requires the same public framework API as handwritten Raven code.
 ## Native enum member attributes
 
 Raven binds attributes on named enum constants to their field declarations. Native images can record the member field tokens after the underlying storage field and attach ordinary custom attribute data to each token. Older native images with storage-only origins still load. The interpreter and native code generator expose named constants as public static literal fields. Metadata lookup does not execute attribute constructors. The localization consumer exercises the contract across assemblies. [Enum display checks](../extensions/Neo.Localization/test/EnumDisplayChecks/)
+
+
+### Typed unit discovery through a static interface getter
+
+Neo.Units uses `Quantity.Info` with the associated result `QuantityInfo<Self::Unit>?`. A separate consumer calls `T.Info` under `where T: Neo.Units.Quantity` and can supply the concrete quantity explicitly as `Discover<Length>()`. This API requires the constrained getter dispatch and associated-argument inference fixes in [Raven commit 21082bd4b](https://github.com/marinasundstrom/raven/commit/21082bd4b447143e0b1cbab3b2dba94a3398b562). The interpreter checks mass and length metadata, plus the absent catalogue for speed.
