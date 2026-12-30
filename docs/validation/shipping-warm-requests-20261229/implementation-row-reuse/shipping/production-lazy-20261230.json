@@ -1,0 +1,12 @@
+{
+  "main": "786bddd4521c9a58e274d5c37837d7e3119d2bb8",
+  "codegen_sha256": "13e594733a1c482a76795d1a158e43a20d5d71cb7264264b9472bc18fb2223a4",
+  "changed_inputs_from_shipping_qualification": {
+    "Neo.Units.dll": "60eefa59d120237133834fbdafb095abfd7100f5dde12fb8b2b53a1bae130872"
+  },
+  "listener_s": 629.486,
+  "page": "Parcel quote",
+  "page_s": 645.718,
+  "quote": "SEK 120.00",
+  "quote_s": 654.356
+}
