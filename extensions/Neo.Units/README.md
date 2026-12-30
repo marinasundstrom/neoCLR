@@ -42,13 +42,13 @@ The [negative compiler fixture](fixtures/InvalidAddition/Main.rvn) attempts `Len
 
 ## Calculate an hourly charge
 
-Import `Neo.Units.*` to divide a `Money` fee by a `Duration`. The resulting
-`MoneyRate.PerHour` carries the original currency. Multiplying the rate by a
+Import `Neo.Units.*` to use the `MoneyDurationOperators` extension and divide a `Money` amount by a `Duration`. The resulting
+`MoneyPerDuration.PerHour` carries the original currency. Multiplying the rate by a
 signed duration returns a charge in that currency.
 
 ```raven
-let hourly = Money(100m, Currency.USD) / Duration.Parse("01:00:00")!
-let charge = hourly * Duration.Parse("01:30:00")! // 150 USD
+let hourly = MoneyPerDuration(Money(10m, Currency.USD)) // 10 USD per hour
+let charge = hourly * Duration.Parse("01:30:00")! // 15 USD
 ```
 
 Calculations use signed 100 ns ticks and Decimal arithmetic. Intermediate
@@ -56,10 +56,10 @@ products and results must fit Decimal. Multiplication by zero returns zero
 in the original currency. Division by zero panics. Converting a fee to an hourly
 rate can round before a subsequent charge is calculated.
 
-The [operator import checks](fixtures/MoneyRateImports/verify.py) compile
+The [operator import checks](fixtures/MoneyPerDurationImports/verify.py) compile
 consumers with each provider separately and with both import orders. If another
 imported provider defines the same division, Raven reports RAV0121. Run
-`python3 extensions/Neo.Units/fixtures/MoneyRateImports/verify.py SDK RVNC_DLL`
+`python3 extensions/Neo.Units/fixtures/MoneyPerDurationImports/verify.py SDK RVNC_DLL`
 against an SDK containing the rebuilt Neo.Units assembly.
 
 ## Supply unit translations

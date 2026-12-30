@@ -451,6 +451,7 @@ def main():
         shutil.copyfile(SOURCE / name, OUTPUT / name)
     raven = 'docs/experiments/raven-target/samples/'
     samples = {
+        'MONEY_PER_DURATION': ('samples/money-per-duration/Main.rvn', '    let rate =', '\n}', False),
         'RECORD_READING': ('docs/validation/record-copies-20261226/BaseLibrary/Reading.rvn', 'public open record', '\n', False),
         'RECORD_MEASURED': ('docs/validation/record-copies-20261226/DerivedApp/Measured.rvn', 'public record', '\n', False),
         'RECORD_MOVE': ('docs/validation/record-copies-20261226/Main.rvn', 'func Move(', '\n\n', False),

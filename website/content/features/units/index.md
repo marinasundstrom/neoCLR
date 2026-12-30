@@ -13,6 +13,16 @@ Console.WriteLine(average.ToString(SpeedUnit.KilometersPerHour, UnitDisplay.Symb
 
 Six kilometres in ten minutes gives a speed of 36 km/h. Multiplying by the trip duration recovers the original distance. [Run the formatting sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
 
+## Calculate a price from a rate
+
+Just as speed times duration gives a distance, a monetary rate times duration gives a price. In the development API, dividing $5 by 30 minutes gives a `MoneyPerDuration` equivalent to $10 per hour. Applying it to 90 minutes prints `$15.00`.
+
+```raven
+{{MONEY_PER_DURATION}}
+```
+
+If you already know the hourly rate, construct it directly with `MoneyPerDuration(Money(10m, Currency.USD))`. Either way, the resulting price keeps the rate’s currency. [Run the monetary rate sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/money-per-duration)
+
 ## Choose a display unit
 
 ```raven

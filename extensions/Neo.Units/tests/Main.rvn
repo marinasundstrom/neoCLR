@@ -167,7 +167,7 @@ func Main(args: string[]) {
         let invalid = Money(1m, Currency.USD) / Duration.FromTicks(0L)
         Panic("Unexpected hourly fee: " + invalid.PerHour.Amount.ToString())
     }
-    CheckMoneyRate()
+    CheckMoneyPerDuration()
     CheckMass()
     CheckTemperature()
     CheckParsing()

@@ -216,7 +216,7 @@
     "extensions/Neo.Units/src/Neo.Units/Neo/Units/Length.rvn": "d2cb7dcade5bc4898b3f14732ab1a92cc7ff35189f57d3836c81abdef34d7e55",
     "extensions/Neo.Units/src/Neo.Units/Neo/Units/LengthFormatter.rvn": "bf29b8ccc617417b8b77b2f6c9238892b5302cb325df4843be7367088ecaac5f",
     "extensions/Neo.Units/src/Neo.Units/Neo/Units/Mass.rvn": "5a8886da8a21fa1c85fab9999498c04260d97a66f8b912c78374654c70d7d302",
-    "extensions/Neo.Units/src/Neo.Units/Neo/Units/MoneyRate.rvn": "50e50f0d8191ff61692714af5f0e1e1cb767df746e4b7177f701a438d8788cda",
+    "extensions/Neo.Units/src/Neo.Units/Neo/Units/MoneyPerDuration.rvn": "ccbfab07d0e0eb46bbee2a7ef14b530c0c305ffa28daaf398cd0002fc81128a5",
     "extensions/Neo.Units/src/Neo.Units/Neo/Units/Quantity.rvn": "ab7fd463061d2b356f2d2153cc097cebf6ae49e65b14e3949facd3533f5e00e1",
     "extensions/Neo.Units/src/Neo.Units/Neo/Units/QuantityParseError.rvn": "f3e9f3daa91f007ce81a5fe807151d4dbf10aea6d1cee963af6c0f1db166e851",
     "extensions/Neo.Units/src/Neo.Units/Neo/Units/Speed.rvn": "8041133b52faed2c34edd37fe0b33e3929b0149325706fded34a6c3fb67fc0a1",

@@ -5,20 +5,20 @@ import System.Globalization.*
 import System.Time.*
 
 /// An hourly monetary rate in the currency of the original fee.
-public record struct MoneyRate(val PerHour: Money) {
+public record struct MoneyPerDuration(val PerHour: Money) {
     /// Calculates the charge for a signed duration, preserving the rate's currency.
-    static func *(rate: MoneyRate, elapsed: Duration) -> Money {
+    static func *(rate: MoneyPerDuration, elapsed: Duration) -> Money {
         let amount = rate.PerHour.Amount * Decimal(elapsed.Ticks) / 36000000000m
         return Money(amount, rate.PerHour.Currency)
     }
 }
 
-/// Provides hourly billing rates for monetary amounts.
-public extension BillingRates for Money {
+/// Derives a monetary rate by dividing money by a duration.
+public extension MoneyDurationOperators for Money {
     /// Divides a fee by a nonzero signed duration to obtain its hourly rate.
-    static func /(fee: Money, elapsed: Duration) -> MoneyRate {
+    static func /(fee: Money, elapsed: Duration) -> MoneyPerDuration {
         if elapsed.Ticks == 0L { Panic("A money rate requires a nonzero period") }
         let amount = fee.Amount * 36000000000m / Decimal(elapsed.Ticks)
-        return MoneyRate(Money(amount, fee.Currency))
+        return MoneyPerDuration(Money(amount, fee.Currency))
     }
 }

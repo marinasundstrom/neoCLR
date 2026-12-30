@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-30 — Naming the monetary rate
+
+The author wanted a rate between money and elapsed time, analogous to metres per second, and chose `MoneyPerDuration` after discussing `BillingRate` and `MoneyRate`. They asked to keep it in `Neo.Units` and retain both operators. The assistant renamed the extension to `MoneyDurationOperators`. The [consumer check](../extensions/Neo.Units/tests/MoneyPerDurationChecks.rvn) expresses the author’s example of a ten-dollar hourly rate applied to a duration.
+
 ## 2026-12-30 — Comparing application startup across runtimes
 
 The author asked for equivalent applications on CoreCLR and neoCLR and wanted to see what the profilers could attribute to each runtime. They directed the assistant to keep this baseline independent of the fast first-use JIT experiment. The assistant used identical Raven source for empty entry and Hello World, matched observable behavior in five library and web scenarios, and ran the shipping-rate query against local PostgreSQL. Two fresh-process measurements in alternating order followed one warm-up per setting. The empty native application reached exit in about 1.5 seconds with either JIT. A separate lazy profile attributed 1.28 seconds to selection and verification and 0.36 milliseconds of compiler-thread CPU to its one managed body. The next architectural question is how much verification and linking can be reused before launch. The author also asked about the two unmerged `codex/*` experiment branches and directed that both stay in place. [Benchmark suite and results](../benchmarks/execution/managed-startup/README.md)

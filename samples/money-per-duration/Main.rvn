@@ -1,0 +1,10 @@
+import Neo.Units.*
+import System.*
+import System.Globalization.*
+import System.Time.*
+
+func Main() {
+    let rate = Money(5m, Currency.USD) / Duration.Parse("00:30:00")!
+    let price = rate * Duration.Parse("01:30:00")!
+    Console.WriteLine(price.Format(Culture.EnglishUnitedStates))
+}

@@ -3,10 +3,10 @@ import System.*
 import System.Globalization.*
 import System.Time.*
 
-func CheckMoneyRate() {
-    let hourly = Money(100m, Currency.USD) / Duration.FromTicks(36000000000L)
-    if hourly.PerHour != Money(100m, Currency.USD) { Panic("Hourly fee") }
-    if hourly * Duration.FromTicks(54000000000L) != Money(150m, Currency.USD) { Panic("Ninety-minute charge") }
+func CheckMoneyPerDuration() {
+    let hourly = MoneyPerDuration(Money(10m, Currency.USD))
+    if hourly.PerHour != Money(10m, Currency.USD) { Panic("Hourly fee") }
+    if hourly * Duration.FromTicks(54000000000L) != Money(15m, Currency.USD) { Panic("Ninety-minute charge") }
 
     let backwards = Money(12.5m, Currency.SEK) / Duration.FromTicks(-18000000000L)
     if backwards.PerHour != Money(-25m, Currency.SEK) { Panic("Signed hourly rate") }
