@@ -84,6 +84,17 @@ internal `KeyValuePair<K,V>` copy constructor. The raw images compared equal
 and had SHA-256 `7efc22c138980601e81d1242e55c8d08db503e7dd9377ff0544290c4928bf1ab`.
 The full-core consumer verified and returned 42 on both engines.
 
+### Verification with the self-built Raven compiler
+
+The previously self-built Raven compiler compiled Raven.CodeAnalysis.Raven
+from Raven `6605c76ea`. The resulting compiler passed both focused regression
+tests. Three fresh driver processes emitted the complete System.Runtime image.
+A fourth process used a different checkout path. All four files compared equal
+byte for byte and had SHA-256 `7efc22c138980601e81d1242e55c8d08db503e7dd9377ff0544290c4928bf1ab` (11,801,150 bytes).
+Each of the three inspected images contained 641 types, 4,215 functions and
+one internal `KeyValuePair<K,V>` copy constructor. The consumer verified and
+returned 42 on the interpreter and JIT.
+
 ## Paired experiment retirement
 
 | Experiment | neoCLR | Raven | Outcome |
