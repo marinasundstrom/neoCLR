@@ -69,13 +69,18 @@ func LoadQuoteViews(accountsEnabled: bool = false) -> Result<QuoteViews, FileRea
     let template = ReadAllTextSync("quote.html", 16384)?
     let english = JsonLocalizerProvider.Load("resources/en.json")?
     let swedish = JsonLocalizerProvider.Load("resources/sv.json")?
+    let spanish = JsonLocalizerProvider.Load("resources/es.json")?
     let signIn = if accountsEnabled { "<a href=\"/login\">@SignIn</a>" } else { "" }
-    return Ok(QuoteViews(template.Replace("<!-- sign-in -->", signIn), english, swedish, accountsEnabled))
+    return Ok(QuoteViews(template.Replace("<!-- sign-in -->", signIn), ShippingMessages(english, swedish, spanish), accountsEnabled))
 }
 
 func MapQuotePages(app: WebApplication) {
-    app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English, [Culture.SwedishSweden], [Language.Swedish])!
     app.UseStaticFiles("public")!
     app.MapGet("/", Home)!
     _ = app.MapPost("/quote", Calculate)!
+}
+
+
+func UseShippingLocalization(app: WebApplication) {
+    _ = app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English, [Culture.SwedishSweden], [Language.Swedish, Language.Spanish])!
 }

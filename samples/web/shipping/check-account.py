@@ -8,7 +8,7 @@ with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
     session = browser.new_context(java_script_enabled=False)
     page = session.new_page()
-    assert page.goto(base + "/account").status == 401
+    assert page.request.get(base + "/account").status == 401
     page.goto(base)
     page.get_by_role("link", name="Sign in").click()
     assert page.get_by_role("heading", name="Customer sign-in").is_visible()
@@ -29,7 +29,8 @@ with sync_playwright() as playwright:
     cookie, = session.cookies()
     assert cookie["name"] == "northline-session" and cookie["httpOnly"] and cookie["secure"]
     visitor = browser.new_context(java_script_enabled=False)
-    assert visitor.new_page().goto(base + "/account").status == 401
+    shopper = visitor.new_page()
+    assert shopper.request.get(base + "/account").status == 401
     if "--register" in sys.argv[2:]:
         # A fresh browser starts with a public quote and keeps the parcel through login.
         shopper = visitor.pages[0]
@@ -56,17 +57,39 @@ with sync_playwright() as playwright:
         shopper.reload()
         assert shopper.locator("main ol li").count() == count_before + 1
         # The second sign-in rotated the demo account's single active session.
-        assert page.goto(base + "/account").status == 401
+        assert page.request.get(base + "/account").status == 401
         session, visitor = visitor, session
         page = shopper
         cookie, = session.cookies()
         visitor.clear_cookies()
-    assert page.goto(base + "/account/account.html").status == 404
+    assert page.request.get(base + "/account/account.html").status == 404
     page.goto(base + "/account")
     page.get_by_role("button", name="Sign out").click()
     page.wait_for_url(base + "/login")
-    assert page.goto(base + "/account").status == 401
+    assert page.request.get(base + "/account").status == 401
     visitor.add_cookies([cookie])
-    assert visitor.pages[0].goto(base + "/account").status == 401
+    assert visitor.request.get(base + "/account").status == 401
+    for language, title, invalid, account_title, register, history in [
+        ("sv-SE", "Kundinloggning", "Fel användarnamn", "Fraktkonto", "Registrera försändelsen", "Senaste försändelser"),
+        ("es-MX", "Acceso de clientes", "son incorrectos", "Cuenta de envíos", "Registrar envío", "Envíos recientes"),
+    ]:
+        localized = browser.new_context(java_script_enabled=False, extra_http_headers={"Accept-Language": language})
+        login = localized.new_page()
+        assert login.goto(base + "/login/SE/2500").status == 200
+        assert login.locator("html").get_attribute("lang") == language[:2]
+        assert login.get_by_role("heading", name=title).is_visible()
+        login.locator("#username").fill("customer")
+        login.locator("#password").fill("wrong")
+        with login.expect_navigation() as denied:
+            login.locator("button").click()
+        assert denied.value.status == 401 and invalid in login.get_by_role("alert").inner_text()
+        login.locator("#username").fill("customer")
+        login.locator("#password").fill(os.environ["SHIPPING_DEMO_PASSWORD"])
+        login.locator("button").click()
+        login.wait_for_url(base + "/account/SE/2500")
+        assert login.get_by_role("heading", name=account_title).is_visible()
+        assert login.get_by_role("heading", name=history).is_visible()
+        assert login.get_by_role("button", name=register).is_visible()
+        localized.close()
     print("PASS form sign-in, session cookie, private page, client isolation and sign-out")
     browser.close()

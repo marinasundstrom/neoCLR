@@ -17,5 +17,20 @@
   "Unknown": "No rate is available for this destination.",
   "Breakdown": "{0:G} kg at {1}",
   "UseForm": "Submit the parcel form to request a quote.",
-  "InvalidForm": "Please enter one destination and one weight."
+  "InvalidForm": "Please enter one destination and one weight.",
+  "AccountTitle": "Shipping account",
+  "SignOut": "Sign out",
+  "GetQuote": "Get a parcel quote",
+  "ParcelToRegister": "Parcel to register",
+  "RecentShipments": "Recent shipments",
+  "LoginTitle": "Customer sign-in",
+  "Username": "Username",
+  "Password": "Password",
+  "BadCredentials": "Incorrect username or password.",
+  "NoShipments": "No shipments yet.",
+  "ConfirmDestination": "Destination: {0} · {1} g",
+  "RegisterShipment": "Register shipment",
+  "ShipmentEntry": "Shipment {0} · {1} · {2} g",
+  "Kilogram": "kilogram",
+  "Pound": "pound"
 }

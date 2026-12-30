@@ -43,26 +43,21 @@ class QuotePage : HttpResult {
 class QuoteViews {
     private val currency = MoneyFormatter(CurrencyDisplay.Code)
     private val source: string
-    private val english: Localizer
-    private val swedish: Localizer
+    val Catalog: ShippingMessages
     private val accountsEnabled: bool
-    init(source: string, english: Localizer, swedish: Localizer, accountsEnabled: bool) {
+    init(source: string, catalog: ShippingMessages, accountsEnabled: bool) {
         self.accountsEnabled = accountsEnabled
         self.source = source
-        self.english = english
-        self.swedish = swedish
+        Catalog = catalog
     }
-
-    private func Messages(context: HttpContext) -> Localizer =>
-        if context.UILanguage.Code == "sv" { swedish } else { english }
 
     func Render(context: HttpContext, page: QuotePage, country: string, weight: string, unit: MassUnit) -> string {
         let result = match page.Content {
             QuoteContent.Empty => ""
-            QuoteContent.Problem(let key) => Escape(Messages(context)[key])
+            QuoteContent.Problem(let key) => Escape(Catalog.ForRequest(context)[key])
             QuoteContent.Priced(let kg, let rate, let total) => RenderQuote(context, kg, rate, total, country, unit)
         }
-        let messages = Messages(context)
+        let messages = Catalog.ForRequest(context)
         var html = source.Replace("@lang", context.UILanguage.Code)
         for key in ["SignIn", "Title", "Intro", "Country", "Sweden", "France", "USA", "Weight", "PriceUnit", "Submit", "Result"] {
             html = html.Replace("@" + key, Escape(messages[key]))
@@ -75,7 +70,7 @@ class QuoteViews {
         for info in Mass.Info.Units {
             if IsShippingPriceUnit(info.Unit) {
                 let selected = if info.Unit == unit { " selected" } else { "" }
-                let name = Mass.One(info.Unit).ToString(info.Unit, UnitDisplay.FullName, context.Culture)
+                let name = if info.Unit == MassUnit.Kilograms { messages["Kilogram"] } else { messages["Pound"] }
                 options += "<option value=\"" + Escape(info.Symbol) + "\"" + selected + ">" + Escape(name) + "</option>"
             }
         }
@@ -92,7 +87,7 @@ class QuoteViews {
     }
 
     private func RenderQuote(context: HttpContext, kg: Decimal, rate: Rate<Money, Mass>, price: Money, country: string, unit: MassUnit) -> string {
-        let messages = Messages(context)
+        let messages = Catalog.ForRequest(context)
         let total = currency.Format(price, "C", context.Culture)
         let detail = messages.Format("Breakdown", context.Culture, kg, rate.ToString(unit, context.Culture))
         var action = ""
@@ -109,3 +104,22 @@ func Escape(text: string) -> string =>
     text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;")
 
 func IsShippingPriceUnit(unit: MassUnit) -> bool => unit == MassUnit.Kilograms || unit == MassUnit.Pounds
+
+
+class ShippingMessages {
+    private val english: Localizer
+    private val swedish: Localizer
+    private val spanish: Localizer
+
+    init(english: Localizer, swedish: Localizer, spanish: Localizer) {
+        self.english = english
+        self.swedish = swedish
+        self.spanish = spanish
+    }
+
+    func ForRequest(context: HttpContext) -> Localizer => match context.UILanguage.Code {
+        "sv" => swedish
+        "es" => spanish
+        _ => english
+    }
+}

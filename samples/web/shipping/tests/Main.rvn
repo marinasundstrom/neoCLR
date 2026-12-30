@@ -88,6 +88,13 @@ async func CheckForms(client: HttpClient) -> Task<Result<unit, TestFailure>> {
     (await Expect(client, "country=SE&weight=2.5&priceUnit=lb", 200, "<strong>SEK 120.00</strong>"))?
     (await Expect(client, "country=SE&weight=0&priceUnit=lb", 400, "value=\"lb\" selected"))?
     (await Expect(client, "country=SE&weight=2.5&priceUnit=g", 400, "Choose a kilogram or pound"))?
+    client.DefaultRequestHeaders = [HttpHeader("Accept-Language", "es")]
+    (await Expect(client, "country=SE&weight=2.5", 200, "<strong>SEK 120.00</strong>"))?
+    (await Expect(client, "country=SE&weight=2.5", 200, "lang=\"es\""))?
+    client.DefaultRequestHeaders = [HttpHeader("Accept-Language", "es-MX")]
+    (await Expect(client, "country=SE&weight=2.5", 200, "Precio de tu envío"))?
+    (await Expect(client, "country=SE&weight=0&priceUnit=lb", 400, "Introduce un peso"))?
+    (await Expect(client, "country=SE&weight=0&priceUnit=lb", 400, "selected>libra"))?
     client.DefaultRequestHeaders = [HttpHeader("Accept-Language", "sv-SE")]
     (await Expect(client, "country=%53%45&weight=2%2E5", 200, "<strong>120,00 SEK</strong>"))?
     (await Expect(client, "country=FR&weight=2.5", 200, "<strong>13,00 EUR</strong>"))?
@@ -113,6 +120,7 @@ async func Pipeline(views: QuoteViews) -> Task<Result<unit, TestFailure>> {
     builder.Services.AddSingleton<ShippingRates>(TestShippingRates())!
     builder.Services.AddSingleton<QuoteViews>(views)!
     use app = builder.Build()!
+    UseShippingLocalization(app)
     MapQuotePages(app)
     let lifetime = app.RunAsync()
     use client = server.CreateClient()

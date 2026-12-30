@@ -1,21 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="@lang">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Shipping account · Northline Shipping</title>
+  <title>@AccountTitle · Northline Shipping</title>
   <link rel="stylesheet" href="/shipping.css">
 </head>
 <body>
   <header>
-    <div class="topbar"><a class="brand" href="/"><span class="mark" aria-hidden="true">↗</span> Northline Shipping</a><form method="post" action="/logout"><button class="quiet">Sign out</button></form></div>
+    <div class="topbar"><a class="brand" href="/"><span class="mark" aria-hidden="true">↗</span> Northline Shipping</a><form method="post" action="/logout"><button class="quiet">@SignOut</button></form></div>
   </header>
   <main>
-    <h1>Shipping account</h1>
-    <a class="account-action" href="/">Get a parcel quote</a>
-    <section class="confirm" aria-label="Parcel to register"><!-- parcel --></section>
+    <h1>@AccountTitle</h1>
+    <a class="account-action" href="/">@GetQuote</a>
+    <section class="confirm" aria-label="@ParcelToRegister"><!-- parcel --></section>
     <section class="history" aria-labelledby="history-heading">
-      <h2 id="history-heading">Recent shipments</h2>
+      <h2 id="history-heading">@RecentShipments</h2>
       <!-- shipments -->
     </section>
   </main>

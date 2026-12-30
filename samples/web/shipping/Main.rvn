@@ -30,10 +30,11 @@ async func Main(args: string[]) -> Task<int> {
     builder.Services.AddSingleton<ShippingRates>(PostgresShippingRates(database))!
     builder.Services.AddSingleton<ShipmentStore>(ShipmentStore(database))!
     builder.Services.AddSingleton<QuoteViews>(views)!
-    let accounts = CustomerAccount(password)
+    let accounts = CustomerAccount(password, views.Catalog)
     if accountsEnabled { builder.Services.AddSingleton<AuthenticationHandler>(accounts)! }
     ConfigureShipmentSerialization(builder)
     use app = builder.Build()!
+    UseShippingLocalization(app)
     if accountsEnabled { accounts.MapRoutes(app) }
     MapQuotePages(app)
     if accountsEnabled {

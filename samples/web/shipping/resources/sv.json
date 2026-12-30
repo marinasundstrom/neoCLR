@@ -17,5 +17,20 @@
   "Unknown": "Det finns inget pris för den här destinationen.",
   "Breakdown": "{0:G} kg till {1}",
   "UseForm": "Skicka paketformuläret för att beräkna priset.",
-  "InvalidForm": "Ange ett destinationsland och en vikt."
+  "InvalidForm": "Ange ett destinationsland och en vikt.",
+  "AccountTitle": "Fraktkonto",
+  "SignOut": "Logga ut",
+  "GetQuote": "Beräkna fraktpris",
+  "ParcelToRegister": "Paket att registrera",
+  "RecentShipments": "Senaste försändelser",
+  "LoginTitle": "Kundinloggning",
+  "Username": "Användarnamn",
+  "Password": "Lösenord",
+  "BadCredentials": "Fel användarnamn eller lösenord.",
+  "NoShipments": "Inga försändelser ännu.",
+  "ConfirmDestination": "Destination: {0} · {1} g",
+  "RegisterShipment": "Registrera försändelsen",
+  "ShipmentEntry": "Försändelse {0} · {1} · {2} g",
+  "Kilogram": "kilogram",
+  "Pound": "pund"
 }

@@ -70,7 +70,7 @@ Open the HTTPS address ending in `.trycloudflare.com` printed by that command on
 
 ## Follow one submission
 
-1. `GET /` renders the form. Request localization uses the browser’s language preferences to select English or Swedish, with English as the default. Both share one HTML template and stylesheet.
+1. `GET /` renders the form. Request localization uses the browser’s language preferences to select English, Swedish, or Spanish for the quote, sign-in, and account pages. English is the default. Formatting culture is negotiated separately. A request with only `es` or `es-MX` gets Spanish text and the default `en-US` number and currency formatting.
 2. `POST /quote` awaits `request.ReadForm()`. The handler accepts exactly one country and one weight and rejects extra fields or files. An HTML number input submits its machine-readable value even when the browser displays a decimal comma.
 3. Neo.Web supplies the handler’s `ShippingRates` service from DI. The PostgreSQL implementation opens a connection for the request, binds the country as a SQL parameter and reads its price per kilogram and currency code as a `Rate<Money, Mass>`.
 4. The quote multiplies the typed tariff by the parcel mass and formats the resulting money to two decimal places. The form discovers units from `Mass.Info.Units` and offers kilograms and pounds for the breakdown. For a tariff of 48 SEK/kg, selecting pounds displays 21.77243376 SEK/lb. Parcel weight is entered in kilograms in either case. Changing the database rate affects the next quote. A quote creates no shipment or label.
@@ -87,7 +87,7 @@ Run the [NeoClr.Testing suite](tests/Main.rvn) from this directory in the reposi
 
 The direct tests pass a fake rate service to the same `Calculate` handler used by the app. They check the price and currency, verify that an invalid weight causes zero lookups, and simulate a rate service outage.
 
-The pipeline test registers the fake in dependency injection and submits forms with `InProcessServer.CreateClient()`. It exercises routing, request localization, form decoding and HTML rendering for English and Swedish without opening a socket or starting PostgreSQL.
+The pipeline test registers the fake in dependency injection and submits forms with `InProcessServer.CreateClient()`. It exercises routing, request localization, form decoding and HTML rendering for English, Swedish, and Spanish without opening a socket or starting PostgreSQL.
 
 For the full-server smoke test, start the app with the sample database as described above. The browser submits the Swedish form over HTTP with JavaScript disabled and checks that 2.5 kg to Sweden costs 120,00 SEK.
 

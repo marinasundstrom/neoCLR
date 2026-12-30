@@ -24,4 +24,6 @@ public class Language {
     /// Hebrew and Arabic are right-to-left; Swedish, English and Undetermined use left-to-right.
     /// This does not replace bidirectional layout of mixed text or script-sensitive locale data.
     val IsRightToLeft: bool => code == "he" || code == "ar"
+    /// Spanish language identity.
+    static val Spanish: Language => Language("es")
 }

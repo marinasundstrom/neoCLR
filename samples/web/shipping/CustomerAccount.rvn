@@ -1,3 +1,4 @@
+import Neo.Localization.*
 import System.*
 import System.Concurrency.Tasks.*
 import System.Optional.*
@@ -41,7 +42,21 @@ class CustomerAccount : AuthenticationHandler {
     private var account = ""
     private var ticket = ""
 
-    init(password: string) { self.password = password }
+    private val catalog: ShippingMessages
+    init(password: string, catalog: ShippingMessages) {
+        self.password = password
+        self.catalog = catalog
+    }
+
+    private func Localize(context: HttpContext, template: string, keys: string[]) -> string {
+        let messages = catalog.ForRequest(context)
+        var html = template.Replace("@lang", context.UILanguage.Code)
+        for key in keys { html = html.Replace("@" + key, Escape(messages[key])) }
+        return html
+    }
+
+    private func LoginTemplate(context: HttpContext) -> string =>
+        Localize(context, signIn, ["LoginTitle", "Username", "Password", "SignIn"])
 
     func MapRoutes(app: WebApplication) {
         signIn = ReadAllTextSync("account/login.html", 8192)!
@@ -91,7 +106,7 @@ class CustomerAccount : AuthenticationHandler {
             context.Response.SetHeader("Location", location)!
             return AccountResponse(303)
         }
-        return AccountResponse(401, signIn.Replace("<!-- parcel -->", fields).Replace("<!-- error -->", "<p role=\"alert\">Incorrect username or password.</p>"))
+        return AccountResponse(401, LoginTemplate(context).Replace("<!-- parcel -->", fields).Replace("<!-- error -->", "<p role=\"alert\">" + Escape(catalog.ForRequest(context)["BadCredentials"]) + "</p>"))
     }
 
     func Logout(context: HttpContext) -> AccountResponse {
@@ -106,11 +121,11 @@ class CustomerAccount : AuthenticationHandler {
         context.Response.SetHeader("Set-Cookie", "northline-session=" + value + "; Path=/; HttpOnly; SameSite=Strict; Secure" + expiry)!
     }
 
-    func SignInPage() -> AccountResponse => AccountResponse(200, signIn)
+    func SignInPage(context: HttpContext) -> AccountResponse => AccountResponse(200, LoginTemplate(context))
 
-    func ParcelLogin(country: string, grams: int) -> AccountResponse {
+    func ParcelLogin(context: HttpContext, country: string, grams: int) -> AccountResponse {
         if !ValidParcel(country, grams) { return AccountResponse(400) }
-        return AccountResponse(200, signIn.Replace("<!-- parcel -->", ParcelFields(country, grams)))
+        return AccountResponse(200, LoginTemplate(context).Replace("<!-- parcel -->", ParcelFields(country, grams)))
     }
 
     private func ValidParcel(country: string, grams: int) -> bool =>
@@ -124,9 +139,10 @@ class CustomerAccount : AuthenticationHandler {
 
     async func ConfirmParcel(context: HttpContext, store: ShipmentStore, country: string, grams: int) -> Task<AccountResponse> {
         if !ValidParcel(country, grams) { return AccountResponse(400) }
-        let parcel = "<p>Destination: " + country + " · " + grams.ToString() + " g</p>"
+        let messages = catalog.ForRequest(context)
+        let parcel = "<p>" + Escape(messages.Format("ConfirmDestination", context.Culture, country, grams)) + "</p>"
         let key = "<input type=\"hidden\" name=\"key\" value=\"" + Guid.NewGuid().ToString() + "\">"
-        let form = parcel + "<form method=\"post\" action=\"/account/shipments\">" + ParcelFields(country, grams) + key + "<button>Register shipment</button></form>"
+        let form = parcel + "<form method=\"post\" action=\"/account/shipments\">" + ParcelFields(country, grams) + key + "<button>" + Escape(messages["RegisterShipment"]) + "</button></form>"
         return await RenderAccount(context, store, form)
     }
 
@@ -134,7 +150,8 @@ class CustomerAccount : AuthenticationHandler {
         let user = context.User
         if user is null { return AccountResponse(401) }
         let Ok(rows) = await store.Recent(user!.Subject) else { return AccountResponse(503) }
-        var history = "<p>No shipments yet.</p>"
+        let messages = catalog.ForRequest(context)
+        var history = "<p>" + Escape(messages["NoShipments"]) + "</p>"
         if rows.Count > 0 {
             history = "<ol>"
             for i in 0..rows.Count {
@@ -142,11 +159,12 @@ class CustomerAccount : AuthenticationHandler {
                 let Ok(id) = row.RequiredText("id") else { return AccountResponse(503) }
                 let Ok(country) = row.RequiredText("country_code") else { return AccountResponse(503) }
                 let Ok(grams) = row.Int32("grams") else { return AccountResponse(503) }
-                history += "<li>Shipment " + Escape(id) + " · " + Escape(country) + " · " + grams.ToString() + " g</li>"
+                history += "<li>" + Escape(messages.Format("ShipmentEntry", context.Culture, id, country, grams)) + "</li>"
             }
             history += "</ol>"
         }
-        let html = account.Replace("<!-- parcel -->", form).Replace("<!-- shipments -->", history)
+        let template = Localize(context, account, ["AccountTitle", "SignOut", "GetQuote", "ParcelToRegister", "RecentShipments"])
+        let html = template.Replace("<!-- parcel -->", form).Replace("<!-- shipments -->", history)
         return AccountResponse(200, html)
     }
 
