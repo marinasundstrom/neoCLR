@@ -48,8 +48,8 @@ Import `Neo.Units.*` to divide a `Money` amount by a nonzero signed `Duration`.
 price directly from the quote in its original currency.
 
 ```raven
-let rate = Money(20m, Currency.SEK) / Duration.Parse("00:30:00")!
-let charge = rate * Duration.Parse("00:45:00")! // 30 SEK
+let rate = Money(20m, Currency.SEK) / Duration.FromMinutes(30)
+let charge = rate * Duration.FromMinutes(45) // 30 SEK
 ```
 
 `rate.ToString()` gives `20 SEK/30 min`. The general format uses the currency
@@ -57,7 +57,7 @@ code and the largest exact unit among hours, minutes, seconds and 100 ns ticks.
 It omits the count when it is one, as in `10 USD/h`.
 Pass a number provider to `ToString("G", provider)` for localized numeric text.
 Pass a display period to compare rates on the same basis. For this quote,
-`rate.ToString(Duration.Parse("01:00:00")!, Culture.Invariant)` gives `40 SEK/h`.
+`rate.ToString(Duration.OneHour, Culture.Invariant)` gives `40 SEK/h`.
 Choosing two hours gives `80 SEK/2 h`.
 The [JSON sample](../../samples/money-per-duration) stores the amount, currency,
 period value and period unit separately.

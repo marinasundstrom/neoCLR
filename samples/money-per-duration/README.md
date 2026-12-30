@@ -1,6 +1,6 @@
 # Calculate a price for elapsed time
 
-The sample writes the original quote to JSON, reads it back, then multiplies the restored rate by 45 minutes. It prints:
+The sample constructs `MoneyPerDuration(Money(20m, Currency.SEK), Duration.FromMinutes(30))`, writes the original quote to JSON, reads it back, then multiplies the restored rate by 45 minutes. It prints:
 
 ```text
 20 SEK/30 min

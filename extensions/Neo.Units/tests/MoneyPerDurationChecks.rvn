@@ -4,42 +4,46 @@ import System.Globalization.*
 import System.Time.*
 
 func CheckMoneyPerDuration() {
-    let hourly = MoneyPerDuration(Money(10m, Currency.USD))
+    let hourly = MoneyPerDuration(Money(10m, Currency.USD), Duration.OneHour)
     if hourly.PerHour != Money(10m, Currency.USD) { Panic("Hourly fee") }
     if hourly * Duration.FromTicks(54000000000L) != Money(15m, Currency.USD) { Panic("Ninety-minute charge") }
 
     if hourly.ToString() != "10 USD/h" { Panic("Hourly rate format") }
-    let period = Duration.Parse("00:30:00")!
+    let period = Duration.FromMinutes(30)
     let quote = Money(20m, Currency.SEK) / period
     if quote.QuotedMoney != Money(20m, Currency.SEK) || quote.Period.Ticks != period.Ticks { Panic("Original quote") }
-    if quote.PerHour != Money(40m, Currency.SEK) || quote * Duration.Parse("00:45:00")! != Money(30m, Currency.SEK) {
+    if quote.PerHour != Money(40m, Currency.SEK) || quote * Duration.FromMinutes(45) != Money(30m, Currency.SEK) {
         Panic("Price from original quote")
     }
     if quote.ToString() != "20 SEK/30 min" { Panic("Quoted period format") }
-    if quote != MoneyPerDuration(Money(20m, Currency.SEK), period) || quote == MoneyPerDuration(quote.PerHour) {
+    if quote != MoneyPerDuration(Money(20m, Currency.SEK), period) || quote == MoneyPerDuration(quote.PerHour, Duration.OneHour) {
         Panic("Quote equality must retain the period")
     }
-    if quote.ToString(Duration.Parse("01:00:00")!, Culture.Invariant) != "40 SEK/h" ||
-        MoneyPerDuration(quote.PerHour).ToString(period, Culture.Invariant) != "20 SEK/30 min" {
+    if quote.ToString(Duration.OneHour, Culture.Invariant) != "40 SEK/h" ||
+        MoneyPerDuration(quote.PerHour, Duration.OneHour).ToString(period, Culture.Invariant) != "20 SEK/30 min" {
         Panic("Explicit display period")
     }
-    let twoHours = Duration.Parse("02:00:00")!
+    let twoHours = Duration.FromHours(2)
     let twoHourQuote = Money(60m, Currency.SEK) / twoHours
     if twoHourQuote.ToString() != "60 SEK/2 h" || quote.ToString(twoHours, Culture.Invariant) != "80 SEK/2 h" {
         Panic("Two-hour rate display")
     }
     if twoHourQuote.PerHour != Money(30m, Currency.SEK) ||
-        twoHourQuote * Duration.Parse("00:45:00")! != Money(22.5m, Currency.SEK) {
+        twoHourQuote * Duration.FromMinutes(45) != Money(22.5m, Currency.SEK) {
         Panic("Proportional charge from a two-hour quote")
     }
     let fractional = Money(1.25m, Currency.SEK) / period
     if fractional.ToString("G", Culture.SwedishSweden) != "1,25 SEK/30 min" { Panic("Localized quote") }
-    let sevenHours = Duration.Parse("07:00:00")!
+    let sevenHours = Duration.FromHours(7)
     let repeating = Money(1m, Currency.USD) / sevenHours
     if repeating * sevenHours != Money(1m, Currency.USD) { Panic("Quoted period must recover the exact fee") }
 
-    if repeating * Duration.Parse("03:30:00")! != Money(0.5m, Currency.USD) {
+    if repeating * Duration.FromMinutes(210) != Money(0.5m, Currency.USD) {
         Panic("Half the quoted period must cost half the original fee")
+    }
+
+    if (Money(1m, Currency.USD) / Duration.OneSecond) * Duration.OneMinute != Money(60m, Currency.USD) {
+        Panic("Per-second quote applied to one minute")
     }
 
     let backwards = Money(12.5m, Currency.SEK) / Duration.FromTicks(-18000000000L)

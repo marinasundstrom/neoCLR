@@ -7,16 +7,9 @@ import System.Time.*
 /// A monetary amount quoted for a signed, nonzero period.
 public struct MoneyPerDuration : EquatableTo<MoneyPerDuration>, Formattable {
     private val periodTicks: long
-    private static val TicksPerHour: long => 36000000000L
 
     /// The original amount and currency for the quoted period.
     val QuotedMoney: Money
-
-    /// Constructs a rate from the amount charged for one hour.
-    init(PerHour: Money) {
-        QuotedMoney = PerHour
-        periodTicks = 0L
-    }
 
     /// Retains an amount and its nonzero signed period.
     init(money: Money, period: Duration) {
@@ -26,10 +19,10 @@ public struct MoneyPerDuration : EquatableTo<MoneyPerDuration>, Formattable {
     }
 
     /// The quoted duration. A default-initialized rate represents zero per hour.
-    val Period: Duration => Duration.FromTicks(if periodTicks == 0L { TicksPerHour } else { periodTicks })
+    val Period: Duration => if periodTicks == 0L { Duration.OneHour } else { Duration.FromTicks(periodTicks) }
 
     /// The equivalent one-hour charge, rounded only as required by Decimal arithmetic.
-    val PerHour: Money => self * Duration.FromTicks(TicksPerHour)
+    val PerHour: Money => self * Duration.OneHour
 
     /// Deconstructs the rate to its hourly equivalent.
     func Deconstruct(out perHour: Money) { perHour = PerHour }
@@ -59,15 +52,15 @@ public struct MoneyPerDuration : EquatableTo<MoneyPerDuration>, Formattable {
         let displayed = self * period
         var unit = "tick"
         var scale = 1L
-        if ticks % TicksPerHour == 0L {
+        if ticks % Duration.OneHour.Ticks == 0L {
             unit = "h"
-            scale = TicksPerHour
-        } else if ticks % 600000000L == 0L {
+            scale = Duration.OneHour.Ticks
+        } else if ticks % Duration.OneMinute.Ticks == 0L {
             unit = "min"
-            scale = 600000000L
-        } else if ticks % 10000000L == 0L {
+            scale = Duration.OneMinute.Ticks
+        } else if ticks % Duration.OneSecond.Ticks == 0L {
             unit = "s"
-            scale = 10000000L
+            scale = Duration.OneSecond.Ticks
         }
         let count = ticks / scale
         let denominator = if count == 1L { unit } else { count.ToString("G", provider) + " " + unit }

@@ -15,11 +15,11 @@ func WriteQuote(rate: MoneyPerDuration) -> string {
     let ticks = rate.Period.Ticks
     var scale = 1L
     var symbol = "tick"
-    if ticks % 36000000000L == 0L {
-        scale = 36000000000L
+    if ticks % Duration.OneHour.Ticks == 0L {
+        scale = Duration.OneHour.Ticks
         symbol = "h"
-    } else if ticks % 600000000L == 0L {
-        scale = 600000000L
+    } else if ticks % Duration.OneMinute.Ticks == 0L {
+        scale = Duration.OneMinute.Ticks
         symbol = "min"
     }
     let count = ticks / scale
@@ -42,14 +42,10 @@ func ReadQuote(text: string) -> MoneyPerDuration {
     let period = (JsonObject)quote["per"]
     let count = (JsonNumber)period["value"]
     let symbol = (JsonString)period["unit"]
-    var scale = 1L
-    if symbol.Value == "h" { scale = 36000000000L }
-    else if symbol.Value == "min" { scale = 600000000L }
-    else if symbol.Value != "tick" { Panic("Unknown quote period unit") }
     let value = Int64.Parse(count.Text)!
-    if value == 0L || value > Int64.MaxValue / scale || value < Int64.MinValue / scale {
-        Panic("Quote period must fit a nonzero duration")
-    }
     let fee = Money(Decimal.Parse(amount.Text)!, Currency.Parse(currency.Value)!)
-    return fee / Duration.FromTicks(value * scale)
+    if symbol.Value == "h" { return MoneyPerDuration(fee, Duration.FromHours(value)) }
+    if symbol.Value == "min" { return MoneyPerDuration(fee, Duration.FromMinutes(value)) }
+    if symbol.Value == "tick" { return MoneyPerDuration(fee, Duration.FromTicks(value)) }
+    Panic("Unknown quote period unit")
 }

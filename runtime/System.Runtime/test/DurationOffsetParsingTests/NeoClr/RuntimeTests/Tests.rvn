@@ -7,8 +7,22 @@ import System.Globalization.*
 import NeoClr.Testing.*
 
 [Test]
+func `Named durations and whole-unit factories preserve exact signed ticks`() -> Result<unit, TestFailure> {
+    Assert.True(Duration.OneSecond.Ticks == 10000000L, "One second")?
+    Assert.True(Duration.OneMinute.Ticks == 600000000L, "One minute")?
+    Assert.True(Duration.OneHour.Ticks == 36000000000L, "One hour")?
+    Assert.True(Duration.FromHours(2).Equals(Duration.FromMinutes(120)), "Two hours")?
+    Assert.True(Duration.FromMinutes(-30).Ticks == -18000000000L, "Negative half hour")?
+    Assert.True(Duration.FromHours(0).Ticks == 0L, "Zero hours")?
+    let hours = Int64.MaxValue / Duration.OneHour.Ticks
+    let minutes = Int64.MinValue / Duration.OneMinute.Ticks
+    Assert.True(Duration.FromHours(hours).Ticks == hours * 36000000000L, "Largest whole hour")?
+    return Assert.True(Duration.FromMinutes(minutes).Ticks == minutes * 600000000L, "Smallest whole minute")
+}
+
+[Test]
 func `Duration parsing preserves signed tick boundaries`() -> Result<unit, TestFailure> {
-    let inputs = ["10675199.02:48:05.4775807", "-10675199.02:48:05.4775808", "00:00:00.0000001", "-00:00:00.0000001", "-00:00:00", "2.03:04:05"]
+    let inputs: string[] = ["10675199.02:48:05.4775807", "-10675199.02:48:05.4775808", "00:00:00.0000001", "-00:00:00.0000001", "-00:00:00", "2.03:04:05"]
     let ticks = [9223372036854775807L, -9223372036854775807L - 1L, 1L, -1L, 0L, 1838450000000L]
     for index in 0..inputs.Length {
         let Ok(value) = Duration.Parse(inputs[index]) else {
@@ -37,7 +51,7 @@ func `Duration parsing rejects unsupported numeric grammar`() -> Result<unit, Te
 
 [Test]
 func `Duration fractions scale to ticks and accept bounded leading day zeros`() -> Result<unit, TestFailure> {
-    let inputs = ["00:00:00.1", "00:00:00.12", "00:00:00.123", "00:00:00.1234", "00:00:00.12345", "00:00:00.123456", "00:00:00.1234567", "00000001.00:00:00"]
+    let inputs: string[] = ["00:00:00.1", "00:00:00.12", "00:00:00.123", "00:00:00.1234", "00:00:00.12345", "00:00:00.123456", "00:00:00.1234567", "00000001.00:00:00"]
     let ticks = [1000000L, 1200000L, 1230000L, 1234000L, 1234500L, 1234560L, 1234567L, 864000000000L]
     for index in 0..inputs.Length {
         let Ok(value) = Duration.Parse(inputs[index]) else {
@@ -50,7 +64,7 @@ func `Duration fractions scale to ticks and accept bounded leading day zeros`() 
 
 [Test]
 func `Offset parsing accepts zero signs seconds and inclusive bounds`() -> Result<unit, TestFailure> {
-    let inputs = ["Z", "+00:00", "-00:00", "-00:00:00", "+18:00", "-18:00:00", "+05:30", "-00:00:01", "+01:02:03"]
+    let inputs: string[] = ["Z", "+00:00", "-00:00", "-00:00:00", "+18:00", "-18:00:00", "+05:30", "-00:00:01", "+01:02:03"]
     let seconds = [0, 0, 0, 0, 64800, -64800, 19800, -1, 3723]
     for index in 0..inputs.Length {
         let Ok(value) = TimeOffset.Parse(inputs[index]) else {
@@ -140,7 +154,7 @@ func `Duration formatter checks complete UTF-8 capacity before appending`() -> R
 
 [Test]
 func `Time offsets format canonically and round trip at whole-second precision`() -> Result<unit, TestFailure> {
-    let inputs = ["-18:00", "-01:02:03", "-00:00:01", "-00:00", "+00:00:00", "+00:00:01", "+05:30:00", "+18:00"]
+    let inputs: string[] = ["-18:00", "-01:02:03", "-00:00:01", "-00:00", "+00:00:00", "+00:00:01", "+05:30:00", "+18:00"]
     let expected = ["-18:00", "-01:02:03", "-00:00:01", "Z", "Z", "+00:00:01", "+05:30", "+18:00"]
     let formatter = TimeOffsetFormatter()
     let culture = Culture.ArabicEgypt

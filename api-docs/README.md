@@ -4188,6 +4188,9 @@ The general format displays the original amount, currency code and period (for e
 `ToString(period: Duration, provider: FormatProvider)` displays the equivalent rate for any nonzero period.
 `MoneyPerDuration * Duration -> Money` computes the amount for a signed duration.
 
+Use `MoneyPerDuration(money, Duration.OneHour)` for an hourly quote.
+[Duration](/docs/api/System/Time/Duration/) also supplies `OneMinute`, `OneSecond` and signed whole-count factories `FromHours` and `FromMinutes`.
+
 The [rate type](/docs/api/Neo/Units/MoneyPerDuration/) and
 [division extension](/docs/api/Neo/Units/MoneyDurationOperators/) are in the native reference.
 When refreshing this slice, check the two equality operator links separately.

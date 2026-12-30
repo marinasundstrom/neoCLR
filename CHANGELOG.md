@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-30
 
+- Added `Duration.OneHour`, `OneMinute`, `OneSecond`, `FromHours` and `FromMinutes` to `System.Time`. The factories accept signed whole counts and fault on tick overflow. `MoneyPerDuration` now requires an explicit period. Pass `Duration.OneHour` as the second argument when migrating an hourly quote.
+
 - Access and module-reference validation now borrow function operands. Linked function-return projection validation and dynamic-access type-argument analysis use the same visitor. The mutable and read-only paths share operand order and dependent-signature validation.
 
 - Profiled [empty-entry allocation sites](benchmarks/execution/managed-startup/allocation-sites/README.md) from assembly loading through selection, including framework-size controls and an independent count of repeated method resolutions. Resolution accounted for an estimated 1,991–1,999 MiB. A [verifier stack-effect experiment](benchmarks/execution/managed-startup/signature-resolution/README.md) measures the share that can be removed by projecting a signature flag through the existing resolver, including body-level diagnostic checks. The [argument-flow follow-up](benchmarks/execution/managed-startup/argument-flow-signatures/README.md) measures a shared effective-signature view with readonly receiver and parameter modes, unconditional outputs and conditional outputs. A separate [production Shipping readiness check](docs/validation/shipping-warm-requests-20261229/implementation-row-reuse/shipping/README.md#fresh-production-lazyjit-check-december-30) timed the first local page and PostgreSQL quote on LazyJIT.

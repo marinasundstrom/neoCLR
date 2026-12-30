@@ -13,6 +13,28 @@ public struct Duration : ComparableTo<Duration>, EquatableTo<Duration>, Formatta
         return Duration(ticks)
     }
 
+    /// One elapsed hour, equal to 60 minutes.
+    static val OneHour: Duration => FromTicks(36000000000L)
+
+    /// One elapsed minute, equal to 60 seconds.
+    static val OneMinute: Duration => FromTicks(600000000L)
+
+    /// One elapsed second, equal to 10,000,000 ticks.
+    static val OneSecond: Duration => FromTicks(10000000L)
+
+    /// Creates a duration from signed whole hours. Values outside the signed tick range fault.
+    static func FromHours(hours: long) -> Duration => FromWholeUnits(hours, OneHour.Ticks)
+
+    /// Creates a duration from signed whole minutes. Values outside the signed tick range fault.
+    static func FromMinutes(minutes: long) -> Duration => FromWholeUnits(minutes, OneMinute.Ticks)
+
+    private static func FromWholeUnits(count: long, ticksPerUnit: long) -> Duration {
+        if count < Int64.MinValue / ticksPerUnit || count > Int64.MaxValue / ticksPerUnit {
+            Panic("Duration exceeds the signed tick range")
+        }
+        return FromTicks(count * ticksPerUnit)
+    }
+
     /// <summary>Parses invariant [-][d.]hh:mm:ss[.fraction], with 1–8 day digits and 1–7 fraction digits.</summary>
     /// <param name="value">Complete ASCII text without whitespace or a leading plus sign.</param>
     /// <returns>The duration, or InvalidFormat for unsupported syntax or OutOfRange for invalid fields or tick overflow.</returns>
