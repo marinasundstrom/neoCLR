@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-30
 
+- Fixed the native compiler rejecting a field initializer that constructs a value before the base call, such as the shipping sample’s `MoneyFormatter(CurrencyDisplay.Code)`. The check also accepts wide numeric defaults such as the timer handle’s 64-bit zero. Base arguments can construct values without consuming the uninitialized receiver.
+
 - Fixed native interface dispatch for arrays of value records, including the unit catalogues exposed by `Length.Info` and `Mass.Info`. Rebuild the JIT helper and code generator together for tagged multi-lane arrays. [Compatibility and validation](docs/raven-cli-bridge.md#running-unit-discovery-on-the-native-jit).
 
 - Linked the file-output worker into the macOS socket accept and transfer GC test hosts so both fixtures exercise the current listener implementation.
