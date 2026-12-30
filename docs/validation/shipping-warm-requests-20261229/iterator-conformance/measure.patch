@@ -1,0 +1,112 @@
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 751671c38..0dcdb9bbc 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -1841,0 +1842,7 @@ pub fn prepare(
++    if let Some(path) = std::env::var_os("ITER_IMAGE") {
++        use std::io::Write;
++        let mut output = std::io::BufWriter::new(std::fs::File::create(path)?);
++        serde_json::to_writer(&mut output, &(&selected, &report))?;
++        output.flush()?;
++        std::process::exit(0);
++    }
+diff --git a/runtime/codegen/src/receiver_filter.rs b/runtime/codegen/src/receiver_filter.rs
+index 6cee140a6..359a99f4a 100644
+--- a/runtime/codegen/src/receiver_filter.rs
++++ b/runtime/codegen/src/receiver_filter.rs
+@@ -159,0 +160,14 @@ mod tests {
++
++/// None leaves unresolved and non-record receivers on the exact conformance path.
++pub(super) fn has_iterator_family(module: &Module, owner: &Type, target: &Type) -> Option<bool> {
++    nominal_name(owner)?;
++    if module.type_definition(owner)?.representation != Representation::Record {
++        return None;
++    }
++    let views = neoclr::native_metadata::interface_views(module, owner).ok()?;
++    let mut present = false;
++    for view in views {
++        present |= neoclr::native_metadata::same_interface_family(module, &view, target)?;
++    }
++    Some(present)
++}
+diff --git a/runtime/codegen/src/specialization.rs b/runtime/codegen/src/specialization.rs
+index 730307d38..d5dd4bf47 100644
+--- a/runtime/codegen/src/specialization.rs
++++ b/runtime/codegen/src/specialization.rs
+@@ -1283,0 +1284,5 @@ pub(super) fn validate_host_root(input: &neoclr::Module, index: usize) -> Result
++fn thread_cpu() -> u64 {
++    unsafe extern "C" { fn clock_gettime_nsec_np(id: u32) -> u64; }
++    unsafe { clock_gettime_nsec_np(16) }
++}
++
+@@ -1350,0 +1356,9 @@ fn expand_validated(
++    let mode = std::env::var("ITER_MODE").unwrap();
++    let pass_start = thread_cpu();
++    let mut audited = std::collections::HashSet::new();
++    let mut audited_absent = std::collections::HashSet::new();
++    let mut attempts = 0u64;
++    let mut absent = 0u64;
++    let mut fallback = 0u64;
++    let mut positive = 0u64;
++    let mut batch_cpu = 0u64;
+@@ -1559,0 +1574 @@ fn expand_validated(
++        let mut inventory = Vec::new();
+@@ -1585,0 +1601,35 @@ fn expand_validated(
++            // Restrict this experiment to the exact shipping definition and reuse
++            // the ordered inventory only for its instantiations in the same wave.
++            const ITERATOR: &str = "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D2E436F6C6C656374696F6E73_4974657261746F726031";
++            let iterator = contract.owner.as_ref().filter(|ty| !display && ty.definition_name() == Some(ITERATOR));
++            let mut decisions = Vec::new();
++            if let Some(target) = iterator {
++                let start = thread_cpu();
++                if mode != "baseline" {
++                    if let Some(new) = owners.get(inventory.len()..) {
++                        inventory.extend(new.iter().map(|owner| crate::receiver_filter::has_iterator_family(input, owner, target)));
++                    }
++                }
++                for (i, owner) in owners.iter().enumerate() {
++                    if *owner == Type::String {
++                        decisions.push(false);
++                        continue;
++                    }
++                    if mode == "audit" { audited.insert(owner.clone()); }
++                    attempts += 1;
++                    if mode != "baseline" && inventory[i] == Some(false) {
++                        absent += 1;
++                        if mode == "audit" {
++                            audited_absent.insert(owner.clone());
++                            assert!(!super::selection::implements_interface(input, owner, target), "false skip {owner:?} -> {target:?}");
++                        }
++                        decisions.push(false);
++                    } else {
++                        fallback += u64::from(mode != "baseline" && inventory[i].is_none());
++                        let answer = super::selection::implements_interface(input, owner, target);
++                        positive += u64::from(answer);
++                        decisions.push(answer);
++                    }
++                }
++                batch_cpu += thread_cpu() - start;
++            }
+@@ -1592 +1642,2 @@ fn expand_validated(
+-                if !display
++                if iterator.is_some() && !decisions[index] { continue; }
++                if iterator.is_none() && !display
+@@ -1688,0 +1740,2 @@ fn expand_validated(
++    if mode == "audit" { eprintln!("OWNERS {} {}", audited.len(), audited_absent.len()); }
++    eprintln!("ITER {attempts} {absent} {fallback} {positive} {batch_cpu} {}", thread_cpu() - pass_start);
+diff --git a/src/native_metadata.rs b/src/native_metadata.rs
+index ddfab874e..76620d97b 100644
+--- a/src/native_metadata.rs
++++ b/src/native_metadata.rs
+@@ -1609,0 +1610,11 @@ mod declaration_access_tests {
++
++/// Whether two interface views can share a definition before checking variance.
++pub fn same_interface_family(module: &Module, left: &Type, right: &Type) -> Option<bool> {
++    let a = module.type_definition(left)?;
++    let b = module.type_definition(right)?;
++    match (&a.native_interface, &b.native_interface) {
++        (Some(a), Some(b)) => Some(a.source == b.source),
++        (None, None) => Some(std::ptr::eq(a, b)),
++        _ => Some(false),
++    }
++}

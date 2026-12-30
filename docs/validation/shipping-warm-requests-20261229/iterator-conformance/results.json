@@ -1,0 +1,160 @@
+{
+  "inputs": {
+    "ShippingQuotes.dll": "fecc5191981c1cea73e6ee188a1143922507e74cfd8e3942673b20c78ec21485",
+    "qualified-host.dylib": "e4eae980b233f04fe15fe0a25341c67c8565c54ea230c1fc4524665c5f993feb",
+    "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+    "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+    "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+    "System.Data.PostgreSql.dll": "c97f08d2826bfeae1b28e65a9cc4ee369f3bf7a7b34bbc82d0a1faff5266875c",
+    "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+    "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+    "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+    "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+    "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+    "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+    "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+    "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+    "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+    "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+    "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+    "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+    "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+    "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+    "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+    "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+    "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+    "Neo.Units.dll": "a758aa4b6612a61296984cb98c4d58e5f2038fb9e172b721bd834456e9c6916d",
+    "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+    "ShippingQuotes.reflection.json": "604136a0c430c386c6e68f8b508fc804c480511cf3c2f74efe9d6104c7f8ed82"
+  },
+  "binary_sha256": "0bc5310aa1140882fa231f707e4f3da3f7baab831a0949dca805409454cec906",
+  "runs": [
+    {
+      "mode": "audit",
+      "elapsed_s": 233.955415791,
+      "process_cpu_s": 215.315817,
+      "distinct_receivers_total_and_absent": [
+        [
+          2005,
+          1831
+        ],
+        [
+          2005,
+          1831
+        ]
+      ],
+      "passes": [
+        {
+          "attempts": 4195114,
+          "absent": 3829026,
+          "fallback": 4256,
+          "positive": 8142,
+          "batch_cpu_ns": 11903237747,
+          "discovery_cpu_ns": 31286895125
+        },
+        {
+          "attempts": 4195114,
+          "absent": 3829026,
+          "fallback": 4256,
+          "positive": 8142,
+          "batch_cpu_ns": 15049177850,
+          "discovery_cpu_ns": 39764488083
+        }
+      ]
+    },
+    {
+      "mode": "baseline",
+      "elapsed_s": 208.142100417,
+      "process_cpu_s": 204.87614900000003,
+      "passes": [
+        {
+          "attempts": 4195114,
+          "absent": 0,
+          "fallback": 0,
+          "positive": 8142,
+          "batch_cpu_ns": 9345251173,
+          "discovery_cpu_ns": 30055584750
+        },
+        {
+          "attempts": 4195114,
+          "absent": 0,
+          "fallback": 0,
+          "positive": 8142,
+          "batch_cpu_ns": 9343862270,
+          "discovery_cpu_ns": 30357055292
+        }
+      ]
+    },
+    {
+      "mode": "lookup",
+      "elapsed_s": 238.5364775,
+      "process_cpu_s": 210.28280799999987,
+      "passes": [
+        {
+          "attempts": 4195114,
+          "absent": 3829026,
+          "fallback": 4256,
+          "positive": 8142,
+          "batch_cpu_ns": 1152750486,
+          "discovery_cpu_ns": 22595690666
+        },
+        {
+          "attempts": 4195114,
+          "absent": 3829026,
+          "fallback": 4256,
+          "positive": 8142,
+          "batch_cpu_ns": 1158288580,
+          "discovery_cpu_ns": 22718968792
+        }
+      ]
+    },
+    {
+      "mode": "lookup",
+      "elapsed_s": 194.25826058400003,
+      "process_cpu_s": 182.47770100000002,
+      "passes": [
+        {
+          "attempts": 4195114,
+          "absent": 3829026,
+          "fallback": 4256,
+          "positive": 8142,
+          "batch_cpu_ns": 1092455329,
+          "discovery_cpu_ns": 20197388500
+        },
+        {
+          "attempts": 4195114,
+          "absent": 3829026,
+          "fallback": 4256,
+          "positive": 8142,
+          "batch_cpu_ns": 1156802179,
+          "discovery_cpu_ns": 21489721416
+        }
+      ]
+    },
+    {
+      "mode": "baseline",
+      "elapsed_s": 202.00329562499996,
+      "process_cpu_s": 193.38683200000003,
+      "passes": [
+        {
+          "attempts": 4195114,
+          "absent": 0,
+          "fallback": 0,
+          "positive": 8142,
+          "batch_cpu_ns": 8705639528,
+          "discovery_cpu_ns": 27865572959
+        },
+        {
+          "attempts": 4195114,
+          "absent": 0,
+          "fallback": 0,
+          "positive": 8142,
+          "batch_cpu_ns": 9221832321,
+          "discovery_cpu_ns": 29921900083
+        }
+      ]
+    }
+  ],
+  "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+  "linked_bytes": 119800075
+}
