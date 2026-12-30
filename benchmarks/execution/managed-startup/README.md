@@ -78,3 +78,5 @@ The [timing and phase tables](results/measurements.md) retain the separate units
 The [framework validation receipt experiment](framework-receipt/README.md) measures which native metadata checks can be reused across fresh JIT processes.
 
 The [combined-program verification and linking profile](combined-link/README.md) separates original-scope validation, typed verification and native selection on empty entry and compares framework verification reports across four applications.
+
+The [read-only traversal experiment](read-only-validation/README.md) tests how borrowing type operands affects validation costs on empty entry, reflection and HTTP.

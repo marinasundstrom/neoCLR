@@ -1,0 +1,12 @@
+{
+  "hashes": {
+    "bound.json": "1f6444e7169370e07d3f4aff9532ae96b3f25ca7d99d1f8a051bd62091052ff9",
+    "selected.json": "173e479f50d4590256d62a287a7bd38cb471e84be83b4b6395ed241362eaddda",
+    "report.json": "c24bbef9682ed25bfbc3c6025fcd4421eed78cfb51e65fa8e1f52eeefd7c637b"
+  },
+  "response": "Hello, Ada!",
+  "verified": [
+    "lazy/visit",
+    "eager/clone"
+  ]
+}

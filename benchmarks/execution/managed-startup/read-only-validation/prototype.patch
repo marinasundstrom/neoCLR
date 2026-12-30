@@ -1,0 +1,392 @@
+diff --git a/runtime/codegen/src/jit.rs b/runtime/codegen/src/jit.rs
+index 70067df7ac..e7685eb30c 100644
+--- a/runtime/codegen/src/jit.rs
++++ b/runtime/codegen/src/jit.rs
+@@ -355,0 +356 @@ impl PreparedManaged {
++        neoclr::link_profile::entry();
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index c15ccae2f5..2c3bd39b25 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -902,0 +903,14 @@ fn run_internal(
++    if let Some(dir) = std::env::var_os("LINK_OUTPUT") {
++        let (module,report) = selection.as_ref().unwrap();
++        let dir = Path::new(&dir);
++        if std::env::var_os("LINK_LARGE").is_some() {
++            let mut out=std::io::BufWriter::new(fs::File::create(dir.join("selected.json"))?);
++            serde_json::to_writer(&mut out,module)?;
++            std::io::Write::flush(&mut out)?;
++        } else {
++            fs::write(dir.join("module.neox"),neoclr::metadata_container::write_module(module).map_err(|e|e.to_string())?)?;
++        }
++        let mut out=std::io::BufWriter::new(fs::File::create(dir.join("report.json"))?);
++        serde_json::to_writer(&mut out,report)?;
++        std::io::Write::flush(&mut out)?;
++    }
+diff --git a/src/access.rs b/src/access.rs
+index 39faa58ef2..710ee19e73 100644
+--- a/src/access.rs
++++ b/src/access.rs
+@@ -405,0 +406,2 @@ pub(crate) fn validate_types(module: &Module) -> Result<(), Fault> {
++    let _phase = crate::link_profile::Validation::new("access", module.functions.len());
++
+@@ -448,4 +450 @@ pub(crate) fn validate_types(module: &Module) -> Result<(), Fault> {
+-        function.map_types(|ty| {
+-            check_type(module, source, ty)?;
+-            Ok(ty.clone())
+-        })?;
++        function.check_types(|ty| check_type(module, source, ty))?;
+diff --git a/src/link_profile.rs b/src/link_profile.rs
+index 1ca339ffb1..ee6b7fd4e9 100644
+--- a/src/link_profile.rs
++++ b/src/link_profile.rs
+@@ -85,0 +86,31 @@ impl Lap {
++
++pub fn read_only() -> bool {
++    static READ_ONLY: OnceLock<bool> = OnceLock::new();
++    *READ_ONLY.get_or_init(|| std::env::var_os("READ_ONLY").as_deref() == Some("1".as_ref()))
++}
++thread_local! { static VISITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
++pub fn record_visit() { VISITS.with(|v| v.set(v.get()+1)); }
++pub struct Validation(&'static str, usize, Option<Snapshot>);
++fn epoch() -> u128 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos() }
++impl Validation {
++    pub fn new(name: &'static str, _functions: usize) -> Self {
++        let active = ORIGINAL.load(Relaxed);
++        if active { eprintln!("VSTART {name} {}",epoch()); }
++        Self(name,VISITS.with(|v| v.get()),active.then(Snapshot::now))
++    }
++}
++impl Drop for Validation {
++    fn drop(&mut self) {
++        if let Some(start)=&self.2 {
++            let end=Snapshot::now();
++            let visits=VISITS.with(|v| v.get())-self.1;
++            eprintln!("VEND {} {} {} {} {} {} {}",self.0, epoch(),end.cpu-start.cpu,
++                end.calls-start.calls,end.bytes-start.bytes,visits,if read_only(){0}else{visits});
++        }
++    }
++}
++
++pub fn entry() {
++    let now=Snapshot::now();
++    eprintln!("MEASURE_ENTRY {} {} {} {}",epoch(),now.cpu,now.calls,now.bytes);
++}
+diff --git a/src/metadata.rs b/src/metadata.rs
+index 252ca30e9c..3c85bed359 100644
+--- a/src/metadata.rs
++++ b/src/metadata.rs
+@@ -773,2 +773 @@ impl Function {
+-    /// Resolve a dependent signature after generic substitution, preserving open references.
+-    pub fn materialize_function_signature(&mut self) -> Result<(), crate::Fault> {
++    fn checked_function_shape(&self) -> Result<Option<&FunctionType>, crate::Fault> {
+@@ -778,13 +777 @@ impl Function {
+-                self.parameters = shape.parameters.clone();
+-                self.returns = shape.returns.clone();
+-                self.no_result = shape.no_result;
+-                self.out_parameters = shape.out_parameters.clone();
+-                self.out_when_true = shape.out_when_true.clone();
+-                self.readonly_parameters.clear();
+-                self.parameter_names.clear();
+-            }
+-            Some(Type::TypeParameter(_) | Type::MethodTypeParameter(_)) | None => {}
+-            Some(_) => {
+-                return Err(crate::Fault::new(
+-                    "method function type must be a function or function-constrained parameter",
+-                ));
++                Ok(Some(shape))
+@@ -791,0 +779,18 @@ impl Function {
++            Some(Type::TypeParameter(_) | Type::MethodTypeParameter(_)) | None => Ok(None),
++            Some(_) => Err(crate::Fault::new(
++                "method function type must be a function or function-constrained parameter",
++            )),
++        }
++    }
++
++    /// Resolve a dependent signature after generic substitution, preserving open references.
++    pub fn materialize_function_signature(&mut self) -> Result<(), crate::Fault> {
++        self.checked_function_shape()?;
++        if let Some(Type::Function(shape)) = &self.function_type {
++            self.parameters = shape.parameters.clone();
++            self.returns = shape.returns.clone();
++            self.no_result = shape.no_result;
++            self.out_parameters = shape.out_parameters.clone();
++            self.out_when_true = shape.out_when_true.clone();
++            self.readonly_parameters.clear();
++            self.parameter_names.clear();
+@@ -1565,17 +1570,6 @@ mod construction_type {
+-impl Function {
+-    /// Transform every signature in a method, including instruction operands.
+-    pub(crate) fn map_types(
+-        &self,
+-        mut map: impl FnMut(&Type) -> Result<Type, crate::Fault>,
+-    ) -> Result<Self, crate::Fault> {
+-        self.map_type_uses(|ty, _| map(ty))
+-    }
+-
+-    /// Transform signatures while distinguishing descriptive ldtoken operands.
+-    pub(crate) fn map_type_uses(
+-        &self,
+-        mut map: impl FnMut(&Type, bool) -> Result<Type, crate::Fault>,
+-    ) -> Result<Self, crate::Fault> {
+-        let mut result = self.clone();
+-        if let Some(owner) = &mut result.owner {
+-            *owner = map(owner, false)?;
++// A single ordered inventory for rewriting and visiting. The optional `mut`
++// changes only how the operand is borrowed. Both callers propagate the first error.
++macro_rules! reference_operands {
++    ($target:ident, $operand:ident $(, $mutable:ident)?) => {{
++        if let Some(import) = & $($mutable)? $target.import {
++            $operand(& $($mutable)? import.returns, false)?;
+@@ -1583,2 +1577,2 @@ impl Function {
+-        if let Some(signature) = &self.function_type {
+-            result.function_type = Some(map(signature, false)?);
++        if let Some(owner) = & $($mutable)? $target.owner {
++            $operand(owner, false)?;
+@@ -1586,28 +1580,17 @@ impl Function {
+-        if let Some(object) = &self.boxed_arguments {
+-            result.boxed_arguments = Some(map(object, false)?);
+-        }
+-        for ty in result
+-            .parameters
+-            .iter_mut()
+-            .chain(&mut result.locals)
+-            .chain([&mut result.returns])
+-        {
+-            *ty = map(ty, false)?;
+-        }
+-        result.materialize_function_signature()?;
+-        crate::constraints::map_types(&mut result.generic_constraints, &mut |ty: &Type| {
+-            map(ty, false)
+-        })?;
+-        for target in &mut result.interface_implementations {
+-            if let Some(import) = &mut target.import {
+-                import.returns = map(&import.returns, false)?;
+-            }
+-            if let Some(owner) = &mut target.owner {
+-                *owner = map(owner, false)?;
+-            }
+-            for ty in target
+-                .parameters
+-                .iter_mut()
+-                .chain(&mut target.generic_arguments)
+-            {
+-                *ty = map(ty, false)?;
++        for ty in & $($mutable)? $target.parameters { $operand(ty, false)?; }
++        for ty in & $($mutable)? $target.generic_arguments { $operand(ty, false)?; }
++    }};
++}
++
++macro_rules! function_operands {
++    ($f:ident, $operand:ident, $signature:ident $(, $mutable:ident)?) => {{
++        if let Some(owner) = & $($mutable)? $f.owner { $operand(owner, false)?; }
++        if let Some(shape) = & $($mutable)? $f.function_type { $operand(shape, false)?; }
++        if let Some(object) = & $($mutable)? $f.boxed_arguments { $operand(object, false)?; }
++        for ty in & $($mutable)? $f.parameters { $operand(ty, false)?; }
++        for ty in & $($mutable)? $f.locals { $operand(ty, false)?; }
++        $operand(& $($mutable)? $f.returns, false)?;
++        $f.$signature()?;
++        for constraint in & $($mutable)? $f.generic_constraints {
++            if let ConstraintKind::TypeBound(ty) = & $($mutable)? constraint.kind {
++                $operand(ty, false)?;
+@@ -1616 +1599,4 @@ impl Function {
+-        for op in &mut result.body {
++        for target in & $($mutable)? $f.interface_implementations {
++            reference_operands!(target, $operand $(, $mutable)?);
++        }
++        for op in & $($mutable)? $f.body {
+@@ -1618,26 +1604,7 @@ impl Function {
+-                Instruction::LoadTypeToken(ty) => *ty = map(ty, true)?,
+-                Instruction::StaticField { owner, .. }
+-                | Instruction::SetStaticField { owner, .. } => {
+-                    *owner = map(owner, false)?;
+-                }
+-                Instruction::BindNativeFunction { function_type, .. } => {
+-                    *function_type = map(function_type, false)?;
+-                }
+-                Instruction::BindFunction {
+-                    function_type,
+-                    target,
+-                } => {
+-                    *function_type = map(function_type, false)?;
+-                    if let Some(import) = &mut target.import {
+-                        import.returns = map(&import.returns, false)?;
+-                    }
+-                    if let Some(owner) = &mut target.owner {
+-                        *owner = map(owner, false)?;
+-                    }
+-                    for ty in target
+-                        .parameters
+-                        .iter_mut()
+-                        .chain(&mut target.generic_arguments)
+-                    {
+-                        *ty = map(ty, false)?;
+-                    }
++                Instruction::LoadTypeToken(ty) => $operand(ty, true)?,
++                Instruction::StaticField { owner, .. } | Instruction::SetStaticField { owner, .. } =>
++                    $operand(owner, false)?,
++                Instruction::BindNativeFunction { function_type, .. } => $operand(function_type, false)?,
++                Instruction::BindFunction { function_type, target } => {
++                    $operand(function_type, false)?;
++                    reference_operands!(target, $operand $(, $mutable)?);
+@@ -1645,34 +1612,3 @@ impl Function {
+-                Instruction::CallSelf {
+-                    self_type, target, ..
+-                } => {
+-                    *self_type = map(self_type, false)?;
+-                    if let Some(import) = &mut target.import {
+-                        import.returns = map(&import.returns, false)?;
+-                    }
+-                    if let Some(owner) = &mut target.owner {
+-                        *owner = map(owner, false)?;
+-                    }
+-                    for ty in target
+-                        .parameters
+-                        .iter_mut()
+-                        .chain(&mut target.generic_arguments)
+-                    {
+-                        *ty = map(ty, false)?;
+-                    }
+-                }
+-                Instruction::Call(target)
+-                | Instruction::CallVirtual(target)
+-                | Instruction::Construct(target) => {
+-                    if let Some(import) = &mut target.import {
+-                        import.returns = map(&import.returns, false)?;
+-                    }
+-                    if let Some(owner) = &mut target.owner {
+-                        *owner = map(owner, false)?;
+-                    }
+-                    for ty in target
+-                        .parameters
+-                        .iter_mut()
+-                        .chain(&mut target.generic_arguments)
+-                    {
+-                        *ty = map(ty, false)?;
+-                    }
++                Instruction::CallSelf { self_type, target, .. } => {
++                    $operand(self_type, false)?;
++                    reference_operands!(target, $operand $(, $mutable)?);
+@@ -1679,0 +1616,2 @@ impl Function {
++                Instruction::Call(target) | Instruction::CallVirtual(target) | Instruction::Construct(target) =>
++                    reference_operands!(target, $operand $(, $mutable)?),
+@@ -1706 +1644 @@ impl Function {
+-                | Instruction::PointerFromInt(ty) => *ty = map(ty, false)?,
++                | Instruction::PointerFromInt(ty)  => $operand(ty, false)?,
+@@ -1709,0 +1648,17 @@ impl Function {
++    }};
++}
++
++impl Function {
++    pub(crate) fn map_types(&self, mut map: impl FnMut(&Type) -> Result<Type, crate::Fault>)
++        -> Result<Self, crate::Fault> {
++        self.map_type_uses(|ty, _| map(ty))
++    }
++
++    pub(crate) fn map_type_uses(&self, mut map: impl FnMut(&Type,bool) -> Result<Type,crate::Fault>)
++        -> Result<Self,crate::Fault> {
++        let mut result = self.clone();
++        let mut operand = |ty: &mut Type, token| -> Result<(),crate::Fault> {
++            *ty = map(ty, token)?;
++            Ok(())
++        };
++        function_operands!(result, operand, materialize_function_signature, mut);
+@@ -1711,0 +1667,17 @@ impl Function {
++
++    fn visit_type_uses(&self, mut operand: impl FnMut(&Type,bool) -> Result<(),crate::Fault>)
++        -> Result<(),crate::Fault> {
++        function_operands!(self, operand, checked_function_shape);
++        Ok(())
++    }
++
++    pub(crate) fn check_types(&self, mut check: impl FnMut(&Type) -> Result<(),crate::Fault>)
++        -> Result<(),crate::Fault> {
++        crate::link_profile::record_visit();
++        if crate::link_profile::read_only() {
++            self.visit_type_uses(|ty, _| check(ty))
++        } else {
++            self.map_types(|ty| { check(ty)?; Ok(ty.clone()) })?;
++            Ok(())
++        }
++    }
+@@ -1984,0 +1957,26 @@ pub struct ParameterDefault {
++
++#[cfg(test)]
++mod traversal_regression {
++    use super::*;
++    #[test]
++    fn operand_order_token_flag_and_signature_errors_match() {
++        let mut f = crate::assemble(".module M\n.function F(Int32 x) -> Int32\nldarg x\nret\n.end").unwrap().functions.remove(0);
++        f.owner=Some(Type::Named("Owner".into()));
++        f.locals=vec![Type::Array(Box::new(Type::MethodTypeParameter(0)))];
++        f.body=vec![Instruction::LoadTypeToken(Type::String),Instruction::PackValue(Type::Int64)];
++        let mut reads=Vec::new();
++        f.visit_type_uses(|ty,token| { reads.push((ty.clone(),token)); Ok(()) }).unwrap();
++        let mut writes=Vec::new();
++        f.map_type_uses(|ty,token| { writes.push((ty.clone(),token)); Ok(ty.clone()) }).unwrap();
++        assert_eq!(reads,writes);
++        assert_eq!(reads, vec![(f.owner.clone().unwrap(),false),(Type::Int32,false),(f.locals[0].clone(),false),(Type::Int32,false),(Type::String,true),(Type::Int64,false)]);
++        f.function_type=Some(Type::Boolean);
++        for first in [false,true] {
++            let check=|ty:&Type| if first && ty==&Type::Int32 {Err(crate::Fault::new("earlier operand"))} else {Ok(())};
++            let read=f.visit_type_uses(|ty,_|check(ty)).unwrap_err();
++            let write=f.map_types(|ty| {check(ty)?; Ok(ty.clone())}).unwrap_err();
++            assert_eq!(read.message,write.message);
++            assert_eq!(read.message,if first {"earlier operand"}else{"method function type must be a function or function-constrained parameter"});
++        }
++    }
++}
+diff --git a/src/program.rs b/src/program.rs
+index 9344ae5828..d83384da40 100644
+--- a/src/program.rs
++++ b/src/program.rs
+@@ -80 +80,13 @@ impl LoadedProgram {
+-        crate::verifier::analyze(&self.module)
++        let result=crate::verifier::analyze(&self.module)?;
++        if crate::link_profile::ORIGINAL.load(std::sync::atomic::Ordering::Relaxed) {
++            if let Some(path)=std::env::var_os("BOUND_OUTPUT") {
++                let mut writer=std::io::BufWriter::new(std::fs::File::create(path).unwrap());
++                serde_json::to_writer(&mut writer,&self.module).unwrap();
++                std::io::Write::flush(&mut writer).unwrap();
++            }
++            if std::env::var_os("STOP_AFTER_VERIFY").is_some() {
++                eprintln!("VERIFIED_BOUNDARY");
++                std::process::exit(0);
++            }
++        }
++        Ok(result)
+diff --git a/src/references.rs b/src/references.rs
+index ba9e860319..555213b431 100644
+--- a/src/references.rs
++++ b/src/references.rs
+@@ -172,0 +173,2 @@ fn validate_uses_indexed(linked: &Module, source: &Module) -> Result<(), Fault>
++
++    let _phase = crate::link_profile::Validation::new("references", source.functions.len());
+@@ -219,4 +221 @@ fn validate_uses_indexed(linked: &Module, source: &Module) -> Result<(), Fault>
+-        function.map_types(|ty| {
+-            check_type(linked, source, ty)?;
+-            Ok(ty.clone())
+-        })?;
++        function.check_types(|ty| check_type(linked, source, ty))?;
+diff --git a/tests/read_only_validation.rs b/tests/read_only_validation.rs
+new file mode 100644
+index 0000000000..123ae13cab
+--- /dev/null
++++ b/tests/read_only_validation.rs
+@@ -0,0 +1,16 @@
++use neoclr::assembler::assemble_modules;
++
++const TYPES: &str = ".module Types\n.references ()\n.type First\n.end\n.type Second\n.end";
++const HIDDEN: &str = ".module Secrets\n.type internal First\n.end\n.type internal Second\n.end";
++
++#[test]
++fn nested_signature_checks_preserve_reference_and_visibility_diagnostics() {
++    let app = ".module App\n.references ()\n.function Read() -> Void\n.local System.Optional<Ptr<First>> a\n.local System.Optional<Ptr<Second>> b\nldvoid\nret\n.end";
++    let missing = assemble_modules(&[app, TYPES]).unwrap_err();
++    eprintln!("TRAVERSAL_DIAG {missing:?}");
++    assert_eq!(missing.message, "module App does not reference Types");
++    assert!(assemble_modules(&[&app.replace("references ()", "references (Types)"), TYPES]).is_ok());
++    let denied = assemble_modules(&[&app.replace("references ()", "references (Secrets)"), HIDDEN]).unwrap_err();
++    eprintln!("TRAVERSAL_DIAG {denied:?}");
++    assert_eq!(denied.message, "type access denied: First is Internal");
++}
