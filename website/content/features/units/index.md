@@ -38,6 +38,8 @@ A unit picker can enumerate `Mass.Info.Units`. The quantity descriptor gives the
 
 ## Choose a display unit
 
+`Length.Info.Units` uses the same descriptor as mass. Its entries give the number of metres per unit: 1 for `m`, 1000 for `km`, and exactly 1609.344 for the international mile (`mi`).
+
 ```raven
 func FormatQuantity<T>(value: T, unit: T::Unit, culture: Culture) -> string where T: Neo.Units.Quantity {
     return value.ToString(unit, UnitDisplay.FullName, culture)

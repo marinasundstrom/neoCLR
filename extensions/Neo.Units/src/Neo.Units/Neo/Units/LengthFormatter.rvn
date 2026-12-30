@@ -32,7 +32,7 @@ public class LengthFormatter : Formatter<Length, LengthFormat> {
     func TryFormat(value: Length, options: LengthFormat, provider: System.FormatProvider, writer: FormatWriter) -> bool {
         let amount = value.InUnit(options.Unit)
         if options.Display == UnitDisplay.Symbol {
-            let symbol = if options.Unit == LengthUnit.Miles { " mi" } else if options.Unit == LengthUnit.Kilometers { " km" } else { " m" }
+            let symbol = " " + Length.Symbol(options.Unit)
             return writer.TryFormat(amount, options.NumberFormat, provider, numbers) && writer.TryWrite(symbol)
         }
         let rounded = Decimal.Round(amount, options.FractionDigits)
