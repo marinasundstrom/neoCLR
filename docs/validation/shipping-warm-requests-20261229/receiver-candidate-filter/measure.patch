@@ -1,0 +1,88 @@
+diff --git a/runtime/codegen/src/jit.rs b/runtime/codegen/src/jit.rs
+index 70067df7a..e46ed5a02 100644
+--- a/runtime/codegen/src/jit.rs
++++ b/runtime/codegen/src/jit.rs
+@@ -355,0 +356 @@ impl PreparedManaged {
++        eprintln!("NEG_MARK host");
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 751671c38..7e5ee3def 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -1841,0 +1842,3 @@ pub fn prepare(
++    eprintln!("NEG_MARK link");
++    serde_json::to_writer(std::io::BufWriter::new(std::fs::File::create(std::env::var("NEG_OUTPUT")?)?), &(&selected,&report))?;
++    eprintln!("NEG_MARK output");
+diff --git a/runtime/codegen/src/receiver_filter.rs b/runtime/codegen/src/receiver_filter.rs
+index 6cee140a6..d5982712e 100644
+--- a/runtime/codegen/src/receiver_filter.rs
++++ b/runtime/codegen/src/receiver_filter.rs
+@@ -54,6 +54,4 @@ impl ReceiverFilter {
+-    pub(super) fn prepare(&mut self, module: &Module, owners: &[Type]) {
+-        if let Some(new) = owners.get(self.masks.len()..) {
+-            self.masks.extend(
+-                new.iter()
+-                    .map(|owner| receiver_mask(module, owner).unwrap_or(u64::MAX)),
+-            );
++    pub(super) fn prepare(&mut self, module: &Module, owners: &[Type]) -> (usize,usize,usize) {
++        let start = self.masks.len(); let mut unknown=0;
++        if let Some(new)=owners.get(start..) {
++            self.masks.extend(new.iter().map(|owner| receiver_mask(module,owner).unwrap_or_else(|| {unknown+=1;u64::MAX})));
+@@ -60,0 +59 @@ impl ReceiverFilter {
++        (self.masks.len()-start,unknown,self.masks.capacity()*8)
+diff --git a/runtime/codegen/src/specialization.rs b/runtime/codegen/src/specialization.rs
+index 730307d38..5454e157f 100644
+--- a/runtime/codegen/src/specialization.rs
++++ b/runtime/codegen/src/specialization.rs
+@@ -1262 +1262,4 @@ pub(crate) fn expand_tracking_methods(
+-    input.with_metadata_lookups(|input| {
++    unsafe extern "C" { fn clock_gettime_nsec_np(id: u32) -> u64; }
++    let wall = std::time::Instant::now();
++    let cpu = unsafe { clock_gettime_nsec_np(12) };
++    let result =     input.with_metadata_lookups(|input| {
+@@ -1264 +1267,3 @@ pub(crate) fn expand_tracking_methods(
+-    })
++    });
++    eprintln!("EXPAND {} {} {}", wall.elapsed().as_nanos(), unsafe { clock_gettime_nsec_np(12) } - cpu, processed_methods.len());
++    result
+@@ -1351,0 +1357,3 @@ fn expand_validated(
++    let mode=std::env::var("FILTER_MODE").unwrap();
++    let mut counts=[0u64;5];
++    let mut peak_mask_bytes=0;
+@@ -1577 +1585 @@ fn expand_validated(
+-            let target_bit = if display {
++            let target_bit = if display || mode=="direct" {
+@@ -1580,2 +1588 @@ fn expand_validated(
+-                contract.owner.as_ref()
+-                    .and_then(|target| crate::receiver_filter::target_bit(input, target))
++                contract.owner.as_ref().and_then(|target| crate::receiver_filter::target_bit(input, target))
+@@ -1584 +1591,2 @@ fn expand_validated(
+-                filter.prepare(input, owners);
++                let (new, unknown, bytes)=filter.prepare(input, owners);
++                counts[3]+=new as u64;counts[4]+=unknown as u64;peak_mask_bytes=peak_mask_bytes.max(bytes);
+@@ -1587,13 +1595,11 @@ fn expand_validated(
+-                if *owner == Type::String
+-                    || target_bit.is_some_and(|bit| filter.excludes(index, bit))
+-                {
+-                    continue;
+-                }
+-                if !display
+-                    && !super::selection::implements_interface(
+-                        input,
+-                        owner,
+-                        contract.owner.as_ref().unwrap(),
+-                    )
+-                {
+-                    continue;
++                if *owner==Type::String { continue; }
++                if !display {
++                    if target_bit.is_some_and(|bit| filter.excludes(index, bit)) {
++                        counts[0]+=1;
++                        if mode=="audit" { assert!(!super::selection::implements_interface(input,owner,contract.owner.as_ref().unwrap()), "false rejection {owner:?} -> {:?}", contract.owner); }
++                        continue;
++                    }
++                    if !super::selection::implements_interface(input,owner,contract.owner.as_ref().unwrap()) {
++                        counts[1]+=1;continue;
++                    }
++                    counts[2]+=1;
+@@ -1688,0 +1695 @@ fn expand_validated(
++    eprintln!("COUNTS {} {} {} {} {} {}",counts[0],counts[1],counts[2],counts[3],counts[4],peak_mask_bytes);

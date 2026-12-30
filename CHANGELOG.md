@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-30
 
-- Recorded an experimental bounded negative conformance cache, its exact shipping link-output comparison, and eager and lazy JIT startup measurements. A three-way comparison with pre-resolved identities records specialization and first-quote CPU and elapsed time, cache memory and fallback behavior. The prototype remains on its experiment branch.
+- Recorded an experimental bounded negative conformance cache, its exact shipping link-output comparison, and eager and lazy JIT startup measurements. A three-way comparison with pre-resolved identities records specialization and first-quote CPU and elapsed time, cache memory and fallback behavior. The negative cache remains on its experiment branch. Measured conservative nominal receiver filtering separately over loopback and recorded its shipping startup results. The filter remains experimental.
 
 ### 2026-12-29
 

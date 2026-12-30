@@ -36,4 +36,6 @@ A smaller ASP.NET Core reference app queried the same rates table with pooling d
 
 19. **Prepare receiver IDs when the ordered inventory grows.** Compared direct checks, prepared IDs with direct checks, and prepared IDs with negative caching in two serial rounds. Mean specialization CPU went from 87.18 to 56.08 s on lazy JIT and from 75.91 to 54.01 s on eager JIT. Keep the cache on the experiment branch. Continue using direct conformance checks on main and bootstrap. [CPU, elapsed time, memory and shipping results](prepared-conformance/README.md)
 
+20. **Exclude impossible nominal receivers before the full check.** One mask per ordered inventory entry summarizes transitive interface definitions. An audit compared all 7,050,318 proposed skips across two passes with the original decisions. Mean specialization CPU changed from 58.50 to 46.65 seconds on lazy JIT and from 57.61 to 52.64 seconds on eager JIT. Keep the filter on the experiment branch. Main and bootstrap retain direct checking. [Local shipping results](receiver-candidate-filter/README.md)
+
 The 24m 15s, 14m 12s, 8m 9s and 7m 23s observations belong to different lazy JIT experiments on a shared machine. Use the paired before/after result at each step. Multiplying the phase speedups or treating these observations as a controlled longitudinal benchmark would overstate what was measured.
