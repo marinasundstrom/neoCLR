@@ -1,0 +1,52 @@
+# Native core qualification with self-built Raven on .NET 11
+
+On December 30, 2026, the self-built compiler from Raven main compiled all
+323 Raven sources in the neoCLR System.Runtime project. It then compiled the
+[full-core consumer](../../samples/metadata-forwarding/full-core/Consumer.rvn)
+against that core. The sample imports Math.Max and indexes an integer array.
+With the compiled core as both module and object root, verification succeeded
+and the program returned 42 on macOS ARM64 under both the interpreter and JIT.
+
+## Revisions and artifacts
+
+- Raven main was `b40f1b6f6809623feab8979e566b910549282bf8`. We reused the
+  [integrated .NET 11 self-build](https://github.com/marinasundstrom/raven/blob/b40f1b6f6809623feab8979e566b910549282bf8/docs/compiler/architecture/raven-port-progress.md#integrated-qualification-on-main-2026-12-30)
+  from `033f4ed77c33b0a917d7d3721497b83e4844ac9d`. The Raven implementation
+  and driver source trees match between those revisions.
+  The driver loaded Raven.CodeAnalysis.Raven.dll with SHA-256
+  `f17f85714fd4058eed64c190fdf02d5fb6f8a39fa444569437c1ff103a64987b`.
+- At neoCLR `7e6bdf37a810bf18db1e0aea08ad092af56b2ad5`, core compilation
+  reported RAV0332 on three private static helpers in reflection extensions.
+  The qualified revision `3c3c0252f4c7faac984f775a636685693b34e977`
+  gives those helpers assembly visibility.
+- The self-built compiler produced System.Runtime.dll with SHA-256
+  `8c223ecbdc5e8862eb0668bb7b518b8e5647f5bd051896894ec2b23d411a955c`.
+  The maintained C# compiler independently passed the same gate with core hash
+  `c41fd16650ee8558a4a3e3e6f4076df14b20bfe897c7584ab732f254cbb5905d`.
+  Both emitted the same consumer image, SHA-256
+  `70f604e4e815afc1c802513effb739eb83ad49f3516b620e617dd79e4ecaeefa`.
+
+## Repeating the native check
+
+1. Build the runtime and JIT compiler with
+   `cargo build --locked --release -p neoclr -p neoclr-codegen --bins`.
+   Use the Preview 22 macOS ARM64 JIT host.
+2. Run `dotnet "$driver/rvnc.dll" neoclr --project "$core_project"` on
+   runtime/System.Runtime/src/System.Runtime/System.Runtime.rvnproj.
+   The qualification used isolated output directories with absolute paths for
+   the two source globs and ownership.json. Use the project's default native
+   image format.
+3. Build the consumer with the same driver. Use an executable net10.0 project
+   with assembly name FullCoreConsumer, explicit Consumer.rvn input, NeoCLR
+   target platform and metadata format, RavenNeoClrNativeCoreReference set to
+   the core from step 2 and RavenNeoClrRuntimeContracts set to the same ownership.json.
+4. Create an empty System seed containing `.module System` and `.references ()`
+   on consecutive lines. Run `neoclr verify` and `neoclr run` on the consumer
+   with `--system "$seed" --module "$core" --object-root "$core"`. Use
+   `--execution interpreter` for one run and `--execution jit --jit-compiler
+   "$codegen" --jit-host "$host"` for the other. Verification exits 0 and
+   each execution exits 42.
+
+The separate Extended CLI full-core check stopped at emission with both
+compilers because associated type declarations require native image output.
+Hosting the compiler itself on neoCLR remains a separate milestone.

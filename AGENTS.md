@@ -14,31 +14,12 @@
 
 ## Raven integration work
 
-- Maintain two development tracks in each repository: stable main and a separate
-  bootstrapping track (author direction, 2026-12-10). neoCLR framework feature
-  development may continue on main after the integrated metadata-image work,
-  without waiting for Raven bootstrapping to finish. Follow the active roadmap
-  for feature selection and retain explicit qualification gaps. Synchronize main
-  into bootstrap branches deliberately, preserving ongoing work; bring qualified
-  bootstrap changes back with stable-compiler compatibility evidence.
-- Keep neoCLR main compatible with the stable compiler from Raven main (author
-  direction, 2026-12-10). The integrated metadata-image work belongs on neoCLR
-  main; bootstrap-only compiler changes must not become required dependencies
-  of main. Validate stable Raven-main compatibility before integrating changes.
-- Any neoCLR changes made by the Raven bootstrapping task must use a separate
-  neoCLR bootstrapping branch/worktree based on current neoCLR main, including
-  its integrated metadata-image work (author direction, 2026-12-10). Establish
-  that workspace before the task's next neoCLR modification; preserve existing
-  dirty worktrees. This is a required ownership boundary, not an optional future
-  proposal. Integrate qualified changes back deliberately with compatibility
-  evidence; do not make bootstrap-driven changes directly on neoCLR main.
-- General Raven compiler work uses unified main, which contains both .NET and
-  neoCLR targets (author clarification, 2026-10-31); Raven bootstrapping uses its
-  separate track as clarified on 2026-12-10. This is not a return to separate
-  target branches. Preserve explicit target ownership and validate the
-  affected targets; integration does not qualify every experimental capability.
-  Keep provisional APIs and remaining gaps documented separately from integration
-  status, and do not infer authorization for unrelated structural work.
+- Use Raven main for compiler integration. It contains the maintained C# seed
+  and the self-built Raven compiler library for .NET and neoCLR output.
+  The former neoCLR bootstrap branch is archived at `archive/raven-bootstrap`.
+- Base integration work on current neoCLR main in a separate worktree and
+  preserve existing dirty worktrees. Keep main compatible with stable Raven
+  main. Qualify affected targets before integration and document remaining gaps.
 - Keep target-specific mappings and capability checks behind explicit contracts;
   ordinary .NET behavior remains the default. Document temporary bridge encoding,
   its limitations, validation and eventual native metadata/backend replacement.

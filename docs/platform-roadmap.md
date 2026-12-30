@@ -280,6 +280,11 @@ validated. This bounded task does not reprioritize
 bootstrap work or require its compiler branch.
 
 
+**Raven bootstrap closeout (2026-12-30).** Raven main contains both compiler
+implementations. The [native core qualification](validation/self-built-raven-main-20261230.md)
+supersedes the December 10 branch and synchronization instructions below.
+The historical neoCLR tip is tagged `archive/raven-bootstrap`.
+
 **Two development tracks (author direction, 2026-12-10):** Each repository has a stable main and a separate bootstrapping track. With the metadata-image work integrated, neoCLR framework feature development may continue on main under the active roadmap; completion of Raven bootstrapping is not a prerequisite. Main retains stable Raven-main compiler compatibility. Sync main into `codex/raven-bootstrap` without disturbing ongoing work, and integrate qualified bootstrap changes back deliberately. Existing feature-specific qualification gaps remain explicit.
 
 **Stable Raven main verified (2026-12-10):** Fresh isolated main-only compiler/dependency builds compile the complete System.Runtime in Native and ExtendedCli. Array and generic ArrayList consumers return 42 in both engines/formats; .NET control passes. No bootstrap inputs or implementation changes were required. This is bounded production-core/consumer evidence, not full platform qualification. [Revisions, commands and hashes](validation/stable-raven-main-20261210/README.md).
