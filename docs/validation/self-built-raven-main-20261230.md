@@ -57,3 +57,29 @@ compatibility; the core hashes differed.
 The separate Extended CLI full-core check stopped at emission with both
 compilers because associated type declarations require native image output.
 Hosting the compiler itself on neoCLR remains a separate milestone.
+
+## Investigating the different core hashes
+
+The two original images contained the same 641 types and 4,215 functions.
+Comparing definitions by identity and signature, resolving token references
+and matching synthesized type names accounted for the differences in the
+native payload. Separate builds from a single checkout then exposed a missing
+function in one image.
+
+A controlled build placed the generic record before System.Object. The old
+binder found neither Equals nor GetHashCode while registering the record,
+returned before creating the copy constructor, and emitted 4,214 functions.
+Placing Object first emitted 4,215. The differing order came from enumerating
+the workspace's dictionary keyed by freshly generated document IDs.
+
+[Raven's compiler fix](https://github.com/marinasundstrom/raven/commit/6605c76ea58feeaa59292040afbd24eb4c272868)
+preserves project document order and registers the copy constructor before
+checking equality members. The record-first case now emits the same internal
+single-argument constructor as the object-first case.
+
+Three fresh C# seed processes compiled the complete native core from
+neoCLR `ed836a04a226c807eba8274c2bd93275a59d8f5d`. Each emitted an
+11,801,150-byte image with 641 types, 4,215 functions, and exactly one
+internal `KeyValuePair<K,V>` copy constructor. The raw images compared equal
+and had SHA-256 `7efc22c138980601e81d1242e55c8d08db503e7dd9377ff0544290c4928bf1ab`.
+The full-core consumer verified and returned 42 on both engines.

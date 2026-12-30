@@ -8,6 +8,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-30
 
+- Traced unstable native core images to Raven workspace document ordering and
+  declaration-order-dependent record copy synthesis. [Full-core build evidence](docs/validation/self-built-raven-main-20261230.md#investigating-the-different-core-hashes).
+
 - Added `Neo.Units.MoneyRate` for deriving an hourly rate from a fee and
   calculating a charge for elapsed time in the original currency.
 
