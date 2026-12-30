@@ -515,10 +515,13 @@ impl<'a> Profile<'a> {
             // Keep the uninitialized receiver below independently evaluated arguments.
             // The ordinary typed-stack verifier still checks operand and call types.
             let base_initializer = if reference_constructor && owner.unwrap().base.is_some() {
-                Some(leading_base_initializer(&f.body, owner.unwrap().base.as_ref().unwrap(), &|target| {
-                        p.callee(target).ok().map(|index| input.functions[index].no_result)
-                    })
-                    .ok_or_else(|| format!("{}: reference constructor requires an unconditional leading base initializer with receiver-independent arguments", f.name))?)
+                Some(leading_base_initializer(
+                    &f.body,
+                    owner.unwrap().base.as_ref().unwrap(),
+                    &|ty| p.value_constructor_arity(ty),
+                    &|target| p.callee(target).ok().map(|index| input.functions[index].no_result),
+                )
+                .ok_or_else(|| format!("{}: reference constructor requires an unconditional leading base initializer with receiver-independent arguments", f.name))?)
             } else {
                 None
             };
@@ -914,6 +917,15 @@ impl<'a> Profile<'a> {
     pub fn is_object_base(&self, t: &Ty) -> bool {
         matches!(t, Ty::Reference(i) if self.object_base == Some(*i))
     }
+
+    fn value_constructor_arity(&self, ty: &Type) -> Option<usize> {
+        match self.ty(ty).ok()? {
+            Ty::Record(owner) => Some(self.input.types[owner].fields.len()),
+            Ty::Tuple(parts) => Some(parts.len()),
+            _ => None,
+        }
+    }
+
     fn stored(&self, t: &Type) -> Result<Ty, Error> {
         let ty = self.ty(t)?;
         if matches!(ty, Ty::Tuple(_)) && self.lanes(&ty) > crate::limits::INLINE_LANES {
@@ -1514,11 +1526,7 @@ impl<'a> Profile<'a> {
                     continue;
                 }
                 Op::New(t) => {
-                    let count = match self.ty(t)? {
-                        Ty::Record(owner) => self.input.types[owner].fields.len(),
-                        Ty::Tuple(parts) => parts.len(),
-                        _ => unreachable!(),
-                    };
+                    let count = self.value_constructor_arity(t).expect("verified value constructor");
                     state.stack.truncate(state.stack.len() - count);
                     state.stack.push(None);
                 }
@@ -2631,6 +2639,7 @@ impl<'a> Profile<'a> {
 fn leading_base_initializer(
     body: &[Op],
     base: &Type,
+    value_arity: &dyn Fn(&Type) -> Option<usize>,
     no_result: &dyn Fn(&FunctionRef) -> Option<bool>,
 ) -> Option<usize> {
     // Before the first receiver load, Raven can stage field initializers in
@@ -2652,12 +2661,19 @@ fn leading_base_initializer(
         let (pop, push) = match op {
             Op::Arg(0) if depth == 0 => break,
             Op::Arg(0) => return None,
-            Op::Arg(_) | Op::Int(_) | Op::String(_) | Op::Bool(_) => (0, 1),
+            Op::Arg(_)
+            | Op::Int(_)
+            | Op::Int64(_)
+            | Op::Float32 { .. }
+            | Op::Float64 { .. }
+            | Op::String(_)
+            | Op::Bool(_) => (0, 1),
             Op::Load(local) if initialized.contains(local) => (0, 1),
             Op::Store(local) => {
                 initialized.insert(*local);
                 (1, 0)
             }
+            Op::New(ty) => (value_arity(ty)?, 1),
             Op::Dup => (1, 2),
             Op::CastClass(_) | Op::NewArray(_) | Op::ConvertUInt8 => (1, 1),
             Op::StoreArrayElement(_) => (3, 0),
@@ -2734,6 +2750,9 @@ fn leading_base_initializer(
                 }
                 arguments = arguments - consumed + usize::from(!no_result(target)?);
             }
+            Op::New(ty) => {
+                arguments = arguments.checked_sub(value_arity(ty)?)? + 1;
+            }
             Op::Construct(target) if arguments >= target.parameters.len() => {
                 // Construct supplies its own receiver; it cannot consume ours.
                 if !target.instance || !target.name.ends_with("..ctor") || !no_result(target)? {
@@ -2750,6 +2769,14 @@ fn leading_base_initializer(
 #[cfg(test)]
 mod object_assignment_tests {
     use super::*;
+
+    fn leading_base_initializer(
+        body: &[Op],
+        base: &Type,
+        no_result: &dyn Fn(&FunctionRef) -> Option<bool>,
+    ) -> Option<usize> {
+        super::leading_base_initializer(body, base, &|_| None, no_result)
+    }
 
     #[test]
     fn explicit_reference_methods_preserve_private_dispatch() {
@@ -2945,6 +2972,74 @@ ret
                 .expect("opaque shapes cannot become empty records");
                 assert!(error.to_string().contains("native ABI and GC"));
             }
+        }
+    }
+
+    #[test]
+    fn base_initializer_accepts_wide_numeric_field_defaults() {
+        let base = Type::Named("Base".into());
+        let call = Op::Call(neoclr::assembler::parse_function_ref("instance Base::.ctor()").unwrap());
+        let body = [Op::Int64(0), Op::Store(0), Op::Arg(0), call];
+        assert_eq!(leading_base_initializer(&body, &base, &|_| Some(true)), Some(3));
+    }
+
+    #[test]
+    fn base_initializer_accepts_staged_value_construction_and_protects_the_receiver() {
+        let input = neoclr::assemble(
+            r#"
+.module StagedValue
+.type Display
+.field Code Int32
+.end
+.type class Formatter
+.method instance .ctor(Display display) -> void
+ret
+.end
+.end
+.type class Base
+.method instance .ctor(Display display) -> void
+ret
+.end
+.end
+.type class View
+.extends Base
+.field Currency Formatter
+.method instance .ctor() -> void
+.local Formatter staged
+ldc.i4 1
+newobj Display
+newobj.ctor instance Formatter::.ctor(Display)
+stloc staged
+ldarg 0
+ldc.i4 2
+newobj Display
+call instance Base::.ctor(Display)
+ldarg 0
+ldloc staged
+stfld View::Currency
+ret
+.end
+.end
+.function Main() -> Int32
+newobj.ctor instance View::.ctor()
+pop
+ldc.i4 0
+ret
+.end
+"#,
+        )
+        .unwrap();
+        Profile::new(&input, true, None, None, &[], None, None, None, None, false).unwrap();
+        // Neither the staged value nor the base argument can take a missing
+        // operand from the uninitialized receiver.
+        for missing in [0, 5] {
+            let mut invalid = input.clone();
+            let ctor = invalid.functions.iter_mut().find(|f| f.name == "View..ctor").unwrap();
+            ctor.body.remove(missing);
+            let error = Profile::new(&invalid, true, None, None, &[], None, None, None, None, false)
+                .err()
+                .expect("missing value operand");
+            assert!(error.to_string().contains("unconditional leading base initializer"), "{error}");
         }
     }
 

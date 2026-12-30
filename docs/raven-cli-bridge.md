@@ -21949,3 +21949,20 @@ Verified with the same Neo.Units and UnitsChecks images from Raven 21082bd4b
 on the interpreter and macOS ARM64 JIT, using neoCLR 97b130f08 plus this fix.
 The JIT run loaded System.Runtime first. The array-view and native GC suites
 cover dispatch, malformed headers, and retention through a later record lane.
+
+### Value construction before the base constructor call
+
+Raven evaluates the shipping sample’s `MoneyFormatter(CurrencyDisplay.Code)`
+into a temporary before loading the `QuoteViews` receiver for `System.Object`.
+The native compiler checks the stack effect of each value construction using
+the specialized record’s field count (one for this enum) or the tuple’s
+element count. It counts operands independently before and after the first
+receiver load. A missing operand cannot consume the receiver. The typed
+verifier checks each value, and the single base call and branch restrictions
+still apply. This requires no source or metadata encoding change in Raven.
+
+The staging check accepts the same numeric literal widths as the argument
+check, including the 64-bit zero in `TimerRegistration`. All 15 native
+object-assignment tests passed, including missing-operand rejection. The same
+`ShippingQuoteTests` image built with Raven 21082bd4b passed all three tests
+on the interpreter and macOS ARM64 JIT with this fix over neoCLR 3fc8165d7.
