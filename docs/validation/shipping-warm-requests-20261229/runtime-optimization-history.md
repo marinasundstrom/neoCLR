@@ -40,4 +40,6 @@ A smaller ASP.NET Core reference app queried the same rates table with pooling d
 
 21. **Identify the contracts that dominate the remaining checks.** Two local shipping links produced identical modules and reports. The audit counted 733,895 distinct receiver–target pairs. The repeat spent 34.40 of 36.43 seconds of batch CPU checking four collection interfaces. Start the next candidate-filtering experiment with `Iterator<T>`. [Counts and CPU by target](conformance-target-kinds/README.md)
 
+22. **Check for an iterator implementation before comparing type arguments.** In each pass 1,831 of 2,005 distinct receivers lacked the iterator definition. The audit verified 7,658,052 skipped checks across the two passes. In two pairs of local links, mean iterator batch CPU fell from 18.31 to 2.28 seconds. All linked modules and reports matched. [Iterator comparison](iterator-conformance/README.md)
+
 The 24m 15s, 14m 12s, 8m 9s and 7m 23s observations belong to different lazy JIT experiments on a shared machine. Use the paired before/after result at each step. Multiplying the phase speedups or treating these observations as a controlled longitudinal benchmark would overstate what was measured.
