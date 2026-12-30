@@ -83,3 +83,14 @@ neoCLR `ed836a04a226c807eba8274c2bd93275a59d8f5d`. Each emitted an
 internal `KeyValuePair<K,V>` copy constructor. The raw images compared equal
 and had SHA-256 `7efc22c138980601e81d1242e55c8d08db503e7dd9377ff0544290c4928bf1ab`.
 The full-core consumer verified and returned 42 on both engines.
+
+## Paired experiment retirement
+
+| Experiment | neoCLR | Raven | Outcome |
+| --- | --- | --- | --- |
+| Associated quantity units | `637d88dca` | `e51160772` | Both main branches contain their respective tips. The experiment added a library contract and compiler support for native associated-type bindings. |
+| Web endpoint errors | `edf229c48` | `b49144b8e` | Both tips are on main. Neo.Web exposes the typed errors. Raven supports chaining operations with different error types. The Raven remote had stopped at the earlier merged commit `ab2dc4caf`. |
+| PostgreSQL SQL macro | `563c5235b` | No corresponding branch in the audited refs | The macro implementation, consumer and editor tests landed in neoCLR. |
+| Imported billing operators | `718a88ba8` | `9323b0074` | Raven main generalized receiver handling in `7314eb7cd`. The original consumer produced 150 USD on each engine. Both repositories retain their original tips under `archive/money-rate-operators`. The [Neo.Units implementation and tests](../../extensions/Neo.Units/README.md) include coverage for competing imports. |
+| Scalar parameter defaults | Detached edits based on `3ae0076c9` | Detached edits based on `555c0d7fb` | The runtime and metadata support landed in `e4f776132`. Raven landed the compiler capability and test in `551883cf8`. The original edited worktrees were archived locally before removal. |
+| Integer refinements | `refinement-types` | `experiment/int32-range-refinements` | Both branches still contain unique work. Raven emits range contracts and validators. neoCLR enforces them at reflection boundaries. |
