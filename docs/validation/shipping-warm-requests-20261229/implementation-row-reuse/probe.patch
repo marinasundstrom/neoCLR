@@ -1,0 +1,55 @@
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 751671c38..909a5a700 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -1841,0 +1842,7 @@ pub fn prepare(
++    if let Some(path) = std::env::var_os("TARGET_IMAGE") {
++        use std::io::Write;
++        let mut out = std::io::BufWriter::new(std::fs::File::create(path)?);
++        serde_json::to_writer(&mut out, &(&selected, &report))?;
++        out.flush()?;
++        std::process::exit(0);
++    }
+diff --git a/runtime/codegen/src/selection.rs b/runtime/codegen/src/selection.rs
+index cd87b9619..c4b695974 100644
+--- a/runtime/codegen/src/selection.rs
++++ b/runtime/codegen/src/selection.rs
+@@ -760,0 +761,5 @@ fn scalar_interface_targets(
++#[cfg(target_os = "macos")]
++fn selection_cpu() -> u64 {
++    unsafe extern "C" { fn clock_gettime_nsec_np(id: u32) -> u64; }
++    unsafe { clock_gettime_nsec_np(12) }
++}
+@@ -763,0 +769,3 @@ pub(super) struct DispatchRelations<'a> {
++    audit_targets: bool,
++    attempts: u64,
++    hits: [u64; 2],
+@@ -771,0 +780,3 @@ impl<'a> DispatchRelations<'a> {
++            audit_targets: false,
++            attempts: 0,
++            hits: [0; 2],
+@@ -1032,0 +1044 @@ pub(super) fn dispatch_targets(
++        relations.attempts += 1;
+@@ -1040 +1052,7 @@ pub(super) fn dispatch_targets(
+-            Some(target) => target,
++            Some(target) => {
++                relations.hits[usize::from(target.is_some())] += 1;
++                if relations.audit_targets {
++                    assert_eq!(target, implementation_row(input, ti, contract, display, class)?);
++                }
++                target
++            }
+@@ -1313 +1331,5 @@ fn select_validated_inventory(
+-    relations.implementations = Some(Default::default());
++    let mode = std::env::var("TARGET_MODE").unwrap_or_else(|_| "cached".into());
++    relations.implementations = (mode != "direct").then(Default::default);
++    relations.audit_targets = mode == "audit";
++    let initial_cpu = selection_cpu();
++    let initial_wall = std::time::Instant::now();
+@@ -1411,0 +1434,6 @@ fn select_validated_inventory(
++    let cpu_ns = selection_cpu() - initial_cpu;
++    let elapsed_ns = initial_wall.elapsed().as_nanos();
++    let rows = relations.implementations.as_ref();
++    eprintln!("TARGET {}", serde_json::json!({"cpu_ns":cpu_ns,"elapsed_ns":elapsed_ns,
++        "attempts":relations.attempts,"hits_missing":relations.hits[0],"hits_found":relations.hits[1],
++        "rows":rows.map_or(0, |r|r.len()),"capacity":rows.map_or(0, |r|r.capacity())}));

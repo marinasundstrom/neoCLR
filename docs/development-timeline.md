@@ -14,6 +14,8 @@ The author asked for disjoint phase CPU and elapsed measurements, repeated direc
 
 The author requested a diagnostic fixed-point dispatch profile before changing selection. The assistant compared four direct controls and two shared-membership links locally. Every link reproduced the reference bytes. Of 98,680 nominal target returns, 5,846 added work. Reusing implementation searches is a candidate for a separate experiment. [Per-pass outcomes and exclusive costs](validation/shipping-warm-requests-20261229/fixed-point-dispatch/README.md)
 
+After the author asked to continue, the assistant tested pass-local reuse of exact implementation rows. Two reverse-order local comparisons and a separate audit reproduced the shipping module and report. The audit verified 147,182 reused answers, including missing Object overrides. [Implementation lookup experiment](validation/shipping-warm-requests-20261229/implementation-row-reuse/README.md)
+
 ## 2026-12-30 — Separating identity preparation from conformance
 
 The author asked to move receiver and target ID lookup outside the check loop, hold capacity and eviction constant, and add a prepared/direct control. They asked for phase CPU and elapsed time, complete cache storage and a default decision based on two-engine evidence. The assistant used twelve serial shipping launches, a shared executable and byte-equivalent selected modules and reports. Mean specialization CPU went from 87.18 to 56.08 s on lazy JIT and from 75.91 to 54.01 s on eager JIT. Keep the cache on the experiment branch. Continue using direct conformance checks on main and bootstrap. [Comparison and evidence](validation/shipping-warm-requests-20261229/prepared-conformance/README.md)

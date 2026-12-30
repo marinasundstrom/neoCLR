@@ -1,0 +1,78 @@
+diff --git a/runtime/codegen/src/selection.rs b/runtime/codegen/src/selection.rs
+index a9da3ef4c..cd87b9619 100644
+--- a/runtime/codegen/src/selection.rs
++++ b/runtime/codegen/src/selection.rs
+@@ -759,2 +759,2 @@ fn scalar_interface_targets(
+-// Cache only immutable type relationships, never the growing set of reachable
+-// receivers or selected method targets. The borrow prevents reuse after mutation.
++// These caches borrow a single immutable expanded module. Receiver eligibility
++// is evaluated against the current wave before consulting implementation rows.
+@@ -763,0 +764 @@ pub(super) struct DispatchRelations<'a> {
++    implementations: Option<std::collections::HashMap<(usize, usize), Option<usize>>>,
+@@ -770,0 +772 @@ impl<'a> DispatchRelations<'a> {
++            implementations: None,
+@@ -959,0 +962,20 @@ pub(super) fn conformance_receivers<'a>(
++fn implementation_row(
++    input: &neoclr::Module,
++    receiver: usize,
++    contract: usize,
++    display: bool,
++    class: bool,
++) -> Result<Option<usize>, Error> {
++    let owner = Type::Named(input.types[receiver].name.clone());
++    let method = &input.functions[contract];
++    if display {
++        return Ok(object_value_override(input, &owner, method)?.map(|(row, _)| row));
++    }
++    let (row, _) = if class {
++        class_implementation(input, &owner, method)?
++    } else {
++        implicit_implementation(input, &owner, method)?
++    };
++    Ok(Some(row))
++}
++
+@@ -1011,10 +1033,15 @@ pub(super) fn dispatch_targets(
+-        let (target, _) = if object_dispatch_contract(f) {
+-            let Some(target) = object_value_override(input, &Type::Named(t.name.clone()), f)?
+-            else {
+-                continue;
+-            };
+-            target
+-        } else if class {
+-            class_implementation(input, &Type::Named(t.name.clone()), f)?
+-        } else {
+-            implicit_implementation(input, &Type::Named(t.name.clone()), f)?
++        let key = (ti, contract);
++        let cached = relations
++            .implementations
++            .as_ref()
++            .and_then(|rows| rows.get(&key))
++            .copied();
++        let target = match cached {
++            Some(target) => target,
++            None => {
++                let target = implementation_row(input, ti, contract, display, class)?;
++                if let Some(rows) = &mut relations.implementations {
++                    rows.insert(key, target);
++                }
++                target
++            }
+@@ -1022 +1049,3 @@ pub(super) fn dispatch_targets(
+-        targets.push((ti, target));
++        if let Some(target) = target {
++            targets.push((ti, target));
++        }
+@@ -1283,0 +1313 @@ fn select_validated_inventory(
++    relations.implementations = Some(Default::default());
+@@ -1381,0 +1412 @@ fn select_validated_inventory(
++    drop(relations.implementations.take());
+@@ -1958 +1989,7 @@ ret
+-        for reached in [BTreeSet::new(), BTreeSet::from([main]), BTreeSet::new()] {
++        relations.implementations = Some(Default::default());
++        for reached in [
++            BTreeSet::new(),
++            BTreeSet::from([main]),
++            BTreeSet::from([main]),
++            BTreeSet::new(),
++        ] {

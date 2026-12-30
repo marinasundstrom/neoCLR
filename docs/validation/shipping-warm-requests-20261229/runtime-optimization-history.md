@@ -48,4 +48,6 @@ A smaller ASP.NET Core reference app queried the same rates table with pooling d
 
 25. **Trace fixed-point dispatch from candidate to worklist.** Six serial local links reproduced the same module and report. 5,846 of 98,680 returned rows introduced a method. In four direct controls, candidate scanning averaged 44.65 CPU seconds and implementation lookup 23.93 s across both passes. Exact conformance averaged 7.07 s. The probe separates temporary type construction, structural lookup and allocation traffic. [Dispatch census, timings and memory](fixed-point-dispatch/README.md)
 
+26. **Test exact implementation-row reuse within dispatch selection.** The shipping link repeated 73,591 of 80,160 implementation searches per pass. The audit rechecked every reused method and missing override. Paired direct minus cached whole-link CPU was +79.67 s, +21.21 s. [Reverse-order controls and audit](implementation-row-reuse/README.md)
+
 The 24m 15s, 14m 12s, 8m 9s and 7m 23s observations belong to different lazy JIT experiments on a shared machine. Use the paired before/after result at each step. Multiplying the phase speedups or treating these observations as a controlled longitudinal benchmark would overstate what was measured.
