@@ -165,9 +165,18 @@ func Main(args: string[]) {
     }
     if args.Length == 1 && args[0] == "money-divide-by-zero" {
         let invalid = Money(1m, Currency.USD) / Duration.FromTicks(0L)
-        Panic("Unexpected hourly fee: " + invalid.PerHour.Amount.ToString())
+        Panic("Unexpected hourly fee: " + (invalid * Duration.OneHour).Amount.ToString())
     }
-    CheckMoneyPerDuration()
+    if args.Length == 1 && args[0] == "zero-mass-basis" {
+        let invalid = Money(1m, Currency.USD) / Mass(0m)
+        Panic("Unexpected rate: " + invalid.ToString())
+    }
+    if args.Length == 1 && args[0] == "zero-change-period" {
+        let invalid = Mass.FromPounds(-2m) / Duration.FromTicks(0L)
+        Panic("Unexpected rate: " + invalid.ToString())
+    }
+    CheckDurationPrices()
+    CheckMassPricesAndChange()
     CheckMass()
     CheckTemperature()
     CheckParsing()

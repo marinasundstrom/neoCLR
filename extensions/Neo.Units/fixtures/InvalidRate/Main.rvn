@@ -1,0 +1,11 @@
+import Neo.Units.*
+import System.Globalization.*
+import System.Time.*
+
+func Main() {
+    let coffee = Money(80m, Currency.SEK) / Mass(1m)
+    let wrongDimension = coffee * Duration.OneHour
+    let sameDimension = Duration.OneHour / Duration.OneMinute
+    let reading = Temperature.FromCelsius(20m)!
+    let invalidBasis = Money(10m, Currency.USD) / reading
+}

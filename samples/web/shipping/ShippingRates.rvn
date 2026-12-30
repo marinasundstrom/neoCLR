@@ -1,3 +1,4 @@
+import Neo.Units.*
 import System.*
 import System.Collections.*
 import System.Concurrency.Tasks.*
@@ -7,14 +8,14 @@ import System.Optional.*
 import System.Result.*
 
 interface ShippingRates {
-    func Find(country: string) -> Task<Result<Optional<Money>, SqlError>>
+    func Find(country: string) -> Task<Result<Optional<Rate<Money, Mass>>, SqlError>>
 }
 
 class PostgresShippingRates : ShippingRates {
     private val database: SqlDatabase
     init(database: SqlDatabase) { self.database = database }
 
-    async func Find(country: string) -> Task<Result<Optional<Money>, SqlError>> {
+    async func Find(country: string) -> Task<Result<Optional<Rate<Money, Mass>>, SqlError>> {
         use connection = (await database.Open())?
         let parameters = ArrayList<SqlValue>()
         parameters.Add(SqlValue.Text(country))
@@ -24,6 +25,6 @@ class PostgresShippingRates : ShippingRates {
         let Ok(rate) = Decimal.Parse(text, Culture.Invariant) else { return Failure(SqlError.InvalidState("Invalid shipping rate")) }
         let Ok(code) = rows.Row(0).RequiredText("currency_code") else { return Failure(SqlError.InvalidState("Missing tariff currency")) }
         let Ok(currency) = Currency.Parse(code) else { return Failure(SqlError.InvalidState("Unknown tariff currency")) }
-        return Ok(Some(Money(rate, currency)))
+        return Ok(Some(Money(rate, currency) / Mass(1m)))
     }
 }

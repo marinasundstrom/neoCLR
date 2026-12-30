@@ -40,31 +40,55 @@ This trip averages 10 metres per second and covers 6 kilometres. The operators u
 
 The [negative compiler fixture](fixtures/InvalidAddition/Main.rvn) attempts `Length + Duration`. Raven reports `RAV0024` at the addition. Run the separate `UnitsChecks` executable with the guest argument `divide-by-zero` to exercise the panic and its nonzero exit status.
 
-## Calculate a price for a quoted period
+## Apply a rate to a quantity
 
-Import `Neo.Units.*` to divide a `Money` amount by a nonzero signed `Duration`.
-`MoneyPerDuration.QuotedMoney` and `Period` retain the original quote.
-`PerHour` calculates its hourly equivalent. Multiplication calculates the
-price directly from the quote in its original currency.
+A `Rate<N, D>` retains the original `Numerator` and nonzero `Denominator`.
+Multiplying by a quantity of type `D` gives a result of type `N`.
+Import `Neo.Units.*` to construct the supported pairs by division:
 
 ```raven
-let rate = Money(20m, Currency.SEK) / Duration.FromMinutes(30)
-let charge = rate * Duration.FromMinutes(45) // 30 SEK
+let hourly = Money(10m, Currency.USD) / Duration.OneHour
+let charge = hourly * Duration.FromMinutes(90) // 15 USD
+
+let perKilo = Money(80m, Currency.SEK) / Mass(1m)
+let price = perKilo * Mass.FromGrams(250m) // 20 SEK
+
+let weeklyChange = Mass.FromPounds(-2m) / Duration.FromHours(168)
+let change = weeklyChange * Duration.FromHours(84) // -1 pound
 ```
 
-`rate.ToString()` gives `20 SEK/30 min`. The general format uses the currency
-code and the largest exact unit among hours, minutes, seconds and 100 ns ticks.
-It omits the count when it is one, as in `10 USD/h`.
-Pass a number provider to `ToString("G", provider)` for localized numeric text.
-Pass a display period to compare rates on the same basis. For this quote,
-`rate.ToString(Duration.OneHour, Culture.Invariant)` gives `40 SEK/h`.
-Choosing two hours gives `80 SEK/2 h`.
-The [JSON sample](../../samples/money-per-duration) stores the amount, currency,
-period value and period unit separately.
+The same calculation uses exact decimal magnitudes in a consistent unit on each
+side. For money it preserves the currency; for mass it reconstructs a mass in
+kilograms. The time basis uses elapsed ticks. Computing from the original terms
+avoids rounding a rate to a one-unit price before use. Intermediate products
+and the result must fit Decimal. A zero denominator is invalid.
 
-A zero elapsed duration returns zero in the quoted currency. A zero quoted period
-panics. Calculations use signed ticks and Decimal arithmetic. Intermediate products
-and results must fit Decimal. A fractional result can round.
+For `20 SEK/30 min`, `rate.ToString(Duration.OneHour, Culture.Invariant)` displays
+`40 SEK/h`. A different display basis leaves the quote intact. Use
+`rate * Duration.OneHour` for the hourly amount. The [JSON sample](../../samples/money-per-duration)
+serializes the numerator and denominator of a `Rate<Money, Duration>`.
+
+### Which combinations are supported?
+
+| Numerator | Denominator | Applying the rate returns |
+| --- | --- | --- |
+| Money | Mass | Money in the original currency |
+| Money | Duration | Money in the original currency |
+| Mass change | Duration | A signed mass change |
+
+The division operators define the supported pairs. For example, a price per
+kilogram accepts grams or pounds through `Mass`, but applying it to a duration
+is a compile-time error. A temperature reading in Celsius has an arbitrary
+zero and cannot be used as a proportional pricing basis. Dividing one duration by another would describe a dimensionless fraction; this prototype does not produce a rate for that pair. The
+[negative fixture](fixtures/InvalidRate/Main.rvn) checks all three cases.
+`Length / Duration` continues to return `Speed`.
+
+A zero numerator or zero applied quantity is valid. A zero denominator cannot
+define a rate. A default-initialized rate struct has no valid basis; applying or
+formatting it faults. Signed numerator and denominator values support changes and
+reversals. Application rules such as positive parcel weight remain with the
+caller. The [shipping sample](../../samples/web/shipping) uses the per-mass
+price for its tariff lookup, parcel total and per-kilogram breakdown.
 
 The [operator import checks](fixtures/MoneyPerDurationImports/verify.py) compile
 consumers with each provider separately and with both import orders. If another

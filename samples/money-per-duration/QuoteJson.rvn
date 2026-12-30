@@ -4,15 +4,15 @@ import System.Data.Json.*
 import System.Globalization.*
 import System.Time.*
 
-func WriteQuote(rate: MoneyPerDuration) -> string {
-    let quoted = rate.QuotedMoney
+func WriteQuote(rate: Rate<Money, Duration>) -> string {
+    let quoted = rate.Numerator
     let amount = quoted.Amount
     let currency = quoted.Currency
     let money = JsonObject()
     money.Add("amount", JsonNumber.Parse(amount.ToString("G", Culture.Invariant))!)!
     money.Add("currency", JsonString(currency.Code))!
 
-    let ticks = rate.Period.Ticks
+    let ticks = rate.Denominator.Ticks
     var scale = 1L
     var symbol = "tick"
     if ticks % Duration.OneHour.Ticks == 0L {
@@ -33,7 +33,7 @@ func WriteQuote(rate: MoneyPerDuration) -> string {
     return quote.ToJsonString()!
 }
 
-func ReadQuote(text: string) -> MoneyPerDuration {
+func ReadQuote(text: string) -> Rate<Money, Duration> {
     let quote = (JsonObject)JsonSerializer.DeserializeNode(text)!
     let money = (JsonObject)quote["money"]
     let amount = (JsonNumber)money["amount"]
@@ -44,8 +44,8 @@ func ReadQuote(text: string) -> MoneyPerDuration {
     let symbol = (JsonString)period["unit"]
     let value = Int64.Parse(count.Text)!
     let fee = Money(Decimal.Parse(amount.Text)!, Currency.Parse(currency.Value)!)
-    if symbol.Value == "h" { return MoneyPerDuration(fee, Duration.FromHours(value)) }
-    if symbol.Value == "min" { return MoneyPerDuration(fee, Duration.FromMinutes(value)) }
-    if symbol.Value == "tick" { return MoneyPerDuration(fee, Duration.FromTicks(value)) }
+    if symbol.Value == "h" { return fee / Duration.FromHours(value) }
+    if symbol.Value == "min" { return fee / Duration.FromMinutes(value) }
+    if symbol.Value == "tick" { return fee / Duration.FromTicks(value) }
     Panic("Unknown quote period unit")
 }

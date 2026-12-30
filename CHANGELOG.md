@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-30
 
+- Prototyped `Neo.Units.Rate<TNumerator, TDenominator>` in place of `MoneyPerDuration`. Divide money by mass or duration, or signed mass change by duration, then multiply by a quantity of the denominator type. The shipping quote handler applies its tariff directly to the parcel mass. For hourly prices use `money / Duration.OneHour`, and read the quoted terms through `Numerator` and `Denominator`.
+
 - Added `Duration.OneHour`, `OneMinute`, `OneSecond`, `FromHours` and `FromMinutes` to `System.Time`. The factories accept signed whole counts and fault on tick overflow. `MoneyPerDuration` now requires an explicit period. Pass `Duration.OneHour` as the second argument when migrating an hourly quote.
 
 - Access and module-reference validation now borrow function operands. Linked function-return projection validation and dynamic-access type-argument analysis use the same visitor. The mutable and read-only paths share operand order and dependent-signature validation.

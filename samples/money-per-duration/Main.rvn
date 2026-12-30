@@ -4,10 +4,10 @@ import System.Globalization.*
 import System.Time.*
 
 func Main() {
-    let rate = MoneyPerDuration(Money(20m, Currency.SEK), Duration.FromMinutes(30))
+    let rate = Money(20m, Currency.SEK) / Duration.FromMinutes(30)
     let json = WriteQuote(rate)
     let restored = ReadQuote(json)
-    if restored.QuotedMoney != rate.QuotedMoney || restored.Period.Ticks != rate.Period.Ticks {
+    if restored.Numerator != rate.Numerator || restored.Denominator.Ticks != rate.Denominator.Ticks {
         Panic("JSON changed the quote")
     }
     let price = restored * Duration.FromMinutes(45)

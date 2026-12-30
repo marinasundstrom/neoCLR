@@ -1,3 +1,4 @@
+import Neo.Units.*
 import System.*
 import System.Concurrency.Tasks.*
 import System.Data.PostgreSql.*
@@ -47,7 +48,7 @@ async func Calculate(request: HttpServerRequest, rates: ShippingRates, views: Qu
     let Some(rate) = found else {
         return views.ErrorPage(404, "Unknown", destination, input)
     }
-    return views.Quote(kg, rate, destination, input)
+    return views.Quote(Mass(kg), rate, destination, input)
 }
 
 func LoadQuoteViews(accountsEnabled: bool = false) -> Result<QuoteViews, FileReadError | JsonStringMapError> {

@@ -4181,23 +4181,11 @@ Include `--with-humanizer` when building the native reference inputs for [Neo.Hu
 
 Include `--with-units` when preparing the native reference inputs for the [Neo.Units module](/docs/api/Neo/Units/). Its assembly, XML summaries and Markdown sidecars are generated from the same project.
 
-In the development API, `Neo.Units.MoneyDurationOperators` provides
-`Money / Duration -> MoneyPerDuration`. The divisor must be nonzero.
-`QuotedMoney` and `Period` retain the quote. `PerHour` calculates the equivalent one-hour amount.
-The general format displays the original amount, currency code and period (for example, `20 SEK/30 min`).
-`ToString(period: Duration, provider: FormatProvider)` displays the equivalent rate for any nonzero period.
-`MoneyPerDuration * Duration -> Money` computes the amount for a signed duration.
-
-Use `MoneyPerDuration(money, Duration.OneHour)` for an hourly quote.
-[Duration](/docs/api/System/Time/Duration/) also supplies `OneMinute`, `OneSecond` and signed whole-count factories `FromHours` and `FromMinutes`.
-
-The [rate type](/docs/api/Neo/Units/MoneyPerDuration/) and
-[division extension](/docs/api/Neo/Units/MoneyDurationOperators/) are in the native reference.
-When refreshing this slice, check the two equality operator links separately.
-The native renderer gives `==` and `!=` the same output filename; the reviewed snapshot
-uses `operator_Equality.html` for `==`. The extension overview shows its Raven
-declaration (`public extension MoneyDurationOperators for Money`).
-
+The typed-rate prototype uses [Rate](/docs/api/Neo/Units/Rate%602/) for a quoted numerator and nonzero denominator.
+[MoneyRates](/docs/api/Neo/Units/MoneyRates/) defines prices per mass or duration.
+[MassRates](/docs/api/Neo/Units/MassRates/) defines signed mass changes per duration.
+Multiplication by the denominator quantity returns the numerator type. The original terms determine equality.
+The snapshot uses a distinct `operator_Equality.html` route because RavenDoc maps `==` and `!=` to the same filename.
 
 [HumanizedInstant](/docs/api/Neo/Humanizer/HumanizedInstant/) and [HumanizedDuration](/docs/api/Neo/Humanizer/HumanizedDuration/) let a resource select elapsed-time wording or a standard timestamp or duration format.
 

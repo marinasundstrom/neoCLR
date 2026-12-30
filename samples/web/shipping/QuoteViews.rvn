@@ -1,3 +1,4 @@
+import Neo.Units.*
 import System.*
 import System.Concurrency.Tasks.*
 import System.Globalization.*
@@ -74,9 +75,9 @@ class QuoteViews {
     func ErrorPage(status: int, key: string, country: string, weight: string) -> QuotePage =>
         QuotePage(self, status, QuoteContent.Problem(key), country, weight)
 
-    func Quote(kg: Decimal, rate: Money, destination: string, input: string) -> QuotePage {
-        let total = Money(kg * rate.Amount, rate.Currency)
-        return QuotePage(self, 200, QuoteContent.Priced(kg, rate, total), destination, input)
+    func Quote(weight: Mass, rate: Rate<Money, Mass>, destination: string, input: string) -> QuotePage {
+        let total = rate * weight
+        return QuotePage(self, 200, QuoteContent.Priced(weight.Kilograms, rate * Mass(1m), total), destination, input)
     }
 
     private func RenderQuote(context: HttpContext, kg: Decimal, rate: Money, price: Money, country: string) -> string {

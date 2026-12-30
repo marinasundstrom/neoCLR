@@ -1,0 +1,121 @@
+module Neo.Units
+
+import System.*
+import System.Collections.*
+import System.Globalization.*
+import System.Time.*
+
+/// An original numerator and its nonzero denominator. Applying a rate returns a numerator.
+public struct Rate<TNumerator, TDenominator> : Formattable, EquatableTo<Rate<TNumerator, TDenominator>> {
+    /// The original quoted money or signed mass change.
+    val Numerator: TNumerator
+    /// The original mass or elapsed period for which the numerator was quoted.
+    val Denominator: TDenominator
+    private val amount: RateAmount<TNumerator>
+    private val basis: RateBasis<TDenominator>
+    private val quotedMagnitude: Decimal
+
+    internal init(numerator: TNumerator, denominator: TDenominator, amount: RateAmount<TNumerator>, basis: RateBasis<TDenominator>) {
+        let magnitude = basis.Magnitude(denominator)
+        if magnitude == 0m { Panic("A rate requires a nonzero denominator") }
+        Numerator = numerator
+        Denominator = denominator
+        self.amount = amount
+        self.basis = basis
+        quotedMagnitude = magnitude
+    }
+
+    /// Scales the numerator directly from the original terms.
+    static func *(rate: Rate<TNumerator, TDenominator>, quantity: TDenominator) -> TNumerator {
+        if rate.quotedMagnitude == 0m { Panic("A rate requires a nonzero denominator") }
+        let used = rate.basis.Magnitude(quantity)
+        if used == rate.quotedMagnitude { return rate.Numerator }
+        let scaled = rate.amount.Magnitude(rate.Numerator) * used / rate.quotedMagnitude
+        return rate.amount.WithMagnitude(rate.Numerator, scaled)
+    }
+
+    /// Compares the original terms, including currency for a monetary numerator.
+    func Equals(other: Rate<TNumerator, TDenominator>) -> bool =>
+        EqualityComparer.Default<TNumerator>().Equals(Numerator, other.Numerator) && quotedMagnitude == other.quotedMagnitude
+
+    override func Equals(other: Object?) -> bool => other is Rate<TNumerator, TDenominator> rate && Equals(rate)
+    override func GetHashCode() -> int => EqualityComparer.Default<TNumerator>().GetHashCode(Numerator) ^ quotedMagnitude.GetHashCode()
+    static func ==(left: Rate<TNumerator, TDenominator>, right: Rate<TNumerator, TDenominator>) -> bool => left.Equals(right)
+    static func !=(left: Rate<TNumerator, TDenominator>, right: Rate<TNumerator, TDenominator>) -> bool => !left.Equals(right)
+
+    override func ToString() -> string => ToString("G", Culture.Invariant)
+
+    /// Formats the quoted terms. The general format uses the supplied number provider.
+    func ToString(format: string, provider: FormatProvider) -> string {
+        if format != "" && format != "G" && format != "g" { Panic("Unsupported rate format") }
+        return ToString(Denominator, provider)
+    }
+
+    /// Formats the equivalent rate on another nonzero basis of the same dimension.
+    func ToString(quantity: TDenominator, provider: FormatProvider) -> string {
+        if quotedMagnitude == 0m { Panic("A rate requires a nonzero denominator") }
+        if basis.Magnitude(quantity) == 0m { Panic("A display basis must be nonzero") }
+        return amount.FormatNumerator(self * quantity, provider) + "/" + basis.FormatDenominator(quantity, provider)
+    }
+}
+
+internal interface RateBasis<T> {
+    func Magnitude(value: T) -> Decimal
+    func FormatDenominator(value: T, provider: FormatProvider) -> string
+}
+
+internal interface RateAmount<T> {
+    func Magnitude(value: T) -> Decimal
+    func WithMagnitude(original: T, magnitude: Decimal) -> T
+    func FormatNumerator(value: T, provider: FormatProvider) -> string
+}
+
+internal class MonetaryAmount : RateAmount<Money> {
+    func Magnitude(value: Money) -> Decimal => value.Amount
+    func WithMagnitude(original: Money, magnitude: Decimal) -> Money => Money(magnitude, original.Currency)
+    func FormatNumerator(value: Money, provider: FormatProvider) -> string =>
+        value.Amount.ToString("G", provider) + " " + value.Currency.Code
+}
+
+internal class MassMeasure : RateBasis<Mass>, RateAmount<Mass> {
+    func Magnitude(value: Mass) -> Decimal => value.Kilograms
+    func WithMagnitude(original: Mass, magnitude: Decimal) -> Mass => Mass(magnitude)
+    func FormatNumerator(value: Mass, provider: FormatProvider) -> string => value.ToString("kg", provider)
+    func FormatDenominator(value: Mass, provider: FormatProvider) -> string =>
+        if value.Kilograms == 1m { "kg" } else { value.ToString("kg", provider) }
+}
+
+internal class ElapsedBasis : RateBasis<Duration> {
+    func Magnitude(value: Duration) -> Decimal => Decimal(value.Ticks)
+    func FormatDenominator(value: Duration, provider: FormatProvider) -> string {
+        let ticks = value.Ticks
+        var unit = "tick"
+        var scale = 1L
+        if ticks % Duration.OneHour.Ticks == 0L {
+            unit = "h"
+            scale = Duration.OneHour.Ticks
+        } else if ticks % Duration.OneMinute.Ticks == 0L {
+            unit = "min"
+            scale = Duration.OneMinute.Ticks
+        } else if ticks % Duration.OneSecond.Ticks == 0L {
+            unit = "s"
+            scale = Duration.OneSecond.Ticks
+        }
+        let count = ticks / scale
+        return if count == 1L { unit } else { count.ToString("G", provider) + " " + unit }
+    }
+}
+
+/// Divides money by a mass or an elapsed duration to quote a price.
+public extension MoneyRates for Money {
+    static func /(money: Money, mass: Mass) -> Rate<Money, Mass> =>
+        Rate<Money, Mass>(money, mass, MonetaryAmount(), MassMeasure())
+    static func /(money: Money, period: Duration) -> Rate<Money, Duration> =>
+        Rate<Money, Duration>(money, period, MonetaryAmount(), ElapsedBasis())
+}
+
+/// Divides a signed change in mass by elapsed time.
+public extension MassRates for Mass {
+    static func /(change: Mass, period: Duration) -> Rate<Mass, Duration> =>
+        Rate<Mass, Duration>(change, period, MassMeasure(), ElapsedBasis())
+}
