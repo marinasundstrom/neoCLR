@@ -4188,6 +4188,13 @@ The general format displays the original amount, currency code and period (for e
 `ToString(period: Duration, provider: FormatProvider)` displays the equivalent rate for any nonzero period.
 `MoneyPerDuration * Duration -> Money` computes the amount for a signed duration.
 
+The [rate type](/docs/api/Neo/Units/MoneyPerDuration/) and
+[division extension](/docs/api/Neo/Units/MoneyDurationOperators/) are in the native reference.
+When refreshing this slice, check the two equality operator links separately.
+The native renderer gives `==` and `!=` the same output filename; the reviewed snapshot
+uses `operator_Equality.html` for `==`. The extension overview shows its Raven
+declaration (`public extension MoneyDurationOperators for Money`).
+
 
 [HumanizedInstant](/docs/api/Neo/Humanizer/HumanizedInstant/) and [HumanizedDuration](/docs/api/Neo/Humanizer/HumanizedDuration/) let a resource select elapsed-time wording or a standard timestamp or duration format.
 
