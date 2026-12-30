@@ -12,6 +12,14 @@ public record struct Mass(val Kilograms: Decimal) : Quantity, Formattable {
     type Unit = MassUnit
     private static val KilogramsPerPound: Decimal => 0.45359237m
 
+    /// Returns one mass in the selected unit.
+    static func One(unit: MassUnit) -> Mass {
+        if unit == MassUnit.Grams { return Mass.FromGrams(1m) }
+        if unit == MassUnit.Kilograms { return Mass(1m) }
+        if unit == MassUnit.Pounds { return Mass.FromPounds(1m) }
+        return Panic("Unknown mass unit")
+    }
+
     /// Constructs a mass from decimal grams.
     static func FromGrams(value: Decimal) -> Mass => Mass(value / 1000m)
     /// Converts international pounds to kilograms.
@@ -56,6 +64,9 @@ public record struct Mass(val Kilograms: Decimal) : Quantity, Formattable {
         return Format(unit, display, digits, provider)
     }
 
+    internal static func Symbol(unit: MassUnit) -> string =>
+        if unit == MassUnit.Grams { "g" } else if unit == MassUnit.Pounds { "lb" } else { "kg" }
+
     private func Format(unit: MassUnit, display: UnitDisplay, precision: int, provider: FormatProvider) -> string {
         let amount = match unit {
             .Grams => Grams
@@ -64,8 +75,7 @@ public record struct Mass(val Kilograms: Decimal) : Quantity, Formattable {
         }
         let numberFormat = if precision < 0 { "G" } else { "F" + precision.ToString() }
         if display == UnitDisplay.Symbol {
-            let symbol = if unit == MassUnit.Grams { "g" } else if unit == MassUnit.Pounds { "lb" } else { "kg" }
-            return amount.ToString(numberFormat, provider) + " " + symbol
+            return amount.ToString(numberFormat, provider) + " " + Symbol(unit)
         }
         let key = match unit {
             .Grams => "gram"

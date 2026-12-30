@@ -23,6 +23,16 @@ Just as speed times duration gives a distance, a monetary rate times duration gi
 
 Use `Money(10m, Currency.USD) / Duration.OneHour` for an hourly quote. Multiply by `Duration.OneHour` to compare hourly amounts. A quote retains its original terms for equality and JSON. [Rate API](/docs/api/Neo/Units/Rate%602/) · [Runnable price sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/money-per-duration)
 
+For a rate per single unit, use the unit selector directly. For a quantity on its own, use `Length.One(unit)` or `Mass.One(unit)`.
+
+```raven
+let hourly = Money(10m, Currency.USD) / TimeUnit.Hours
+let tariff = Money(48m, Currency.SEK) / MassUnit.Kilograms
+let price = tariff * Mass.FromGrams(250m) // 12 SEK
+let perPound = tariff.ToString(MassUnit.Pounds, Culture.Invariant) // 21.77243376 SEK/lb
+let speed = Length.One(LengthUnit.Miles) / TimeUnit.Hours
+```
+
 The shipping sample divides a tariff by mass. At 48 SEK per kilogram, a 2.5 kg parcel costs 120 SEK. The same rate type also models a change in mass: losing two pounds per week gives a one-pound loss over half a week. [Shipping sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/shipping)
 
 

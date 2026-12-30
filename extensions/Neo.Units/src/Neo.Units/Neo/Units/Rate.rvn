@@ -112,10 +112,25 @@ public extension MoneyRates for Money {
         Rate<Money, Mass>(money, mass, MonetaryAmount(), MassMeasure())
     static func /(money: Money, period: Duration) -> Rate<Money, Duration> =>
         Rate<Money, Duration>(money, period, MonetaryAmount(), ElapsedBasis())
+    /// Quotes the numerator per one selected unit.
+    static func /(money: Money, unit: MassUnit) -> Rate<Money, Mass> => money / Mass.One(unit)
+    /// Quotes the numerator per one selected unit.
+    static func /(money: Money, unit: TimeUnit) -> Rate<Money, Duration> => money / DurationUnits.One(unit)
 }
 
 /// Divides a signed change in mass by elapsed time.
 public extension MassRates for Mass {
     static func /(change: Mass, period: Duration) -> Rate<Mass, Duration> =>
         Rate<Mass, Duration>(change, period, MassMeasure(), ElapsedBasis())
+    /// Quotes the numerator per one selected unit.
+    static func /(change: Mass, unit: TimeUnit) -> Rate<Mass, Duration> => change / DurationUnits.One(unit)
+}
+
+/// Formats mass-based prices per one caller-selected mass unit.
+public extension MassPriceFormatting for Rate<Money, Mass> {
+    /// Converts the price to one selected mass unit and displays its symbol.
+    func ToString(unit: MassUnit, provider: FormatProvider) -> string {
+        let price = self * Mass.One(unit)
+        return price.Amount.ToString("G", provider) + " " + price.Currency.Code + "/" + Mass.Symbol(unit)
+    }
 }

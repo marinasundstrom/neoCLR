@@ -10,6 +10,14 @@ public record struct Length(val Meters: Decimal) : Quantity, Formattable {
 
     private static val MetersPerMile: Decimal => 1609.344m
 
+    /// Returns one length in the selected unit.
+    static func One(unit: LengthUnit) -> Length {
+        if unit == LengthUnit.Meters { return Length(1m) }
+        if unit == LengthUnit.Kilometers { return Length.FromKilometers(1m) }
+        if unit == LengthUnit.Miles { return Length.FromMiles(1m) }
+        return Panic("Unknown length unit")
+    }
+
     /// Parses a localized decimal and a case-sensitive unit symbol (m, km or mi).
     static func Parse(text: string, culture: Culture) -> Result<Length, QuantityParseError> {
         var symbol = ""
@@ -41,6 +49,9 @@ public record struct Length(val Meters: Decimal) : Quantity, Formattable {
     /// Returns average speed over a signed duration. Division by zero panics as in Decimal arithmetic.
     static func /(distance: Length, elapsed: Duration) -> Speed =>
         Speed(distance.Meters / DurationUnits.InSeconds(elapsed))
+
+    /// Calculates speed over one selected unit of elapsed time.
+    static func /(distance: Length, unit: TimeUnit) -> Speed => distance / DurationUnits.One(unit)
 
     /// Displays metres with the SI symbol and invariant decimal formatting.
     override func ToString() -> string => ToString(LengthUnit.Meters, UnitDisplay.Symbol, Culture.Invariant)

@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-30
 
-- Added `Neo.Units.Rate<TNumerator, TDenominator>` in place of `MoneyPerDuration`. Divide money by mass or duration, or signed mass change by duration, then multiply by a quantity of the denominator type. The shipping quote handler applies its tariff directly to the parcel mass. For hourly prices use `money / Duration.OneHour`, and read the quoted terms through `Numerator` and `Denominator`.
+- Added `Neo.Units.Rate<TNumerator, TDenominator>` in place of `MoneyPerDuration`. Divide money by mass or duration, or signed mass change by duration, then multiply by a quantity of the denominator type. The shipping quote handler applies its tariff directly to the parcel mass. Use `money / TimeUnit.Hours` or `money / MassUnit.Kilograms` for single-unit prices, and read the quoted terms through `Numerator` and `Denominator`. Format a mass-based price per gram, kilogram or international pound with the equivalent amount in the original currency.
 
 - Compared [Shipping startup with frozen inputs](docs/validation/shipping-warm-requests-20261229/startup-consolidation/README.md), including the selected method added by the Units update, dispatch target identities and local CPU and elapsed milestones. Recorded the scope of the two experimental verifier signature projections and the next proposed pre-entry measurement.
 

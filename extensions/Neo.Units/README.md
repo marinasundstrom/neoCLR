@@ -79,8 +79,8 @@ serializes the numerator and denominator of a `Rate<Money, Duration>`.
 The division operators define the supported pairs. For example, a price per
 kilogram accepts grams or pounds through `Mass`, but applying it to a duration
 is a compile-time error. A temperature reading in Celsius has an arbitrary
-zero and cannot be used as a proportional pricing basis. Dividing one duration by another would describe a dimensionless fraction; this prototype does not produce a rate for that pair. The
-[negative fixture](fixtures/InvalidRate/Main.rvn) checks all three cases.
+zero and cannot be used as a proportional pricing basis. Dividing one duration by another would describe a dimensionless fraction; the library reserves that pair. Unit selectors follow the same operator rules. For example, money divided by `LengthUnit.Meters` is a compile-time error. The
+[negative fixture](fixtures/InvalidRate/Main.rvn) checks these cases.
 `Length / Duration` continues to return `Speed`.
 
 A zero numerator or zero applied quantity is valid. A zero denominator cannot

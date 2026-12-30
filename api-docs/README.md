@@ -4181,10 +4181,10 @@ Include `--with-humanizer` when building the native reference inputs for [Neo.Hu
 
 Include `--with-units` when preparing the native reference inputs for the [Neo.Units module](/docs/api/Neo/Units/). Its assembly, XML summaries and Markdown sidecars are generated from the same project.
 
-The typed-rate prototype uses [Rate](/docs/api/Neo/Units/Rate%602/) for a quoted numerator and nonzero denominator.
+Neo.Units uses [Rate](/docs/api/Neo/Units/Rate%602/) for a quoted numerator and nonzero denominator.
 [MoneyRates](/docs/api/Neo/Units/MoneyRates/) defines prices per mass or duration.
-[MassRates](/docs/api/Neo/Units/MassRates/) defines signed mass changes per duration.
-Multiplication by the denominator quantity returns the numerator type. The original terms determine equality.
+[MassRates](/docs/api/Neo/Units/MassRates/) defines signed mass changes per duration. For a single-unit denominator, the division overloads accept [TimeUnit](/docs/api/Neo/Units/TimeUnit/) or, for mass-based prices, [MassUnit](/docs/api/Neo/Units/MassUnit/).
+Use [MassPriceFormatting](/docs/api/Neo/Units/MassPriceFormatting/) to display a monetary rate per gram, kilogram or pound. Multiplication by the denominator quantity returns the numerator type. The original terms determine equality.
 The snapshot uses a distinct `operator_Equality.html` route because RavenDoc maps `==` and `!=` to the same filename.
 
 [HumanizedInstant](/docs/api/Neo/Humanizer/HumanizedInstant/) and [HumanizedDuration](/docs/api/Neo/Humanizer/HumanizedDuration/) let a resource select elapsed-time wording or a standard timestamp or duration format.

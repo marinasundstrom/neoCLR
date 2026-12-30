@@ -13,7 +13,8 @@ expected = [
     "RAV0024: '*' is not supported for 'Rate<Money, Mass>' and 'Duration'.",
     "RAV0024: '/' is not supported for 'Duration' and 'Duration'.",
     "RAV0024: '/' is not supported for 'Money' and 'Temperature'.",
+    "RAV0024: '/' is not supported for 'Money' and 'LengthUnit'.",
 ]
 if run.returncode == 0 or sorted(errors) != sorted(expected):
-    sys.exit(run.stdout or "Expected the three unsupported rate operations to fail.")
+    sys.exit(run.stdout or "Expected the unsupported rate operations to fail.")
 print(*errors, sep="\n")
