@@ -1,0 +1,1732 @@
+{
+  "mode_names": [
+    "direct",
+    "prepared_direct",
+    "prepared_cached"
+  ],
+  "pass_fields": [
+    "elapsed_ns",
+    "process_cpu_ns",
+    "processed_methods"
+  ],
+  "stats_fields": [
+    "identity_requests",
+    "admission_refusals",
+    "negative_hits",
+    "negative_recomputations",
+    "positive_recomputations",
+    "conformance_fallbacks"
+  ],
+  "inputs": {
+    "runner": "29ae3e39ae33b5a805787cce9224b718770622df27e947155caf46f6201338ce",
+    "ShippingQuotes.dll": "fecc5191981c1cea73e6ee188a1143922507e74cfd8e3942673b20c78ec21485",
+    "qualified-host.dylib": "e4eae980b233f04fe15fe0a25341c67c8565c54ea230c1fc4524665c5f993feb",
+    "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+    "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+    "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+    "System.Data.PostgreSql.dll": "c97f08d2826bfeae1b28e65a9cc4ee369f3bf7a7b34bbc82d0a1faff5266875c",
+    "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+    "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+    "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+    "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+    "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+    "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+    "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+    "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+    "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+    "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+    "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+    "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+    "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+    "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+    "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+    "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+    "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+    "Neo.Units.dll": "a758aa4b6612a61296984cb98c4d58e5f2038fb9e172b721bd834456e9c6916d",
+    "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+    "ShippingQuotes.reflection.json": "604136a0c430c386c6e68f8b508fc804c480511cf3c2f74efe9d6104c7f8ed82"
+  },
+  "time_units": "raw phases in nanoseconds, summary and milestones in seconds; elapsed then process CPU",
+  "runs": [
+    {
+      "engine": "lazy",
+      "mode": 0,
+      "round": 1,
+      "exe_sha256": "29ae3e39ae33b5a805787cce9224b718770622df27e947155caf46f6201338ce",
+      "phases": [
+        {
+          "cache_header": 80,
+          "grid": [
+            36434470300,
+            33528917000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 0,
+          "other": [
+            66522706,
+            57704000
+          ],
+          "peak_inventory_bytes": 0,
+          "peak_owned_heap": 0,
+          "prep": [
+            6349006,
+            6542000
+          ],
+          "scope": [
+            36616682152,
+            33693806000
+          ],
+          "slots": 0,
+          "stats": [
+            0,
+            0,
+            0,
+            14156699,
+            37794,
+            0
+          ],
+          "tail": [
+            95622916,
+            94833000
+          ],
+          "types": 0
+        },
+        {
+          "cache_header": 80,
+          "grid": [
+            59374695519,
+            39132813000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 0,
+          "other": [
+            104722569,
+            75275000
+          ],
+          "peak_inventory_bytes": 0,
+          "peak_owned_heap": 0,
+          "prep": [
+            7459236,
+            7457000
+          ],
+          "scope": [
+            59670791649,
+            39338219000
+          ],
+          "slots": 0,
+          "stats": [
+            0,
+            0,
+            0,
+            14156699,
+            37794,
+            0
+          ],
+          "tail": [
+            466989834,
+            153665000
+          ],
+          "types": 0
+        }
+      ],
+      "passes": [
+        [
+          45214549083,
+          41306987000,
+          11392
+        ],
+        [
+          75049355416,
+          49224225000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          386.913,
+          278.05
+        ],
+        "output": [
+          387.599,
+          278.5
+        ],
+        "host": [
+          541.153,
+          395.3
+        ],
+        "listen": [
+          570.112,
+          422.21
+        ],
+        "page": [
+          590.986,
+          436.55
+        ],
+        "quote": [
+          604.79,
+          444.31
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075,
+      "summary": {
+        "identity": [
+          0.014,
+          0.014
+        ],
+        "conformance": [
+          96.665,
+          73.133
+        ],
+        "grid": [
+          95.809,
+          72.662
+        ],
+        "specialization": [
+          120.264,
+          90.531
+        ]
+      }
+    },
+    {
+      "engine": "eager",
+      "mode": 2,
+      "round": 1,
+      "exe_sha256": "29ae3e39ae33b5a805787cce9224b718770622df27e947155caf46f6201338ce",
+      "phases": [
+        {
+          "cache_header": 80,
+          "grid": [
+            20159737761,
+            18506362000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 1545587,
+          "other": [
+            70299125,
+            62041000
+          ],
+          "peak_inventory_bytes": 8192,
+          "peak_owned_heap": 1815923,
+          "prep": [
+            39714083,
+            35105000
+          ],
+          "scope": [
+            20344763958,
+            18672548000
+          ],
+          "slots": 262144,
+          "stats": [
+            34186,
+            0,
+            7278734,
+            6877965,
+            37794,
+            0
+          ],
+          "tail": [
+            201331958,
+            143671000
+          ],
+          "types": 3338
+        },
+        {
+          "cache_header": 80,
+          "grid": [
+            20153791386,
+            18454016000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 1545587,
+          "other": [
+            71308924,
+            63171000
+          ],
+          "peak_inventory_bytes": 8192,
+          "peak_owned_heap": 1815923,
+          "prep": [
+            36196622,
+            32437000
+          ],
+          "scope": [
+            20340869862,
+            18619685000
+          ],
+          "slots": 262144,
+          "stats": [
+            34186,
+            0,
+            7278734,
+            6877965,
+            37794,
+            0
+          ],
+          "tail": [
+            107302250,
+            104337000
+          ],
+          "types": 3338
+        }
+      ],
+      "passes": [
+        [
+          29910630959,
+          27166778000,
+          11392
+        ],
+        [
+          29720535958,
+          27143256000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          317.957,
+          252.53
+        ],
+        "output": [
+          318.532,
+          252.95
+        ],
+        "host": [
+          584.125,
+          498.82
+        ],
+        "listen": [
+          584.21,
+          498.86
+        ],
+        "page": [
+          584.254,
+          498.88
+        ],
+        "quote": [
+          584.357,
+          498.92
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075,
+      "summary": {
+        "identity": [
+          0.076,
+          0.068
+        ],
+        "conformance": [
+          40.777,
+          37.347
+        ],
+        "grid": [
+          40.314,
+          36.96
+        ],
+        "specialization": [
+          59.631,
+          54.31
+        ]
+      }
+    },
+    {
+      "engine": "lazy",
+      "mode": 1,
+      "round": 1,
+      "exe_sha256": "29ae3e39ae33b5a805787cce9224b718770622df27e947155caf46f6201338ce",
+      "phases": [
+        {
+          "cache_header": 80,
+          "grid": [
+            35484410864,
+            34364608000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 1545587,
+          "other": [
+            65627260,
+            64163000
+          ],
+          "peak_inventory_bytes": 8192,
+          "peak_owned_heap": 1553779,
+          "prep": [
+            36123407,
+            33775000
+          ],
+          "scope": [
+            35687390346,
+            34559469000
+          ],
+          "slots": 0,
+          "stats": [
+            34186,
+            0,
+            0,
+            14156699,
+            37794,
+            0
+          ],
+          "tail": [
+            96111792,
+            95860000
+          ],
+          "types": 3338
+        },
+        {
+          "cache_header": 80,
+          "grid": [
+            34056570878,
+            33324094000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 1545587,
+          "other": [
+            57520764,
+            55991000
+          ],
+          "peak_inventory_bytes": 8192,
+          "peak_owned_heap": 1553779,
+          "prep": [
+            31371993,
+            31085000
+          ],
+          "scope": [
+            34239553528,
+            33501057000
+          ],
+          "slots": 0,
+          "stats": [
+            34186,
+            0,
+            0,
+            14156699,
+            37794,
+            0
+          ],
+          "tail": [
+            141173250,
+            130338000
+          ],
+          "types": 3338
+        }
+      ],
+      "passes": [
+        [
+          44527529708,
+          42976982000,
+          11392
+        ],
+        [
+          42279543667,
+          41310809000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          344.207,
+          295.58
+        ],
+        "output": [
+          345.902,
+          296.18
+        ],
+        "host": [
+          509.048,
+          418.5
+        ],
+        "listen": [
+          562.616,
+          455.31
+        ],
+        "page": [
+          573.648,
+          465.45
+        ],
+        "quote": [
+          578.778,
+          470.27
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075,
+      "summary": {
+        "identity": [
+          0.067,
+          0.065
+        ],
+        "conformance": [
+          69.974,
+          68.102
+        ],
+        "grid": [
+          69.541,
+          67.689
+        ],
+        "specialization": [
+          86.807,
+          84.288
+        ]
+      }
+    },
+    {
+      "engine": "eager",
+      "mode": 1,
+      "round": 1,
+      "exe_sha256": "29ae3e39ae33b5a805787cce9224b718770622df27e947155caf46f6201338ce",
+      "phases": [
+        {
+          "cache_header": 80,
+          "grid": [
+            39345580900,
+            36440944000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 1545587,
+          "other": [
+            82931371,
+            67944000
+          ],
+          "peak_inventory_bytes": 8192,
+          "peak_owned_heap": 1553779,
+          "prep": [
+            34221587,
+            33262000
+          ],
+          "scope": [
+            39574854989,
+            36644284000
+          ],
+          "slots": 0,
+          "stats": [
+            34186,
+            0,
+            0,
+            14156699,
+            37794,
+            0
+          ],
+          "tail": [
+            168068792,
+            132869000
+          ],
+          "types": 3338
+        },
+        {
+          "cache_header": 80,
+          "grid": [
+            37026241316,
+            35656542000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 1545587,
+          "other": [
+            66993967,
+            64191000
+          ],
+          "peak_inventory_bytes": 8192,
+          "peak_owned_heap": 1553779,
+          "prep": [
+            33754616,
+            32947000
+          ],
+          "scope": [
+            37231216587,
+            35851468000
+          ],
+          "slots": 0,
+          "stats": [
+            34186,
+            0,
+            0,
+            14156699,
+            37794,
+            0
+          ],
+          "tail": [
+            103640417,
+            103024000
+          ],
+          "types": 3338
+        }
+      ],
+      "passes": [
+        [
+          50412555000,
+          45457871000,
+          11392
+        ],
+        [
+          46211700208,
+          44033041000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          254.397,
+          239.88
+        ],
+        "output": [
+          255.554,
+          240.3
+        ],
+        "host": [
+          477.846,
+          453.81
+        ],
+        "listen": [
+          477.909,
+          453.85
+        ],
+        "page": [
+          477.931,
+          453.86
+        ],
+        "quote": [
+          477.988,
+          453.9
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075,
+      "summary": {
+        "identity": [
+          0.068,
+          0.066
+        ],
+        "conformance": [
+          76.86,
+          72.534
+        ],
+        "grid": [
+          76.372,
+          72.097
+        ],
+        "specialization": [
+          96.624,
+          89.491
+        ]
+      }
+    },
+    {
+      "engine": "lazy",
+      "mode": 2,
+      "round": 1,
+      "exe_sha256": "29ae3e39ae33b5a805787cce9224b718770622df27e947155caf46f6201338ce",
+      "phases": [
+        {
+          "cache_header": 80,
+          "grid": [
+            15653602761,
+            15528421000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 1545587,
+          "other": [
+            58426899,
+            57767000
+          ],
+          "peak_inventory_bytes": 8192,
+          "peak_owned_heap": 1815923,
+          "prep": [
+            21551360,
+            21661000
+          ],
+          "scope": [
+            15788307814,
+            15658158000
+          ],
+          "slots": 262144,
+          "stats": [
+            34186,
+            0,
+            7278734,
+            6877965,
+            37794,
+            0
+          ],
+          "tail": [
+            128178292,
+            124791000
+          ],
+          "types": 3338
+        },
+        {
+          "cache_header": 80,
+          "grid": [
+            14512485010,
+            14479367000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 1545587,
+          "other": [
+            50408595,
+            49944000
+          ],
+          "peak_inventory_bytes": 8192,
+          "peak_owned_heap": 1815923,
+          "prep": [
+            20400823,
+            20388000
+          ],
+          "scope": [
+            14627737142,
+            14593338000
+          ],
+          "slots": 262144,
+          "stats": [
+            34186,
+            0,
+            7278734,
+            6877965,
+            37794,
+            0
+          ],
+          "tail": [
+            106452833,
+            105666000
+          ],
+          "types": 3338
+        }
+      ],
+      "passes": [
+        [
+          22362787750,
+          22179208000,
+          11392
+        ],
+        [
+          20487887875,
+          20415108000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          178.467,
+          176.93
+        ],
+        "output": [
+          178.993,
+          177.32
+        ],
+        "host": [
+          247.41,
+          244.95
+        ],
+        "listen": [
+          274.961,
+          271.86
+        ],
+        "page": [
+          287.261,
+          283.61
+        ],
+        "quote": [
+          292.71,
+          288.9
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075,
+      "summary": {
+        "identity": [
+          0.042,
+          0.042
+        ],
+        "conformance": [
+          30.5,
+          30.331
+        ],
+        "grid": [
+          30.166,
+          30.008
+        ],
+        "specialization": [
+          42.851,
+          42.594
+        ]
+      }
+    },
+    {
+      "engine": "eager",
+      "mode": 0,
+      "round": 1,
+      "exe_sha256": "29ae3e39ae33b5a805787cce9224b718770622df27e947155caf46f6201338ce",
+      "phases": [
+        {
+          "cache_header": 80,
+          "grid": [
+            28857977562,
+            28746454000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 0,
+          "other": [
+            48904732,
+            48827000
+          ],
+          "peak_inventory_bytes": 0,
+          "peak_owned_heap": 0,
+          "prep": [
+            5697461,
+            6070000
+          ],
+          "scope": [
+            28985314156,
+            28872605000
+          ],
+          "slots": 0,
+          "stats": [
+            0,
+            0,
+            0,
+            14156699,
+            37794,
+            0
+          ],
+          "tail": [
+            104328833,
+            97839000
+          ],
+          "types": 0
+        },
+        {
+          "cache_header": 80,
+          "grid": [
+            29278385805,
+            29145179000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 0,
+          "other": [
+            50173859,
+            50111000
+          ],
+          "peak_inventory_bytes": 0,
+          "peak_owned_heap": 0,
+          "prep": [
+            5743420,
+            6159000
+          ],
+          "scope": [
+            29414962982,
+            29279507000
+          ],
+          "slots": 0,
+          "stats": [
+            0,
+            0,
+            0,
+            14156699,
+            37794,
+            0
+          ],
+          "tail": [
+            95215708,
+            95032000
+          ],
+          "types": 0
+        }
+      ],
+      "passes": [
+        [
+          35080811833,
+          34930052000,
+          11392
+        ],
+        [
+          35803570625,
+          35622020000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          206.974,
+          204.67000000000002
+        ],
+        "output": [
+          207.483,
+          205.1
+        ],
+        "host": [
+          432.329,
+          420.87
+        ],
+        "listen": [
+          432.424,
+          420.93
+        ],
+        "page": [
+          432.45,
+          420.94
+        ],
+        "quote": [
+          432.535,
+          420.99
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075,
+      "summary": {
+        "identity": [
+          0.011,
+          0.012
+        ],
+        "conformance": [
+          58.49,
+          58.234
+        ],
+        "grid": [
+          58.136,
+          57.892
+        ],
+        "specialization": [
+          70.884,
+          70.552
+        ]
+      }
+    },
+    {
+      "engine": "eager",
+      "mode": 0,
+      "round": 2,
+      "exe_sha256": "29ae3e39ae33b5a805787cce9224b718770622df27e947155caf46f6201338ce",
+      "phases": [
+        {
+          "cache_header": 80,
+          "grid": [
+            37171740054,
+            35291856000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 0,
+          "other": [
+            62693647,
+            62001000
+          ],
+          "peak_inventory_bytes": 0,
+          "peak_owned_heap": 0,
+          "prep": [
+            6693648,
+            6910000
+          ],
+          "scope": [
+            37349140328,
+            35461613000
+          ],
+          "slots": 0,
+          "stats": [
+            0,
+            0,
+            0,
+            14156699,
+            37794,
+            0
+          ],
+          "tail": [
+            94227375,
+            94082000
+          ],
+          "types": 0
+        },
+        {
+          "cache_header": 80,
+          "grid": [
+            30759566531,
+            30596538000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 0,
+          "other": [
+            50432071,
+            50475000
+          ],
+          "peak_inventory_bytes": 0,
+          "peak_owned_heap": 0,
+          "prep": [
+            5625572,
+            6103000
+          ],
+          "scope": [
+            30898369528,
+            30732969000
+          ],
+          "slots": 0,
+          "stats": [
+            0,
+            0,
+            0,
+            14156699,
+            37794,
+            0
+          ],
+          "tail": [
+            99164792,
+            98990000
+          ],
+          "types": 0
+        }
+      ],
+      "passes": [
+        [
+          46565502500,
+          44082394000,
+          11392
+        ],
+        [
+          37391663833,
+          37189261000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          229.846,
+          223.7
+        ],
+        "output": [
+          230.443,
+          224.15
+        ],
+        "host": [
+          529.739,
+          481.76
+        ],
+        "listen": [
+          529.811,
+          481.8
+        ],
+        "page": [
+          529.834,
+          481.82
+        ],
+        "quote": [
+          529.91,
+          481.85
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075,
+      "summary": {
+        "identity": [
+          0.012,
+          0.013
+        ],
+        "conformance": [
+          68.316,
+          66.263
+        ],
+        "grid": [
+          67.931,
+          65.888
+        ],
+        "specialization": [
+          83.957,
+          81.272
+        ]
+      }
+    },
+    {
+      "engine": "lazy",
+      "mode": 2,
+      "round": 2,
+      "exe_sha256": "29ae3e39ae33b5a805787cce9224b718770622df27e947155caf46f6201338ce",
+      "phases": [
+        {
+          "cache_header": 80,
+          "grid": [
+            41310857817,
+            24021328000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 1545587,
+          "other": [
+            188949284,
+            94259000
+          ],
+          "peak_inventory_bytes": 8192,
+          "peak_owned_heap": 1815923,
+          "prep": [
+            90445009,
+            46424000
+          ],
+          "scope": [
+            41755488224,
+            24256281000
+          ],
+          "slots": 262144,
+          "stats": [
+            34186,
+            0,
+            7278734,
+            6877965,
+            37794,
+            0
+          ],
+          "tail": [
+            129225667,
+            124065000
+          ],
+          "types": 3338
+        },
+        {
+          "cache_header": 80,
+          "grid": [
+            28318745236,
+            21586265000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 1545587,
+          "other": [
+            107277883,
+            71448000
+          ],
+          "peak_inventory_bytes": 8192,
+          "peak_owned_heap": 1815923,
+          "prep": [
+            47110603,
+            36321000
+          ],
+          "scope": [
+            28579282089,
+            21772578000
+          ],
+          "slots": 262144,
+          "stats": [
+            34186,
+            0,
+            7278734,
+            6877965,
+            37794,
+            0
+          ],
+          "tail": [
+            409887375,
+            164655000
+          ],
+          "types": 3338
+        }
+      ],
+      "passes": [
+        [
+          66101722292,
+          37325309000,
+          11392
+        ],
+        [
+          43208322292,
+          32244058000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          409.663,
+          279.37
+        ],
+        "output": [
+          410.33,
+          279.9
+        ],
+        "host": [
+          625.474,
+          420.22
+        ],
+        "listen": [
+          704.275,
+          461.42
+        ],
+        "page": [
+          717.188,
+          473.49
+        ],
+        "quote": [
+          723.571,
+          479.45
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075,
+      "summary": {
+        "identity": [
+          0.138,
+          0.083
+        ],
+        "conformance": [
+          70.44,
+          46.069
+        ],
+        "grid": [
+          69.63,
+          45.608
+        ],
+        "specialization": [
+          109.31,
+          69.569
+        ]
+      }
+    },
+    {
+      "engine": "eager",
+      "mode": 1,
+      "round": 2,
+      "exe_sha256": "29ae3e39ae33b5a805787cce9224b718770622df27e947155caf46f6201338ce",
+      "phases": [
+        {
+          "cache_header": 80,
+          "grid": [
+            42349758216,
+            39389339000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 1545587,
+          "other": [
+            72066574,
+            66935000
+          ],
+          "peak_inventory_bytes": 8192,
+          "peak_owned_heap": 1553779,
+          "prep": [
+            37647649,
+            36813000
+          ],
+          "scope": [
+            42585021632,
+            39608182000
+          ],
+          "slots": 0,
+          "stats": [
+            34186,
+            0,
+            0,
+            14156699,
+            37794,
+            0
+          ],
+          "tail": [
+            115139500,
+            114098000
+          ],
+          "types": 3338
+        },
+        {
+          "cache_header": 80,
+          "grid": [
+            72559435090,
+            46915055000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 1545587,
+          "other": [
+            126179947,
+            79521000
+          ],
+          "peak_inventory_bytes": 8192,
+          "peak_owned_heap": 1553779,
+          "prep": [
+            117151935,
+            51976000
+          ],
+          "scope": [
+            73012191837,
+            47189678000
+          ],
+          "slots": 0,
+          "stats": [
+            34186,
+            0,
+            0,
+            14156699,
+            37794,
+            0
+          ],
+          "tail": [
+            152139125,
+            143936000
+          ],
+          "types": 3338
+        }
+      ],
+      "passes": [
+        [
+          53622036209,
+          49514189000,
+          11392
+        ],
+        [
+          94755526250,
+          60320224000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          515.718,
+          335.96
+        ],
+        "output": [
+          516.671,
+          336.42
+        ],
+        "host": [
+          800.971,
+          594.37
+        ],
+        "listen": [
+          801.014,
+          594.39
+        ],
+        "page": [
+          801.036,
+          594.41
+        ],
+        "quote": [
+          801.093,
+          594.45
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075,
+      "summary": {
+        "identity": [
+          0.155,
+          0.089
+        ],
+        "conformance": [
+          115.511,
+          86.821
+        ],
+        "grid": [
+          114.909,
+          86.304
+        ],
+        "specialization": [
+          148.378,
+          109.834
+        ]
+      }
+    },
+    {
+      "engine": "lazy",
+      "mode": 1,
+      "round": 2,
+      "exe_sha256": "29ae3e39ae33b5a805787cce9224b718770622df27e947155caf46f6201338ce",
+      "phases": [
+        {
+          "cache_header": 80,
+          "grid": [
+            41767619009,
+            38862918000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 1545587,
+          "other": [
+            64150276,
+            59077000
+          ],
+          "peak_inventory_bytes": 8192,
+          "peak_owned_heap": 1553779,
+          "prep": [
+            36307692,
+            33403000
+          ],
+          "scope": [
+            41995337793,
+            39063672000
+          ],
+          "slots": 0,
+          "stats": [
+            34186,
+            0,
+            0,
+            14156699,
+            37794,
+            0
+          ],
+          "tail": [
+            145143000,
+            129029000
+          ],
+          "types": 3338
+        },
+        {
+          "cache_header": 80,
+          "grid": [
+            41420250970,
+            38549020000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 1545587,
+          "other": [
+            65516544,
+            63718000
+          ],
+          "peak_inventory_bytes": 8192,
+          "peak_owned_heap": 1553779,
+          "prep": [
+            31165689,
+            30983000
+          ],
+          "scope": [
+            41637060543,
+            38751794000
+          ],
+          "slots": 0,
+          "stats": [
+            34186,
+            0,
+            0,
+            14156699,
+            37794,
+            0
+          ],
+          "tail": [
+            101767375,
+            101263000
+          ],
+          "types": 3338
+        }
+      ],
+      "passes": [
+        [
+          52124917083,
+          48088212000,
+          11392
+        ],
+        [
+          50633156500,
+          47260687000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          263.252,
+          250.1
+        ],
+        "output": [
+          263.823,
+          250.53
+        ],
+        "host": [
+          358.17,
+          341.24
+        ],
+        "listen": [
+          382.004,
+          364.89
+        ],
+        "page": [
+          391.314,
+          374.14
+        ],
+        "quote": [
+          395.664,
+          378.48
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075,
+      "summary": {
+        "identity": [
+          0.067,
+          0.064
+        ],
+        "conformance": [
+          83.682,
+          77.858
+        ],
+        "grid": [
+          83.188,
+          77.412
+        ],
+        "specialization": [
+          102.758,
+          95.349
+        ]
+      }
+    },
+    {
+      "engine": "eager",
+      "mode": 2,
+      "round": 2,
+      "exe_sha256": "29ae3e39ae33b5a805787cce9224b718770622df27e947155caf46f6201338ce",
+      "phases": [
+        {
+          "cache_header": 80,
+          "grid": [
+            18169897748,
+            17619850000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 1545587,
+          "other": [
+            55560172,
+            55162000
+          ],
+          "peak_inventory_bytes": 8192,
+          "peak_owned_heap": 1815923,
+          "prep": [
+            28116378,
+            28055000
+          ],
+          "scope": [
+            18317597710,
+            17762886000
+          ],
+          "slots": 262144,
+          "stats": [
+            34186,
+            0,
+            7278734,
+            6877965,
+            37794,
+            0
+          ],
+          "tail": [
+            111607750,
+            110758000
+          ],
+          "types": 3338
+        },
+        {
+          "cache_header": 80,
+          "grid": [
+            22514132369,
+            19370321000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 1545587,
+          "other": [
+            79859509,
+            74066000
+          ],
+          "peak_inventory_bytes": 8192,
+          "peak_owned_heap": 1815923,
+          "prep": [
+            34587632,
+            32808000
+          ],
+          "scope": [
+            22709534409,
+            19543884000
+          ],
+          "slots": 262144,
+          "stats": [
+            34186,
+            0,
+            7278734,
+            6877965,
+            37794,
+            0
+          ],
+          "tail": [
+            152103334,
+            128367000
+          ],
+          "types": 3338
+        }
+      ],
+      "passes": [
+        [
+          26400256209,
+          25527566000,
+          11392
+        ],
+        [
+          32758642250,
+          28175013000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          224.169,
+          210.02
+        ],
+        "output": [
+          224.862,
+          210.51
+        ],
+        "host": [
+          485.754,
+          453.45
+        ],
+        "listen": [
+          485.847,
+          453.49
+        ],
+        "page": [
+          485.886,
+          453.51
+        ],
+        "quote": [
+          485.976,
+          453.55
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075,
+      "summary": {
+        "identity": [
+          0.063,
+          0.061
+        ],
+        "conformance": [
+          41.093,
+          37.356
+        ],
+        "grid": [
+          40.684,
+          36.99
+        ],
+        "specialization": [
+          59.159,
+          53.703
+        ]
+      }
+    },
+    {
+      "engine": "lazy",
+      "mode": 0,
+      "round": 2,
+      "exe_sha256": "29ae3e39ae33b5a805787cce9224b718770622df27e947155caf46f6201338ce",
+      "phases": [
+        {
+          "cache_header": 80,
+          "grid": [
+            36829621552,
+            35684175000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 0,
+          "other": [
+            60569823,
+            54597000
+          ],
+          "peak_inventory_bytes": 0,
+          "peak_owned_heap": 0,
+          "prep": [
+            6672625,
+            6959000
+          ],
+          "scope": [
+            37004171191,
+            35845632000
+          ],
+          "slots": 0,
+          "stats": [
+            0,
+            0,
+            0,
+            14156699,
+            37794,
+            0
+          ],
+          "tail": [
+            91535709,
+            91470000
+          ],
+          "types": 0
+        },
+        {
+          "cache_header": 80,
+          "grid": [
+            32816424696,
+            32498867000
+          ],
+          "id_vec_header": 24,
+          "map_bytes": 0,
+          "other": [
+            53228846,
+            52842000
+          ],
+          "peak_inventory_bytes": 0,
+          "peak_owned_heap": 0,
+          "prep": [
+            5664509,
+            5903000
+          ],
+          "scope": [
+            32964211739,
+            32644142000
+          ],
+          "slots": 0,
+          "stats": [
+            0,
+            0,
+            0,
+            14156699,
+            37794,
+            0
+          ],
+          "tail": [
+            90904417,
+            90890000
+          ],
+          "types": 0
+        }
+      ],
+      "passes": [
+        [
+          45474870708,
+          44037824000,
+          11392
+        ],
+        [
+          40199313625,
+          39797305000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          235.012,
+          229.45
+        ],
+        "output": [
+          235.629,
+          229.85
+        ],
+        "host": [
+          313.217,
+          306.04
+        ],
+        "listen": [
+          338.901,
+          331.28
+        ],
+        "page": [
+          348.429,
+          340.75
+        ],
+        "quote": [
+          352.959,
+          345.26
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075,
+      "summary": {
+        "identity": [
+          0.012,
+          0.013
+        ],
+        "conformance": [
+          70.024,
+          68.552
+        ],
+        "grid": [
+          69.646,
+          68.183
+        ],
+        "specialization": [
+          85.674,
+          83.835
+        ]
+      }
+    }
+  ]
+}

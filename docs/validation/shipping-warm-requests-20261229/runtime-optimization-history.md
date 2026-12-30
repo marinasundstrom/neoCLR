@@ -34,4 +34,6 @@ A smaller ASP.NET Core reference app queried the same rates table with pooling d
 
 18. **Test remembering negative receiver checks within a pass.** A trace replay sized an exact-key block table at 256 KiB. It avoided 7,277,918 checks per pass. The two specialization passes went from 117.19 to 114.87 s on lazy JIT and from 92.57 to 192.75 s on eager JIT. The selected module and report matched byte for byte on both engines. Key lookup remained expensive, and the cache stays experimental. [Cache sizing and startup profile](negative-conformance/README.md)
 
+19. **Prepare receiver IDs when the ordered inventory grows.** Compared direct checks, prepared IDs with direct checks, and prepared IDs with negative caching in two serial rounds. Mean specialization CPU went from 87.18 to 56.08 s on lazy JIT and from 75.91 to 54.01 s on eager JIT. Keep the cache on the experiment branch. Continue using direct conformance checks on main and bootstrap. [CPU, elapsed time, memory and shipping results](prepared-conformance/README.md)
+
 The 24m 15s, 14m 12s, 8m 9s and 7m 23s observations belong to different lazy JIT experiments on a shared machine. Use the paired before/after result at each step. Multiplying the phase speedups or treating these observations as a controlled longitudinal benchmark would overstate what was measured.
