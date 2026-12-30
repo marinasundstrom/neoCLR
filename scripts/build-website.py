@@ -596,9 +596,9 @@ def main():
     web_downloads = downloads / 'neo-web'
     shutil.copytree(ROOT / 'samples/web', web_downloads, ignore=shutil.ignore_patterns('bin', 'obj'), dirs_exist_ok=True)
     shutil.make_archive(str(downloads / 'neo-web'), 'zip', web_downloads)
-    # The shipping app renders this template at runtime. Distribute it in the
-    # runnable archive without publishing its placeholders as a website page.
-    (web_downloads / 'shipping/quote.html').unlink()
+    # Keep shipping runtime templates in the runnable ZIP only.
+    for template in (web_downloads / 'shipping').rglob('*.html'):
+        template.unlink()
     http_downloads = downloads / 'http-client'
     http_downloads.mkdir()
     for name in ('Main.rvn', 'Overview.rvn', 'Handlers.rvn', 'HttpClient.rvnproj', 'Reference.cs', 'README.md', 'verify.py'):
