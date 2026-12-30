@@ -1,0 +1,216 @@
+diff --git a/runtime/codegen/src/jit.rs b/runtime/codegen/src/jit.rs
+index 70067df7a..e46ed5a02 100644
+--- a/runtime/codegen/src/jit.rs
++++ b/runtime/codegen/src/jit.rs
+@@ -355,0 +356 @@ impl PreparedManaged {
++        eprintln!("NEG_MARK host");
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index 9c129c4c3..fb449bceb 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -1111,0 +1112,2 @@ fn decode_module_bytes(
++
++mod size_probe;
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 751671c38..7e5ee3def 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -1841,0 +1842,3 @@ pub fn prepare(
++    eprintln!("NEG_MARK link");
++    serde_json::to_writer(std::io::BufWriter::new(std::fs::File::create(std::env::var("NEG_OUTPUT")?)?), &(&selected,&report))?;
++    eprintln!("NEG_MARK output");
+diff --git a/runtime/codegen/src/selection.rs b/runtime/codegen/src/selection.rs
+index a9da3ef4c..174e38748 100644
+--- a/runtime/codegen/src/selection.rs
++++ b/runtime/codegen/src/selection.rs
+@@ -1251,0 +1252 @@ pub(super) fn select_inventory_with_host_roots(
++    let at = std::time::Instant::now();
+@@ -1255 +1256 @@ pub(super) fn select_inventory_with_host_roots(
+-    input.with_metadata_lookups(|input| {
++    let result = input.with_metadata_lookups(|input| {
+@@ -1257 +1258,3 @@ pub(super) fn select_inventory_with_host_roots(
+-    })
++    });
++    eprintln!("NEG_SELECT {}", at.elapsed().as_nanos());
++    result
+diff --git a/runtime/codegen/src/size_probe.rs b/runtime/codegen/src/size_probe.rs
+new file mode 100644
+index 000000000..711407b14
+--- /dev/null
++++ b/runtime/codegen/src/size_probe.rs
+@@ -0,0 +1,43 @@
++// Private macOS measurement build. Count allocator-requested bytes on this thread
++// while the type map clones a key, inserts it and releases its old bucket array.
++use std::alloc::{GlobalAlloc, Layout, System};
++use std::cell::Cell;
++use std::time::Instant;
++
++thread_local! { static NET: Cell<Option<isize>> = const { Cell::new(None) }; }
++pub fn allocated(f: impl FnOnce()) -> usize {
++    NET.with(|c| {
++        assert!(c.replace(Some(0)).is_none());
++        f();
++        c.replace(None).unwrap().try_into().unwrap()
++    })
++}
++struct Meter;
++#[global_allocator]
++static ALLOC: Meter = Meter;
++unsafe impl GlobalAlloc for Meter {
++    unsafe fn alloc(&self, l: Layout) -> *mut u8 {
++        let p = unsafe { System.alloc(l) };
++        if !p.is_null() { NET.with(|c| if let Some(n) = c.get() { c.set(Some(n + l.size() as isize)) }); }
++        p
++    }
++    unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
++        NET.with(|c| if let Some(n) = c.get() { c.set(Some(n - l.size() as isize)) });
++        unsafe { System.dealloc(p,l) }
++    }
++    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
++        let out = unsafe { System.realloc(p,l,n) };
++        if !out.is_null() { NET.with(|c| if let Some(v) = c.get() { c.set(Some(v + n as isize - l.size() as isize)) }); }
++        out
++    }
++}
++unsafe extern "C" { fn clock_gettime_nsec_np(id: u32) -> u64; }
++pub fn cpu() -> u64 { unsafe { clock_gettime_nsec_np(12) } }
++pub struct Start(Instant, u64);
++impl Start {
++    pub fn new() -> Self { Self(Instant::now(),cpu()) }
++    pub fn end(self, total: &mut [u64;2]) {
++        total[0] += self.0.elapsed().as_nanos() as u64;
++        total[1] += cpu()-self.1;
++    }
++}
+diff --git a/runtime/codegen/src/specialization.rs b/runtime/codegen/src/specialization.rs
+index a7cc73af7..fbe4b5a9a 100644
+--- a/runtime/codegen/src/specialization.rs
++++ b/runtime/codegen/src/specialization.rs
+@@ -1262 +1262,2 @@ pub(crate) fn expand_tracking_methods(
+-    input.with_metadata_lookups(|input| {
++    let at = crate::size_probe::Start::new();
++    let result=input.with_metadata_lookups(|input| {
+@@ -1264 +1265,3 @@ pub(crate) fn expand_tracking_methods(
+-    })
++    });
++    let mut times=[0;2]; at.end(&mut times); eprintln!("EXPAND {} {} {}",times[0],times[1],processed_methods.len());
++    result
+@@ -1352,0 +1356 @@ fn expand_validated(
++    let prep = crate::size_probe::Start::new();
+@@ -1353,0 +1358 @@ fn expand_validated(
++    prep.end(&mut dispatch_conformance.prep);
+@@ -1562,0 +1568,2 @@ fn expand_validated(
++            let scope = crate::size_probe::Start::new();
++            let prep = crate::size_probe::Start::new();
+@@ -1564,0 +1572 @@ fn expand_validated(
++            prep.end(&mut dispatch_conformance.prep);
+@@ -1571,0 +1580 @@ fn expand_validated(
++                let resolution=crate::size_probe::Start::new();
+@@ -1577,0 +1587 @@ fn expand_validated(
++                resolution.end(&mut dispatch_conformance.other);
+@@ -1578,0 +1589 @@ fn expand_validated(
++            let inventory=crate::size_probe::Start::new();
+@@ -1581 +1592,3 @@ fn expand_validated(
+-            if !display {
++            inventory.end(&mut dispatch_conformance.other);
++            let prep=crate::size_probe::Start::new();
++            if !display && dispatch_conformance.mode != 0 {
+@@ -1583,0 +1597,2 @@ fn expand_validated(
++            prep.end(&mut dispatch_conformance.prep);
++            let grid=crate::size_probe::Start::new();
+@@ -1590 +1605 @@ fn expand_validated(
+-                            (receiver_ids[*index], target_id),
++                            (receiver_ids.get(*index).copied().flatten(), target_id),
+@@ -1592,0 +1608,4 @@ fn expand_validated(
++            let candidates: Vec<_> = candidates.collect();
++            grid.end(&mut dispatch_conformance.grid);
++            scope.end(&mut dispatch_conformance.scope);
++            dispatch_conformance.memory(receiver_ids.capacity()*size_of::<Option<u16>>());
+@@ -1952,0 +1972 @@ fn expand_validated(
++    let tail=crate::size_probe::Start::new();
+@@ -1953,0 +1974 @@ fn expand_validated(
++    let mut targets_ready = false;
+@@ -1960,0 +1982 @@ fn expand_validated(
++        let prep=crate::size_probe::Start::new();
+@@ -1961,0 +1984,21 @@ fn expand_validated(
++        if !targets_ready && dispatch_conformance.mode != 0 {
++            intrinsic_targets.extend(context.shapes.iter().filter_map(|shape| {
++                let original = &input.types[shape.source];
++                if shape.lexical_only
++                    || original.representation != neoclr::metadata::Representation::Interface
++                {
++                    return None;
++                }
++                let target = if shape.arguments.is_empty() {
++                    Type::Named(original.name.clone())
++                } else {
++                    Type::Constructed {
++                        definition: original.name.clone(),
++                        arguments: shape.arguments.clone(),
++                    }
++                };
++Some(dispatch_conformance.type_id(&target))
++            }));
++            targets_ready = true;
++        }
++        prep.end(&mut dispatch_conformance.prep);
+@@ -1981,4 +2024 @@ fn expand_validated(
+-                if target_index == intrinsic_targets.len() {
+-                    intrinsic_targets.push(dispatch_conformance.type_id(&target));
+-                }
+-                let target_id = intrinsic_targets[target_index];
++                let target_id = intrinsic_targets.get(target_index).copied().flatten();
+@@ -1991,0 +2032,2 @@ fn expand_validated(
++    tail.end(&mut dispatch_conformance.tail);
++    dispatch_conformance.memory(intrinsic_targets.capacity()*size_of::<Option<u16>>());
+diff --git a/runtime/codegen/src/specialization_conformance.rs b/runtime/codegen/src/specialization_conformance.rs
+index 380a90aec..abe58592e 100644
+--- a/runtime/codegen/src/specialization_conformance.rs
++++ b/runtime/codegen/src/specialization_conformance.rs
+@@ -57,0 +58,10 @@ pub(super) struct Conformance<'a> {
++    pub(super) mode: u8,
++    pub(super) prep: [u64;2],
++    pub(super) grid: [u64;2],
++    pub(super) other: [u64;2],
++    pub(super) scope: [u64;2],
++    pub(super) tail: [u64;2],
++    pub(super) map_bytes: usize,
++    pub(super) high_bytes: usize,
++    pub(super) peak_inventory_bytes: usize,
++    stats: [u64;6],
+@@ -65,0 +76,2 @@ impl<'a> Conformance<'a> {
++            mode: std::env::var("CONF_MODE").unwrap().parse().unwrap(),
++            prep:[0;2], grid:[0;2], other:[0;2], scope:[0;2], tail:[0;2], stats:[0;6], map_bytes:0,high_bytes:0,peak_inventory_bytes:0,
+@@ -72,0 +85,2 @@ impl<'a> Conformance<'a> {
++        if self.mode == 0 {return None;}
++        self.stats[0]+=1;
+@@ -76,0 +91 @@ impl<'a> Conformance<'a> {
++            self.stats[1]+=1;
+@@ -80 +95 @@ impl<'a> Conformance<'a> {
+-        self.types.insert(ty.clone(), id);
++        self.map_bytes += crate::size_probe::allocated(|| { self.types.insert(ty.clone(), id); });
+@@ -102,0 +118,5 @@ impl<'a> Conformance<'a> {
++        if self.mode != 2 {
++            let yes=crate::selection::implements_interface(self.source,receiver,target);
++            self.stats[if yes {4} else {3}]+=1;
++            return yes;
++        }
+@@ -103,0 +124 @@ impl<'a> Conformance<'a> {
++            self.stats[5]+=1;
+@@ -109,0 +131 @@ impl<'a> Conformance<'a> {
++            self.stats[2]+=1;
+@@ -112,0 +135 @@ impl<'a> Conformance<'a> {
++        self.stats[if answer {4} else {3}]+=1;
+@@ -186,0 +210,12 @@ mod tests {
++
++impl Conformance<'_> {
++    pub(super) fn memory(&mut self, ids: usize) {
++        self.peak_inventory_bytes=self.peak_inventory_bytes.max(ids);
++        self.high_bytes=self.high_bytes.max(self.map_bytes+self.negatives.slots.capacity()*size_of::<Block>()+ids);
++    }
++}
++impl Drop for Conformance<'_> {
++    fn drop(&mut self) {
++        eprintln!("CONF {}",serde_json::json!({"stats":self.stats,"prep":self.prep,"grid":self.grid,"scope":self.scope,"other":self.other,"tail":self.tail,"types":self.types.len(),"map_bytes":self.map_bytes,"slots":self.negatives.slots.capacity()*size_of::<Block>(),"peak_inventory_bytes":self.peak_inventory_bytes,"peak_owned_heap":self.high_bytes,"cache_header":size_of::<&neoclr::Module>()+size_of::<HashMap<Type,u16>>()+size_of::<NegativeBlocks>(),"id_vec_header":size_of::<Vec<Option<u16>>>()}));
++    }
++}

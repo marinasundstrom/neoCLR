@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-30 — Separating identity preparation from conformance
+
+The author asked to move receiver and target ID lookup outside the check loop, hold capacity and eviction constant, and add a prepared/direct control. They asked for phase CPU and elapsed time, complete cache storage and a default decision based on two-engine evidence. The assistant used twelve serial shipping launches, a shared executable and byte-equivalent selected modules and reports. Mean specialization CPU went from 87.18 to 56.08 s on lazy JIT and from 75.91 to 54.01 s on eager JIT. Keep the cache on the experiment branch. Continue using direct conformance checks on main and bootstrap. [Comparison and evidence](validation/shipping-warm-requests-20261229/prepared-conformance/README.md)
+
 ## 2026-12-30 — Remembering negative conformance results
 
 The author shared the split between first and repeated checks and left the implementation choice to the assistant. The assistant compared four table sizes on the recorded shipping traversal and limited reuse to one immutable module and pass. The chosen table avoided 51.4% of negative checks and left all positive checks on the existing path. The two specialization passes went from 117.19 to 114.87 s on lazy JIT and from 92.57 to 192.75 s on eager JIT. The assistant kept this implementation on the experiment branch. The results leave open whether reusing type IDs at inventory and contract boundaries could justify integration. [Cache sizing, correctness and runtime profile](validation/shipping-warm-requests-20261229/negative-conformance/README.md)
