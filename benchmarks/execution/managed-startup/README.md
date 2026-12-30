@@ -76,3 +76,5 @@ For the CoreCLR counter-only control, run `profile.py` with `--counters-only --p
 The [timing and phase tables](results/measurements.md) retain the separate units and scopes. The [input manifest](results/inputs.json) identifies the executables, application images, runtime configuration files and libraries. Raw [console trials](results/console.jsonl), [web trials](results/web.jsonl) and [diagnostic summaries](results/profiles.jsonl) support further comparisons.
 
 The [framework validation receipt experiment](framework-receipt/README.md) measures which native metadata checks can be reused across fresh JIT processes.
+
+The [combined-program verification and linking profile](combined-link/README.md) separates original-scope validation, typed verification and native selection on empty entry and compares framework verification reports across four applications.

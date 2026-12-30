@@ -1,0 +1,230 @@
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index 14346e19e7..c15ccae2f5 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -888,0 +889,2 @@ fn run_internal(
++    neoclr::link_profile::init();
++    let mut whole = neoclr::link_profile::Lap::new("total", true);
+@@ -898,0 +901,2 @@ fn run_internal(
++    whole.mark("prepare");
++    neoclr::link_profile::dump();
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 751671c384..e042ee9d7c 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -102,0 +103 @@ pub fn prepare(
++    let mut clock = neoclr::link_profile::Lap::new("native", true);
+@@ -134,0 +136,2 @@ pub fn prepare(
++    clock.mark("source_checks");
++    neoclr::link_profile::ORIGINAL.store(true,std::sync::atomic::Ordering::Relaxed);
+@@ -139,0 +143 @@ pub fn prepare(
++    clock.mark("original_link");
+@@ -143,0 +148,2 @@ pub fn prepare(
++    clock.mark("verify_and_drop_original");
++    neoclr::link_profile::ORIGINAL.store(false,std::sync::atomic::Ordering::Relaxed);
+@@ -203,0 +210 @@ pub fn prepare(
++    clock.mark("clone_and_join");
+@@ -205,0 +213 @@ pub fn prepare(
++    clock.mark("normalize_joined");
+@@ -207,0 +216 @@ pub fn prepare(
++    clock.mark("normalize_source");
+@@ -307,0 +317 @@ pub fn prepare(
++    clock.mark("relocate");
+@@ -323,0 +334 @@ pub fn prepare(
++    clock.mark("dynamic_access");
+@@ -602,0 +614 @@ pub fn prepare(
++    clock.mark("reflection_and_projections");
+@@ -614,0 +627 @@ pub fn prepare(
++    clock.mark("specialization");
+@@ -626,0 +640 @@ pub fn prepare(
++    clock.mark("select");
+@@ -726,0 +741 @@ pub fn prepare(
++    clock.mark("host_roots");
+@@ -1841,0 +1857 @@ pub fn prepare(
++    clock.mark("bindings_and_report");
+diff --git a/runtime/codegen/src/main.rs b/runtime/codegen/src/main.rs
+index 7677f1aac8..f4c2d935bd 100644
+--- a/runtime/codegen/src/main.rs
++++ b/runtime/codegen/src/main.rs
+@@ -0,0 +1,2 @@
++#[global_allocator]
++static DIAGNOSTIC_ALLOCATOR: neoclr::link_profile::Counting = neoclr::link_profile::Counting;
+diff --git a/src/lib.rs b/src/lib.rs
+index e9eca92e59..06fd7beaef 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -0,0 +1 @@
++pub mod link_profile;
+diff --git a/src/library.rs b/src/library.rs
+index e94564c84d..d2cd84ccde 100644
+--- a/src/library.rs
++++ b/src/library.rs
+@@ -35,0 +36 @@ pub(crate) fn link_modules_with_object_root(
++    let mut clock = crate::link_profile::Lap::original("link");
+@@ -81,0 +83 @@ pub(crate) fn link_modules_with_object_root(
++    clock.mark("source_lists");
+@@ -99,0 +102 @@ pub(crate) fn link_modules_with_object_root(
++    clock.mark("merge_and_ids");
+@@ -100,0 +104 @@ pub(crate) fn link_modules_with_object_root(
++    clock.mark("primitive_refs");
+@@ -101,0 +106 @@ pub(crate) fn link_modules_with_object_root(
++    clock.mark("normalize_combined");
+@@ -102,0 +108 @@ pub(crate) fn link_modules_with_object_root(
++    clock.mark("local_services");
+@@ -103,0 +110 @@ pub(crate) fn link_modules_with_object_root(
++    clock.mark("validate_linked");
+@@ -104,0 +112 @@ pub(crate) fn link_modules_with_object_root(
++    clock.mark("bind_members");
+@@ -109,0 +118 @@ pub(crate) fn link_modules_with_object_root(
++        clock.mark(if std::ptr::eq(source,application) {"normalize_application"} else if std::ptr::eq(source,&library) {"normalize_seed"} else {"normalize_dependency"});
+@@ -110,0 +120,2 @@ pub(crate) fn link_modules_with_object_root(
++        drop(normalized);
++        clock.mark(if std::ptr::eq(source,application) {"uses_application"} else if std::ptr::eq(source,&library) {"uses_seed"} else {"uses_dependency"});
+diff --git a/src/link_profile.rs b/src/link_profile.rs
+new file mode 100644
+index 0000000000..1ca339ffb1
+--- /dev/null
++++ b/src/link_profile.rs
+@@ -0,0 +1,85 @@
++//! Diagnostic counters for the serial managed-entry experiment.
++use std::alloc::{GlobalAlloc, Layout, System};
++use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
++use std::sync::{Mutex, OnceLock};
++use std::time::Instant;
++
++pub struct Counting;
++static CALLS: AtomicU64 = AtomicU64::new(0);
++static BYTES: AtomicU64 = AtomicU64::new(0);
++pub static ORIGINAL: AtomicBool = AtomicBool::new(false);
++unsafe impl GlobalAlloc for Counting {
++    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
++        CALLS.fetch_add(1, Relaxed);
++        BYTES.fetch_add(layout.size() as u64, Relaxed);
++        unsafe { System.alloc(layout) }
++    }
++    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, size: usize) -> *mut u8 {
++        CALLS.fetch_add(1, Relaxed);
++        BYTES.fetch_add(size as u64, Relaxed);
++        unsafe { System.realloc(ptr, layout, size) }
++    }
++    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
++        unsafe { System.dealloc(ptr, layout) }
++    }
++}
++
++type Sample = (&'static str, &'static str, u64, u64, u64, u64);
++static ROWS: OnceLock<Mutex<Vec<Sample>>> = OnceLock::new();
++pub fn init() {
++    ROWS.get_or_init(|| Mutex::new(Vec::with_capacity(256)));
++}
++pub fn dump() {
++    for (group, name, ns, wall, calls, bytes) in ROWS.get().unwrap().lock().unwrap().iter() {
++        eprintln!("LINK_PHASE {group} {name} {ns} {wall} {calls} {bytes}");
++    }
++}
++struct Snapshot {
++    cpu: u64,
++    time: Instant,
++    calls: u64,
++    bytes: u64,
++}
++impl Snapshot {
++    fn now() -> Self {
++        let mut t = unsafe { std::mem::zeroed() };
++        assert_eq!(
++            unsafe { libc::clock_gettime(libc::CLOCK_PROCESS_CPUTIME_ID, &mut t) },
++            0
++        );
++        Self {
++            cpu: t.tv_sec as u64 * 1_000_000_000 + t.tv_nsec as u64,
++            time: Instant::now(),
++            calls: CALLS.load(Relaxed),
++            bytes: BYTES.load(Relaxed),
++        }
++    }
++}
++pub struct Lap {
++    group: &'static str,
++    last: Option<Snapshot>,
++}
++impl Lap {
++    pub fn new(group: &'static str, enabled: bool) -> Self {
++        Self {
++            group,
++            last: enabled.then(Snapshot::now),
++        }
++    }
++    pub fn original(group: &'static str) -> Self {
++        Self::new(group, ORIGINAL.load(Relaxed))
++    }
++    pub fn mark(&mut self, phase: &'static str) {
++        let Some(old) = &self.last else { return };
++        let now = Snapshot::now();
++        ROWS.get().unwrap().lock().unwrap().push((
++            self.group,
++            phase,
++            now.cpu - old.cpu,
++            now.time.duration_since(old.time).as_nanos() as u64,
++            now.calls - old.calls,
++            now.bytes - old.bytes,
++        ));
++        self.last = Some(now);
++    }
++}
+diff --git a/src/verifier.rs b/src/verifier.rs
+index 5e942b0edd..7a0e82f960 100644
+--- a/src/verifier.rs
++++ b/src/verifier.rs
+@@ -40,0 +41 @@ fn analyze_indexed(module: &Module) -> Result<Verification, Fault> {
++    let mut clock = crate::link_profile::Lap::original("verification");
+@@ -48,0 +50 @@ fn analyze_indexed(module: &Module) -> Result<Verification, Fault> {
++    clock.mark("constructor_discovery");
+@@ -49,0 +52,3 @@ fn analyze_indexed(module: &Module) -> Result<Verification, Fault> {
++    let mut group = None;
++    let mut application_bodies = 0;
++    let mut framework_bodies = 0;
+@@ -50,0 +56,5 @@ fn analyze_indexed(module: &Module) -> Result<Verification, Fault> {
++        let current = if function.definition.as_ref().is_some_and(|id| id.module == module.name) {"application_bodies"} else {"framework_bodies"};
++        if group != Some(current) {
++            if let Some(previous) = group { clock.mark(previous); }
++            group = Some(current);
++        }
+@@ -72,0 +83 @@ fn analyze_indexed(module: &Module) -> Result<Verification, Fault> {
++        if group == Some("application_bodies") { application_bodies += 1; } else { framework_bodies += 1; }
+@@ -74,0 +86,12 @@ fn analyze_indexed(module: &Module) -> Result<Verification, Fault> {
++    if let Some(previous) = group { clock.mark(previous); }
++    if crate::link_profile::ORIGINAL.load(std::sync::atomic::Ordering::Relaxed) {
++        eprintln!("VERIFY_COUNTS {application_bodies} {framework_bodies} {}", constructors.len());
++    }
++    if crate::link_profile::ORIGINAL.load(std::sync::atomic::Ordering::Relaxed) {
++        if let Some(path) = std::env::var_os("LINK_PROFILE_AUDIT") {
++            let rows = functions.iter().filter(|f| f.definition.as_ref().is_some_and(|id| id.module != module.name)).map(|f|
++                serde_json::json!([f.function_index,f.definition,f.name,f.owner,f.parameters,f.instance,
++                                   f.maximum_stack,f.reachable_instructions])).collect::<Vec<_>>();
++            serde_json::to_writer(std::fs::File::create(path).unwrap(), &rows).unwrap();
++        }
++    }
+diff --git a/src/vm.rs b/src/vm.rs
+index a3bd5db4f7..5acc9761ca 100644
+--- a/src/vm.rs
++++ b/src/vm.rs
+@@ -389,0 +390 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    let mut clock = crate::link_profile::Lap::original("validation");
+@@ -411,0 +413 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    clock.mark("surfaces_and_enums");
+@@ -450,0 +453 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    clock.mark("ownership");
+@@ -608,0 +612 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    clock.mark("type_declarations");
+@@ -795,0 +800 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    clock.mark("function_signatures");
+@@ -816,0 +822 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    clock.mark("storage_categories");
+@@ -1491,0 +1498 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    clock.mark("function_validation");
+@@ -1629,0 +1637 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    clock.mark("property_and_attribute_validation");
+@@ -1632,0 +1641 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    clock.mark("access_inheritance_variance");
+@@ -1633,0 +1643 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    clock.mark("interfaces");
