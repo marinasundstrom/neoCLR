@@ -36,7 +36,14 @@ public class LengthFormatter : Formatter<Length, LengthFormat> {
             return writer.TryFormat(amount, options.NumberFormat, provider, numbers) && writer.TryWrite(symbol)
         }
         let rounded = Decimal.Round(amount, options.FractionDigits)
-        let unit = if options.Unit == LengthUnit.Miles { "mile" } else if options.Unit == LengthUnit.Kilometers { "kilometer" } else { "meter" }
+        let unit = match options.Unit {
+            .Kilometers => "kilometer"
+            .Miles => "mile"
+            .Nanometers => "nanometer"
+            .Centimeters => "centimeter"
+            .Feet => "foot"
+            _ => "meter"
+        }
         return names.TryWrite(unit, amount, rounded, options.FractionDigits, options.NumberFormat, provider, numbers, writer)
     }
 }

@@ -86,6 +86,24 @@ internal class UnitCatalogues : Localizer {
         if key == "pound.few" { return Some("{0} رطل") }
         if key == "pound.many" { return Some("{0} رطلًا") }
         if key == "pound.other" { return Some("{0} رطل") }
+        if key == "nanometer.zero" { return Some("{0} نانو متر") }
+        if key == "nanometer.one" { return Some("{0} نانو متر") }
+        if key == "nanometer.two" { return Some("{0} نانو متر") }
+        if key == "nanometer.few" { return Some("{0} نانو متر") }
+        if key == "nanometer.many" { return Some("{0} نانو متر") }
+        if key == "nanometer.other" { return Some("{0} نانو متر") }
+        if key == "centimeter.zero" { return Some("{0} سنتيمتر") }
+        if key == "centimeter.one" { return Some("{0} سنتيمتر") }
+        if key == "centimeter.two" { return Some("{0} سنتيمتر") }
+        if key == "centimeter.few" { return Some("{0} سنتيمتر") }
+        if key == "centimeter.many" { return Some("{0} سنتيمتر") }
+        if key == "centimeter.other" { return Some("{0} سنتيمتر") }
+        if key == "foot.zero" { return Some("{0} قدم") }
+        if key == "foot.one" { return Some("قدم") }
+        if key == "foot.two" { return Some("{0} قدم") }
+        if key == "foot.few" { return Some("{0} قدم") }
+        if key == "foot.many" { return Some("{0} قدم") }
+        if key == "foot.other" { return Some("{0} قدم") }
         return None
     }
 
@@ -114,6 +132,12 @@ internal class UnitCatalogues : Localizer {
         if key == "gram.other" { return Some("{0} grams") }
         if key == "pound.one" { return Some("{0} pound") }
         if key == "pound.other" { return Some("{0} pounds") }
+        if key == "nanometer.one" { return Some("{0} nanometre") }
+        if key == "nanometer.other" { return Some("{0} nanometres") }
+        if key == "centimeter.one" { return Some("{0} centimetre") }
+        if key == "centimeter.other" { return Some("{0} centimetres") }
+        if key == "foot.one" { return Some("{0} foot") }
+        if key == "foot.other" { return Some("{0} feet") }
         return None
     }
 
@@ -142,6 +166,12 @@ internal class UnitCatalogues : Localizer {
         if key == "gram.other" { return Some("{0} grammes") }
         if key == "pound.one" { return Some("{0} livre") }
         if key == "pound.other" { return Some("{0} livres") }
+        if key == "nanometer.one" { return Some("{0} nanomètre") }
+        if key == "nanometer.other" { return Some("{0} nanomètres") }
+        if key == "centimeter.one" { return Some("{0} centimètre") }
+        if key == "centimeter.other" { return Some("{0} centimètres") }
+        if key == "foot.one" { return Some("{0} pied") }
+        if key == "foot.other" { return Some("{0} pieds") }
         return None
     }
 
@@ -189,6 +219,18 @@ internal class UnitCatalogues : Localizer {
         if key == "pound.two" { return Some("{0} פאונד") }
         if key == "pound.many" { return Some("{0} פאונד") }
         if key == "pound.other" { return Some("{0} פאונד") }
+        if key == "nanometer.one" { return Some("{0} ננומטר") }
+        if key == "nanometer.two" { return Some("{0} ננומטרים") }
+        if key == "nanometer.many" { return Some("{0} ננומטרים") }
+        if key == "nanometer.other" { return Some("{0} ננומטרים") }
+        if key == "centimeter.one" { return Some("{0} סנטימטר") }
+        if key == "centimeter.two" { return Some("{0} סנטימטרים") }
+        if key == "centimeter.many" { return Some("{0} סנטימטרים") }
+        if key == "centimeter.other" { return Some("{0} סנטימטרים") }
+        if key == "foot.one" { return Some("{0} רגל") }
+        if key == "foot.two" { return Some("{0} רגל") }
+        if key == "foot.many" { return Some("{0} רגל") }
+        if key == "foot.other" { return Some("{0} רגל") }
         return None
     }
 
@@ -217,6 +259,12 @@ internal class UnitCatalogues : Localizer {
         if key == "gram.other" { return Some("{0} ग्राम") }
         if key == "pound.one" { return Some("{0} पौंड") }
         if key == "pound.other" { return Some("{0} पौंड") }
+        if key == "nanometer.one" { return Some("{0} नैनोमीटर") }
+        if key == "nanometer.other" { return Some("{0} नैनोमीटर") }
+        if key == "centimeter.one" { return Some("{0} सेंटीमीटर") }
+        if key == "centimeter.other" { return Some("{0} सेंटीमीटर") }
+        if key == "foot.one" { return Some("{0} फ़ुट") }
+        if key == "foot.other" { return Some("{0} फ़ीट") }
         return None
     }
 
@@ -245,6 +293,12 @@ internal class UnitCatalogues : Localizer {
         if key == "gram.other" { return Some("{0} grams") }
         if key == "pound.one" { return Some("{0} pound") }
         if key == "pound.other" { return Some("{0} pounds") }
+        if key == "nanometer.one" { return Some("{0} nanometer") }
+        if key == "nanometer.other" { return Some("{0} nanometers") }
+        if key == "centimeter.one" { return Some("{0} centimeter") }
+        if key == "centimeter.other" { return Some("{0} centimeters") }
+        if key == "foot.one" { return Some("{0} foot") }
+        if key == "foot.other" { return Some("{0} feet") }
         return None
     }
 
@@ -273,6 +327,12 @@ internal class UnitCatalogues : Localizer {
         if key == "gram.other" { return Some("{0} gram") }
         if key == "pound.one" { return Some("{0} pund") }
         if key == "pound.other" { return Some("{0} pund") }
+        if key == "nanometer.one" { return Some("{0} nanometer") }
+        if key == "nanometer.other" { return Some("{0} nanometer") }
+        if key == "centimeter.one" { return Some("{0} centimeter") }
+        if key == "centimeter.other" { return Some("{0} centimeter") }
+        if key == "foot.one" { return Some("{0} fot") }
+        if key == "foot.other" { return Some("{0} fot") }
         return None
     }
 

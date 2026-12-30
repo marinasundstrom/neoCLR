@@ -8,44 +8,63 @@ import System.Time.*
 /// A signed length stored in decimal metres.
 public record struct Length(val Meters: Decimal) : Quantity, Formattable {
     type Unit = LengthUnit
+    val Quantity<LengthUnit>.Info: QuantityInfo<LengthUnit>? => Length.Info
 
     private static val MetersPerMile: Decimal => 1609.344m
 
-    /// Describes length in metres, kilometres and international miles relative to the metre.
+    /// Describes the supported lengths and their exact factors relative to the metre.
     static val Info: QuantityInfo<LengthUnit> =>
         QuantityInfo<LengthUnit>("Length", LengthUnit.Meters, UnitInfos.ToFrozenList())
 
     private static val UnitInfos: UnitInfo<LengthUnit>[] => [
         Describe(LengthUnit.Meters),
         Describe(LengthUnit.Kilometers),
-        Describe(LengthUnit.Miles)
+        Describe(LengthUnit.Miles),
+        Describe(LengthUnit.Nanometers),
+        Describe(LengthUnit.Centimeters),
+        Describe(LengthUnit.Feet)
     ]
 
     private static func Describe(unit: LengthUnit) -> UnitInfo<LengthUnit> =>
         UnitInfo<LengthUnit>(unit, Symbol(unit), LengthUnit.Meters, One(unit).Meters)
 
     internal static func Symbol(unit: LengthUnit) -> string =>
-        if unit == LengthUnit.Miles { "mi" } else if unit == LengthUnit.Kilometers { "km" } else { "m" }
+        match unit {
+            .Kilometers => "km"
+            .Miles => "mi"
+            .Nanometers => "nm"
+            .Centimeters => "cm"
+            .Feet => "ft"
+            _ => "m"
+        }
 
     /// Returns one length in the selected unit.
     static func One(unit: LengthUnit) -> Length {
         if unit == LengthUnit.Meters { return Length(1m) }
         if unit == LengthUnit.Kilometers { return Length.FromKilometers(1m) }
         if unit == LengthUnit.Miles { return Length.FromMiles(1m) }
+        if unit == LengthUnit.Nanometers { return Length(0.000000001m) }
+        if unit == LengthUnit.Centimeters { return Length(0.01m) }
+        if unit == LengthUnit.Feet { return Length(0.3048m) }
         return Panic("Unknown length unit")
     }
 
-    /// Parses a localized decimal and a case-sensitive unit symbol (m, km or mi).
+    /// Parses a localized decimal and a case-sensitive unit symbol (m, km, mi, nm, cm or ft).
     static func Parse(text: string, culture: Culture) -> Result<Length, QuantityParseError> {
         var symbol = ""
         let number = QuantityParsing.Split(text, culture, out symbol)
-        if symbol != "m" && symbol != "km" && symbol != "mi" {
-            return Failure(QuantityParseError.UnsupportedUnit(symbol))
+        let unit = match symbol {
+            "m" => LengthUnit.Meters
+            "km" => LengthUnit.Kilometers
+            "mi" => LengthUnit.Miles
+            "nm" => LengthUnit.Nanometers
+            "cm" => LengthUnit.Centimeters
+            "ft" => LengthUnit.Feet
+            _ => return Failure(QuantityParseError.UnsupportedUnit(symbol))
         }
         let amount = QuantityParsing.Amount(number, culture)?
-        if symbol == "m" { return Ok(Length(amount)) }
-        let factor = if symbol == "km" { 1000m } else { MetersPerMile }
-        if Decimal.Abs(amount) > Decimal.MaxValue / factor {
+        let factor = One(unit).Meters
+        if factor > 1m && Decimal.Abs(amount) > Decimal.MaxValue / factor {
             return Failure(QuantityParseError.InvalidNumber(NumberParseError.Overflow()))
         }
         return Ok(Length(amount * factor))
@@ -73,7 +92,7 @@ public record struct Length(val Meters: Decimal) : Quantity, Formattable {
     /// Displays metres with the SI symbol and invariant decimal formatting.
     override func ToString() -> string => ToString(LengthUnit.Meters, UnitDisplay.Symbol, Culture.Invariant)
 
-    /// Uses the supplied numeric culture and a unit symbol (m, km, mi).
+    /// Uses the supplied numeric culture and a unit symbol (m, km, mi, nm, cm, ft).
     /// Append :name to a unit symbol (for example mi:name) to use its localized full name.
     /// An optional final :F0 through :F28 sets fractional digits after unit conversion.
     /// Empty, G and g use the default SI unit. Unit symbols are case-sensitive and unknown formats fault.
@@ -84,6 +103,9 @@ public record struct Length(val Meters: Decimal) : Quantity, Formattable {
             "" | "G" | "g" | "m" | "m:name" => LengthUnit.Meters
             "km" | "km:name" => LengthUnit.Kilometers
             "mi" | "mi:name" => LengthUnit.Miles
+            "nm" | "nm:name" => LengthUnit.Nanometers
+            "cm" | "cm:name" => LengthUnit.Centimeters
+            "ft" | "ft:name" => LengthUnit.Feet
             _ => UnitPlaceholder.Unsupported<LengthUnit>("Length")
         }
         let display = if unitFormat.EndsWith(":name") { UnitDisplay.FullName } else { UnitDisplay.Symbol }
@@ -100,12 +122,15 @@ public record struct Length(val Meters: Decimal) : Quantity, Formattable {
     internal func InUnit(unit: LengthUnit) -> Decimal {
         if unit == LengthUnit.Miles { return Miles }
         if unit == LengthUnit.Kilometers { return Kilometers }
+        if unit == LengthUnit.Nanometers || unit == LengthUnit.Centimeters || unit == LengthUnit.Feet {
+            return Meters / One(unit).Meters
+        }
         return Meters
     }
 }
 
 /// Selects the unit used to display a length.
-public enum LengthUnit { Meters, Kilometers, Miles }
+public enum LengthUnit { Meters, Kilometers, Miles, Nanometers, Centimeters, Feet }
 
 /// Selects a unit symbol or a localized full unit name.
 public enum UnitDisplay { Symbol, FullName }

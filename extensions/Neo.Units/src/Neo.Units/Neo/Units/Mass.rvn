@@ -11,6 +11,7 @@ public enum MassUnit { Kilograms, Grams, Pounds }
 /// A signed mass in kilograms. One international pound equals exactly 0.45359237 kg.
 public record struct Mass(val Kilograms: Decimal) : Quantity, Formattable {
     type Unit = MassUnit
+    val Quantity<MassUnit>.Info: QuantityInfo<MassUnit>? => Mass.Info
     private static val KilogramsPerPound: Decimal => 0.45359237m
 
     /// Describes mass, its kilogram base unit and its available unit selectors.

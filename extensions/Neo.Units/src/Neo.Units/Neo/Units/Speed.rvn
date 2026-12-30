@@ -8,6 +8,7 @@ import Neo.Localization.*
 /// A speed expressed in decimal metres per second.
 public record struct Speed(val MetersPerSecond: Decimal) : Quantity, Formattable {
     type Unit = SpeedUnit
+    val Quantity<SpeedUnit>.Info: QuantityInfo<SpeedUnit>? => null
 
     /// Parses a localized decimal and a case-sensitive unit symbol (m/s, km/h or mph).
     static func Parse(text: string, culture: Culture) -> Result<Speed, QuantityParseError> {

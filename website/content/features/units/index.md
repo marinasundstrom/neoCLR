@@ -38,7 +38,16 @@ A unit picker can enumerate `Mass.Info.Units`. The quantity descriptor gives the
 
 ## Choose a display unit
 
-`Length.Info.Units` uses the same descriptor as mass. Its entries give the number of metres per unit: 1 for `m`, 1000 for `km`, and exactly 1609.344 for the international mile (`mi`).
+`Length.Info.Units` describes metres, kilometres, international miles, nanometres, centimetres and international feet. For example, `Length.Parse("500 nm", Culture.Invariant)` reads 0.0000005 metres, and one international foot is exactly 0.3048 metres.
+
+Generic code can read `Quantity.Info` through the interface. Mass and length provide catalogues. Speed, temperature and temperature differences currently return `null`.
+
+```raven
+func Discover<T>(value: T) -> QuantityInfo<T::Unit>? where T: Neo.Units.Quantity {
+    let quantity: Quantity<T::Unit> = value
+    return quantity.Info
+}
+```
 
 ```raven
 func FormatQuantity<T>(value: T, unit: T::Unit, culture: Culture) -> string where T: Neo.Units.Quantity {

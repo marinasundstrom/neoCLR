@@ -22,5 +22,11 @@
   "gram.one": "{0} ग्राम",
   "gram.other": "{0} ग्राम",
   "pound.one": "{0} पौंड",
-  "pound.other": "{0} पौंड"
+  "pound.other": "{0} पौंड",
+  "nanometer.one": "{0} नैनोमीटर",
+  "nanometer.other": "{0} नैनोमीटर",
+  "centimeter.one": "{0} सेंटीमीटर",
+  "centimeter.other": "{0} सेंटीमीटर",
+  "foot.one": "{0} फ़ुट",
+  "foot.other": "{0} फ़ीट"
 }

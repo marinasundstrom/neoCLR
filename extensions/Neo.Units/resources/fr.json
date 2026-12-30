@@ -22,5 +22,11 @@
   "gram.one": "{0} gramme",
   "gram.other": "{0} grammes",
   "pound.one": "{0} livre",
-  "pound.other": "{0} livres"
+  "pound.other": "{0} livres",
+  "nanometer.one": "{0} nanomètre",
+  "nanometer.other": "{0} nanomètres",
+  "centimeter.one": "{0} centimètre",
+  "centimeter.other": "{0} centimètres",
+  "foot.one": "{0} pied",
+  "foot.other": "{0} pieds"
 }

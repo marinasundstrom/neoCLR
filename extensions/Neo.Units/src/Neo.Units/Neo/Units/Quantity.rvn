@@ -7,6 +7,9 @@ public interface Quantity {
     /// The display units supported by this quantity.
     type Unit
 
+    /// Describes this quantity when a unit catalogue is available.
+    val Info: QuantityInfo<Self::Unit>? { get }
+
     /// Formats the quantity in the selected unit using the requested label style and culture.
     func ToString(unit: Self::Unit, display: UnitDisplay, culture: Culture) -> string
 }

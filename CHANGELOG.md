@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-30
 
-- Prototyped typed unit discovery through `Mass.UnitInfos`. The `Mass.Info` and `Length.Info` descriptors expose the quantity name, base unit and read-only list of supported units. Length describes metres, kilometres and international miles. The shipping form offers per-kilogram and per-pound rates from the mass catalogue. Parcel totals use the original tariff and weight.
+- Prototyped typed unit discovery through `Mass.UnitInfos`. The `Mass.Info` and `Length.Info` descriptors expose the quantity name, base unit and read-only list of supported units. Generic consumers can discover catalogues through the nullable `Quantity.Info` instance property. Implementations without a catalogue return `null`. Length also supports nanometres, centimetres and international feet in discovery, parsing and localized display. The shipping form offers per-kilogram and per-pound rates from the mass catalogue. Parcel totals use the original tariff and weight.
 
 - Added `Neo.Units.Rate<TNumerator, TDenominator>` in place of `MoneyPerDuration`. Divide money by mass or duration, or signed mass change by duration, then multiply by a quantity of the denominator type. The shipping quote handler applies its tariff directly to the parcel mass. Use `money / TimeUnit.Hours` or `money / MassUnit.Kilograms` for single-unit prices, and read the quoted terms through `Numerator` and `Denominator`. Format a mass-based price per gram, kilogram or international pound with the equivalent amount in the original currency.
 

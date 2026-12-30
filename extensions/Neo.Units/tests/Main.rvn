@@ -10,9 +10,17 @@ func FormatQuantity<T>(value: T, unit: T::Unit, culture: Culture) -> string wher
     return value.ToString(unit, UnitDisplay.FullName, culture)
 }
 
+func Discover<T>(value: T) -> QuantityInfo<T::Unit>? where T: Neo.Units.Quantity {
+    let quantity: Quantity<T::Unit> = value
+    return quantity.Info
+}
+
 func CheckLengthInfo() {
-    let quantity: QuantityInfo<LengthUnit> = Length.Info
-    if quantity.Name != "Length" || quantity.BaseUnit != LengthUnit.Meters || quantity.Units.Count != 3 {
+    let quantity: QuantityInfo<LengthUnit> = Discover(Length(1m))!
+    let mass: QuantityInfo<MassUnit> = Discover(Mass(1m))!
+    if mass.BaseUnit != MassUnit.Kilograms || mass.Units.Count != 3 { Panic("Generic mass discovery") }
+    if Discover(Speed(1m)) != null { Panic("Speed has no unit catalogue yet") }
+    if quantity.Name != "Length" || quantity.BaseUnit != LengthUnit.Meters || quantity.Units.Count != 6 {
         Panic("Length quantity metadata")
     }
     let meters = quantity.Units[0]
@@ -22,6 +30,25 @@ func CheckLengthInfo() {
         kilometers.Unit != LengthUnit.Kilometers || kilometers.Symbol != "km" || kilometers.BaseUnitsPerUnit != 1000m ||
         miles.Unit != LengthUnit.Miles || miles.Symbol != "mi" || miles.BaseUnitsPerUnit != 1609.344m {
         Panic("Length unit selectors, symbols and exact factors")
+    }
+    let nm = Length.One(LengthUnit.Nanometers)
+    let cm = Length.One(LengthUnit.Centimeters)
+    let foot = Length.One(LengthUnit.Feet)
+    if nm.Meters != 0.000000001m || cm.Meters != 0.01m || foot.Meters != 0.3048m {
+        Panic("Nanometer, centimeter and international foot definitions")
+    }
+    if Length.Parse("500nm", Culture.Invariant)! != Length(0.0000005m) ||
+        Length.Parse("12,5 cm", Culture.SwedishSweden)! != Length(0.125m) ||
+        Length.Parse("2 ft", Culture.Invariant)! != Length(0.6096m) {
+        Panic("Reading scientific and common length units")
+    }
+    if Length(0.0000005m).ToString("nm:F0", Culture.Invariant) != "500 nm" ||
+        Length(0.125m).ToString("cm:F1", Culture.SwedishSweden) != "12,5 cm" ||
+        Length(0.6096m).ToString("ft:name:F0", Culture.Invariant) != "2 feet" {
+        Panic("Displaying scientific and common length units")
+    }
+    if quantity.Units[3].Symbol != "nm" || quantity.Units[4].Symbol != "cm" || quantity.Units[5].Symbol != "ft" {
+        Panic("Missing scientific or customary unit")
     }
     for info in quantity.Units {
         if info.BaseUnit != quantity.BaseUnit || info.BaseUnitsPerUnit != Length.One(info.Unit).Meters {

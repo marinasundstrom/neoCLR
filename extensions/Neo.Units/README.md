@@ -166,7 +166,7 @@ Decimal precision and require the displayed result to be representable.
 
 Pass the culture used for the number. `Length.Parse("1,5 km", Culture.SwedishSweden)`
 returns a length of 1500 metres. `Speed.Parse("36 km/h", Culture.Invariant)`
-returns a speed of 10 metres per second. The accepted symbols are `m`, `km`, `mi`
+returns a speed of 10 metres per second. The accepted symbols are `m`, `km`, `mi`, `nm`, `cm`, `ft`
 for length and `m/s`, `km/h`, `mph` for speed. Symbols are case-sensitive.
 A space between the number and symbol is optional.
 
@@ -176,6 +176,10 @@ is reported as an empty string. With a recognized symbol, an invalid localized
 number gives `InvalidNumber(NumberParseError.InvalidFormat)`. Numeric overflow,
 including conversion to the stored SI quantity, gives
 `InvalidNumber(NumberParseError.Overflow)`.
+
+## Discover units through a quantity
+
+Read the nullable `Info` property on a `Quantity<T::Unit>` interface value. The selector type stays specific to the quantity. Mass and length supply descriptors through this property and through their concrete static `Info` properties. Other quantity implementations can return `null` until a catalogue is available. Implementers of `Quantity` now need to supply this accessor.
 
 ## Format a quantity in its own unit
 

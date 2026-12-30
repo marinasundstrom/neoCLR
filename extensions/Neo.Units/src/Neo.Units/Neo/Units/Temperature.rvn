@@ -15,6 +15,7 @@ public record class TemperatureOverflowError(val Celsius: Decimal)
 /// An absolute temperature stored in decimal kelvins. The default value is absolute zero.
 public struct Temperature : Quantity, Formattable {
     type Unit = TemperatureUnit
+    val Quantity<TemperatureUnit>.Info: QuantityInfo<TemperatureUnit>? => null
 
     val Kelvin: Decimal
     private init(kelvin: Decimal) { Kelvin = kelvin }
@@ -71,6 +72,7 @@ public struct Temperature : Quantity, Formattable {
 /// A signed difference in decimal kelvins. Fahrenheit differences use only the scale factor.
 public record struct TemperatureDelta(val Kelvin: Decimal) : Quantity, Formattable {
     type Unit = TemperatureUnit
+    val Quantity<TemperatureUnit>.Info: QuantityInfo<TemperatureUnit>? => null
 
     static func FromCelsius(value: Decimal) -> TemperatureDelta => TemperatureDelta(value)
     static func FromFahrenheit(value: Decimal) -> TemperatureDelta => TemperatureDelta(value / 1.8m)

@@ -41,5 +41,17 @@
   "pound.one": "{0} פאונד",
   "pound.two": "{0} פאונד",
   "pound.many": "{0} פאונד",
-  "pound.other": "{0} פאונד"
+  "pound.other": "{0} פאונד",
+  "nanometer.one": "{0} ננומטר",
+  "nanometer.two": "{0} ננומטרים",
+  "nanometer.many": "{0} ננומטרים",
+  "nanometer.other": "{0} ננומטרים",
+  "centimeter.one": "{0} סנטימטר",
+  "centimeter.two": "{0} סנטימטרים",
+  "centimeter.many": "{0} סנטימטרים",
+  "centimeter.other": "{0} סנטימטרים",
+  "foot.one": "{0} רגל",
+  "foot.two": "{0} רגל",
+  "foot.many": "{0} רגל",
+  "foot.other": "{0} רגל"
 }
