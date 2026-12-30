@@ -1,0 +1,275 @@
+diff --git a/runtime/codegen/src/conformance_probe.rs b/runtime/codegen/src/conformance_probe.rs
+new file mode 100644
+index 000000000..3f91330ec
+--- /dev/null
++++ b/runtime/codegen/src/conformance_probe.rs
+@@ -0,0 +1,205 @@
++// Private macOS diagnostic. Ownership and all counters are outside the timed interval.
++use neoclr::{
++    Module,
++    metadata::{Representation, Type},
++};
++use std::{cell::RefCell, collections::HashMap, time::Instant};
++
++const KINDS: [&str; 5] = [
++    "class",
++    "invariant_interface",
++    "variant_or_lowered_interface",
++    "invariant_receiver_fallback",
++    "other_target",
++];
++unsafe extern "C" {
++    fn clock_gettime_nsec_np(id: u32) -> u64;
++}
++fn cpu() -> u64 {
++    unsafe { clock_gettime_nsec_np(16) }
++} // CLOCK_THREAD_CPUTIME_ID
++
++#[derive(Default)]
++struct Census {
++    epoch: u8,
++    ids: HashMap<Type, u32>,
++    // Full structural IDs. Low bit records the result; remaining bits record the last pass.
++    pairs: [HashMap<(u32, u32), u8>; 5],
++}
++thread_local! { static CENSUS: RefCell<Census> = RefCell::new(Census::default()); }
++impl Census {
++    fn id(&mut self, ty: &Type) -> u32 {
++        if let Some(&id) = self.ids.get(ty) {
++            return id;
++        }
++        let id = self.ids.len().try_into().unwrap();
++        self.ids.insert(ty.clone(), id);
++        id
++    }
++}
++#[derive(Clone, Copy, Default)]
++struct Stats {
++    calls: u64,
++    positive: u64,
++    batches: u64,
++    singletons: u64,
++    cpu: u64,
++    wall: u64,
++    distinct: u64,
++    distinct_pos: u64,
++}
++impl Stats {
++    fn add(&mut self, s: Self) {
++        self.calls += s.calls;
++        self.positive += s.positive;
++        self.batches += s.batches;
++        self.singletons += s.singletons;
++        self.cpu += s.cpu;
++        self.wall += s.wall;
++        self.distinct += s.distinct;
++        self.distinct_pos += s.distinct_pos;
++    }
++    fn json(self) -> serde_json::Value {
++        serde_json::json!({"calls":self.calls,"positive":self.positive,
++        "batches":self.batches,"singletons":self.singletons,"cpu_ns":self.cpu,"wall_ns":self.wall,
++        "distinct":self.distinct,"distinct_positive":self.distinct_pos})
++    }
++}
++pub(super) struct Probe {
++    audit: bool,
++    skipped: u64,
++    groups: [Stats; 5],
++    families: HashMap<(usize, String), Stats>,
++}
++impl Probe {
++    pub(super) fn new() -> Self {
++        let audit = std::env::var("KINDS_MODE").unwrap() == "audit";
++        if audit {
++            CENSUS.with_borrow_mut(|c| c.epoch += 1);
++        }
++        Self {
++            audit,
++            skipped: 0,
++            groups: Default::default(),
++            families: Default::default(),
++        }
++    }
++
++    pub(super) fn decisions(
++        &mut self,
++        module: &Module,
++        target: &Type,
++        owners: &[Type],
++        filter: &crate::receiver_filter::ReceiverFilter,
++        bit: Option<u64>,
++    ) -> Vec<bool> {
++        let kind = match module.type_definition(target).map(|d| d.representation) {
++            Some(Representation::Record) => 0,
++            Some(Representation::Interface)
++                if neoclr::native_metadata::interface_has_variance(module, target) =>
++            {
++                2
++            }
++            Some(Representation::Interface) if bit.is_some() => 1,
++            _ => 4,
++        };
++        let mut batches: [Vec<usize>; 5] = Default::default();
++        for (i, owner) in owners.iter().enumerate() {
++            if *owner == Type::String {
++                continue;
++            }
++            if bit.is_some_and(|b| filter.excludes(i, b)) {
++                if self.audit {
++                    assert!(!crate::selection::implements_interface(
++                        module, owner, target
++                    ));
++                }
++                self.skipped += 1;
++            } else {
++                let k = if kind == 1 && filter.unknown(i) {
++                    3
++                } else {
++                    kind
++                };
++                batches[k].push(i);
++            }
++        }
++        let mut accepted = vec![false; owners.len()];
++        for (k, indices) in batches
++            .iter()
++            .enumerate()
++            .filter(|(_, indices)| !indices.is_empty())
++        {
++            let mut s = Stats {
++                calls: indices.len() as u64,
++                batches: 1,
++                singletons: u64::from(indices.len() == 1),
++                ..Default::default()
++            };
++            let start = (!self.audit).then(|| (Instant::now(), cpu()));
++            for &i in indices {
++                accepted[i] = crate::selection::implements_interface(module, &owners[i], target);
++            }
++            if let Some((at, t)) = start {
++                s.cpu = cpu() - t;
++                s.wall = at.elapsed().as_nanos() as u64;
++            }
++            s.positive = indices.iter().filter(|&&i| accepted[i]).count() as u64;
++            if self.audit {
++                CENSUS.with_borrow_mut(|c| {
++                    let tid = c.id(target);
++                    for &i in indices {
++                        let pair = (c.id(&owners[i]), tid);
++                        let answer = u8::from(accepted[i]);
++                        let stamp = c.epoch * 2 + answer;
++                        let previous = c.pairs[k].insert(pair, stamp);
++                        if let Some(old) = previous {
++                            assert_eq!(old % 2, answer);
++                        }
++                        if previous != Some(stamp) {
++                            s.distinct += 1;
++                            s.distinct_pos += u64::from(answer);
++                        }
++                    }
++                });
++            }
++            self.groups[k].add(s);
++            self.families
++                .entry((k, target.definition_name().unwrap_or("<other>").to_owned()))
++                .or_default()
++                .add(s);
++        }
++        accepted
++    }
++    pub(super) fn report(&self) {
++        let mut groups = Vec::new();
++        for (k, name) in KINDS.iter().enumerate() {
++            let mut value = self.groups[k].json();
++            value["kind"] = (*name).into();
++            if self.audit {
++                value["distinct_through_pass"] = CENSUS.with_borrow(|c| c.pairs[k].len()).into();
++            }
++            groups.push(value);
++        }
++        let mut families: Vec<_> = self
++            .families
++            .iter()
++            .map(|((k, name), stats)| {
++                let mut value = stats.json();
++                value["kind"] = KINDS[*k].into();
++                value["target"] = name.as_str().into();
++                value
++            })
++            .collect();
++        families.sort_by(|a, b| {
++            a["kind"]
++                .as_str()
++                .cmp(&b["kind"].as_str())
++                .then(a["target"].as_str().cmp(&b["target"].as_str()))
++        });
++        eprintln!(
++            "KINDS {}",
++            serde_json::json!({"skipped":self.skipped,"groups":groups,"families":families})
++        );
++    }
++}
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index 7daf93373..9864c09c4 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -45,0 +46 @@ mod scalar_unions;
++mod conformance_probe;
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 751671c38..1c828fa67 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -1842 +1842,6 @@ pub fn prepare(
+-    Ok((selected, report))
++    let file=std::fs::File::create(std::env::var("KINDS_OUTPUT")?)?;
++    let mut writer=std::io::BufWriter::new(file);
++    serde_json::to_writer(&mut writer,&(&selected,&report))?;
++    std::io::Write::flush(&mut writer)?;
++    eprintln!("PROFILE_LINK_COMPLETE");
++    std::process::exit(0)
+diff --git a/runtime/codegen/src/receiver_filter.rs b/runtime/codegen/src/receiver_filter.rs
+index 6cee140a6..bfa4fbd85 100644
+--- a/runtime/codegen/src/receiver_filter.rs
++++ b/runtime/codegen/src/receiver_filter.rs
+@@ -48,0 +49 @@ pub(super) struct ReceiverFilter {
++    unknown: Vec<bool>,
+@@ -56,4 +57,5 @@ impl ReceiverFilter {
+-            self.masks.extend(
+-                new.iter()
+-                    .map(|owner| receiver_mask(module, owner).unwrap_or(u64::MAX)),
+-            );
++            for owner in new {
++                let mask=receiver_mask(module,owner);
++                self.unknown.push(mask.is_none());
++                self.masks.push(mask.unwrap_or(u64::MAX));
++            }
+@@ -62,0 +65,2 @@ impl ReceiverFilter {
++    pub(super) fn unknown(&self,index:usize)->bool { self.unknown[index] }
++
+diff --git a/runtime/codegen/src/specialization.rs b/runtime/codegen/src/specialization.rs
+index 730307d38..bb88ac139 100644
+--- a/runtime/codegen/src/specialization.rs
++++ b/runtime/codegen/src/specialization.rs
+@@ -1351,0 +1352 @@ fn expand_validated(
++    let mut probe=crate::conformance_probe::Probe::new();
+@@ -1586,15 +1587,3 @@ fn expand_validated(
+-            for (index, owner) in owners.iter().enumerate() {
+-                if *owner == Type::String
+-                    || target_bit.is_some_and(|bit| filter.excludes(index, bit))
+-                {
+-                    continue;
+-                }
+-                if !display
+-                    && !super::selection::implements_interface(
+-                        input,
+-                        owner,
+-                        contract.owner.as_ref().unwrap(),
+-                    )
+-                {
+-                    continue;
+-                }
++            let decisions=(!display).then(||probe.decisions(input,contract.owner.as_ref().unwrap(),owners,&filter,target_bit));
++            for (index,owner) in owners.iter().enumerate() {
++                if *owner==Type::String || decisions.as_ref().is_some_and(|a| !a[index]) {continue;}
+@@ -1688,0 +1678 @@ fn expand_validated(
++    probe.report();
