@@ -49,7 +49,7 @@ async func DirectQuote(views: QuoteViews) -> Task<Result<unit, TestFailure>> {
     let QuoteContent.Priced(_, unitPrice, price) = page.Content else {
         return Failure(TestFailure("Expected a priced parcel", "Priced", "other"))
     }
-    Assert.True(unitPrice == Money(48m, Currency.SEK), "500-gram tariff displayed per kilogram")?
+    Assert.True(unitPrice * Mass.One(MassUnit.Kilograms) == Money(48m, Currency.SEK), "500-gram tariff displayed per kilogram")?
     Assert.True(price.Amount == 120m, "2.5 kg at 48 SEK/kg costs 120 SEK")?
     Assert.Equal("SEK", price.Currency.Code)?
     Assert.Equal(1, rates.Lookups)?
@@ -83,6 +83,11 @@ async func ExpectContent(client: HttpClient, body: HttpContent, status: int, fra
 async func CheckForms(client: HttpClient) -> Task<Result<unit, TestFailure>> {
     (await Expect(client, "country=SE&weight=2.5", 200, "<strong>SEK 120.00</strong>"))?
     (await Expect(client, "country=US&weight=2.5", 200, "<strong>USD 15.00</strong>"))?
+    (await Expect(client, "country=SE&weight=2.5&priceUnit=kg", 200, "48 SEK/kg"))?
+    (await Expect(client, "country=SE&weight=2.5&priceUnit=lb", 200, "21.77243376 SEK/lb"))?
+    (await Expect(client, "country=SE&weight=2.5&priceUnit=lb", 200, "<strong>SEK 120.00</strong>"))?
+    (await Expect(client, "country=SE&weight=0&priceUnit=lb", 400, "value=\"lb\" selected"))?
+    (await Expect(client, "country=SE&weight=2.5&priceUnit=g", 400, "Choose a kilogram or pound"))?
     client.DefaultRequestHeaders = [HttpHeader("Accept-Language", "sv-SE")]
     (await Expect(client, "country=%53%45&weight=2%2E5", 200, "<strong>120,00 SEK</strong>"))?
     (await Expect(client, "country=FR&weight=2.5", 200, "<strong>13,00 EUR</strong>"))?

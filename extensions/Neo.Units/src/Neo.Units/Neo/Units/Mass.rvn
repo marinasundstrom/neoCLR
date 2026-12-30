@@ -12,6 +12,16 @@ public record struct Mass(val Kilograms: Decimal) : Quantity, Formattable {
     type Unit = MassUnit
     private static val KilogramsPerPound: Decimal => 0.45359237m
 
+    /// Lists the supported mass selectors and symbols in a fresh array.
+    static val UnitInfos: UnitInfo<MassUnit>[] => [
+        Describe(MassUnit.Kilograms),
+        Describe(MassUnit.Grams),
+        Describe(MassUnit.Pounds)
+    ]
+
+    private static func Describe(unit: MassUnit) -> UnitInfo<MassUnit> =>
+        UnitInfo<MassUnit>(unit, Symbol(unit), MassUnit.Kilograms, One(unit).Kilograms)
+
     /// Returns one mass in the selected unit.
     static func One(unit: MassUnit) -> Mass {
         if unit == MassUnit.Grams { return Mass.FromGrams(1m) }

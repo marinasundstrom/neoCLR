@@ -12,7 +12,7 @@ import Neo.Web.HttpContext
 union QuoteContent {
     case Empty
     case Problem(key: string)
-    case Priced(kg: Decimal, rate: Money, total: Money)
+    case Priced(kg: Decimal, rate: Rate<Money, Mass>, total: Money)
 }
 
 class QuotePage : HttpResult {
@@ -20,18 +20,20 @@ class QuotePage : HttpResult {
     val Content: QuoteContent
     private val views: QuoteViews
     private val country: string
+    private val unit: MassUnit
     private val weight: string
 
-    init(views: QuoteViews, status: int, content: QuoteContent, country: string, weight: string) {
+    init(views: QuoteViews, status: int, content: QuoteContent, country: string, weight: string, unit: MassUnit) {
         self.views = views
         StatusCode = status
         Content = content
         self.country = country
+        self.unit = unit
         self.weight = weight
     }
 
     func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> {
-        let html = views.Render(context, self, country, weight)
+        let html = views.Render(context, self, country, weight, unit)
         let content = HttpStringContent.Create(html, MediaType.Parse("text/html; charset=utf-8")!)!
         context.Response.Respond((HttpStatusCode)StatusCode, content)
         return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
@@ -54,36 +56,45 @@ class QuoteViews {
     private func Messages(context: HttpContext) -> Localizer =>
         if context.UILanguage.Code == "sv" { swedish } else { english }
 
-    func Render(context: HttpContext, page: QuotePage, country: string, weight: string) -> string {
+    func Render(context: HttpContext, page: QuotePage, country: string, weight: string, unit: MassUnit) -> string {
         let result = match page.Content {
             QuoteContent.Empty => ""
             QuoteContent.Problem(let key) => Escape(Messages(context)[key])
-            QuoteContent.Priced(let kg, let rate, let total) => RenderQuote(context, kg, rate, total, country)
+            QuoteContent.Priced(let kg, let rate, let total) => RenderQuote(context, kg, rate, total, country, unit)
         }
         let messages = Messages(context)
         var html = source.Replace("@lang", context.UILanguage.Code)
-        for key in ["SignIn", "Title", "Intro", "Country", "Sweden", "France", "USA", "Weight", "Submit", "Result"] {
+        for key in ["SignIn", "Title", "Intro", "Country", "Sweden", "France", "USA", "Weight", "PriceUnit", "Submit", "Result"] {
             html = html.Replace("@" + key, Escape(messages[key]))
         }
         html = html.Replace("@weightValue", Escape(weight))
         for code in ["SE", "FR", "US"] {
             html = html.Replace("@" + code, if country == code { "selected" } else { "" })
         }
+        var options = ""
+        for info in Mass.UnitInfos {
+            if IsShippingPriceUnit(info.Unit) {
+                let selected = if info.Unit == unit { " selected" } else { "" }
+                let name = Mass.One(info.Unit).ToString(info.Unit, UnitDisplay.FullName, context.Culture)
+                options += "<option value=\"" + Escape(info.Symbol) + "\"" + selected + ">" + Escape(name) + "</option>"
+            }
+        }
+        html = html.Replace("<!-- price units -->", options)
         return html.Replace("<!-- quote -->", result)
     }
 
-    func ErrorPage(status: int, key: string, country: string, weight: string) -> QuotePage =>
-        QuotePage(self, status, QuoteContent.Problem(key), country, weight)
+    func ErrorPage(status: int, key: string, country: string, weight: string, unit: MassUnit) -> QuotePage =>
+        QuotePage(self, status, QuoteContent.Problem(key), country, weight, unit)
 
-    func Quote(weight: Mass, rate: Rate<Money, Mass>, destination: string, input: string) -> QuotePage {
+    func Quote(weight: Mass, rate: Rate<Money, Mass>, destination: string, input: string, unit: MassUnit) -> QuotePage {
         let total = rate * weight
-        return QuotePage(self, 200, QuoteContent.Priced(weight.Kilograms, rate * Mass(1m), total), destination, input)
+        return QuotePage(self, 200, QuoteContent.Priced(weight.Kilograms, rate, total), destination, input, unit)
     }
 
-    private func RenderQuote(context: HttpContext, kg: Decimal, rate: Money, price: Money, country: string) -> string {
+    private func RenderQuote(context: HttpContext, kg: Decimal, rate: Rate<Money, Mass>, price: Money, country: string, unit: MassUnit) -> string {
         let messages = Messages(context)
         let total = currency.Format(price, "C", context.Culture)
-        let detail = messages.Format("Breakdown", context.Culture, kg, currency.Format(rate, "C", context.Culture))
+        let detail = messages.Format("Breakdown", context.Culture, kg, rate.ToString(unit, context.Culture))
         var action = ""
         if accountsEnabled {
             let grams = (kg * 1000m).ToString("F0", Culture.Invariant)
@@ -96,3 +107,5 @@ class QuoteViews {
 
 func Escape(text: string) -> string =>
     text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;")
+
+func IsShippingPriceUnit(unit: MassUnit) -> bool => unit == MassUnit.Kilograms || unit == MassUnit.Pounds

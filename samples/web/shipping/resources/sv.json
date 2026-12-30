@@ -7,13 +7,15 @@
   "Sweden": "Sverige",
   "France": "Frankrike",
   "USA": "USA",
+  "PriceUnit": "Visa pris per",
+  "InvalidUnit": "Välj pris per kilogram eller pund.",
   "Weight": "Paketets vikt (kg)",
   "Submit": "Beräkna pris",
   "Result": "Ditt fraktpris",
   "InvalidWeight": "Ange en vikt från 0,001 till 1 000 kg i hela gram.",
   "Unavailable": "Priserna är tillfälligt otillgängliga. Försök igen.",
   "Unknown": "Det finns inget pris för den här destinationen.",
-  "Breakdown": "{0:G} kg till {1} per kg",
+  "Breakdown": "{0:G} kg till {1}",
   "UseForm": "Skicka paketformuläret för att beräkna priset.",
   "InvalidForm": "Ange ett destinationsland och en vikt."
 }

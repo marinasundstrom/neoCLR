@@ -16,39 +16,53 @@ import Neo.Web.Http.*
 import Neo.Web.HttpContext
 
 func Home(views: QuoteViews) -> QuotePage =>
-    QuotePage(views, 200, QuoteContent.Empty, "SE", "")
+    QuotePage(views, 200, QuoteContent.Empty, "SE", "", MassUnit.Kilograms)
 
 async func Calculate(request: HttpServerRequest, rates: ShippingRates, views: QuoteViews) -> Task<QuotePage> {
     let read = await request.ReadForm()
     if read is Failure(HttpFormError.UnsupportedContentType) {
-        return views.ErrorPage(415, "UseForm", "", "")
+        return views.ErrorPage(415, "UseForm", "", "", MassUnit.Kilograms)
     }
-    let Ok(form) = read else { return views.ErrorPage(400, "InvalidForm", "", "") }
-    if form.Fields.Count != 2 || form.Files.Count != 0 {
-        return views.ErrorPage(400, "InvalidForm", "", "")
+    let Ok(form) = read else { return views.ErrorPage(400, "InvalidForm", "", "", MassUnit.Kilograms) }
+    if (form.Fields.Count != 2 && form.Fields.Count != 3) || form.Files.Count != 0 {
+        return views.ErrorPage(400, "InvalidForm", "", "", MassUnit.Kilograms)
     }
     let Some(country) = form.GetSingle("country") else {
-        return views.ErrorPage(400, "InvalidForm", "", "")
+        return views.ErrorPage(400, "InvalidForm", "", "", MassUnit.Kilograms)
     }
     let Some(weight) = form.GetSingle("weight") else {
-        return views.ErrorPage(400, "InvalidForm", "", "")
+        return views.ErrorPage(400, "InvalidForm", "", "", MassUnit.Kilograms)
     }
     let destination = country.Trim().ToUpperInvariant()
+    var unit = MassUnit.Kilograms
+    if form.Fields.Count == 3 {
+        let Some(symbol) = form.GetSingle("priceUnit") else {
+            return views.ErrorPage(400, "InvalidForm", destination, "", MassUnit.Kilograms)
+        }
+        var matched = false
+        for info in Mass.UnitInfos {
+            if IsShippingPriceUnit(info.Unit) && info.Symbol == symbol {
+                unit = info.Unit
+                matched = true
+            }
+        }
+        if !matched { return views.ErrorPage(400, "InvalidUnit", destination, weight, MassUnit.Kilograms) }
+    }
     // HTML number controls submit a machine-readable value regardless of the visible locale.
     let Ok(kg) = Decimal.Parse(weight, Culture.Invariant) else {
-        return views.ErrorPage(400, "InvalidWeight", destination, "")
+        return views.ErrorPage(400, "InvalidWeight", destination, "", unit)
     }
     if kg <= 0m || kg > 1000m || kg != Decimal.Round(kg, 3) {
-        return views.ErrorPage(400, "InvalidWeight", destination, "")
+        return views.ErrorPage(400, "InvalidWeight", destination, "", unit)
     }
     let input = kg.ToString("G", Culture.Invariant)
     let Ok(found) = await rates.Find(destination) else {
-        return views.ErrorPage(503, "Unavailable", destination, input)
+        return views.ErrorPage(503, "Unavailable", destination, input, unit)
     }
     let Some(rate) = found else {
-        return views.ErrorPage(404, "Unknown", destination, input)
+        return views.ErrorPage(404, "Unknown", destination, input, unit)
     }
-    return views.Quote(Mass(kg), rate, destination, input)
+    return views.Quote(Mass(kg), rate, destination, input, unit)
 }
 
 func LoadQuoteViews(accountsEnabled: bool = false) -> Result<QuoteViews, FileReadError | JsonStringMapError> {
