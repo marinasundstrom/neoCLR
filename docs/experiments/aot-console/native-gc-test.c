@@ -496,6 +496,28 @@ int main(void) {
     CHECK(!neoclr_gc_collect_v1(&c, &frame) && child[1] == 42);
     interior = 0;
     CHECK(!neoclr_gc_collect_v1(&c, &frame) && !c.text.used);
+    /* A tagged wide record must trace the second lane of an initialized
+     * element without accepting a forged width or missing backing identity. */
+    uint64_t *wide = allocate(&c, 41, NEOCLR_GC_RECORDS);
+    child = allocate(&c, 16, NEOCLR_GC_OBJECT);
+    CHECK(wide && child);
+    wide[0] = (UINT64_C(1) << 32) | UINT64_C(0x80000007);
+    wide[1] = 1; wide[2] = 2;
+    wide[3] = 0; wide[4] = (uintptr_t)child;
+    ((unsigned char *)wide)[40] = 1;
+    interior = (uintptr_t)wide;
+    reclaimed = neoclr_gc_statistics_v1().reclaimed_allocations;
+    CHECK(!neoclr_gc_collect_v1(&c, &frame));
+    CHECK(neoclr_gc_statistics_v1().reclaimed_allocations == reclaimed);
+    wide[2] = 1;
+    CHECK(neoclr_gc_collect_v1(&c, &frame) == 3);
+    wide[2] = 3;
+    CHECK(neoclr_gc_collect_v1(&c, &frame) == 3);
+    wide[2] = 2;
+    wide[0] = UINT64_C(0x80000007);
+    CHECK(neoclr_gc_collect_v1(&c, &frame) == 3);
+    interior = 0;
+    CHECK(!neoclr_gc_collect_v1(&c, &frame) && !c.text.used);
     /* A malformed descriptor may interrupt traversal with other objects queued. */
     uint64_t *owner = allocate(&c, 24, NEOCLR_GC_OBJECT);
     uint64_t *queued = allocate(&c, 16, NEOCLR_GC_OBJECT);

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-30
 
+- Fixed native interface dispatch for arrays of value records, including the unit catalogues exposed by `Length.Info` and `Mass.Info`. Rebuild the JIT helper and code generator together for tagged multi-lane arrays. [Compatibility and validation](docs/raven-cli-bridge.md#running-unit-discovery-on-the-native-jit).
+
 - Linked the file-output worker into the macOS socket accept and transfer GC test hosts so both fixtures exercise the current listener implementation.
 
 - Prototyped typed unit discovery through `Mass.UnitInfos`. The `Mass.Info` and `Length.Info` descriptors expose the quantity name, base unit and read-only list of supported units. Generic consumers can discover catalogues through the nullable static `Quantity.Info` property. Implementations without a catalogue return `null`. Length also supports nanometres, centimetres and international feet in discovery, parsing and localized display. The shipping form offers per-kilogram and per-pound rates from the mass catalogue. Parcel totals use the original tariff and weight.

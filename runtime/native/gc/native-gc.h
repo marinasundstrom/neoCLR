@@ -8,6 +8,17 @@
 /* Private nonmoving heap in the caller buffer. No malloc, external runtime or
  * arbitrary native-stack scan. All entry/arena lifetime restrictions still apply. */
 enum { NEOCLR_GC_TEXT = 1, NEOCLR_GC_OBJECT = 2, NEOCLR_GC_BYTES = 3, NEOCLR_GC_STRINGS = 4, NEOCLR_GC_RECORDS = 5, NEOCLR_GC_INTERN = 6 };
+/* The upper word identifies the closed array backing. Tagged references
+ * occupy one lane. Tagged multi-lane records have a distinct storage tag.
+ * Untagged records retain the original layout for any supported width. */
+static inline int neoclr_record_array_layout_valid(uint64_t tag, uint64_t length,
+    uint64_t lanes, uint64_t bytes) {
+    uint64_t owner = tag >> 32;
+    if (owner > NEOCLR_NATIVE_TYPE_LIMIT || !lanes || lanes > NEOCLR_NATIVE_LAYOUT_LANES ||
+        bytes < 24 || length > 65536 || length > (bytes - 24) / (lanes * 8 + 1)) return 0;
+    uint32_t kind = owner && lanes > 1 ? UINT32_C(0x80000007) : UINT32_C(0x80000005);
+    return (uint32_t)tag == kind;
+}
 /* Experimental exclusive allocation scope, one per native thread. Acquire only
  * an empty arena; release on the same thread before resetting/freeing it.
  * While acquired, only this runtime may change descriptors, data/capacity/used.

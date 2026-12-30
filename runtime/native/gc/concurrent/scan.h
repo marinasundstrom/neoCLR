@@ -35,10 +35,7 @@ static int shadow_scan(shadow_snapshot *s, const block *b) {
         uint64_t header[3];
         if (b->bytes < 24 || !live_read(s,b,0,header,24)) return 0;
         uint64_t kind=header[0], length=header[1], lanes=header[2];
-        if ((kind & UINT64_C(0xffffffff)) != UINT64_C(0x80000005) ||
-            (kind >> 32) > NEOCLR_NATIVE_TYPE_LIMIT || ((kind >> 32) && lanes != 1) ||
-            !lanes || lanes > NEOCLR_NATIVE_LAYOUT_LANES || length > 65536 ||
-            length > (b->bytes-24)/(lanes*8+1)) return 0;
+        if (!neoclr_record_array_layout_valid(kind, length, lanes, b->bytes)) return 0;
         uint64_t markers=24+length*lanes*8;
         for (uint64_t i=0;i<length;i++) {
             unsigned char initialized;

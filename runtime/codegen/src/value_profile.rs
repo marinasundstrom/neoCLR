@@ -183,7 +183,8 @@ impl<'a> Profile<'a> {
             let valid = input.types.get(i).is_some_and(|t| t.is_reference_type
                 && t.representation == Representation::Record && t.fields.len() == 1
                 && t.generic_parameters.is_empty()
-                && matches!(&t.fields[0].ty, Type::ArrayRef(element) if matches!(**element, Type::String | Type::Char | Type::ArrayRef(_)) || crate::selection::scalar_array_element(element) || input.type_definition(element).is_some_and(|e| e.enum_info.as_ref().is_some_and(|info| info.underlying == Type::Int32) || (e.is_reference_type && e.representation == Representation::Record) || e.representation == Representation::Interface)));
+                && matches!(&t.fields[0].ty, Type::ArrayRef(element)
+                    if crate::selection::supports_array_backing(input, element)));
             if !references || !valid {
                 return Err("invalid private reference-array backing projection".into());
             }

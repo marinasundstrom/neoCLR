@@ -394,15 +394,7 @@ impl Specializer<'_> {
                 ) =>
             {
                 let lowered = self.lower(t)?;
-                if (matches!(**t, Type::ArrayRef(_))
-                    || self.source.type_definition(t).is_some_and(|t| {
-                        t.enum_info
-                            .as_ref()
-                            .is_some_and(|e| e.underlying == Type::Int32)
-                            || (t.is_reference_type
-                                && t.representation == neoclr::metadata::Representation::Record)
-                            || t.representation == neoclr::metadata::Representation::Interface
-                    }))
+                if super::selection::supports_array_backing(self.source, t)
                     && let Some(owner) = super::selection::array_owner(self.source, t)
                 {
                     self.lower(&owner)?;
@@ -1983,18 +1975,7 @@ fn expand_validated(
                     .as_ref()
                     .is_some_and(|id| input.types[shape.source].definition.as_ref() == Some(id))
             }) && shape.arguments.len() == 1
-                && (matches!(
-                    shape.arguments[0],
-                    Type::String | Type::Char | Type::ArrayRef(_)
-                ) || super::selection::scalar_array_element(&shape.arguments[0])
-                    || input.type_definition(&shape.arguments[0]).is_some_and(|t| {
-                        t.enum_info
-                            .as_ref()
-                            .is_some_and(|e| e.underlying == Type::Int32)
-                            || (t.is_reference_type
-                                && t.representation == neoclr::metadata::Representation::Record)
-                            || t.representation == neoclr::metadata::Representation::Interface
-                    }))
+                && super::selection::supports_array_backing(input, &shape.arguments[0])
         })
         .map(|shape| shape.row)
         .collect();

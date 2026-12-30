@@ -3100,6 +3100,14 @@ fn nominal_reference_array_views_preserve_exact_dispatch_aliases_and_faults() {
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn record_array_views_dispatch_and_retain_distinct_element_identity() {
+    let source = include_str!("../../../docs/experiments/aot-console/reference-array-views.neoil")
+        .replace(".type class OtherCounter", ".type OtherCounter\n.field Extra Int32");
+    check_array_views(array_views_source(&source), true);
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn interface_element_array_views_preserve_exact_dispatch_aliases_and_faults() {
     let source = include_str!("../../../docs/experiments/aot-console/reference-array-views.neoil")
         .replace(

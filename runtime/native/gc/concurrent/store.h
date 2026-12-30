@@ -331,11 +331,8 @@ int experiment_gc_store_record(neoclr_aot_context *context, void *array,
         kind!=NEOCLR_GC_RECORDS || bytes<24) return 3;
     uint64_t header[3]; memcpy(header,array,24);
     uint64_t length=header[1],lanes=header[2];
-    if ((uint32_t)header[0]!=UINT32_C(0x80000005) ||
-        (header[0]>>32)>NEOCLR_NATIVE_TYPE_LIMIT ||
-        ((header[0]>>32) && lanes!=1) || !lanes || lanes>NEOCLR_NATIVE_LAYOUT_LANES ||
-        width!=lanes || length>65536 || index>=length ||
-        length>(bytes-24)/(lanes*8+1)) return 3;
+    if (!neoclr_record_array_layout_valid(header[0], length, lanes, bytes) ||
+        width != lanes || index >= length) return 3;
     unsigned char initialized=1;
     mutation_patch patches[2]={{24+index*lanes*8,lanes*8,source},
         {24+length*lanes*8+index,1,&initialized}};

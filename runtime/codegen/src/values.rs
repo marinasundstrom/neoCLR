@@ -5647,7 +5647,8 @@ fn compile_with_driver<M: Module>(
                             let count = array_count(&mut b, count, site.as_ref());
                             let arena = b.ins().iadd_imm(fault_context.unwrap(), 1048);
                             let output = b.ins().stack_addr(types::I64, call_result, 0);
-                            let width = b.ins().iconst(types::I32, p.lanes(&p.ty(t)?) as i64);
+                            let lanes = p.lanes(&p.ty(t)?);
+                            let width = b.ins().iconst(types::I32, lanes as i64);
                             let service = module.declare_func_in_func(
                                 if matches!(op, Op::NewArray(_)) {
                                     default_record_array_service.unwrap()
@@ -5664,9 +5665,12 @@ fn compile_with_driver<M: Module>(
                             if let Some(index) = p.backing_for_array(
                                 &p.ty(&neoclr::metadata::Type::ArrayRef(Box::new(t.clone())))?,
                             ) {
+                                // Keep tagged single-slot references distinct from wide
+                                // records in the collector's descriptor validation.
+                                let kind = if lanes > 1 { 0x80000007 } else { 0x80000005 };
                                 let tag = b.ins().iconst(
                                     types::I64,
-                                    (((index as u64 + 1) << 32) | 0x80000005) as i64,
+                                    (((index as u64 + 1) << 32) | kind) as i64,
                                 );
                                 b.ins().store(MemFlags::new(), tag, array, 0);
                             }

@@ -21928,3 +21928,24 @@ Raven binds attributes on named enum constants to their field declarations. Nati
 ### Typed unit discovery through a static interface getter
 
 Neo.Units uses `Quantity.Info` with the associated result `QuantityInfo<Self::Unit>?`. A separate consumer calls `T.Info` under `where T: Neo.Units.Quantity` and can supply the concrete quantity explicitly as `Discover<Length>()`. This API requires the constrained getter dispatch and associated-argument inference fixes in [Raven commit 21082bd4b](https://github.com/marinasundstrom/raven/commit/21082bd4b447143e0b1cbab3b2dba94a3398b562). The interpreter checks mass and length metadata, plus the absent catalogue for speed.
+
+#### Running unit discovery on the native JIT
+
+Use a matching neoCLR runtime, code generator, and native helper. The preview.22
+generator predates enum member field origins (ecbe00c68). With newer libraries it
+can reject the first enum loaded, for example `CurrencyDisplay` with three field
+origins for one storage slot and two constants. Rebuild the generator and helper
+together. Keep the constant tokens in Raven output.
+
+The native compiler specializes the array backing for `UnitInfo<LengthUnit>[]`
+when `Length.Info` passes it to `Iterable<T>`. The elements stay inline. The
+private native header uses low word `0x80000007` for tagged multi-lane records
+and retains `0x80000005` for tagged single-lane arrays and untagged records.
+The high word identifies the closed backing. Both collectors validate the
+width and extent before tracing initialized elements. This changes neither
+the assembly format nor the CLI bridge.
+
+Verified with the same Neo.Units and UnitsChecks images from Raven 21082bd4b
+on the interpreter and macOS ARM64 JIT, using neoCLR 97b130f08 plus this fix.
+The JIT run loaded System.Runtime first. The array-view and native GC suites
+cover dispatch, malformed headers, and retention through a later record lane.

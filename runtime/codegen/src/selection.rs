@@ -38,6 +38,20 @@ pub(crate) fn primitive_array_storage(module: &neoclr::Module, t: &Type) -> bool
     scalar_array_element(t) || enum_array_element(module, t)
 }
 
+/// Elements whose array storage can carry a closed System.Array<T> identity.
+/// Value records keep their inline storage when viewed through an interface.
+pub(crate) fn supports_array_backing(module: &neoclr::Module, element: &Type) -> bool {
+    use neoclr::metadata::Representation;
+    matches!(element, Type::String | Type::Char | Type::ArrayRef(_))
+        || scalar_array_element(element)
+        || module.type_definition(element).is_some_and(|definition| {
+            if let Some(info) = &definition.enum_info {
+                return info.underlying == Type::Int32;
+            }
+            matches!(definition.representation, Representation::Record | Representation::Interface)
+        })
+}
+
 /// Metadata-only owner of static methods; never an executable reference value.
 pub(crate) fn static_owner(t: &neoclr::metadata::TypeDef) -> bool {
     t.is_reference_type
