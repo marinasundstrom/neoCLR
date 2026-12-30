@@ -1,5 +1,19 @@
 # Development conversation record
 
+## 2026-12-31 — Learning Raven and running it on neoCLR
+
+The author described Raven as the language and neoCLR as a platform built
+with and for Raven. They wanted the two websites to feel connected while
+keeping distinct identities. The assistant proposed using the collections
+sample for a first run. The author clarified that the Raven Playground
+can help readers learn syntax but cannot reproduce the neoCLR environment.
+
+The assistant updated the [Raven guide](../website/content/raven/index.md)
+to distinguish the .NET Playground from the bundled runtime and tested the
+exercise with the Preview 22 macOS JIT. Changing the lookup from `999` to
+`303` replaced `Unknown order` with `303`. The guide links back to Raven
+for pattern syntax and to neoCLR for the collection and outcome APIs.
+
 ## 2026-12-30 — Separating Shipping startup from concurrent library work
 
 The author asked why the first Shipping page took 10m 45.7s after earlier runs around six minutes. They explained that they had independently changed Neo.Units and were continuing work in System.Time and Neo.Units. The assistant used private copies of the 26 launch inputs and compared the retained selector output. The newer Units library added one selected specialization; the ordered dispatch targets and reflection-retention report matched. The historical executable also reproduced a longer launch. The author directed that both verifier signature projections remain experimental pending a whole-startup benefit. The assistant recommended measuring demand for reflection and boxing helpers before attempting to defer their materialization. [Measurements, uncertainties and proposed experiment](validation/shipping-warm-requests-20261229/startup-consolidation/README.md)

@@ -1,18 +1,42 @@
-# Raven language and neoCLR integration
+# Getting started with Raven on neoCLR
 
-> **Preview availability** — The record examples use the development compiler and runtime.
+[Raven](https://marinasundstrom.github.io/raven/) is the programming language.
+neoCLR is a platform built for Raven. Its core library is itself written in
+Raven. When you run a program here, it uses neoCLR’s libraries and runtime.
 
-Raven is a typed, general-purpose language for .NET, influenced by C#, Swift, Rust and Kotlin. It combines modern and familiar programming concepts, with expressive pattern matching, functions, classes and interfaces, and is the first language being adapted to neoCLR.
+New to the language? Follow [Raven in 60 seconds](https://marinasundstrom.github.io/raven/raven-in-60-seconds.html)
+or try the [Raven Playground](https://marinasundstrom.github.io/raven/playground/)
+to learn the syntax. The Playground runs Raven on .NET. To try the neoCLR
+APIs below, use the [neoCLR bundle](../try/).
 
-Raven targets both .NET and neoCLR. Each target has its own libraries and runtime capabilities.
+<a id="try"></a>
 
-[Who Raven and neoCLR are for](../who-its-for/) introduces the combination of familiar
-managed programming, explicit outcomes and native deployment.
+## Run your first Raven program on neoCLR
 
-[Raven website ↗](https://marinasundstrom.github.io/raven/) · [Try the language playground ↗](https://marinasundstrom.github.io/raven/playground/)
+The collections sample looks up orders by number. Change one number to
+see how Raven handles a missing order and a successful lookup.
 
-The playground introduces Raven syntax; use the [neoCLR bundle](../try/) to run
-programs against neoCLR’s libraries.
+1. [Install neoCLR](../try/#install) and open the extracted `samples/collections`
+   folder in VS Code.
+2. Open `application-order-collections.rvn`. Choose **Terminal → Run Task →
+   neoCLR: Build and Run (JIT)**. Look for `Unknown order` in the output.
+3. Find this `match` expression and change `999` to `303`. Save the file
+   and run the same task again.
+
+```raven
+match PendingOrder(index, 999) {
+    Some(let order) => WriteLine(order.Number)
+    None => WriteLine("Unknown order")
+}
+```
+
+The line that read `Unknown order` now reads `303`. The sample has no order
+numbered `999`, so `PendingOrder` returns `None`. Order `303` is pending,
+so the function returns `Some` and the first branch gives the order a name.
+
+For the syntax, see Raven’s [pattern matching reference](https://marinasundstrom.github.io/raven/lang/spec/fundamental-patterns.html).
+For the library calls, explore [collections and queries](../features/collections/)
+and [Optional and Result](../features/outcomes/).
 
 <a id="examples"></a>
 
@@ -45,13 +69,16 @@ The macro translates the `href` binding into an `HtmlWriter.WriteAttribute`
 call and the label binding into `HtmlWriter.WriteText`. For example, the
 label `Café & <茶>` becomes `Café &amp; &lt;茶&gt;` in the HTML source.
 
-The current Raven compiler is written in C# and hosts macros on .NET. At build time, the macro uses Raven’s .NET compiler API to generate code. At request time, that code runs on neoCLR and writes to the page’s `HtmlWriter`. The Raven bootstrap project is porting the compiler to run natively on neoCLR.
+The compiler runs the macro on .NET at build time. When a request arrives,
+the generated code runs on neoCLR and writes to the page’s `HtmlWriter`.
 
 Raven also uses HTML-shaped macros on .NET. Its Blazor sample expands
 `markup!` into a `RenderFragment` and exposes embedded expressions to the
 editor. [Explore Raven’s HTML component showcase](https://marinasundstrom.github.io/raven/showcases/html-components.html).
 
 ## Data-oriented programming with records
+
+> The record examples use the development compiler and runtime.
 
 A record gives related values a name. You can model a measurement as data and
 write functions that take one reading and return another. Here `Reading` carries
@@ -124,27 +151,15 @@ and display operations depend on the component types.
 
 ## The .NET and neoCLR targets
 
-Raven normally targets .NET and can use its libraries. The compiler and Language
-Server run on .NET; the VS Code extension uses that server for editor features.
-neoCLR and its applications do not require .NET at runtime.
+Raven targets .NET by default. For neoCLR, use the matching compiler,
+extension and libraries in the bundle. The compiler and language server
+run on .NET. The compiled application runs on neoCLR and can use the
+libraries available there. Installing a .NET package on your development
+machine does not make it available to the application.
 
-The neoCLR target emits native PE metadata and instructions directly. Both compiler
-and editor import native library metadata, so completion reflects neoCLR's types
-and members. System.Runtime is built from Raven source using explicit runtime
-contracts; production library construction requires no CLI semantic core or
-CoreProbe bridge. Compiler tooling running on .NET does not make host .NET types
-available to a neoCLR program.
-
-This gives us a source language for applications and for the Raven-authored System.Runtime library. It also makes language and runtime gaps visible through real programs. It is not a promise that arbitrary .NET libraries or every Raven feature already run on neoCLR.
-
-<a id="try"></a>
-
-## Try Raven in a neoCLR project
-Start with a `.rvnproj` project in VS Code or the terminal. Our setup guide covers downloads, prerequisites, the project file, build/run tasks and expected output.
-
-[Try neoCLR with Raven →](../try/)
-
-For the language’s ordinary .NET target, visit [Raven’s language website](https://marinasundstrom.github.io/raven/). The target and available libraries differ from this experiment.
+See Raven’s [neoCLR language reference](https://marinasundstrom.github.io/raven/lang/spec/neoclr-features.html)
+for `module`, `Self`, associated types and intersections. See
+[neoCLR and .NET](../comparison/) for platform differences.
 
 <a id="direction"></a>
 

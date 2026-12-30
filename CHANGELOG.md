@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
+- Added a first Raven exercise using the bundled neoCLR collections sample. The guide links to Raven’s language reference and distinguishes the .NET Playground from running on neoCLR.
+
 - Prototyped an [immutable relationship catalogue](docs/validation/shipping-warm-requests-20261229/relationship-catalogue/README.md) for native assignability. All 11,792,356 frozen Shipping pairs matched the matrix. The catalogue and handle map own 71,576 bytes, and two LazyJIT comparisons measured 13.09–13.59 CPU seconds to prepare them. The diagnostic patch remains experimental.
 
 ### 2026-12-30

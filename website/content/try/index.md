@@ -36,8 +36,9 @@ In VS Code, choose **File → Open Folder** and open `samples/collections` insid
 the extracted folder. Open `application-order-collections.rvn`, then choose
 **Terminal → Run Task → neoCLR: Build and Run (JIT)**. Save edits before running again.
 
-The task compiles your Raven code and runs it on neoCLR. Try the `tasks` and `json`
-sample folders next.
+The task compiles your Raven code and runs it on neoCLR. Next,
+[change an order lookup](../raven/#try) and see which branch of `match`
+runs. You can also try the `tasks` and `json` sample folders.
 
 **neoCLR: Build and Run (JIT)** is also the default build task. Preview 22 provides interpreter and JIT execution on macOS ARM64. For the standalone native build kit, use the matching [Preview 20 toolchain](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.20).
 
