@@ -40,21 +40,31 @@ This trip averages 10 metres per second and covers 6 kilometres. The operators u
 
 The [negative compiler fixture](fixtures/InvalidAddition/Main.rvn) attempts `Length + Duration`. Raven reports `RAV0024` at the addition. Run the separate `UnitsChecks` executable with the guest argument `divide-by-zero` to exercise the panic and its nonzero exit status.
 
-## Calculate an hourly charge
+## Calculate a price for a quoted period
 
-Import `Neo.Units.*` to use the `MoneyDurationOperators` extension and divide a `Money` amount by a `Duration`. The resulting
-`MoneyPerDuration.PerHour` carries the original currency. Multiplying the rate by a
-signed duration returns a charge in that currency.
+Import `Neo.Units.*` to divide a `Money` amount by a nonzero signed `Duration`.
+`MoneyPerDuration.QuotedMoney` and `Period` retain the original quote.
+`PerHour` calculates its hourly equivalent. Multiplication calculates the
+price directly from the quote in its original currency.
 
 ```raven
-let hourly = MoneyPerDuration(Money(10m, Currency.USD)) // 10 USD per hour
-let charge = hourly * Duration.Parse("01:30:00")! // 15 USD
+let rate = Money(20m, Currency.SEK) / Duration.Parse("00:30:00")!
+let charge = rate * Duration.Parse("00:45:00")! // 30 SEK
 ```
 
-Calculations use signed 100 ns ticks and Decimal arithmetic. Intermediate
-products and results must fit Decimal. Multiplication by zero returns zero
-in the original currency. Division by zero panics. Converting a fee to an hourly
-rate can round before a subsequent charge is calculated.
+`rate.ToString()` gives `20 SEK/30 min`. The general format uses the currency
+code and the largest exact unit among hours, minutes, seconds and 100 ns ticks.
+It omits the count when it is one, as in `10 USD/h`.
+Pass a number provider to `ToString("G", provider)` for localized numeric text.
+Pass a display period to compare rates on the same basis. For this quote,
+`rate.ToString(Duration.Parse("01:00:00")!, Culture.Invariant)` gives `40 SEK/h`.
+Choosing two hours gives `80 SEK/2 h`.
+The [JSON sample](../../samples/money-per-duration) stores the amount, currency,
+period value and period unit separately.
+
+A zero elapsed duration returns zero in the quoted currency. A zero quoted period
+panics. Calculations use signed ticks and Decimal arithmetic. Intermediate products
+and results must fit Decimal. A fractional result can round.
 
 The [operator import checks](fixtures/MoneyPerDurationImports/verify.py) compile
 consumers with each provider separately and with both import orders. If another

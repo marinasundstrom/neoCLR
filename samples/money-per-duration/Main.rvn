@@ -4,7 +4,16 @@ import System.Globalization.*
 import System.Time.*
 
 func Main() {
-    let rate = Money(5m, Currency.USD) / Duration.Parse("00:30:00")!
-    let price = rate * Duration.Parse("01:30:00")!
-    Console.WriteLine(price.Format(Culture.EnglishUnitedStates))
+    let rate = Money(20m, Currency.SEK) / Duration.Parse("00:30:00")!
+    let json = WriteQuote(rate)
+    let restored = ReadQuote(json)
+    if restored.QuotedMoney != rate.QuotedMoney || restored.Period.Ticks != rate.Period.Ticks {
+        Panic("JSON changed the quote")
+    }
+    let price = restored * Duration.Parse("00:45:00")!
+    if price != Money(30m, Currency.SEK) { Panic("Incorrect charge") }
+    Console.WriteLine(restored.ToString())
+    Console.WriteLine(restored.ToString(Duration.Parse("01:00:00")!, Culture.Invariant))
+    Console.WriteLine(json)
+    Console.WriteLine(price.Amount.ToString("G", Culture.Invariant) + " " + price.Currency.Code)
 }

@@ -15,13 +15,13 @@ Six kilometres in ten minutes gives a speed of 36 km/h. Multiplying by the trip 
 
 ## Calculate a price from a rate
 
-Just as speed times duration gives a distance, a monetary rate times duration gives a price. In the development API, dividing $5 by 30 minutes gives a `MoneyPerDuration` equivalent to $10 per hour. Applying it to 90 minutes prints `$15.00`.
+Just as speed times duration gives a distance, a monetary rate times duration gives a price. In the development API, a quote of 20 SEK for 30 minutes displays as `20 SEK/30 min`. The same quote displays as `40 SEK/h` over one hour or `80 SEK/2 h` over two hours. The sample writes the quote to JSON, reads it back and applies it to 45 minutes. The resulting price is 30 SEK.
 
 ```raven
 {{MONEY_PER_DURATION}}
 ```
 
-If you already know the hourly rate, construct it directly with `MoneyPerDuration(Money(10m, Currency.USD))`. Either way, the resulting price keeps the rate’s currency. [Run the monetary rate sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/money-per-duration)
+If you already know the hourly rate, construct it directly with `MoneyPerDuration(Money(10m, Currency.USD))`. It displays as `10 USD/h`. The `PerHour` property gives the equivalent hourly amount for any quoted period. [Run the monetary rate sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/money-per-duration)
 
 ## Choose a display unit
 

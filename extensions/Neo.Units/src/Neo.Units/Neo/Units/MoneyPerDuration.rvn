@@ -4,21 +4,88 @@ import System.*
 import System.Globalization.*
 import System.Time.*
 
-/// An hourly monetary rate in the currency of the original fee.
-public record struct MoneyPerDuration(val PerHour: Money) {
-    /// Calculates the charge for a signed duration, preserving the rate's currency.
+/// A monetary amount quoted for a signed, nonzero period.
+public struct MoneyPerDuration : EquatableTo<MoneyPerDuration>, Formattable {
+    private val periodTicks: long
+    private static val TicksPerHour: long => 36000000000L
+
+    /// The original amount and currency for the quoted period.
+    val QuotedMoney: Money
+
+    /// Constructs a rate from the amount charged for one hour.
+    init(PerHour: Money) {
+        QuotedMoney = PerHour
+        periodTicks = 0L
+    }
+
+    /// Retains an amount and its nonzero signed period.
+    init(money: Money, period: Duration) {
+        if period.Ticks == 0L { Panic("A money rate requires a nonzero period") }
+        QuotedMoney = money
+        periodTicks = period.Ticks
+    }
+
+    /// The quoted duration. A default-initialized rate represents zero per hour.
+    val Period: Duration => Duration.FromTicks(if periodTicks == 0L { TicksPerHour } else { periodTicks })
+
+    /// The equivalent one-hour charge, rounded only as required by Decimal arithmetic.
+    val PerHour: Money => self * Duration.FromTicks(TicksPerHour)
+
+    /// Deconstructs the rate to its hourly equivalent.
+    func Deconstruct(out perHour: Money) { perHour = PerHour }
+
+    /// Quotes compare by original amount, currency and period.
+    func Equals(other: MoneyPerDuration) -> bool =>
+        QuotedMoney == other.QuotedMoney && Period.Ticks == other.Period.Ticks
+
+    override func Equals(other: Object?) -> bool => other is MoneyPerDuration rate && Equals(rate)
+    override func GetHashCode() -> int => QuotedMoney.GetHashCode() ^ Period.GetHashCode()
+    static func ==(left: MoneyPerDuration, right: MoneyPerDuration) -> bool => left.Equals(right)
+    static func !=(left: MoneyPerDuration, right: MoneyPerDuration) -> bool => !left.Equals(right)
+
+    /// Formats the quoted amount and period with invariant numbers and the currency code.
+    override func ToString() -> string => ToString("G", Culture.Invariant)
+
+    /// Uses the provider for numbers. The general format uses exact hours, minutes, seconds or ticks.
+    func ToString(format: string, provider: FormatProvider) -> string {
+        if format != "" && format != "G" && format != "g" { Panic("Unsupported MoneyPerDuration format") }
+        return ToString(Period, provider)
+    }
+
+    /// Displays the equivalent amount for a chosen nonzero period, preserving the original quote.
+    func ToString(period: Duration, provider: FormatProvider) -> string {
+        let ticks = period.Ticks
+        if ticks == 0L { Panic("A display period must be nonzero") }
+        let displayed = self * period
+        var unit = "tick"
+        var scale = 1L
+        if ticks % TicksPerHour == 0L {
+            unit = "h"
+            scale = TicksPerHour
+        } else if ticks % 600000000L == 0L {
+            unit = "min"
+            scale = 600000000L
+        } else if ticks % 10000000L == 0L {
+            unit = "s"
+            scale = 10000000L
+        }
+        let count = ticks / scale
+        let denominator = if count == 1L { unit } else { count.ToString("G", provider) + " " + unit }
+        return displayed.Amount.ToString("G", provider) + " " + displayed.Currency.Code + "/" + denominator
+    }
+
+    /// Calculates the charge directly from the quote, preserving its currency.
     static func *(rate: MoneyPerDuration, elapsed: Duration) -> Money {
-        let amount = rate.PerHour.Amount * Decimal(elapsed.Ticks) / 36000000000m
-        return Money(amount, rate.PerHour.Currency)
+        let ticks = rate.Period.Ticks
+        if elapsed.Ticks == ticks { return rate.QuotedMoney }
+        let amount = rate.QuotedMoney.Amount * Decimal(elapsed.Ticks) / Decimal(ticks)
+        return Money(amount, rate.QuotedMoney.Currency)
     }
 }
 
 /// Derives a monetary rate by dividing money by a duration.
 public extension MoneyDurationOperators for Money {
-    /// Divides a fee by a nonzero signed duration to obtain its hourly rate.
-    static func /(fee: Money, elapsed: Duration) -> MoneyPerDuration {
-        if elapsed.Ticks == 0L { Panic("A money rate requires a nonzero period") }
-        let amount = fee.Amount * 36000000000m / Decimal(elapsed.Ticks)
-        return MoneyPerDuration(Money(amount, fee.Currency))
-    }
+    /// Retains the fee and its nonzero signed period as a quote.
+    static func /(fee: Money, elapsed: Duration) -> MoneyPerDuration =>
+        MoneyPerDuration(fee, elapsed)
 }

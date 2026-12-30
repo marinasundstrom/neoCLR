@@ -4183,7 +4183,9 @@ Include `--with-units` when preparing the native reference inputs for the [Neo.U
 
 In the development API, `Neo.Units.MoneyDurationOperators` provides
 `Money / Duration -> MoneyPerDuration`. The divisor must be nonzero.
-`MoneyPerDuration.PerHour` is a `Money` in the original currency, and
+`QuotedMoney` and `Period` retain the quote. `PerHour` calculates the equivalent one-hour amount.
+The general format displays the original amount, currency code and period (for example, `20 SEK/30 min`).
+`ToString(period: Duration, provider: FormatProvider)` displays the equivalent rate for any nonzero period.
 `MoneyPerDuration * Duration -> Money` computes the amount for a signed duration.
 
 
