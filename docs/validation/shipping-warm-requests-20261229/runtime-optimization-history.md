@@ -50,4 +50,6 @@ A smaller ASP.NET Core reference app queried the same rates table with pooling d
 
 26. **Test exact implementation-row reuse within dispatch selection.** The shipping link repeated 73,591 of 80,160 implementation searches per pass. The audit rechecked every reused method and missing override. Paired direct minus cached whole-link CPU was +79.67 s, +21.21 s. [Reverse-order controls and audit](implementation-row-reuse/README.md)
 
+27. **Qualify implementation reuse on actual JIT startup.** Eight local shipping processes returned the English page and PostgreSQL quote. Every cached pass released 270,344 bytes. Lazy dispatch cost 7.90 s more CPU in the first pair and saved 11.09 s in the reverse pair. Eager cost 6.21 s more and saved 5.26 s. Four independent output comparisons reproduced the ordered dispatch tables, complete module and report. Keep direct lookup on main. [Shipping qualification](implementation-row-reuse/shipping/README.md)
+
 The 24m 15s, 14m 12s, 8m 9s and 7m 23s observations belong to different lazy JIT experiments on a shared machine. Use the paired before/after result at each step. Multiplying the phase speedups or treating these observations as a controlled longitudinal benchmark would overstate what was measured.

@@ -1,0 +1,87 @@
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index 14346e19e..c72a04dac 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -19,0 +20 @@ mod linking;
++mod qualify_profile;
+@@ -89,0 +91 @@ pub fn run(arguments: Vec<std::ffi::OsString>) -> Result<i32, Box<dyn std::error
++    qualify_profile::start();
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 751671c38..3c4907e8c 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -1841,0 +1842,8 @@ pub fn prepare(
++    crate::qualify_profile::link_end();
++    if let Some(path)=std::env::var_os("TARGET_IMAGE") {
++        use std::io::Write;
++        let mut out=std::io::BufWriter::new(std::fs::File::create(path)?);
++        serde_json::to_writer(&mut out,&(&selected,&report))?;
++        out.flush()?;
++        std::process::exit(0);
++    }
+diff --git a/runtime/codegen/src/qualify_profile.rs b/runtime/codegen/src/qualify_profile.rs
+new file mode 100644
+index 000000000..084359072
+--- /dev/null
++++ b/runtime/codegen/src/qualify_profile.rs
+@@ -0,0 +1,32 @@
++use std::{alloc::{GlobalAlloc, Layout, System}, cell::Cell, time::Instant};
++
++thread_local! {
++    static START: Cell<Option<(Instant,u64)>> = const { Cell::new(None) };
++    static DROPPING: Cell<bool> = const { Cell::new(false) };
++    static RELEASE: Cell<(u64,usize)> = const { Cell::new((0,0)) };
++}
++unsafe extern "C" { fn clock_gettime_nsec_np(id: u32) -> u64; }
++pub fn cpu() -> u64 { unsafe { clock_gettime_nsec_np(12) } }
++pub fn start() { START.set(Some((Instant::now(),cpu()))); }
++pub fn link_end() {
++    let (at,c)=START.get().unwrap();
++    eprintln!("LINK {}",serde_json::json!({"cpu_ns":cpu()-c,"elapsed_ns":at.elapsed().as_nanos()}));
++}
++
++struct Alloc;
++#[global_allocator]
++static ALLOC: Alloc = Alloc;
++unsafe impl GlobalAlloc for Alloc {
++    unsafe fn alloc(&self,l:Layout)->*mut u8 { unsafe { System.alloc(l) } }
++    unsafe fn alloc_zeroed(&self,l:Layout)->*mut u8 { unsafe { System.alloc_zeroed(l) } }
++    unsafe fn realloc(&self,p:*mut u8,l:Layout,n:usize)->*mut u8 { unsafe { System.realloc(p,l,n) } }
++    unsafe fn dealloc(&self,p:*mut u8,l:Layout) {
++        if DROPPING.get() {
++            let (n,b)=RELEASE.get(); RELEASE.set((n+1,b+l.size()));
++        }
++        unsafe { System.dealloc(p,l) }
++    }
++}
++pub fn release<T>(table:T)->(u64,usize) {
++    RELEASE.set((0,0)); DROPPING.set(true); drop(table); DROPPING.set(false); RELEASE.get()
++}
+diff --git a/runtime/codegen/src/selection.rs b/runtime/codegen/src/selection.rs
+index cd87b9619..3c7711201 100644
+--- a/runtime/codegen/src/selection.rs
++++ b/runtime/codegen/src/selection.rs
+@@ -763,0 +764,2 @@ pub(super) struct DispatchRelations<'a> {
++    attempts: u64,
++    hits: [u64;2],
+@@ -771,0 +774 @@ impl<'a> DispatchRelations<'a> {
++            attempts:0, hits:[0;2],
+@@ -1032,0 +1036 @@ pub(super) fn dispatch_targets(
++        relations.attempts += 1;
+@@ -1040 +1044 @@ pub(super) fn dispatch_targets(
+-            Some(target) => target,
++            Some(target) => { relations.hits[usize::from(target.is_some())]+=1; target },
+@@ -1313 +1317,3 @@ fn select_validated_inventory(
+-    relations.implementations = Some(Default::default());
++    relations.implementations = (std::env::var("TARGET_MODE").as_deref()!=Ok("direct")).then(Default::default);
++    let at = std::time::Instant::now();
++    let cpu = crate::qualify_profile::cpu();
+@@ -1412 +1418,7 @@ fn select_validated_inventory(
+-    drop(relations.implementations.take());
++    let table=relations.implementations.take();
++    let rows=table.as_ref().map_or(0, |t| t.len());
++    let capacity=table.as_ref().map_or(0, |t| t.capacity());
++    let (deallocations,bytes)=crate::qualify_profile::release(table);
++    eprintln!("TARGET {}",serde_json::json!({"cpu_ns":crate::qualify_profile::cpu()-cpu,"elapsed_ns":at.elapsed().as_nanos(),
++        "attempts":relations.attempts,"hits_missing":relations.hits[0],"hits_found":relations.hits[1],
++        "rows":rows,"capacity":capacity,"released_allocations":deallocations,"released_bytes":bytes}));

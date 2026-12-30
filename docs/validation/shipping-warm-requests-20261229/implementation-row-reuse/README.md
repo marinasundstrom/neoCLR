@@ -20,6 +20,8 @@ All five links reproduced the same 119,800,075-byte module and report as the pre
 
 The fixed-point loop used less CPU in both orders. The 70-second spread between direct whole-link controls makes the end-to-end magnitude uncertain. This supports qualifying the pass-local table for the shared selector. The candidate and probe are published as reproducible experiment patches; the production selector still uses direct implementation lookup.
 
+The subsequent [shipping startup qualification](shipping/README.md) measured the first page and PostgreSQL quote on both JITs. The dispatch CPU differences changed sign in reverse order. Direct lookup remains the production default.
+
 ## What the candidate reuses
 
 The table belongs to one fixed-point search in one immutable expanded module. Its key is the pair of exact receiver type and contract method row indices. A stored target is a method row in that same module. A missing Object override is also reusable. A lookup error propagates immediately and creates no entry.

@@ -1,0 +1,90 @@
+diff --git a/runtime/codegen/src/selection.rs b/runtime/codegen/src/selection.rs
+index cd87b9619..8782acc58 100644
+--- a/runtime/codegen/src/selection.rs
++++ b/runtime/codegen/src/selection.rs
+@@ -838 +838 @@ fn dynamic_result_box<'a>(
+-// for contracts that were already reachable, so targets themselves are never cached.
++// for an existing contract, so its ordered target list is rebuilt every wave.
+@@ -2008,0 +2009,82 @@ ret
++    #[test]
++    fn implementation_reuse_preserves_receiver_order_and_late_errors() {
++        let mut module = neoclr::assemble(
++            r#"
++.module LateReceivers
++.interface Format
++.method instance Render() -> Int32
++.end
++.end
++.type class First
++.implements Format
++.method instance Render() -> Int32
++ldc.i4 1
++ret
++.end
++.end
++.type class Second
++.implements Format
++.method instance Render() -> Int32
++ldc.i4 2
++ret
++.end
++.end
++.type class Missing
++.implements Format
++.method instance Render() -> Int32
++ldc.i4 3
++ret
++.end
++.end
++"#,
++        )
++        .unwrap();
++        // The assembler verifies implementations. Remove one to exercise the selector error.
++        module.functions.retain(|f| f.name != "Missing.Render");
++        let method = |name| {
++            module
++                .functions
++                .iter()
++                .position(|f| f.name == name)
++                .unwrap()
++        };
++        let row = |name| module.types.iter().position(|t| t.name == name).unwrap();
++        let contract = method("Format.Render");
++        let mut relations = DispatchRelations::new(&module);
++        relations.implementations = Some(Default::default());
++        let mut receivers = DispatchReceivers::default();
++        receivers.constructed.insert("Second");
++        let second = (row("Second"), method("Second.Render"));
++        assert_eq!(
++            dispatch_targets(&mut relations, contract, &receivers, None).unwrap(),
++            [second]
++        );
++
++        receivers.constructed.insert("First");
++        let first = (row("First"), method("First.Render"));
++        assert_eq!(
++            dispatch_targets(&mut relations, contract, &receivers, None).unwrap(),
++            [first, second]
++        );
++
++        receivers.constructed.insert("Missing");
++        let error = dispatch_targets(
++            &mut DispatchRelations::new(&module),
++            contract,
++            &receivers,
++            None,
++        )
++        .unwrap_err()
++        .to_string();
++        assert!(error.contains("missing or ambiguous") && error.contains("Missing"));
++        for _ in 0..2 {
++            assert_eq!(
++                dispatch_targets(&mut relations, contract, &receivers, None)
++                    .unwrap_err()
++                    .to_string(),
++                error
++            );
++            assert_eq!(relations.implementations.as_ref().unwrap().len(), 2);
++        }
++    }
++

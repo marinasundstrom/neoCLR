@@ -1,0 +1,608 @@
+{
+  "inputs": {
+    "ShippingQuotes.dll": "fecc5191981c1cea73e6ee188a1143922507e74cfd8e3942673b20c78ec21485",
+    "qualified-host.dylib": "e4eae980b233f04fe15fe0a25341c67c8565c54ea230c1fc4524665c5f993feb",
+    "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+    "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+    "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+    "System.Data.PostgreSql.dll": "c97f08d2826bfeae1b28e65a9cc4ee369f3bf7a7b34bbc82d0a1faff5266875c",
+    "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+    "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+    "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+    "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+    "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+    "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+    "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+    "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+    "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+    "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+    "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+    "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+    "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+    "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+    "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+    "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+    "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+    "Neo.Units.dll": "a758aa4b6612a61296984cb98c4d58e5f2038fb9e172b721bd834456e9c6916d",
+    "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+    "ShippingQuotes.reflection.json": "604136a0c430c386c6e68f8b508fc804c480511cf3c2f74efe9d6104c7f8ed82"
+  },
+  "binary_sha256": "8d4970bf5ab9a9cc38b88fd77a23f78d4a91f75a331385e30b44e6f1320c0536",
+  "runs": [
+    {
+      "engine": "lazy",
+      "policy": "direct",
+      "milestones": {
+        "listener": {
+          "elapsed_s": 346.873,
+          "cpu_s": 319.43,
+          "resident_bytes": 507904000
+        },
+        "page": {
+          "elapsed_s": 356.789,
+          "cpu_s": 328.84,
+          "resident_bytes": 639975424,
+          "verified": "Parcel quote"
+        },
+        "quote": {
+          "elapsed_s": 361.236,
+          "cpu_s": 333.2,
+          "resident_bytes": 647544832,
+          "verified": "SEK 120.00"
+        },
+        "peak_rss_bytes": 2377744384
+      },
+      "passes": [
+        {
+          "attempts": 80160,
+          "capacity": 0,
+          "cpu_ns": 29306560000,
+          "elapsed_ns": 31710233167,
+          "hits_found": 0,
+          "hits_missing": 0,
+          "released_allocations": 0,
+          "released_bytes": 0,
+          "rows": 0
+        },
+        {
+          "attempts": 80160,
+          "capacity": 0,
+          "cpu_ns": 31633762000,
+          "elapsed_ns": 36347482791,
+          "hits_found": 0,
+          "hits_missing": 0,
+          "released_allocations": 0,
+          "released_bytes": 0,
+          "rows": 0
+        }
+      ],
+      "link": {
+        "cpu_ns": 226734982000,
+        "elapsed_ns": 250126043458
+      }
+    },
+    {
+      "engine": "lazy",
+      "policy": "cached",
+      "milestones": {
+        "listener": {
+          "elapsed_s": 380.997,
+          "cpu_s": 337.87,
+          "resident_bytes": 532250624
+        },
+        "page": {
+          "elapsed_s": 390.422,
+          "cpu_s": 347.1,
+          "resident_bytes": 688422912,
+          "verified": "Parcel quote"
+        },
+        "quote": {
+          "elapsed_s": 394.978,
+          "cpu_s": 351.39,
+          "resident_bytes": 613924864,
+          "verified": "SEK 120.00"
+        },
+        "peak_rss_bytes": 1403125760
+      },
+      "passes": [
+        {
+          "attempts": 80160,
+          "capacity": 7168,
+          "cpu_ns": 32795319000,
+          "elapsed_ns": 42123784042,
+          "hits_found": 45317,
+          "hits_missing": 28274,
+          "released_allocations": 1,
+          "released_bytes": 270344,
+          "rows": 6569
+        },
+        {
+          "attempts": 80160,
+          "capacity": 7168,
+          "cpu_ns": 36049771000,
+          "elapsed_ns": 47553769917,
+          "hits_found": 45317,
+          "hits_missing": 28274,
+          "released_allocations": 1,
+          "released_bytes": 270344,
+          "rows": 6569
+        }
+      ],
+      "link": {
+        "cpu_ns": 233492510000,
+        "elapsed_ns": 266340387666
+      }
+    },
+    {
+      "engine": "eager",
+      "policy": "cached",
+      "milestones": {
+        "listener": {
+          "elapsed_s": 542.432,
+          "cpu_s": 480.11,
+          "resident_bytes": 1253097472
+        },
+        "page": {
+          "elapsed_s": 542.456,
+          "cpu_s": 480.13,
+          "resident_bytes": 1253310464,
+          "verified": "Parcel quote"
+        },
+        "quote": {
+          "elapsed_s": 542.507,
+          "cpu_s": 480.16,
+          "resident_bytes": 1258258432,
+          "verified": "SEK 120.00"
+        },
+        "peak_rss_bytes": 1399898112
+      },
+      "passes": [
+        {
+          "attempts": 80160,
+          "capacity": 7168,
+          "cpu_ns": 28882697000,
+          "elapsed_ns": 32082168250,
+          "hits_found": 45317,
+          "hits_missing": 28274,
+          "released_allocations": 1,
+          "released_bytes": 270344,
+          "rows": 6569
+        },
+        {
+          "attempts": 80160,
+          "capacity": 7168,
+          "cpu_ns": 33687595000,
+          "elapsed_ns": 42545278583,
+          "hits_found": 45317,
+          "hits_missing": 28274,
+          "released_allocations": 1,
+          "released_bytes": 270344,
+          "rows": 6569
+        }
+      ],
+      "link": {
+        "cpu_ns": 238895954000,
+        "elapsed_ns": 267561200625
+      }
+    },
+    {
+      "engine": "eager",
+      "policy": "direct",
+      "milestones": {
+        "listener": {
+          "elapsed_s": 461.007,
+          "cpu_s": 418.63,
+          "resident_bytes": 1419739136
+        },
+        "page": {
+          "elapsed_s": 461.027,
+          "cpu_s": 418.64,
+          "resident_bytes": 1419952128,
+          "verified": "Parcel quote"
+        },
+        "quote": {
+          "elapsed_s": 461.077,
+          "cpu_s": 418.67,
+          "resident_bytes": 1425211392,
+          "verified": "SEK 120.00"
+        },
+        "peak_rss_bytes": 2873098240
+      },
+      "passes": [
+        {
+          "attempts": 80160,
+          "capacity": 0,
+          "cpu_ns": 33047377000,
+          "elapsed_ns": 39392208125,
+          "hits_found": 0,
+          "hits_missing": 0,
+          "released_allocations": 0,
+          "released_bytes": 0,
+          "rows": 0
+        },
+        {
+          "attempts": 80160,
+          "capacity": 0,
+          "cpu_ns": 23316261000,
+          "elapsed_ns": 23935728208,
+          "hits_found": 0,
+          "hits_missing": 0,
+          "released_allocations": 0,
+          "released_bytes": 0,
+          "rows": 0
+        }
+      ],
+      "link": {
+        "cpu_ns": 227013404000,
+        "elapsed_ns": 261401188333
+      }
+    },
+    {
+      "engine": "eager",
+      "policy": "direct",
+      "milestones": {
+        "listener": {
+          "elapsed_s": 352.754,
+          "cpu_s": 347.12,
+          "resident_bytes": 1439891456
+        },
+        "page": {
+          "elapsed_s": 352.769,
+          "cpu_s": 347.13,
+          "resident_bytes": 1440104448,
+          "verified": "Parcel quote"
+        },
+        "quote": {
+          "elapsed_s": 352.809,
+          "cpu_s": 347.15999999999997,
+          "resident_bytes": 1445380096,
+          "verified": "SEK 120.00"
+        },
+        "peak_rss_bytes": 2953691136
+      },
+      "passes": [
+        {
+          "attempts": 80160,
+          "capacity": 0,
+          "cpu_ns": 19005826000,
+          "elapsed_ns": 19038315583,
+          "hits_found": 0,
+          "hits_missing": 0,
+          "released_allocations": 0,
+          "released_bytes": 0,
+          "rows": 0
+        },
+        {
+          "attempts": 80160,
+          "capacity": 0,
+          "cpu_ns": 20005738000,
+          "elapsed_ns": 20283197167,
+          "hits_found": 0,
+          "hits_missing": 0,
+          "released_allocations": 0,
+          "released_bytes": 0,
+          "rows": 0
+        }
+      ],
+      "link": {
+        "cpu_ns": 167898861000,
+        "elapsed_ns": 169793894958
+      }
+    },
+    {
+      "engine": "eager",
+      "policy": "cached",
+      "milestones": {
+        "listener": {
+          "elapsed_s": 415.775,
+          "cpu_s": 389.2,
+          "resident_bytes": 1399635968
+        },
+        "page": {
+          "elapsed_s": 415.804,
+          "cpu_s": 389.21,
+          "resident_bytes": 1399848960,
+          "verified": "Parcel quote"
+        },
+        "quote": {
+          "elapsed_s": 415.85,
+          "cpu_s": 389.24,
+          "resident_bytes": 1404764160,
+          "verified": "SEK 120.00"
+        },
+        "peak_rss_bytes": 2301640704
+      },
+      "passes": [
+        {
+          "attempts": 80160,
+          "capacity": 7168,
+          "cpu_ns": 15954917000,
+          "elapsed_ns": 17625567583,
+          "hits_found": 45317,
+          "hits_missing": 28274,
+          "released_allocations": 1,
+          "released_bytes": 270344,
+          "rows": 6569
+        },
+        {
+          "attempts": 80160,
+          "capacity": 7168,
+          "cpu_ns": 17798851000,
+          "elapsed_ns": 18108384000,
+          "hits_found": 45317,
+          "hits_missing": 28274,
+          "released_allocations": 1,
+          "released_bytes": 270344,
+          "rows": 6569
+        }
+      ],
+      "link": {
+        "cpu_ns": 171904009000,
+        "elapsed_ns": 183968505666
+      }
+    },
+    {
+      "engine": "lazy",
+      "policy": "cached",
+      "milestones": {
+        "listener": {
+          "elapsed_s": 321.021,
+          "cpu_s": 299.6,
+          "resident_bytes": 590512128
+        },
+        "page": {
+          "elapsed_s": 332.582,
+          "cpu_s": 310.26,
+          "resident_bytes": 516341760,
+          "verified": "Parcel quote"
+        },
+        "quote": {
+          "elapsed_s": 337.442,
+          "cpu_s": 314.92,
+          "resident_bytes": 648708096,
+          "verified": "SEK 120.00"
+        },
+        "peak_rss_bytes": 2067922944
+      },
+      "passes": [
+        {
+          "attempts": 80160,
+          "capacity": 7168,
+          "cpu_ns": 22337028000,
+          "elapsed_ns": 23535782792,
+          "hits_found": 45317,
+          "hits_missing": 28274,
+          "released_allocations": 1,
+          "released_bytes": 270344,
+          "rows": 6569
+        },
+        {
+          "attempts": 80160,
+          "capacity": 7168,
+          "cpu_ns": 21772882000,
+          "elapsed_ns": 23176786542,
+          "hits_found": 45317,
+          "hits_missing": 28274,
+          "released_allocations": 1,
+          "released_bytes": 270344,
+          "rows": 6569
+        }
+      ],
+      "link": {
+        "cpu_ns": 202039046000,
+        "elapsed_ns": 216811288375
+      }
+    },
+    {
+      "engine": "lazy",
+      "policy": "direct",
+      "milestones": {
+        "listener": {
+          "elapsed_s": 355.888,
+          "cpu_s": 325.27,
+          "resident_bytes": 628228096
+        },
+        "page": {
+          "elapsed_s": 366.609,
+          "cpu_s": 335.36,
+          "resident_bytes": 666075136,
+          "verified": "Parcel quote"
+        },
+        "quote": {
+          "elapsed_s": 371.482,
+          "cpu_s": 339.96,
+          "resident_bytes": 686063616,
+          "verified": "SEK 120.00"
+        },
+        "peak_rss_bytes": 1718517760
+      },
+      "passes": [
+        {
+          "attempts": 80160,
+          "capacity": 0,
+          "cpu_ns": 26010302000,
+          "elapsed_ns": 26301925250,
+          "hits_found": 0,
+          "hits_missing": 0,
+          "released_allocations": 0,
+          "released_bytes": 0,
+          "rows": 0
+        },
+        {
+          "attempts": 80160,
+          "capacity": 0,
+          "cpu_ns": 29193328000,
+          "elapsed_ns": 31535108250,
+          "hits_found": 0,
+          "hits_missing": 0,
+          "released_allocations": 0,
+          "released_bytes": 0,
+          "rows": 0
+        }
+      ],
+      "link": {
+        "cpu_ns": 214675649000,
+        "elapsed_ns": 225007199292
+      }
+    }
+  ],
+  "equivalence": [
+    [
+      "lazy",
+      "direct"
+    ],
+    [
+      "lazy",
+      "cached"
+    ],
+    [
+      "eager",
+      "cached"
+    ],
+    [
+      "eager",
+      "direct"
+    ]
+  ],
+  "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+  "linked_bytes": 119800075,
+  "dispatch_sha256": "5cec0afae45e7f54152a325d823daa1f795f0429927b1d544f3ecd130736ce37",
+  "dispatch_tables": {
+    "charObjectDispatch": 1,
+    "classVirtualDispatch": 18,
+    "interfaceDispatch": 599,
+    "objectDisplayDispatch": 3,
+    "scalarInterfaceDispatch": 1,
+    "stringInterfaceDispatch": 5
+  },
+  "verification_only_timings": [
+    {
+      "engine": "lazy",
+      "policy": "direct",
+      "link": {
+        "cpu_ns": 230146070000,
+        "elapsed_ns": 246572699834
+      },
+      "passes": [
+        {
+          "attempts": 80160,
+          "capacity": 0,
+          "cpu_ns": 30460533000,
+          "elapsed_ns": 32620333375,
+          "hits_found": 0,
+          "hits_missing": 0,
+          "released_allocations": 0,
+          "released_bytes": 0,
+          "rows": 0
+        },
+        {
+          "attempts": 80160,
+          "capacity": 0,
+          "cpu_ns": 27822198000,
+          "elapsed_ns": 28282843000,
+          "hits_found": 0,
+          "hits_missing": 0,
+          "released_allocations": 0,
+          "released_bytes": 0,
+          "rows": 0
+        }
+      ]
+    },
+    {
+      "engine": "lazy",
+      "policy": "cached",
+      "link": {
+        "cpu_ns": 205631166000,
+        "elapsed_ns": 216785008750
+      },
+      "passes": [
+        {
+          "attempts": 80160,
+          "capacity": 7168,
+          "cpu_ns": 25131044000,
+          "elapsed_ns": 26418885458,
+          "hits_found": 45317,
+          "hits_missing": 28274,
+          "released_allocations": 1,
+          "released_bytes": 270344,
+          "rows": 6569
+        },
+        {
+          "attempts": 80160,
+          "capacity": 7168,
+          "cpu_ns": 22175847000,
+          "elapsed_ns": 23338201000,
+          "hits_found": 45317,
+          "hits_missing": 28274,
+          "released_allocations": 1,
+          "released_bytes": 270344,
+          "rows": 6569
+        }
+      ]
+    },
+    {
+      "engine": "eager",
+      "policy": "cached",
+      "link": {
+        "cpu_ns": 219718596000,
+        "elapsed_ns": 237749408125
+      },
+      "passes": [
+        {
+          "attempts": 80160,
+          "capacity": 7168,
+          "cpu_ns": 27720765000,
+          "elapsed_ns": 32881297375,
+          "hits_found": 45317,
+          "hits_missing": 28274,
+          "released_allocations": 1,
+          "released_bytes": 270344,
+          "rows": 6569
+        },
+        {
+          "attempts": 80160,
+          "capacity": 7168,
+          "cpu_ns": 27303955000,
+          "elapsed_ns": 28846162041,
+          "hits_found": 45317,
+          "hits_missing": 28274,
+          "released_allocations": 1,
+          "released_bytes": 270344,
+          "rows": 6569
+        }
+      ]
+    },
+    {
+      "engine": "eager",
+      "policy": "direct",
+      "link": {
+        "cpu_ns": 219804420000,
+        "elapsed_ns": 229589814625
+      },
+      "passes": [
+        {
+          "attempts": 80160,
+          "capacity": 0,
+          "cpu_ns": 26281707000,
+          "elapsed_ns": 26731339000,
+          "hits_found": 0,
+          "hits_missing": 0,
+          "released_allocations": 0,
+          "released_bytes": 0,
+          "rows": 0
+        },
+        {
+          "attempts": 80160,
+          "capacity": 0,
+          "cpu_ns": 27132811000,
+          "elapsed_ns": 27673922125,
+          "hits_found": 0,
+          "hits_missing": 0,
+          "released_allocations": 0,
+          "released_bytes": 0,
+          "rows": 0
+        }
+      ]
+    }
+  ]
+}
