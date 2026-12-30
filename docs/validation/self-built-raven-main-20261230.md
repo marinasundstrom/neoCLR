@@ -26,6 +26,13 @@ and the program returned 42 on macOS ARM64 under both the interpreter and JIT.
   Both emitted the same consumer image, SHA-256
   `70f604e4e815afc1c802513effb739eb83ad49f3516b620e617dd79e4ecaeefa`.
 
+The self-built driver was run again from the main checkout at
+`0a487c26889113ea66852c8c9876174d30b6479f`. Verification passed and
+both engines again returned 42. This run produced core SHA-256
+`67c76451fdef0210098186ade5fc14c6bb91b6ba1d02d654ad583810f6fa419c`
+and the same consumer hash. The two checkout runs establish execution
+compatibility; the core hashes differed.
+
 ## Repeating the native check
 
 1. Build the runtime and JIT compiler with
