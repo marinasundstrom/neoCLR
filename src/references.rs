@@ -216,10 +216,7 @@ fn validate_uses_indexed(linked: &Module, source: &Module) -> Result<(), Fault> 
         check_attributes(linked, source, &definition.custom_attributes)?;
     }
     for function in &source.functions {
-        function.map_types(|ty| {
-            check_type(linked, source, ty)?;
-            Ok(ty.clone())
-        })?;
+        function.visit_type_uses(|ty, _| check_type(linked, source, ty))?;
         for target in &function.interface_implementations {
             check_call(linked, source, target)?;
         }

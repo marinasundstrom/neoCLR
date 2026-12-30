@@ -770,25 +770,27 @@ pub const AGGRESSIVE_INLINING: u16 = 0x0100;
 pub const INLINING_FLAGS: u16 = NO_INLINING | AGGRESSIVE_INLINING;
 
 impl Function {
+    fn validate_function_shape(&self) -> Result<(), crate::Fault> {
+        match &self.function_type {
+            Some(Type::Function(shape)) => shape.validate(),
+            Some(Type::TypeParameter(_) | Type::MethodTypeParameter(_)) | None => Ok(()),
+            Some(_) => Err(crate::Fault::new(
+                "method function type must be a function or function-constrained parameter",
+            )),
+        }
+    }
+
     /// Resolve a dependent signature after generic substitution, preserving open references.
     pub fn materialize_function_signature(&mut self) -> Result<(), crate::Fault> {
-        match &self.function_type {
-            Some(Type::Function(shape)) => {
-                shape.validate()?;
-                self.parameters = shape.parameters.clone();
-                self.returns = shape.returns.clone();
-                self.no_result = shape.no_result;
-                self.out_parameters = shape.out_parameters.clone();
-                self.out_when_true = shape.out_when_true.clone();
-                self.readonly_parameters.clear();
-                self.parameter_names.clear();
-            }
-            Some(Type::TypeParameter(_) | Type::MethodTypeParameter(_)) | None => {}
-            Some(_) => {
-                return Err(crate::Fault::new(
-                    "method function type must be a function or function-constrained parameter",
-                ));
-            }
+        self.validate_function_shape()?;
+        if let Some(Type::Function(shape)) = &self.function_type {
+            self.parameters = shape.parameters.clone();
+            self.returns = shape.returns.clone();
+            self.no_result = shape.no_result;
+            self.out_parameters = shape.out_parameters.clone();
+            self.out_when_true = shape.out_when_true.clone();
+            self.readonly_parameters.clear();
+            self.parameter_names.clear();
         }
         Ok(())
     }
@@ -1562,121 +1564,68 @@ mod construction_type {
     }
 }
 
-impl Function {
-    /// Transform every signature in a method, including instruction operands.
-    pub(crate) fn map_types(
-        &self,
-        mut map: impl FnMut(&Type) -> Result<Type, crate::Fault>,
-    ) -> Result<Self, crate::Fault> {
-        self.map_type_uses(|ty, _| map(ty))
-    }
+// A single ordered inventory for rewriting and visiting. The optional `mut`
+// changes only how the operand is borrowed. Both callers propagate the first error.
+macro_rules! reference_operands {
+    ($target:ident, $operand:ident $(, $mutable:ident)?) => {{
+        if let Some(import) = & $($mutable)? $target.import {
+            $operand(& $($mutable)? import.returns, false)?;
+        }
+        if let Some(owner) = & $($mutable)? $target.owner {
+            $operand(owner, false)?;
+        }
+        for ty in & $($mutable)? $target.parameters {
+            $operand(ty, false)?;
+        }
+        for ty in & $($mutable)? $target.generic_arguments {
+            $operand(ty, false)?;
+        }
+    }};
+}
 
-    /// Transform signatures while distinguishing descriptive ldtoken operands.
-    pub(crate) fn map_type_uses(
-        &self,
-        mut map: impl FnMut(&Type, bool) -> Result<Type, crate::Fault>,
-    ) -> Result<Self, crate::Fault> {
-        let mut result = self.clone();
-        if let Some(owner) = &mut result.owner {
-            *owner = map(owner, false)?;
+macro_rules! function_operands {
+    ($f:ident, $operand:ident, $signature:ident $(, $mutable:ident)?) => {{
+        if let Some(owner) = & $($mutable)? $f.owner {
+            $operand(owner, false)?;
         }
-        if let Some(signature) = &self.function_type {
-            result.function_type = Some(map(signature, false)?);
+        if let Some(shape) = & $($mutable)? $f.function_type {
+            $operand(shape, false)?;
         }
-        if let Some(object) = &self.boxed_arguments {
-            result.boxed_arguments = Some(map(object, false)?);
+        if let Some(object) = & $($mutable)? $f.boxed_arguments {
+            $operand(object, false)?;
         }
-        for ty in result
-            .parameters
-            .iter_mut()
-            .chain(&mut result.locals)
-            .chain([&mut result.returns])
-        {
-            *ty = map(ty, false)?;
+        for ty in & $($mutable)? $f.parameters {
+            $operand(ty, false)?;
         }
-        result.materialize_function_signature()?;
-        crate::constraints::map_types(&mut result.generic_constraints, &mut |ty: &Type| {
-            map(ty, false)
-        })?;
-        for target in &mut result.interface_implementations {
-            if let Some(import) = &mut target.import {
-                import.returns = map(&import.returns, false)?;
-            }
-            if let Some(owner) = &mut target.owner {
-                *owner = map(owner, false)?;
-            }
-            for ty in target
-                .parameters
-                .iter_mut()
-                .chain(&mut target.generic_arguments)
-            {
-                *ty = map(ty, false)?;
+        for ty in & $($mutable)? $f.locals {
+            $operand(ty, false)?;
+        }
+        $operand(& $($mutable)? $f.returns, false)?;
+        $f.$signature()?;
+        for constraint in & $($mutable)? $f.generic_constraints {
+            if let ConstraintKind::TypeBound(ty) = & $($mutable)? constraint.kind {
+                $operand(ty, false)?;
             }
         }
-        for op in &mut result.body {
+        for target in & $($mutable)? $f.interface_implementations {
+            reference_operands!(target, $operand $(, $mutable)?);
+        }
+        for op in & $($mutable)? $f.body {
             match op {
-                Instruction::LoadTypeToken(ty) => *ty = map(ty, true)?,
-                Instruction::StaticField { owner, .. }
-                | Instruction::SetStaticField { owner, .. } => {
-                    *owner = map(owner, false)?;
+                Instruction::LoadTypeToken(ty) => $operand(ty, true)?,
+                Instruction::StaticField { owner, .. } | Instruction::SetStaticField { owner, .. } =>
+                    $operand(owner, false)?,
+                Instruction::BindNativeFunction { function_type, .. } => $operand(function_type, false)?,
+                Instruction::BindFunction { function_type, target } => {
+                    $operand(function_type, false)?;
+                    reference_operands!(target, $operand $(, $mutable)?);
                 }
-                Instruction::BindNativeFunction { function_type, .. } => {
-                    *function_type = map(function_type, false)?;
+                Instruction::CallSelf { self_type, target, .. } => {
+                    $operand(self_type, false)?;
+                    reference_operands!(target, $operand $(, $mutable)?);
                 }
-                Instruction::BindFunction {
-                    function_type,
-                    target,
-                } => {
-                    *function_type = map(function_type, false)?;
-                    if let Some(import) = &mut target.import {
-                        import.returns = map(&import.returns, false)?;
-                    }
-                    if let Some(owner) = &mut target.owner {
-                        *owner = map(owner, false)?;
-                    }
-                    for ty in target
-                        .parameters
-                        .iter_mut()
-                        .chain(&mut target.generic_arguments)
-                    {
-                        *ty = map(ty, false)?;
-                    }
-                }
-                Instruction::CallSelf {
-                    self_type, target, ..
-                } => {
-                    *self_type = map(self_type, false)?;
-                    if let Some(import) = &mut target.import {
-                        import.returns = map(&import.returns, false)?;
-                    }
-                    if let Some(owner) = &mut target.owner {
-                        *owner = map(owner, false)?;
-                    }
-                    for ty in target
-                        .parameters
-                        .iter_mut()
-                        .chain(&mut target.generic_arguments)
-                    {
-                        *ty = map(ty, false)?;
-                    }
-                }
-                Instruction::Call(target)
-                | Instruction::CallVirtual(target)
-                | Instruction::Construct(target) => {
-                    if let Some(import) = &mut target.import {
-                        import.returns = map(&import.returns, false)?;
-                    }
-                    if let Some(owner) = &mut target.owner {
-                        *owner = map(owner, false)?;
-                    }
-                    for ty in target
-                        .parameters
-                        .iter_mut()
-                        .chain(&mut target.generic_arguments)
-                    {
-                        *ty = map(ty, false)?;
-                    }
-                }
+                Instruction::Call(target) | Instruction::CallVirtual(target) | Instruction::Construct(target) =>
+                    reference_operands!(target, $operand $(, $mutable)?),
                 Instruction::New(ty)
                 | Instruction::ReserveArray(ty)
                 | Instruction::AllocateArray(ty)
@@ -1703,11 +1652,40 @@ impl Function {
                 | Instruction::InitializeObject(ty)
                 | Instruction::NullPointer(ty)
                 | Instruction::PointerCast(ty)
-                | Instruction::PointerFromInt(ty) => *ty = map(ty, false)?,
+                | Instruction::PointerFromInt(ty) => $operand(ty, false)?,
                 _ => (),
             }
         }
+    }};
+}
+
+impl Function {
+    pub(crate) fn map_types(
+        &self,
+        mut map: impl FnMut(&Type) -> Result<Type, crate::Fault>,
+    ) -> Result<Self, crate::Fault> {
+        self.map_type_uses(|ty, _| map(ty))
+    }
+
+    pub(crate) fn map_type_uses(
+        &self,
+        mut map: impl FnMut(&Type, bool) -> Result<Type, crate::Fault>,
+    ) -> Result<Self, crate::Fault> {
+        let mut result = self.clone();
+        let mut operand = |ty: &mut Type, token| -> Result<(), crate::Fault> {
+            *ty = map(ty, token)?;
+            Ok(())
+        };
+        function_operands!(result, operand, materialize_function_signature, mut);
         Ok(result)
+    }
+
+    pub(crate) fn visit_type_uses(
+        &self,
+        mut operand: impl FnMut(&Type, bool) -> Result<(), crate::Fault>,
+    ) -> Result<(), crate::Fault> {
+        function_operands!(self, operand, validate_function_shape);
+        Ok(())
     }
 }
 
@@ -1981,4 +1959,72 @@ mod function_return_tests {
 pub struct ParameterDefault {
     pub kind: String,
     pub value: String,
+}
+
+#[cfg(test)]
+mod traversal_regression {
+    use super::*;
+    #[test]
+    fn operand_order_token_flag_and_signature_errors_match() {
+        let mut f = crate::assemble(".module M\n.function F(Int32 x) -> Int32\nldarg x\nret\n.end")
+            .unwrap()
+            .functions
+            .remove(0);
+        f.owner = Some(Type::Named("Owner".into()));
+        f.locals = vec![Type::Array(Box::new(Type::MethodTypeParameter(0)))];
+        f.body = vec![
+            Instruction::LoadTypeToken(Type::String),
+            Instruction::PackValue(Type::Int64),
+        ];
+        let mut reads = Vec::new();
+        f.visit_type_uses(|ty, token| {
+            reads.push((ty.clone(), token));
+            Ok(())
+        })
+        .unwrap();
+        let mut writes = Vec::new();
+        f.map_type_uses(|ty, token| {
+            writes.push((ty.clone(), token));
+            Ok(ty.clone())
+        })
+        .unwrap();
+        assert_eq!(reads, writes);
+        assert_eq!(
+            reads,
+            vec![
+                (f.owner.clone().unwrap(), false),
+                (Type::Int32, false),
+                (f.locals[0].clone(), false),
+                (Type::Int32, false),
+                (Type::String, true),
+                (Type::Int64, false)
+            ]
+        );
+        f.function_type = Some(Type::Boolean);
+        for first in [false, true] {
+            let check = |ty: &Type| {
+                if first && ty == &Type::Int32 {
+                    Err(crate::Fault::new("earlier operand"))
+                } else {
+                    Ok(())
+                }
+            };
+            let read = f.visit_type_uses(|ty, _| check(ty)).unwrap_err();
+            let write = f
+                .map_types(|ty| {
+                    check(ty)?;
+                    Ok(ty.clone())
+                })
+                .unwrap_err();
+            assert_eq!(read.message, write.message);
+            assert_eq!(
+                read.message,
+                if first {
+                    "earlier operand"
+                } else {
+                    "method function type must be a function or function-constrained parameter"
+                }
+            );
+        }
+    }
 }

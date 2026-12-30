@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-30
 
+- Access and module-reference validation now borrow function operands. The mutable and read-only paths share operand order and dependent-signature validation.
+
 - Added a [CoreCLR and neoCLR startup comparison](benchmarks/execution/managed-startup/README.md) with seven application pairs, five CoreCLR compilation configurations and both native JIT modes. The suite measures fresh processes and profiles compilation separately, including local HTTP and PostgreSQL requests. A [framework validation receipt experiment](benchmarks/execution/managed-startup/framework-receipt/README.md) reused native structural checks across four apps on both JITs. It reduced allocation traffic but increased load CPU. A [combined-program profile](benchmarks/execution/managed-startup/combined-link/README.md) measured the original-scope linker and typed verifier on both JITs and traced which framework results depend on the application. A [read-only traversal prototype](benchmarks/execution/managed-startup/read-only-validation/README.md) measured the cost of copying functions during access and reference checks on empty entry, reflection and HTTP.
 
 - Both refinement experiments now use `experiment/refinement-types`. The README links to both repositories and the consumer sample.

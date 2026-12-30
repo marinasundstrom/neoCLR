@@ -445,10 +445,7 @@ pub(crate) fn validate_types(module: &Module) -> Result<(), Fault> {
     }
     for function in &module.functions {
         let source = scope(function);
-        function.map_types(|ty| {
-            check_type(module, source, ty)?;
-            Ok(ty.clone())
-        })?;
+        function.visit_type_uses(|ty, _| check_type(module, source, ty))?;
         attributes(source, &function.custom_attributes)?;
         // A free call can expose a type through its return without spelling it in IL.
         for op in &function.body {
