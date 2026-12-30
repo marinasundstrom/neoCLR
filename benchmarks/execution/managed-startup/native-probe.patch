@@ -1,0 +1,113 @@
+diff --git a/runtime/codegen/src/jit.rs b/runtime/codegen/src/jit.rs
+index 70067df7ac..ab92a4b9cf 100644
+--- a/runtime/codegen/src/jit.rs
++++ b/runtime/codegen/src/jit.rs
+@@ -320,0 +321 @@ fn prepare_inner(
++    let publication = Instant::now();
+@@ -321,0 +323 @@ fn prepare_inner(
++    eprintln!("PHASE eager_publish {}", publication.elapsed().as_secs_f64());
+@@ -355,0 +358,4 @@ impl PreparedManaged {
++        unsafe extern "C" { fn startup_alloc_mark(); }
++        unsafe { startup_alloc_mark() };
++        eprintln!("PHASE managed_entry {}", self.compile_seconds);
++        eprintln!("ENTRY_EPOCH_NS {}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos());
+diff --git a/runtime/codegen/src/jit_lazy.rs b/runtime/codegen/src/jit_lazy.rs
+index 1650260e76..9cf58732bd 100644
+--- a/runtime/codegen/src/jit_lazy.rs
++++ b/runtime/codegen/src/jit_lazy.rs
+@@ -203 +203 @@ enum Request {
+-    Compile(usize, mpsc::SyncSender<usize>),
++    Compile(usize, Instant, mpsc::SyncSender<(usize, Instant)>),
+@@ -296 +296 @@ pub(super) unsafe extern "C" fn resolve(index: usize) -> usize {
+-            if worker.requests.send(Request::Compile(index, send)).is_err() {
++            if worker.requests.send(Request::Compile(index, Instant::now(), send)).is_err() {
+@@ -299 +299,2 @@ pub(super) unsafe extern "C" fn resolve(index: usize) -> usize {
+-            let result = recv.recv().unwrap_or(0);
++            let (result, sent) = recv.recv().unwrap_or((0, Instant::now()));
++            let reply_s = sent.elapsed().as_secs_f64();
+@@ -301,0 +303 @@ pub(super) unsafe extern "C" fn resolve(index: usize) -> usize {
++            eprintln!("WAIT {} {} {}", index, elapsed, reply_s);
+@@ -442 +444 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
+-            let Request::Compile(index, response) = request else {
++            let Request::Compile(index, enqueued, response) = request else {
+@@ -444,0 +447 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
++            eprintln!("QUEUE {}", enqueued.elapsed().as_secs_f64());
+@@ -513,0 +517 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
++                    let publish = Instant::now();
+@@ -516,0 +521 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
++                    eprintln!("BODY {} {} {}", index, lowering_seconds, publish.elapsed().as_secs_f64());
+@@ -540 +545 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
+-            let _ = response.send(pointer);
++            let _ = response.send((pointer, Instant::now()));
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index 14346e19e7..aad379e06a 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -888,0 +889 @@ fn run_internal(
++    eprintln!("PHASE load {}", load_seconds);
+@@ -899,0 +901 @@ fn run_internal(
++    eprintln!("PHASE select {}", selection_seconds);
+diff --git a/runtime/codegen/src/main.rs b/runtime/codegen/src/main.rs
+index 7677f1aac8..804415e883 100644
+--- a/runtime/codegen/src/main.rs
++++ b/runtime/codegen/src/main.rs
+@@ -0,0 +1,30 @@
++// Diagnostic build only. Count requested Rust allocation bytes, including new
++// realloc sizes. These counters exclude allocations made inside the native host.
++use std::alloc::{GlobalAlloc, Layout, System};
++use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
++
++struct CountingAllocator;
++static CALLS: AtomicU64 = AtomicU64::new(0);
++static BYTES: AtomicU64 = AtomicU64::new(0);
++#[global_allocator]
++static ALLOCATOR: CountingAllocator = CountingAllocator;
++
++unsafe impl GlobalAlloc for CountingAllocator {
++    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
++        CALLS.fetch_add(1, Relaxed);
++        BYTES.fetch_add(layout.size() as u64, Relaxed);
++        unsafe { System.alloc(layout) }
++    }
++    unsafe fn dealloc(&self, pointer: *mut u8, layout: Layout) {
++        unsafe { System.dealloc(pointer, layout) }
++    }
++    unsafe fn realloc(&self, pointer: *mut u8, layout: Layout, size: usize) -> *mut u8 {
++        CALLS.fetch_add(1, Relaxed);
++        BYTES.fetch_add(size as u64, Relaxed);
++        unsafe { System.realloc(pointer, layout, size) }
++    }
++}
++#[unsafe(no_mangle)]
++pub extern "C" fn startup_alloc_mark() {
++    eprintln!("ALLOC {} {}", CALLS.load(Relaxed), BYTES.load(Relaxed));
++}
+diff --git a/runtime/codegen/src/specialization.rs b/runtime/codegen/src/specialization.rs
+index 8e62aa77cf..81fec6174d 100644
+--- a/runtime/codegen/src/specialization.rs
++++ b/runtime/codegen/src/specialization.rs
+@@ -1262 +1262,2 @@ pub(crate) fn expand_tracking_methods(
+-    input.with_metadata_lookups(|input| {
++    let started = std::time::Instant::now();
++    let result = input.with_metadata_lookups(|input| {
+@@ -1264 +1265,3 @@ pub(crate) fn expand_tracking_methods(
+-    })
++    });
++    eprintln!("PHASE specialize {}", started.elapsed().as_secs_f64());
++    result
+diff --git a/runtime/codegen/src/values.rs b/runtime/codegen/src/values.rs
+index 658334decd..40515f904a 100644
+--- a/runtime/codegen/src/values.rs
++++ b/runtime/codegen/src/values.rs
+@@ -6639,0 +6640,2 @@ fn compile_with_driver<M: Module>(
++        let start = std::time::Instant::now();
++        let before = DEFINITION_NS.load(std::sync::atomic::Ordering::Relaxed);
+@@ -6640,0 +6643,2 @@ fn compile_with_driver<M: Module>(
++        let backend_ns = DEFINITION_NS.load(std::sync::atomic::Ordering::Relaxed) - before;
++        eprintln!("PHASE eager_lower {}", start.elapsed().as_secs_f64() - backend_ns as f64 * 1e-9);
+@@ -7223,0 +7228 @@ fn emit_stack_check(
++static DEFINITION_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+@@ -7234,0 +7240 @@ fn define_checked(
++    let define = std::time::Instant::now();
+@@ -7240,0 +7247 @@ fn define_checked(
++    DEFINITION_NS.fetch_add(define.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);

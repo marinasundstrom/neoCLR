@@ -1,0 +1,15 @@
+import System.*
+import System.Collections.*
+
+func Main() -> int {
+    let values = ArrayList<int>()
+    for i in 0..128 {
+        values.Add(i)
+    }
+    var total = 0
+    for i in 0..128 {
+        total += values[i]
+    }
+    Console.WriteLine(total.ToString())
+    return 0
+}

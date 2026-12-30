@@ -1,0 +1,6 @@
+import System.*
+
+func Main() -> int {
+    Console.WriteLine("Hello, World!")
+    return 0
+}

@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-30 — Comparing application startup across runtimes
+
+The author asked for equivalent applications on CoreCLR and neoCLR and wanted to see what the profilers could attribute to each runtime. They directed the assistant to keep this baseline independent of the fast first-use JIT experiment. The assistant used identical Raven source for empty entry and Hello World, matched observable behavior in five library and web scenarios, and ran the shipping-rate query against local PostgreSQL. Two fresh-process measurements in alternating order followed one warm-up per setting. The empty native application reached exit in about 1.5 seconds with either JIT. A separate lazy profile attributed 1.28 seconds to selection and verification and 0.36 milliseconds of compiler-thread CPU to its one managed body. The next architectural question is how much verification and linking can be reused before launch. The author also asked about the two unmerged `codex/*` experiment branches and directed that both stay in place. [Benchmark suite and results](../benchmarks/execution/managed-startup/README.md)
+
 ## 2026-12-30 — Checking candidate filtering over loopback
 
 The author asked to continue reducing shared JIT preparation work and specified that tests should run locally. The assistant used the runtime interface closure to build a conservative rejection filter and checked every proposed rejection during a separate local shipping link. Eight complete HTTP trials used private loopback ports and local PostgreSQL, repeating the comparison in reverse order. Mean specialization CPU changed from 58.50 to 46.65 seconds on lazy JIT and from 57.61 to 52.64 seconds on eager JIT. Keep the filter on the experiment branch. Main and bootstrap retain direct checking. [Filter and validation](validation/shipping-warm-requests-20261229/receiver-candidate-filter/README.md)

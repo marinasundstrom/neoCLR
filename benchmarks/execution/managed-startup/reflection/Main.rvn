@@ -1,0 +1,16 @@
+import System.*
+
+public class Parcel {
+    val Weight: int = 2
+}
+
+func Main() -> int {
+    let properties = typeof(Parcel).GetProperties()
+    for property in properties {
+        if property.Name == "Weight" {
+            Console.WriteLine(property.Name)
+            return 0
+        }
+    }
+    return 1
+}
