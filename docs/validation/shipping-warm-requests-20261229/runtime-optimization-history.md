@@ -44,4 +44,6 @@ A smaller ASP.NET Core reference app queried the same rates table with pooling d
 
 23. **Share collection-interface membership across contracts and waves.** In two serial rounds, discovery used 64.90 s of CPU with direct checks, 48.35 s with Iterator-only, and 30.43 s with shared membership. The audit validated 17,828,966 rejections. [Per-contract rates, retained memory and whole-link CPU](shared-interface-membership/README.md)
 
+24. **Account for the rest of the linker.** Nine local links produced identical bytes. Six direct controls ranged from 223.64 to 368.40 CPU seconds. Relative to the neighboring direct means, shared membership saved 71.25 s, cost 16.46 s and saved 24.82 s in whole-link CPU. Discovery improved throughout. Dispatch counts and reflection/boxing allocation traffic stayed stable while timings varied. Keep shared membership experimental. [Phase timings, allocation, release and work counts](linker-phase-profile/README.md)
+
 The 24m 15s, 14m 12s, 8m 9s and 7m 23s observations belong to different lazy JIT experiments on a shared machine. Use the paired before/after result at each step. Multiplying the phase speedups or treating these observations as a controlled longitudinal benchmark would overstate what was measured.

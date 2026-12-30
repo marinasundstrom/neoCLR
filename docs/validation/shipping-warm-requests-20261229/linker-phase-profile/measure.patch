@@ -1,0 +1,393 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 160e7eac06..12230d4c43 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -670,0 +671 @@ dependencies = [
++ "hashbrown 0.15.5",
+diff --git a/runtime/codegen/Cargo.toml b/runtime/codegen/Cargo.toml
+index ac4fe58f39..6fff668592 100644
+--- a/runtime/codegen/Cargo.toml
++++ b/runtime/codegen/Cargo.toml
+@@ -11,0 +12 @@ serde_json = "1"
++hashbrown = { version = "=0.15.5", default-features = false }
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index 7daf933738..eef246a4ab 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -19,0 +20 @@ mod linking;
++mod link_profile;
+@@ -90,0 +92 @@ pub fn run(arguments: Vec<std::ffi::OsString>) -> Result<i32, Box<dyn std::error
++    crate::link_profile::start();
+@@ -817,0 +820 @@ fn run_internal(
++    crate::link_profile::end("cli", serde_json::json!({}));
+@@ -866,0 +870 @@ fn run_internal(
++    crate::link_profile::end("load_inputs", serde_json::json!({"dependencies": dependencies.len()}));
+diff --git a/runtime/codegen/src/link_profile.rs b/runtime/codegen/src/link_profile.rs
+new file mode 100644
+index 0000000000..26eff372bd
+--- /dev/null
++++ b/runtime/codegen/src/link_profile.rs
+@@ -0,0 +1,75 @@
++//! Diagnostic for the serial macOS shipping linker. Phase snapshots never time individual checks.
++use std::alloc::{GlobalAlloc, Layout, System};
++use std::cell::Cell;
++use std::time::Instant;
++
++#[derive(Clone, Copy, Default)]
++struct Traffic { calls: u64, allocated: u64, freed: u64 }
++thread_local! {
++    static TRAFFIC: Cell<Traffic> = const { Cell::new(Traffic { calls: 0, allocated: 0, freed: 0 }) };
++    static LAST: Cell<Option<Stamp>> = const { Cell::new(None) };
++}
++fn charge(calls: u64, allocated: usize, freed: usize) {
++    TRAFFIC.with(|t| {
++        let v = t.get();
++        t.set(Traffic { calls: v.calls + calls, allocated: v.allocated + allocated as u64, freed: v.freed + freed as u64 });
++    });
++}
++
++struct Counter;
++#[global_allocator]
++static COUNTER: Counter = Counter;
++unsafe impl GlobalAlloc for Counter {
++    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
++        let p = unsafe { System.alloc(layout) };
++        if !p.is_null() { charge(1, layout.size(), 0); }
++        p
++    }
++    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
++        let p = unsafe { System.alloc_zeroed(layout) };
++        if !p.is_null() { charge(1, layout.size(), 0); }
++        p
++    }
++    unsafe fn dealloc(&self, p: *mut u8, layout: Layout) {
++        unsafe { System.dealloc(p, layout); }
++        charge(0, 0, layout.size());
++    }
++    unsafe fn realloc(&self, p: *mut u8, layout: Layout, size: usize) -> *mut u8 {
++        let new = unsafe { System.realloc(p, layout, size) };
++        if !new.is_null() { charge(1, size, layout.size()); }
++        new
++    }
++}
++
++#[repr(C)]
++#[derive(Default)]
++struct Heap { blocks: u32, live: usize, high: usize, reserved: usize }
++unsafe extern "C" {
++    fn clock_gettime_nsec_np(id: u32) -> u64;
++    fn malloc_zone_statistics(zone: *const (), stats: *mut Heap);
++}
++#[derive(Clone, Copy)]
++struct Stamp { wall: Instant, cpu: u64, traffic: Traffic }
++fn stamp() -> Stamp {
++    Stamp { wall: Instant::now(), cpu: unsafe { clock_gettime_nsec_np(12) }, traffic: TRAFFIC.with(Cell::get) }
++}
++pub fn start() { LAST.with(|last| last.set(Some(stamp()))); }
++pub fn freed() -> u64 { TRAFFIC.with(|x| x.get().freed) }
++pub fn end(name: &str, counts: serde_json::Value) {
++    let end = stamp();
++    let mut heap = Heap::default();
++    unsafe { malloc_zone_statistics(std::ptr::null(), &mut heap); }
++    LAST.with(|last| {
++        let begin = last.get().expect("profile started");
++        eprintln!("PHASE {}", serde_json::json!({
++            "name": name, "cpu_ns": end.cpu - begin.cpu,
++            "elapsed_ns": end.wall.duration_since(begin.wall).as_nanos() as u64,
++            "allocation_calls": end.traffic.calls - begin.traffic.calls,
++            "allocated_bytes": end.traffic.allocated - begin.traffic.allocated,
++            "freed_bytes": end.traffic.freed - begin.traffic.freed,
++            "heap_live_bytes": heap.live, "heap_reserved_bytes": heap.reserved, "heap_live_blocks": heap.blocks,
++            "counts": counts
++        }));
++        last.set(Some(stamp()));
++    });
++}
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 751671c384..2098992859 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -134,0 +135 @@ pub fn prepare(
++    crate::link_profile::end("validate_inputs", serde_json::json!({"modules":inputs.len(),"functions":inputs.iter().map(|m| m.functions.len()).sum::<usize>(), "types":inputs.iter().map(|m|m.types.len()).sum::<usize>()}));
+@@ -140,4 +141,8 @@ pub fn prepare(
+-    program
+-        .and_then(|p| p.verify())
+-        .map_err(|e| e.to_string())?;
+-
++    let program = program.map_err(|e| e.to_string())?;
++    crate::link_profile::end("bind_original_program", json!({}));
++    let verification = program.verify().map_err(|e| e.to_string())?;
++    let bodies = verification.functions.len();
++    let instructions = verification.functions.iter().map(|f| f.reachable_instructions).sum::<usize>();
++    drop(verification);
++    drop(program);
++    crate::link_profile::end("verify_original_program", json!({"bodies":bodies,"reachable_instructions":instructions}));
+@@ -602,0 +608 @@ pub fn prepare(
++    crate::link_profile::end("join_and_prepare_roots", serde_json::json!({"types":joined.types.len(),"functions":joined.functions.len(),"reflection_roots":reflection_roots.len()}));
+@@ -726,0 +733 @@ pub fn prepare(
++    crate::link_profile::end("host_roots_and_cleanup", serde_json::json!({}));
+@@ -857,0 +865 @@ pub fn prepare(
++    crate::link_profile::end("restore_identities_and_relationships", serde_json::json!({"relationships":report["verifiedInterfaceRelationships"].as_array().unwrap().len()}));
+@@ -1183,0 +1192 @@ pub fn prepare(
++    crate::link_profile::end("native_bindings", serde_json::json!({"bindings":report["nativeBindings"].as_array().unwrap().len()}));
+@@ -1676,0 +1686 @@ pub fn prepare(
++    crate::link_profile::end("dispatch_and_member_projection", serde_json::json!({}));
+@@ -1696,0 +1707 @@ pub fn prepare(
++    crate::link_profile::end("reflection_and_boxing", serde_json::json!({"native_bindings":report["nativeBindings"].as_array().unwrap().len()}));
+@@ -1841,0 +1853,16 @@ pub fn prepare(
++    crate::link_profile::end("finalize_module_and_report", serde_json::json!({"types":selected.types.len(),"functions":selected.functions.len(),"report_sections":report.as_object().unwrap().len()}));
++    if let Some(path) = std::env::var_os("ITER_IMAGE") {
++        use std::io::Write;
++        let mut output = std::io::BufWriter::new(std::fs::File::create(path)?);
++        output.write_all(b"[")?;
++        serde_json::to_writer(&mut output, &selected)?;
++        let module_bytes = output.get_ref().metadata()?.len() + output.buffer().len() as u64 - 1;
++        crate::link_profile::end("serialize_module", json!({"bytes": module_bytes,"records":1}));
++        output.write_all(b",")?;
++        serde_json::to_writer(&mut output, &report)?;
++        output.write_all(b"]")?;
++        output.flush()?;
++        let total = output.get_ref().metadata()?.len();
++        crate::link_profile::end("serialize_report_and_flush", json!({"bytes":total - module_bytes - 3,"records":1,"total_bytes":total}));
++        std::process::exit(0);
++    }
+diff --git a/runtime/codegen/src/receiver_filter.rs b/runtime/codegen/src/receiver_filter.rs
+index 6cee140a65..d305520a6c 100644
+--- a/runtime/codegen/src/receiver_filter.rs
++++ b/runtime/codegen/src/receiver_filter.rs
+@@ -159,0 +160,98 @@ mod tests {
++
++/// None leaves unresolved and non-record receivers on the exact conformance path.
++pub(super) fn has_iterator_family(module: &Module, owner: &Type, target: &Type) -> Option<bool> {
++    nominal_name(owner)?;
++    if module.type_definition(owner)?.representation != Representation::Record {
++        return None;
++    }
++    let views = neoclr::native_metadata::interface_views(module, owner).ok()?;
++    let mut present = false;
++    for view in views {
++        present |= neoclr::native_metadata::same_interface_family(module, &view, target)?;
++    }
++    Some(present)
++}
++
++/// A missing family definition or incomplete receiver closure preserves the exact path.
++pub(super) fn family_mask(
++    module: &Module,
++    owner: &Type,
++    families: &[Option<&neoclr::metadata::TypeDef>; 4],
++) -> Option<u8> {
++    nominal_name(owner)?;
++    if module.type_definition(owner)?.representation != Representation::Record {
++        return None;
++    }
++    let views = neoclr::native_metadata::interface_views(module, owner).ok()?;
++    let mut mask = 0;
++    for view in views {
++        let view = module.type_definition(&view)?;
++        for (index, family) in families.iter().enumerate() {
++            if family.is_some_and(|family| neoclr::native_metadata::same_interface_definition(view, family)) {
++                mask |= 1 << index;
++            }
++        }
++    }
++    Some(mask)
++}
++
++#[derive(Default)]
++pub(super) struct Membership {
++    // Serialized full Type values preserve scoped names and nested arguments.
++    // Hash collisions compare key bytes. Keys are local to this immutable input module.
++    masks: hashbrown::HashMap<Box<[u8]>, Option<u8>, std::collections::hash_map::RandomState>,
++    scratch: Vec<u8>,
++    key_bytes: usize,
++}
++
++impl Membership {
++    pub(super) fn get(&mut self, module: &Module, owner: &Type, families: &[Option<&neoclr::metadata::TypeDef>; 4]) -> Option<u8> {
++        self.scratch.clear();
++        serde_json::to_writer(&mut self.scratch, owner).expect("Type key serialization");
++        if let Some(mask) = self.masks.get(self.scratch.as_slice()) {
++            return *mask;
++        }
++        let mask = family_mask(module, owner, families);
++        let key = self.scratch.as_slice().into();
++        self.key_bytes += self.scratch.len();
++        self.masks.insert(key, mask);
++        mask
++    }
++
++    pub(super) fn retained_bytes(&self) -> usize {
++        self.key_bytes + self.scratch.capacity() + self.masks.allocation_size()
++    }
++
++    pub(super) fn len(&self) -> usize {
++        self.masks.len()
++    }
++}
++
++#[cfg(test)]
++mod membership_tests {
++    use super::*;
++    use crate::selection::implements_interface;
++
++    fn closed(name: &str, argument: Type) -> Type {
++        Type::Constructed { definition: name.into(), arguments: vec![argument] }
++    }
++
++    #[test]
++    fn inherited_and_substituted_views_share_bits_without_deciding_conformance() {
++        let module = neoclr::assemble(".module Membership\n.interface Item<T>\n.end\n.interface More<T>\n.implements Item<T>\n.end\n.interface Other<T>\n.end\n.type class Parent<T>\n.implements More<T>\n.end\n.type class Child\n.extends Parent<Int32>\n.end\n").unwrap();
++        let families = ["Item", "More", "Other", "Missing"].map(|name| module.type_definition(&closed(name, Type::Int32)));
++        let mut membership = Membership::default();
++        let child = Type::Named("Child".into());
++        assert_eq!(membership.get(&module, &child, &families), Some(3));
++        assert!(implements_interface(&module, &child, &closed("Item", Type::Int32)));
++        assert!(!implements_interface(&module, &child, &closed("Item", Type::Byte)));
++        let later = closed("Parent", Type::Byte);
++        assert_eq!(membership.get(&module, &later, &families), Some(3));
++        assert!(implements_interface(&module, &later, &closed("Item", Type::Byte)));
++        assert_eq!(membership.get(&module, &Type::Int32, &families), None);
++        let bytes = membership.retained_bytes();
++        assert_eq!(membership.get(&module, &child, &families), Some(3));
++        assert_eq!(membership.len(), 3);
++        assert_eq!(membership.retained_bytes(), bytes);
++    }
++}
+diff --git a/runtime/codegen/src/selection.rs b/runtime/codegen/src/selection.rs
+index a9da3ef4c9..31683fed20 100644
+--- a/runtime/codegen/src/selection.rs
++++ b/runtime/codegen/src/selection.rs
+@@ -1251,0 +1252 @@ pub(super) fn select_inventory_with_host_roots(
++    crate::link_profile::end("before_selection", serde_json::json!({}));
+@@ -1252,0 +1254 @@ pub(super) fn select_inventory_with_host_roots(
++    crate::link_profile::end("validate_selection_source", serde_json::json!({"functions":input.functions.len(),"types":input.types.len()}));
+@@ -1282,0 +1285,4 @@ fn select_validated_inventory(
++    crate::link_profile::end("selection_indexes_and_roots", json!({"host_roots":host_roots.len()}));
++    let mut waves = 0u64;
++    let mut calls = 0u64;
++    let mut targets_found = 0u64;
+@@ -1287,0 +1294 @@ fn select_validated_inventory(
++        waves += 1;
+@@ -1366,0 +1374 @@ fn select_validated_inventory(
++            calls += 1;
+@@ -1372,0 +1381 @@ fn select_validated_inventory(
++                targets_found += 1;
+@@ -1381,0 +1391 @@ fn select_validated_inventory(
++    crate::link_profile::end("dispatch_fixed_point", serde_json::json!({"receiver_scans":waves,"queries":calls,"targets_returned":targets_found,"reachable_functions":functions.len()}));
+@@ -1573,0 +1584 @@ fn select_validated_inventory(
++    crate::link_profile::end("project_selected_module_and_report", serde_json::json!({"functions":rows.len(),"types":type_rows.len(),"dispatch_contracts":dispatch.len()+object_dispatch.len()+class_dispatch.len()}));
+diff --git a/runtime/codegen/src/specialization.rs b/runtime/codegen/src/specialization.rs
+index 730307d385..51fcbcc913 100644
+--- a/runtime/codegen/src/specialization.rs
++++ b/runtime/codegen/src/specialization.rs
+@@ -1350,0 +1351,19 @@ fn expand_validated(
++    crate::link_profile::end("specialization_setup", serde_json::json!({"host_roots":host_roots.len()}));
++    let mode = std::env::var("FAMILY_MODE").unwrap();
++    let shared = matches!(mode.as_str(), "shared" | "audit");
++    let single = mode == "iterator";
++    let audit = mode == "audit";
++    const NAMES: [&str; 4] = [
++        "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D2E436F6C6C656374696F6E73_4974657261746F726031",
++        "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D2E436F6C6C656374696F6E73_4974657261626C656031",
++        "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D2E436F6C6C656374696F6E73_436F6C6C656374696F6E6031",
++        "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D2E436F6C6C656374696F6E73_53657175656E63656031",
++    ];
++    let definitions = NAMES.map(|name| input.type_definition(&Type::Constructed {
++        definition: name.to_owned(),
++        arguments: vec![Type::Int32],
++    }));
++    let mut membership = crate::receiver_filter::Membership::default();
++    let mut counts = [[0u64; 4]; 4]; // attempted, skipped, fallback, positive
++    let mut peak_bytes = 0;
++    let mut prepared_slots = 0;
+@@ -1559,0 +1579,2 @@ fn expand_validated(
++        let mut inventory: Vec<Option<u8>> = Vec::new();
++        let mut single_inventory: Vec<Option<bool>> = Vec::new();
+@@ -1585,0 +1607,52 @@ fn expand_validated(
++            let family = contract.owner.as_ref().and_then(|target| {
++                if display { return None; }
++                let index = NAMES.iter().position(|name| Some(*name) == target.definition_name())?;
++                Some((index, target))
++            });
++            let mut decisions = Vec::new();
++            if let Some((index, target)) = family {
++                let use_shared = shared && definitions[index].zip(input.type_definition(target))
++                    .is_some_and(|(family, target)| std::ptr::eq(family, target));
++                let use_single = single && index == 0;
++                if use_shared && inventory.len() < owners.len() {
++                    let new = &owners[inventory.len()..];
++                    prepared_slots += new.len();
++                    inventory.extend(new.iter().map(|owner| membership.get(input, owner, &definitions)));
++                    peak_bytes = peak_bytes.max(membership.retained_bytes() + inventory.capacity() * std::mem::size_of::<Option<u8>>());
++                } else if use_single && single_inventory.len() < owners.len() {
++                    let new = &owners[single_inventory.len()..];
++                    prepared_slots += new.len();
++                    single_inventory.extend(new.iter().map(|owner| crate::receiver_filter::has_iterator_family(input, owner, target)));
++                    peak_bytes = peak_bytes.max(single_inventory.capacity() * std::mem::size_of::<Option<bool>>());
++                }
++                for (i, owner) in owners.iter().enumerate() {
++                    if *owner == Type::String {
++                        decisions.push(false);
++                        continue;
++                    }
++                    counts[index][0] += 1;
++                    let present = if use_shared {
++                        inventory[i].map(|mask| mask & (1 << index) != 0)
++                    } else if use_single {
++                        single_inventory[i]
++                    } else {
++                        Some(true)
++                    };
++                    let answer = match present {
++                        Some(false) => {
++                            counts[index][1] += 1;
++                            if audit {
++                                assert!(!super::selection::implements_interface(input, owner, target),
++                                        "false skip {owner:?} -> {target:?}");
++                            }
++                            false
++                        }
++                        value => {
++                            counts[index][2] += u64::from(value.is_none());
++                            super::selection::implements_interface(input, owner, target)
++                        }
++                    };
++                    counts[index][3] += u64::from(answer);
++                    decisions.push(answer);
++                }
++            }
+@@ -1592 +1665,2 @@ fn expand_validated(
+-                if !display
++                if family.is_some() && !decisions[index] { continue; }
++                if family.is_none() && !display
+@@ -1688,0 +1763,7 @@ fn expand_validated(
++    let bytes = membership.retained_bytes();
++    crate::link_profile::end("discovery", serde_json::json!({"family_counts":counts,"entries":membership.len(),"peak_bytes":peak_bytes,"table_bytes":bytes,"slots":prepared_slots,"visited":visited.len()}));
++    let before = crate::link_profile::freed();
++    drop(membership);
++    let freed = crate::link_profile::freed() - before;
++    assert_eq!(freed, bytes as u64);
++    crate::link_profile::end("release_membership", serde_json::json!({"owned_bytes":bytes,"freed_bytes":freed}));
+@@ -2019,0 +2101 @@ fn expand_validated(
++    crate::link_profile::end("materialize_shapes_and_specialization_report", serde_json::json!({"shapes":at,"method_instances":context.instances.len(),"cloned_functions":context.clones,"expanded_functions":expanded.functions.len()}));
+diff --git a/src/native_metadata.rs b/src/native_metadata.rs
+index ddfab874e3..dc88b8503b 100644
+--- a/src/native_metadata.rs
++++ b/src/native_metadata.rs
+@@ -1609,0 +1610,15 @@ mod declaration_access_tests {
++
++/// Whether two interface views can share a definition before checking variance.
++pub fn same_interface_family(module: &Module, left: &Type, right: &Type) -> Option<bool> {
++    let a = module.type_definition(left)?;
++    let b = module.type_definition(right)?;
++    Some(same_interface_definition(a, b))
++}
++
++pub fn same_interface_definition(a: &crate::metadata::TypeDef, b: &crate::metadata::TypeDef) -> bool {
++    match (&a.native_interface, &b.native_interface) {
++        (Some(a), Some(b)) => a.source == b.source,
++        (None, None) => std::ptr::eq(a, b),
++        _ => false,
++    }
++}
