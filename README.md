@@ -58,7 +58,7 @@ The [self-built Raven qualification](docs/validation/self-built-raven-main-20261
 
 These prototypes explore features before they become part of a release. Each entry points to an example or the branch where development takes place.
 
-- **Integer range refinements (neoCLR).** Reflection calls a compiler-generated validator before writing to a refined integer field. [Percentage example](website/content/proposals/index.md#integer-range-refinements). [Experiment branch](https://github.com/marinasundstrom/neoCLR/tree/refinement-types) · [Consumer sample](https://github.com/marinasundstrom/neoCLR/blob/refinement-types/docs/experiments/range-refinements/signatures/Consumer.rvn).
+- **Integer range refinements (neoCLR).** Reflection calls a compiler-generated validator before writing to a refined integer field. [Percentage example](website/content/proposals/index.md#integer-range-refinements). [neoCLR experiment](https://github.com/marinasundstrom/neoCLR/tree/experiment/refinement-types) · [Raven experiment](https://github.com/marinasundstrom/raven/tree/experiment/refinement-types) · [Consumer sample](https://github.com/marinasundstrom/neoCLR/blob/experiment/refinement-types/docs/experiments/range-refinements/signatures/Consumer.rvn).
 
 <!-- Keep active entries short. Include the target, branch and an example or source link. When an experiment lands, move readers to its feature guide. Remove retired entries and preserve their outcome in the development record. -->
 

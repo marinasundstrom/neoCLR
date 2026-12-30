@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-30
 
+- Both refinement experiments now use `experiment/refinement-types`. The README links to both repositories and the consumer sample.
+
 - Traced unstable native core images to Raven workspace document ordering and
   declaration-order-dependent record copy synthesis. [Full-core build evidence](docs/validation/self-built-raven-main-20261230.md#investigating-the-different-core-hashes).
 
