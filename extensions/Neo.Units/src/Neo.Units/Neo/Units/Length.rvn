@@ -56,7 +56,7 @@ public record struct Length(val Meters: Decimal) : Quantity, Formattable {
             "" | "G" | "g" | "m" | "m:name" => LengthUnit.Meters
             "km" | "km:name" => LengthUnit.Kilometers
             "mi" | "mi:name" => LengthUnit.Miles
-            _ => Panic("Unsupported Length format")
+            _ => UnitPlaceholder.Unsupported<LengthUnit>("Length")
         }
         let display = if unitFormat.EndsWith(":name") { UnitDisplay.FullName } else { UnitDisplay.Symbol }
         if digits >= 0 { return LengthFormatter().Format(self, LengthFormat(unit, display, digits), provider) }

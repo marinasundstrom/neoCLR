@@ -50,7 +50,7 @@ public record struct Mass(val Kilograms: Decimal) : Quantity, Formattable {
             "kg" | "kg:name" => MassUnit.Kilograms
             "g" | "g:name" => MassUnit.Grams
             "lb" | "lb:name" => MassUnit.Pounds
-            _ => Panic("Unsupported Mass format")
+            _ => UnitPlaceholder.Unsupported<MassUnit>("Mass")
         }
         let display = if label.EndsWith(":name") { UnitDisplay.FullName } else { UnitDisplay.Symbol }
         return Format(unit, display, digits, provider)

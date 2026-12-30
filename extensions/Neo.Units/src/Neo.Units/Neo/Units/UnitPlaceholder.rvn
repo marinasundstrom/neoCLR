@@ -3,6 +3,8 @@ module Neo.Units
 import System.*
 
 internal static class UnitPlaceholder {
+    internal static func Unsupported<T>(quantity: string) -> T => Panic("Unsupported " + quantity + " format")
+
     // Split a final :F<n> from the unit format. -1 keeps the original display precision.
     internal static func SplitPrecision(format: string, out digits: int) -> string {
         return SplitPrecision(format, out digits, false)

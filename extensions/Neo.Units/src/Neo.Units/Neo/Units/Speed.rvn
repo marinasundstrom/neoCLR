@@ -55,7 +55,7 @@ public record struct Speed(val MetersPerSecond: Decimal) : Quantity, Formattable
             "" | "G" | "g" | "m/s" | "m/s:name" => SpeedUnit.MetersPerSecond
             "km/h" | "km/h:name" => SpeedUnit.KilometersPerHour
             "mph" | "mph:name" => SpeedUnit.MilesPerHour
-            _ => Panic("Unsupported Speed format")
+            _ => UnitPlaceholder.Unsupported<SpeedUnit>("Speed")
         }
         let display = if unitFormat.EndsWith(":name") { UnitDisplay.FullName } else { UnitDisplay.Symbol }
         return SpeedFormatter(display, digits).Format(self, unit, provider)
