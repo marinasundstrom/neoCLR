@@ -8,6 +8,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-30
 
+- Added `Neo.Units.MoneyRate` for deriving an hourly rate from a fee and
+  calculating a charge for elapsed time in the original currency.
+
 - Recorded an experimental bounded negative conformance cache, its exact shipping link-output comparison, and eager and lazy JIT startup measurements. A three-way comparison with pre-resolved identities records specialization and first-quote CPU and elapsed time, cache memory and fallback behavior. The negative cache remains on its experiment branch. Measured conservative nominal receiver filtering separately over loopback and recorded its shipping startup results. The filter remains experimental. Profiled the remaining exact checks by target kind and identified four collection interfaces accounting for 94.4% of their batch CPU. A follow-up local iterator audit validated 7,658,052 skips and measured their effect on linker CPU. Compared shared receiver membership for four collection interfaces against direct and Iterator-only checks on the local shipping link. Profiled nine local links by phase, including allocation traffic, release of membership storage, work counts and direct-control variability.
 
 ### 2026-12-29

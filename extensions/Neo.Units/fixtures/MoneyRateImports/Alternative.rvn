@@ -1,0 +1,11 @@
+module Example.Alternative
+
+import System.Globalization.*
+import System.Time.*
+
+// Distinct result so a probe can observe which provider was selected.
+public class AlternateRate { }
+
+public extension AlternateRates for Money {
+    static func /(fee: Money, period: Duration) -> AlternateRate => AlternateRate()
+}

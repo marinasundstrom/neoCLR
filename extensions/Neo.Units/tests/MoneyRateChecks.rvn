@@ -1,0 +1,21 @@
+import Neo.Units.*
+import System.*
+import System.Globalization.*
+import System.Time.*
+
+func CheckMoneyRate() {
+    let hourly = Money(100m, Currency.USD) / Duration.FromTicks(36000000000L)
+    if hourly.PerHour != Money(100m, Currency.USD) { Panic("Hourly fee") }
+    if hourly * Duration.FromTicks(54000000000L) != Money(150m, Currency.USD) { Panic("Ninety-minute charge") }
+
+    let backwards = Money(12.5m, Currency.SEK) / Duration.FromTicks(-18000000000L)
+    if backwards.PerHour != Money(-25m, Currency.SEK) { Panic("Signed hourly rate") }
+    if backwards * Duration.FromTicks(-18000000000L) != Money(12.5m, Currency.SEK) { Panic("Signed elapsed time") }
+    if backwards * Duration.FromTicks(0L) != Money(0m, Currency.SEK) { Panic("Zero charge currency") }
+
+    let tick = Duration.FromTicks(1L)
+    let tiny = Money(0.0000000001m, Currency.EUR) / tick
+    if tiny.PerHour != Money(3.6m, Currency.EUR) || tiny * tick != Money(0.0000000001m, Currency.EUR) {
+        Panic("Single-tick precision")
+    }
+}

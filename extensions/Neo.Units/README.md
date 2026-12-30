@@ -40,6 +40,26 @@ This trip averages 10 metres per second and covers 6 kilometres. The operators u
 
 The [negative compiler fixture](fixtures/InvalidAddition/Main.rvn) attempts `Length + Duration`. Raven reports `RAV0024` at the addition. Run the separate `UnitsChecks` executable with the guest argument `divide-by-zero` to exercise the panic and its nonzero exit status.
 
+## Calculate an hourly charge
+
+Import `Neo.Units.*` to divide a `Money` fee by a `Duration`. The resulting
+`MoneyRate.PerHour` carries the original currency. Multiplying the rate by a
+signed duration returns a charge in that currency.
+
+```raven
+let hourly = Money(100m, Currency.USD) / Duration.Parse("01:00:00")!
+let charge = hourly * Duration.Parse("01:30:00")! // 150 USD
+```
+
+Calculations use signed 100 ns ticks and Decimal arithmetic. Intermediate
+products and results must fit Decimal. Multiplication by zero returns zero
+in the original currency. Division by zero panics.
+
+The [operator import checks](fixtures/MoneyRateImports/verify.py) compile
+consumers with each provider separately and with both import orders. Run
+`python3 extensions/Neo.Units/fixtures/MoneyRateImports/verify.py SDK RVNC_DLL`
+against an SDK containing the rebuilt Neo.Units assembly.
+
 ## Supply unit translations
 
 Full names come from a Neo.Localization `Localizer`. The built-in catalogues are flat JSON files in [resources](resources/). Run `python3 extensions/Neo.Units/generate-catalogues.py` after editing them. The generated library carries the catalogues so the application can format a length from any working directory.

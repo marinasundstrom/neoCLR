@@ -163,6 +163,11 @@ func Main(args: string[]) {
         let invalid = Length(1m) / Duration.FromTicks(0L)
         Panic("Unexpected speed: " + invalid.ToString())
     }
+    if args.Length == 1 && args[0] == "money-divide-by-zero" {
+        let invalid = Money(1m, Currency.USD) / Duration.FromTicks(0L)
+        Panic("Unexpected hourly fee: " + invalid.PerHour.Amount.ToString())
+    }
+    CheckMoneyRate()
     CheckMass()
     CheckTemperature()
     CheckParsing()
