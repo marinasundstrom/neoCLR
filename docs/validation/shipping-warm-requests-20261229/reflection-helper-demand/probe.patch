@@ -1,0 +1,194 @@
+diff --git a/runtime/codegen/src/boxing.rs b/runtime/codegen/src/boxing.rs
+index 886f9a8..7e61909 100644
+--- a/runtime/codegen/src/boxing.rs
++++ b/runtime/codegen/src/boxing.rs
+@@ -19,0 +20 @@ pub fn project(input: &mut neoclr::Module, report: &mut Value) -> Result<(), Err
++    let _phase = crate::helper_profile::phase("boxing");
+@@ -350,0 +352 @@ pub fn project_char_tests(input: &mut neoclr::Module, report: &mut Value) -> Res
++    let _phase = crate::helper_profile::phase("char_tests");
+@@ -415,0 +418 @@ pub fn project_scalar_queries(input: &mut neoclr::Module, report: &mut Value) ->
++    let _phase = crate::helper_profile::phase("scalar_queries");
+diff --git a/runtime/codegen/src/enum_queries.rs b/runtime/codegen/src/enum_queries.rs
+index ff8371b..54175ff 100644
+--- a/runtime/codegen/src/enum_queries.rs
++++ b/runtime/codegen/src/enum_queries.rs
+@@ -10,0 +11 @@ pub fn bind(
++    let _phase = crate::helper_profile::phase("enum_queries");
+diff --git a/runtime/codegen/src/erased_values.rs b/runtime/codegen/src/erased_values.rs
+index 3b07dd6..8db6949 100644
+--- a/runtime/codegen/src/erased_values.rs
++++ b/runtime/codegen/src/erased_values.rs
+@@ -34,0 +35 @@ pub(crate) fn bind(input: &mut neoclr::Module, report: &mut Value) -> Result<(),
++    let _phase = crate::helper_profile::phase("erased_values");
+diff --git a/runtime/codegen/src/function_invocation.rs b/runtime/codegen/src/function_invocation.rs
+index 3f5e92f..b083f98 100644
+--- a/runtime/codegen/src/function_invocation.rs
++++ b/runtime/codegen/src/function_invocation.rs
+@@ -8,0 +9 @@ pub fn bind(
++    let _phase = crate::helper_profile::phase("function_invocation");
+diff --git a/runtime/codegen/src/helper_profile.rs b/runtime/codegen/src/helper_profile.rs
+new file mode 100644
+index 0000000..471f020
+--- /dev/null
++++ b/runtime/codegen/src/helper_profile.rs
+@@ -0,0 +1,54 @@
++use std::alloc::{GlobalAlloc, Layout, System};
++use std::cell::Cell;
++use std::time::Instant;
++
++#[derive(Clone, Copy, Default)]
++struct Traffic { calls: u64, allocated: u64, freed: u64 }
++thread_local! {
++    static TRAFFIC: Cell<Traffic> = const { Cell::new(Traffic { calls: 0, allocated: 0, freed: 0 }) };
++}
++fn charge(calls: u64, allocated: usize, freed: usize) {
++    TRAFFIC.with(|t| {
++        let v = t.get();
++        t.set(Traffic { calls: v.calls + calls, allocated: v.allocated + allocated as u64, freed: v.freed + freed as u64 });
++    });
++}
++
++struct Counter;
++#[global_allocator]
++static COUNTER: Counter = Counter;
++unsafe impl GlobalAlloc for Counter {
++    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
++        let p = unsafe { System.alloc(layout) };
++        if !p.is_null() { charge(1, layout.size(), 0); }
++        p
++    }
++    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
++        let p = unsafe { System.alloc_zeroed(layout) };
++        if !p.is_null() { charge(1, layout.size(), 0); }
++        p
++    }
++    unsafe fn dealloc(&self, p: *mut u8, layout: Layout) {
++        unsafe { System.dealloc(p, layout); }
++        charge(0, 0, layout.size());
++    }
++    unsafe fn realloc(&self, p: *mut u8, layout: Layout, size: usize) -> *mut u8 {
++        let new = unsafe { System.realloc(p, layout, size) };
++        if !new.is_null() { charge(1, size, layout.size()); }
++        new
++    }
++}
++
++unsafe extern "C" { fn clock_gettime_nsec_np(id: u32) -> u64; }
++pub struct Phase<'a> { name: &'a str, wall: Instant, cpu: u64, before: Traffic }
++pub fn phase(name: &str) -> Phase<'_> {
++    Phase { name, wall: Instant::now(), cpu: unsafe { clock_gettime_nsec_np(12) }, before: TRAFFIC.with(Cell::get) }
++}
++impl Drop for Phase<'_> {
++    fn drop(&mut self) {
++        let cpu = unsafe { clock_gettime_nsec_np(12) } - self.cpu;
++        let t = TRAFFIC.with(Cell::get);
++        eprintln!("FAMILY {} {} {} {} {}", self.name, cpu, self.wall.elapsed().as_nanos(),
++            t.calls - self.before.calls, t.allocated - self.before.allocated);
++    }
++}
+diff --git a/runtime/codegen/src/jit_lazy.rs b/runtime/codegen/src/jit_lazy.rs
+index 1650260..680f68f 100644
+--- a/runtime/codegen/src/jit_lazy.rs
++++ b/runtime/codegen/src/jit_lazy.rs
+@@ -516,0 +517 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
++                    eprintln!("USE {index}");
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index 14346e1..ff1b441 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -1110,0 +1111,2 @@ fn decode_module_bytes(
++
++mod helper_profile;
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 751671c..abf2d5d 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -1841,0 +1842,6 @@ pub fn prepare(
++    if let Some(path) = std::env::var_os("HELPER_AUDIT") {
++        use std::io::Write;
++        let mut out = std::io::BufWriter::new(std::fs::File::create(path)?);
++        serde_json::to_writer(&mut out,&(&selected,&report))?;
++        out.flush()?;
++    }
+diff --git a/runtime/codegen/src/reflection_arrays.rs b/runtime/codegen/src/reflection_arrays.rs
+index 2addfb5..75df46f 100644
+--- a/runtime/codegen/src/reflection_arrays.rs
++++ b/runtime/codegen/src/reflection_arrays.rs
+@@ -70,0 +71 @@ pub fn bind(input: &mut neoclr::Module, report: &mut Value) -> Result<(), Error>
++    let _phase = crate::helper_profile::phase("arrays");
+diff --git a/runtime/codegen/src/reflection_collections.rs b/runtime/codegen/src/reflection_collections.rs
+index b0beae8..f45341e 100644
+--- a/runtime/codegen/src/reflection_collections.rs
++++ b/runtime/codegen/src/reflection_collections.rs
+@@ -11,0 +12 @@ pub fn bind(
++    let _phase = crate::helper_profile::phase("early.collections");
+diff --git a/runtime/codegen/src/reflection_construction.rs b/runtime/codegen/src/reflection_construction.rs
+index c085e49..734fe05 100644
+--- a/runtime/codegen/src/reflection_construction.rs
++++ b/runtime/codegen/src/reflection_construction.rs
+@@ -172,0 +173 @@ pub fn bind(
++    let _phase = crate::helper_profile::phase("early.construction");
+diff --git a/runtime/codegen/src/reflection_constructors.rs b/runtime/codegen/src/reflection_constructors.rs
+index 3b8c170..72b3c09 100644
+--- a/runtime/codegen/src/reflection_constructors.rs
++++ b/runtime/codegen/src/reflection_constructors.rs
+@@ -32,0 +33 @@ pub fn bind(
++    let _phase = crate::helper_profile::phase("early.constructors");
+diff --git a/runtime/codegen/src/reflection_enums.rs b/runtime/codegen/src/reflection_enums.rs
+index adec112..0af5bcd 100644
+--- a/runtime/codegen/src/reflection_enums.rs
++++ b/runtime/codegen/src/reflection_enums.rs
+@@ -5,0 +6 @@ pub fn bind(input: &mut neoclr::Module) -> Result<(), Error> {
++    let _phase = crate::helper_profile::phase("early.enums");
+diff --git a/runtime/codegen/src/reflection_fields.rs b/runtime/codegen/src/reflection_fields.rs
+index 478daea..f33cc83 100644
+--- a/runtime/codegen/src/reflection_fields.rs
++++ b/runtime/codegen/src/reflection_fields.rs
+@@ -25,0 +26 @@ pub fn bind(
++    let _phase = crate::helper_profile::phase("early.fields");
+diff --git a/runtime/codegen/src/reflection_metadata.rs b/runtime/codegen/src/reflection_metadata.rs
+index fe9bd53..527e68b 100644
+--- a/runtime/codegen/src/reflection_metadata.rs
++++ b/runtime/codegen/src/reflection_metadata.rs
+@@ -64,0 +65 @@ pub fn catalogue(
++    let _phase = crate::helper_profile::phase("catalogue");
+@@ -666,0 +668 @@ pub fn bind_queries(
++    let _phase = crate::helper_profile::phase("queries");
+@@ -668 +670,5 @@ pub fn bind_queries(
+-    let generic_bindings = bind_generic_arguments(input, source, report)?;
++    let generic_bindings = {
++        let _phase = crate::helper_profile::phase("queries.generic_application");
++        bind_generic_arguments(input, source, report)?
++    };
++    let inventory = crate::helper_profile::phase("queries.inventory");
+@@ -905,0 +912 @@ pub fn bind_queries(
++    drop(inventory);
+@@ -909,0 +917,2 @@ pub fn bind_queries(
++        let query = row["name"].as_str().unwrap();
++        let _query_phase = crate::helper_profile::phase(query);
+@@ -915,0 +925 @@ pub fn bind_queries(
++            let _pairs = crate::helper_profile::phase(if assignable { "pairs.assignable" } else { "pairs.subclass" });
+@@ -1591,0 +1602 @@ pub fn bind_object_type(input: &mut neoclr::Module, report: &mut Value) -> Resul
++    let _phase = crate::helper_profile::phase("object_type");
+diff --git a/runtime/codegen/src/reflection_properties.rs b/runtime/codegen/src/reflection_properties.rs
+index 747a802..26263ca 100644
+--- a/runtime/codegen/src/reflection_properties.rs
++++ b/runtime/codegen/src/reflection_properties.rs
+@@ -84,0 +85 @@ pub fn bind(
++    let _phase = crate::helper_profile::phase("early.properties");
+diff --git a/runtime/codegen/src/reflection_snapshots.rs b/runtime/codegen/src/reflection_snapshots.rs
+index 67469a3..b3b4abf 100644
+--- a/runtime/codegen/src/reflection_snapshots.rs
++++ b/runtime/codegen/src/reflection_snapshots.rs
+@@ -457,0 +458 @@ pub fn bind(
++    let _phase = crate::helper_profile::phase("early.snapshots");
+@@ -1968,0 +1970 @@ pub(super) fn bind_functions(
++    let _phase = crate::helper_profile::phase("early.function_snapshots");
+@@ -2089,0 +2092 @@ pub(super) fn select_function_snapshots(
++    let _phase = crate::helper_profile::phase("selected_snapshots");
+diff --git a/runtime/codegen/src/union_objects.rs b/runtime/codegen/src/union_objects.rs
+index 6b9d737..bd370e5 100644
+--- a/runtime/codegen/src/union_objects.rs
++++ b/runtime/codegen/src/union_objects.rs
+@@ -7,0 +8 @@ pub fn project(input: &mut neoclr::Module, report: &mut Value) -> Result<(), Err
++    let _phase = crate::helper_profile::phase("union_objects");
