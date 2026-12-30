@@ -1,0 +1,9 @@
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -317,0 +318,5 @@
++    if std::env::var_os("DAM_STOP").is_some() {
++        neoclr::link_profile::dump();
++        eprintln!("DAM_RESULT {}", serde_json::to_string(&dynamic_access)?);
++        std::process::exit(0);
++    }

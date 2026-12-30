@@ -785,10 +785,7 @@ fn analyze_roots(module: &Module, roots: &BTreeSet<usize>) -> Result<Analysis, F
     for index in reachable {
         let function = &module.functions[index];
         let contract = &contracts[index];
-        let _ = function.map_types(|ty| {
-            check_type_arguments(module, function, ty, &mut report)?;
-            Ok(ty.clone())
-        })?;
+        function.visit_type_uses(|ty, _| check_type_arguments(module, function, ty, &mut report))?;
         if function.body.is_empty() {
             continue;
         }
@@ -1174,8 +1171,7 @@ mod tests {
         assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
     }
 
-    #[test]
-    fn constructed_type_argument_retains_generic_contract_without_method_contracts() {
+    fn constructed_argument_fixture() -> Module {
         let mut m = fixture();
         m.types[4].generic_parameters = vec![Some("T".into())];
         m.types[4].origin = Some(serde_json::from_value(json!({"assembly":"Test","module":"Test.dll","name":"Other`1","token":33554437,"generic_parameter_tokens":[704643073]})).unwrap());
@@ -1191,6 +1187,49 @@ mod tests {
             Op::Pop,
             Op::Return,
         ];
+        m
+    }
+
+    #[test]
+    fn nested_argument_and_signature_errors_keep_operand_order() {
+        let mut m = constructed_argument_fixture();
+        let Op::LoadTypeToken(constructed) = m.functions[0].body[0].clone() else {
+            unreachable!()
+        };
+        let local = Type::Array(Box::new(constructed));
+        m.functions[0].locals.push(local);
+        m.functions[0].body = vec![Op::Return];
+        let report = analyze(&m, "Main").unwrap();
+        assert_eq!(report.types, BTreeMap::from([(3, PUBLIC_CONSTRUCTORS)]));
+        assert!(report.diagnostics.is_empty());
+
+        // The attribute now refers to an ordinal outside the type's parameter list.
+        m.types[4]
+            .origin
+            .as_mut()
+            .unwrap()
+            .generic_parameter_tokens
+            .insert(0, 704643074);
+        m.functions[0].function_type = Some(Type::Boolean);
+        let invalid_argument = analyze(&m, "Main").unwrap_err();
+        assert_eq!(
+            invalid_argument.message,
+            "DAM1001: generic parameter ordinal is outside type"
+        );
+
+        // Moving the same operand into the body puts it after shape validation.
+        let local = m.functions[0].locals.pop().unwrap();
+        m.functions[0].body.insert(0, Op::LoadTypeToken(local));
+        let invalid_shape = analyze(&m, "Main").unwrap_err();
+        assert_eq!(
+            invalid_shape.message,
+            "method function type must be a function or function-constrained parameter"
+        );
+    }
+
+    #[test]
+    fn constructed_type_argument_retains_generic_contract_without_method_contracts() {
+        let m = constructed_argument_fixture();
         let report = analyze(&m, "Main").unwrap();
         assert_eq!(report.types.get(&3), Some(&3));
         assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);

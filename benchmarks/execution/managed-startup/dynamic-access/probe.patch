@@ -1,0 +1,152 @@
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index 14346e19e7..9855c97215 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -98,0 +99,3 @@ fn run_internal(
++    neoclr::link_profile::init();
++    let mut preparation = neoclr::link_profile::Lap::new("total", true);
++
+@@ -898,0 +902,11 @@ fn run_internal(
++    preparation.mark("prepare");
++    neoclr::link_profile::dump();
++    eprintln!("DAM_VISITS {}", neoclr::dynamic_access::VISITED.load(std::sync::atomic::Ordering::Relaxed));
++    if let Some(dir) = std::env::var_os("DAM_AUDIT_DIR") {
++        let (module, report) = selection.as_ref().unwrap();
++        let dir = Path::new(&dir);
++        let mut out = std::io::BufWriter::new(fs::File::create(dir.join("selected.json"))?);
++        serde_json::to_writer(&mut out, module)?;
++        std::io::Write::flush(&mut out)?;
++        fs::write(dir.join("report.json"), serde_json::to_vec(report)?)?;
++    }
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 751671c384..1eae4e7eb9 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -312,0 +313 @@ pub fn prepare(
++    let mut analysis_timer = neoclr::link_profile::Lap::new("dam", true);
+@@ -315,0 +317 @@ pub fn prepare(
++    analysis_timer.mark("analyze");
+diff --git a/runtime/codegen/src/main.rs b/runtime/codegen/src/main.rs
+index 7677f1aac8..f4c2d935bd 100644
+--- a/runtime/codegen/src/main.rs
++++ b/runtime/codegen/src/main.rs
+@@ -0,0 +1,2 @@
++#[global_allocator]
++static DIAGNOSTIC_ALLOCATOR: neoclr::link_profile::Counting = neoclr::link_profile::Counting;
+diff --git a/src/dynamic_access.rs b/src/dynamic_access.rs
+index ec541af32f..15ac8e40f4 100644
+--- a/src/dynamic_access.rs
++++ b/src/dynamic_access.rs
+@@ -9,0 +10 @@ const ATTRIBUTE: &str = "System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemb
++pub static VISITED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+@@ -784,0 +786,2 @@ fn analyze_roots(module: &Module, roots: &BTreeSet<usize>) -> Result<Analysis, F
++    let borrow = std::env::var_os("DAM_BORROW").is_some();
++    VISITED.fetch_add(reachable.len(), std::sync::atomic::Ordering::Relaxed);
+@@ -788,4 +791,6 @@ fn analyze_roots(module: &Module, roots: &BTreeSet<usize>) -> Result<Analysis, F
+-        let _ = function.map_types(|ty| {
+-            check_type_arguments(module, function, ty, &mut report)?;
+-            Ok(ty.clone())
+-        })?;
++        let mut check = |ty: &Type| check_type_arguments(module, function, ty, &mut report);
++        if borrow {
++            function.visit_type_uses(|ty, _| check(ty))?;
++        } else {
++            function.map_types(|ty| { check(ty)?; Ok(ty.clone()) })?;
++        }
+diff --git a/src/lib.rs b/src/lib.rs
+index e9eca92e59..06fd7beaef 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -0,0 +1 @@
++pub mod link_profile;
+diff --git a/src/link_profile.rs b/src/link_profile.rs
+new file mode 100644
+index 0000000000..1ca339ffb1
+--- /dev/null
++++ b/src/link_profile.rs
+@@ -0,0 +1,85 @@
++//! Diagnostic counters for the serial managed-entry experiment.
++use std::alloc::{GlobalAlloc, Layout, System};
++use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
++use std::sync::{Mutex, OnceLock};
++use std::time::Instant;
++
++pub struct Counting;
++static CALLS: AtomicU64 = AtomicU64::new(0);
++static BYTES: AtomicU64 = AtomicU64::new(0);
++pub static ORIGINAL: AtomicBool = AtomicBool::new(false);
++unsafe impl GlobalAlloc for Counting {
++    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
++        CALLS.fetch_add(1, Relaxed);
++        BYTES.fetch_add(layout.size() as u64, Relaxed);
++        unsafe { System.alloc(layout) }
++    }
++    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, size: usize) -> *mut u8 {
++        CALLS.fetch_add(1, Relaxed);
++        BYTES.fetch_add(size as u64, Relaxed);
++        unsafe { System.realloc(ptr, layout, size) }
++    }
++    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
++        unsafe { System.dealloc(ptr, layout) }
++    }
++}
++
++type Sample = (&'static str, &'static str, u64, u64, u64, u64);
++static ROWS: OnceLock<Mutex<Vec<Sample>>> = OnceLock::new();
++pub fn init() {
++    ROWS.get_or_init(|| Mutex::new(Vec::with_capacity(256)));
++}
++pub fn dump() {
++    for (group, name, ns, wall, calls, bytes) in ROWS.get().unwrap().lock().unwrap().iter() {
++        eprintln!("LINK_PHASE {group} {name} {ns} {wall} {calls} {bytes}");
++    }
++}
++struct Snapshot {
++    cpu: u64,
++    time: Instant,
++    calls: u64,
++    bytes: u64,
++}
++impl Snapshot {
++    fn now() -> Self {
++        let mut t = unsafe { std::mem::zeroed() };
++        assert_eq!(
++            unsafe { libc::clock_gettime(libc::CLOCK_PROCESS_CPUTIME_ID, &mut t) },
++            0
++        );
++        Self {
++            cpu: t.tv_sec as u64 * 1_000_000_000 + t.tv_nsec as u64,
++            time: Instant::now(),
++            calls: CALLS.load(Relaxed),
++            bytes: BYTES.load(Relaxed),
++        }
++    }
++}
++pub struct Lap {
++    group: &'static str,
++    last: Option<Snapshot>,
++}
++impl Lap {
++    pub fn new(group: &'static str, enabled: bool) -> Self {
++        Self {
++            group,
++            last: enabled.then(Snapshot::now),
++        }
++    }
++    pub fn original(group: &'static str) -> Self {
++        Self::new(group, ORIGINAL.load(Relaxed))
++    }
++    pub fn mark(&mut self, phase: &'static str) {
++        let Some(old) = &self.last else { return };
++        let now = Snapshot::now();
++        ROWS.get().unwrap().lock().unwrap().push((
++            self.group,
++            phase,
++            now.cpu - old.cpu,
++            now.time.duration_since(old.time).as_nanos() as u64,
++            now.calls - old.calls,
++            now.bytes - old.bytes,
++        ));
++        self.last = Some(now);
++    }
++}
