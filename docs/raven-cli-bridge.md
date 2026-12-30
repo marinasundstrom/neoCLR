@@ -16235,3 +16235,12 @@ native union metadata. No new bridge encoding is introduced. Library event suppo
 is deferred by design, rather than a compatibility requirement on this API.
 Provider-neutral watching and general compiled FFI string/buffer marshalling remain
 gaps. Preserve subscription and invocation ownership if event helpers are added later.
+
+## Native parameter defaults (2026-10-30)
+
+Raven codex/neoclr now exports/imports scalar and reference-null parameter defaults.
+Native metadata carries explicit aligned defaults; the CLI projection uses Param
+Optional/HasDefault flags and Constant records, without custom attributes. Caller
+binding inserts omitted arguments; runtime arity is unchanged. No Runtime Contract
+entry is added. Value-type/default(T), enum, decimal, char and Optional.None support
+remain separate qualification work. See [contract, ownership and validation](parameter-defaults.md).

@@ -8,6 +8,14 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-10-30
 
+- Add native scalar/reference-null parameter defaults with strict metadata validation,
+  immutable introspection and CLI Param/Constant round trips. Raven can bind omitted
+  arguments across native assembly boundaries; full call arity is unchanged. Enable
+  opt-in JSON configuration reload with a 250 ms debounce, live DI reads, typed
+  background errors and disposal. Consolidate JSON registration/provider/source
+  overloads using false defaults; binary consumers must rebuild. Arbitrary value-type
+  defaults and runtime overload cleanup remain a separate slice.
+
 - Replace FileSystemWatcher’s separate notification registrations and event-argument hierarchy with Subscribe and the FileSystemNotification union. Changes carry coherent root-relative paths; renames carry both paths from one root; rescan requests carry a reason. Remove WatcherChangeTypes and the old argument types; consumers must migrate and rebuild. Establish direct function callbacks as the notification convention, with library event support deferred. Update the configuration sample, runtime tests and API/website documentation.
 
 ### 2026-10-29
