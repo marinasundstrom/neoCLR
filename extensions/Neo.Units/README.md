@@ -53,10 +53,12 @@ let charge = hourly * Duration.Parse("01:30:00")! // 150 USD
 
 Calculations use signed 100 ns ticks and Decimal arithmetic. Intermediate
 products and results must fit Decimal. Multiplication by zero returns zero
-in the original currency. Division by zero panics.
+in the original currency. Division by zero panics. Converting a fee to an hourly
+rate can round before a subsequent charge is calculated.
 
 The [operator import checks](fixtures/MoneyRateImports/verify.py) compile
-consumers with each provider separately and with both import orders. Run
+consumers with each provider separately and with both import orders. If another
+imported provider defines the same division, Raven reports RAV0121. Run
 `python3 extensions/Neo.Units/fixtures/MoneyRateImports/verify.py SDK RVNC_DLL`
 against an SDK containing the rebuilt Neo.Units assembly.
 
