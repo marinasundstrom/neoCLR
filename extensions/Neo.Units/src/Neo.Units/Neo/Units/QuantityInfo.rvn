@@ -1,5 +1,6 @@
 module Neo.Units
 
+import System.*
 import System.Collections.*
 
 /// Describes a quantity and the supported units expressed relative to its base unit.
@@ -15,5 +16,21 @@ public class QuantityInfo<TUnit> {
         Name = name
         BaseUnit = baseUnit
         Units = units
+    }
+
+    /// Converts a value between two catalogued units using their factors relative to BaseUnit.
+    func Convert(value: Decimal, source: TUnit, target: TUnit) -> Decimal {
+        let sourceFactor = Factor(source)
+        let targetFactor = Factor(target)
+        if sourceFactor == targetFactor { return value }
+        return value * sourceFactor / targetFactor
+    }
+
+    private func Factor(unit: TUnit) -> Decimal {
+        let comparer = EqualityComparer.Default<TUnit>()
+        for entry in Units {
+            if comparer.Equals(entry.Unit, unit) { return entry.BaseUnitsPerUnit }
+        }
+        return Panic("Unknown unit for " + Name)
     }
 }

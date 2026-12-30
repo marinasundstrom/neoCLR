@@ -16,6 +16,14 @@ func CheckLengthInfo() {
     let quantity: QuantityInfo<LengthUnit> = Discover<Length>()!
     let mass: QuantityInfo<MassUnit> = Discover<Mass>()!
     if mass.BaseUnit != MassUnit.Kilograms || mass.Units.Count != 3 { Panic("Generic mass discovery") }
+    if mass.Convert(907.18474m, MassUnit.Grams, MassUnit.Pounds) != 2m ||
+        mass.Convert(2m, MassUnit.Pounds, MassUnit.Grams) != 907.18474m {
+        Panic("Convert between grams and pounds")
+    }
+    if quantity.Convert(76.2m, LengthUnit.Centimeters, LengthUnit.Feet) != 2.5m ||
+        quantity.Convert(2.5m, LengthUnit.Feet, LengthUnit.Centimeters) != 76.2m {
+        Panic("Convert between centimeters and feet")
+    }
     if Discover<Speed>() != null { Panic("Speed has no unit catalogue yet") }
     if quantity.Name != "Length" || quantity.BaseUnit != LengthUnit.Meters || quantity.Units.Count != 6 {
         Panic("Length quantity metadata")

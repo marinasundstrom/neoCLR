@@ -40,6 +40,8 @@ A unit picker can enumerate `Mass.Info.Units`. The quantity descriptor gives the
 
 `Length.Info.Units` describes metres, kilometres, international miles, nanometres, centimetres and international feet. For example, `Length.Parse("500 nm", Culture.Invariant)` reads 0.0000005 metres, and one international foot is exactly 0.3048 metres.
 
+Use `QuantityInfo<TUnit>.Convert(value, source, target)` to convert a decimal amount. For example, `Mass.Info.Convert(907.18474m, MassUnit.Grams, MassUnit.Pounds)` returns `2m`. Reversing the selectors converts pounds to grams. Length uses the same operation: `Length.Info.Convert(2.5m, LengthUnit.Feet, LengthUnit.Centimeters)` returns `76.2m`.
+
 Generic code can read `Quantity.Info` through the interface. Mass and length provide catalogues. Speed, temperature and temperature differences currently return `null`.
 
 ```raven
