@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-30
 
+- Added `Neo.Units.Rate<TNumerator, TDenominator>` in place of `MoneyPerDuration`. Divide money by mass or duration, or signed mass change by duration, then multiply by a quantity of the denominator type. The shipping quote handler applies its tariff directly to the parcel mass. For hourly prices use `money / Duration.OneHour`, and read the quoted terms through `Numerator` and `Denominator`.
+
 - Compared [Shipping startup with frozen inputs](docs/validation/shipping-warm-requests-20261229/startup-consolidation/README.md), including the selected method added by the Units update, dispatch target identities and local CPU and elapsed milestones. Recorded the scope of the two experimental verifier signature projections and the next proposed pre-entry measurement.
 
 - Added `Duration.OneHour`, `OneMinute`, `OneSecond`, `FromHours` and `FromMinutes` to `System.Time`. The factories accept signed whole counts and fault on tick overflow. `MoneyPerDuration` now requires an explicit period. Pass `Duration.OneHour` as the second argument when migrating an hourly quote.

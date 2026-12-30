@@ -3,24 +3,24 @@ import System.*
 import System.Globalization.*
 import System.Time.*
 
-func CheckMoneyPerDuration() {
-    let hourly = MoneyPerDuration(Money(10m, Currency.USD), Duration.OneHour)
-    if hourly.PerHour != Money(10m, Currency.USD) { Panic("Hourly fee") }
+func CheckDurationPrices() {
+    let hourly = Money(10m, Currency.USD) / Duration.OneHour
+    if (hourly * Duration.OneHour) != Money(10m, Currency.USD) { Panic("Hourly fee") }
     if hourly * Duration.FromTicks(54000000000L) != Money(15m, Currency.USD) { Panic("Ninety-minute charge") }
 
     if hourly.ToString() != "10 USD/h" { Panic("Hourly rate format") }
     let period = Duration.FromMinutes(30)
     let quote = Money(20m, Currency.SEK) / period
-    if quote.QuotedMoney != Money(20m, Currency.SEK) || quote.Period.Ticks != period.Ticks { Panic("Original quote") }
-    if quote.PerHour != Money(40m, Currency.SEK) || quote * Duration.FromMinutes(45) != Money(30m, Currency.SEK) {
+    if quote.Numerator != Money(20m, Currency.SEK) || quote.Denominator.Ticks != period.Ticks { Panic("Original quote") }
+    if (quote * Duration.OneHour) != Money(40m, Currency.SEK) || quote * Duration.FromMinutes(45) != Money(30m, Currency.SEK) {
         Panic("Price from original quote")
     }
     if quote.ToString() != "20 SEK/30 min" { Panic("Quoted period format") }
-    if quote != MoneyPerDuration(Money(20m, Currency.SEK), period) || quote == MoneyPerDuration(quote.PerHour, Duration.OneHour) {
+    if quote != (Money(20m, Currency.SEK) / period) || quote == ((quote * Duration.OneHour) / Duration.OneHour) {
         Panic("Quote equality must retain the period")
     }
     if quote.ToString(Duration.OneHour, Culture.Invariant) != "40 SEK/h" ||
-        MoneyPerDuration(quote.PerHour, Duration.OneHour).ToString(period, Culture.Invariant) != "20 SEK/30 min" {
+        ((quote * Duration.OneHour) / Duration.OneHour).ToString(period, Culture.Invariant) != "20 SEK/30 min" {
         Panic("Explicit display period")
     }
     let twoHours = Duration.FromHours(2)
@@ -28,7 +28,7 @@ func CheckMoneyPerDuration() {
     if twoHourQuote.ToString() != "60 SEK/2 h" || quote.ToString(twoHours, Culture.Invariant) != "80 SEK/2 h" {
         Panic("Two-hour rate display")
     }
-    if twoHourQuote.PerHour != Money(30m, Currency.SEK) ||
+    if (twoHourQuote * Duration.OneHour) != Money(30m, Currency.SEK) ||
         twoHourQuote * Duration.FromMinutes(45) != Money(22.5m, Currency.SEK) {
         Panic("Proportional charge from a two-hour quote")
     }
@@ -47,13 +47,28 @@ func CheckMoneyPerDuration() {
     }
 
     let backwards = Money(12.5m, Currency.SEK) / Duration.FromTicks(-18000000000L)
-    if backwards.PerHour != Money(-25m, Currency.SEK) { Panic("Signed hourly rate") }
+    if (backwards * Duration.OneHour) != Money(-25m, Currency.SEK) { Panic("Signed hourly rate") }
     if backwards * Duration.FromTicks(-18000000000L) != Money(12.5m, Currency.SEK) { Panic("Signed elapsed time") }
     if backwards * Duration.FromTicks(0L) != Money(0m, Currency.SEK) { Panic("Zero charge currency") }
 
     let tick = Duration.FromTicks(1L)
     let tiny = Money(0.0000000001m, Currency.EUR) / tick
-    if tiny.PerHour != Money(3.6m, Currency.EUR) || tiny * tick != Money(0.0000000001m, Currency.EUR) {
+    if (tiny * Duration.OneHour) != Money(3.6m, Currency.EUR) || tiny * tick != Money(0.0000000001m, Currency.EUR) {
         Panic("Single-tick precision")
     }
+}
+
+func CheckMassPricesAndChange() {
+    let price: Rate<Money, Mass> = Money(80m, Currency.SEK) / Mass(1m)
+    if price * Mass.FromGrams(250m) != Money(20m, Currency.SEK) { Panic("Price per kilogram") }
+    if price.ToString() != "80 SEK/kg" { Panic("Price per kilogram display") }
+    let smallerQuote = Money(80m, Currency.SEK) / Mass.FromGrams(250m)
+    if smallerQuote * Mass.FromGrams(375m) != Money(120m, Currency.SEK) { Panic("Price per 250 grams") }
+    if price * Mass(0m) != Money(0m, Currency.SEK) { Panic("Zero mass must keep the currency") }
+
+    let week = Duration.FromHours(168)
+    let change: Rate<Mass, Duration> = Mass.FromPounds(-2m) / week
+    if change * Duration.FromHours(84) != Mass.FromPounds(-1m) { Panic("Half-week mass change") }
+    if change * Duration.FromHours(336) != Mass.FromPounds(-4m) { Panic("Two-week mass change") }
+    if change * week != change.Numerator { Panic("Recover the original change") }
 }

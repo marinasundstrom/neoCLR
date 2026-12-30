@@ -21,7 +21,10 @@ Just as speed times duration gives a distance, a monetary rate times duration gi
 {{MONEY_PER_DURATION}}
 ```
 
-If you already know the hourly rate, construct it directly with `MoneyPerDuration(Money(10m, Currency.USD), Duration.OneHour)`. It displays as `10 USD/h`. The `PerHour` property gives the equivalent hourly amount for any quoted period. Equality compares the quoted amount, currency and period, so 20 SEK for 30 minutes and 40 SEK for one hour are distinct quotes with the same hourly price. [Duration API](/docs/api/System/Time/Duration/) · [MoneyPerDuration API](/docs/api/Neo/Units/MoneyPerDuration/) · [Money division operator](/docs/api/Neo/Units/MoneyDurationOperators/) · [Run the monetary rate sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/money-per-duration)
+Use `Money(10m, Currency.USD) / Duration.OneHour` for an hourly quote. Multiply by `Duration.OneHour` to compare hourly amounts. A quote retains its original terms for equality and JSON. [Rate API](/docs/api/Neo/Units/Rate%602/) · [Runnable price sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/money-per-duration)
+
+The shipping sample divides a tariff by mass. At 48 SEK per kilogram, a 2.5 kg parcel costs 120 SEK. The same rate type also models a change in mass: losing two pounds per week gives a one-pound loss over half a week. [Shipping sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/shipping)
+
 
 ## Choose a display unit
 
