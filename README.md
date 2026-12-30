@@ -56,7 +56,7 @@ native PE/#Neo metadata assemblies; JSON remains a legacy/intermediate input. Se
 
 These prototypes explore features before they become part of a release. Each entry points to an example or the branch where development takes place.
 
-- **Integer range refinements (neoCLR).** Reflection calls a compiler-generated validator before writing to a refined integer field. [Percentage example](website/content/proposals/index.md#integer-range-refinements). The paired local branch is `experiment/int32-range-refinements`. Its consumer sample is `docs/experiments/range-refinements/signatures/Consumer.rvn`.
+- **Integer range refinements (neoCLR).** Reflection calls a compiler-generated validator before writing to a refined integer field. [Percentage example](website/content/proposals/index.md#integer-range-refinements). [neoCLR experiment](https://github.com/marinasundstrom/neoCLR/tree/experiment/refinement-types) · [Raven experiment](https://github.com/marinasundstrom/raven/tree/experiment/refinement-types) · [Consumer sample](https://github.com/marinasundstrom/neoCLR/blob/experiment/refinement-types/docs/experiments/range-refinements/signatures/Consumer.rvn).
 - **Compiler bootstrapping.** The runtime and library are being tested with the Raven-written compiler. [Browse the bootstrap branch](https://github.com/marinasundstrom/neoCLR/tree/codex/raven-bootstrap).
 
 <!-- Keep active entries short. Include the target, branch and an example or source link. When an experiment lands, move readers to its feature guide. Remove retired entries and preserve their outcome in the development record. -->

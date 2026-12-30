@@ -6,6 +6,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2026-12-30
+
+- Both refinement experiments now use `experiment/refinement-types`. The README links to both repositories and the consumer sample.
+
 ### 2026-12-28
 
 - Added an active experiment list to the README and a documentation example for native integer range refinements.
