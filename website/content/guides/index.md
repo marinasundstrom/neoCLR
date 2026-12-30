@@ -28,4 +28,4 @@ Start **Platform foundations** with [Architecture](/architecture/) to follow a p
 
 ## Go deeper when you need to
 
-Browse **API contracts** by subject when behavior matters across calls, such as [buffer ownership during stream I/O](/docs/streams.html). Use the [API browser](/docs/) to look up a particular type or member.
+Browse [API contracts](/guides/api-contracts.html) by subject when behavior matters across calls, such as [buffer ownership during stream I/O](/docs/streams.html). Use the [API browser](/docs/) to look up a particular type or member.

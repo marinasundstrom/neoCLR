@@ -27,7 +27,7 @@ See [Console and streams](/features/console/) for an application example.
 - Both interfaces expose immediate, idempotent `Close()`. Close disposes resources;
   it does not implicitly flush, finalize an encoder or perform graceful TLS shutdown.
 - [SeekableStream](xref:System.IO.SeekableStream) supplies immediate position/seek
-  operations separately. No synchronous I/O interface is currently provided.
+  operations separately. For direct reads and writes, check for the [synchronous capabilities](#optional-synchronous-byte-streams-development).
 
 A Task represents an operation that may finish later. It may already be complete
 when returned; it does not promise another thread or nonblocking execution. Use
@@ -38,11 +38,6 @@ change only the returned bytes; writes do not modify their source. An error or
 cancellation may follow partial transfer and does not roll it back. Serialize
 operations on a stream unless its implementation explicitly documents concurrency.
 Await pending operations before closing or reusing their buffers.
-
-.NET offers paired synchronous/asynchronous Stream methods. neoCLR deliberately
-uses ordinary names and separate directional contracts, reducing requirements on
-providers at the cost of compatibility with old synchronous implementations. Full
-write success and short-read/EOF semantics follow .NET's asynchronous I/O contracts.
 
 <a id="seekability"></a>
 <a id="streams-and-storage"></a>

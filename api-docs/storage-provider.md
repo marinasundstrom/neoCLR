@@ -23,21 +23,10 @@ interface requires neither byte methods nor text encoding helpers.
 ## Disk and memory sample
 
 The platform [FileSystem](xref:System.Storage.FileSystem) implements host storage.
-The [tested sample](storage-experiment.md) wraps it in HostStorage for temporary text
-conveniences and supplies MemoryStorage as a bounded comparison.
-The product obtains its root Directory through GetDirectory, writes and reads a
-file through directional streams, and checks expected failures. Generic lookup
-returns both branches through StorageItem; contract tests check their interface types.
-The host maps paths below its configured root and queries native kind. This mapping
-is not a symlink-safe security sandbox. Memory uses flat keys and exposes only its
-root (`/`, also addressed by `.`); slash-containing keys do not imply directories.
-
-Sample ByteStorage routes stream operations inside the provider implementation;
-it is not a platform interface. The sample's extended StorageProvider additionally
-includes temporary whole-text helpers. Applications needing lookup use only
-System.Storage.StorageProvider. The host provider and directory traversal are integrated. GetItems returns a
-bounded snapshot of direct child StorageItem values. The final creation model and
-async I/O remain follow-up work.
+The [disk and memory walkthrough](/walkthroughs/storage-providers.html)
+uses a disk provider rooted at a directory and an in-memory provider with
+flat keys. A slash in a memory key does not create a directory. The disk
+provider’s root does not prevent symlinks from leading outside it.
 
 <a id="development-migration"></a>
 
@@ -46,15 +35,6 @@ async I/O remain follow-up work.
 StorageProvider handles lookup. File implementations own byte opening through
 OpenRead and CreateNew, keeping provider resolution separate from stream lifetime.
 Use the returned interface without depending on a provider's concrete class.
-
-## Design comparison
-
-.NET System.IO primarily exposes native-path File/Directory operations and concrete
-FileInfo/DirectoryInfo objects. WinRT Storage objects separate retrieval from opening.
-The selected neoCLR contract follows that separation while returning interfaces and
-typed errors over a provider's logical namespace. It allows the same consumer to
-use disk and memory, at the cost of dispatch and provider-specific identity rules.
-Async operation, metadata queries and portable replacement semantics remain open.
 
 ## Bounded enumeration
 
@@ -69,11 +49,3 @@ observations; concurrent removal or an unsupported child name/kind can fail the
 whole operation. Symlinks follow host metadata behavior. The memory fixture lists
 only direct root children and does not promise host ordering. Metadata queries,
 recursive traversal and stable snapshot identity are not implied.
-
-
-## Future asynchronous operations
-
-Lookup, enumeration and stream opening may later return Task-wrapped Results to
-support providers with asynchronous I/O. Parsing and represented properties can
-remain synchronous. Current methods block; task signatures, scheduling, cancellation
-and ownership rules are not implemented by this POC.

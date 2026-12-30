@@ -126,25 +126,6 @@ Other underlying types and explicit enum format specifiers remain unsupported. B
 do not receive ordinary struct
 fallback bodies. This is bounded support rather than every .NET value shape.
 
-## Direction under review
-
-The intended baseline is .NET-compatible reference/value semantics. Class display,
-reference identity and class equality/hash have bounded implementations. General
-boxed-value dispatch still has coverage gaps. Raven record classes support integer,
-string and nested components with generated equality, hashing, display and deconstruction. Generic/inherited records and
-nullable string/value and arbitrary component types are not supported by this target contract. See Microsoft's
-[Object contract](https://learn.microsoft.com/en-us/dotnet/api/system.object?view=net-10.0)
-for the comparison baseline; neoCLR does not yet provide that entire surface.
-
-System.Runtime.Value remains the explicit erased-payload carrier described above. Shallow
-cloning, finalization and broad implicit boxing remain outside the supported surface.
-
-Application classes retain Object as their metadata base. A class
-that supplies ToString should declare an override; same-name hiding is rejected by
-the current importer/runtime profile. Use matching reference/library artifacts.
-
-<a id="hashcode-and-records-development"></a>
-
 ## HashCode and records
 
 [System.HashCode](xref:System.HashCode) is a mutable value accumulator. Add(int),
@@ -402,87 +383,7 @@ its current FNV-1a hash is provisional, non-cryptographic and not collision-atta
 resistant. Hashes are not persistent identifiers. Default comparers remain future work.
 
 
-### Rust host String payloads
-
-`Value::String` holds the immutable `StringValue` host type. Construct it with
-`Value::String(owned_text.into())` or `Value::String("text".into())`. Cloning
-retains the text owner. `as_str()` borrows text; `into_owned()` returns a Rust
-String, copying only when other owners remain. A retained host Value keeps its text
-alive after heap collection. This host representation is not a new guest type and
-does not enable String ReferenceEquals. Array budgets still count text bytes per
-logical occurrence; GC object counts exclude these text allocations.
-
-### Rust host memory-view payloads
-
-Development-only `Value::MemoryView(MemoryView)` is an opaque interpreter payload.
-`MemoryView` exposes no public constructor, fields or memory-access methods; the
-runtime creates it internally. It implements `Clone`, `Debug` and `PartialEq`.
-Rust hosts with exhaustive matches on `Value` must handle the added variant.
-Cloning preserves the owner/window and access capability. Host equality compares
-view kind, owner, bounds and readonly capability, not element contents; this is
-not a guest equality operator. `Value::ty()` reports the intended closed generic
-Span/ReadOnlySpan/Memory/ReadOnlyMemory type, but does not register a guest type.
-
-Borrowed views reject heap/field/array storage and erasure, including empty views
-and views over heap-owned arrays. Persistent views can be stored; normal VM tracing
-follows their owner. Holding a Rust Value does not itself root its managed owner.
-Host publication validates the execution heap, and expired owners fault. Immutable
-UTF-8 views share the String owner and are borrowed capabilities for storage checks.
-
-Nominal metadata admission and interpreter suspension rules are implemented.
-Public Raven APIs are implemented; native execution currently covers a bounded array-backed byte-view subset. This payload is not a
-supported host factory; checked guest factories are documented in the
-[memory-view reference](memory-views.md). See
-the [implementation status](https://github.com/marinasundstrom/neoCLR/blob/main/docs/native-memory-views.md).
-
-
-With the `native-metadata` feature, the Rust compiler bridge exposes `retain_memory_view_shape`
-(target TypeDef, source Module, source index, lowered type arguments) and
-`memory_view_element(&TypeDef) -> Optional<&Type>` for private specialization IR.
-Retention validates the source opaque declaration, matching view kind and unary
-arity; errors return Fault. Ordinary types are unchanged. Callers supply verified
-source IR and lowered arguments. The retained element is remapped by
-`restore_interface_proofs` alongside other private type facts. These facts are
-omitted on serialization and rejected if supplied as metadata fields. They grant
-no native ABI or execution rights on their own. Selection and value profiling now
-admit exact array-backed byte-view shapes with a dedicated owner/offset/length layout;
-other view shapes remain rejected.
-
-
-### Private native byte-window helpers
-
-`runtime/native/memory/memory-views.h` declares the provisional `neoclr_byte_view`
-carrier (`owner`, `offset`, `length`, `kind`) and these internal C entry points:
-
-- `neoclr_byte_view_create_v1(context, array, start, count, kind, output)`.
-- `neoclr_byte_view_create_all_v1(context, array, kind, output)`: validates the owner and borrows its entire length.
-- `neoclr_byte_view_slice_v1(context, view, start, count, output)`.
-- `neoclr_byte_view_convert_v1(context, view, kind, output)`.
-- `neoclr_byte_view_get_v1(context, view, index, outputByte)`.
-- `neoclr_byte_view_set_v1(context, view, index, byte)`.
-- `neoclr_byte_view_copy_v1(context, source, destination)`.
-
-They return Int32 native fault codes: zero on success, IndexOutOfRange (8) for
-invalid windows/indexes, RuntimeError (3) for invalid storage/capabilities or
-uninitialized reads. Outputs and data remain unchanged on failure. Kinds are
-Span, ReadOnlySpan, Memory and ReadOnlyMemory; conversion only restricts access
-or borrows a persistent view. Start/count/index use signed 32-bit inputs.
-The owner is a mutable byte-array allocation base from the live supplied context.
-These are trusted compiler/runtime helpers, not a stable host ABI or public guest
-factory. They do not root values, allocate, collect or authorize borrowed escapes.
-Callers publish the owner across GC boundaries; empty nonnull windows also retain
-it. Arena mode trusts allocation-base provenance; GC mode validates live ownership.
-Copy transfers the entire source into the destination prefix with overlap-safe
-snapshot semantics and no temporary allocation. It preserves the destination
-suffix and both descriptors. Both views must be valid, the destination writable
-and long enough, and every source byte initialized before any write occurs.
-Only copied destination bytes become initialized. Short destinations return 8;
-readonly destinations and uninitialized sources return 3. Empty copies still
-validate both descriptors and destination capability. This is a private byte
-kernel, not a public Raven CopyTo member or a generic reference-element copier.
-The [native implementation status](https://github.com/marinasundstrom/neoCLR/blob/main/docs/native-memory-views.md#native-byte-window-kernel-2026-10-19)
-records layout costs, tests and the bounded generated-code binding for persistent byte views.
-
+### Trimming and comparing strings
 
 Development String also exposes `Trim()`, `TrimStart()` and `TrimEnd()`. They remove
 Unicode 17 White_Space scalars at the requested edges, preserving all retained
@@ -571,11 +472,3 @@ The [integral Object qualification](https://github.com/marinasundstrom/neoCLR/bl
 ### Persistent memory regions
 
 Development Memory/ReadOnlyMemory Object equality compares owner, offset and length across writable/readonly access. Hashes are stable when contents change. Default ownerless memory differs from empty owner-retaining windows; exact type tests/unboxing still distinguish writable from readonly types. Existing inherited Object calls box. Native qualification is byte-only; borrowed slices cannot box. [Region and GC evidence](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/memory-object/README.md).
-
-Development native compiler metadata queries also expose
-`native_metadata::interface_views(module, owner)` to the in-repository backend.
-It reuses runtime interface closure and Self/owner substitution, without running
-guest code. Native specialization retains concrete inherited interface views on
-the implementing type; symbolic Self edges on an interface declaration are not
-executable generic instantiations. This is an unstable build-time Rust helper,
-not a guest reflection method or Native API ABI commitment.

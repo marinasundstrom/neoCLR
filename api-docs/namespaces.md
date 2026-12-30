@@ -46,14 +46,7 @@ text or I/O workflows. Public metadata support is included and labelled separate
 ## Finding a type
 
 Expand modules in the [generated reference](xref:System) to browse documented
-types and members. See [reference support and renderer limits](reference-support.md) for the few manual entries. Generated declarations use
-Raven notation; the [API guide](index.md#reading-generated-declarations)
-explains how to read them for Raven.
-
-Future module ideas belong in [proposals](/proposals/index.html) until they have
-implemented APIs. This list will expand alongside the library.
-
-The [transitional async builder guide](async-builders.md) covers generated state ownership and links the compiler-facing System.Runtime.CompilerServices contracts to their temporary role.
+types and members. The [API guide](index.md) explains how to read their Raven signatures.
 
 [EquatableTo&lt;T&gt;](xref:System.EquatableTo`1) defines typed equality as Equals(T), without
 imposing nullable value types. Path now supplies that contract and Object overrides.

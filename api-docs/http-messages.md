@@ -69,18 +69,8 @@ concrete header constructors with HttpHeaderCollection.Empty, Snapshot(headers),
 MutableHttpHeaderCollection.Create(). The native API reference covers the full
 surface; MediaType-returning methods remain absent from the legacy CLI facade only.
 
-.NET separates [client request messages](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httprequestmessage?view=net-10.0)
-from [ASP.NET Core request/response surfaces](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/use-http-context?view=aspnetcore-10.0).
-ASP.NET Core permits middleware to modify incoming request values. neoCLR's
-read-only received-message contract is a deliberate author-directed difference:
-it protects the received view, but middleware rewriting will need an explicit
-future adaptation contract rather than direct header mutation.
-neoCLR deliberately names both pairs by role and separates read-only/mutable header
-interfaces. Benefits are explicit ownership and room for specialized storage; costs
-are additional public types and a breaking migration. HttpContent remains shared in
-this slice, with server-specific body APIs open for later work. Deferred wrappers
-can reduce allocations, but throughput improvements must be measured against direct
-HttpServer handling; the API split alone establishes no speedup.
+Middleware can inspect the headers on an incoming request. To change
+headers on a response, use `HttpServerResponse.SetHeader`.
 
 ## Server-adapter request construction
 
@@ -157,6 +147,3 @@ domain and 300 overall, evicting the oldest stored entry at capacity. This first
 slice covers in-memory HTTP sessions. Browser SameSite context, a public-suffix
 list, persistence, legacy versioned cookies and a public cookie editing API
 remain outside its scope.
-
-[.NET handler defaults](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclienthandler.usecookies)
-and [cookie domain matching](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Net.Primitives/src/System/Net/Cookie.cs).

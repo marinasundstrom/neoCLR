@@ -1,8 +1,9 @@
-# Local time mapping payloads
+# Ambiguous local times
 
-RavenDoc renders named union cases inline but does not emit their payload-property
-pages. Use case patterns to extract these values. This reference supplies those
-members until renderer support is available.
+When clocks move back, the same local time can occur twice. Match the
+result before choosing an instant. `Unique` gives one answer. `Ambiguous`
+gives both answers in chronological order. For example, a booking system
+can ask which occurrence the customer intended.
 
 ## Unique.Value
 

@@ -97,52 +97,7 @@ compiler adapter. The result can itself be passed as a call-scoped callback.
 Callback strings, Boolean widths, pointers, nested callbacks, retained registration
 lifetimes and JIT/AOT callable execution remain open.
 
-## Structural pointer binding experiment
-
-Main includes development interpreter/neoIL address mapping
-through `function.bind.native`. It produces the existing structural Function type,
-not a delegate. [Contract and restrictions](https://github.com/marinasundstrom/neoCLR/blob/main/docs/native-interop.md#structural-native-function-bindings-development).
-No new guest attribute or RavenDoc type is introduced.
-
-The Rust metadata API adds `metadata::NativeAbi` and
-`Instruction::BindNativeFunction { function_type: Type, abi: NativeAbi }`. The ABI
-record has public fields `calling_convention: CallingConvention`,
-`string_marshalling: Optional<NativeStringMarshalling>`,
-`parameter_marshalling: BTreeMap<String, NativeMarshalling>` and
-`return_marshalling: Optional<NativeMarshalling>`. `From<&NativeImport>` copies only
-ABI/conversion fields, excluding library/export identity. Validation uses the same
-rules as named imports; zero-based keys must be canonical decimal strings. The
-function_type must be a supported structural Function signature. The instruction
-consumes a pointer and produces that signature's Function value. Unsupported shapes,
-conversions and output contracts fail validation; null/tracked data addresses fail
-at binding. Loading metadata never resolves the pointer.
-
-Trusted execution is required both to bind and invoke. Native wrappers retain the
-loaded library owners, but external pointers still need an explicit host lifetime
-guarantee. Clones share binding identity; independent mappings are distinct.
-Direct scheduler submission requires a managed wrapper. The independent C# metadata
-API and Raven emitter do not yet author this instruction; public AOT exports and
-sidecar generation remain [design work](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/native-import-export-contract.md).
-
-
-<a id="callable-abi-metadata-development"></a>
-
-## Callable ABI metadata
-
-Both Rust `metadata::NativeImport` and `metadata::NativeAbi` additionally expose:
-
-| Field | Type and meaning |
-| --- | --- |
-| `callback_parameters` | `BTreeMap<String, NativeAbi>`: canonical zero-based parameter index to that callable's independent ABI. Empty by default and omitted in serialization. |
-| `function_return` | `Optional<Box<NativeAbi>>`: ABI of a returned native pointer mapped to the declared structural Function. None by default and omitted in serialization. |
-
-`From<&NativeImport>` copies these fields as well. The new public fields require
-updates to Rust struct literals; wire records without them retain their previous
-meaning. A matching runtime is required for records containing them. No new guest
-attribute or generated RavenDoc type is introduced; this manual entry documents the
-experimental Rust API. The independent C# metadata API now authors the bounded
-scalar subset through NativeCallbackDefinition, CallbackParameters and FunctionReturn;
-see [host API reference](experimental-metadata.md#native-imports-development-2026-10-12).
+## Callback signatures and lifetime
 
 Callback parameters require an exact non-null Function and a scalar callable shape.
 Numeric types, explicit Bool8/Bool32 and void/no-result returns are supported. The
@@ -209,78 +164,7 @@ and persistent native-backed Memory ownership remain open.
 
 <a id="aot-scalar-imports"></a>
 
-## Bounded AOT import execution (development)
-
-`neoclr-codegen --native-imports` enables the macOS ARM64 scalar AOT backend's
-existing NativeImport descriptors for nongeneric free functions with at most 16
-parameters, using Int32/UInt32, Int64/UInt64, Single/Double, IntPtr/UIntPtr or raw pointer metadata to Void, Byte or Int32 for parameters
-and results, or no-result Void returns, without marshalling. Pointer locals and helper calls preserve native
-address width. Explicit pointer casts, implicit void-pointer erasure and null/default
-pointer values are supported within the same pointee set. Casts retain address bits
-without reading storage. Raven's local-address/default initialization is lowered only
-for exact scalar locals; managed local addresses cannot escape as native pointers.
-Unsupported layouts, mismatched types and integer-to-pointer conversion still reject.
-IntPtr/UIntPtr transport uses 64-bit registers/storage on this target. Unchecked
-integer widening/narrowing is supported for native sizes, including unsigned widening and low-bit truncation; native-width arithmetic, checked
-conversions and pointer/integer conversion remain rejected in this profile. The scalar backend does
-not support the managed adapter for `Ptr<T>`.
-Managed/value profiles, class members, other types, callbacks, managed JIT and SDK integration remain
-unsupported. The flag is required; the default still rejects imports.
-
-Development source qualification accepts explicit `--system`, `--module` and
-`--object-root` inputs to verify Raven's original metadata references. A load context
-requires `--system`; ordinary loader/verification errors reject before output. These
-libraries are verification inputs, not emitted managed code. Scalar restrictions and
-external-managed-call rejection remain in force. Use `@entry` for the Raven executable
-entry point. The tested Raven consumer performs C allocation, pointer transport and
-no-result release; no neoIL intermediary is involved.
-
-Link `runtime/native/interop/imports.c` into the executable. Its private adapter
-`neoclr_native_import_resolve_v1(const char *library, const char *symbol, void **output)`
-returns 0 on success and 3 (RuntimeError) on failure, leaving output unchanged on
-failure. Inputs are valid NUL-terminated UTF-8 metadata strings; output points to
-writable pointer storage. This helper is a provisional runtime implementation ABI,
-not the future public native hosting API. Successful lookups retain code ownership
-until process exit, with a 256-entry library/symbol cache. Failed lookups can retry.
-
-Generated thunks preserve the existing private managed status/result ABI while
-calling the native C ABI. No interpreter fallback, managed object marshalling or
-sandbox guarantee is provided. See [reproduction and limitations](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/aot-native-imports/README.md).
-
-
-Within this profile, imports and scalar helpers with the existing no-result Void
-contract produce no operand-stack value. C void calls have no return register;
-success leaves the private result slot untouched. Missing symbols still fault before
-continuation and preserve the exported caller's result. The distinct Void value
-carrier is not supported by this profile, and the host entry remains Int32-returning.
-
-### Development AOT pointer checks
-
-The opt-in macOS ARM64 scalar NativeImport profile accepts pointer equality and
-null checks, and equality/zero tests for native-sized integers. Comparisons preserve
-all address bits and do not dereference memory. Raven can check a native allocation
-against `default(*int)` before use. A non-null pointer does not prove ownership,
-allocation lifetime or accessible bounds; ordered pointer comparisons remain outside
-this profile. Managed memory pinning remains unimplemented.
-
-### Development AOT native memory access
-
-The same trusted scalar profile supports direct Byte/Int32 pointer reads and writes.
-Raven can dereference an imported allocation, update it and release it through the
-native owner. Null and misaligned Int32 access returns a runtime fault. Bounds,
-initialization and lifetime are the caller's responsibility; other invalid addresses
-can crash the process. This does not expose managed storage or provide pinning,
-native-backed Span borrowing or managed-library AOT integration.
-
-### Development scalar JIT imports
-
-`--jit-scalar <input> <root> <Int32 argument> --native-imports` enables the same
-bounded import signatures and pointer operations in the macOS ARM64 development
-JIT probe. It shares the AOT C resolver and library ownership; the default rejects
-imports. With this opt-in it accepts trailing `--system`, `--module` and
-`--object-root` inputs and `@entry`, using the same verification rules as AOT.
-Dependencies are verification-only; this does not enable imports in the ordinary
-managed JIT/SDK pipeline.
+## Calling native code across execution modes
 
 ### Qualified transport across engines
 

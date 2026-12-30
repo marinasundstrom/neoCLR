@@ -122,69 +122,6 @@ module Object.Equals dispatch were not qualified by that initial slice. The late
 [guest module-function retention](#guest-module-functions-development) qualifies
 namespace-scoped discovery on macOS ARM64; context-wide assembly discovery remains open.
 
-The unstable Rust backend bridge
-`neoclr::native_metadata::type_module(&Module, &metadata::Type) -> Result<Value, Fault>`
-produces the same module descriptor recipe without allocating a guest wrapper or
-executing user code. Unknown types, absent/ambiguous catalog scope or invalid ownership
-return Fault. It is an in-repository compiler helper, outside the guest API and
-RavenDoc type selection; native snapshot factories materialize its result under
-explicit retention.
-
-The unstable helper
-`neoclr::native_metadata::declaring_type(&Module, &metadata::Type) -> Result<Value, Fault>`
-returns the interpreter's optional enclosing-type recipe. Top-level declarations
-produce None; nested declarations preserve exact enclosing definition identity;
-unknown types return Fault. The native adapter answers only explicitly retained
-nongeneric declarations and faults for unretained handles. It grants no callable
-rights. [Interpreter/JIT/AOT consumer and limits](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/declaring-type/README.md).
-This backend-only helper is outside guest RavenDoc selection; guest signatures are unchanged.
-
-The development helper
-`neoclr::native_metadata::base_type(&Module, &metadata::Type) -> Result<Value, Fault>`
-returns the interpreter's optional base-type recipe. Native `TypeInfo.BaseType`
-queries use closed type tokens retained by the compiled program and return the same
-base identity or None; unretained handles fault. This grants no constructor or
-member invocation rights. The helper is outside guest RavenDoc selection and adds
-no guest signature. See the [type-semantics experiment](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/type-semantics/README.md).
-
-`neoclr::native_metadata::has_value_type_base(&Module, &metadata::Type) -> bool`
-checks the validated fieldless ValueType ancestry contract, including intrinsic value primitives and the additional
-Enum foundation for enum definitions. Native compilation can
-preserve it across private Object-root renaming using a compiler-only proof that
-serialized applications cannot supply. False means this special storage-category
-exception is unavailable; it does not grant general reference-base inheritance.
-
-The same unstable backend bridge provides
-`module_assembly(&Module, identity: &str, name: &str) -> Result<Value, Fault>` and
-`assembly_name(&Module, identity: &str) -> Result<Value, Fault>`. These validate
-against the loaded catalog; missing assemblies or invalid module ownership return
-Fault. The AOT adapter admits only retained ownership pairs/full assembly identities,
-otherwise faults with `native assembly ownership metadata was not retained`.
-These helpers do not enumerate assemblies, load dependencies, or grant invocation.
-`assembly_modules(&Module, identity: &str) -> Result<Value, Fault>` returns the
-complete declared logical-module recipe, rejecting absent assemblies and legacy
-metadata without an explicit declaration table. The AOT adapter requires a matching
-catalog root, otherwise faults with `native assembly module catalog was not retained`.
-See the [private retention policy](https://github.com/marinasundstrom/neoCLR/blob/main/docs/declaration-modules.md#native-module-catalog-retention--development-2026-10-10).
-Catalog retention admits module ownership/name queries, not the contained types or
-callable bodies. No guest signature or RavenDoc type-selection change is required.
-
-`executing_assembly(&Module, facade: &metadata::Function, caller: &metadata::Function)
--> Result<Value, Fault>` is an unstable backend recipe helper. It uses the interpreter's
-scoped facade-skip rules and loaded catalog; missing caller/catalog metadata returns
-Fault. It neither executes the supplied functions nor loads assemblies. The native
-backend admits direct calls to the verified RuntimeContext getter. Binding the getter
-itself as a function is unsupported and diagnosed; ordinary function callbacks whose
-bodies query RuntimeContext retain their own assembly identity. The temporary lowering
-adds a private caller-identity argument, preserving call/callvirt and receiver checks.
-Source metadata and guest signatures remain unchanged.
-
-The author's shared-namespace direction allows a module name to span referenced
-assemblies. Current ModuleInfo identity and its singular Assembly property describe
-an assembly-local contribution to that namespace. This does not require a separate
-aggregate descriptor. These APIs must not be interpreted as exclusive ownership of
-a namespace name; Namespace supplies the name and Module supplies scoped navigation.
-
 ## Assembly and module identity
 
 [AssemblyInfo](xref:System.Introspection.AssemblyInfo) compares the full assembly
@@ -407,47 +344,6 @@ named snapshot. Older libraries retain fixed-only inspection and explicitly reje
 named data. See the [tested consumer](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/native-attributes/README.md).
 
 
-<a id="module-function-selection-bridge-development"></a>
-
-### Module function selection bridge
-
-`native_metadata::module_function_definitions(&Module, identity: &str, name: &str)
--> Result<Vec<metadata::MemberId>, Fault>` is an unstable Rust backend helper, not
-a guest ModuleInfo member. It returns ownerless function definition identities in
-loaded metadata order for the exact assembly identity and module namespace.
-It includes all visibility levels and generic definitions, but excludes type-owned
-methods, child namespaces and instantiated generic bodies. Empty declared modules
-return an empty list. Unknown assemblies/modules, missing or duplicate definition
-identities and ambiguous legacy physical scopes fault. The native bridge requires
-an explicit declaration-module table; inferred legacy namespace catalogs are rejected.
-
-Selection executes no bodies, loads no dependencies and grants no AOT retention or
-invocation rights. It supplies the definition keys needed for later signature and
-attribute descriptors. The helper alone does not provide in-process TestAttribute registration; the guest
-enumeration API is described below. This backend API is documented here
-manually; it is outside RavenDoc's guest class-library assembly.
-
-
-The same unstable backend module also exposes:
-
-- `module_function_snapshot(&Module, identity: &str, name: &str, definition: &MemberId)
-  -> Result<Value, Fault>`: a source-library MethodInfo recipe for an admitted free
-  function, including its signature, parameter descriptors, token and module owner.
-  DeclaringType is absent. A structural signature is used only as a private parameter
-  identity key, matching the existing bound-function descriptor path.
-- `module_function_attributes(&Module, identity: &str, name: &str, definition: &MemberId)
-  -> Result<Value, Fault>`: declared method-level CustomAttributeData recipes,
-  including fixed and supported named arguments. Explicit parameter/return targets
-  are excluded. Constructors and test bodies are never executed.
-
-Both validate the definition against the explicit assembly-local module catalog and
-fault for foreign definitions. Open generic method signature snapshots currently
-fault explicitly; their attribute data can still be inspected. Unsupported attribute
-payloads or provider contracts retain the existing snapshot diagnostics. Recipes
-must pass the existing provider/materialization checks before becoming guest values;
-these helpers alone do not change native retention. Guest enumeration is described below.
-
-
 <a id="guest-module-functions-development"></a>
 
 ### Guest module functions
@@ -474,20 +370,6 @@ opted in per function scope. Unretained queries fault. See the
 Windows, dynamic invocation and automatic registration are not qualified by this slice.
 The inherited attribute API and guest reference signatures are unchanged.
 
-
-## Host class dispatch helper (development 2026-10-11)
-
-`neoclr::native_metadata::class_implementation(module: &Module, concrete: &metadata::Type,
-contract: &metadata::Function) -> Result<metadata::Function, Fault>` resolves a class
-virtual slot using the interpreter's ancestry rules. Use a verified complete load set.
-It returns the concrete or inherited implementation, preserving the declaring owner;
-invalid receiver ancestry, a nonvirtual contract or an unimplemented abstract slot
-returns a Fault. It does not invoke the method or permit dynamic loading.
-
-This host-only helper supports AOT target selection and is not a guest reflection
-member. AOT keeps direct base calls separate from virtual dispatch, matching CLR
-call/callvirt semantics. Native metadata's `TypeDef.is_sealed` now means the type
-cannot be inherited; verification checks all definitions, even unreachable ones.
 
 ## Structural composition descriptors (experimental, 2026-10-14)
 

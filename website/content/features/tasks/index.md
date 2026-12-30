@@ -58,7 +58,6 @@ progress other contexts during a blocked host call, but it does not promise para
 execution of arbitrary guest CPU code. Entry completion drains pending work.
 
 Locals and cleanup remain available across `await`, including inside a loop.
-See [async compiler contracts](/docs/async-builders.html) for the implementation.
 
 ## Read further
 

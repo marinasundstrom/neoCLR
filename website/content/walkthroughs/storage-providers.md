@@ -42,4 +42,4 @@ cat sandbox/notes.txt
 
 The program ends with `Providers remain independent`. The file contains
 `Hello, värld!`. Use a fresh directory for a second run because the byte-stream
-part of the sample creates its file exclusively. [Provider contracts](/docs/storage-experiment.html)
+part of the sample creates its file exclusively. [Provider contracts](/docs/storage-provider.html)

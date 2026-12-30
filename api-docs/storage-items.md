@@ -15,11 +15,6 @@ GetDirectory returns Result<Directory, StorageLookupError>. The sample obtains i
 root through GetDirectory; consumer functions accept Directory.
 Generic item lookup and enumeration must preserve the same boundary.
 
-The Raven compiler and strict CIL importer enforce the closed root. Providers may
-implement File/Directory, but an unrelated third StorageItem branch is rejected.
-The importer also rejects a raw CIL third branch that bypasses Raven. Raw neoIL does
-not enforce this compiler metadata; closure is not a native runtime security boundary.
-
 ## Current operations
 
 | Interface member | Contract |
@@ -37,13 +32,6 @@ Operations are currently synchronous. Read/write counts can be partial. Creation
 is not a transaction; a later write failure can leave an empty or partial file.
 See the [stream contract](streams.md).
 
-FileSystem owns internal host File/Directory implementations. The tested
-[sample](storage-experiment.md) retains ProviderFile/ProviderDirectory for its
-memory comparison and address-only fixtures. Its
-Directory implementation handles `/` and `.` prefixes without doubling separators;
-`.` lookup normally returns WrongKind. String traversal accepts one child name.
-The memory fixture uses flat keys and does not model a full directory hierarchy.
-
 StorageProvider resolves GetItem/GetFile/GetDirectory. GetItem returns the
 common StorageItem interface; byte opening belongs to File implementations.
 Relative Directory.GetDirectory/GetItem and bounded GetItems are implemented.
@@ -55,16 +43,6 @@ The macOS ARM64 managed JIT supports host directory enumeration and file-kind
 lookup with a matching native host. Both the JIT and interpreter return entries
 in ordinal UTF-8 name order. A listing can contain up to 1,024 names and 64 KiB
 of name bytes. Exceeding either bound reports `StorageLookupError.LimitExceeded`.
-
-## Additional information
-
-Information and attributes should be queryable through storage objects without
-tying the common model to filesystem-specific flags. Typed information, optional
-capabilities and extensible queries remain alternatives. Availability, absent
-values, failures and freshness need explicit contracts. No general attribute-query
-API is implemented yet.
-
-<a id="development-migration"></a>
 
 ## Choosing the storage API
 
@@ -105,9 +83,6 @@ An invalid limit or oversized text is rejected before modification. A later I/O
 failure can leave empty or partial output; writes are not atomic replacement and
 do not promise durability. Parent directories are not created.
 
-RavenDoc includes this unit-valued Result signature in the generated reference;
-this entry explains its write and error contract.
-
 Development native coverage: FileText.WriteAllTextSync is available through the ARM64
 POC's explicit file-output binding. FileText.ReadAllTextSync also has a bounded strict
 UTF-8 binding. Development Windows console/HTTP profiles now admit that existing
@@ -116,16 +91,6 @@ package qualification is tracked in the [Windows host record](https://github.com
 Windows native file output has an implemented adapter; Windows execution is not qualified by the append validation below. Byte bounds, preflight preservation and Result contracts are unchanged;
 these are synchronous host operations, not a general stream/provider backend.
 [Native validation and limitations](https://github.com/marinasundstrom/neoCLR/blob/main/docs/file-output.md#native-compilation-development-2026-10-08).
-
-## Design comparison
-
-The .NET/WinRT comparison separates a storage object from its opened stream. Here
-File and Directory are interfaces, so providers can supply implementations without
-inheriting native filesystem classes or caching rules. This supports common
-consumers across storage kinds; the costs are interface dispatch and explicit
-contracts for provider differences. Metadata freshness, item identity and async
-opening remain open. The initial POC still exposes address factories; interface
-migration alone does not finish the proposal's resolved-item model.
 
 ## UTF-8 append (development, 2026-11-13)
 

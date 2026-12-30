@@ -81,22 +81,6 @@ matching System.Web library. Sequence-based consumers remain source-compatible.
 `GetHeaderValues` remains supported with its existing snapshot behavior. Use `HttpServerResponse.SetHeader` or the mutable collection for response fields,
 and `HttpClientRequest.WithHeader` to derive a client request.
 
-## .NET comparison
-
-ASP.NET Core's [IHeaderDictionary](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.iheaderdictionary)
-returns multiple values and an empty result for a missing name. neoCLR retains that
-lookup shape, with `Sequence<string>` snapshots and `Result<Optional<string>, HttpError>`
-for checked single-value access instead of an out parameter. Incoming and outgoing contracts deliberately separate read and mutation access.
-This prevents incoming-message APIs from implying outgoing configuration semantics. Compact storage saves eager entry objects
-but positional iteration now materializes them. Neither a dictionary nor a parsed
-header cache is imposed on every message; those tradeoffs can evolve behind this API.
-
-A dedicated `HttpHeaderValues` type is a follow-up candidate, not implemented here.
-The current named indexer returns `Sequence<string>`. Such a value view could
-specialize zero/one/many values while keeping repeated fields distinct from
-comma-separated syntax within a field. The author raised this during the collection
-slice; it does not change the snapshot contract implemented here.
-
 ### Mutation errors
 
 | Operation | Return type | When it fails |

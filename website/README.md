@@ -9,6 +9,14 @@ branding, navigation and the release notice in `site.json`, and presentation in
 
 Read the [editorial rules](../docs/design/feature-pages.md#editing-a-platform-page) when writing or reviewing a page.
 
+## Choosing public API articles
+
+Add application guides to `guides-toc.yml` and reference topics to `toc.yml`.
+For a source in `api-docs/`, use `href: docs/name.md`. The publisher includes
+these articles and the routes required by `api-docs/manual-types.json`.
+Check the rendered navigation and search after changing the menus.
+Keep specifications and contributor notes in the repository.
+
 ## Build and preview
 
 Requires Python 3.9+ and the .NET 10 SDK:

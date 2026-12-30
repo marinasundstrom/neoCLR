@@ -88,21 +88,6 @@ properties return None. MethodReflectionExtensions.Invoke returns UnboundMetadat
 for it. Use typed Function invocation to execute a binding. Declared MethodInfo
 DefinitionIndex and MemberInfo/ParameterInfo metadata now require Optional matching.
 
-## Imported artifact access information
-
-The Rust host's `metadata_origin::MetadataOrigin` adds optional `publicly_visible`
-for type origins and `member_access` for method origins. The former includes all
-containing types. `SourceAccess` preserves Public, Private, Assembly, Family,
-FamilyOrAssembly, FamilyAndAssembly and CompilerControlled. Fields on the wrong
-kind of origin are rejected. Reflection requires explicit public source access on
-imported definitions, in addition to runtime checks; older origins lacking these
-fields are denied. Definitions without source origins use ordinary runtime access.
-Rust callers constructing MetadataOrigin literals must supply the new optional fields.
-Newly imported artifacts need the matching runtime. These host/artifact contracts
-are not additional guest APIs or permissions to bypass normal runtime access checks.
-
-<a id="constructor-arguments-methods-and-fields-development"></a>
-
 ## Constructor arguments, methods and fields
 
 [ConstructorInfo](xref:System.Introspection.ConstructorInfo) describes a constructor

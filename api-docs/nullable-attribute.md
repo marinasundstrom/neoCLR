@@ -34,10 +34,3 @@ runtime null checks and does not replace `Optional<T>`.
 
 The marker applies to classes, properties, fields, events, parameters, return values
 and generic parameters, with inheritance disabled and multiple uses disabled.
-Extended CLI stores ordinary CustomAttribute records and local MethodDef constructors
-when the core owns the declaration; external cores use MemberRefs.
-
-This follows the [.NET marker contract](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Runtime/CompilerServices/NullableAttribute.cs).
-The checked-in native rendered archive predates this declaration; this manual entry
-covers the type and all three public members until full-core reference regeneration.
-The CLI documentation reference includes the matching public type and signatures.

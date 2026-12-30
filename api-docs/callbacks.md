@@ -1,12 +1,10 @@
 # Task callback methods
 
-These three public methods use `Func<System.Void>`, a callback returning neoCLR's
-unit value. RavenDoc renders these methods in the generated reference; this guide
-explains their queue and continuation contracts.
+Use `Post` to queue work, `OnCompleted` to react to a task finishing,
+and `Task.Run` to start work and receive a task. A callback with the
+type `Func<System.Void>` returns the unit value.
 
-This is the same queue used by [Task&lt;T&gt;](xref:System.Concurrency.Tasks.Task`1) and
-[Promise&lt;T&gt;](xref:System.Concurrency.Tasks.Promise`1). See the
-[Tasks guide](/features/tasks/index.html) for tested producer and async examples.
+See [Tasks](/features/tasks/) for examples of waiting for a result.
 
 ## TaskQueue.Post
 
@@ -48,12 +46,8 @@ The task-returning overload follows the inner value or cancellation. It does not
 return `Task<Task<T>>` unless you explicitly select the value overload with a task
 as its result type.
 
-The first backend starts native threads, with one invocation owning their heap,
-services and instruction/frame quotas. A blocked host call releases managed graph
-access so other contexts can progress. Guest instruction intervals still serialize
-through that graph gate; there is no promise of parallel guest CPU execution or
-native-thread affinity. Arbitrary shared updates need application coordination.
-Promise completion and queue bookkeeping have runtime-supported atomic regions.
+A blocked host call can let other tasks progress. Do not rely on parallel
+execution of CPU work or on a particular thread. Coordinate shared writes.
 
 Run uses the default dispatcher, even from a custom queue. Pending awaits retain the
 existing producer-queue behavior. An inner task using a custom queue still requires
@@ -64,10 +58,6 @@ invocation and request sibling shutdown; there is no task exception/error carrie
 Host cancellation and shutdown are cooperative and cannot interrupt arbitrary native
 calls. No per-call cancellation-token overload is added in this slice.
 
-Total submissions currently share the `Limits.frames` bound; completed jobs retain
-internal result registrations until invocation exit. Captured output uses the existing
-per-job `worker_result_bytes` cap. These host quota choices are provisional. This
-runtime-owned, invocation-scoped backend differs from .NET's process-wide thread pool.
 See the [task feature page](/features/tasks/#task-run) for the compiled example.
 
 Importing `System.Concurrency.Tasks.*` supports `Task.Run` alongside `Task<T>` without an alias.

@@ -116,6 +116,12 @@ def make_reference_links_relative():
         url = urlsplit(value)
         if url.scheme or url.netloc or not url.path.startswith('/'):
             return value
+        # Older native snapshots refer to these contributor notes. Keep the
+        # symbol links usable until the next snapshot picks up the new sidecars.
+        if url.path in {'/docs/async-builders.html', '/docs/reference-support.html'}:
+            article = Path(url.path).stem
+            return urlunsplit(('https', 'github.com', f'/marinasundstrom/neoCLR/blob/main/api-docs/{article}.md',
+                               url.query, url.fragment))
         parent = page.relative_to(OUTPUT).parent.as_posix()
         path = posixpath.relpath(url.path.lstrip('/') or '.', parent)
         if url.path.endswith('/'):
@@ -291,7 +297,6 @@ REFERENCE_FAMILIES = {
 OTHER_REFERENCES = {
     'testing.html': 'NeoClr.Testing',
     'benchmarking.html': 'NeoClr.Benchmarking',
-    'experimental-metadata.html': 'Experimental metadata library',
 }
 STRUCTURAL_REFERENCES = {'structural-types', 'arrays', 'functions', 'tuples', 'unions',
                          'intersections', 'memory-views'}
@@ -431,6 +436,23 @@ def publish_site(staging, destination, audit):
                         str(audit), '--site', str(staging)], check=True)
     shutil.rmtree(destination, ignore_errors=True)
     staging.rename(destination)
+
+
+def public_api_articles(guide_toc, reference_toc):
+    """Select authored API pages from the two menus and required symbol routes."""
+    root = ROOT / 'api-docs'
+    articles = {}
+    for toc in (guide_toc, reference_toc):
+        for name in re.findall(r'^\s*href: docs/([\w.-]+\.md)(?:#[^\s]+)?$', toc, re.M):
+            articles[Path('docs', name).with_suffix('.html')] = root / name
+    # Some types have no generated page. Keep their reference available by
+    # symbol even when the type is not an application guide.
+    for entry in json.loads((root / 'manual-types.json').read_text()).values():
+        destination = Path(entry['output'])
+        source = root / entry['source']
+        if articles.setdefault(destination, source) != source:
+            raise ValueError(f'Conflicting API articles for {destination}')
+    return [(source, destination) for destination, source in sorted(articles.items())]
 
 
 def main():
@@ -733,19 +755,10 @@ def main():
                   excludedMembers=list(json.loads((ROOT / 'api-docs/exclusions.json').read_text())), pages=[])
     sources = [(source, source.relative_to(SOURCE / 'content').with_suffix('.html'))
                for source in sorted((SOURCE / 'content').rglob('*')) if source.suffix in ('.md', '.html')]
-    sources += [(source, Path('docs') / source.with_suffix('.html').name)
-                for source in sorted((ROOT / 'api-docs').glob('*.md')) if source.name != 'README.md']
-    sources += [(ROOT / 'api-docs' / entry['source'], Path(entry['output']))
-                for entry in json.loads((ROOT / 'api-docs/manual-types.json').read_text()).values()]
-    # Several manual types can share one authored page already in the guide list.
-    sources = list(dict.fromkeys(sources))
-    # Source sections select RavenDoc's sidebar independently of published URLs.
-    # Existing /features/ and /docs/ guide links stay valid after the menu split.
-    guide_toc = (SOURCE / 'guides-toc.yml').read_text()
-    guide_paths = {Path(path) for path in re.findall(r'^\s*href: (.+)$', guide_toc, re.M)}
     guide_outputs = []
-    structural_reference = {"structural-types.md", "arrays.md", "functions.md",
-                            "tuples.md", "unions.md", "intersections.md", "memory-views.md", "signals.md"}
+    guide_toc = (SOURCE / 'guides-toc.yml').read_text()
+    sources += public_api_articles(guide_toc, (SOURCE / 'toc.yml').read_text())
+    guide_paths = {Path(path) for path in re.findall(r'^\s*href: (.+)$', guide_toc, re.M)}
     for source, relative in sources:
         template = source.read_text().replace('{{TOUR_OUTPUT}}', output_text).replace('{{ARRAY_OUTPUT}}', array_output)
         markdown = render(template, samples, html=source.suffix == '.html')
@@ -756,10 +769,7 @@ def main():
                           lambda m: '(' + m[1] + '.html' + (m[2] or '') + ')', markdown)
         title = re.search(r'^# (.+)$', markdown, re.M)
         source_relative = relative.with_suffix(source.suffix)
-        is_guide = (source_relative in guide_paths or
-                    relative.parts[0] in ('features', 'cases', 'guides') or
-                    source.parent == ROOT / 'api-docs' and
-                    source.name not in structural_reference | {'index.md'})
+        is_guide = source_relative in guide_paths or relative.parts[0] in ('features', 'cases', 'guides')
         staged = staging / ('guide-content' if is_guide else '') / source_relative
         if is_guide:
             guide_outputs.append(relative)

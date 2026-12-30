@@ -110,6 +110,8 @@
       href: walkthroughs/terminal-faults.md
 - name: API contracts
   items:
+    - name: Common questions
+      href: guides/api-contracts.md
     - name: Values and collections
       items:
         - name: "Object identity and equality"
@@ -118,23 +120,21 @@
           href: docs/value.md
         - name: "GUIDs"
           href: docs/guid.md
-        - name: "Nullable metadata"
-          href: docs/nullable-attribute.md
-        - name: "Mutable collection helpers"
+        - name: "Update mutable collections"
           href: docs/collection-entries.md
         - name: "Key/value pair equality"
           href: docs/key-value-pair.md
-        - name: "Sequence access"
+        - name: "Index and slice a sequence"
           href: docs/sequence-access.md
         - name: "Cloning with Self"
           href: docs/cloning.md
         - name: "Interface variance"
           href: docs/interface-variance.md
-        - name: "Casing and decimal reporting"
+        - name: "Text and number conversion"
           href: docs/text-numbers.md
-        - name: "Optional DateTime union declaration"
+        - name: "Choosing a date and time type"
           href: docs/date-time-union.md
-        - name: "Local time mapping payloads"
+        - name: "Ambiguous local times"
           href: docs/time-zone-mappings.md
     - name: Serialization and data
       items:
@@ -170,12 +170,10 @@
           href: docs/storage-items.md
         - name: "Storage providers"
           href: docs/storage-provider.md
-        - name: "Storage metadata lookup"
+        - name: "Check whether a path is a file or directory"
           href: docs/storage-lookup.md
-        - name: "Filesystem sample"
+        - name: "Read and write a file"
           href: docs/storage-poc.md
-        - name: "Disk and memory provider contracts"
-          href: docs/storage-experiment.md
         - name: "File system watching"
           href: docs/file-system-watcher.md
         - name: "Streams"
@@ -206,28 +204,18 @@
           href: docs/cryptography.md
     - name: Tasks and runtime
       items:
-        - name: "System.Runtime"
-          href: docs/runtime.md
-        - name: "Transitional async compiler protocol"
-          href: docs/async-builders.md
-        - name: "Task callback methods"
+        - name: "Schedule callbacks"
           href: docs/callbacks.md
-        - name: "Pending-read fixture and host adapters"
-          href: docs/pending-read.md
         - name: "Garbage collection"
           href: docs/gc.md
-        - name: "Experimental runtime hosting"
-          href: docs/runtime-hosting.md
-    - name: Metadata and native interop
+    - name: Inspect types and call native code
       items:
-        - name: "Introspection and Object contracts"
+        - name: "Inspect types and members"
           href: docs/introspection.md
         - name: "Runtime reflection"
           href: docs/reflection.md
         - name: "Dynamic member requirements"
           href: docs/dynamic-access.md
-        - name: "Experimental .NET metadata library"
-          href: docs/experimental-metadata.md
         - name: "Typed native pointers"
           href: docs/typed-pointers.md
         - name: "Native interop contracts"
@@ -236,7 +224,7 @@
       items:
         - name: "Error and context contracts"
           href: docs/error-context.md
-        - name: "Fault codes and diagnostics"
+        - name: "Diagnose runtime faults"
           href: docs/faults.md
         - name: "Stack traces"
           href: docs/stack-trace.md
@@ -246,8 +234,6 @@
           href: docs/testing.md
         - name: "Benchmarking"
           href: docs/benchmarking.md
-    - name: Public reference coverage
-      href: docs/reference-support.md
 - name: Platform foundations
   items:
     - name: "Architecture"
@@ -258,7 +244,5 @@
       href: docs/namespaces.md
     - name: "Metadata and compiled libraries"
       href: metadata/index.md
-    - name: "Compiled library format reference"
-      href: metadata/format-details.md
     - name: "neoCLR and .NET"
       href: comparison/index.md

@@ -5,6 +5,12 @@ later sections record site structure, maintenance procedures and earlier decisio
 
 ## Editing a platform page
 
+Start an API contract with a question an application author can answer by
+running code. Show inputs, outputs, ownership, failure cases and limits the
+caller can observe. Keep binary layouts, compiler decisions, validation logs
+and proposed changes in repository documents. Reserve comparisons with other
+platforms for pages whose purpose is comparison.
+
 Place the article using the [Guides navigation model](#guides-navigation-2026-10-09) before choosing examples or adding sidebar links.
 
 Choose one reader question and give the page a clear job. Let that job determine

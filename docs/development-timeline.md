@@ -1,5 +1,12 @@
 # Development conversation record
 
+## 2026-12-31 — API contracts for application developers
+
+The author asked to separate application documentation from contributor
+notes and specifications. The site now selects articles from its menus and
+required symbol routes. The [editorial guide](design/feature-pages.md)
+records the distinction.
+
 ## 2026-12-31 — Profiling relationship catalogue construction
 
 The author asked which relationships the compact catalogue pays to construct and which ones Shipping needs. The assistant compared the frozen catalogue with an instrumented build and audited the entire closed relationship matrix. The first quote exercised twelve stored edges and six identity shortcuts. Variant processing repeatedly requested the same substituted receiver closure. The assistant recommended preparing a single receiver’s views during construction. [Phase profile and frozen comparisons](validation/shipping-warm-requests-20261229/catalogue-construction/README.md)

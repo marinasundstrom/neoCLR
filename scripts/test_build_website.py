@@ -13,6 +13,25 @@ build = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build)
 
 
+class PublicApiArticles(unittest.TestCase):
+    def test_only_selected_guides_and_required_symbol_pages_are_published(self):
+        pages = build.public_api_articles('  href: docs/storage-lookup.md', '  href: docs/tuples.md')
+        outputs = {str(output) for _, output in pages}
+        self.assertIn('docs/storage-lookup.html', outputs)
+        self.assertIn('docs/tuples.html', outputs)
+        self.assertIn('docs/nullable-attribute.html', outputs)
+        self.assertNotIn('docs/gc.html', outputs)
+        self.assertEqual(len(outputs), len(pages))
+
+    def test_development_records_stay_out_of_the_published_reference(self):
+        pages = build.public_api_articles((build.SOURCE / 'guides-toc.yml').read_text(),
+                                          (build.SOURCE / 'toc.yml').read_text())
+        sources = {source.name for source, _ in pages}
+        self.assertTrue({'streams.md', 'callbacks.md', 'introspection.md'} <= sources)
+        self.assertFalse(sources & {'async-builders.md', 'experimental-metadata.md', 'runtime-hosting.md',
+                                    'pending-read.md', 'storage-experiment.md', 'reference-support.md'})
+
+
 class LegacyApiContent(unittest.TestCase):
     def test_serve_sidecar_preserves_optional_cancellation_contract(self):
         for name, expected in (

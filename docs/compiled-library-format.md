@@ -3,7 +3,7 @@
 > **Preview availability** — The extended CLI sections describe the development toolchain.
 
 Use this reference when implementing a metadata reader or diagnosing a rejected library.
-For a tour of the information an application can discover, start with [metadata and compiled libraries](/metadata/).
+For a tour of the information an application can discover, start with [metadata and compiled libraries](https://marinasundstrom.github.io/neoCLR/metadata/).
 
 <a id="what-an-artifact-contains"></a>
 <a id="neox-framing-and-payload"></a>
@@ -71,7 +71,7 @@ hierarchy is preserved. [Reader contract and example](https://github.com/marinas
 
 ## The existing native artifact layers
 
-![PE transport, NEOX framing, execution encoding and semantic module](../metadata-format.svg)
+![PE transport, NEOX framing, execution encoding and semantic module](../website/metadata-format.svg)
 
 Native metadata and instructions are carried in a **NEOX** container. It can be stored
 as a standalone file or inside a PE file's **#Neo** stream. The layers separate file
@@ -95,7 +95,7 @@ open files or other execution state.
 
 A PE file is not automatically a .NET assembly that the CLR can execute. neoCLR runs
 the native model carried by `#Neo`; ordinary CLI tools may recognize the outer file
-without understanding that model. The [platform comparison](../comparison/) explains
+without understanding that model. The [platform comparison](https://marinasundstrom.github.io/neoCLR/comparison/) explains
 the broader relationship to .NET.
 
 The runtime checks container structure and payload encoding, then resolves dependencies
@@ -104,15 +104,15 @@ part of that process. Versioned contracts allow readers to reject features they 
 preserve rather than silently misinterpret them.
 
 For application development, keep compiler, library and runtime artifacts together as
-shown in [setup](../try/). [Introspection](../features/introspection/) exposes supported
-metadata views to programs; [reflection](../features/reflection/) adds controlled
+shown in [setup](https://marinasundstrom.github.io/neoCLR/try/). [Introspection](https://marinasundstrom.github.io/neoCLR/features/introspection/) exposes supported
+metadata views to programs; [reflection](https://marinasundstrom.github.io/neoCLR/features/reflection/) adds controlled
 construction and invocation.
 
 ## Implementing a reader or writer
 
 The [repository format specification](https://github.com/marinasundstrom/neoCLR/blob/main/docs/metadata-format.md)
 covers byte layout, schema versions, size budgets, ownership validation and test evidence.
-The [architecture guide](../architecture/) explains how metadata fits into the platform.
+The [architecture guide](https://marinasundstrom.github.io/neoCLR/architecture/) explains how metadata fits into the platform.
 
 <a id="extended-cli-persistence-development"></a>
 
@@ -125,7 +125,7 @@ signatures, and namespace/import relationships in versioned extensions. Both
 execution engines support the bounded cross-assembly tuple fixture. Existing
 Raven language semantics and default emission are unchanged; unions, intersections
 and broader library migration remain subsequent work. See the
-[host API reference](/docs/experimental-metadata.html#extended-cli-persistence).
+[host API reference](../api-docs/experimental-metadata.md#extended-cli-persistence).
 
 The extended CLI profile also persists Int32/Boolean structural union
 signatures through the existing composition API. Both alternatives round-trip
@@ -171,21 +171,21 @@ Extended output now also supports Int32 bitwise AND, OR, XOR and
 complement, plus Boolean AND/OR/XOR. Raven masks, sign bits and Boolean truth tables
 are verified in both engines using standard CLI instructions. Wider integers,
 enums and shifts remain outside this profile. See the
-[host API reference](/docs/experimental-metadata.html#extended-cli-persistence).
+[host API reference](../api-docs/experimental-metadata.md#extended-cli-persistence).
 
 
 Int32 left and signed-right shifts are also supported in development extended
 output through standard CLI shl/shr. Tests compare native and extended Raven
 output in both engines, including sign extension and masked shift counts.
 Unsigned and wider shifts remain gaps. See the
-[host API reference](/docs/experimental-metadata.html#extended-cli-persistence).
+[host API reference](../api-docs/experimental-metadata.md#extended-cli-persistence).
 
 
 Extended output also supports signed Int32 division and remainder.
 Raven native/extended comparisons cover results and existing terminal fault codes
 in both engines. The minimum-value remainder edge retains neoCLR's overflow fault;
 unsigned and wider division remain gaps. See the
-[host API reference](/docs/experimental-metadata.html#extended-cli-persistence).
+[host API reference](../api-docs/experimental-metadata.md#extended-cli-persistence).
 
 
 Extended output now supports Int32 equality and signed ordering plus
@@ -194,7 +194,7 @@ results are tested in both engines. Boolean literals, negation and comparison-ba
 <=/>=/!= now use CLI Int32 stack semantics, retaining Boolean storage identity.
 Extended br/brtrue/brfalse now support Raven conditionals, loops and short-circuit
 evaluation in both engines. Exception flow remains a gap; see the
-[host API reference](/docs/experimental-metadata.html#extended-cli-persistence).
+[host API reference](../api-docs/experimental-metadata.md#extended-cli-persistence).
 
 Metadata support also includes signed I4 comparison branches in short
 and long forms. Raven's six integer relations retain their behavior in both engines.
@@ -237,7 +237,7 @@ single, straight-line finally runs on normal `leave` exits in both execution eng
 The `FinallyConsumer.rvn` sample
 imports cleanup functions; Raven's exception-free target policy is unchanged.
 Catch/filter/fault execution, general finally, loaded-body editing and panic unwinding
-remain unsupported. See the [host metadata API reference](/docs/experimental-metadata.html)
+remain unsupported. See the [host metadata API reference](../api-docs/experimental-metadata.md)
 for clause inspection and limits.
 
 
@@ -256,7 +256,7 @@ boundary labels and Leave/Endfinally. Ordinary and extended CLI writers preserve
 standard small/fat EH clauses; a Raven consumer is tested in both execution engines.
 Native-format output rejects these regions explicitly. Result continues to represent
 recoverable errors; this does not add guest exceptions or panic unwinding. See the
-[authoring API and example](/docs/experimental-metadata.html#finally-region-authoring-2026-11-15).
+[authoring API and example](../api-docs/experimental-metadata.md#finally-region-authoring-2026-11-15).
 
 
 <a id="development-structural-function-signatures"></a>
@@ -268,7 +268,7 @@ without synthetic nominal declarations. Raven can forward simple and nested
 callbacks across assemblies, verified in both execution engines. Existing callable
 identity and .NET Func/Action transport remain unchanged. Direct callback creation
 and invocation in extended CLI bodies remain future work. See the
-[host API contract](/docs/experimental-metadata.html#extended-cli-structural-functions-2026-11-16).
+[host API contract](../api-docs/experimental-metadata.md#extended-cli-structural-functions-2026-11-16).
 
 Standard CLI callback construction and invocation
 now work for global static targets with structural TypeSpec owners. Raven samples
@@ -291,13 +291,13 @@ Local nongeneric interface inheritance now persists through
 standard CLI InterfaceImpl rows. The tested Raven diamond hierarchy retains inherited
 Self contracts and runs in both engines. Generic/external bases and implementation
 class persistence remain separate migration work. See the
-[host API reference](/docs/experimental-metadata.html#extended-cli-local-interface-inheritance-2026-11-21).
+[host API reference](../api-docs/experimental-metadata.md#extended-cli-local-interface-inheritance-2026-11-21).
 
 Root classes and structs now persist with standard CLI
 ancestry, instance Int32 fields, constructors and static methods. The Raven sample
 executes class construction and struct copy mutation in both engines. Broader members,
 generics and implementation relationships remain migration work. See the
-[API profile](/docs/experimental-metadata.html#extended-cli-root-classes-and-structs-2026-11-21).
+[API profile](../api-docs/experimental-metadata.md#extended-cli-root-classes-and-structs-2026-11-21).
 
 Local nonvirtual class/struct instance methods now persist
 with standard HASTHIS signatures and direct calls. Both engines preserve struct
@@ -348,7 +348,7 @@ logical declaration modules remain separate. The current slice supports external
 bounded executable profile, with primitive attribute data. Metadata inspection does
 not execute constructors; explicit construction still uses ordinary IL.
 Legacy native output rejects module annotations; richer attribute forms and full-core
-migration remain pending. See the [host API reference](/docs/experimental-metadata.html)
+migration remain pending. See the [host API reference](../api-docs/experimental-metadata.md)
 and repository sample `samples/metadata-forwarding/AssemblyAttributes.rvn`.
 
 <a id="string-literals-development"></a>
@@ -360,7 +360,7 @@ Unicode text, including empty strings, NUL and supplementary characters. Both en
 retain neoCLR's UTF-8 String behavior; invalid surrogate sequences reject. The tested
 `samples/metadata-forwarding/Strings.rvn` demonstrates String arguments, locals and
 results. This is a prerequisite for the source-owned Object root, whose full migration
-is still pending. See the [host API reference](/docs/experimental-metadata.html).
+is still pending. See the [host API reference](../api-docs/experimental-metadata.md).
 
 Source-owned baseless Object declarations now persist too,
 including protected constructor calls and derived virtual dispatch. C# and Raven
@@ -447,7 +447,7 @@ Extended CLI uses the standard NestedClass table for supported nongeneric nested
 classes and structs. Raven's tested example constructs equally named types in two
 separate owners and runs in both engines. Generic nesting, imported nested references
 and complete nominal union carriers remain migration gaps.
-See the [metadata API reference](/docs/experimental-metadata.html).
+See the [metadata API reference](../api-docs/experimental-metadata.md).
 
 <a id="value-overrides-development"></a>
 
@@ -456,7 +456,7 @@ See the [metadata API reference](/docs/experimental-metadata.html).
 Extended CLI retains ordinary reused virtual slots for nongeneric struct overrides.
 The Raven sample calls ToString and GetHashCode through managed receivers in both
 engines. Boxed/constrained calls and complete nominal union carriers remain migration
-gaps. The [metadata API reference](/docs/experimental-metadata.html) describes the bounds.
+gaps. The [metadata API reference](../api-docs/experimental-metadata.md) describes the bounds.
 
 <a id="carrier-storage-development"></a>
 
@@ -465,7 +465,7 @@ gaps. The [metadata API reference](/docs/experimental-metadata.html) describes t
 Extended CLI preserves byte fields and nested struct payloads with ordinary field
 signatures and ldflda addresses. The tested Raven sample preserves value-copy isolation
 when a nested payload is changed. Complete nominal unions, readonly fields and imported
-instance members remain migration work; see the [metadata API reference](/docs/experimental-metadata.html).
+instance members remain migration work; see the [metadata API reference](../api-docs/experimental-metadata.md).
 
 <a id="scalar-field-storage-development"></a>
 
@@ -474,7 +474,7 @@ instance members remain migration work; see the [metadata API reference](/docs/e
 Extended CLI supports Boolean, 8/16/32-bit integer, floating and String instance fields
 with existing truncation and rounding behavior. The Raven settings sample runs in both
 engines. Readonly/static fields, wider integers and nullable String flows remain migration
-gaps. See the [metadata API reference](/docs/experimental-metadata.html).
+gaps. See the [metadata API reference](../api-docs/experimental-metadata.md).
 
 <a id="owned-string-storage-development"></a>
 
@@ -484,7 +484,7 @@ Extended CLI can bind an owned System.String declaration to existing UTF-8 runti
 storage while retaining Object ancestry. A small Raven provider executes direct instance
 methods in both engines. Full String implementation, constructors, imported bindings
 and generic class-library declarations remain migration work.
-See the [metadata API reference](/docs/experimental-metadata.html).
+See the [metadata API reference](../api-docs/experimental-metadata.md).
 
 <a id="nominal-static-imports-development"></a>
 
@@ -494,7 +494,7 @@ Extended CLI uses ordinary TypeRef-owned MemberRefs for supported static methods
 external nongeneric classes and structs. Separate Raven provider/consumer examples run
 in both engines; dependency identity, visibility and result signatures remain checked.
 Imported instance methods and generic owners are still migration work.
-See the [metadata API reference](/docs/experimental-metadata.html).
+See the [metadata API reference](../api-docs/experimental-metadata.md).
 
 <a id="core-object-signatures-development"></a>
 
@@ -579,7 +579,7 @@ owners, method generics and full-core qualification remain migration work.
 Metadata now persists nominal `initobj` operands as ordinary TypeDef/TypeRef
 tokens. The tested Raven example initializes and resets a struct with `default(Cell)`;
 authored controls clear class/Object references. These execute in both engines without
-changing Raven semantics. See the [metadata API reference](/docs/) for operand limits;
+changing Raven semantics. See the [metadata API reference](https://marinasundstrom.github.io/neoCLR/docs/) for operand limits;
 full class-library migration remains in progress.
 
 Extended metadata preserves explicit opaque memory-view declarations while
@@ -602,7 +602,7 @@ Existing Emit APIs persist ldc.i8, conv.i8/u8, signed/unsigned arithmetic and I4
 shifts. Mixed-width operands reject during execution admission. No API signature or
 Raven semantic changes; floating/integer conversions and native-sized integers remain
 outside this bounded profile. Full-core qualification is still open.
-See [the metadata API reference](/docs/experimental-metadata.html).
+See [the metadata API reference](../api-docs/experimental-metadata.md).
 
 <a id="development-constructed-generic-fields-2026-11-21"></a>
 
@@ -677,7 +677,7 @@ argument-store controls pass both engines; full-library qualification remains op
 Extended CLI preserves explicit System.Runtime.Value storage bindings through ordinary
 nominal signatures. The tested Raven bootstrap sample passes default values through
 fields in both engines. Generic packing/unpacking and full-library qualification remain
-open. See the [metadata API reference](/docs/experimental-metadata.html).
+open. See the [metadata API reference](../api-docs/experimental-metadata.md).
 
 <a id="development-native-integers-2026-11-21"></a>
 
@@ -686,7 +686,7 @@ open. See the [metadata API reference](/docs/experimental-metadata.html).
 Extended CLI now preserves native-integer storage, standard conversions and matching
 native arithmetic. Tested Raven field/conversion examples execute in both engines;
 authored controls agree with .NET on 64-bit ARM64. Pointer signatures and full-library
-qualification remain open. See the [metadata API reference](/docs/experimental-metadata.html).
+qualification remain open. See the [metadata API reference](../api-docs/experimental-metadata.md).
 
 <a id="development-static-storage-2026-11-21"></a>
 
@@ -695,7 +695,7 @@ qualification remain open. See the [metadata API reference](/docs/experimental-m
 Extended CLI preserves static/readonly fields, standard field access and type
 initializers. Tested Raven examples retain once-only initialization and separate
 closed-generic storage in both engines. Static field addresses/imports and full-library
-qualification remain open. See the [metadata API reference](/docs/experimental-metadata.html).
+qualification remain open. See the [metadata API reference](../api-docs/experimental-metadata.md).
 
 <a id="development-unit-storage-2026-11-21"></a>
 
@@ -704,7 +704,7 @@ qualification remain open. See the [metadata API reference](/docs/experimental-m
 Extended CLI preserves inhabited unit values separately from no-result signatures
 and literal null. Tested authored unit callbacks and Raven consumed unit calls execute
 in both engines. Full-library qualification remains open. See the
-[metadata API reference](/docs/experimental-metadata.html).
+[metadata API reference](../api-docs/experimental-metadata.md).
 
 <a id="development-generic-category-constraints-2026-11-21"></a>
 
@@ -713,7 +713,7 @@ in both engines. Full-library qualification remains open. See the
 Extended CLI preserves reference, value and default-constructor constraints using
 standard generic parameter flags. Tested Raven closed-type calls execute in both engines;
 invalid arguments are rejected. Broader constraints and full-library qualification remain
-open. See the [metadata API reference](/docs/experimental-metadata.html).
+open. See the [metadata API reference](../api-docs/experimental-metadata.md).
 
 <a id="development-closed-families-2026-11-21"></a>
 
@@ -722,7 +722,7 @@ open. See the [metadata API reference](/docs/experimental-metadata.html).
 Extended CLI preserves closed class/interface families and direct-child inspection.
 Tested Raven inheritance runs in both engines. Direct extensions remain confined to
 the defining assembly, while open children stay extensible. Full-library qualification
-remains open. See the [metadata API reference](/docs/experimental-metadata.html).
+remains open. See the [metadata API reference](../api-docs/experimental-metadata.md).
 
 <a id="development-nested-generics-2026-11-21"></a>
 
@@ -731,7 +731,7 @@ remains open. See the [metadata API reference](/docs/experimental-metadata.html)
 Extended CLI retains explicit nested class/struct parameter scopes and ownership using
 standard CLI tables. A Raven nested generic struct and authored nested classes execute
 in both engines. Broader source capture and full-library qualification remain open.
-See the [metadata API reference](/docs/experimental-metadata.html).
+See the [metadata API reference](../api-docs/experimental-metadata.md).
 
 <a id="development-pointer-storage-2026-11-21"></a>
 
@@ -740,7 +740,7 @@ See the [metadata API reference](/docs/experimental-metadata.html).
 Standard CLI pointer signatures retain existing fields and call signatures. Authored
 generic storage and an unsafe Raven sample execute in both engines. Addresses remain
 non-owning and untraced; general pointer operations and full-library qualification stay
-open. See the [metadata API reference](/docs/experimental-metadata.html).
+open. See the [metadata API reference](../api-docs/experimental-metadata.md).
 
 <a id="development-runtime-type-handles-2026-11-21"></a>
 
@@ -749,7 +749,7 @@ open. See the [metadata API reference](/docs/experimental-metadata.html).
 Extended CLI preserves existing intrinsic type-handle storage through nominal signatures
 and an explicit binding. A tested Raven typeof consumer passes its handle through a
 configured introspection contract in both engines. Full-library qualification remains
-open. See the [metadata API reference](/docs/experimental-metadata.html).
+open. See the [metadata API reference](../api-docs/experimental-metadata.md).
 
 <a id="development-nominal-generic-bounds-2026-11-21"></a>
 
@@ -758,7 +758,7 @@ open. See the [metadata API reference](/docs/experimental-metadata.html).
 Extended CLI preserves existing local class/interface constraints using standard CLI
 rows. Authored and Raven constrained calls execute in both engines; invalid arguments
 reject. Broader generic constraints and full-library qualification remain open. See the
-[metadata API reference](/docs/experimental-metadata.html).
+[metadata API reference](../api-docs/experimental-metadata.md).
 
 <a id="development-class-library-namespaces-2026-11-21"></a>
 
@@ -767,7 +767,7 @@ reject. Broader generic constraints and full-library qualification remain open. 
 Extended CLI now admits ordinary classes under System namespaces while retaining
 explicit checks for intrinsic types. Authored and Raven examples execute in both engines.
 Generic interfaces and full-library qualification remain open. See the
-[metadata API reference](/docs/experimental-metadata.html).
+[metadata API reference](../api-docs/experimental-metadata.md).
 
 ### Generic methods in the development CLI profile
 
@@ -801,7 +801,7 @@ Extended CLI now retains a function-constrained method signature through a requi
 boxed implementations preserve their existing runtime contracts. A tested Raven
 forwarding sample executes in both engines. Imported library execution remains an
 open qualification gate; this does not claim general dependent-call support.
-See the [metadata API reference](/docs/experimental-metadata.html) for the current scope.
+See the [metadata API reference](../api-docs/experimental-metadata.md) for the current scope.
 
 Imported unit types now retain their explicit provider binding for value signatures
 and default initialization. A full-core Raven unit sample runs in both engines.
@@ -953,7 +953,7 @@ checks and copy semantics are preserved. Raven local and importing consumers pas
 both formats and engines, with a matching .NET control. Open tuple elements and
 full-platform gates remain unqualified. No Runtime Contract or format-default change.
 
-[Validation and limitations](../../../docs/validation/cli-tuple-field-signatures-20261202/README.md).
+[Validation and limitations](validation/cli-tuple-field-signatures-20261202/README.md).
 
 ## Callable field imports (2026-12-02)
 
@@ -964,7 +964,7 @@ uses the existing function TypeSpec extension; ordinary .NET represents such fie
 with nominal delegate types. No runtime layout, callable semantics, compiler source,
 Runtime Contract or format-default changes. Full-platform gates remain open.
 
-[Validation and limitations](../../../docs/validation/cli-callable-field-signatures-20261202/README.md).
+[Validation and limitations](validation/cli-callable-field-signatures-20261202/README.md).
 
 ## Structural union fields (2026-12-02)
 
@@ -975,7 +975,7 @@ representations, structural identity remains in the signature. Explicit composit
 admission, owner/scope checks and value semantics remain. No compiler source,
 Runtime Contract or format-default changes; full-platform gates remain open.
 
-[Validation and limitations](../../../docs/validation/cli-union-field-signatures-20261202/README.md).
+[Validation and limitations](validation/cli-union-field-signatures-20261202/README.md).
 
 ## Generic union field substitution (2026-12-02)
 
@@ -987,7 +987,7 @@ facade stack validation before emission. Runtime compound-field validation now
 uses the declaring owner arity, matching general field validation; no runtime representation, compiler source,
 Runtime Contract or format-default changes are introduced. Full-platform gates remain open.
 
-[Validation and limitations](../../../docs/validation/cli-generic-union-fields-20261202/README.md).
+[Validation and limitations](validation/cli-generic-union-fields-20261202/README.md).
 
 ## Intersection field persistence (2026-12-02)
 
@@ -1001,7 +1001,7 @@ signatures also admit validated intersections, enabling the importing constructo
 Raven keeps this source feature neoCLR-only. No runtime layout, compiler source,
 Runtime Contract or format-default changes; full-platform gates remain open.
 
-[Validation and limitations](../../../docs/validation/cli-intersection-field-signatures-20261202/README.md).
+[Validation and limitations](validation/cli-intersection-field-signatures-20261202/README.md).
 
 ## Intersection namespace-function imports (2026-12-02)
 
@@ -1012,7 +1012,7 @@ TypeSpecs carry the contract; no runtime, compiler-source, Runtime Contract or
 format-default change. Runtime intersections remain neoCLR-specific, while .NET
 continues to reject that type position. Full-platform gates remain open.
 
-[Validation and limitations](../../../docs/validation/cli-intersection-function-imports-20261202/README.md).
+[Validation and limitations](validation/cli-intersection-function-imports-20261202/README.md).
 
 ## Pointer field imports (2026-12-02)
 
@@ -1023,7 +1023,7 @@ MemberRef encoding retain the existing raw-pointer representation. No new alloca
 dereference, runtime, compiler-source, Runtime Contract or format-default behavior.
 Full-platform gates remain open.
 
-[Validation and limitations](../../../docs/validation/cli-pointer-field-imports-20261202/README.md).
+[Validation and limitations](validation/cli-pointer-field-imports-20261202/README.md).
 
 ## Return-type projection fields (2026-12-02)
 
@@ -1035,7 +1035,7 @@ remain required. .NET has no equivalent CLI projection type; Raven retains the t
 boundary. No runtime layout, compiler-source, Runtime Contract or format-default changes.
 Full-platform gates remain open.
 
-[Validation and limitations](../../../docs/validation/cli-projected-field-imports-20261202/README.md).
+[Validation and limitations](validation/cli-projected-field-imports-20261202/README.md).
 
 ## Scoped nominal intersection operands (2026-12-02)
 
@@ -1047,7 +1047,7 @@ same 0x52 extension and standard generic/cast/field IL. No new type category, ru
 representation, compiler source, Runtime Contract or format default. Full-platform
 gates remain open.
 
-[Validation and limitations](../../../docs/validation/cli-open-intersection-fields-20261202/README.md).
+[Validation and limitations](validation/cli-open-intersection-fields-20261202/README.md).
 
 ## Imported explicit interface mappings (2026-12-02)
 
@@ -1068,5 +1068,5 @@ default-format and handoff gates remain open.
 
 The host introspection view now exposes MethodInfo.IsFinal alongside
 IsVirtual/IsNewSlot, retaining the CLI distinction between an overridable slot and
-a final interface implementation. See the [API reference](/docs/experimental-metadata.html).
+a final interface implementation. See the [API reference](../api-docs/experimental-metadata.md).
 Raven projection/admission integration remains separate work.

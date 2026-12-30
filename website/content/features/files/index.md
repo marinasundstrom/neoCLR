@@ -28,7 +28,7 @@ func Main() -> Result<(), FileReadError> {
 To create the file as well, the [storage sample](../../docs/storage-poc.html)
 opens a directory through `FileSystem("storage-demo")` and passes it to
 `Explore`. The same operations work with the
-[in-memory provider](../../docs/storage-experiment.html). The sample prints:
+[in-memory provider](/walkthroughs/storage-providers.html). The sample prints:
 
 ```text
 Created message.txt

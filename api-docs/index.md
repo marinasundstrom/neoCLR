@@ -60,26 +60,17 @@ concrete limits and identify APIs that differ from the published preview. Use th
 [matching toolchain](/try/#development) when trying development APIs.
 
 Signatures use Raven notation. The [structural type families](structural-types.md)
-guide explains Array, Function, Tuple, Union and Intersection. The
-[reference support notes](reference-support.md) cover signatures that need a manual
-entry or additional explanation.
+guide explains Array, Function, Tuple, Union and Intersection.
 
 For an introduction and working examples, start with the [feature guides](/guides/).
-The reference provides the detailed contracts you need while writing code.
+For behavior across calls, such as when to reuse a buffer, see [API contracts](/guides/api-contracts.html).
 
-## Runtime and tooling APIs
+## Diagnose and test an application
 
-These references are for runtime control, host integration and compiler tooling:
-
-- [Garbage collection](gc.md): object counters, explicit collection and KeepAlive.
-- [Runtime failures](faults.md): terminal faults and host diagnostics.
-- [Raven testing project](testing.md): development test APIs, data, categories and runner contracts.
-- [Raven benchmarking project](benchmarking.md): independent benchmark APIs, argument rows and worker contracts.
-- [Runtime hosting](runtime-hosting.md): experimental Object-root load contexts.
-- [.NET metadata tooling](experimental-metadata.md): the host library for reading
-  and writing native metadata; this is not an application API.
-- [Compiler services](xref:System.Runtime.CompilerServices) and
-  [async builders](async-builders.md).
+- [Read a runtime fault](faults.md) and [inspect the stack](stack-trace.md).
+- [Check heap object counts](gc.md) before and after a collection.
+- [Write and run tests](testing.md) with arguments and categories.
+- [Benchmark a method](benchmarking.md) with several inputs.
 
 <!-- Preserve existing deep links into the former landing-page sections. -->
 <a id="features-and-reference"></a>
@@ -93,19 +84,3 @@ These references are for runtime control, host integration and compiler tooling:
 <a id="terminal-failures"></a>
 <a id="reading-generated-declarations"></a>
 <a id="how-this-differs-from-net"></a>
-
-Development API migration annotations use [ObsoleteAttribute](xref:System.ObsoleteAttribute),
-with nullable migration messages and compiler warning/error severity.
-
-[Sequence indexing and slicing](sequence-access.md) documents the development
-Index/Range extension and list contracts, copy semantics and safe alternatives.
-
-Development: [TLS stream APIs and HTTP integration](ssl-streams.md).
-
-- [Key/value pair equality and hashing](key-value-pair.md): development generic record contracts and current limits.
-
-The separate development [Neo.Signals extension](signals.html) documents its
-subscription-only view and signature-dependent publishing method. See also
-[typed function invocation](functions.html#typed-invocation-and-method-signatures-development).
-
-Development: [runtime-typed Value transport](value.md) covers structural packing, exact extraction and the public facade.

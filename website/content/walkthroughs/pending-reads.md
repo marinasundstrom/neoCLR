@@ -34,5 +34,5 @@ python3 pending-read/verify.py --toolchain-root "$NeoCLRRoot"
 
 The verifier checks the output, including rejection of an oversized payload,
 and ends with `Pending-read Task cancellation and GC contract: passed`.
-For a producer running on another worker, see the
-[host-backed follow-up](/docs/pending-read.html#host-backed-follow-up).
+Wait for the producer to acknowledge cancellation or complete the transfer
+before reusing the buffer. See [stream ownership](/docs/streams.html).

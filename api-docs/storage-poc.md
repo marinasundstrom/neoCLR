@@ -1,4 +1,4 @@
-# Storage POC
+# Read and write a file
 
 This runnable app demonstrates the platform APIs
 working together, without defining its own filesystem provider:
@@ -31,7 +31,7 @@ fixture: creation deliberately refuses to replace an existing message.txt.
 The key boundaries are StorageProvider → Directory/File → InputStream/OutputStream.
 TextReader adds text decoding; SeekableStream is optional. Callers depend on these
 interfaces while FileSystem supplies internal implementations. The separate
-[disk/memory comparison](storage-experiment.md) exercises the same contracts with
+[disk/memory comparison](/walkthroughs/storage-providers.html) exercises the same contracts with
 a bounded memory provider and short reads/writes.
 
 The sample explicitly closes streams. Its readers use leaveOpen so the input can

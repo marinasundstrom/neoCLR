@@ -1,12 +1,8 @@
-# Optional DateTime union declaration
+# Choosing a date and time type
 
-Prefer the specific LocalDateTime or ZonedDateTime type. Use DateTime only when an
-API intentionally represents either a local or a zoned date and time.
-
-The pinned RavenDoc publisher renders the DateTime heading as `union struct DateTime`
-and generates constructor/extractor pages, but omits the parenthesized alternative
-list from that heading. This supplement gives the exact source declaration; no public
-type is excluded from the generated reference.
+Use `LocalDateTime` for a date and clock time without a zone, such as a
+shop’s opening time on a particular day. Use `ZonedDateTime` for a particular
+instant in a named time zone. Accept `DateTime` when callers can supply either.
 
 ```raven
 public union DateTime(LocalDateTime | ZonedDateTime)

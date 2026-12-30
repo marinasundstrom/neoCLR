@@ -1,4 +1,4 @@
-# Storage metadata lookup
+# Check whether a path is a file or directory
 
 System.Storage.Metadata queries the kind of a host path without opening its contents
 or retaining a stream handle. Use it for direct filesystem lookup; use StorageProvider
@@ -41,15 +41,9 @@ those reached by the same address later. Neither EntryKind nor lexical Path equa
 provides stable item identity. There is no metadata cache, content read, open-file
 budget consumption or sandbox guarantee in this wrapper.
 
-The [provider experiment](storage-experiment.md) adds GetFile(Path) and direct-child
-Directory.GetFile(name). HostStorage queries GetKind and requires File; MemoryStorage
-checks its shared address table. Both return descriptors retaining the provider.
-FileAt still constructs destinations without I/O. This lets callers create a missing
-file without a lookup, or query one explicitly when that observation is useful.
+Use [StorageProvider](storage-provider.md) when the application chooses
+the backing store. Use `GetFile` to require an existing file and `FileAt`
+to describe a destination that may not exist yet.
 
-Compared with [.NET FileInfo.Exists](https://learn.microsoft.com/en-us/dotnet/api/system.io.fileinfo.exists?view=net-10.0),
-this API distinguishes supported kinds and typed errors rather than a cached boolean.
-That adds result handling and still cannot eliminate lookup/open races. The internal
-host service uses [Rust metadata](https://doc.rust-lang.org/std/fs/fn.metadata.html),
-which follows links and reports I/O errors. Sources reviewed 2026-09-23. The sample's
-provider API, directory model and async completion remain exploratory.
+A lookup follows links. Even after a successful lookup, handle errors when
+you open the path. Another process can move or replace the item in between.

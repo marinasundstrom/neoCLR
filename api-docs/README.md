@@ -22,6 +22,12 @@ builder and InterpolationPart, plus Neo.Logging.LoggerExtensions.LogStructured.
 The [capture contract](text-numbers.md#captured-interpolation-development)
 describes the target-typed syntax and shallow value lifetime.
 
+Adding Markdown here does not publish it. Follow the [website selection
+rules](../website/README.md#choosing-public-api-articles) for application
+guides and symbol references. See [implementation notes](development/implementation-notes.md)
+for design alternatives and historical validation, and the [compiled library
+format](../docs/compiled-library-format.md) for the binary specification.
+
 RavenDoc publishes this reference inside the single neoCLR website at `/docs/`.
 It reads a checked-in compiler reference assembly and the authored XML sidecar,
 then renders Raven signatures with the same layout, navigation and development
