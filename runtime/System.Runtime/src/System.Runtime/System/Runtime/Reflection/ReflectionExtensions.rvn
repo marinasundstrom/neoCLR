@@ -148,7 +148,7 @@ public extension PropertyReflectionExtensions for PropertyInfo {
         return Failure(PropertyWriteError.UnboundMetadata)
     }
 
-    private static func ReadFailure(status: int) -> PropertyReadError {
+    internal static func ReadFailure(status: int) -> PropertyReadError {
         if status == 1 {
             return PropertyReadError.UnboundMetadata
         }
@@ -164,7 +164,7 @@ public extension PropertyReflectionExtensions for PropertyInfo {
         return PropertyReadError.UnsupportedProperty
     }
 
-    private static func WriteFailure(status: int) -> PropertyWriteError {
+    internal static func WriteFailure(status: int) -> PropertyWriteError {
         if status == 1 {
             return PropertyWriteError.UnboundMetadata
         }
@@ -221,7 +221,7 @@ public extension MethodReflectionExtensions for MethodInfo {
         return Failure(MethodInvocationError.UnboundMetadata)
     }
 
-    private static func InvocationError(status: int) -> MethodInvocationError {
+    internal static func InvocationError(status: int) -> MethodInvocationError {
         return match status {
             2 => MethodInvocationError.UnsupportedMethod
             3 => MethodInvocationError.AccessDenied
