@@ -86,3 +86,5 @@ The [linked signature comparison](linked-signatures/README.md) measures the addi
 The [dynamic-access comparison](dynamic-access/README.md) measures the reachable type-argument walk and total preparation with two JIT policies.
 
 The [whole-preparation allocation profile](allocation-sites/README.md) attributes requested bytes and calls to release-binary sites, measures repeated resolution and compares framework growth with application demand.
+
+The [stack-effect resolution experiment](signature-resolution/README.md) measures the cost of constructing a complete function for a verifier query that consumes one signature flag.

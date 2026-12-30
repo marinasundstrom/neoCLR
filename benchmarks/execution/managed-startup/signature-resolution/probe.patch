@@ -1,0 +1,390 @@
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index 14346e19e7..115413881e 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -98,0 +99,3 @@ fn run_internal(
++    neoclr::link_profile::init();
++    let mut preparation = neoclr::link_profile::Lap::new("total", true);
++
+@@ -898,0 +902,11 @@ fn run_internal(
++    preparation.mark("prepare");
++    neoclr::link_profile::dump();
++    eprintln!("RESOLUTION {:?}", neoclr::link_profile::counters());
++    if let Some(dir) = std::env::var_os("SIGNATURE_AUDIT_DIR") {
++        let (module, report) = selection.as_ref().unwrap();
++        let dir = Path::new(&dir);
++        let mut out = std::io::BufWriter::new(fs::File::create(dir.join("selected.json"))?);
++        serde_json::to_writer(&mut out, module)?;
++        std::io::Write::flush(&mut out)?;
++        fs::write(dir.join("report.json"), serde_json::to_vec(report)?)?;
++    }
+diff --git a/runtime/codegen/src/main.rs b/runtime/codegen/src/main.rs
+index 7677f1aac8..f4c2d935bd 100644
+--- a/runtime/codegen/src/main.rs
++++ b/runtime/codegen/src/main.rs
+@@ -0,0 +1,2 @@
++#[global_allocator]
++static DIAGNOSTIC_ALLOCATOR: neoclr::link_profile::Counting = neoclr::link_profile::Counting;
+diff --git a/src/lib.rs b/src/lib.rs
+index e9eca92e59..06fd7beaef 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -0,0 +1 @@
++pub mod link_profile;
+diff --git a/src/link_profile.rs b/src/link_profile.rs
+new file mode 100644
+index 0000000000..11fa622ef4
+--- /dev/null
++++ b/src/link_profile.rs
+@@ -0,0 +1,120 @@
++//! Diagnostic counters for the serial managed-entry experiment.
++use std::alloc::{GlobalAlloc, Layout, System};
++use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
++use std::sync::{Mutex, OnceLock};
++use std::time::Instant;
++
++pub struct Counting;
++static CALLS: AtomicU64 = AtomicU64::new(0);
++static BYTES: AtomicU64 = AtomicU64::new(0);
++pub static ORIGINAL: AtomicBool = AtomicBool::new(false);
++unsafe impl GlobalAlloc for Counting {
++    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
++        CALLS.fetch_add(1, Relaxed);
++        BYTES.fetch_add(layout.size() as u64, Relaxed);
++        unsafe { System.alloc(layout) }
++    }
++    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, size: usize) -> *mut u8 {
++        CALLS.fetch_add(1, Relaxed);
++        BYTES.fetch_add(size as u64, Relaxed);
++        unsafe { System.realloc(ptr, layout, size) }
++    }
++    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
++        unsafe { System.dealloc(ptr, layout) }
++    }
++}
++
++type Sample = (&'static str, &'static str, u64, u64, u64, u64);
++static ROWS: OnceLock<Mutex<Vec<Sample>>> = OnceLock::new();
++pub fn init() {
++    ROWS.get_or_init(|| Mutex::new(Vec::with_capacity(256)));
++}
++pub fn dump() {
++    for (group, name, ns, wall, calls, bytes) in ROWS.get().unwrap().lock().unwrap().iter() {
++        eprintln!("LINK_PHASE {group} {name} {ns} {wall} {calls} {bytes}");
++    }
++}
++struct Snapshot {
++    cpu: u64,
++    time: Instant,
++    calls: u64,
++    bytes: u64,
++}
++impl Snapshot {
++    fn now() -> Self {
++        let mut t = unsafe { std::mem::zeroed() };
++        assert_eq!(
++            unsafe { libc::clock_gettime(libc::CLOCK_PROCESS_CPUTIME_ID, &mut t) },
++            0
++        );
++        Self {
++            cpu: t.tv_sec as u64 * 1_000_000_000 + t.tv_nsec as u64,
++            time: Instant::now(),
++            calls: CALLS.load(Relaxed),
++            bytes: BYTES.load(Relaxed),
++        }
++    }
++}
++pub struct Lap {
++    group: &'static str,
++    last: Option<Snapshot>,
++}
++impl Lap {
++    pub fn new(group: &'static str, enabled: bool) -> Self {
++        Self {
++            group,
++            last: enabled.then(Snapshot::now),
++        }
++    }
++    pub fn original(group: &'static str) -> Self {
++        Self::new(group, ORIGINAL.load(Relaxed))
++    }
++    pub fn mark(&mut self, phase: &'static str) {
++        let Some(old) = &self.last else { return };
++        let now = Snapshot::now();
++        ROWS.get().unwrap().lock().unwrap().push((
++            self.group,
++            phase,
++            now.cpu - old.cpu,
++            now.time.duration_since(old.time).as_nanos() as u64,
++            now.calls - old.calls,
++            now.bytes - old.bytes,
++        ));
++        self.last = Some(now);
++    }
++}
++
++pub fn active() -> bool {
++    ROWS.get().is_some()
++}
++static COUNTERS: [AtomicU64; 7] = [const { AtomicU64::new(0) }; 7];
++pub fn count(index: usize, n: u64) {
++    COUNTERS[index].fetch_add(n, Relaxed);
++}
++pub fn cloned_body(f: &crate::metadata::Function) {
++    count(3, 1);
++    count(4, u64::from(!f.body.is_empty()));
++    count(5, f.body.len() as u64);
++}
++pub fn counters() -> [u64; 7] {
++    std::array::from_fn(|i| COUNTERS[i].load(Relaxed))
++}
++fn cpu_ns() -> u64 {
++    let mut t = unsafe { std::mem::zeroed() };
++    assert_eq!(
++        unsafe { libc::clock_gettime(libc::CLOCK_PROCESS_CPUTIME_ID, &mut t) },
++        0
++    );
++    t.tv_sec as u64 * 1_000_000_000 + t.tv_nsec as u64
++}
++pub struct ResolutionTimer(u64);
++impl ResolutionTimer {
++    pub fn start() -> Self {
++        Self(cpu_ns())
++    }
++}
++impl Drop for ResolutionTimer {
++    fn drop(&mut self) {
++        count(6, cpu_ns() - self.0);
++    }
++}
+diff --git a/src/verifier.rs b/src/verifier.rs
+index 5e942b0edd..19bbf6f208 100644
+--- a/src/verifier.rs
++++ b/src/verifier.rs
+@@ -37 +37,4 @@ pub(crate) fn analyze(module: &Module) -> Result<Verification, Fault> {
+-    crate::runtime_lookup::with_module(module, || analyze_indexed(module))
++    let mut lap = crate::link_profile::Lap::new("typed", crate::link_profile::active());
++    let result = crate::runtime_lookup::with_module(module, || analyze_indexed(module));
++    lap.mark("verification");
++    result
+@@ -730 +733 @@ fn effect(
+-            usize::from(!crate::vm::resolve(module, target)?.no_result),
++            usize::from(!crate::vm::resolve_no_result(module, target)?),
+diff --git a/src/vm.rs b/src/vm.rs
+index 11ec34bf72..276bb2d77a 100644
+--- a/src/vm.rs
++++ b/src/vm.rs
+@@ -64,0 +65,21 @@ pub(crate) fn resolve(
++    crate::link_profile::count(0, 1);
++    resolve_as(module, target, false, |f| f.into_owned())
++}
++
++pub(crate) fn resolve_no_result(module: &Module, target: &FunctionRef) -> Result<bool, Fault> {
++    let _timer = crate::link_profile::ResolutionTimer::start();
++    crate::link_profile::count(1, 1);
++    if !*SIGNATURE_ONLY.get_or_init(|| std::env::var_os("SIGNATURE_ONLY").is_some()) {
++        return resolve(module, target).map(|f| f.no_result);
++    }
++    resolve_as(module, target, true, |f| f.no_result)
++}
++
++static SIGNATURE_ONLY: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++
++fn resolve_as<R>(
++    module: &Module,
++    target: &FunctionRef,
++    signature_only: bool,
++    project: impl Fn(std::borrow::Cow<'_, crate::metadata::Function>) -> R,
++) -> Result<R, Fault> {
+@@ -83 +104 @@ pub(crate) fn resolve(
+-        return Ok(contract);
++        return Ok(project(std::borrow::Cow::Owned(contract)));
+@@ -86 +107,7 @@ pub(crate) fn resolve(
+-        resolve_candidates(module, target, indexes.iter().copied())
++        resolve_candidates(
++            module,
++            target,
++            indexes.iter().copied(),
++            signature_only,
++            project,
++        )
+@@ -88 +115,7 @@ pub(crate) fn resolve(
+-        resolve_candidates(module, target, 0..module.functions.len())
++        resolve_candidates(
++            module,
++            target,
++            0..module.functions.len(),
++            signature_only,
++            project,
++        )
+@@ -113 +146,3 @@ pub(crate) fn resolve_from(
+-            return resolve_candidates(module, target, local.into_iter());
++            return resolve_candidates(module, target, local.into_iter(), false, |f| {
++                f.into_owned()
++            });
+@@ -119 +154 @@ pub(crate) fn resolve_from(
+-fn resolve_candidates(
++fn resolve_candidates<R>(
+@@ -123 +158,3 @@ fn resolve_candidates(
+-) -> Result<crate::metadata::Function, Fault> {
++    signature_only: bool,
++    project: impl Fn(std::borrow::Cow<'_, crate::metadata::Function>) -> R,
++) -> Result<R, Fault> {
+@@ -184,0 +222 @@ fn resolve_candidates(
++            crate::link_profile::cloned_body(definition);
+@@ -189 +227 @@ fn resolve_candidates(
+-            instantiated
++            std::borrow::Cow::Owned(instantiated)
+@@ -198 +236,26 @@ fn resolve_candidates(
+-            definition.map_types(|ty| ty.substitute_method_parameters(&target.generic_arguments))?
++            // Every operand still undergoes authoritative substitution in mapping order.
++            // A dependent signature or an ABI adapter may change the result or fail
++            // during lowering. Keep those cases on the materializing path.
++            let borrow = signature_only
++                && target.generic_arguments.is_empty()
++                && definition.function_type.is_none()
++                && definition.boxed_arguments.is_none();
++            let mut identical = borrow;
++            if borrow {
++                definition.visit_type_uses(|ty, _| {
++                    let mapped = ty.substitute_method_parameters(&[])?;
++                    identical &= mapped == *ty;
++                    Ok(())
++                })?;
++            }
++            if identical {
++                crate::link_profile::count(2, 1);
++                std::borrow::Cow::Borrowed(definition)
++            } else {
++                crate::link_profile::cloned_body(definition);
++                std::borrow::Cow::Owned(
++                    definition.map_types(|ty| {
++                        ty.substitute_method_parameters(&target.generic_arguments)
++                    })?,
++                )
++            }
+@@ -203 +266,2 @@ fn resolve_candidates(
+-            candidate = candidate.map_types(|ty| {
++            crate::link_profile::cloned_body(&candidate);
++            candidate = std::borrow::Cow::Owned(candidate.map_types(|ty| {
+@@ -215 +279,4 @@ fn resolve_candidates(
+-            })?;
++            })?);
++        }
++        if let std::borrow::Cow::Owned(function) = &mut candidate {
++            crate::function_interop::lower(module, function)?;
+@@ -217 +283,0 @@ fn resolve_candidates(
+-        crate::function_interop::lower(module, &mut candidate)?;
+@@ -226,2 +292,4 @@ fn resolve_candidates(
+-        candidate.generic_arguments = target.generic_arguments.clone();
+-        candidate.definition = Some(identity);
++        if let std::borrow::Cow::Owned(function) = &mut candidate {
++            function.generic_arguments = target.generic_arguments.clone();
++            function.definition = Some(identity);
++        }
+@@ -242 +310 @@ fn resolve_candidates(
+-            found = Some(candidate);
++            found = Some(project(candidate));
+@@ -7060,0 +7129,102 @@ mod linked_signature_tests;
++
++#[cfg(test)]
++mod stack_effect_resolution_tests {
++    use super::*;
++    use crate::assembler::{parse_function_ref, parse_type};
++    use crate::metadata::{Instruction, MemberId};
++
++    fn compare(module: &Module, target: &FunctionRef) -> Result<bool, String> {
++        let control = resolve(module, target).map(|f| f.no_result);
++        let narrow = resolve_as(module, target, true, |f| f.no_result);
++        assert_eq!(narrow, control);
++        narrow.map_err(|e| e.message)
++    }
++
++    #[test]
++    fn body_errors_precede_parameter_mismatch_and_later_overloads() {
++        let mut m =
++            crate::assemble(".module Test\n.function F(Int32) -> Int32\nldarg 0\nret\n.end")
++                .unwrap();
++        let target = parse_function_ref("F(Int32)").unwrap();
++        assert_eq!(compare(&m, &target), Ok(false));
++        m.functions[0].returns = Type::Void;
++        assert_eq!(compare(&m, &target), Ok(false));
++        m.functions[0].no_result = true;
++        assert_eq!(compare(&m, &target), Ok(true));
++        m.functions[0].no_result = false;
++        m.functions.push(m.functions[0].clone());
++        assert_eq!(
++            compare(&m, &target).unwrap_err(),
++            "ambiguous function overload after type substitution"
++        );
++        m.functions[0].parameters.clear();
++        m.functions[0]
++            .body
++            .push(Instruction::LoadTypeToken(Type::MethodTypeParameter(0)));
++        assert_eq!(
++            compare(&m, &target).unwrap_err(),
++            "method parameter index outside arguments"
++        );
++        let mut explicit = target.clone();
++        explicit.definition = Some(MemberId {
++            module: m.name.clone(),
++            revision: m.revision.clone(),
++            index: 1,
++        });
++        m.functions[1].definition = explicit.definition.clone();
++        assert_eq!(compare(&m, &explicit), Ok(false));
++        explicit.definition.as_mut().unwrap().index = 2;
++        assert!(
++            compare(&m, &explicit)
++                .unwrap_err()
++                .starts_with("unknown function overload")
++        );
++    }
++
++    #[test]
++    fn closed_projection_changes_matching_signature() {
++        let mut m =
++            crate::assemble(".module Test\n.function F(Int32) -> Int32\nldarg 0\nret\n.end")
++                .unwrap();
++        m.functions[0].parameters[0] =
++            Type::FunctionReturn(Box::new(parse_type("fn<Int32,Int32>").unwrap()));
++        assert_eq!(
++            compare(&m, &parse_function_ref("F(Int32)").unwrap()),
++            Ok(false)
++        );
++        m.functions[0]
++            .locals
++            .push(Type::FunctionReturn(Box::new(Type::Int32)));
++        assert_eq!(
++            compare(&m, &parse_function_ref("F(Int32)").unwrap()).unwrap_err(),
++            "return-type projection requires a function type"
++        );
++    }
++
++    #[test]
++    fn boxed_adapter_reports_invalid_body_before_selecting_overload() {
++        let mut m = crate::assemble(".module Test\n.type class abstract System.Object\n.end\n.function F<T>(arrayref<System.Object>) -> System.Object\n.constraint T func\nldarg 0\nldc.i4 0\nldelem System.Object\nret\n.end").unwrap();
++        let f = &mut m.functions[0];
++        f.function_type = Some(Type::MethodTypeParameter(0));
++        f.boxed_arguments = Some(Type::Named("System.Object".into()));
++        let target = parse_function_ref("F<fn<Int32,Int32>>(Int32)").unwrap();
++        assert_eq!(compare(&m, &target), Ok(false));
++        m.functions[0]
++            .sequence_points
++            .push(crate::metadata::SequencePoint {
++                instruction: usize::MAX,
++                document: "test.rvn".into(),
++                line: 1,
++                column: 1,
++            });
++        assert_eq!(
++            compare(&m, &target).unwrap_err(),
++            "invalid interop sequence point"
++        );
++        m.functions[0].body.push(Instruction::Branch(usize::MAX));
++        assert_eq!(
++            compare(&m, &target).unwrap_err(),
++            "invalid interop branch target"
++        );
++    }
++}
