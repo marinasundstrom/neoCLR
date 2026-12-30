@@ -1,0 +1,538 @@
+{
+  "binary": "1acf1c8b6e8ba0cf3f1296bb8d8bbd65b01f3ab74ed48f2062824bc9e199557d",
+  "descriptors": 3434,
+  "inputs": {
+    "ShippingQuotes.dll": "fecc5191981c1cea73e6ee188a1143922507e74cfd8e3942673b20c78ec21485",
+    "qualified-host.dylib": "e4eae980b233f04fe15fe0a25341c67c8565c54ea230c1fc4524665c5f993feb",
+    "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+    "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+    "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+    "System.Data.PostgreSql.dll": "c97f08d2826bfeae1b28e65a9cc4ee369f3bf7a7b34bbc82d0a1faff5266875c",
+    "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+    "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+    "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+    "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+    "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+    "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+    "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+    "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+    "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+    "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+    "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+    "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+    "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+    "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+    "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+    "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+    "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+    "Neo.Units.dll": "60eefa59d120237133834fbdafb095abfd7100f5dde12fb8b2b53a1bae130872",
+    "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+    "ShippingQuotes.reflection.json": "604136a0c430c386c6e68f8b508fc804c480511cf3c2f74efe9d6104c7f8ed82"
+  },
+  "warnings": [
+    "warning: DAM2001: Neo.DependencyInjection.DefaultServiceCollection.Build instruction 37 -> Neo.DependencyInjection.ConstructorPlan.Prepare parameter 0: cannot prove dynamic member requirement 3; annotate the incoming TypeInfo parameter or supply explicit retention",
+    "warning: DAM2001: Neo.Web.JsonBodyPlan.Create instruction 121 -> System.Introspection.TypeInfo.GetConstructors receiver: cannot prove dynamic member requirement 3; annotate the incoming TypeInfo parameter or supply explicit retention",
+    "warning: DAM2001: Neo.Web.JsonBodyPlan.Create instruction 161 -> System.Introspection.TypeInfo.GetProperties receiver: cannot prove dynamic member requirement 512; annotate the incoming TypeInfo parameter or supply explicit retention",
+    "warning: DAM2001: System.Data.Xml.XmlObjectMapping.Create instruction 184 -> System.Introspection.TypeInfo.GetProperties receiver: cannot prove dynamic member requirement 512; annotate the incoming TypeInfo parameter or supply explicit retention",
+    "warning: DAM2004: dynamic-dispatch implementation bodies are not analyzed; reflection inside them may require explicit retention"
+  ],
+  "identical_observed_handles": true,
+  "eager": {
+    "preparation_cpu_s": 48.2088,
+    "root_publication_cpu_ms": 383.377,
+    "listener": {
+      "elapsed_s": 339.57567912499997,
+      "cpu_s": 287.6,
+      "resident_bytes": 1111638016,
+      "verified": true,
+      "query_count": 30,
+      "cumulative_query_cpu_ms": 409.767
+    },
+    "page": {
+      "elapsed_s": 349.44806104199995,
+      "cpu_s": 296.34000000000003,
+      "resident_bytes": 667222016,
+      "verified": "Parcel quote",
+      "query_count": 31,
+      "cumulative_query_cpu_ms": 409.799
+    },
+    "quote": {
+      "elapsed_s": 354.06429775,
+      "cpu_s": 300.52,
+      "resident_bytes": 640843776,
+      "verified": "SEK 120.00",
+      "query_count": 32,
+      "cumulative_query_cpu_ms": 409.89
+    },
+    "first_query_cpu_ms": 408.66,
+    "first_negative_cpu_ms": 0.037,
+    "repeat_through_page": {
+      "listener": {
+        "elapsed_s": 277.502154292,
+        "cpu_s": 268.11,
+        "resident_bytes": 1123500032
+      },
+      "page": {
+        "elapsed_s": 285.543558792,
+        "cpu_s": 276.09000000000003,
+        "resident_bytes": 1233059840
+      },
+      "preparation_cpu_s": 47.186423,
+      "root_publication_cpu_ms": 349.332
+    }
+  },
+  "pair": {
+    "preparation_cpu_s": 0.185178,
+    "root_publication_cpu_ms": 376.393,
+    "listener": {
+      "elapsed_s": 418.78105762499996,
+      "cpu_s": 260.08,
+      "resident_bytes": 1614331904,
+      "verified": true,
+      "query_count": 30,
+      "cumulative_query_cpu_ms": 191.335
+    },
+    "page": {
+      "elapsed_s": 427.592450833,
+      "cpu_s": 268.7,
+      "resident_bytes": 1673199616,
+      "verified": "Parcel quote",
+      "query_count": 31,
+      "cumulative_query_cpu_ms": 191.371
+    },
+    "quote": {
+      "elapsed_s": 432.372707166,
+      "cpu_s": 273.05,
+      "resident_bytes": 1675722752,
+      "verified": "SEK 120.00",
+      "query_count": 32,
+      "cumulative_query_cpu_ms": 191.43
+    },
+    "first_query_cpu_ms": 189.35,
+    "first_negative_cpu_ms": 0.059,
+    "repeat_through_page": {
+      "listener": {
+        "elapsed_s": 241.939443667,
+        "cpu_s": 219.71,
+        "resident_bytes": 872513536
+      },
+      "page": {
+        "elapsed_s": 250.539667584,
+        "cpu_s": 228.17000000000002,
+        "resident_bytes": 970571776
+      },
+      "preparation_cpu_s": 0.075991,
+      "root_publication_cpu_ms": 371.79
+    }
+  },
+  "traces": {
+    "eager": {
+      "through_quote": [
+        [
+          743,
+          71,
+          1,
+          408660000
+        ],
+        [
+          134,
+          1795,
+          1,
+          60000
+        ],
+        [
+          130,
+          130,
+          1,
+          39000
+        ],
+        [
+          25,
+          25,
+          1,
+          34000
+        ],
+        [
+          450,
+          1831,
+          1,
+          50000
+        ],
+        [
+          128,
+          1821,
+          1,
+          45000
+        ],
+        [
+          507,
+          507,
+          1,
+          36000
+        ],
+        [
+          438,
+          7,
+          1,
+          64000
+        ],
+        [
+          472,
+          48,
+          1,
+          63000
+        ],
+        [
+          525,
+          91,
+          1,
+          69000
+        ],
+        [
+          527,
+          91,
+          1,
+          55000
+        ],
+        [
+          527,
+          91,
+          1,
+          56000
+        ],
+        [
+          527,
+          91,
+          1,
+          16000
+        ],
+        [
+          527,
+          91,
+          1,
+          10000
+        ],
+        [
+          527,
+          91,
+          1,
+          8000
+        ],
+        [
+          527,
+          91,
+          1,
+          9000
+        ],
+        [
+          527,
+          91,
+          1,
+          9000
+        ],
+        [
+          527,
+          91,
+          1,
+          8000
+        ],
+        [
+          527,
+          91,
+          1,
+          9000
+        ],
+        [
+          527,
+          91,
+          1,
+          9000
+        ],
+        [
+          108,
+          108,
+          1,
+          38000
+        ],
+        [
+          511,
+          511,
+          1,
+          33000
+        ],
+        [
+          508,
+          508,
+          1,
+          41000
+        ],
+        [
+          438,
+          7,
+          1,
+          52000
+        ],
+        [
+          467,
+          71,
+          1,
+          46000
+        ],
+        [
+          743,
+          71,
+          1,
+          42000
+        ],
+        [
+          765,
+          66,
+          1,
+          62000
+        ],
+        [
+          760,
+          52,
+          1,
+          48000
+        ],
+        [
+          529,
+          16,
+          1,
+          49000
+        ],
+        [
+          472,
+          48,
+          1,
+          47000
+        ],
+        [
+          25,
+          25,
+          1,
+          32000
+        ],
+        [
+          134,
+          1795,
+          1,
+          91000
+        ]
+      ],
+      "negative_challenge": [
+        [
+          1795,
+          134,
+          0,
+          37000
+        ]
+      ]
+    },
+    "pair": {
+      "through_quote": [
+        [
+          743,
+          71,
+          1,
+          189350000
+        ],
+        [
+          134,
+          1795,
+          1,
+          71000
+        ],
+        [
+          130,
+          130,
+          1,
+          35000
+        ],
+        [
+          25,
+          25,
+          1,
+          36000
+        ],
+        [
+          450,
+          1831,
+          1,
+          95000
+        ],
+        [
+          128,
+          1821,
+          1,
+          133000
+        ],
+        [
+          507,
+          507,
+          1,
+          42000
+        ],
+        [
+          438,
+          7,
+          1,
+          252000
+        ],
+        [
+          472,
+          48,
+          1,
+          133000
+        ],
+        [
+          525,
+          91,
+          1,
+          184000
+        ],
+        [
+          527,
+          91,
+          1,
+          79000
+        ],
+        [
+          527,
+          91,
+          1,
+          66000
+        ],
+        [
+          527,
+          91,
+          1,
+          15000
+        ],
+        [
+          527,
+          91,
+          1,
+          14000
+        ],
+        [
+          527,
+          91,
+          1,
+          14000
+        ],
+        [
+          527,
+          91,
+          1,
+          15000
+        ],
+        [
+          527,
+          91,
+          1,
+          15000
+        ],
+        [
+          527,
+          91,
+          1,
+          14000
+        ],
+        [
+          527,
+          91,
+          1,
+          14000
+        ],
+        [
+          527,
+          91,
+          1,
+          16000
+        ],
+        [
+          108,
+          108,
+          1,
+          33000
+        ],
+        [
+          511,
+          511,
+          1,
+          35000
+        ],
+        [
+          508,
+          508,
+          1,
+          35000
+        ],
+        [
+          438,
+          7,
+          1,
+          106000
+        ],
+        [
+          467,
+          71,
+          1,
+          66000
+        ],
+        [
+          743,
+          71,
+          1,
+          69000
+        ],
+        [
+          765,
+          66,
+          1,
+          74000
+        ],
+        [
+          760,
+          52,
+          1,
+          107000
+        ],
+        [
+          529,
+          16,
+          1,
+          130000
+        ],
+        [
+          472,
+          48,
+          1,
+          87000
+        ],
+        [
+          25,
+          25,
+          1,
+          36000
+        ],
+        [
+          134,
+          1795,
+          1,
+          59000
+        ]
+      ],
+      "negative_challenge": [
+        [
+          1795,
+          134,
+          0,
+          59000
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,292 @@
+diff --git a/runtime/codegen/src/jit.rs b/runtime/codegen/src/jit.rs
+index 70067df..f3b8a75 100644
+--- a/runtime/codegen/src/jit.rs
++++ b/runtime/codegen/src/jit.rs
+@@ -185,0 +186,43 @@ pub(super) fn prepare_managed(
++pub(crate) static PAIR_INDEX: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
++type Token = neoclr::metadata::Type;
++pub(crate) struct PairData {
++    pub source: neoclr::Module,
++    pub semantic: std::collections::HashMap<Token, Token>,
++}
++pub(crate) static PAIR_DATA: std::sync::OnceLock<PairData> = std::sync::OnceLock::new();
++pub(crate) static PAIR_HANDLES: std::sync::OnceLock<Vec<Option<Token>>> =
++    std::sync::OnceLock::new();
++pub(crate) fn cpu_ns() -> u64 {
++    unsafe extern "C" {
++        fn clock_gettime_nsec_np(id: u32) -> u64;
++    }
++    unsafe { clock_gettime_nsec_np(12) }
++}
++thread_local! { static START: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
++extern "C" fn trace_pair(source: i64, target: i64, answer: i32) -> i32 {
++    if answer == -1 {
++        let reverse = std::env::var_os("PAIR_REVERSE_MARKER")
++            .is_some_and(|path| std::path::Path::new(&path).exists());
++        START.set(cpu_ns());
++        return i32::from(reverse);
++    }
++    let mut actual = answer;
++    if let Some(data) = PAIR_DATA.get() {
++        let handles = PAIR_HANDLES.get().unwrap();
++        let lookup = |id: i64| {
++            usize::try_from(id)
++                .ok()
++                .and_then(|i| handles.get(i))
++                .and_then(Option::as_ref)
++        };
++        if let (Some(s), Some(t)) = (lookup(source), lookup(target)) {
++            actual = i32::from(
++                neoclr::native_metadata::assignable(&data.source, s, t).expect("preflight"),
++            );
++        }
++    }
++    let cpu = cpu_ns() - START.get();
++    eprintln!("PAIR {source} {target} {actual} {cpu}");
++    actual
++}
++
+@@ -223,0 +267 @@ fn new_managed_module(
++    builder.symbol("neoclr_trace_pair", trace_pair as *const u8);
+@@ -280 +324 @@ fn validate_imports(module: &JITModule, library: &libloading::Library) -> Result
+-            Some("neoclr_lazy_resolve_v1" | "neoclr_child_process_v1")
++            Some("neoclr_trace_pair" | "neoclr_lazy_resolve_v1" | "neoclr_child_process_v1")
+diff --git a/runtime/codegen/src/jit_lazy.rs b/runtime/codegen/src/jit_lazy.rs
+index 1650260..b7fc568 100644
+--- a/runtime/codegen/src/jit_lazy.rs
++++ b/runtime/codegen/src/jit_lazy.rs
+@@ -461,0 +462,2 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
++                    let root_cpu =
++                        (crate::jit::PAIR_INDEX.get() == Some(&index)).then(crate::jit::cpu_ns);
+@@ -516,0 +519,3 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
++                    if let Some(start) = root_cpu {
++                        eprintln!("PAIR_ROOT_CPU {}", crate::jit::cpu_ns() - start);
++                    }
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 751671c..e9a72d2 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -1841,0 +1842,21 @@ pub fn prepare(
++    if std::env::var_os("PAIR_POLICY").is_some() {
++        if let Some(path) = std::env::var_os("HELPER_AUDIT") {
++            use std::io::Write;
++            let mut out = std::io::BufWriter::new(std::fs::File::create(path)?);
++            serde_json::to_writer(&mut out, &(&selected, &report))?;
++            out.flush()?;
++        }
++        let ids: Vec<_> = report["functions"]
++            .as_array()
++            .unwrap()
++            .iter()
++            .filter(|r| r["name"] == "neoCLR.Runtime.ReflectionAssignable")
++            .map(|r| r["compiledIndex"].as_u64().unwrap() as usize)
++            .collect();
++        let [index] = ids[..] else {
++            return Err("expected one assignability entry".into());
++        };
++        crate::jit::PAIR_INDEX
++            .set(index)
++            .expect("one link per process");
++    }
+diff --git a/runtime/codegen/src/reflection_metadata.rs b/runtime/codegen/src/reflection_metadata.rs
+index fe9bd53..3633f8d 100644
+--- a/runtime/codegen/src/reflection_metadata.rs
++++ b/runtime/codegen/src/reflection_metadata.rs
+@@ -915 +915,16 @@ pub fn bind_queries(
+-        if relationship {
++        let started = crate::jit::cpu_ns();
++        let deferred = assignable
++            && std::env::var("PAIR_POLICY").as_deref() == Ok("pair")
++            && neoclr::native_metadata::can_defer_assignability(source, &semantic_types);
++        if deferred {
++            let data = crate::jit::PairData {
++                source: source.clone(),
++                semantic: tokens
++                    .iter()
++                    .cloned()
++                    .zip(semantic_types.iter().cloned())
++                    .collect(),
++            };
++            assert!(crate::jit::PAIR_DATA.set(data).is_ok());
++        }
++        if relationship && !deferred {
+@@ -929,0 +945,8 @@ pub fn bind_queries(
++        if assignable {
++            eprintln!(
++                "PREP {} {} {}",
++                deferred,
++                tokens.len(),
++                crate::jit::cpu_ns() - started
++            );
++        }
+@@ -1328,0 +1352,69 @@ mod tests {
++    #[test]
++    fn assignability_rejects_wrong_reserved_signature_on_valid_catalogue() {
++        let (mut input, mut report) = query();
++        let name = "neoCLR.Runtime.ReflectionAssignable";
++        input.functions[0].name = name.into();
++        report["functions"][0]["name"] = json!(name);
++        let mut source = input.clone();
++        source.types[0].name = "Original".into();
++        let err = bind_queries(&mut input, &source, &report).unwrap_err();
++        assert!(err.to_string().contains("requires exact reserved"));
++    }
++
++    #[test]
++    fn assignability_load_diagnostics_precede_query_contract_errors() {
++        let (mut input, mut report) = query();
++        let name = "neoCLR.Runtime.ReflectionAssignable";
++        input.functions[0].name = name.into();
++        // Deliberately keep the wrong signature. The eager matrix faults first.
++        report["functions"][0]["name"] = json!(name);
++        let mut other = input.types[0].clone();
++        other.name = "Other".into();
++        input.types.push(other);
++        report["sourceMetadata"]["types"]
++            .as_array_mut()
++            .unwrap()
++            .push(json!({"compiledTypeIndex":1, "name":"Other", "typeArguments":[]}));
++        input.functions[1]
++            .body
++            .push(Op::LoadTypeToken(Type::from_name("Other")));
++        let mut source = input.clone();
++        source.types[0].name = "Original".into();
++        source.types[0].base = Some(Type::from_name("Original"));
++        let err = bind_queries(&mut input.clone(), &source, &report).unwrap_err();
++        let expected = neoclr::native_metadata::assignable(
++            &source,
++            &Type::from_name("Original"),
++            &Type::from_name("Other"),
++        )
++        .unwrap_err();
++        assert_eq!(
++            expected.message,
++            "cyclic or excessively deep base inheritance"
++        );
++        assert_eq!(err.to_string(), expected.to_string());
++
++        source.types[0].base = Some(Type::TypeParameter(0));
++        let expected = neoclr::native_metadata::assignable(
++            &source, &Type::from_name("Original"), &Type::from_name("Other"),
++        ).unwrap_err();
++        let err = bind_queries(&mut input.clone(), &source, &report).unwrap_err();
++        assert_eq!(err.to_string(), expected.to_string());
++
++        source.types[0].base = None;
++        let invalid = Type::Intersection(vec![Type::Int32, Type::Int64]);
++        report["sourceMetadata"]["types"][0]["typeArguments"] = json!([invalid.clone()]);
++        let descriptor = Type::Constructed {
++            definition: "Original".into(),
++            arguments: vec![invalid],
++        };
++        let expected =
++            neoclr::native_metadata::assignable(&source, &descriptor, &descriptor).unwrap_err();
++        assert!(!neoclr::native_metadata::can_defer_assignability(
++            &source,
++            std::slice::from_ref(&descriptor)
++        ));
++        let err = bind_queries(&mut input, &source, &report).unwrap_err();
++        assert_eq!(err.to_string(), expected.to_string());
++    }
++
+diff --git a/runtime/codegen/src/values.rs b/runtime/codegen/src/values.rs
+index 658334d..2d9ee5e 100644
+--- a/runtime/codegen/src/values.rs
++++ b/runtime/codegen/src/values.rs
+@@ -815,0 +816,23 @@ fn compile_with_driver<M: Module>(
++    let pair_import = if std::env::var_os("PAIR_POLICY").is_some() {
++        if let Some(data) = crate::jit::PAIR_DATA.get() {
++            crate::jit::PAIR_HANDLES.get_or_init(|| {
++                std::iter::once(None)
++                    .chain(type_tokens.iter().map(|t| data.semantic.get(t).cloned()))
++                    .collect()
++            });
++        }
++        if let Some(path) = std::env::var_os("HELPER_AUDIT") {
++            let path = std::path::PathBuf::from(path).with_extension("tokens.json");
++            serde_json::to_writer(
++                std::fs::File::create(path)?,
++                &(&type_tokens, &metadata_tokens),
++            )?;
++        }
++        let mut sig = module.make_signature();
++        sig.returns.push(AbiParam::new(types::I32));
++        sig.params
++            .extend([types::I64, types::I64, types::I32].map(AbiParam::new));
++        Some(module.declare_function("neoclr_trace_pair", Linkage::Import, &sig)?)
++    } else {
++        None
++    };
+@@ -2512 +2535,14 @@ fn compile_with_driver<M: Module>(
+-                let parameters = b.block_params(entry).to_vec();
++                let mut parameters = b.block_params(entry).to_vec();
++                let pair = pair_import
++                    .filter(|_| crate::jit::PAIR_INDEX.get() == Some(&i))
++                    .map(|id| module.declare_func_in_func(id, b.func));
++                if let Some(trace) = pair {
++                    let entry_marker = b.ins().iconst(types::I32, -1);
++                    let probe = b
++                        .ins()
++                        .call(trace, &[parameters[0], parameters[1], entry_marker]);
++                    let reverse = b.inst_results(probe)[0];
++                    let (s, t) = (parameters[0], parameters[1]);
++                    parameters[0] = b.ins().select(reverse, t, s);
++                    parameters[1] = b.ins().select(reverse, s, t);
++                }
+@@ -6463,0 +6500,6 @@ fn compile_with_driver<M: Module>(
++                            if let Some(trace) = pair {
++                                let call = b
++                                    .ins()
++                                    .call(trace, &[parameters[0], parameters[1], stack[0]]);
++                                stack[0] = b.inst_results(call)[0];
++                            }
+diff --git a/src/native_metadata.rs b/src/native_metadata.rs
+index ddfab87..83b9b4e 100644
+--- a/src/native_metadata.rs
++++ b/src/native_metadata.rs
+@@ -1609,0 +1610,4 @@ mod declaration_access_tests {
++
++pub fn can_defer_assignability(module: &Module, types: &[Type]) -> bool {
++    crate::type_relationships::can_defer(module, types)
++}
+diff --git a/src/type_relationships.rs b/src/type_relationships.rs
+index 10e82ad..fd040bf 100644
+--- a/src/type_relationships.rs
++++ b/src/type_relationships.rs
+@@ -39,0 +40,36 @@ fn validate_compositions(module: &Module, source: &Type, target: &Type) -> Resul
++// A false result delegates diagnostic selection and ordering to the original matrix.
++pub(crate) fn can_defer(module: &Module, types: &[Type]) -> bool {
++    types.iter().all(|ty| {
++        if validate_compositions(module, ty, ty).is_err() {
++            return false;
++        }
++        if crate::compositions::is_compound(ty) || indirect(ty) {
++            return true;
++        }
++        let nominal = module.array_nominal(ty);
++        // subclass validates the nominal array projection again before walking bases.
++        if nominal
++            .as_ref()
++            .is_some_and(|array| validate_compositions(module, array, array).is_err())
++        {
++            return false;
++        }
++        let source = nominal.as_ref().unwrap_or(ty);
++        if interface(module, source) {
++            return true;
++        }
++        let mut current = crate::inheritance::base(module, source);
++        let mut visited = Vec::new();
++        loop {
++            match current {
++                Ok(None) => return true,
++                Ok(Some(parent)) if visited.len() < 64 && !visited.contains(&parent) => {
++                    current = crate::inheritance::base(module, &parent);
++                    visited.push(parent);
++                }
++                _ => return false,
++            }
++        }
++    })
++}
++
