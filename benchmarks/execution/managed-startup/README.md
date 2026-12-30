@@ -84,3 +84,5 @@ The [read-only traversal experiment](read-only-validation/README.md) tests how b
 The [linked signature comparison](linked-signatures/README.md) measures the additional cost of building and discarding a function while checking its return projections, after the access and reference validators switched to borrowing.
 
 The [dynamic-access comparison](dynamic-access/README.md) measures the reachable type-argument walk and total preparation with two JIT policies.
+
+The [whole-preparation allocation profile](allocation-sites/README.md) attributes requested bytes and calls to release-binary sites, measures repeated resolution and compares framework growth with application demand.

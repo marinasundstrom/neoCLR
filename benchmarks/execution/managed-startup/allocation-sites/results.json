@@ -1,0 +1,2449 @@
+{
+  "executable_sha256": "3813297739cb1b4251e26f498caa9d7162e11c8579f89a009da2789da99b6eb3",
+  "profiles": {
+    "collections-lazy": {
+      "calls": 11947736,
+      "requested_bytes": 3890040190,
+      "selected_functions": 15,
+      "excluded_functions": 4630,
+      "operations_by_estimated_bytes": [
+        [
+          "Method resolution",
+          2087190528
+        ],
+        [
+          "Scope normalization",
+          516423680
+        ],
+        [
+          "Native link and report",
+          207093760
+        ],
+        [
+          "Constraint checking",
+          163053568
+        ],
+        [
+          "Typed body verification",
+          144703488
+        ],
+        [
+          "Structural composition checks",
+          123207680
+        ],
+        [
+          "Other",
+          96468992
+        ],
+        [
+          "Native image decoding and checks",
+          93323264
+        ],
+        [
+          "Selection",
+          89128960
+        ],
+        [
+          "Specialization",
+          85983232
+        ],
+        [
+          "Inherited member lookup",
+          74973184
+        ],
+        [
+          "Original module linking",
+          71827456
+        ],
+        [
+          "Other VM validation and analysis",
+          71303168
+        ],
+        [
+          "Module reading",
+          33554432
+        ],
+        [
+          "Lookup index construction and scope",
+          31457280
+        ]
+      ],
+      "operations_by_estimated_calls": [
+        [
+          "Method resolution",
+          5365760
+        ],
+        [
+          "Scope normalization",
+          1290240
+        ],
+        [
+          "Typed body verification",
+          1228800
+        ],
+        [
+          "Constraint checking",
+          765952
+        ],
+        [
+          "Other VM validation and analysis",
+          491520
+        ],
+        [
+          "Native link and report",
+          487424
+        ],
+        [
+          "Inherited member lookup",
+          450560
+        ],
+        [
+          "Other",
+          401408
+        ],
+        [
+          "Native image decoding and checks",
+          356352
+        ],
+        [
+          "Structural composition checks",
+          315392
+        ],
+        [
+          "Selection",
+          290816
+        ],
+        [
+          "Lookup index construction and scope",
+          196608
+        ],
+        [
+          "Specialization",
+          163840
+        ],
+        [
+          "Original module linking",
+          143360
+        ],
+        [
+          "Module reading",
+          0
+        ]
+      ],
+      "resolver_by_estimated_bytes": [
+        [
+          "clone instruction vector",
+          1670381568
+        ],
+        [
+          "type substitution",
+          221773824
+        ],
+        [
+          "other function clone",
+          169869312
+        ],
+        [
+          "other resolution",
+          24117248
+        ]
+      ],
+      "resolver_clients_by_estimated_bytes": [
+        [
+          "neoclr::vm::validate_linked_indexed",
+          412090368
+        ],
+        [
+          "neoclr::vm::resolve_from",
+          412090368
+        ],
+        [
+          "neoclr::access::validate_types",
+          406847488
+        ],
+        [
+          "neoclr::vm::resolve_constructor",
+          360710144
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording",
+          155189248
+        ],
+        [
+          "neoclr::runtime_lookup::with_module::<core::result::Result<alloc::vec::Vec<(usize, usize, core::option::Option<neoclr::metadata::MemberId>)>, neoclr::Fault>, <neoclr::metadata::Module>::with_metadata_lookups<core::result::Result<alloc::vec::Vec<(usize, usize, core::option::Option<neoclr::metadata::MemberId>)>, neoclr::Fault>, neoclr::library::bind_member_references::{closure#0}>::{closure#0}>",
+          101187584
+        ],
+        [
+          "neoclr::verifier::typed_effect",
+          95944704
+        ],
+        [
+          "neoclr::verifier::effect",
+          85458944
+        ],
+        [
+          "neoclr::interfaces::select",
+          51904512
+        ],
+        [
+          "neoclr::library::bind_member_references",
+          3670016
+        ],
+        [
+          "neoclr::function_objects::validate_binding",
+          524288
+        ],
+        [
+          "neoclr::vm::validate_attribute",
+          524288
+        ],
+        [
+          "neoclr::access::field_is_readonly",
+          0
+        ],
+        [
+          "neoclr::dynamic_access::analyze_roots",
+          0
+        ]
+      ],
+      "sites_by_estimated_bytes": [
+        [
+          "neoclr::vm::resolve+0x527",
+          1602748416
+        ],
+        [
+          "neoclr::vm::resolve+0xe77",
+          449314816
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x38b",
+          255852544
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x8af",
+          224919552
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x4b",
+          75497472
+        ],
+        [
+          "neoclr::native_binary::decode+0xaf",
+          73400320
+        ],
+        [
+          "neoclr_codegen::selection::select_validated_inventory+0x141f",
+          70778880
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x3947",
+          70254592
+        ],
+        [
+          "neoclr_codegen::specialization::expand_validated+0x6e7",
+          68157440
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x3c7",
+          63438848
+        ],
+        [
+          "neoclr::library::link_modules_with_object_root+0xab3",
+          62914560
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0xcd7",
+          62914560
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x9cb",
+          60293120
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x3f",
+          55574528
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x373",
+          53477376
+        ],
+        [
+          "neoclr::inheritance::declared_method+0x1d3",
+          34603008
+        ],
+        [
+          "neoclr_codegen::read_module_bytes+0xab",
+          33554432
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x21f",
+          31981568
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x162f",
+          25165824
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xdf",
+          24641536
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x30b",
+          23068672
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x114f",
+          23068672
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x10a7",
+          22020096
+        ],
+        [
+          "neoclr::native_binary::validate_expanded_profile+0xa7",
+          19922944
+        ],
+        [
+          "neoclr::scope::normalize_type_profile::bind+0x3e7",
+          18874368
+        ]
+      ],
+      "sites_by_estimated_calls": [
+        [
+          "neoclr::vm::resolve+0x527",
+          3444736
+        ],
+        [
+          "neoclr::vm::resolve+0xe77",
+          1437696
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x38b",
+          548864
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x8af",
+          540672
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x3f",
+          434176
+        ],
+        [
+          "neoclr::native_binary::validate_expanded_profile+0xa7",
+          225280
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x30b",
+          217088
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x114f",
+          212992
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x21f",
+          196608
+        ],
+        [
+          "neoclr::inheritance::declared_method+0x1d3",
+          192512
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x3c7",
+          180224
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xd3",
+          180224
+        ],
+        [
+          "neoclr::vm::resolve+0x29b",
+          159744
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x3947",
+          155648
+        ],
+        [
+          "neoclr_codegen::selection::select_validated_inventory+0x141f",
+          151552
+        ],
+        [
+          "neoclr::vm::resolve+0xf2b",
+          143360
+        ],
+        [
+          "neoclr_codegen::specialization::expand_validated+0x6e7",
+          139264
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x4b",
+          135168
+        ],
+        [
+          "neoclr::native_binary::decode+0xaf",
+          131072
+        ],
+        [
+          "neoclr::library::link_modules_with_object_root+0xab3",
+          131072
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x162f",
+          131072
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0xcd7",
+          131072
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x373",
+          126976
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x9cb",
+          118784
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xdf",
+          110592
+        ]
+      ]
+    },
+    "entry-eager": {
+      "calls": 11890116,
+      "requested_bytes": 3866917385,
+      "selected_functions": 1,
+      "excluded_functions": 4643,
+      "operations_by_estimated_bytes": [
+        [
+          "Method resolution",
+          2095579136
+        ],
+        [
+          "Scope normalization",
+          516423680
+        ],
+        [
+          "Native link and report",
+          204472320
+        ],
+        [
+          "Constraint checking",
+          143130624
+        ],
+        [
+          "Typed body verification",
+          135790592
+        ],
+        [
+          "Structural composition checks",
+          124256256
+        ],
+        [
+          "Native image decoding and checks",
+          92798976
+        ],
+        [
+          "Other",
+          91750400
+        ],
+        [
+          "Selection",
+          88080384
+        ],
+        [
+          "Other VM validation and analysis",
+          82837504
+        ],
+        [
+          "Inherited member lookup",
+          80740352
+        ],
+        [
+          "Specialization",
+          72351744
+        ],
+        [
+          "Original module linking",
+          71827456
+        ],
+        [
+          "Module reading",
+          33554432
+        ],
+        [
+          "Lookup index construction and scope",
+          33030144
+        ]
+      ],
+      "operations_by_estimated_calls": [
+        [
+          "Method resolution",
+          5242880
+        ],
+        [
+          "Scope normalization",
+          1294336
+        ],
+        [
+          "Typed body verification",
+          1253376
+        ],
+        [
+          "Constraint checking",
+          856064
+        ],
+        [
+          "Native link and report",
+          491520
+        ],
+        [
+          "Other VM validation and analysis",
+          450560
+        ],
+        [
+          "Inherited member lookup",
+          450560
+        ],
+        [
+          "Other",
+          409600
+        ],
+        [
+          "Native image decoding and checks",
+          356352
+        ],
+        [
+          "Structural composition checks",
+          311296
+        ],
+        [
+          "Selection",
+          290816
+        ],
+        [
+          "Lookup index construction and scope",
+          184320
+        ],
+        [
+          "Specialization",
+          159744
+        ],
+        [
+          "Original module linking",
+          139264
+        ],
+        [
+          "Module reading",
+          0
+        ]
+      ],
+      "resolver_by_estimated_bytes": [
+        [
+          "clone instruction vector",
+          1672478720
+        ],
+        [
+          "type substitution",
+          213909504
+        ],
+        [
+          "other function clone",
+          172490752
+        ],
+        [
+          "other resolution",
+          34603008
+        ]
+      ],
+      "resolver_clients_by_estimated_bytes": [
+        [
+          "neoclr::vm::validate_linked_indexed",
+          413138944
+        ],
+        [
+          "neoclr::vm::resolve_from",
+          407896064
+        ],
+        [
+          "neoclr::access::validate_types",
+          403177472
+        ],
+        [
+          "neoclr::vm::resolve_constructor",
+          367001600
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording",
+          152043520
+        ],
+        [
+          "neoclr::runtime_lookup::with_module::<core::result::Result<alloc::vec::Vec<(usize, usize, core::option::Option<neoclr::metadata::MemberId>)>, neoclr::Fault>, <neoclr::metadata::Module>::with_metadata_lookups<core::result::Result<alloc::vec::Vec<(usize, usize, core::option::Option<neoclr::metadata::MemberId>)>, neoclr::Fault>, neoclr::library::bind_member_references::{closure#0}>::{closure#0}>",
+          100139008
+        ],
+        [
+          "neoclr::verifier::effect",
+          98566144
+        ],
+        [
+          "neoclr::verifier::typed_effect",
+          94371840
+        ],
+        [
+          "neoclr::interfaces::select",
+          47710208
+        ],
+        [
+          "neoclr::library::bind_member_references",
+          4194304
+        ],
+        [
+          "neoclr::function_objects::validate_binding",
+          2097152
+        ],
+        [
+          "neoclr::access::field_is_readonly",
+          2097152
+        ],
+        [
+          "neoclr::vm::validate_attribute",
+          1048576
+        ]
+      ],
+      "sites_by_estimated_bytes": [
+        [
+          "neoclr::vm::resolve+0x527",
+          1611137024
+        ],
+        [
+          "neoclr::vm::resolve+0xe77",
+          438304768
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x38b",
+          255852544
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x8af",
+          218628096
+        ],
+        [
+          "neoclr::native_binary::decode+0xaf",
+          72876032
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x3947",
+          70254592
+        ],
+        [
+          "neoclr_codegen::selection::select_validated_inventory+0x141f",
+          70254592
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x4b",
+          69730304
+        ],
+        [
+          "neoclr_codegen::specialization::expand_validated+0x6e7",
+          67633152
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x3c7",
+          63438848
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0xcd7",
+          62914560
+        ],
+        [
+          "neoclr::library::link_modules_with_object_root+0xab3",
+          62390272
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x9cb",
+          59768832
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x373",
+          53477376
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x3f",
+          49807360
+        ],
+        [
+          "neoclr_codegen::read_module_bytes+0xab",
+          33554432
+        ],
+        [
+          "neoclr::inheritance::declared_method+0x1d3",
+          33554432
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xdf",
+          27787264
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x21f",
+          23592960
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xd3",
+          21495808
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x10a7",
+          20971520
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x114f",
+          20971520
+        ],
+        [
+          "neoclr::native_binary::validate_expanded_profile+0xa7",
+          19922944
+        ],
+        [
+          "neoclr::inheritance::fields+0x263",
+          19922944
+        ],
+        [
+          "neoclr::scope::normalize_type_profile::bind+0x3e7",
+          18874368
+        ]
+      ],
+      "sites_by_estimated_calls": [
+        [
+          "neoclr::vm::resolve+0x527",
+          3375104
+        ],
+        [
+          "neoclr::vm::resolve+0xe77",
+          1314816
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x38b",
+          548864
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x8af",
+          512000
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x3f",
+          466944
+        ],
+        [
+          "neoclr::native_binary::validate_expanded_profile+0xa7",
+          225280
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x21f",
+          208896
+        ],
+        [
+          "neoclr::inheritance::declared_method+0x1d3",
+          204800
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x162f",
+          204800
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x3c7",
+          184320
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x30b",
+          184320
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x4b",
+          180224
+        ],
+        [
+          "neoclr::vm::resolve+0x29b",
+          172032
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xd3",
+          167936
+        ],
+        [
+          "neoclr::vm::resolve+0x2b7",
+          163840
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x3947",
+          155648
+        ],
+        [
+          "neoclr_codegen::selection::select_validated_inventory+0x141f",
+          155648
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x114f",
+          147456
+        ],
+        [
+          "neoclr_codegen::specialization::expand_validated+0x6e7",
+          139264
+        ],
+        [
+          "neoclr::native_binary::decode+0xaf",
+          131072
+        ],
+        [
+          "neoclr::library::link_modules_with_object_root+0xab3",
+          131072
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0xcd7",
+          131072
+        ],
+        [
+          "neoclr::scope::normalize_type_profile::bind+0x3e7",
+          126976
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x373",
+          122880
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x9cb",
+          118784
+        ]
+      ]
+    },
+    "entry-lazy-extra": {
+      "calls": 12484191,
+      "requested_bytes": 4032256127,
+      "selected_functions": 1,
+      "excluded_functions": 4929,
+      "operations_by_estimated_bytes": [
+        [
+          "Method resolution",
+          2142765056
+        ],
+        [
+          "Scope normalization",
+          541589504
+        ],
+        [
+          "Native link and report",
+          226492416
+        ],
+        [
+          "Constraint checking",
+          166723584
+        ],
+        [
+          "Typed body verification",
+          132644864
+        ],
+        [
+          "Structural composition checks",
+          130547712
+        ],
+        [
+          "Native image decoding and checks",
+          96993280
+        ],
+        [
+          "Other",
+          95420416
+        ],
+        [
+          "Selection",
+          93323264
+        ],
+        [
+          "Other VM validation and analysis",
+          92798976
+        ],
+        [
+          "Original module linking",
+          86507520
+        ],
+        [
+          "Inherited member lookup",
+          79167488
+        ],
+        [
+          "Specialization",
+          76546048
+        ],
+        [
+          "Module reading",
+          35651584
+        ],
+        [
+          "Lookup index construction and scope",
+          35127296
+        ]
+      ],
+      "operations_by_estimated_calls": [
+        [
+          "Method resolution",
+          5603328
+        ],
+        [
+          "Scope normalization",
+          1372160
+        ],
+        [
+          "Typed body verification",
+          1265664
+        ],
+        [
+          "Constraint checking",
+          835584
+        ],
+        [
+          "Native link and report",
+          520192
+        ],
+        [
+          "Other VM validation and analysis",
+          512000
+        ],
+        [
+          "Inherited member lookup",
+          438272
+        ],
+        [
+          "Other",
+          385024
+        ],
+        [
+          "Native image decoding and checks",
+          376832
+        ],
+        [
+          "Structural composition checks",
+          335872
+        ],
+        [
+          "Selection",
+          311296
+        ],
+        [
+          "Lookup index construction and scope",
+          208896
+        ],
+        [
+          "Specialization",
+          172032
+        ],
+        [
+          "Original module linking",
+          147456
+        ],
+        [
+          "Module reading",
+          0
+        ]
+      ],
+      "resolver_by_estimated_bytes": [
+        [
+          "clone instruction vector",
+          1732771840
+        ],
+        [
+          "type substitution",
+          229638144
+        ],
+        [
+          "other function clone",
+          153616384
+        ],
+        [
+          "other resolution",
+          25165824
+        ]
+      ],
+      "resolver_clients_by_estimated_bytes": [
+        [
+          "neoclr::vm::resolve_from",
+          424673280
+        ],
+        [
+          "neoclr::vm::validate_linked_indexed",
+          416808960
+        ],
+        [
+          "neoclr::access::validate_types",
+          413138944
+        ],
+        [
+          "neoclr::vm::resolve_constructor",
+          364904448
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording",
+          149422080
+        ],
+        [
+          "neoclr::verifier::effect",
+          108527616
+        ],
+        [
+          "neoclr::verifier::typed_effect",
+          105906176
+        ],
+        [
+          "neoclr::runtime_lookup::with_module::<core::result::Result<alloc::vec::Vec<(usize, usize, core::option::Option<neoclr::metadata::MemberId>)>, neoclr::Fault>, <neoclr::metadata::Module>::with_metadata_lookups<core::result::Result<alloc::vec::Vec<(usize, usize, core::option::Option<neoclr::metadata::MemberId>)>, neoclr::Fault>, neoclr::library::bind_member_references::{closure#0}>::{closure#0}>",
+          102760448
+        ],
+        [
+          "neoclr::interfaces::select",
+          48758784
+        ],
+        [
+          "neoclr::library::bind_member_references",
+          4194304
+        ],
+        [
+          "neoclr::function_objects::validate_binding",
+          1572864
+        ],
+        [
+          "neoclr::vm::validate_attribute",
+          524288
+        ],
+        [
+          "neoclr::access::field_is_readonly",
+          0
+        ]
+      ],
+      "sites_by_estimated_bytes": [
+        [
+          "neoclr::vm::resolve+0x527",
+          1664090112
+        ],
+        [
+          "neoclr::vm::resolve+0xe77",
+          440401920
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x38b",
+          269484032
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x8af",
+          232259584
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x4b",
+          80216064
+        ],
+        [
+          "neoclr::native_binary::decode+0xaf",
+          76021760
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x3947",
+          74448896
+        ],
+        [
+          "neoclr_codegen::selection::select_validated_inventory+0x141f",
+          74448896
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x9cb",
+          72876032
+        ],
+        [
+          "neoclr_codegen::specialization::expand_validated+0x6e7",
+          71827456
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x3c7",
+          68681728
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0xcd7",
+          66060288
+        ],
+        [
+          "neoclr::library::link_modules_with_object_root+0xab3",
+          65536000
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x3f",
+          58720256
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x373",
+          54001664
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xdf",
+          36700160
+        ],
+        [
+          "neoclr_codegen::read_module_bytes+0xab",
+          35651584
+        ],
+        [
+          "neoclr::inheritance::declared_method+0x1d3",
+          35127296
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x21f",
+          27787264
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x10a7",
+          22544384
+        ],
+        [
+          "neoclr::native_binary::validate_expanded_profile+0xa7",
+          20971520
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x162f",
+          20971520
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x30b",
+          19922944
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xd3",
+          18874368
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x114f",
+          18350080
+        ]
+      ],
+      "sites_by_estimated_calls": [
+        [
+          "neoclr::vm::resolve+0x527",
+          3645440
+        ],
+        [
+          "neoclr::vm::resolve+0xe77",
+          1490944
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x38b",
+          589824
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x8af",
+          512000
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x3f",
+          430080
+        ],
+        [
+          "neoclr::native_binary::validate_expanded_profile+0xa7",
+          237568
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x4b",
+          225280
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xd3",
+          221184
+        ],
+        [
+          "neoclr::inheritance::declared_method+0x1d3",
+          212992
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x3c7",
+          208896
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x162f",
+          200704
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x21f",
+          180224
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x114f",
+          163840
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x3947",
+          163840
+        ],
+        [
+          "neoclr_codegen::selection::select_validated_inventory+0x141f",
+          163840
+        ],
+        [
+          "neoclr_codegen::specialization::expand_validated+0x6e7",
+          151552
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x30b",
+          147456
+        ],
+        [
+          "neoclr::scope::normalize_type_profile::bind+0x3e7",
+          143360
+        ],
+        [
+          "neoclr::native_binary::decode+0xaf",
+          139264
+        ],
+        [
+          "neoclr::vm::resolve+0x2b7",
+          139264
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0xcd7",
+          139264
+        ],
+        [
+          "neoclr::library::link_modules_with_object_root+0xab3",
+          135168
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xdf",
+          126976
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x9cb",
+          126976
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x373",
+          122880
+        ]
+      ]
+    },
+    "entry-lazy": {
+      "calls": 11890116,
+      "requested_bytes": 3866917385,
+      "selected_functions": 1,
+      "excluded_functions": 4643,
+      "operations_by_estimated_bytes": [
+        [
+          "Method resolution",
+          2087714816
+        ],
+        [
+          "Scope normalization",
+          516423680
+        ],
+        [
+          "Native link and report",
+          206569472
+        ],
+        [
+          "Constraint checking",
+          160432128
+        ],
+        [
+          "Typed body verification",
+          125304832
+        ],
+        [
+          "Structural composition checks",
+          123731968
+        ],
+        [
+          "Other VM validation and analysis",
+          93323264
+        ],
+        [
+          "Native image decoding and checks",
+          92798976
+        ],
+        [
+          "Selection",
+          88604672
+        ],
+        [
+          "Other",
+          85458944
+        ],
+        [
+          "Inherited member lookup",
+          76021760
+        ],
+        [
+          "Specialization",
+          72351744
+        ],
+        [
+          "Original module linking",
+          71827456
+        ],
+        [
+          "Module reading",
+          34078720
+        ],
+        [
+          "Lookup index construction and scope",
+          32505856
+        ]
+      ],
+      "operations_by_estimated_calls": [
+        [
+          "Method resolution",
+          5287936
+        ],
+        [
+          "Scope normalization",
+          1286144
+        ],
+        [
+          "Typed body verification",
+          1159168
+        ],
+        [
+          "Constraint checking",
+          872448
+        ],
+        [
+          "Native link and report",
+          491520
+        ],
+        [
+          "Other VM validation and analysis",
+          475136
+        ],
+        [
+          "Inherited member lookup",
+          458752
+        ],
+        [
+          "Other",
+          417792
+        ],
+        [
+          "Native image decoding and checks",
+          356352
+        ],
+        [
+          "Structural composition checks",
+          311296
+        ],
+        [
+          "Selection",
+          290816
+        ],
+        [
+          "Lookup index construction and scope",
+          184320
+        ],
+        [
+          "Specialization",
+          159744
+        ],
+        [
+          "Original module linking",
+          139264
+        ],
+        [
+          "Module reading",
+          0
+        ]
+      ],
+      "resolver_by_estimated_bytes": [
+        [
+          "clone instruction vector",
+          1692401664
+        ],
+        [
+          "type substitution",
+          215482368
+        ],
+        [
+          "other function clone",
+          153616384
+        ],
+        [
+          "other resolution",
+          25165824
+        ]
+      ],
+      "resolver_clients_by_estimated_bytes": [
+        [
+          "neoclr::vm::resolve_from",
+          412614656
+        ],
+        [
+          "neoclr::access::validate_types",
+          411041792
+        ],
+        [
+          "neoclr::vm::validate_linked_indexed",
+          394264576
+        ],
+        [
+          "neoclr::vm::resolve_constructor",
+          369623040
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording",
+          148897792
+        ],
+        [
+          "neoclr::verifier::effect",
+          102236160
+        ],
+        [
+          "neoclr::runtime_lookup::with_module::<core::result::Result<alloc::vec::Vec<(usize, usize, core::option::Option<neoclr::metadata::MemberId>)>, neoclr::Fault>, <neoclr::metadata::Module>::with_metadata_lookups<core::result::Result<alloc::vec::Vec<(usize, usize, core::option::Option<neoclr::metadata::MemberId>)>, neoclr::Fault>, neoclr::library::bind_member_references::{closure#0}>::{closure#0}>",
+          97517568
+        ],
+        [
+          "neoclr::verifier::typed_effect",
+          95944704
+        ],
+        [
+          "neoclr::interfaces::select",
+          47185920
+        ],
+        [
+          "neoclr::library::bind_member_references",
+          4194304
+        ],
+        [
+          "neoclr::function_objects::validate_binding",
+          2097152
+        ],
+        [
+          "neoclr::vm::validate_attribute",
+          524288
+        ],
+        [
+          "neoclr::access::field_is_readonly",
+          524288
+        ]
+      ],
+      "sites_by_estimated_bytes": [
+        [
+          "neoclr::vm::resolve+0x527",
+          1611661312
+        ],
+        [
+          "neoclr::vm::resolve+0xe77",
+          439353344
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x38b",
+          255328256
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x8af",
+          219676672
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x4b",
+          90177536
+        ],
+        [
+          "neoclr::native_binary::decode+0xaf",
+          73400320
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x3947",
+          70778880
+        ],
+        [
+          "neoclr_codegen::selection::select_validated_inventory+0x141f",
+          70778880
+        ],
+        [
+          "neoclr_codegen::specialization::expand_validated+0x6e7",
+          67633152
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0xcd7",
+          62914560
+        ],
+        [
+          "neoclr::library::link_modules_with_object_root+0xab3",
+          62390272
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x9cb",
+          60817408
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x373",
+          60293120
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x3c7",
+          56098816
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x3f",
+          48234496
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xdf",
+          44564480
+        ],
+        [
+          "neoclr_codegen::read_module_bytes+0xab",
+          34078720
+        ],
+        [
+          "neoclr::inheritance::declared_method+0x1d3",
+          33554432
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x21f",
+          21495808
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x10a7",
+          20971520
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x162f",
+          20447232
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x114f",
+          19922944
+        ],
+        [
+          "neoclr::native_binary::validate_expanded_profile+0xa7",
+          19398656
+        ],
+        [
+          "neoclr::scope::normalize_type_profile::bind+0x3e7",
+          16252928
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x30b",
+          16252928
+        ]
+      ],
+      "sites_by_estimated_calls": [
+        [
+          "neoclr::vm::resolve+0x527",
+          3424256
+        ],
+        [
+          "neoclr::vm::resolve+0xe77",
+          1327104
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x38b",
+          548864
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x8af",
+          475136
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x3f",
+          475136
+        ],
+        [
+          "neoclr::native_binary::validate_expanded_profile+0xa7",
+          225280
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x4b",
+          221184
+        ],
+        [
+          "neoclr::inheritance::declared_method+0x1d3",
+          196608
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x114f",
+          176128
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x21f",
+          172032
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x3c7",
+          167936
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xd3",
+          155648
+        ],
+        [
+          "neoclr::vm::resolve+0x2b7",
+          155648
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x162f",
+          155648
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x3947",
+          155648
+        ],
+        [
+          "neoclr_codegen::selection::select_validated_inventory+0x141f",
+          155648
+        ],
+        [
+          "neoclr::vm::resolve+0xf2b",
+          151552
+        ],
+        [
+          "neoclr::vm::resolve+0x29b",
+          147456
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x373",
+          139264
+        ],
+        [
+          "neoclr_codegen::specialization::expand_validated+0x6e7",
+          139264
+        ],
+        [
+          "neoclr::native_binary::decode+0xaf",
+          131072
+        ],
+        [
+          "neoclr::library::link_modules_with_object_root+0xab3",
+          131072
+        ],
+        [
+          "neoclr::scope::normalize_type_profile::bind+0x3e7",
+          131072
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x30b",
+          126976
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0xcd7",
+          126976
+        ]
+      ]
+    },
+    "hello-lazy": {
+      "calls": 11916832,
+      "requested_bytes": 3870964050,
+      "selected_functions": 4,
+      "excluded_functions": 4640,
+      "operations_by_estimated_bytes": [
+        [
+          "Method resolution",
+          2086666240
+        ],
+        [
+          "Scope normalization",
+          515375104
+        ],
+        [
+          "Native link and report",
+          206045184
+        ],
+        [
+          "Constraint checking",
+          158859264
+        ],
+        [
+          "Typed body verification",
+          136839168
+        ],
+        [
+          "Structural composition checks",
+          124256256
+        ],
+        [
+          "Other",
+          96993280
+        ],
+        [
+          "Native image decoding and checks",
+          92798976
+        ],
+        [
+          "Selection",
+          88080384
+        ],
+        [
+          "Other VM validation and analysis",
+          82837504
+        ],
+        [
+          "Inherited member lookup",
+          74448896
+        ],
+        [
+          "Specialization",
+          72351744
+        ],
+        [
+          "Original module linking",
+          70254592
+        ],
+        [
+          "Module reading",
+          33554432
+        ],
+        [
+          "Lookup index construction and scope",
+          31457280
+        ]
+      ],
+      "operations_by_estimated_calls": [
+        [
+          "Method resolution",
+          5554176
+        ],
+        [
+          "Scope normalization",
+          1282048
+        ],
+        [
+          "Typed body verification",
+          1204224
+        ],
+        [
+          "Constraint checking",
+          696320
+        ],
+        [
+          "Native link and report",
+          487424
+        ],
+        [
+          "Inherited member lookup",
+          430080
+        ],
+        [
+          "Other",
+          417792
+        ],
+        [
+          "Other VM validation and analysis",
+          409600
+        ],
+        [
+          "Native image decoding and checks",
+          356352
+        ],
+        [
+          "Structural composition checks",
+          315392
+        ],
+        [
+          "Selection",
+          290816
+        ],
+        [
+          "Lookup index construction and scope",
+          167936
+        ],
+        [
+          "Specialization",
+          163840
+        ],
+        [
+          "Original module linking",
+          143360
+        ],
+        [
+          "Module reading",
+          0
+        ]
+      ],
+      "resolver_by_estimated_bytes": [
+        [
+          "clone instruction vector",
+          1679818752
+        ],
+        [
+          "type substitution",
+          210239488
+        ],
+        [
+          "other function clone",
+          164102144
+        ],
+        [
+          "other resolution",
+          31457280
+        ]
+      ],
+      "resolver_clients_by_estimated_bytes": [
+        [
+          "neoclr::vm::resolve_from",
+          412614656
+        ],
+        [
+          "neoclr::vm::validate_linked_indexed",
+          405274624
+        ],
+        [
+          "neoclr::access::validate_types",
+          401080320
+        ],
+        [
+          "neoclr::vm::resolve_constructor",
+          355467264
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording",
+          152043520
+        ],
+        [
+          "neoclr::verifier::effect",
+          112721920
+        ],
+        [
+          "neoclr::runtime_lookup::with_module::<core::result::Result<alloc::vec::Vec<(usize, usize, core::option::Option<neoclr::metadata::MemberId>)>, neoclr::Fault>, <neoclr::metadata::Module>::with_metadata_lookups<core::result::Result<alloc::vec::Vec<(usize, usize, core::option::Option<neoclr::metadata::MemberId>)>, neoclr::Fault>, neoclr::library::bind_member_references::{closure#0}>::{closure#0}>",
+          99614720
+        ],
+        [
+          "neoclr::verifier::typed_effect",
+          93323264
+        ],
+        [
+          "neoclr::interfaces::select",
+          45613056
+        ],
+        [
+          "neoclr::library::bind_member_references",
+          5242880
+        ],
+        [
+          "neoclr::function_objects::validate_binding",
+          1572864
+        ],
+        [
+          "neoclr::vm::validate_attribute",
+          524288
+        ],
+        [
+          "neoclr::access::field_is_readonly",
+          524288
+        ],
+        [
+          "neoclr::dynamic_access::analyze_roots",
+          0
+        ]
+      ],
+      "sites_by_estimated_bytes": [
+        [
+          "neoclr::vm::resolve+0x527",
+          1609564160
+        ],
+        [
+          "neoclr::vm::resolve+0xe77",
+          433586176
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x38b",
+          254279680
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x8af",
+          226492416
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x4b",
+          77594624
+        ],
+        [
+          "neoclr::native_binary::decode+0xaf",
+          72876032
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x3947",
+          70254592
+        ],
+        [
+          "neoclr_codegen::selection::select_validated_inventory+0x141f",
+          70254592
+        ],
+        [
+          "neoclr_codegen::specialization::expand_validated+0x6e7",
+          68157440
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0xcd7",
+          62914560
+        ],
+        [
+          "neoclr::library::link_modules_with_object_root+0xab3",
+          62390272
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x3c7",
+          61341696
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x9cb",
+          60817408
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x373",
+          55574528
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x3f",
+          55050240
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xdf",
+          38797312
+        ],
+        [
+          "neoclr::inheritance::declared_method+0x1d3",
+          34603008
+        ],
+        [
+          "neoclr_codegen::read_module_bytes+0xab",
+          33554432
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x21f",
+          26214400
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x30b",
+          25690112
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x162f",
+          23068672
+        ],
+        [
+          "neoclr::native_binary::validate_expanded_profile+0xa7",
+          19922944
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x10a7",
+          18874368
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x114f",
+          18350080
+        ],
+        [
+          "neoclr::scope::normalize_type_profile::bind+0x30f",
+          15728640
+        ]
+      ],
+      "sites_by_estimated_calls": [
+        [
+          "neoclr::vm::resolve+0x527",
+          3522560
+        ],
+        [
+          "neoclr::vm::resolve+0xe77",
+          1486848
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x38b",
+          548864
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x8af",
+          532480
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x3f",
+          385024
+        ],
+        [
+          "neoclr::native_binary::validate_expanded_profile+0xa7",
+          225280
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x162f",
+          200704
+        ],
+        [
+          "neoclr::inheritance::declared_method+0x1d3",
+          192512
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x3c7",
+          188416
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x114f",
+          176128
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x30b",
+          176128
+        ],
+        [
+          "neoclr::vm::resolve+0x29b",
+          167936
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x4b",
+          159744
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x3947",
+          155648
+        ],
+        [
+          "neoclr_codegen::selection::select_validated_inventory+0x141f",
+          155648
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x21f",
+          151552
+        ],
+        [
+          "neoclr::vm::resolve+0x2b7",
+          147456
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xd3",
+          139264
+        ],
+        [
+          "neoclr_codegen::specialization::expand_validated+0x6e7",
+          139264
+        ],
+        [
+          "neoclr::native_binary::decode+0xaf",
+          131072
+        ],
+        [
+          "neoclr::library::link_modules_with_object_root+0xab3",
+          131072
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0xcd7",
+          131072
+        ],
+        [
+          "neoclr::vm::resolve+0xf2b",
+          122880
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x373",
+          118784
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x9cb",
+          114688
+        ]
+      ]
+    },
+    "reflection-lazy": {
+      "calls": 12115776,
+      "requested_bytes": 3915413063,
+      "selected_functions": 57,
+      "excluded_functions": 4590,
+      "operations_by_estimated_bytes": [
+        [
+          "Method resolution",
+          2101346304
+        ],
+        [
+          "Scope normalization",
+          516947968
+        ],
+        [
+          "Native link and report",
+          209715200
+        ],
+        [
+          "Constraint checking",
+          152043520
+        ],
+        [
+          "Typed body verification",
+          139984896
+        ],
+        [
+          "Structural composition checks",
+          123207680
+        ],
+        [
+          "Other",
+          110624768
+        ],
+        [
+          "Native image decoding and checks",
+          93323264
+        ],
+        [
+          "Selection",
+          91226112
+        ],
+        [
+          "Specialization",
+          89653248
+        ],
+        [
+          "Other VM validation and analysis",
+          81788928
+        ],
+        [
+          "Original module linking",
+          71827456
+        ],
+        [
+          "Inherited member lookup",
+          69206016
+        ],
+        [
+          "Module reading",
+          33554432
+        ],
+        [
+          "Lookup index construction and scope",
+          30932992
+        ]
+      ],
+      "operations_by_estimated_calls": [
+        [
+          "Method resolution",
+          5283840
+        ],
+        [
+          "Scope normalization",
+          1282048
+        ],
+        [
+          "Typed body verification",
+          1265664
+        ],
+        [
+          "Constraint checking",
+          794624
+        ],
+        [
+          "Other",
+          581632
+        ],
+        [
+          "Native link and report",
+          499712
+        ],
+        [
+          "Other VM validation and analysis",
+          475136
+        ],
+        [
+          "Inherited member lookup",
+          434176
+        ],
+        [
+          "Native image decoding and checks",
+          356352
+        ],
+        [
+          "Structural composition checks",
+          315392
+        ],
+        [
+          "Selection",
+          311296
+        ],
+        [
+          "Lookup index construction and scope",
+          200704
+        ],
+        [
+          "Specialization",
+          172032
+        ],
+        [
+          "Original module linking",
+          143360
+        ],
+        [
+          "Module reading",
+          0
+        ]
+      ],
+      "resolver_by_estimated_bytes": [
+        [
+          "clone instruction vector",
+          1668808704
+        ],
+        [
+          "type substitution",
+          223346688
+        ],
+        [
+          "other function clone",
+          175112192
+        ],
+        [
+          "other resolution",
+          33030144
+        ]
+      ],
+      "resolver_clients_by_estimated_bytes": [
+        [
+          "neoclr::vm::resolve_from",
+          417857536
+        ],
+        [
+          "neoclr::vm::validate_linked_indexed",
+          404750336
+        ],
+        [
+          "neoclr::access::validate_types",
+          403177472
+        ],
+        [
+          "neoclr::vm::resolve_constructor",
+          362807296
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording",
+          138412032
+        ],
+        [
+          "neoclr::verifier::effect",
+          111673344
+        ],
+        [
+          "neoclr::verifier::typed_effect",
+          103284736
+        ],
+        [
+          "neoclr::runtime_lookup::with_module::<core::result::Result<alloc::vec::Vec<(usize, usize, core::option::Option<neoclr::metadata::MemberId>)>, neoclr::Fault>, <neoclr::metadata::Module>::with_metadata_lookups<core::result::Result<alloc::vec::Vec<(usize, usize, core::option::Option<neoclr::metadata::MemberId>)>, neoclr::Fault>, neoclr::library::bind_member_references::{closure#0}>::{closure#0}>",
+          102760448
+        ],
+        [
+          "neoclr::interfaces::select",
+          48758784
+        ],
+        [
+          "neoclr::function_objects::validate_binding",
+          3145728
+        ],
+        [
+          "neoclr::library::bind_member_references",
+          3145728
+        ],
+        [
+          "neoclr::dynamic_access::analyze_roots",
+          524288
+        ],
+        [
+          "neoclr::vm::validate_attribute",
+          0
+        ]
+      ],
+      "sites_by_estimated_bytes": [
+        [
+          "neoclr::vm::resolve+0x527",
+          1610612736
+        ],
+        [
+          "neoclr::vm::resolve+0xe77",
+          446169088
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x38b",
+          255328256
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x8af",
+          230162432
+        ],
+        [
+          "neoclr::native_binary::decode+0xaf",
+          73400320
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x3947",
+          70778880
+        ],
+        [
+          "neoclr_codegen::selection::select_validated_inventory+0x141f",
+          70254592
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x4b",
+          68681728
+        ],
+        [
+          "neoclr_codegen::specialization::expand_validated+0x6e7",
+          68157440
+        ],
+        [
+          "neoclr::library::link_modules_with_object_root+0xab3",
+          62914560
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0xcd7",
+          62914560
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x3c7",
+          60293120
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x9cb",
+          60293120
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x373",
+          56623104
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x3f",
+          51904512
+        ],
+        [
+          "neoclr_codegen::read_module_bytes+0xab",
+          33554432
+        ],
+        [
+          "neoclr::inheritance::declared_method+0x1d3",
+          31981568
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x21f",
+          30932992
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xdf",
+          29360128
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x162f",
+          26214400
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x10a7",
+          25165824
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x30b",
+          20447232
+        ],
+        [
+          "neoclr::native_binary::validate_expanded_profile+0xa7",
+          19922944
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xd3",
+          18350080
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x114f",
+          17825792
+        ]
+      ],
+      "sites_by_estimated_calls": [
+        [
+          "neoclr::vm::resolve+0x527",
+          3448832
+        ],
+        [
+          "neoclr::vm::resolve+0xe77",
+          1273856
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x38b",
+          544768
+        ],
+        [
+          "neoclr::scope::normalize_module_profile+0x8af",
+          512000
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x3f",
+          446464
+        ],
+        [
+          "neoclr::native_binary::validate_expanded_profile+0xa7",
+          225280
+        ],
+        [
+          "neoclr::compositions::validate_surface+0x3c7",
+          208896
+        ],
+        [
+          "neoclr::vm::resolve+0x2b7",
+          196608
+        ],
+        [
+          "neoclr::inheritance::declared_method+0x1d3",
+          188416
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xd3",
+          184320
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x21f",
+          184320
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x30b",
+          180224
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x114f",
+          172032
+        ],
+        [
+          "neoclr::constraints::check_known_type_seen+0x4b",
+          163840
+        ],
+        [
+          "neoclr::scope::normalize_type_profile::bind+0x3e7",
+          151552
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0x3947",
+          151552
+        ],
+        [
+          "neoclr_codegen::selection::select_validated_inventory+0x141f",
+          151552
+        ],
+        [
+          "neoclr::vm::resolve+0xf2b",
+          147456
+        ],
+        [
+          "neoclr::verifier::analyze_function_recording+0x162f",
+          139264
+        ],
+        [
+          "neoclr_codegen::specialization::expand_validated+0x6e7",
+          139264
+        ],
+        [
+          "neoclr::native_binary::decode+0xaf",
+          131072
+        ],
+        [
+          "neoclr::vm::check_type_context_seen+0xdf",
+          131072
+        ],
+        [
+          "neoclr_codegen::linking::prepare+0xcd7",
+          131072
+        ],
+        [
+          "neoclr::library::link_modules_with_object_root+0xab3",
+          126976
+        ],
+        [
+          "neoclr::vm::resolve+0x29b",
+          118784
+        ]
+      ]
+    }
+  }
+}

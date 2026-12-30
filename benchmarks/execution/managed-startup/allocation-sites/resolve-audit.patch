@@ -1,0 +1,57 @@
+diff --git a/src/resolve_observations.rs b/src/resolve_observations.rs
+new file mode 100644
+index 000000000..7ec783d46
+--- /dev/null
++++ b/src/resolve_observations.rs
+@@ -0,0 +1,31 @@
++//! Diagnostic only. One deduplication set per immutable module and validation call.
++use super::{FunctionRef, Module};
++use std::cell::RefCell;
++use std::collections::HashSet;
++#[derive(Default)]
++struct Observations {
++    module: usize,
++    requests: usize,
++    identified: usize,
++    distinct: HashSet<FunctionRef>,
++}
++thread_local! { static ACTIVE: RefCell<Option<Observations>> = const { RefCell::new(None) }; }
++pub(crate) fn scope<T>(name: &str, module: &Module, action: impl FnOnce() -> T) -> T {
++    let outer = ACTIVE.replace(Some(Observations { module: module as *const _ as usize, ..Default::default() }));
++    let result = action();
++    let stats = ACTIVE.replace(outer).unwrap();
++    eprintln!("RESOLVE_AUDIT {name} {} {} {} {} {}", module.functions.len(), stats.requests,
++              stats.distinct.len(), stats.identified, stats.distinct.iter().filter(|r| r.definition.is_some()).count());
++    result
++}
++pub(super) fn observe(module: &Module, target: &FunctionRef) {
++    ACTIVE.with_borrow_mut(|stats| {
++        if let Some(stats) = stats.as_mut().filter(|s| s.module == module as *const _ as usize) {
++            stats.requests += 1;
++            stats.identified += usize::from(target.definition.is_some());
++            if !stats.distinct.contains(target) {
++                stats.distinct.insert(target.clone());
++            }
++        }
++    })
++}
+diff --git a/src/verifier.rs b/src/verifier.rs
+index 5e942b0ed..b99038533 100644
+--- a/src/verifier.rs
++++ b/src/verifier.rs
+@@ -37 +37 @@ pub(crate) fn analyze(module: &Module) -> Result<Verification, Fault> {
+-    crate::runtime_lookup::with_module(module, || analyze_indexed(module))
++    crate::vm::resolve_observations::scope("verification", module, || crate::runtime_lookup::with_module(module, || analyze_indexed(module)))
+diff --git a/src/vm.rs b/src/vm.rs
+index 11ec34bf7..99d5ed4fc 100644
+--- a/src/vm.rs
++++ b/src/vm.rs
+@@ -60,0 +61,3 @@ pub struct Execution {
++#[path = "resolve_observations.rs"]
++pub(crate) mod resolve_observations;
++
+@@ -64,0 +68 @@ pub(crate) fn resolve(
++    resolve_observations::observe(module, target);
+@@ -386 +390 @@ pub(crate) fn validate_linked(module: &Module) -> Result<(), Fault> {
+-    crate::runtime_lookup::with_module(module, || validate_linked_indexed(module))
++    resolve_observations::scope("validation", module, || crate::runtime_lookup::with_module(module, || validate_linked_indexed(module)))

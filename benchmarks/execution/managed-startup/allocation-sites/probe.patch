@@ -1,0 +1,97 @@
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index 14346e19e7..6ff88cbea9 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -98,0 +99 @@ fn run_internal(
++    neoclr::allocation_sites::start();
+@@ -898,0 +900,2 @@ fn run_internal(
++    let (module, report) = selection.as_ref().unwrap();
++    neoclr::allocation_sites::finish(module, report);
+diff --git a/runtime/codegen/src/main.rs b/runtime/codegen/src/main.rs
+index 7677f1aac8..47014cc7f6 100644
+--- a/runtime/codegen/src/main.rs
++++ b/runtime/codegen/src/main.rs
+@@ -0,0 +1,2 @@
++#[global_allocator]
++static COUNTER: neoclr::allocation_sites::Counting = neoclr::allocation_sites::Counting;
+diff --git a/src/allocation_sites.rs b/src/allocation_sites.rs
+new file mode 100644
+index 0000000000..ec0c5abf16
+--- /dev/null
++++ b/src/allocation_sites.rs
+@@ -0,0 +1,67 @@
++//! Diagnostic-only sampling of cumulative Rust allocation traffic on macOS.
++use std::alloc::{GlobalAlloc, Layout, System};
++use std::sync::Mutex;
++use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
++
++const BYTE_STEP: u64 = 512 * 1024;
++const CALL_STEP: u64 = 4096;
++const DEPTH: usize = 64;
++static ENABLED: AtomicBool = AtomicBool::new(false);
++static CALLS: AtomicU64 = AtomicU64::new(0);
++static BYTES: AtomicU64 = AtomicU64::new(0);
++static OFFSET: AtomicU64 = AtomicU64::new(0);
++static SAMPLES: Mutex<Vec<Sample>> = Mutex::new(Vec::new());
++struct Sample { calls: u64, bytes: u64, frames: [usize; DEPTH], len: usize }
++pub struct Counting;
++unsafe impl GlobalAlloc for Counting {
++    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
++        record(layout.size());
++        unsafe { System.alloc(layout) }
++    }
++    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, size: usize) -> *mut u8 {
++        record(size);
++        unsafe { System.realloc(ptr, layout, size) }
++    }
++    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
++        unsafe { System.dealloc(ptr, layout) }
++    }
++}
++#[inline(never)]
++fn record(size: usize) {
++    if !ENABLED.load(Relaxed) { return; }
++    let offset = OFFSET.load(Relaxed);
++    let b = BYTES.fetch_add(size as u64, Relaxed) + offset % BYTE_STEP;
++    let c = CALLS.fetch_add(1, Relaxed) + offset % CALL_STEP;
++    let bytes = (b + size as u64) / BYTE_STEP - b / BYTE_STEP;
++    let calls = (c + 1) / CALL_STEP - c / CALL_STEP;
++    if calls == 0 && bytes == 0 { return; }
++    let mut frames = [0usize; DEPTH];
++    let len = unsafe { libc::backtrace(frames.as_mut_ptr().cast(), DEPTH as i32) } as usize;
++    let mut samples = SAMPLES.lock().unwrap();
++    // Never allocate recursively while collecting a sample.
++    if samples.len() == samples.capacity() { std::process::abort(); }
++    samples.push(Sample { calls, bytes, frames, len });
++}
++pub fn start() {
++    SAMPLES.lock().unwrap().reserve_exact(65536);
++    OFFSET.store(std::env::var("SITE_OFFSET").unwrap().parse().unwrap(), Relaxed);
++    ENABLED.store(true, Relaxed);
++}
++pub fn finish(module: &crate::Module, report: &serde_json::Value) {
++    use std::io::Write;
++    ENABLED.store(false, Relaxed);
++    let mut image = std::mem::MaybeUninit::<libc::Dl_info>::uninit();
++    let base = unsafe {
++        assert_ne!(libc::dladdr(start as *const () as *const _, image.as_mut_ptr()), 0);
++        image.assume_init().dli_fbase as usize
++    };
++    let mut out = std::io::BufWriter::new(std::fs::File::create(std::env::var_os("SITE_OUTPUT").unwrap()).unwrap());
++    writeln!(out,"{} {} {} {} {} {} {}", CALLS.load(Relaxed), BYTES.load(Relaxed),
++             CALL_STEP, BYTE_STEP, base, module.functions.len(), report["excludedFunctions"].as_array().unwrap().len()).unwrap();
++    for s in SAMPLES.lock().unwrap().iter() {
++        write!(out,"{} {}",s.calls,s.bytes).unwrap();
++        for f in &s.frames[..s.len] { write!(out," {f:x}").unwrap(); }
++        writeln!(out).unwrap();
++    }
++    out.flush().unwrap();
++}
+diff --git a/src/lib.rs b/src/lib.rs
+index e9eca92e59..2f3fa6c7d6 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -258,0 +259,3 @@ pub mod function_interop;
++
++#[doc(hidden)]
++pub mod allocation_sites;
