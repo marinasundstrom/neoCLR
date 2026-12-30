@@ -1,0 +1,607 @@
+{
+  "time_units": "passes: nanoseconds; milestones: seconds; elapsed then process CPU",
+  "pass_fields": [
+    "elapsed_ns",
+    "cpu_ns",
+    "processed_methods"
+  ],
+  "phase_fields": [
+    "skipped",
+    "exact_negative",
+    "exact_positive",
+    "inventory_entries_prepared",
+    "fallback_entries",
+    "peak_mask_capacity_bytes"
+  ],
+  "inputs": {
+    "runner": "ae554c7ab8dad7b09ef031f6f870ef46c26afcf7e99255bdd448012762b1f4a3",
+    "ShippingQuotes.dll": "fecc5191981c1cea73e6ee188a1143922507e74cfd8e3942673b20c78ec21485",
+    "qualified-host.dylib": "e4eae980b233f04fe15fe0a25341c67c8565c54ea230c1fc4524665c5f993feb",
+    "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+    "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+    "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+    "System.Data.PostgreSql.dll": "c97f08d2826bfeae1b28e65a9cc4ee369f3bf7a7b34bbc82d0a1faff5266875c",
+    "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+    "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+    "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+    "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+    "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+    "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+    "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+    "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+    "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+    "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+    "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+    "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+    "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+    "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+    "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+    "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+    "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+    "Neo.Units.dll": "a758aa4b6612a61296984cb98c4d58e5f2038fb9e172b721bd834456e9c6916d",
+    "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+    "ShippingQuotes.reflection.json": "604136a0c430c386c6e68f8b508fc804c480511cf3c2f74efe9d6104c7f8ed82"
+  },
+  "runs": [
+    {
+      "engine": "lazy",
+      "mode": "audit",
+      "full": false,
+      "exe_sha256": "ae554c7ab8dad7b09ef031f6f870ef46c26afcf7e99255bdd448012762b1f4a3",
+      "phases": [
+        [
+          3525159,
+          10604576,
+          37691,
+          25273,
+          25,
+          16040
+        ],
+        [
+          3525159,
+          10604576,
+          37691,
+          25273,
+          25,
+          16040
+        ]
+      ],
+      "passes": [
+        [
+          28635109416,
+          28603783000,
+          11392
+        ],
+        [
+          28676301708,
+          28646268000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          160.033,
+          159.55
+        ],
+        "output": [
+          160.298,
+          159.76
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075
+    },
+    {
+      "engine": "lazy",
+      "mode": "direct",
+      "full": true,
+      "exe_sha256": "ae554c7ab8dad7b09ef031f6f870ef46c26afcf7e99255bdd448012762b1f4a3",
+      "phases": [
+        [
+          0,
+          14129735,
+          37691,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          14129735,
+          37691,
+          0,
+          0,
+          0
+        ]
+      ],
+      "passes": [
+        [
+          28421356000,
+          28384712000,
+          11392
+        ],
+        [
+          28879047958,
+          28807432000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          160.152,
+          159.93
+        ],
+        "output": [
+          160.461,
+          160.16
+        ],
+        "host": [
+          207.097,
+          206.75
+        ],
+        "listen": [
+          227.503,
+          227.14
+        ],
+        "page": [
+          235.467,
+          235.09
+        ],
+        "quote": [
+          239.259,
+          238.87
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075
+    },
+    {
+      "engine": "lazy",
+      "mode": "filter",
+      "full": true,
+      "exe_sha256": "ae554c7ab8dad7b09ef031f6f870ef46c26afcf7e99255bdd448012762b1f4a3",
+      "phases": [
+        [
+          3525159,
+          10604576,
+          37691,
+          25273,
+          25,
+          16040
+        ],
+        [
+          3525159,
+          10604576,
+          37691,
+          25273,
+          25,
+          16040
+        ]
+      ],
+      "passes": [
+        [
+          22882688333,
+          22865309000,
+          11392
+        ],
+        [
+          23982084875,
+          23901306000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          153.047,
+          152.66
+        ],
+        "output": [
+          153.393,
+          152.93
+        ],
+        "host": [
+          203.424,
+          202.79
+        ],
+        "listen": [
+          225.045,
+          224.3
+        ],
+        "page": [
+          233.436,
+          232.68
+        ],
+        "quote": [
+          237.385,
+          236.63
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075
+    },
+    {
+      "engine": "eager",
+      "mode": "filter",
+      "full": true,
+      "exe_sha256": "ae554c7ab8dad7b09ef031f6f870ef46c26afcf7e99255bdd448012762b1f4a3",
+      "phases": [
+        [
+          3525159,
+          10604576,
+          37691,
+          25273,
+          25,
+          16040
+        ],
+        [
+          3525159,
+          10604576,
+          37691,
+          25273,
+          25,
+          16040
+        ]
+      ],
+      "passes": [
+        [
+          24339316291,
+          24299526000,
+          11392
+        ],
+        [
+          23343925583,
+          23311203000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          152.295,
+          151.96
+        ],
+        "output": [
+          152.584,
+          152.23
+        ],
+        "host": [
+          319.817,
+          319.01
+        ],
+        "listen": [
+          319.856,
+          319.04
+        ],
+        "page": [
+          319.87,
+          319.05
+        ],
+        "quote": [
+          319.906,
+          319.07
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075
+    },
+    {
+      "engine": "eager",
+      "mode": "direct",
+      "full": true,
+      "exe_sha256": "ae554c7ab8dad7b09ef031f6f870ef46c26afcf7e99255bdd448012762b1f4a3",
+      "phases": [
+        [
+          0,
+          14129735,
+          37691,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          14129735,
+          37691,
+          0,
+          0,
+          0
+        ]
+      ],
+      "passes": [
+        [
+          28543200583,
+          28515640000,
+          11392
+        ],
+        [
+          28686735333,
+          28647242000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          160.091,
+          159.82999999999998
+        ],
+        "output": [
+          160.317,
+          160.05
+        ],
+        "host": [
+          326.425,
+          325.87
+        ],
+        "listen": [
+          326.49,
+          325.92
+        ],
+        "page": [
+          326.505,
+          325.93
+        ],
+        "quote": [
+          326.542,
+          325.96
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075
+    },
+    {
+      "engine": "eager",
+      "mode": "direct",
+      "full": true,
+      "exe_sha256": "ae554c7ab8dad7b09ef031f6f870ef46c26afcf7e99255bdd448012762b1f4a3",
+      "phases": [
+        [
+          0,
+          14129735,
+          37691,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          14129735,
+          37691,
+          0,
+          0,
+          0
+        ]
+      ],
+      "passes": [
+        [
+          29421257792,
+          29366510000,
+          11392
+        ],
+        [
+          28728621875,
+          28695541000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          161.45,
+          161.19
+        ],
+        "output": [
+          161.704,
+          161.44
+        ],
+        "host": [
+          334.788,
+          332.69
+        ],
+        "listen": [
+          334.88,
+          332.76
+        ],
+        "page": [
+          334.912,
+          332.77
+        ],
+        "quote": [
+          334.952,
+          332.8
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075
+    },
+    {
+      "engine": "eager",
+      "mode": "filter",
+      "full": true,
+      "exe_sha256": "ae554c7ab8dad7b09ef031f6f870ef46c26afcf7e99255bdd448012762b1f4a3",
+      "phases": [
+        [
+          3525159,
+          10604576,
+          37691,
+          25273,
+          25,
+          16040
+        ],
+        [
+          3525159,
+          10604576,
+          37691,
+          25273,
+          25,
+          16040
+        ]
+      ],
+      "passes": [
+        [
+          30678066709,
+          28264733000,
+          11392
+        ],
+        [
+          30121376958,
+          29401671000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          183.94,
+          177.51
+        ],
+        "output": [
+          184.192,
+          177.76
+        ],
+        "host": [
+          369.566,
+          357.6
+        ],
+        "listen": [
+          369.63,
+          357.65
+        ],
+        "page": [
+          369.644,
+          357.65999999999997
+        ],
+        "quote": [
+          369.685,
+          357.69
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075
+    },
+    {
+      "engine": "lazy",
+      "mode": "filter",
+      "full": true,
+      "exe_sha256": "ae554c7ab8dad7b09ef031f6f870ef46c26afcf7e99255bdd448012762b1f4a3",
+      "phases": [
+        [
+          3525159,
+          10604576,
+          37691,
+          25273,
+          25,
+          16040
+        ],
+        [
+          3525159,
+          10604576,
+          37691,
+          25273,
+          25,
+          16040
+        ]
+      ],
+      "passes": [
+        [
+          23499613959,
+          23421253000,
+          11392
+        ],
+        [
+          23141516459,
+          23108317000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          150.465,
+          150.13
+        ],
+        "output": [
+          150.723,
+          150.37
+        ],
+        "host": [
+          197.636,
+          197.23
+        ],
+        "listen": [
+          218.09,
+          217.67000000000002
+        ],
+        "page": [
+          226.074,
+          225.65
+        ],
+        "quote": [
+          229.876,
+          229.43
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075
+    },
+    {
+      "engine": "lazy",
+      "mode": "direct",
+      "full": true,
+      "exe_sha256": "ae554c7ab8dad7b09ef031f6f870ef46c26afcf7e99255bdd448012762b1f4a3",
+      "phases": [
+        [
+          0,
+          14129735,
+          37691,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          14129735,
+          37691,
+          0,
+          0,
+          0
+        ]
+      ],
+      "passes": [
+        [
+          28987513084,
+          28940584000,
+          11392
+        ],
+        [
+          30981771542,
+          30867211000,
+          11395
+        ]
+      ],
+      "milestones": {
+        "link": [
+          164.118,
+          163.53
+        ],
+        "output": [
+          164.373,
+          163.78
+        ],
+        "host": [
+          212.347,
+          211.62
+        ],
+        "listen": [
+          232.833,
+          232.07
+        ],
+        "page": [
+          240.951,
+          240.16
+        ],
+        "quote": [
+          244.721,
+          243.92
+        ]
+      },
+      "linked_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+      "linked_bytes": 119800075
+    }
+  ]
+}

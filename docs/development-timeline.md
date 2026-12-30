@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-30 — Checking candidate filtering over loopback
+
+The author asked to continue reducing shared JIT preparation work and specified that tests should run locally. The assistant used the runtime interface closure to build a conservative rejection filter and checked every proposed rejection during a separate local shipping link. Eight complete HTTP trials used private loopback ports and local PostgreSQL, repeating the comparison in reverse order. Mean specialization CPU changed from 58.50 to 46.65 seconds on lazy JIT and from 57.61 to 52.64 seconds on eager JIT. Keep the filter on the experiment branch. Main and bootstrap retain direct checking. [Filter and validation](validation/shipping-warm-requests-20261229/receiver-candidate-filter/README.md)
+
 ## 2026-12-30 — Separating identity preparation from conformance
 
 The author asked to move receiver and target ID lookup outside the check loop, hold capacity and eviction constant, and add a prepared/direct control. They asked for phase CPU and elapsed time, complete cache storage and a default decision based on two-engine evidence. The assistant used twelve serial shipping launches, a shared executable and byte-equivalent selected modules and reports. Mean specialization CPU went from 87.18 to 56.08 s on lazy JIT and from 75.91 to 54.01 s on eager JIT. Keep the cache on the experiment branch. Continue using direct conformance checks on main and bootstrap. [Comparison and evidence](validation/shipping-warm-requests-20261229/prepared-conformance/README.md)
