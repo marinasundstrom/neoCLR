@@ -23,6 +23,15 @@ are hidden by default; `showEmptyNamespaces: true` restores their grouping rows.
 Type navigation and headings show declared names such as Object, String and Char;
 code signatures keep Raven aliases.
 
+## Publisher compatibility
+
+The language grammar update uses the `ravendoc/neoclr-scroll-outline` base
+with RavenDoc’s sample highlighting and sidebar script. Moving directly to
+Raven `5d2a67499` lost `P:System.Collections.SequenceAccess.Item` and
+`M:System.Collections.SequenceAccess.get_Item` in the generated CoreProbe
+cross-reference map. Check both routes and run the website coverage checks
+before switching back to a mainline build.
+
 ## Updating
 
 Select a reviewed immutable commit, then run:

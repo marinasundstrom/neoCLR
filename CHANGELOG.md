@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
+- RavenDoc highlights XML, shell commands, JavaScript, neoIL and other labeled examples locally. The publisher retains the existing `SequenceAccess` indexer links.
+
 - Organized API contracts around application questions. The website now selects guides and reference pages explicitly. Compiler notes and the compiled library format remain in the repository.
 
 - Added a first Raven exercise using the bundled neoCLR collections sample. The guide links to Raven’s language reference and distinguishes the .NET Playground from running on neoCLR.

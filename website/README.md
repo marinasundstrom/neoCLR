@@ -147,6 +147,10 @@ RavenDoc embeds the Raven website's shared Highlight.js lexer and color rules,
 so fenced Raven examples and generated declarations use the same highlighting
 without a CDN. The generic implementation and demonstration site live in Raven.
 
+Label code fences with their language, for example `sh`, `bash`, `xml`,
+`javascript`, `json`, `c`, `rust`, `sql`, `toml`, `http` or `neoil`.
+Use `text` for output. The browser loads additional grammars locally.
+
 ## Analytics
 
 `site.json` restores the existing Google Analytics measurement ID `G-SVXYRRCEEK`
