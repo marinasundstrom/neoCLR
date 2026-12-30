@@ -1,0 +1,124 @@
+{
+  "old": {
+    "export_sha256": "e5ac1aadd124d34c5741b3d0406e8cf2b88582fc30b61af70d3ddde9aba2d148",
+    "final": {
+      "assemblies": 24,
+      "types": 3557,
+      "functions": 12867
+    },
+    "selection": {
+      "types": 3554,
+      "functions": 11397,
+      "excludedTypes": 409,
+      "excludedFunctions": 5718,
+      "hostRoots": 273
+    },
+    "specialization": {
+      "functionCloneCount": 6115,
+      "functionCount": 11395,
+      "methods": 6427,
+      "referenceArrayBackings": 82,
+      "typeCount": 3554,
+      "types": 2447
+    },
+    "dispatch": {
+      "charObjectDispatch": {
+        "rows": 1,
+        "targets": 1,
+        "ordered_target_identities": "4461fc3c63b8055f61301264cd1d4e2e5f6211078200d48067ec31a885501c7a"
+      },
+      "classVirtualDispatch": {
+        "rows": 18,
+        "targets": 19,
+        "ordered_target_identities": "d4e0d1dce58d524b4694b91f685b3267a9cc8d2485cd20595fc0e09beef20913"
+      },
+      "interfaceDispatch": {
+        "rows": 599,
+        "targets": 2556,
+        "ordered_target_identities": "bb8ed3e5d5bb849027df02cb8709b44110779a0fe232c8510e9f781222b2754b"
+      },
+      "objectDisplayDispatch": {
+        "rows": 3,
+        "targets": 1387,
+        "ordered_target_identities": "9f01be37ff0ba22fa7673e7f8db02fc335664bf48fd2f88f2a5a83a25b098e88"
+      },
+      "scalarInterfaceDispatch": {
+        "rows": 1,
+        "targets": 1,
+        "ordered_target_identities": "179fc733607f15deebe5d80177727e385b7fa2828af4414cd8c08b3ffbccd899"
+      },
+      "stringInterfaceDispatch": {
+        "rows": 5,
+        "targets": 5,
+        "ordered_target_identities": "22c9316183f76b06fd45f9dbeab7eb89792a61eba7adce3efa51e2a580deb91b"
+      }
+    },
+    "dispatch_raw": "5cec0afae45e7f54152a325d823daa1f795f0429927b1d544f3ecd130736ce37",
+    "host_root_names_and_signatures": "443d3bc1a5e0f9844d920af87c345e107300341ec3cce450db248fa1fe9b94db",
+    "reflection_retention": "da0cf47b2ec7248dd353dca327baeb90ce239385b76312f2920846786d047acc",
+    "dynamic_access": "5466b2df4d0cb2f319acdc2ccb4e6b4510e6aa19f2b9b3354a3ff4e3f336aac1"
+  },
+  "new": {
+    "export_sha256": "9daa180cd0bf5c03971d675581fd868cd5bd0976d0c2ec12fff7a33ada381465",
+    "final": {
+      "assemblies": 24,
+      "types": 3557,
+      "functions": 12868
+    },
+    "selection": {
+      "types": 3554,
+      "functions": 11398,
+      "excludedTypes": 413,
+      "excludedFunctions": 5739,
+      "hostRoots": 273
+    },
+    "specialization": {
+      "functionCloneCount": 6116,
+      "functionCount": 11396,
+      "methods": 6428,
+      "referenceArrayBackings": 82,
+      "typeCount": 3554,
+      "types": 2447
+    },
+    "dispatch": {
+      "charObjectDispatch": {
+        "rows": 1,
+        "targets": 1,
+        "ordered_target_identities": "4461fc3c63b8055f61301264cd1d4e2e5f6211078200d48067ec31a885501c7a"
+      },
+      "classVirtualDispatch": {
+        "rows": 18,
+        "targets": 19,
+        "ordered_target_identities": "d4e0d1dce58d524b4694b91f685b3267a9cc8d2485cd20595fc0e09beef20913"
+      },
+      "interfaceDispatch": {
+        "rows": 599,
+        "targets": 2556,
+        "ordered_target_identities": "bb8ed3e5d5bb849027df02cb8709b44110779a0fe232c8510e9f781222b2754b"
+      },
+      "objectDisplayDispatch": {
+        "rows": 3,
+        "targets": 1387,
+        "ordered_target_identities": "9f01be37ff0ba22fa7673e7f8db02fc335664bf48fd2f88f2a5a83a25b098e88"
+      },
+      "scalarInterfaceDispatch": {
+        "rows": 1,
+        "targets": 1,
+        "ordered_target_identities": "179fc733607f15deebe5d80177727e385b7fa2828af4414cd8c08b3ffbccd899"
+      },
+      "stringInterfaceDispatch": {
+        "rows": 5,
+        "targets": 5,
+        "ordered_target_identities": "22c9316183f76b06fd45f9dbeab7eb89792a61eba7adce3efa51e2a580deb91b"
+      }
+    },
+    "dispatch_raw": "19f2fb9c966e70972e2bd927cdf2676006da062cbe02ab3388f6091282e79c36",
+    "host_root_names_and_signatures": "66dd7a71fae8d43f0c79b7f9421feb5f4f5c2e9801e7be54ae4237f1e0406c33",
+    "reflection_retention": "da0cf47b2ec7248dd353dca327baeb90ce239385b76312f2920846786d047acc",
+    "dynamic_access": "5466b2df4d0cb2f319acdc2ccb4e6b4510e6aa19f2b9b3354a3ff4e3f336aac1"
+  },
+  "added": [
+    "[\"NeoMetadata_2C370AA92DEA05391667AD7D0EBB2CECA05071FD9319DEDDFACB1F0A68577FF8.T_4E656F2E556E697473_556E6974506C616365686F6C646572.M_556E737570706F72746564\",[],[{\"Named\":\"NeoMetadata_2C370AA92DEA05391667AD7D0EBB2CECA05071FD9319DEDDFACB1F0A68577FF8.T_4E656F2E556E697473_4D617373556E6974\"}],false,[\"String\"],{\"Named\":\"NeoMetadata_2C370AA92DEA05391667AD7D0EBB2CECA05071FD9319DEDDFACB1F0A68577FF8.T_4E656F2E556E697473_4D617373556E6974\"}]"
+  ],
+  "removed": []
+}

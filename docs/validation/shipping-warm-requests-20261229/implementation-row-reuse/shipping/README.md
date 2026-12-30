@@ -32,6 +32,8 @@ With the production direct selector, launch to the first verified page took 5m 5
 
 A local release build of `786bddd45` reached the listener at **10m 29.5s**, returned the first English parcel quote page at **10m 45.7s**, and returned the first PostgreSQL quote at **10m 54.4s**. A POST of 2.5 kg to Sweden produced SEK 120.00. All three times start at process launch. This single fresh-process run used a private loopback port and the production verifier. Of the 26 fingerprinted inputs, only `Neo.Units.dll` differed from the earlier qualification. Earlier production LazyJIT pages took 5m 57s and 6m 07s on the same workload. The runs span different builds and host conditions; this comparison does not isolate a cause for the longer launch. [Measurements and fingerprints](production-lazy-20261230.json)
 
+The [matched-input follow-up](../../startup-consolidation/README.md) compares the graphs and separates elapsed time from process CPU.
+
 ## Memory and correctness
 
 Every cached pass returned 45,317 previously resolved methods and 28,274 missing Object overrides from 80,160 searches (91.8% hits). The map retained 6,569 entries and reported capacity for 7,168. Dropping it at the end of selection freed exactly one allocation of 270,344 requested bytes in every pass. The keys and values contain only inline row indices. This measures the table’s final allocation, excluding temporary overlap while it grows and allocator rounding. The direct configuration freed zero table bytes. Process peak RSS ranged from 1639 to 2817 MiB in direct trials and 1335 to 2195 MiB in cached trials.

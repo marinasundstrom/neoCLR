@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-30 — Separating Shipping startup from concurrent library work
+
+The author asked why the first Shipping page took 10m 45.7s after earlier runs around six minutes. They explained that they had independently changed Neo.Units and were continuing work in System.Time and Neo.Units. The assistant used private copies of the 26 launch inputs and compared the retained selector output. The newer Units library added one selected specialization; the ordered dispatch targets and reflection-retention report matched. The historical executable also reproduced a longer launch. The author directed that both verifier signature projections remain experimental pending a whole-startup benefit. The assistant recommended measuring demand for reflection and boxing helpers before attempting to defer their materialization. [Measurements, uncertainties and proposed experiment](validation/shipping-warm-requests-20261229/startup-consolidation/README.md)
+
 ## 2026-12-30 — Naming the monetary rate
 
 The author wanted a rate between money and elapsed time, analogous to metres per second, and chose `MoneyPerDuration` after discussing `BillingRate` and `MoneyRate`. They asked to keep it in `Neo.Units` and retain both operators. The assistant renamed the extension to `MoneyDurationOperators`. The [consumer check](../extensions/Neo.Units/tests/MoneyPerDurationChecks.rvn) expresses the author’s example of a ten-dollar hourly rate applied to a duration.
