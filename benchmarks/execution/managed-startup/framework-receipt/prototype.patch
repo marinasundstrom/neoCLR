@@ -1,0 +1,290 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 160e7eac06..324b77e313 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -670,0 +671 @@ dependencies = [
++ "libc",
+@@ -674,0 +676 @@ dependencies = [
++ "sha2",
+diff --git a/runtime/codegen/Cargo.toml b/runtime/codegen/Cargo.toml
+index ac4fe58f39..ee3825504a 100644
+--- a/runtime/codegen/Cargo.toml
++++ b/runtime/codegen/Cargo.toml
+@@ -24,0 +25,6 @@ object = { version = "=0.36.7", default-features = false, features = ["read", "s
++
++[dependencies.sha2]
++version = "0.10"
++
++[dependencies.libc]
++version = "0.2"
+diff --git a/runtime/codegen/examples/framework-fixture.rs b/runtime/codegen/examples/framework-fixture.rs
+new file mode 100644
+index 0000000000..c6d94e9500
+--- /dev/null
++++ b/runtime/codegen/examples/framework-fixture.rs
+@@ -0,0 +1,25 @@
++use neoclr::metadata::{Instruction, SequencePoint};
++use neoclr::metadata_container::{decode_envelope, write_module};
++fn main() -> Result<(), Box<dyn std::error::Error>> {
++    let args: Vec<_> = std::env::args_os().collect();
++    let mut m = decode_envelope(&std::fs::read(&args[2])?).map_err(|e| e.to_string())?;
++    if args[1] == "dependency" {
++        let f = m.functions.iter_mut().find(|f| !f.body.is_empty()).unwrap();
++        if let Some(point) = f.sequence_points.first_mut() {
++            point.document.push_str(".new");
++        } else {
++            f.sequence_points.push(SequencePoint {
++                instruction: 0,
++                document: "modified.rvn".into(),
++                line: 1,
++                column: 1,
++            });
++        }
++    } else {
++        let f = m.functions.iter_mut().find(|f| f.name == m.entry).unwrap();
++        f.body = vec![Instruction::Pop, Instruction::Return];
++        f.sequence_points.clear();
++    }
++    std::fs::write(&args[3], write_module(&m).map_err(|e| e.to_string())?)?;
++    Ok(())
++}
+diff --git a/runtime/codegen/src/jit.rs b/runtime/codegen/src/jit.rs
+index 70067df7ac..4a1a2a2938 100644
+--- a/runtime/codegen/src/jit.rs
++++ b/runtime/codegen/src/jit.rs
+@@ -355,0 +356,2 @@ impl PreparedManaged {
++        unsafe extern "C" { fn startup_alloc_mark(); }
++        unsafe { startup_alloc_mark(); }
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index 14346e19e7..a079a16a58 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -2,0 +3 @@
++mod receipt;
+@@ -821 +822,12 @@ fn run_internal(
+-    let mut modules = read_modules(&inputs)?.into_iter();
++    let load_cpu = receipt::cpu();
++    let experimental = std::env::var_os("FRAMEWORK_RECEIPT_DIR");
++    let (modules, mut prepared_seed) = if let Some(dir) = experimental {
++        if managed_jit != 1 || !closed || inspect || inputs.len() < 2 {
++            return Err("receipt requires explicit closed-world managed JIT".into());
++        }
++        receipt::load(Path::new(&dir), &inputs, Path::new(system_path.ok_or("missing seed")?),
++                      Path::new(&args[3]))?
++    } else {
++        (read_modules(&inputs)?, None)
++    };
++    let mut modules = modules.into_iter();
+@@ -827 +839 @@ fn run_internal(
+-            read_module(Path::new(path)).map(|system| linking::RuntimeContext {
++            prepared_seed.take().map(Ok).unwrap_or_else(|| read_module(Path::new(path))).map(|system| linking::RuntimeContext {
+@@ -866,0 +879 @@ fn run_internal(
++    eprintln!("LOAD {} {}", receipt::cpu() - load_cpu, load_seconds);
+@@ -899,0 +913,6 @@ fn run_internal(
++    if let Some(prefix) = std::env::var_os("FRAMEWORK_AUDIT_DIR") {
++        let dir = Path::new(&prefix);
++        let (module, report) = selection.as_ref().ok_or("missing selection")?;
++        fs::write(dir.join("module.neox"), neoclr::metadata_container::write_module(module).map_err(|e| e.to_string())?)?;
++        serde_json::to_writer(fs::File::create(dir.join("report.json"))?, report)?;
++    }
+diff --git a/runtime/codegen/src/main.rs b/runtime/codegen/src/main.rs
+index 7677f1aac8..03470bf5f8 100644
+--- a/runtime/codegen/src/main.rs
++++ b/runtime/codegen/src/main.rs
+@@ -0,0 +1,33 @@
++// Diagnostic build only. Count requested Rust allocation bytes, including new
++// realloc sizes. These counters exclude allocations made inside the native host.
++use std::alloc::{GlobalAlloc, Layout, System};
++use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
++
++struct CountingAllocator;
++static CALLS: AtomicU64 = AtomicU64::new(0);
++static BYTES: AtomicU64 = AtomicU64::new(0);
++#[global_allocator]
++static ALLOCATOR: CountingAllocator = CountingAllocator;
++
++unsafe impl GlobalAlloc for CountingAllocator {
++    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
++        CALLS.fetch_add(1, Relaxed);
++        BYTES.fetch_add(layout.size() as u64, Relaxed);
++        unsafe { System.alloc(layout) }
++    }
++    unsafe fn dealloc(&self, pointer: *mut u8, layout: Layout) {
++        unsafe { System.dealloc(pointer, layout) }
++    }
++    unsafe fn realloc(&self, pointer: *mut u8, layout: Layout, size: usize) -> *mut u8 {
++        CALLS.fetch_add(1, Relaxed);
++        BYTES.fetch_add(size as u64, Relaxed);
++        unsafe { System.realloc(pointer, layout, size) }
++    }
++}
++#[unsafe(no_mangle)]
++pub extern "C" fn startup_alloc_mark() {
++    let mut cpu = unsafe { std::mem::zeroed() };
++    assert_eq!(unsafe { libc::clock_gettime(libc::CLOCK_PROCESS_CPUTIME_ID, &mut cpu) }, 0);
++    eprintln!("ENTRY {} {}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos(), cpu.tv_sec as f64 + cpu.tv_nsec as f64 * 1e-9);
++    eprintln!("ALLOC {} {}", CALLS.load(Relaxed), BYTES.load(Relaxed));
++}
+diff --git a/runtime/codegen/src/receipt.rs b/runtime/codegen/src/receipt.rs
+new file mode 100644
+index 0000000000..5f00efc430
+--- /dev/null
++++ b/runtime/codegen/src/receipt.rs
+@@ -0,0 +1,133 @@
++//! Private, same-user experiment for standalone native framework images.
++use sha2::{Digest, Sha256};
++use std::io::{Read, Write};
++use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
++use std::path::Path;
++use std::{fs, time::Instant};
++type Error = Box<dyn std::error::Error>;
++
++pub(super) fn cpu() -> f64 {
++    let mut t = unsafe { std::mem::zeroed() };
++    assert_eq!(
++        unsafe { libc::clock_gettime(libc::CLOCK_PROCESS_CPUTIME_ID, &mut t) },
++        0
++    );
++    t.tv_sec as f64 + t.tv_nsec as f64 * 1e-9
++}
++
++fn field(key: &mut Sha256, data: &[u8]) {
++    key.update((data.len() as u64).to_le_bytes());
++    key.update(data);
++}
++
++pub fn load(
++    dir: &Path,
++    paths: &[&Path],
++    seed: &Path,
++    host: &Path,
++) -> Result<(Vec<neoclr::Module>, Option<neoclr::Module>), Error> {
++    let app = super::read_module(paths[0])?;
++    let images = paths[1..]
++        .iter()
++        .copied()
++        .chain([seed])
++        .map(super::read_module_bytes)
++        .collect::<Result<Vec<_>, _>>()?;
++    let started = Instant::now();
++    let start_cpu = cpu();
++    let meta = fs::symlink_metadata(dir)?;
++    if !meta.is_dir() || meta.uid() != unsafe { libc::geteuid() } || meta.mode() & 0o077 != 0 {
++        return Err("receipt cache must be a private owned directory".into());
++    }
++    let mut key = Sha256::new();
++    field(&mut key, b"native-framework-cbor-v1");
++    // Pin the actual verifier/contract build, host adapter and all options in
++    // this narrow CLI profile. Input roles and dependency order are significant.
++    for path in [std::env::current_exe()?.as_path(), host] {
++        let mut digest = Sha256::new();
++        std::io::copy(&mut fs::File::open(path)?, &mut digest)?;
++        field(&mut key, &digest.finalize());
++    }
++    let cli = std::env::args_os().skip(6).collect::<Vec<_>>();
++    let mut options = cli.iter();
++    while let Some(option) = options.next() {
++        field(&mut key, option.as_encoded_bytes());
++        match option.to_str() {
++            Some("--module" | "--system") => {
++                options.next().ok_or("missing image")?;
++            }
++            Some("--object-root") => {
++                let root = options.next().ok_or("missing object root")?;
++                let row = paths[1..]
++                    .iter()
++                    .position(|p| *p == Path::new(root))
++                    .ok_or("unknown object root")?;
++                field(&mut key, &(row as u64).to_le_bytes());
++            }
++            Some(s) if s.starts_with("--") => (),
++            _ => return Err("unsupported argument in receipt profile".into()),
++        }
++    }
++    for image in &images {
++        if !image.starts_with(b"NEOX") || !matches!(image.get(18..20), Some([2..=4, 0])) {
++            return Err("receipt requires native binary framework metadata".into());
++        }
++        field(&mut key, image);
++    }
++    let key = key.finalize();
++    let path = dir.join("framework.receipt");
++    let magic = b"NEO-FW1\n";
++    let hit = match fs::OpenOptions::new()
++        .read(true)
++        .custom_flags(libc::O_NOFOLLOW)
++        .open(&path)
++    {
++        Ok(mut f) => {
++            let m = f.metadata()?;
++            if !m.is_file() || m.uid() != meta.uid() || m.mode() & 0o077 != 0 || m.len() != 40 {
++                return Err("invalid framework receipt".into());
++            }
++            let mut receipt = [0; 40];
++            f.read_exact(&mut receipt)?;
++            if &receipt[..8] != magic {
++                return Err("incompatible framework receipt".into());
++            }
++            receipt[8..] == key[..]
++        }
++        Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
++        Err(e) => return Err(e.into()),
++    };
++    let lookup = cpu() - start_cpu;
++    let decode = cpu();
++    let mut modules = vec![app];
++    for image in images {
++        let module = if hit {
++            neoclr::metadata_container::decode_receipted_framework(&image)
++        } else {
++            neoclr::metadata_container::decode_envelope(&image)
++        }.map_err(|e| e.to_string())?;
++        modules.push(module);
++    }
++    let seed = modules.pop();
++    let decode_seconds = cpu() - decode;
++    if !hit {
++        let tmp = dir.join(format!("receipt.{}.tmp", std::process::id()));
++        let mut f = fs::OpenOptions::new()
++            .write(true)
++            .create_new(true)
++            .mode(0o600)
++            .open(&tmp)?;
++        f.write_all(magic)?;
++        f.write_all(&key)?;
++        fs::rename(tmp, path)?;
++    }
++    eprintln!(
++        "RECEIPT {} {} {} {} {}",
++        if hit { "hit" } else { "built" },
++        lookup,
++        decode_seconds,
++        cpu() - start_cpu,
++        started.elapsed().as_secs_f64()
++    );
++    Ok((modules, seed))
++}
+diff --git a/src/metadata_container.rs b/src/metadata_container.rs
+index 8ade3afffc..6b582b1855 100644
+--- a/src/metadata_container.rs
++++ b/src/metadata_container.rs
+@@ -324,0 +325,10 @@ pub fn decode_envelope(image: &[u8]) -> Result<Module, Fault> {
++/// Experiment only. Caller has authenticated these exact framework bytes as
++/// having passed this executable's native structural validation.
++pub fn decode_receipted_framework(image: &[u8]) -> Result<Module, Fault> {
++    let (version, bytes) = execution_payload_profile(image, true)?;
++    if !matches!(version, 2..=4) {
++        return Err(invalid("unsupported receipt schema"));
++    }
++    crate::native_binary::deserialize(bytes)
++}
++
+diff --git a/src/native_binary.rs b/src/native_binary.rs
+index 26e4c10b26..ec2136337c 100644
+--- a/src/native_binary.rs
++++ b/src/native_binary.rs
+@@ -41,0 +42,4 @@ pub(crate) fn decode(data: &[u8], library: bool, expanded: bool) -> Result<Modul
++    deserialize(data)
++}
++
++pub(crate) fn deserialize(data: &[u8]) -> Result<Module, Fault> {

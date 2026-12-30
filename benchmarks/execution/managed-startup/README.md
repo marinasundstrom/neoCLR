@@ -74,3 +74,5 @@ neoCLR measures metadata loading, selection and verification, each specializatio
 For the CoreCLR counter-only control, run `profile.py` with `--counters-only --policies default no-r2r` and a fresh results path. It reads the same startup-hook counters with EventPipe disabled.
 
 The [timing and phase tables](results/measurements.md) retain the separate units and scopes. The [input manifest](results/inputs.json) identifies the executables, application images, runtime configuration files and libraries. Raw [console trials](results/console.jsonl), [web trials](results/web.jsonl) and [diagnostic summaries](results/profiles.jsonl) support further comparisons.
+
+The [framework validation receipt experiment](framework-receipt/README.md) measures which native metadata checks can be reused across fresh JIT processes.
