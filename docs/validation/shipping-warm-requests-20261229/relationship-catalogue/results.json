@@ -1,0 +1,300 @@
+{
+  "binary": "4449bf81fd3de0356143776b8e884a5ba69121f361fab3fadbaac64722371640",
+  "inputs": {
+    "ShippingQuotes.dll": "fecc5191981c1cea73e6ee188a1143922507e74cfd8e3942673b20c78ec21485",
+    "qualified-host.dylib": "e4eae980b233f04fe15fe0a25341c67c8565c54ea230c1fc4524665c5f993feb",
+    "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+    "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+    "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+    "System.Data.PostgreSql.dll": "c97f08d2826bfeae1b28e65a9cc4ee369f3bf7a7b34bbc82d0a1faff5266875c",
+    "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+    "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+    "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+    "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+    "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+    "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+    "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+    "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+    "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+    "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+    "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+    "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+    "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+    "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+    "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+    "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+    "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+    "Neo.Units.dll": "60eefa59d120237133834fbdafb095abfd7100f5dde12fb8b2b53a1bae130872",
+    "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+    "ShippingQuotes.reflection.json": "604136a0c430c386c6e68f8b508fc804c480511cf3c2f74efe9d6104c7f8ed82"
+  },
+  "warnings": [
+    "warning: DAM2001: Neo.DependencyInjection.DefaultServiceCollection.Build instruction 37 -> Neo.DependencyInjection.ConstructorPlan.Prepare parameter 0: cannot prove dynamic member requirement 3; annotate the incoming TypeInfo parameter or supply explicit retention",
+    "warning: DAM2001: Neo.Web.JsonBodyPlan.Create instruction 121 -> System.Introspection.TypeInfo.GetConstructors receiver: cannot prove dynamic member requirement 3; annotate the incoming TypeInfo parameter or supply explicit retention",
+    "warning: DAM2001: Neo.Web.JsonBodyPlan.Create instruction 161 -> System.Introspection.TypeInfo.GetProperties receiver: cannot prove dynamic member requirement 512; annotate the incoming TypeInfo parameter or supply explicit retention",
+    "warning: DAM2001: System.Data.Xml.XmlObjectMapping.Create instruction 184 -> System.Introspection.TypeInfo.GetProperties receiver: cannot prove dynamic member requirement 512; annotate the incoming TypeInfo parameter or supply explicit retention",
+    "warning: DAM2004: dynamic-dispatch implementation bodies are not analyzed; reflection inside them may require explicit retention"
+  ],
+  "selected_matrix": "9daa180cd0bf5c03971d675581fd868cd5bd0976d0c2ec12fff7a33ada381465",
+  "selected_on_demand": "20bfd20e81049819f11c5978a68b0b733d914602ddb723730010672c1b76a5d3",
+  "matrix_tokens": "fa03cffad037d64d66bfc40e32fb12274645c8640d5a4a4849fd031d9544a0c8",
+  "projected_tokens": "d1ef1ac71bf6a330826b9017040b7cf19289544b5404e63429d4c7443937861c",
+  "export_comparison": {
+    "unchanged_report": true,
+    "other_functions": 12861,
+    "relocated_definitions": 2,
+    "matrix_assignability_bodies": 7,
+    "projected_assignability_bodies": 3,
+    "reordered_closed_handles": 1286,
+    "open_handles": 455
+  },
+  "body_hashes": {
+    "page": "9e561750a4f2fbc5cebee21ce365704f111c8d6048ddafbfc508db9ed971ccda",
+    "quote": "668ff6be8b3c1df5acee3aa0dbaf2e06e1d9641277eed876efbd1d5fc5be746e"
+  },
+  "audited_pairs_and_positives": [
+    11792356,
+    13267
+  ],
+  "reversed_query": [
+    [
+      1795,
+      134,
+      0,
+      51000
+    ]
+  ],
+  "runs": {
+    "eager-1": {
+      "phase_cpu_ms": 46391.771,
+      "remap_cpu_ms": 0.0,
+      "first_query_ms": 367.276,
+      "repeated_14_queries_ms": 0.349,
+      "all_32_queries_ms": 368.417,
+      "root_publication_cpu_ms": 362.451,
+      "catalogue_bytes": [],
+      "clone_malloc_delta": [],
+      "handles_malloc_delta": [],
+      "peak_rss_bytes": 2217869312,
+      "milestones": {
+        "listener": {
+          "elapsed_s": 283.234942166,
+          "cpu_s": 260.78,
+          "resident_bytes": 1187414016
+        },
+        "page": {
+          "elapsed_s": 291.664104166,
+          "cpu_s": 269.04,
+          "resident_bytes": 1297842176
+        },
+        "quote": {
+          "elapsed_s": 295.696996791,
+          "cpu_s": 273.0,
+          "resident_bytes": 1204174848
+        }
+      }
+    },
+    "pair-1": {
+      "phase_cpu_ms": 107.661,
+      "remap_cpu_ms": 0.0,
+      "first_query_ms": 171.876,
+      "repeated_14_queries_ms": 0.516,
+      "all_32_queries_ms": 174.026,
+      "root_publication_cpu_ms": 361.682,
+      "catalogue_bytes": [],
+      "clone_malloc_delta": [
+        [
+          213046272
+        ]
+      ],
+      "handles_malloc_delta": [
+        [
+          1651168
+        ]
+      ],
+      "peak_rss_bytes": 2670854144,
+      "milestones": {
+        "listener": {
+          "elapsed_s": 209.78858749999998,
+          "cpu_s": 203.7,
+          "resident_bytes": 1197244416
+        },
+        "page": {
+          "elapsed_s": 218.6024085,
+          "cpu_s": 212.25,
+          "resident_bytes": 1070694400
+        },
+        "quote": {
+          "elapsed_s": 222.60581879199998,
+          "cpu_s": 216.19,
+          "resident_bytes": 1097678848
+        }
+      }
+    },
+    "compact-1": {
+      "phase_cpu_ms": 13087.551,
+      "remap_cpu_ms": 0.584,
+      "first_query_ms": 212.103,
+      "repeated_14_queries_ms": 0.3,
+      "all_32_queries_ms": 213.108,
+      "root_publication_cpu_ms": 452.641,
+      "catalogue_bytes": [
+        [
+          71576
+        ]
+      ],
+      "clone_malloc_delta": [],
+      "handles_malloc_delta": [],
+      "peak_rss_bytes": 2455142400,
+      "milestones": {
+        "listener": {
+          "elapsed_s": 222.232551917,
+          "cpu_s": 213.55,
+          "resident_bytes": 714932224
+        },
+        "page": {
+          "elapsed_s": 230.642769708,
+          "cpu_s": 221.78,
+          "resident_bytes": 791805952
+        },
+        "quote": {
+          "elapsed_s": 234.636657542,
+          "cpu_s": 225.72,
+          "resident_bytes": 760840192
+        }
+      }
+    },
+    "compact-2": {
+      "phase_cpu_ms": 13586.452,
+      "remap_cpu_ms": 0.57,
+      "first_query_ms": 172.728,
+      "repeated_14_queries_ms": 0.344,
+      "all_32_queries_ms": 173.759,
+      "root_publication_cpu_ms": 355.01,
+      "catalogue_bytes": [
+        [
+          71576
+        ]
+      ],
+      "clone_malloc_delta": [],
+      "handles_malloc_delta": [],
+      "peak_rss_bytes": 2301018112,
+      "milestones": {
+        "listener": {
+          "elapsed_s": 229.351938375,
+          "cpu_s": 219.24,
+          "resident_bytes": 537952256
+        },
+        "page": {
+          "elapsed_s": 238.07610225,
+          "cpu_s": 227.76,
+          "resident_bytes": 717619200
+        },
+        "quote": {
+          "elapsed_s": 242.1596275,
+          "cpu_s": 231.76,
+          "resident_bytes": 633765888
+        }
+      }
+    },
+    "pair-2": {
+      "phase_cpu_ms": 120.289,
+      "remap_cpu_ms": 0.0,
+      "first_query_ms": 171.069,
+      "repeated_14_queries_ms": 0.494,
+      "all_32_queries_ms": 172.996,
+      "root_publication_cpu_ms": 358.367,
+      "catalogue_bytes": [],
+      "clone_malloc_delta": [
+        [
+          213046272
+        ]
+      ],
+      "handles_malloc_delta": [
+        [
+          1651168
+        ]
+      ],
+      "peak_rss_bytes": 2834317312,
+      "milestones": {
+        "listener": {
+          "elapsed_s": 239.625881375,
+          "cpu_s": 224.12,
+          "resident_bytes": 1865613312
+        },
+        "page": {
+          "elapsed_s": 247.968626292,
+          "cpu_s": 232.36,
+          "resident_bytes": 1652441088
+        },
+        "quote": {
+          "elapsed_s": 252.118109667,
+          "cpu_s": 236.37,
+          "resident_bytes": 1559117824
+        }
+      }
+    },
+    "eager-2": {
+      "phase_cpu_ms": 46158.294,
+      "remap_cpu_ms": 0.0,
+      "first_query_ms": 362.978,
+      "repeated_14_queries_ms": 0.319,
+      "all_32_queries_ms": 364.04,
+      "root_publication_cpu_ms": 356.587,
+      "catalogue_bytes": [],
+      "clone_malloc_delta": [],
+      "handles_malloc_delta": [],
+      "peak_rss_bytes": 2943074304,
+      "milestones": {
+        "listener": {
+          "elapsed_s": 280.755015792,
+          "cpu_s": 267.53,
+          "resident_bytes": 1245216768
+        },
+        "page": {
+          "elapsed_s": 288.936657917,
+          "cpu_s": 275.65999999999997,
+          "resident_bytes": 1274855424
+        },
+        "quote": {
+          "elapsed_s": 292.915722167,
+          "cpu_s": 279.58,
+          "resident_bytes": 1296547840
+        }
+      }
+    },
+    "compact-eagerjit": {
+      "phase_cpu_ms": 13197.83,
+      "remap_cpu_ms": 0.531,
+      "first_query_ms": 0.277,
+      "repeated_14_queries_ms": 0.187,
+      "all_32_queries_ms": 0.624,
+      "root_publication_cpu_ms": 0.0,
+      "catalogue_bytes": [
+        [
+          71576
+        ]
+      ],
+      "clone_malloc_delta": [],
+      "handles_malloc_delta": [],
+      "peak_rss_bytes": 2575974400,
+      "milestones": {
+        "listener": {
+          "elapsed_s": 340.58682616600004,
+          "cpu_s": 327.32,
+          "resident_bytes": 1419083776
+        },
+        "page": {
+          "elapsed_s": 340.617226125,
+          "cpu_s": 327.33,
+          "resident_bytes": 1419296768
+        },
+        "quote": {
+          "elapsed_s": 340.66039258300003,
+          "cpu_s": 327.35,
+          "resident_bytes": 1399209984
+        }
+      }
+    }
+  }
+}
