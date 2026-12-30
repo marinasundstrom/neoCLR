@@ -1,0 +1,343 @@
+{
+  "run": {
+    "binary": "abab1b6bb26252ecc6225cdf4892f81130205cc9a513ecb503bcb6a23a721e3e",
+    "inputs": {
+      "ShippingQuotes.dll": "fecc5191981c1cea73e6ee188a1143922507e74cfd8e3942673b20c78ec21485",
+      "qualified-host.dylib": "e4eae980b233f04fe15fe0a25341c67c8565c54ea230c1fc4524665c5f993feb",
+      "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+      "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+      "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+      "System.Data.PostgreSql.dll": "c97f08d2826bfeae1b28e65a9cc4ee369f3bf7a7b34bbc82d0a1faff5266875c",
+      "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+      "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+      "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+      "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+      "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+      "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+      "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+      "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+      "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+      "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+      "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+      "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+      "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+      "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+      "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+      "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+      "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+      "Neo.Units.dll": "60eefa59d120237133834fbdafb095abfd7100f5dde12fb8b2b53a1bae130872",
+      "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+      "ShippingQuotes.reflection.json": "604136a0c430c386c6e68f8b508fc804c480511cf3c2f74efe9d6104c7f8ed82"
+    },
+    "verified": {
+      "page": "Parcel quote",
+      "quote": "SEK 120.00"
+    },
+    "listener": 2027,
+    "page": 2054,
+    "quote": 2087,
+    "selected_sha256": "9daa180cd0bf5c03971d675581fd868cd5bd0976d0c2ec12fff7a33ada381465"
+  },
+  "intervals": {
+    "listener": {
+      "interval": {
+        "calls": 30,
+        "distinct_pairs": 18,
+        "source_rows": 18,
+        "target_columns": 16,
+        "positive_calls": 30,
+        "negative_calls": 0,
+        "positive_pairs": 18,
+        "negative_pairs": 0
+      },
+      "cumulative": {
+        "calls": 30,
+        "distinct_pairs": 18,
+        "source_rows": 18,
+        "target_columns": 16,
+        "positive_calls": 30,
+        "negative_calls": 0,
+        "positive_pairs": 18,
+        "negative_pairs": 0
+      }
+    },
+    "page": {
+      "interval": {
+        "calls": 1,
+        "distinct_pairs": 1,
+        "source_rows": 1,
+        "target_columns": 1,
+        "positive_calls": 1,
+        "negative_calls": 0,
+        "positive_pairs": 1,
+        "negative_pairs": 0
+      },
+      "cumulative": {
+        "calls": 31,
+        "distinct_pairs": 18,
+        "source_rows": 18,
+        "target_columns": 16,
+        "positive_calls": 31,
+        "negative_calls": 0,
+        "positive_pairs": 18,
+        "negative_pairs": 0
+      }
+    },
+    "quote": {
+      "interval": {
+        "calls": 1,
+        "distinct_pairs": 1,
+        "source_rows": 1,
+        "target_columns": 1,
+        "positive_calls": 1,
+        "negative_calls": 0,
+        "positive_pairs": 1,
+        "negative_pairs": 0
+      },
+      "cumulative": {
+        "calls": 32,
+        "distinct_pairs": 18,
+        "source_rows": 18,
+        "target_columns": 16,
+        "positive_calls": 32,
+        "negative_calls": 0,
+        "positive_pairs": 18,
+        "negative_pairs": 0
+      }
+    }
+  },
+  "closed_descriptors": 3434,
+  "open_descriptors": 455,
+  "observed_handles": {
+    "7": {
+      "Named": "NeoMetadata_5ED2BBDF05A4755366827AC742D9F9D81753E53F0FB7C2873C43192626D59DD6.T_4E656F2E436F6E66696775726174696F6E_436F6E66696775726174696F6E"
+    },
+    "16": {
+      "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_576562536572766572"
+    },
+    "25": {
+      "Named": "NeoMetadata_B81D76DCB3184F6F9405415741A2791CB92B9A7DA73862966E0E667905DDDCA0.T__51756F74655669657773"
+    },
+    "48": {
+      "Named": "NeoMetadata_5F57EC182F1E58225ED50CE29B7243ADA8BDD3594530E28661BC20D8D761D631.T_4E656F2E4C6F6767696E67_4C6F67676572466163746F7279"
+    },
+    "52": {
+      "Named": "NeoMetadata_D248F1499F4E08843703F49AA36BA225DDE4865DB6B82916102F75D12587CF89.T_4E656F2E4F7074696F6E73_4F7074696F6E736031$aot_shape_2567"
+    },
+    "66": {
+      "Named": "NeoMetadata_D248F1499F4E08843703F49AA36BA225DDE4865DB6B82916102F75D12587CF89.T_4E656F2E4F7074696F6E73_4F7074696F6E73466163746F72796031$aot_shape_2978"
+    },
+    "71": {
+      "Named": "NeoMetadata_D248F1499F4E08843703F49AA36BA225DDE4865DB6B82916102F75D12587CF89.T_4E656F2E4F7074696F6E73_436F6E6669677572654F7074696F6E736031$aot_shape_2974"
+    },
+    "91": {
+      "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E5765622E48747470_48747470526573756C744D6170706572"
+    },
+    "108": {
+      "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E5765622E48747470_48747470466F726D617474696E674F7074696F6E73"
+    },
+    "128": {
+      "Named": "NeoMetadata_B81D76DCB3184F6F9405415741A2791CB92B9A7DA73862966E0E667905DDDCA0.T__4D617373586D6C436F6E766572746572"
+    },
+    "130": {
+      "Named": "NeoMetadata_B81D76DCB3184F6F9405415741A2791CB92B9A7DA73862966E0E667905DDDCA0.T__536869706D656E7453746F7265"
+    },
+    "134": {
+      "Named": "NeoMetadata_B81D76DCB3184F6F9405415741A2791CB92B9A7DA73862966E0E667905DDDCA0.T__506F7374677265735368697070696E675261746573"
+    },
+    "438": {
+      "Named": "NeoMetadata_9340B1C9BA5B96EB11108C1B46B19184FF153A2B3F60552E0B7E0DF0C126F086.T_4E656F2E436F6E66696775726174696F6E_44656661756C74436F6E66696775726174696F6E526F6F74"
+    },
+    "450": {
+      "Named": "NeoMetadata_3516908DD1C119EA1D78C9F5B62BDC969F2D396FF4932F7CC8EEC952FF6E959D.T_4E656F2E4F7074696F6E73_4E616D6564436F6E6669677572654F7074696F6E736031"
+    },
+    "467": {
+      "Named": "NeoMetadata_5286C6CAC3FC9C367052C4B54260E34D1A15A7EA25535FBC5A51BBDFBB755756.T_4E656F2E4F7074696F6E73_436F6E66696775726174696F6E436F6E6669677572654F7074696F6E736031"
+    },
+    "472": {
+      "Named": "NeoMetadata_EC3DDE95030A1BB4BEC10C254F6329F1E63B136DE1895948D74304FEE2D2080F.T_4E656F2E4C6F6767696E67_44656661756C744C6F67676572466163746F7279"
+    },
+    "507": {
+      "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E5765622E48747470_586D6C487474704F7574707574466F726D6174746572"
+    },
+    "508": {
+      "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E5765622E48747470_54657874487474704F7574707574466F726D6174746572"
+    },
+    "511": {
+      "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E5765622E48747470_4A736F6E48747470496E707574466F726D6174746572"
+    },
+    "525": {
+      "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E5765622E48747470_44656661756C7448747470526573756C744D6170706572"
+    },
+    "527": {
+      "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E5765622E48747470_4D6574686F6444656661756C7448747470526573756C744D6170706572"
+    },
+    "529": {
+      "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_48747470576562536572766572"
+    },
+    "743": {
+      "Named": "NeoMetadata_3516908DD1C119EA1D78C9F5B62BDC969F2D396FF4932F7CC8EEC952FF6E959D.T_4E656F2E4F7074696F6E73_4E616D6564436F6E6669677572654F7074696F6E736031$aot_shape_2975"
+    },
+    "760": {
+      "Named": "NeoMetadata_3516908DD1C119EA1D78C9F5B62BDC969F2D396FF4932F7CC8EEC952FF6E959D.T_4E656F2E4F7074696F6E73_44656661756C744F7074696F6E734D616E616765726031$aot_shape_3042"
+    },
+    "765": {
+      "Named": "NeoMetadata_3516908DD1C119EA1D78C9F5B62BDC969F2D396FF4932F7CC8EEC952FF6E959D.T_4E656F2E4F7074696F6E73_44656661756C744F7074696F6E73466163746F72796031$aot_shape_3055"
+    },
+    "1795": {
+      "Named": "NeoMetadata_B81D76DCB3184F6F9405415741A2791CB92B9A7DA73862966E0E667905DDDCA0.T__5368697070696E675261746573"
+    },
+    "1821": {
+      "Named": "NeoMetadata_CD738A2D7DCA60E4D4E297C1A5F51ADBB9955A4C07CA843CD3A4C34A2EE03564.T_53797374656D2E446174612E586D6C_586D6C436F6E766572746572"
+    },
+    "1831": {
+      "Named": "NeoMetadata_D248F1499F4E08843703F49AA36BA225DDE4865DB6B82916102F75D12587CF89.T_4E656F2E4F7074696F6E73_436F6E6669677572654F7074696F6E736031"
+    }
+  },
+  "pairs": [
+    {
+      "source": 25,
+      "target": 25,
+      "answer": true,
+      "listener": 1,
+      "page": 1,
+      "quote": 0
+    },
+    {
+      "source": 108,
+      "target": 108,
+      "answer": true,
+      "listener": 1,
+      "page": 0,
+      "quote": 0
+    },
+    {
+      "source": 128,
+      "target": 1821,
+      "answer": true,
+      "listener": 1,
+      "page": 0,
+      "quote": 0
+    },
+    {
+      "source": 130,
+      "target": 130,
+      "answer": true,
+      "listener": 1,
+      "page": 0,
+      "quote": 0
+    },
+    {
+      "source": 134,
+      "target": 1795,
+      "answer": true,
+      "listener": 1,
+      "page": 0,
+      "quote": 1
+    },
+    {
+      "source": 438,
+      "target": 7,
+      "answer": true,
+      "listener": 2,
+      "page": 0,
+      "quote": 0
+    },
+    {
+      "source": 450,
+      "target": 1831,
+      "answer": true,
+      "listener": 1,
+      "page": 0,
+      "quote": 0
+    },
+    {
+      "source": 467,
+      "target": 71,
+      "answer": true,
+      "listener": 1,
+      "page": 0,
+      "quote": 0
+    },
+    {
+      "source": 472,
+      "target": 48,
+      "answer": true,
+      "listener": 2,
+      "page": 0,
+      "quote": 0
+    },
+    {
+      "source": 507,
+      "target": 507,
+      "answer": true,
+      "listener": 1,
+      "page": 0,
+      "quote": 0
+    },
+    {
+      "source": 508,
+      "target": 508,
+      "answer": true,
+      "listener": 1,
+      "page": 0,
+      "quote": 0
+    },
+    {
+      "source": 511,
+      "target": 511,
+      "answer": true,
+      "listener": 1,
+      "page": 0,
+      "quote": 0
+    },
+    {
+      "source": 525,
+      "target": 91,
+      "answer": true,
+      "listener": 1,
+      "page": 0,
+      "quote": 0
+    },
+    {
+      "source": 527,
+      "target": 91,
+      "answer": true,
+      "listener": 10,
+      "page": 0,
+      "quote": 0
+    },
+    {
+      "source": 529,
+      "target": 16,
+      "answer": true,
+      "listener": 1,
+      "page": 0,
+      "quote": 0
+    },
+    {
+      "source": 743,
+      "target": 71,
+      "answer": true,
+      "listener": 2,
+      "page": 0,
+      "quote": 0
+    },
+    {
+      "source": 760,
+      "target": 52,
+      "answer": true,
+      "listener": 1,
+      "page": 0,
+      "quote": 0
+    },
+    {
+      "source": 765,
+      "target": 66,
+      "answer": true,
+      "listener": 1,
+      "page": 0,
+      "quote": 0
+    }
+  ]
+}

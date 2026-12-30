@@ -1,0 +1,54 @@
+diff --git a/runtime/codegen/src/jit.rs b/runtime/codegen/src/jit.rs
+index 70067df..7abcdab 100644
+--- a/runtime/codegen/src/jit.rs
++++ b/runtime/codegen/src/jit.rs
+@@ -185,0 +186,5 @@ pub(super) fn prepare_managed(
++pub(crate) static PAIR_INDEX: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
++extern "C" fn trace_pair(source: i64, target: i64, answer: i32) {
++    eprintln!("PAIR {source} {target} {answer}");
++}
++
+@@ -223,0 +229 @@ fn new_managed_module(
++    builder.symbol("neoclr_trace_pair", trace_pair as *const u8);
+@@ -280 +286 @@ fn validate_imports(module: &JITModule, library: &libloading::Library) -> Result
+-            Some("neoclr_lazy_resolve_v1" | "neoclr_child_process_v1")
++            Some("neoclr_trace_pair" | "neoclr_lazy_resolve_v1" | "neoclr_child_process_v1")
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 751671c..94d9709 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -1841,0 +1842,11 @@ pub fn prepare(
++    if let Some(path) = std::env::var_os("HELPER_AUDIT") {
++        use std::io::Write;
++        let mut out = std::io::BufWriter::new(std::fs::File::create(path)?);
++        serde_json::to_writer(&mut out,&(&selected,&report))?;
++        out.flush()?;
++        let ids: Vec<_> = report["functions"].as_array().unwrap().iter()
++            .filter(|r| r["name"] == "neoCLR.Runtime.ReflectionAssignable")
++            .map(|r| r["compiledIndex"].as_u64().unwrap() as usize).collect();
++        let [index] = ids[..] else { return Err("expected one assignability entry".into()); };
++        crate::jit::PAIR_INDEX.set(index).expect("one link per process");
++    }
+diff --git a/runtime/codegen/src/values.rs b/runtime/codegen/src/values.rs
+index 658334d..5fae38c 100644
+--- a/runtime/codegen/src/values.rs
++++ b/runtime/codegen/src/values.rs
+@@ -815,0 +816,7 @@ fn compile_with_driver<M: Module>(
++    let pair_import = if let Some(path) = std::env::var_os("HELPER_AUDIT") {
++        let path = std::path::PathBuf::from(path).with_extension("tokens.json");
++        serde_json::to_writer(std::fs::File::create(path)?, &(&type_tokens, &metadata_tokens))?;
++        let mut sig = module.make_signature();
++        sig.params.extend([types::I64, types::I64, types::I32].map(AbiParam::new));
++        Some(module.declare_function("neoclr_trace_pair", Linkage::Import, &sig)?)
++    } else { None };
+@@ -2512,0 +2520,6 @@ fn compile_with_driver<M: Module>(
++                let pair = pair_import.filter(|_| crate::jit::PAIR_INDEX.get() == Some(&i))
++                    .map(|id| module.declare_func_in_func(id, b.func));
++                if let Some(trace) = pair {
++                    let entry_marker = b.ins().iconst(types::I32, -1);
++                    b.ins().call(trace, &[parameters[0], parameters[1], entry_marker]);
++                }
+@@ -6463,0 +6477,3 @@ fn compile_with_driver<M: Module>(
++                            if let Some(trace) = pair {
++                                b.ins().call(trace, &[parameters[0], parameters[1], stack[0]]);
++                            }
