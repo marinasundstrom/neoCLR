@@ -42,4 +42,6 @@ A smaller ASP.NET Core reference app queried the same rates table with pooling d
 
 22. **Check for an iterator implementation before comparing type arguments.** In each pass 1,831 of 2,005 distinct receivers lacked the iterator definition. The audit verified 7,658,052 skipped checks across the two passes. In two pairs of local links, mean iterator batch CPU fell from 18.31 to 2.28 seconds. All linked modules and reports matched. [Iterator comparison](iterator-conformance/README.md)
 
+23. **Share collection-interface membership across contracts and waves.** In two serial rounds, discovery used 64.90 s of CPU with direct checks, 48.35 s with Iterator-only, and 30.43 s with shared membership. The audit validated 17,828,966 rejections. [Per-contract rates, retained memory and whole-link CPU](shared-interface-membership/README.md)
+
 The 24m 15s, 14m 12s, 8m 9s and 7m 23s observations belong to different lazy JIT experiments on a shared machine. Use the paired before/after result at each step. Multiplying the phase speedups or treating these observations as a controlled longitudinal benchmark would overstate what was measured.

@@ -8,6 +8,8 @@ The author requested one audited local link and one repeat with CPU measured in 
 
 The author then asked whether the iterator lookup itself saves CPU. The assistant compared two pairs of local links in reverse order and audited all 7,658,052 proposed rejections. Mean iterator batch CPU fell from 18.31 to 2.28 seconds. [Audit and CPU measurements](validation/shipping-warm-requests-20261229/iterator-conformance/README.md)
 
+The author requested an incremental comparison against Iterator-only as well as direct checking, with an audit, CPU timings and retained memory. The assistant ran the three configurations locally in both orders. The shared table validated 17,828,966 skips. [Individual timings and integration decision](validation/shipping-warm-requests-20261229/shared-interface-membership/README.md)
+
 ## 2026-12-30 — Separating identity preparation from conformance
 
 The author asked to move receiver and target ID lookup outside the check loop, hold capacity and eviction constant, and add a prepared/direct control. They asked for phase CPU and elapsed time, complete cache storage and a default decision based on two-engine evidence. The assistant used twelve serial shipping launches, a shared executable and byte-equivalent selected modules and reports. Mean specialization CPU went from 87.18 to 56.08 s on lazy JIT and from 75.91 to 54.01 s on eager JIT. Keep the cache on the experiment branch. Continue using direct conformance checks on main and bootstrap. [Comparison and evidence](validation/shipping-warm-requests-20261229/prepared-conformance/README.md)
