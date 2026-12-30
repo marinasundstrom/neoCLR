@@ -1,0 +1,19 @@
+module Neo.Units
+
+import System.Collections.*
+
+/// Describes a quantity and the supported units expressed relative to its base unit.
+public class QuantityInfo<TUnit> {
+    /// The culture-independent name of the quantity.
+    val Name: string
+    /// The selector for the base unit used by the conversion factors.
+    val BaseUnit: TUnit
+    /// The read-only collection of selectable units.
+    val Units: FrozenList<UnitInfo<TUnit>>
+
+    internal init(name: string, baseUnit: TUnit, units: FrozenList<UnitInfo<TUnit>>) {
+        Name = name
+        BaseUnit = baseUnit
+        Units = units
+    }
+}

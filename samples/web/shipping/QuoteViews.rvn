@@ -72,7 +72,7 @@ class QuoteViews {
             html = html.Replace("@" + code, if country == code { "selected" } else { "" })
         }
         var options = ""
-        for info in Mass.UnitInfos {
+        for info in Mass.Info.Units {
             if IsShippingPriceUnit(info.Unit) {
                 let selected = if info.Unit == unit { " selected" } else { "" }
                 let name = Mass.One(info.Unit).ToString(info.Unit, UnitDisplay.FullName, context.Culture)

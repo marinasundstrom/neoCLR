@@ -59,12 +59,14 @@ func CheckDurationPrices() {
 }
 
 func CheckMassPricesAndChange() {
-    let units = Mass.UnitInfos
-    if units.Length != 3 || units[0].Unit != MassUnit.Kilograms || units[0].Symbol != "kg" ||
+    let quantity = Mass.Info
+    if quantity.Name != "Mass" || quantity.BaseUnit != MassUnit.Kilograms { Panic("Mass quantity metadata") }
+    let units = quantity.Units
+    if units.Count != 3 || units[0].Unit != MassUnit.Kilograms || units[0].Symbol != "kg" ||
         units[1].Unit != MassUnit.Grams || units[1].Symbol != "g" ||
         units[2].Unit != MassUnit.Pounds || units[2].Symbol != "lb" { Panic("Mass unit catalogue") }
     for info in units {
-        if info.BaseUnit != MassUnit.Kilograms { Panic("Mass base unit must be kilograms") }
+        if info.BaseUnit != quantity.BaseUnit { Panic("Mass base unit must be kilograms") }
     }
     if units[0].BaseUnitsPerUnit != 1m || units[1].BaseUnitsPerUnit * 1000m != units[0].BaseUnitsPerUnit ||
         units[2].BaseUnitsPerUnit != 0.45359237m { Panic("Mass unit relationships") }

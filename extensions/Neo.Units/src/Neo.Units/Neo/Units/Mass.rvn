@@ -1,6 +1,7 @@
 module Neo.Units
 
 import System.*
+import System.Linq.*
 import System.Globalization.*
 import System.Result.*
 
@@ -11,6 +12,10 @@ public enum MassUnit { Kilograms, Grams, Pounds }
 public record struct Mass(val Kilograms: Decimal) : Quantity, Formattable {
     type Unit = MassUnit
     private static val KilogramsPerPound: Decimal => 0.45359237m
+
+    /// Describes mass, its kilogram base unit and its available unit selectors.
+    static val Info: QuantityInfo<MassUnit> =>
+        QuantityInfo<MassUnit>("Mass", MassUnit.Kilograms, UnitInfos.ToFrozenList())
 
     /// Lists the supported mass selectors and symbols in a fresh array.
     static val UnitInfos: UnitInfo<MassUnit>[] => [

@@ -33,7 +33,7 @@ let perPound = tariff.ToString(MassUnit.Pounds, Culture.Invariant) // 21.7724337
 let speed = Length.One(LengthUnit.Miles) / TimeUnit.Hours
 ```
 
-A unit picker can enumerate `Mass.UnitInfos`. Each entry gives its typed selector, symbol, base unit and conversion factor. For grams, `BaseUnit` is `MassUnit.Kilograms` and `BaseUnitsPerUnit` is `0.001m`. The shipping sample offers kilograms and pounds from that list and displays the tariff per selected unit. At 48 SEK per kilogram, a 2.5 kg parcel costs 120 SEK. The same rate type also models a change in mass: losing two pounds per week gives a one-pound loss over half a week. [Shipping sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/shipping)
+A unit picker can enumerate `Mass.Info.Units`. The quantity descriptor gives the name `Mass` and the base unit `MassUnit.Kilograms`. Each entry gives its typed selector, symbol, base unit and conversion factor. For grams, `BaseUnit` is `MassUnit.Kilograms` and `BaseUnitsPerUnit` is `0.001m`. The shipping sample offers kilograms and pounds from that list and displays the tariff per selected unit. At 48 SEK per kilogram, a 2.5 kg parcel costs 120 SEK. The same rate type also models a change in mass: losing two pounds per week gives a one-pound loss over half a week. [Shipping sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/shipping)
 
 
 ## Choose a display unit

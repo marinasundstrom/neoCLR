@@ -40,7 +40,7 @@ async func Calculate(request: HttpServerRequest, rates: ShippingRates, views: Qu
             return views.ErrorPage(400, "InvalidForm", destination, "", MassUnit.Kilograms)
         }
         var matched = false
-        for info in Mass.UnitInfos {
+        for info in Mass.Info.Units {
             if IsShippingPriceUnit(info.Unit) && info.Symbol == symbol {
                 unit = info.Unit
                 matched = true
