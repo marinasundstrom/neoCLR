@@ -43,6 +43,7 @@ mod reflection_snapshots;
 mod runtime_context;
 mod scalar_abi;
 mod scalar_unions;
+mod receiver_filter;
 mod selection;
 mod specialization;
 mod string_projection;

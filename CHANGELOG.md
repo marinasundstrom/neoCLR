@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-30
 
+- Prototype conservative rejection of nominal dispatch candidates during specialization using the runtime’s transitive interface views. Possible matches and unknown relationships still use exact conformance.
+
 - Recorded an experimental bounded negative conformance cache, its exact shipping link-output comparison, and eager and lazy JIT startup measurements. A three-way comparison with pre-resolved identities records specialization and first-quote CPU and elapsed time, cache memory and fallback behavior. The prototype remains on its experiment branch.
 
 ### 2026-12-29

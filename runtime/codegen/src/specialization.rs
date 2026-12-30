@@ -1556,6 +1556,7 @@ fn expand_validated(
             }
         }
         let mut receivers = WaveReceivers::new(constructed);
+        let mut filter = crate::receiver_filter::ReceiverFilter::default();
         for contract in contracts {
             if super::selection::interface_contract(input, &contract)
                 && super::selection::implements_interface(
@@ -1572,8 +1573,20 @@ fn expand_validated(
                 }
             }
             let display = super::selection::object_dispatch_contract(&contract);
-            for owner in receivers.for_contract(input, &context.shapes, display) {
-                if *owner == Type::String {
+            let owners = receivers.for_contract(input, &context.shapes, display);
+            let target_bit = if display {
+                None
+            } else {
+                contract.owner.as_ref()
+                    .and_then(|target| crate::receiver_filter::target_bit(input, target))
+            };
+            if target_bit.is_some() {
+                filter.prepare(input, owners);
+            }
+            for (index, owner) in owners.iter().enumerate() {
+                if *owner == Type::String
+                    || target_bit.is_some_and(|bit| filter.excludes(index, bit))
+                {
                     continue;
                 }
                 if !display
