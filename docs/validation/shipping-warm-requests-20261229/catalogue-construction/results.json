@@ -1,0 +1,443 @@
+{
+  "control_reference": "../relationship-catalogue/results.json",
+  "inputs": {
+    "ShippingQuotes.dll": "fecc5191981c1cea73e6ee188a1143922507e74cfd8e3942673b20c78ec21485",
+    "qualified-host.dylib": "e4eae980b233f04fe15fe0a25341c67c8565c54ea230c1fc4524665c5f993feb",
+    "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+    "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+    "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+    "System.Data.PostgreSql.dll": "c97f08d2826bfeae1b28e65a9cc4ee369f3bf7a7b34bbc82d0a1faff5266875c",
+    "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+    "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+    "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+    "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+    "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+    "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+    "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+    "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+    "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+    "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+    "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+    "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+    "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+    "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+    "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+    "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+    "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+    "Neo.Units.dll": "60eefa59d120237133834fbdafb095abfd7100f5dde12fb8b2b53a1bae130872",
+    "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+    "ShippingQuotes.reflection.json": "604136a0c430c386c6e68f8b508fc804c480511cf3c2f74efe9d6104c7f8ed82"
+  },
+  "selected": "20bfd20e81049819f11c5978a68b0b733d914602ddb723730010672c1b76a5d3",
+  "tokens": "d1ef1ac71bf6a330826b9017040b7cf19289544b5404e63429d4c7443937861c",
+  "responses": {
+    "page": "9e561750a4f2fbc5cebee21ce365704f111c8d6048ddafbfc508db9ed971ccda",
+    "quote": "668ff6be8b3c1df5acee3aa0dbaf2e06e1d9641277eed876efbd1d5fc5be746e"
+  },
+  "warnings": [
+    "warning: DAM2001: Neo.DependencyInjection.DefaultServiceCollection.Build instruction 37 -> Neo.DependencyInjection.ConstructorPlan.Prepare parameter 0: cannot prove dynamic member requirement 3; annotate the incoming TypeInfo parameter or supply explicit retention",
+    "warning: DAM2001: Neo.Web.JsonBodyPlan.Create instruction 121 -> System.Introspection.TypeInfo.GetConstructors receiver: cannot prove dynamic member requirement 3; annotate the incoming TypeInfo parameter or supply explicit retention",
+    "warning: DAM2001: Neo.Web.JsonBodyPlan.Create instruction 161 -> System.Introspection.TypeInfo.GetProperties receiver: cannot prove dynamic member requirement 512; annotate the incoming TypeInfo parameter or supply explicit retention",
+    "warning: DAM2001: System.Data.Xml.XmlObjectMapping.Create instruction 184 -> System.Introspection.TypeInfo.GetProperties receiver: cannot prove dynamic member requirement 512; annotate the incoming TypeInfo parameter or supply explicit retention",
+    "warning: DAM2004: dynamic-dispatch implementation bodies are not analyzed; reflection inside them may require explicit retention"
+  ],
+  "audited_pairs_and_positives": [
+    11792356,
+    13267
+  ],
+  "reversed_query": [
+    [
+      1795,
+      134,
+      0
+    ]
+  ],
+  "retained_bytes": 71576,
+  "diagnostics": {
+    "measured1": [
+      "EDGES 56 4846 5214 2539 7577"
+    ],
+    "measured2": [
+      "EDGES 56 4846 5214 2539 7577"
+    ],
+    "audit": [
+      "RULES 16 0 42 0 650 0 9 0 650 0",
+      "EDGES 56 4846 5214 2539 7577",
+      "LEAVES 198824 112541",
+      "CLOSURES ordinary 3303 3291",
+      "CLOSURES composition 10483 18",
+      "CLOSURES variant 2179000 3291"
+    ]
+  },
+  "runs": {
+    "direct1": {
+      "executable": "4449bf81fd3de0356143776b8e884a5ba69121f361fab3fadbaac64722371640",
+      "milestones": {
+        "listener": {
+          "cpu_s": 223.95,
+          "elapsed_s": 235.60171183300002,
+          "calls": 30,
+          "distinct": 18,
+          "first_query_cpu_ns": 178201000,
+          "repeated_query_cpu_ns": 198000
+        },
+        "page": {
+          "cpu_s": 232.07999999999998,
+          "elapsed_s": 243.831986833,
+          "calls": 31,
+          "distinct": 18,
+          "first_query_cpu_ns": 178201000,
+          "repeated_query_cpu_ns": 236000
+        },
+        "quote": {
+          "cpu_s": 236.04,
+          "elapsed_s": 247.848527958,
+          "calls": 32,
+          "distinct": 18,
+          "first_query_cpu_ns": 178201000,
+          "repeated_query_cpu_ns": 305000
+        }
+      },
+      "peak_rss_bytes": 2794323968,
+      "preparation_cpu_ns": 13369431000,
+      "helper_publication_cpu_ns": 356506000
+    },
+    "measured1": {
+      "executable": "1303c4822bba67ba043ac27b095e104d6b289b9e44783d8851cfa3df85b83016",
+      "milestones": {
+        "listener": {
+          "cpu_s": 240.06,
+          "elapsed_s": 253.533987667,
+          "calls": 30,
+          "distinct": 18,
+          "first_query_cpu_ns": 189746000,
+          "repeated_query_cpu_ns": 247000,
+          "answer_kinds": {
+            "ordinary": 24,
+            "identity": 6
+          },
+          "distinct_by_kind": {
+            "identity": 6,
+            "ordinary": 12
+          }
+        },
+        "page": {
+          "cpu_s": 249.95,
+          "elapsed_s": 264.74807725,
+          "calls": 31,
+          "distinct": 18,
+          "first_query_cpu_ns": 189746000,
+          "repeated_query_cpu_ns": 331000,
+          "answer_kinds": {
+            "ordinary": 24,
+            "identity": 7
+          },
+          "distinct_by_kind": {
+            "identity": 6,
+            "ordinary": 12
+          }
+        },
+        "quote": {
+          "cpu_s": 254.19,
+          "elapsed_s": 269.53568637499995,
+          "calls": 32,
+          "distinct": 18,
+          "first_query_cpu_ns": 189746000,
+          "repeated_query_cpu_ns": 385000,
+          "answer_kinds": {
+            "ordinary": 25,
+            "identity": 7
+          },
+          "distinct_by_kind": {
+            "identity": 6,
+            "ordinary": 12
+          }
+        }
+      },
+      "peak_rss_bytes": 2472968192,
+      "preparation_cpu_ns": 14706678000,
+      "helper_publication_cpu_ns": 422999000,
+      "phases": {
+        "validation": {
+          "cpu_ns": 5114000,
+          "allocations": 12773,
+          "requested_bytes": 2076621,
+          "evaluated_pairs": 0,
+          "matching_pairs": 0
+        },
+        "identity": {
+          "cpu_ns": 3725000,
+          "allocations": 33,
+          "requested_bytes": 238310,
+          "evaluated_pairs": 0,
+          "matching_pairs": 0
+        },
+        "handles": {
+          "cpu_ns": 2134000,
+          "allocations": 3770,
+          "requested_bytes": 893555,
+          "evaluated_pairs": 0,
+          "matching_pairs": 0
+        },
+        "ordinary": {
+          "cpu_ns": 18341000,
+          "allocations": 64629,
+          "requested_bytes": 9194054,
+          "evaluated_pairs": 0,
+          "matching_pairs": 0
+        },
+        "composition": {
+          "cpu_ns": 1018569000,
+          "allocations": 1990189,
+          "requested_bytes": 335764097,
+          "evaluated_pairs": 109616,
+          "matching_pairs": 56
+        },
+        "variant": {
+          "cpu_ns": 13619098000,
+          "allocations": 48786530,
+          "requested_bytes": 6894068370,
+          "evaluated_pairs": 2221050,
+          "matching_pairs": 4846
+        },
+        "finalize": {
+          "cpu_ns": 1209000,
+          "allocations": 1,
+          "requested_bytes": 30308,
+          "evaluated_pairs": 0,
+          "matching_pairs": 0
+        }
+      }
+    },
+    "direct2": {
+      "executable": "4449bf81fd3de0356143776b8e884a5ba69121f361fab3fadbaac64722371640",
+      "milestones": {
+        "listener": {
+          "cpu_s": 211.94,
+          "elapsed_s": 219.59838875,
+          "calls": 30,
+          "distinct": 18,
+          "first_query_cpu_ns": 190910000,
+          "repeated_query_cpu_ns": 196000
+        },
+        "page": {
+          "cpu_s": 220.09,
+          "elapsed_s": 228.013782875,
+          "calls": 31,
+          "distinct": 18,
+          "first_query_cpu_ns": 190910000,
+          "repeated_query_cpu_ns": 227000
+        },
+        "quote": {
+          "cpu_s": 223.9,
+          "elapsed_s": 231.84127662499998,
+          "calls": 32,
+          "distinct": 18,
+          "first_query_cpu_ns": 190910000,
+          "repeated_query_cpu_ns": 266000
+        }
+      },
+      "peak_rss_bytes": 2622062592,
+      "preparation_cpu_ns": 13380316000,
+      "helper_publication_cpu_ns": 369385000
+    },
+    "measured2": {
+      "executable": "1303c4822bba67ba043ac27b095e104d6b289b9e44783d8851cfa3df85b83016",
+      "milestones": {
+        "listener": {
+          "cpu_s": 213.51,
+          "elapsed_s": 219.612820375,
+          "calls": 30,
+          "distinct": 18,
+          "first_query_cpu_ns": 177084000,
+          "repeated_query_cpu_ns": 186000,
+          "answer_kinds": {
+            "ordinary": 24,
+            "identity": 6
+          },
+          "distinct_by_kind": {
+            "identity": 6,
+            "ordinary": 12
+          }
+        },
+        "page": {
+          "cpu_s": 221.8,
+          "elapsed_s": 228.113774541,
+          "calls": 31,
+          "distinct": 18,
+          "first_query_cpu_ns": 177084000,
+          "repeated_query_cpu_ns": 224000,
+          "answer_kinds": {
+            "ordinary": 24,
+            "identity": 7
+          },
+          "distinct_by_kind": {
+            "identity": 6,
+            "ordinary": 12
+          }
+        },
+        "quote": {
+          "cpu_s": 225.68,
+          "elapsed_s": 232.013733333,
+          "calls": 32,
+          "distinct": 18,
+          "first_query_cpu_ns": 177084000,
+          "repeated_query_cpu_ns": 257000,
+          "answer_kinds": {
+            "ordinary": 25,
+            "identity": 7
+          },
+          "distinct_by_kind": {
+            "identity": 6,
+            "ordinary": 12
+          }
+        }
+      },
+      "peak_rss_bytes": 2597584896,
+      "preparation_cpu_ns": 13974560000,
+      "helper_publication_cpu_ns": 353757000,
+      "phases": {
+        "validation": {
+          "cpu_ns": 5103000,
+          "allocations": 12773,
+          "requested_bytes": 2076621,
+          "evaluated_pairs": 0,
+          "matching_pairs": 0
+        },
+        "identity": {
+          "cpu_ns": 3554000,
+          "allocations": 33,
+          "requested_bytes": 238310,
+          "evaluated_pairs": 0,
+          "matching_pairs": 0
+        },
+        "handles": {
+          "cpu_ns": 1721000,
+          "allocations": 3770,
+          "requested_bytes": 893555,
+          "evaluated_pairs": 0,
+          "matching_pairs": 0
+        },
+        "ordinary": {
+          "cpu_ns": 15938000,
+          "allocations": 64629,
+          "requested_bytes": 9194054,
+          "evaluated_pairs": 0,
+          "matching_pairs": 0
+        },
+        "composition": {
+          "cpu_ns": 938886000,
+          "allocations": 1990189,
+          "requested_bytes": 335764097,
+          "evaluated_pairs": 109616,
+          "matching_pairs": 56
+        },
+        "variant": {
+          "cpu_ns": 12977705000,
+          "allocations": 48786530,
+          "requested_bytes": 6894068370,
+          "evaluated_pairs": 2221050,
+          "matching_pairs": 4846
+        },
+        "finalize": {
+          "cpu_ns": 1061000,
+          "allocations": 1,
+          "requested_bytes": 30308,
+          "evaluated_pairs": 0,
+          "matching_pairs": 0
+        }
+      }
+    },
+    "audit": {
+      "executable": "1303c4822bba67ba043ac27b095e104d6b289b9e44783d8851cfa3df85b83016",
+      "milestones": {
+        "listener": {
+          "cpu_s": 261.13,
+          "elapsed_s": 268.697428459,
+          "calls": 30,
+          "distinct": 18,
+          "first_query_cpu_ns": 170993000,
+          "repeated_query_cpu_ns": 283000,
+          "answer_kinds": {
+            "ordinary": 24,
+            "identity": 6
+          },
+          "distinct_by_kind": {
+            "identity": 6,
+            "ordinary": 12
+          }
+        },
+        "page": {
+          "cpu_s": 269.2,
+          "elapsed_s": 276.87625025,
+          "calls": 31,
+          "distinct": 18,
+          "first_query_cpu_ns": 170993000,
+          "repeated_query_cpu_ns": 314000,
+          "answer_kinds": {
+            "ordinary": 24,
+            "identity": 7
+          },
+          "distinct_by_kind": {
+            "identity": 6,
+            "ordinary": 12
+          }
+        }
+      },
+      "peak_rss_bytes": 2439741440,
+      "preparation_cpu_ns": 61229115000,
+      "helper_publication_cpu_ns": 350052000,
+      "phases": {
+        "validation": {
+          "cpu_ns": 5018000,
+          "allocations": 12773,
+          "requested_bytes": 2076621,
+          "evaluated_pairs": 0,
+          "matching_pairs": 0
+        },
+        "identity": {
+          "cpu_ns": 4006000,
+          "allocations": 33,
+          "requested_bytes": 238310,
+          "evaluated_pairs": 0,
+          "matching_pairs": 0
+        },
+        "handles": {
+          "cpu_ns": 1825000,
+          "allocations": 3770,
+          "requested_bytes": 893555,
+          "evaluated_pairs": 0,
+          "matching_pairs": 0
+        },
+        "ordinary": {
+          "cpu_ns": 17245000,
+          "allocations": 64640,
+          "requested_bytes": 9235082,
+          "evaluated_pairs": 0,
+          "matching_pairs": 0
+        },
+        "composition": {
+          "cpu_ns": 1032400000,
+          "allocations": 1997105,
+          "requested_bytes": 339276774,
+          "evaluated_pairs": 109616,
+          "matching_pairs": 56
+        },
+        "variant": {
+          "cpu_ns": 13379756000,
+          "allocations": 48790034,
+          "requested_bytes": 6894875114,
+          "evaluated_pairs": 2221050,
+          "matching_pairs": 4846
+        },
+        "finalize": {
+          "cpu_ns": 1162000,
+          "allocations": 1,
+          "requested_bytes": 30308,
+          "evaluated_pairs": 0,
+          "matching_pairs": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,373 @@
+diff --git a/runtime/codegen/src/jit.rs b/runtime/codegen/src/jit.rs
+index f9c83cb..c37ee39 100644
+--- a/runtime/codegen/src/jit.rs
++++ b/runtime/codegen/src/jit.rs
+@@ -258,0 +259,5 @@ extern "C" fn trace_pair(source: i64, target: i64, answer: i32) -> i32 {
++    if let (Some(cat),Some(ids))=(CATALOGUE.get(),CLOSED_IDS.get()) {
++        if let (Some(&s), Some(&t))=(ids.get(source as usize),ids.get(target as usize)) {
++            if s!=u32::MAX && t!=u32::MAX {eprintln!("EDGE_USE {s} {t} {actual} {}",cat.answer_kind(s,t));}
++        }
++    }
+diff --git a/runtime/codegen/src/reflection_metadata.rs b/runtime/codegen/src/reflection_metadata.rs
+index 9ff8785..5f9ea34 100644
+--- a/runtime/codegen/src/reflection_metadata.rs
++++ b/runtime/codegen/src/reflection_metadata.rs
+@@ -943,0 +944 @@ pub fn bind_queries(
++            let _p=neoclr::relationship_catalogue::profile::scope(neoclr::relationship_catalogue::profile::Phase::Handles);
+@@ -945,0 +947,2 @@ pub fn bind_queries(
++            drop(_p);
++            neoclr::relationship_catalogue::profile::report();
+diff --git a/runtime/codegen/src/values.rs b/runtime/codegen/src/values.rs
+index f46394f..ef37b58 100644
+--- a/runtime/codegen/src/values.rs
++++ b/runtime/codegen/src/values.rs
+@@ -819,0 +820 @@ fn compile_with_driver<M: Module>(
++                let p=neoclr::relationship_catalogue::profile::scope(neoclr::relationship_catalogue::profile::Phase::Handles);
+@@ -828,0 +830,2 @@ fn compile_with_driver<M: Module>(
++                drop(p);
++                neoclr::relationship_catalogue::profile::report();
+diff --git a/src/compositions.rs b/src/compositions.rs
+index 494c02a..453454f 100644
+--- a/src/compositions.rs
++++ b/src/compositions.rs
+@@ -226 +226,5 @@ pub(crate) fn assignable(module: &Module, source: &Type, target: &Type) -> bool
+-        _ => module.reference_assignable(source, target),
++        _ => {
++            #[cfg(feature="native-metadata")]
++            crate::relationship_catalogue::profile::leaf(source,target);
++            module.reference_assignable(source, target)
++        },
+diff --git a/src/interfaces.rs b/src/interfaces.rs
+index 3a3f28c..41509cf 100644
+--- a/src/interfaces.rs
++++ b/src/interfaces.rs
+@@ -74,0 +75,2 @@ pub(crate) fn closure(module: &Module, ty: &Type) -> Result<Vec<Type>, Fault> {
++    #[cfg(feature="native-metadata")]
++    crate::relationship_catalogue::profile::closure(ty);
+diff --git a/src/relationship_catalogue.rs b/src/relationship_catalogue.rs
+index 3b6da7f..fc37805 100644
+--- a/src/relationship_catalogue.rs
++++ b/src/relationship_catalogue.rs
+@@ -9,0 +10,3 @@ use std::collections::HashMap;
++pub mod profile;
++use profile::{Phase, scope};
++
+@@ -31 +34,5 @@ impl RelationshipCatalogue {
+-        if !can_defer(module, descriptors) {
++        let valid = {
++            let _p = scope(Phase::Validation);
++            can_defer(module, descriptors)
++        };
++        if !valid {
+@@ -33,0 +41 @@ impl RelationshipCatalogue {
++        let ident = scope(Phase::Identity);
+@@ -72,0 +81,3 @@ impl RelationshipCatalogue {
++        drop(ident);
++        profile::describe_rules(module, &unique, &ids);
++        let mut counts = [0usize; 5]; // composition, variant/native, ordinary, overlap, stored
+@@ -81,0 +93 @@ impl RelationshipCatalogue {
++                let _p = scope(Phase::Composition);
+@@ -86,0 +99,2 @@ impl RelationshipCatalogue {
++                profile::pairs(Phase::Composition, unique.len() - 1, edges.len() - start);
++                counts[0] += edges.len() - start;
+@@ -90,3 +104,13 @@ impl RelationshipCatalogue {
+-                for &j in &exceptions {
+-                    if i != j && assignable(module, ty, unique[j]).ok()? {
+-                        edges.push(j as u32);
++                for group in exceptions.chunk_by(|a, b| (flags[*a] ^ flags[*b]) & COMPOUND == 0) {
++                    let compound = flags[group[0]] & COMPOUND != 0;
++                    let kind = if compound {
++                        Phase::Composition
++                    } else {
++                        Phase::Variant
++                    };
++                    let _p = scope(kind);
++                    let before = edges.len();
++                    for &j in group {
++                        if i != j && assignable(module, ty, unique[j]).ok()? {
++                            edges.push(j as u32);
++                        }
+@@ -93,0 +118,7 @@ impl RelationshipCatalogue {
++                    let matched = edges.len() - before;
++                    profile::pairs(
++                        kind,
++                        group.len() - usize::from(group.binary_search(&i).is_ok()),
++                        matched,
++                    );
++                    counts[usize::from(!compound)] += matched;
+@@ -94,0 +126,2 @@ impl RelationshipCatalogue {
++                let before = edges.len();
++                let _p = scope(Phase::Ordinary);
+@@ -119,0 +153 @@ impl RelationshipCatalogue {
++                counts[2] += edges.len() - before;
+@@ -120,0 +155 @@ impl RelationshipCatalogue {
++            let _p = scope(Phase::Finalize);
+@@ -128,0 +164 @@ impl RelationshipCatalogue {
++            counts[3] += edges.len() - end;
+@@ -134,0 +171,7 @@ impl RelationshipCatalogue {
++        counts[4] = edges.len();
++        eprintln!(
++            "EDGES {} {} {} {} {}",
++            counts[0], counts[1], counts[2], counts[3], counts[4]
++        );
++        profile::finish_census();
++        let _p = scope(Phase::Finalize);
+@@ -161,0 +205,16 @@ impl RelationshipCatalogue {
++    pub fn answer_kind(&self, s: u32, t: u32) -> &'static str {
++        let sf = self.rows[s as usize].flags;
++        let tf = self.rows[t as usize].flags;
++        if s == t {
++            "identity"
++        } else if tf & OBJECT != 0 && (sf | tf) & (COMPOUND | INDIRECT) == 0 {
++            "object"
++        } else if (sf | tf) & COMPOUND != 0 {
++            "composition"
++        } else if tf & EXCEPTION != 0 {
++            "variant"
++        } else {
++            "ordinary"
++        }
++    }
++
+diff --git a/src/relationship_catalogue/profile.rs b/src/relationship_catalogue/profile.rs
+new file mode 100644
+index 0000000..cb8208c
+--- /dev/null
++++ b/src/relationship_catalogue/profile.rs
+@@ -0,0 +1,236 @@
++//! macOS-only diagnostic instrumentation. Count requested Rust heap bytes on the
++//! construction thread; reallocations count once at the new requested size.
++use crate::metadata::Type;
++use std::alloc::{GlobalAlloc, Layout, System};
++use std::cell::{Cell, RefCell};
++use std::collections::{HashMap, HashSet};
++use std::sync::OnceLock;
++
++#[derive(Clone, Copy, PartialEq, Eq)]
++#[repr(usize)]
++pub enum Phase {
++    Validation,
++    Identity,
++    Handles,
++    Ordinary,
++    Composition,
++    Variant,
++    Finalize,
++}
++use Phase::*;
++const PHASES: [&str; 7] = [
++    "validation",
++    "identity",
++    "handles",
++    "ordinary",
++    "composition",
++    "variant",
++    "finalize",
++];
++#[derive(Copy, Clone, Default)]
++struct Counts {
++    cpu: u64,
++    calls: u64,
++    bytes: u64,
++    pairs: u64,
++    positives: u64,
++}
++thread_local! {
++    static ACTIVE: Cell<Option<Phase>> = const { Cell::new(None) };
++    static COUNTS: Cell<[Counts; 7]> = const { Cell::new([Counts {cpu:0,calls:0,bytes:0,pairs:0,positives:0};7]) };
++    static CENSUS: RefCell<Census> = RefCell::default();
++}
++fn add(p: Phase, f: impl FnOnce(&mut Counts)) {
++    COUNTS.with(|c| {
++        let mut counts = c.get();
++        f(&mut counts[p as usize]);
++        c.set(counts)
++    })
++}
++struct DiagnosticAllocator;
++#[global_allocator]
++static ALLOC: DiagnosticAllocator = DiagnosticAllocator;
++fn allocation(size: usize) {
++    if let Some(p) = ACTIVE.get() {
++        add(p, |n| {
++            n.calls += 1;
++            n.bytes += size as u64;
++        });
++    }
++}
++unsafe impl GlobalAlloc for DiagnosticAllocator {
++    unsafe fn alloc(&self, l: Layout) -> *mut u8 {
++        allocation(l.size());
++        unsafe { System.alloc(l) }
++    }
++    unsafe fn alloc_zeroed(&self, l: Layout) -> *mut u8 {
++        allocation(l.size());
++        unsafe { System.alloc_zeroed(l) }
++    }
++    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
++        allocation(n);
++        unsafe { System.realloc(p, l, n) }
++    }
++    unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
++        unsafe { System.dealloc(p, l) }
++    }
++}
++fn now() -> u64 {
++    unsafe extern "C" {
++        fn clock_gettime_nsec_np(id: u32) -> u64;
++    }
++    unsafe { clock_gettime_nsec_np(12) }
++}
++pub struct Scope {
++    phase: Phase,
++    start: u64,
++}
++pub fn scope(phase: Phase) -> Scope {
++    assert!(ACTIVE.replace(Some(phase)).is_none());
++    Scope {
++        phase,
++        start: now(),
++    }
++}
++impl Drop for Scope {
++    fn drop(&mut self) {
++        let elapsed = now() - self.start;
++        ACTIVE.set(None);
++        add(self.phase, |c| c.cpu += elapsed);
++    }
++}
++pub fn pairs(p: Phase, tested: usize, matching: usize) {
++    add(p, |c| {
++        c.pairs += tested as u64;
++        c.positives += matching as u64
++    });
++}
++pub fn report() {
++    for (name, c) in PHASES.iter().zip(COUNTS.replace([Counts::default(); 7])) {
++        eprintln!(
++            "PHASE {name} {} {} {} {} {}",
++            c.cpu, c.calls, c.bytes, c.pairs, c.positives
++        );
++    }
++}
++// Only the separate audit run records unique nested operands. Never include
++// this pass in phase timings. Release its dictionaries before managed entry.
++#[derive(Default)]
++struct Census {
++    ids: HashMap<Type, u32>,
++    leaves: HashSet<(u32, u32)>,
++    leaf_calls: u64,
++    closure: [HashSet<u32>; 3],
++    closure_calls: [u64; 3],
++}
++impl Census {
++    fn id(&mut self, ty: &Type) -> u32 {
++        if let Some(&id) = self.ids.get(ty) {
++            return id;
++        }
++        let id = self.ids.len() as u32;
++        self.ids.insert(ty.clone(), id);
++        id
++    }
++}
++fn audit() -> bool {
++    static ENABLED: OnceLock<bool> = OnceLock::new();
++    *ENABLED.get_or_init(|| std::env::var_os("RC_CENSUS").is_some())
++}
++pub(crate) fn leaf(s: &Type, t: &Type) {
++    if ACTIVE.get() != Some(Composition) || !audit() {
++        return;
++    }
++    CENSUS.with_borrow_mut(|c| {
++        let a = c.id(s);
++        let b = c.id(t);
++        c.leaf_calls += 1;
++        c.leaves.insert((a, b));
++    });
++}
++pub(crate) fn closure(s: &Type) {
++    let idx = match ACTIVE.get() {
++        Some(Ordinary) => 0,
++        Some(Composition) => 1,
++        Some(Variant) => 2,
++        _ => return,
++    };
++    if !audit() {
++        return;
++    }
++    CENSUS.with_borrow_mut(|c| {
++        let id = c.id(s);
++        c.closure_calls[idx] += 1;
++        c.closure[idx].insert(id);
++    });
++}
++pub fn finish_census() {
++    if audit() {
++        let c = CENSUS.take();
++        eprintln!("LEAVES {} {}", c.leaf_calls, c.leaves.len());
++        for (i, name) in ["ordinary", "composition", "variant"].iter().enumerate() {
++            eprintln!(
++                "CLOSURES {name} {} {}",
++                c.closure_calls[i],
++                c.closure[i].len()
++            );
++        }
++    }
++}
++
++pub(super) fn describe_rules(module: &crate::Module, types: &[&Type], ids: &HashMap<&Type, u32>) {
++    if !audit() {
++        return;
++    }
++    let mut unions = 0;
++    let mut intersections = 0;
++    let mut parts = 0;
++    let mut missing = HashSet::new();
++    let mut variants = 0;
++    let mut native = 0;
++    let mut families = HashSet::new();
++    let mut native_families = HashSet::new();
++    let mut args = 0;
++    let mut missing_args = HashSet::new();
++    for &ty in types {
++        match ty {
++            Type::Union(children) | Type::Intersection(children) => {
++                if matches!(ty, Type::Union(_)) {
++                    unions += 1
++                } else {
++                    intersections += 1
++                }
++                parts += children.len();
++                missing.extend(children.iter().filter(|t| !ids.contains_key(t)));
++            }
++            _ if super::interface(module, ty) => {
++                let d = module.type_definition(ty).unwrap();
++                let a = if let Some(view) = &d.native_interface {
++                    native += 1;
++                    native_families.insert(&view.source);
++                    &view.arguments[..]
++                } else if d
++                    .generic_variance
++                    .iter()
++                    .any(|v| *v != crate::metadata::Variance::Invariant)
++                {
++                    variants += 1;
++                    families.insert(d as *const _);
++                    ty.generic_arguments()
++                } else {
++                    continue;
++                };
++                args += a.len();
++                missing_args.extend(a.iter().filter(|t| !ids.contains_key(t)));
++            }
++            _ => {}
++        }
++    }
++    eprintln!(
++        "RULES {unions} {intersections} {parts} {} {variants} {native} {} {} {args} {}",
++        missing.len(),
++        families.len(),
++        native_families.len(),
++        missing_args.len()
++    );
++}
