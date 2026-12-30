@@ -13,6 +13,6 @@ Extract the bundle and install `editor/raven-vscode.vsix` in VS Code. Set `NeoCl
 - **Handle XML construction failures.** Element creation with content returns the sealed `XmlConstructionError` family. `XmlNamespace.Create(uri)` and `GetName(localName)` let handwritten XML reuse the same namespace.
 - **Use terminal control flow.** `Panic(string)` now returns `!`. Rebuild native callers against the matched core. The Raven editor also lets you enable propagation hints independently.
 
-Preview 22 ships the macOS ARM64 interpreter, JIT, standard and Neo libraries, matching Raven SDK and VS Code extension. Windows x64 users can continue with [Preview 20](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.20). The standalone AOT kit is outside this package. Integer range refinements remain on the [experiment branch](https://github.com/marinasundstrom/neoCLR/tree/refinement-types).
+Preview 22 ships the macOS ARM64 interpreter, JIT, standard and Neo libraries, matching Raven SDK and VS Code extension. Windows x64 users can continue with [Preview 20](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.20). The standalone AOT kit is outside this package. Integer range refinements remain on the [experiment branch](https://github.com/marinasundstrom/neoCLR/tree/experiment/refinement-types).
 
 [Qualification](https://github.com/marinasundstrom/neoCLR/blob/v0.1.0-preview.22/docs/validation/preview22-macos/README.md)
