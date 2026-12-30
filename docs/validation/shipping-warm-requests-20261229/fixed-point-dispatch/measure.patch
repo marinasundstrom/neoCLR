@@ -1,0 +1,261 @@
+diff --git a/runtime/codegen/src/link_profile.rs b/runtime/codegen/src/link_profile.rs
+index 26eff372b..9878f5050 100644
+--- a/runtime/codegen/src/link_profile.rs
++++ b/runtime/codegen/src/link_profile.rs
+@@ -75,0 +76,88 @@ pub fn end(name: &str, counts: serde_json::Value) {
++
++// Exclusive measurements: on a transition, charge exactly one bucket for the
++// interval since the last transition. Use the same process clock as the outer phase.
++pub mod dispatch {
++    use super::*;
++    use std::cell::RefCell;
++    use serde_json::{Value,json};
++
++    #[derive(Copy,Clone,Debug)]
++    #[repr(usize)]
++    pub enum Part {
++        Loop, Reach, CallResolution, SeedTypes, WalkTypes, NamedResolution, Initializers,
++        Inventory, PrimitiveTargets, NominalSearch, OwnerTemporary, RelationMetadata, RelationTemporary, Conformance,
++        Implementation, SignatureTemporary, Accounting,
++    }
++    const N: usize = Part::Accounting as usize + 1;
++    const NAMES: [&str;N] = ["loop","reach","call_resolution","seed_types","walk_types",
++        "named_resolution","initializers","inventory","primitive_targets","nominal_search",
++        "owner_temporary","relation_metadata","relation_temporary","conformance","implementation","signature_temporary","accounting"];
++    #[derive(Clone,Copy,Default)]
++    struct Totals { cpu:u64, wall:u64, calls:u64, alloc:u64, free:u64, peak_live:i128, entries:u64 }
++    struct Profile { current:Part, last:Stamp, data:[Totals;N] }
++    impl Profile {
++        fn advance(&mut self, next:Part) -> Part {
++            let at = stamp();
++            let prev = self.current;
++            let row = &mut self.data[prev as usize];
++            row.cpu += at.cpu-self.last.cpu;
++            row.wall += at.wall.duration_since(self.last.wall).as_nanos() as u64;
++            row.calls += at.traffic.calls-self.last.traffic.calls;
++            row.alloc += at.traffic.allocated-self.last.traffic.allocated;
++            row.free += at.traffic.freed-self.last.traffic.freed;
++            row.peak_live = row.peak_live.max(at.traffic.allocated as i128-at.traffic.freed as i128);
++            self.current = next;
++            self.last = at;
++            prev
++        }
++    }
++    thread_local! {
++        static LIVE: Cell<bool> = const { Cell::new(false) };
++        static PROFILE: RefCell<Option<Profile>> = const { RefCell::new(None) };
++    }
++    pub fn begin() {
++        PROFILE.with(|p| *p.borrow_mut() = Some(Profile {current:Part::Loop,last:stamp(),data:[Totals::default();N]}));
++        LIVE.set(true);
++    }
++    pub struct Guard(Option<Part>);
++    #[inline]
++    pub fn scope(part: Part) -> Guard {
++        if !LIVE.get() {return Guard(None);}
++        Guard(PROFILE.with(|p| {
++            let mut p=p.borrow_mut();
++            let p=p.as_mut().unwrap();
++            p.data[part as usize].entries+=1;
++            Some(p.advance(part))
++        }))
++    }
++    impl Drop for Guard {
++        fn drop(&mut self) {
++            if let Some(prev)=self.0 {
++                PROFILE.with(|p| {p.borrow_mut().as_mut().unwrap().advance(prev);});
++            }
++        }
++    }
++    pub fn finish() -> Value {
++        LIVE.set(false);
++        PROFILE.with(|p| {
++            let mut p=p.take().unwrap();
++            p.advance(Part::Loop);
++            let mut v=json!({});
++            for (name,t) in NAMES.into_iter().zip(p.data) {
++                v[name]=json!({"cpu_ns":t.cpu,"elapsed_ns":t.wall,"allocation_calls":t.calls,
++                  "requested_bytes":t.alloc,"freed_bytes":t.free,"max_observed_thread_live_bytes":t.peak_live as i64,"entries":t.entries});
++            }
++            v
++        })
++    }
++}
++
++pub fn dispatch_calibration() {
++    dispatch::begin();
++    for _ in 0..100_000 {
++        std::hint::black_box(dispatch::scope(dispatch::Part::NominalSearch));
++    }
++    let parts=dispatch::finish();
++    let cpu=parts.as_object().unwrap().values().map(|p|p["cpu_ns"].as_u64().unwrap()).sum::<u64>();
++    eprintln!("CALIBRATION {cpu}");
++}
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 209899285..a6295b63e 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -1866,0 +1867 @@ pub fn prepare(
++        crate::link_profile::dispatch_calibration();
+diff --git a/runtime/codegen/src/selection.rs b/runtime/codegen/src/selection.rs
+index 31683fed2..9aaa706e0 100644
+--- a/runtime/codegen/src/selection.rs
++++ b/runtime/codegen/src/selection.rs
+@@ -4,0 +5 @@ use serde_json::{Value, json};
++use crate::link_profile::dispatch::{self as profile, Part};
+@@ -113,0 +115 @@ pub(super) fn resolve(input: &neoclr::Module, target: &FunctionRef) -> Result<us
++    let _scope = profile::scope(Part::CallResolution);
+@@ -197,0 +200 @@ pub(super) fn class_implementation(
++    let _scope = profile::scope(Part::Implementation);
+@@ -343,0 +347 @@ pub(super) fn object_value_override(
++    let _scope = profile::scope(Part::Implementation);
+@@ -444 +448,3 @@ pub(super) fn implements_interface(input: &neoclr::Module, concrete: &Type, targ
+-    if input
++    let _scope = profile::scope(Part::Conformance);
++    let target_lookup = profile::scope(Part::RelationMetadata);
++    let is_interface = input
+@@ -446,2 +452,3 @@ pub(super) fn implements_interface(input: &neoclr::Module, concrete: &Type, targ
+-        .is_some_and(|d| d.representation == neoclr::metadata::Representation::Interface)
+-    {
++        .is_some_and(|d| d.representation == neoclr::metadata::Representation::Interface);
++    drop(target_lookup);
++    if is_interface {
+@@ -450 +457,4 @@ pub(super) fn implements_interface(input: &neoclr::Module, concrete: &Type, targ
+-    let mut pending = vec![concrete.clone()];
++    let mut pending = {
++        let _scope = profile::scope(Part::RelationTemporary);
++        vec![concrete.clone()]
++    };
+@@ -462,2 +472,3 @@ pub(super) fn implements_interface(input: &neoclr::Module, concrete: &Type, targ
+-        seen.push(current.clone());
+-        let Some(definition) = input.type_definition(&current) else {
++        { let _scope = profile::scope(Part::RelationTemporary); seen.push(current.clone()); }
++        let def = { let _scope = profile::scope(Part::RelationMetadata); input.type_definition(&current) };
++        let Some(definition) = def else {
+@@ -469,0 +481 @@ pub(super) fn implements_interface(input: &neoclr::Module, concrete: &Type, targ
++        let _scope = profile::scope(Part::RelationTemporary);
+@@ -482,0 +495 @@ pub(super) fn closed_signature(
++    let _scope = profile::scope(Part::SignatureTemporary);
+@@ -507,0 +521 @@ pub(super) fn implicit_implementation(
++    let _scope = profile::scope(Part::Implementation);
+@@ -760,0 +775,25 @@ fn scalar_interface_targets(
++#[derive(Default)]
++struct DispatchCensus {
++    // All row IDs are exact identities in this immutable selection pass.
++    candidates: std::collections::HashMap<usize, Vec<u64>>,
++    queries: std::collections::HashSet<usize>,
++    targets: std::collections::HashSet<usize>,
++    successful_pairs: std::collections::HashSet<(usize, usize)>,
++    outcomes: [[u64;2];2], // first/repeat, empty/nonempty
++    eligible: [u64;2],
++    pairs: [u64;2],
++    cache: [[u64;2];2], // miss/hit, false/true
++    enqueue: [u64;3], // new discovery, already pending, already reached
++    attempts: u64,
++    no_override: u64,
++}
++impl DispatchCensus {
++    fn candidate(&mut self, contract:usize, receiver:usize, rows:usize) {
++        let bits=self.candidates.entry(contract).or_insert_with(||vec![0; rows.div_ceil(64)]);
++        let bit=1u64<<(receiver%64);
++        let slot=&mut bits[receiver/64];
++        self.pairs[usize::from(*slot & bit != 0)]+=1;
++        *slot|=bit;
++    }
++}
++
+@@ -762,0 +802 @@ pub(super) struct DispatchRelations<'a> {
++    census: Option<DispatchCensus>,
+@@ -770,0 +811 @@ impl<'a> DispatchRelations<'a> {
++            census: None,
+@@ -779,0 +821 @@ impl<'a> DispatchRelations<'a> {
++            if let Some(c) = &mut self.census { c.cache[1][usize::from(*result)] += 1; }
+@@ -782,5 +824,6 @@ impl<'a> DispatchRelations<'a> {
+-        let result = implements_interface(
+-            self.input,
+-            &Type::Named(self.input.types[concrete].name.clone()),
+-            target,
+-        );
++        let owner = {
++            let _scope = profile::scope(Part::OwnerTemporary);
++            Type::Named(self.input.types[concrete].name.clone())
++        };
++        let result = implements_interface(self.input, &owner, target);
++        if let Some(c) = &mut self.census { c.cache[0][usize::from(result)] += 1; }
+@@ -967,0 +1011 @@ pub(super) fn dispatch_targets(
++    let _scope = profile::scope(Part::NominalSearch);
+@@ -974,0 +1019 @@ pub(super) fn dispatch_targets(
++    if let Some(c) = &mut relations.census { c.eligible[usize::from(c.queries.contains(&contract))] += 1; }
+@@ -1000 +1045,3 @@ pub(super) fn dispatch_targets(
+-        if !constructed || (!display && !relations.implements(ti, f.owner.as_ref().unwrap())) {
++        if !constructed {continue;}
++        if let Some(c) = &mut relations.census { c.candidate(contract, ti, input.types.len()); }
++        if !display && !relations.implements(ti, f.owner.as_ref().unwrap()) {
+@@ -1010,0 +1058,6 @@ pub(super) fn dispatch_targets(
++        if let Some(c) = &mut relations.census {c.attempts+=1;}
++        let _implementation = profile::scope(Part::Implementation);
++        let receiver = {
++            let _scope = profile::scope(Part::OwnerTemporary);
++            Type::Named(t.name.clone())
++        };
+@@ -1012 +1065 @@ pub(super) fn dispatch_targets(
+-            let Some(target) = object_value_override(input, &Type::Named(t.name.clone()), f)?
++            let Some(target) = object_value_override(input, &receiver, f)?
+@@ -1013,0 +1067 @@ pub(super) fn dispatch_targets(
++                if let Some(c) = &mut relations.census { c.no_override += 1; }
+@@ -1018 +1072 @@ pub(super) fn dispatch_targets(
+-            class_implementation(input, &Type::Named(t.name.clone()), f)?
++            class_implementation(input, &receiver, f)?
+@@ -1020 +1074 @@ pub(super) fn dispatch_targets(
+-            implicit_implementation(input, &Type::Named(t.name.clone()), f)?
++            implicit_implementation(input, &receiver, f)?
+@@ -1080,0 +1135 @@ fn retained_types(
++    let seed_scope = profile::scope(Part::SeedTypes);
+@@ -1126,0 +1182,2 @@ fn retained_types(
++    drop(seed_scope);
++    let _walk = profile::scope(Part::WalkTypes);
+@@ -1132,0 +1190 @@ fn retained_types(
++                let resolution = profile::scope(Part::NamedResolution);
+@@ -1139,0 +1198 @@ fn retained_types(
++                drop(resolution);
+@@ -1292,0 +1352,2 @@ fn select_validated_inventory(
++    profile::begin();
++    relations.census = Some(DispatchCensus::default());
+@@ -1294,0 +1356 @@ fn select_validated_inventory(
++        let reach = profile::scope(Part::Reach);
+@@ -1343,0 +1406 @@ fn select_validated_inventory(
++        drop(reach);
+@@ -1344,0 +1408 @@ fn select_validated_inventory(
++        let initializers = profile::scope(Part::Initializers);
+@@ -1353,0 +1418,2 @@ fn select_validated_inventory(
++        drop(initializers);
++        let inventory = profile::scope(Part::Inventory);
+@@ -1356,0 +1423 @@ fn select_validated_inventory(
++        drop(inventory);
+@@ -1357,0 +1425 @@ fn select_validated_inventory(
++            let primitives = profile::scope(Part::PrimitiveTargets);
+@@ -1373,0 +1442 @@ fn select_validated_inventory(
++            drop(primitives);
+@@ -1375 +1444 @@ fn select_validated_inventory(
+-            for (_, target) in dispatch_targets(
++            let found = dispatch_targets(
+@@ -1380 +1449,10 @@ fn select_validated_inventory(
+-            )? {
++            )?;
++            let _accounting = profile::scope(Part::Accounting);
++            let c=relations.census.as_mut().unwrap();
++            let repeat=usize::from(!c.queries.insert(contract));
++            c.outcomes[repeat][usize::from(!found.is_empty())]+=1;
++            for (receiver, target) in found {
++                c.successful_pairs.insert((contract,receiver));
++                c.targets.insert(target);
++                let state = if functions.contains(&target) {2} else if pending.contains(&target) {1} else {0};
++                c.enqueue[state]+=1;
+@@ -1390,0 +1469,7 @@ fn select_validated_inventory(
++    let detail = profile::finish();
++    let c=relations.census.take().unwrap();
++    let bitset_bytes=c.candidates.values().map(|v| v.capacity()*8).sum::<usize>();
++    eprintln!("DISPATCH {}",json!({"parts":detail,"queries":c.outcomes,"eligible":c.eligible,
++        "pairs":c.pairs,"distinct_successful_pairs":c.successful_pairs.len(),"relation_cache":c.cache,"implementation_attempts":c.attempts,"no_override":c.no_override,
++        "target_discovery":c.enqueue,"distinct_returned_targets":c.targets.len(),"census_bitset_bytes":bitset_bytes}));
++    drop(c);
