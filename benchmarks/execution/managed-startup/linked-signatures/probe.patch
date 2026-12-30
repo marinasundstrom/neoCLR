@@ -1,0 +1,28 @@
+diff --git a/src/vm.rs b/src/vm.rs
+index 5acc9761c..0cfa95895 100644
+--- a/src/vm.rs
++++ b/src/vm.rs
+@@ -612,0 +613 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    let borrow_signatures = std::env::var_os("BORROW_SIGNATURES").is_some();
+@@ -637,8 +638,8 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
+-        function.map_types(|ty| {
+-            crate::constraints::validate_function_returns(
+-                ty,
+-                owner_constraints,
+-                &function.generic_constraints,
+-            )?;
+-            Ok(ty.clone())
+-        })?;
++        let check = |ty: &Type| crate::constraints::validate_function_returns(
++            ty, owner_constraints, &function.generic_constraints,
++        );
++        if borrow_signatures {
++            function.visit_type_uses(|ty, _| check(ty))?;
++        } else {
++            function.map_types(|ty| { check(ty)?; Ok(ty.clone()) })?;
++        }
+diff --git a/src/program.rs b/src/program.rs
+--- a/src/program.rs
++++ b/src/program.rs
+@@ -87,0 +88 @@
++                crate::link_profile::dump();

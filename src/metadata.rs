@@ -1660,6 +1660,7 @@ macro_rules! function_operands {
 }
 
 impl Function {
+    /// Transform every signature in a method, including instruction operands.
     pub(crate) fn map_types(
         &self,
         mut map: impl FnMut(&Type) -> Result<Type, crate::Fault>,
@@ -1667,6 +1668,7 @@ impl Function {
         self.map_type_uses(|ty, _| map(ty))
     }
 
+    /// Transform signatures while distinguishing descriptive ldtoken operands.
     pub(crate) fn map_type_uses(
         &self,
         mut map: impl FnMut(&Type, bool) -> Result<Type, crate::Fault>,
@@ -1680,6 +1682,7 @@ impl Function {
         Ok(result)
     }
 
+    /// Inspect the same operands in mapping order. The flag identifies an ldtoken operand.
     pub(crate) fn visit_type_uses(
         &self,
         mut operand: impl FnMut(&Type, bool) -> Result<(), crate::Fault>,

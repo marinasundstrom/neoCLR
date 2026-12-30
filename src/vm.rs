@@ -630,13 +630,12 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
             .and_then(|owner| module.type_definition(owner))
             .map(|owner| owner.generic_constraints.as_slice())
             .unwrap_or(&[]);
-        function.map_types(|ty| {
+        function.visit_type_uses(|ty, _| {
             crate::constraints::validate_function_returns(
                 ty,
                 owner_constraints,
                 &function.generic_constraints,
-            )?;
-            Ok(ty.clone())
+            )
         })?;
         if let Some(object) = &function.boxed_arguments {
             if function.function_type.is_none()
@@ -7055,3 +7054,7 @@ mod suspension_tests;
 #[cfg(test)]
 #[path = "vm_task_atomic_tests.rs"]
 mod task_atomic_tests;
+
+#[cfg(test)]
+#[path = "vm_linked_signature_tests.rs"]
+mod linked_signature_tests;

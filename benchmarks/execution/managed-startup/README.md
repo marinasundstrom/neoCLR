@@ -80,3 +80,5 @@ The [framework validation receipt experiment](framework-receipt/README.md) measu
 The [combined-program verification and linking profile](combined-link/README.md) separates original-scope validation, typed verification and native selection on empty entry and compares framework verification reports across four applications.
 
 The [read-only traversal experiment](read-only-validation/README.md) tests how borrowing type operands affects validation costs on empty entry, reflection and HTTP.
+
+The [linked signature comparison](linked-signatures/README.md) measures the additional cost of building and discarding a function while checking its return projections, after the access and reference validators switched to borrowing.

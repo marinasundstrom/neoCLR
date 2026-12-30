@@ -1,0 +1,55 @@
+{"executable_sha256": "7c4f9884613e40b8a4fe45e13341fda4f12e42203bc7403a7c00813538f21437", "columns": ["cpu_ns", "elapsed_ns", "allocation_calls", "requested_bytes"]}
+{"case": "entry", "engine": "lazy", "borrow": false, "round": 1, "phase": [26192000, 27160958, 186333, 63804315]}
+{"case": "entry", "engine": "lazy", "borrow": true, "round": 1, "phase": [10370000, 10369959, 5335, 2523028]}
+{"case": "entry", "engine": "eager", "borrow": true, "round": 1, "phase": [15605000, 15796292, 5335, 2523028]}
+{"case": "entry", "engine": "eager", "borrow": false, "round": 1, "phase": [36380000, 40111583, 186333, 63804315]}
+{"case": "entry", "engine": "eager", "borrow": false, "round": 2, "phase": [32160000, 33219250, 186333, 63804315]}
+{"case": "entry", "engine": "eager", "borrow": true, "round": 2, "phase": [16735000, 17789791, 5335, 2523028]}
+{"case": "entry", "engine": "lazy", "borrow": true, "round": 2, "phase": [23488000, 27677625, 5335, 2523028]}
+{"case": "entry", "engine": "lazy", "borrow": false, "round": 2, "phase": [32744000, 33876167, 186333, 63804315]}
+{"case": "entry", "engine": "lazy", "borrow": false, "round": 3, "phase": [42760000, 50692083, 186333, 63804315]}
+{"case": "entry", "engine": "lazy", "borrow": true, "round": 3, "phase": [19860000, 21260750, 5335, 2523028]}
+{"case": "entry", "engine": "eager", "borrow": true, "round": 3, "phase": [17982000, 19111208, 5335, 2523028]}
+{"case": "entry", "engine": "eager", "borrow": false, "round": 3, "phase": [30312000, 31331958, 186333, 63804315]}
+{"case": "entry", "engine": "eager", "borrow": false, "round": 4, "phase": [39360000, 43699125, 186333, 63804315]}
+{"case": "entry", "engine": "eager", "borrow": true, "round": 4, "phase": [24155000, 27614333, 5335, 2523028]}
+{"case": "entry", "engine": "lazy", "borrow": true, "round": 4, "phase": [24536000, 96734375, 5335, 2523028]}
+{"case": "entry", "engine": "lazy", "borrow": false, "round": 4, "phase": [37094000, 59733208, 186333, 63804315]}
+{"case": "entry", "engine": "eager", "hashes": {"bound.json": "9de2b6facce01fb6fc9ddd904abdb1e61cf37cb8dfdb82d702fd73f9dc75129b", "module.neox": "222eb7992bb718ad4dff1f44f5a11be0094b380de8df449a7d36eb90911571db", "report.json": "fbeab413356c2009c0b48e98825b84f615355a6940d58ed799bc504e6184e9b1"}}
+{"case": "entry", "engine": "lazy", "hashes": {"bound.json": "9de2b6facce01fb6fc9ddd904abdb1e61cf37cb8dfdb82d702fd73f9dc75129b", "module.neox": "222eb7992bb718ad4dff1f44f5a11be0094b380de8df449a7d36eb90911571db", "report.json": "fbeab413356c2009c0b48e98825b84f615355a6940d58ed799bc504e6184e9b1"}}
+{"case": "reflection", "engine": "lazy", "borrow": false, "round": 1, "phase": [24620000, 24631500, 186430, 63838334]}
+{"case": "reflection", "engine": "lazy", "borrow": true, "round": 1, "phase": [11494000, 11592917, 5335, 2523028]}
+{"case": "reflection", "engine": "eager", "borrow": true, "round": 1, "phase": [10955000, 11027834, 5335, 2523028]}
+{"case": "reflection", "engine": "eager", "borrow": false, "round": 1, "phase": [26261000, 27037875, 186430, 63838334]}
+{"case": "reflection", "engine": "eager", "borrow": false, "round": 2, "phase": [23331000, 23490208, 186430, 63838334]}
+{"case": "reflection", "engine": "eager", "borrow": true, "round": 2, "phase": [13193000, 13383292, 5335, 2523028]}
+{"case": "reflection", "engine": "lazy", "borrow": true, "round": 2, "phase": [13546000, 13658042, 5335, 2523028]}
+{"case": "reflection", "engine": "lazy", "borrow": false, "round": 2, "phase": [24659000, 24703958, 186430, 63838334]}
+{"case": "reflection", "engine": "lazy", "borrow": false, "round": 3, "phase": [27382000, 27480250, 186430, 63838334]}
+{"case": "reflection", "engine": "lazy", "borrow": true, "round": 3, "phase": [12714000, 12781375, 5335, 2523028]}
+{"case": "reflection", "engine": "eager", "borrow": true, "round": 3, "phase": [13338000, 13339333, 5335, 2523028]}
+{"case": "reflection", "engine": "eager", "borrow": false, "round": 3, "phase": [32787000, 32938209, 186430, 63838334]}
+{"case": "reflection", "engine": "eager", "borrow": false, "round": 4, "phase": [31153000, 45768375, 186430, 63838334]}
+{"case": "reflection", "engine": "eager", "borrow": true, "round": 4, "phase": [18896000, 19507292, 5335, 2523028]}
+{"case": "reflection", "engine": "lazy", "borrow": true, "round": 4, "phase": [17217000, 18966209, 5335, 2523028]}
+{"case": "reflection", "engine": "lazy", "borrow": false, "round": 4, "phase": [34112000, 35371041, 186430, 63838334]}
+{"case": "reflection", "engine": "eager", "hashes": {"bound.json": "7d1b714fb456da896837afefd39c1af8e1945f60a5019104472738af8e40ad6b", "module.neox": "8cd90db6e03335724297242c4a89bbd8b3b61ef9928349c85b5c7c7bb901c13d", "report.json": "48c5fb53a70a4083474ee0928565a6a273f39b41e490cab44e8f2a1819e6ec58"}}
+{"case": "reflection", "engine": "lazy", "hashes": {"bound.json": "7d1b714fb456da896837afefd39c1af8e1945f60a5019104472738af8e40ad6b", "module.neox": "8cd90db6e03335724297242c4a89bbd8b3b61ef9928349c85b5c7c7bb901c13d", "report.json": "48c5fb53a70a4083474ee0928565a6a273f39b41e490cab44e8f2a1819e6ec58"}}
+{"case": "http", "engine": "lazy", "borrow": false, "round": 1, "phase": [66815000, 67646000, 567483, 186518942]}
+{"case": "http", "engine": "lazy", "borrow": true, "round": 1, "phase": [33016000, 33506333, 13158, 5310763]}
+{"case": "http", "engine": "eager", "borrow": true, "round": 1, "phase": [30488000, 30713541, 13158, 5310763]}
+{"case": "http", "engine": "eager", "borrow": false, "round": 1, "phase": [85520000, 90472875, 567483, 186518942]}
+{"case": "http", "engine": "eager", "borrow": false, "round": 2, "phase": [63210000, 63738083, 567483, 186518942]}
+{"case": "http", "engine": "eager", "borrow": true, "round": 2, "phase": [35823000, 39069834, 13158, 5310763]}
+{"case": "http", "engine": "lazy", "borrow": true, "round": 2, "phase": [37109000, 54997750, 13158, 5310763]}
+{"case": "http", "engine": "lazy", "borrow": false, "round": 2, "phase": [70702000, 72413917, 567483, 186518942]}
+{"case": "http", "engine": "lazy", "borrow": false, "round": 3, "phase": [76601000, 79080666, 567483, 186518942]}
+{"case": "http", "engine": "lazy", "borrow": true, "round": 3, "phase": [32535000, 33398000, 13158, 5310763]}
+{"case": "http", "engine": "eager", "borrow": true, "round": 3, "phase": [28400000, 28594959, 13158, 5310763]}
+{"case": "http", "engine": "eager", "borrow": false, "round": 3, "phase": [69508000, 70962250, 567483, 186518942]}
+{"case": "http", "engine": "eager", "borrow": false, "round": 4, "phase": [63291000, 63855125, 567483, 186518942]}
+{"case": "http", "engine": "eager", "borrow": true, "round": 4, "phase": [28622000, 28752458, 13158, 5310763]}
+{"case": "http", "engine": "lazy", "borrow": true, "round": 4, "phase": [30165000, 30550792, 13158, 5310763]}
+{"case": "http", "engine": "lazy", "borrow": false, "round": 4, "phase": [58615000, 58766250, 567483, 186518942]}
+{"case": "http", "engine": "eager", "hashes": {"bound.json": "1f6444e7169370e07d3f4aff9532ae96b3f25ca7d99d1f8a051bd62091052ff9"}}
+{"case": "http", "engine": "lazy", "hashes": {"bound.json": "1f6444e7169370e07d3f4aff9532ae96b3f25ca7d99d1f8a051bd62091052ff9"}}
