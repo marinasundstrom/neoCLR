@@ -38,4 +38,6 @@ A smaller ASP.NET Core reference app queried the same rates table with pooling d
 
 20. **Exclude impossible nominal receivers before the full check.** One mask per ordered inventory entry summarizes transitive interface definitions. An audit compared all 7,050,318 proposed skips across two passes with the original decisions. Mean specialization CPU changed from 58.50 to 46.65 seconds on lazy JIT and from 57.61 to 52.64 seconds on eager JIT. Keep the filter on the experiment branch. Main and bootstrap retain direct checking. [Local shipping results](receiver-candidate-filter/README.md)
 
+21. **Identify the contracts that dominate the remaining checks.** Two local shipping links produced identical modules and reports. The audit counted 733,895 distinct receiver–target pairs. The repeat spent 34.40 of 36.43 seconds of batch CPU checking four collection interfaces. Start the next candidate-filtering experiment with `Iterator<T>`. [Counts and CPU by target](conformance-target-kinds/README.md)
+
 The 24m 15s, 14m 12s, 8m 9s and 7m 23s observations belong to different lazy JIT experiments on a shared machine. Use the paired before/after result at each step. Multiplying the phase speedups or treating these observations as a controlled longitudinal benchmark would overstate what was measured.
