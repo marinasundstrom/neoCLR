@@ -1,0 +1,287 @@
+diff --git a/src/vm.rs b/src/vm.rs
+--- a/src/vm.rs
++++ b/src/vm.rs
+@@ -70 +70 @@
+-    let _timer = crate::link_profile::ResolutionTimer::start();
++    let _timer = crate::link_profile::ResolutionTimer::start(6);
+@@ -72,4 +72,2 @@
+-    if !*SIGNATURE_ONLY.get_or_init(|| std::env::var_os("SIGNATURE_ONLY").is_some()) {
+-        return resolve(module, target).map(|f| f.no_result);
+-    }
+-    resolve_as(module, target, true, |f| f.no_result)
++    let borrow = *SIGNATURE_ONLY.get_or_init(|| std::env::var_os("SIGNATURE_ONLY").is_some());
++    Ok(effective_signature(module, target, borrow)?.no_result())
+@@ -77,0 +76,70 @@
++/// Restrict verifier consumers to the resolved calling contract. The owning variant
++/// keeps a substituted signature alive and retains all validation performed by lowering.
++pub(crate) struct EffectiveSignature<'m>(std::borrow::Cow<'m, crate::metadata::Function>);
++
++impl EffectiveSignature<'_> {
++    pub fn parameters(&self) -> &[Type] {
++        &self.0.parameters
++    }
++    pub fn returns(&self) -> &Type {
++        &self.0.returns
++    }
++    pub fn owner(&self) -> Option<&Type> {
++        self.0.owner.as_ref()
++    }
++    pub fn no_result(&self) -> bool {
++        self.0.no_result
++    }
++    pub fn instance(&self) -> bool {
++        self.0.instance
++    }
++    pub fn receiver_byref(&self) -> bool {
++        self.0.receiver_byref
++    }
++    pub fn receiver_readonly(&self) -> bool {
++        self.0.receiver_readonly
++    }
++    pub fn readonly_parameters(&self) -> &[usize] {
++        &self.0.readonly_parameters
++    }
++    pub fn out_parameters(&self) -> &[usize] {
++        &self.0.out_parameters
++    }
++    pub fn out_when_true(&self) -> &[usize] {
++        &self.0.out_when_true
++    }
++    pub fn argument_types(&self) -> Vec<Type> {
++        self.0.argument_types()
++    }
++    pub fn is_constructor(&self) -> bool {
++        self.0.name.ends_with("..ctor")
++    }
++    pub fn is_function_contract(&self, module: &Module) -> bool {
++        crate::function_objects::is_contract(module, &self.0)
++    }
++    pub fn is_interface_contract(&self, module: &Module) -> bool {
++        crate::interfaces::is_contract(module, &self.0)
++    }
++}
++
++fn effective_signature<'m>(
++    module: &'m Module,
++    target: &FunctionRef,
++    borrow: bool,
++) -> Result<EffectiveSignature<'m>, Fault> {
++    resolve_as(module, target, borrow, EffectiveSignature)
++}
++
++pub(crate) fn flow_signature<'m>(
++    module: &'m Module,
++    target: &FunctionRef,
++) -> Result<EffectiveSignature<'m>, Fault> {
++    static BORROW: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    let _timer = crate::link_profile::ResolutionTimer::start(9);
++    let borrow = *BORROW.get_or_init(|| std::env::var_os("FLOW_BORROW").is_some());
++    let signature = effective_signature(module, target, borrow)?;
++    let borrowed = matches!(signature.0, std::borrow::Cow::Borrowed(_));
++    crate::link_profile::count(if borrowed { 7 } else { 8 }, 1);
++    Ok(signature)
++}
++
+@@ -80,2 +148,2 @@
+-fn resolve_as<R>(
+-    module: &Module,
++fn resolve_as<'m, R>(
++    module: &'m Module,
+@@ -84 +152 @@
+-    project: impl Fn(std::borrow::Cow<'_, crate::metadata::Function>) -> R,
++    project: impl Fn(std::borrow::Cow<'m, crate::metadata::Function>) -> R,
+@@ -154,2 +222,2 @@
+-fn resolve_candidates<R>(
+-    module: &Module,
++fn resolve_candidates<'m, R>(
++    module: &'m Module,
+@@ -159 +227 @@
+-    project: impl Fn(std::borrow::Cow<'_, crate::metadata::Function>) -> R,
++    project: impl Fn(std::borrow::Cow<'m, crate::metadata::Function>) -> R,
+@@ -7230,0 +7299,84 @@
++
++#[cfg(test)]
++mod effective_signature_tests {
++    use super::*;
++    use crate::assembler::{parse_function_ref, parse_type};
++
++    fn compare(module: &Module, target: &FunctionRef, borrowed: bool) {
++        let expected = resolve(module, target).unwrap();
++        let signature = effective_signature(module, target, true).unwrap();
++        assert_eq!(
++            matches!(signature.0, std::borrow::Cow::Borrowed(_)),
++            borrowed
++        );
++        assert_eq!(signature.owner(), expected.owner.as_ref());
++        assert_eq!(signature.parameters(), expected.parameters);
++        assert_eq!(signature.returns(), &expected.returns);
++        assert_eq!(signature.no_result(), expected.no_result);
++        assert_eq!(signature.instance(), expected.instance);
++        assert_eq!(signature.receiver_byref(), expected.receiver_byref);
++        assert_eq!(signature.receiver_readonly(), expected.receiver_readonly);
++        assert_eq!(
++            signature.readonly_parameters(),
++            expected.readonly_parameters
++        );
++        assert_eq!(signature.out_parameters(), expected.out_parameters);
++        assert_eq!(signature.out_when_true(), expected.out_when_true);
++        assert_eq!(signature.argument_types(), expected.argument_types());
++        assert_eq!(
++            signature.is_constructor(),
++            expected.name.ends_with("..ctor")
++        );
++        assert_eq!(
++            signature.is_function_contract(module),
++            crate::function_objects::is_contract(module, &expected)
++        );
++        assert_eq!(
++            signature.is_interface_contract(module),
++            crate::interfaces::is_contract(module, &expected)
++        );
++    }
++
++    #[test]
++    fn borrowed_flags_and_parameter_slices_match_the_materialized_contract() {
++        let mut m = crate::assemble(".module App\n.type Counter\n.field X Int32\n.method instance byref Probe(Int32& a, Int32& b, Int32& c) -> Boolean\nldc.i4 1\nret\n.end\n.end").unwrap();
++        let target = parse_function_ref("instance Counter::Probe(Int32&,Int32&,Int32&)").unwrap();
++        let method = &mut m.functions[0];
++        method.receiver_readonly = true;
++        method.readonly_parameters = vec![0];
++        method.out_parameters = vec![1];
++        method.out_when_true = vec![2];
++        compare(&m, &target, true);
++        let sig = effective_signature(&m, &target, true).unwrap();
++        assert!(std::ptr::eq(
++            sig.parameters(),
++            m.functions[0].parameters.as_slice()
++        ));
++    }
++
++    #[test]
++    fn closed_generic_and_synthetic_function_contracts_own_effective_types() {
++        let m = crate::assemble(".module App\n.function F<T>(T value) -> T\nldarg 0\nret\n.end")
++            .unwrap();
++        compare(&m, &parse_function_ref("F<Int32>(Int32)").unwrap(), false);
++        let mut target = parse_function_ref("F(Int32)").unwrap();
++        target.name = "$Function.Invoke".into();
++        target.instance = true;
++        target.owner = Some(parse_type("fn<Int32,Int32>").unwrap());
++        compare(&m, &target, false);
++    }
++    #[test]
++    fn readonly_argument_error_precedes_the_next_argument_type_error() {
++        let module = crate::assemble(
++            ".module App\n.function Caller(readonly Int32& x) -> Void\nldarg x\nldstr \"bad\"\ncall Sink(Int32&,Int32)\nret\n.end\n.function Sink(Int32& x, Int32 n) -> Void\nldvoid\nret\n.end",
++        ).unwrap();
++        let fault = crate::verifier::analyze(&module).unwrap_err();
++        assert_eq!(fault.code, crate::FaultCode::InvalidProgram);
++        assert_eq!(fault.function.as_deref(), Some("Caller"));
++        assert_eq!(fault.instruction, Some(2));
++        assert_eq!(
++            fault.message,
++            "verification: readonly reference cannot satisfy writable parameter or receiver"
++        );
++    }
++}
+diff --git a/src/verifier.rs b/src/verifier.rs
+--- a/src/verifier.rs
++++ b/src/verifier.rs
+@@ -195 +195 @@
+-                    && crate::vm::resolve(module, target)?.receiver_byref =>
++                    && crate::vm::flow_signature(module, target)?.receiver_byref() =>
+@@ -503,2 +503,2 @@
+-            let callee = crate::vm::resolve(module, target).map_err(|e| fault(pc, &e.message))?;
+-            let offset = inputs.len().saturating_sub(callee.parameters.len());
++            let callee = crate::vm::flow_signature(module, target).map_err(|e| fault(pc, &e.message))?;
++            let offset = inputs.len().saturating_sub(callee.parameters().len());
+@@ -508 +508 @@
+-                        callee.receiver_readonly
++                        callee.receiver_readonly()
+@@ -510 +510 @@
+-                        callee.readonly_parameters.contains(&(argument - offset))
++                        callee.readonly_parameters().contains(&(argument - offset))
+@@ -512 +512 @@
+-                                callee.parameters.get(argument - offset),
++                                callee.parameters().get(argument - offset),
+@@ -527,2 +527,2 @@
+-                        && (callee.out_parameters.contains(&(argument - offset))
+-                            || callee.out_when_true.contains(&(argument - offset)))
++                        && (callee.out_parameters().contains(&(argument - offset))
++                            || callee.out_when_true().contains(&(argument - offset)))
+@@ -537 +537 @@
+-            for index in &callee.out_when_true {
++            for index in callee.out_when_true() {
+@@ -546 +546 @@
+-            for index in &callee.out_parameters {
++            for index in callee.out_parameters() {
+@@ -1205,2 +1205,2 @@
+-            let callee = crate::vm::resolve(module, target)?;
+-            if crate::function_objects::is_contract(module, &callee) {
++            let callee = crate::vm::flow_signature(module, target)?;
++            if callee.is_function_contract(module) {
+@@ -1210 +1210 @@
+-                return Ok(if callee.no_result {
++                return Ok(if callee.no_result() {
+@@ -1213 +1213 @@
+-                    vec![loaded(&callee.returns)]
++                    vec![loaded(callee.returns())]
+@@ -1216 +1216 @@
+-            let interface = callee.owner.clone().ok_or_else(|| {
++            let interface = callee.owner().cloned().ok_or_else(|| {
+@@ -1224 +1224 @@
+-                    if interface == T::String && callee.instance && !callee.receiver_byref => {}
++                    if interface == T::String && callee.instance() && !callee.receiver_byref() => {}
+@@ -1226,2 +1226,2 @@
+-                    if callee.instance
+-                        && !callee.receiver_byref
++                    if callee.instance()
++                        && !callee.receiver_byref()
+@@ -1233,2 +1233,2 @@
+-                        && crate::interfaces::is_contract(module, &callee)
+-                        && !callee.receiver_byref =>
++                        && callee.is_interface_contract(module)
++                        && !callee.receiver_byref() =>
+@@ -1249 +1249 @@
+-                T::InterfaceRef(actual) if **actual == interface && !callee.receiver_byref => (),
++                T::InterfaceRef(actual) if **actual == interface && !callee.receiver_byref() => (),
+@@ -1260 +1260 @@
+-            Result::Ok(if callee.no_result {
++            Result::Ok(if callee.no_result() {
+@@ -1263 +1263 @@
+-                vec![loaded(&callee.returns)]
++                vec![loaded(callee.returns())]
+@@ -1267 +1267 @@
+-            let callee = crate::vm::resolve(module, target)?;
++            let callee = crate::vm::flow_signature(module, target)?;
+@@ -1269 +1269 @@
+-                if index == 0 && callee.receiver_byref && callee.name.ends_with("..ctor") {
++                if index == 0 && callee.receiver_byref() && callee.is_constructor() {
+@@ -1284 +1284 @@
+-                    let owner = callee.owner.as_ref().unwrap();
++                    let owner = callee.owner().unwrap();
+@@ -1296 +1296 @@
+-            Result::Ok(if callee.no_result {
++            Result::Ok(if callee.no_result() {
+@@ -1299 +1299 @@
+-                vec![loaded(&callee.returns)]
++                vec![loaded(callee.returns())]
+diff --git a/src/link_profile.rs b/src/link_profile.rs
+--- a/src/link_profile.rs
++++ b/src/link_profile.rs
+@@ -90 +90 @@
+-static COUNTERS: [AtomicU64; 7] = [const { AtomicU64::new(0) }; 7];
++static COUNTERS: [AtomicU64; 10] = [const { AtomicU64::new(0) }; 10];
+@@ -99 +99 @@
+-pub fn counters() -> [u64; 7] {
++pub fn counters() -> [u64; 10] {
+@@ -110 +110 @@
+-pub struct ResolutionTimer(u64);
++pub struct ResolutionTimer(u64, usize);
+@@ -112,2 +112,2 @@
+-    pub fn start() -> Self {
+-        Self(cpu_ns())
++    pub fn start(counter: usize) -> Self {
++        Self(cpu_ns(), counter)
+@@ -118 +118 @@
+-        count(6, cpu_ns() - self.0);
++        count(self.1, cpu_ns() - self.0);

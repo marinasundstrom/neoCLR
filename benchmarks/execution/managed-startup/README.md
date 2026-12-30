@@ -88,3 +88,5 @@ The [dynamic-access comparison](dynamic-access/README.md) measures the reachable
 The [whole-preparation allocation profile](allocation-sites/README.md) attributes requested bytes and calls to release-binary sites, measures repeated resolution and compares framework growth with application demand.
 
 The [stack-effect resolution experiment](signature-resolution/README.md) measures the cost of constructing a complete function for a verifier query that consumes one signature flag.
+
+The [effective-signature experiment](argument-flow-signatures/README.md) compares borrowing with materializing the verifier’s argument-flow contract, using the stack-effect projection in both configurations.

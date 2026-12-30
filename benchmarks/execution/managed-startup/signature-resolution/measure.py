@@ -17,8 +17,11 @@ def trial(args, case, engine, signature, directory):
     port = port_number() if case == "http" else 0
     cmd, env = command(args, case, engine, port)
     env.pop("SIGNATURE_ONLY", None)
-    if signature:
+    env.pop("FLOW_BORROW", None)
+    if signature or args.argument_flow:
         env["SIGNATURE_ONLY"] = "1"
+    if signature and args.argument_flow:
+        env["FLOW_BORROW"] = "1"
     env["SIGNATURE_AUDIT_DIR"] = str(directory)
     with tempfile.TemporaryFile() as log:
         proc = subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -68,7 +71,9 @@ def main(args):
                   phase_columns=["cpu_ns", "elapsed_ns", "alloc_calls", "requested_bytes"],
                   counters=["full_requests", "stack_effect_requests", "borrowed_candidates",
                             "function_clones", "nonempty_body_clones", "instructions_cloned",
-                            "stack_effect_resolution_cpu_ns"]))
+                            "stack_effect_resolution_cpu_ns"] + (
+                                ["flow_borrowed", "flow_materialized", "flow_resolution_cpu_ns"]
+                                if args.argument_flow else [])))
         for case in ("entry", "collections", "reflection", "http"):
             dirs = [Path(work) / str(i) for i in range(2)]
             for directory in dirs:
@@ -94,4 +99,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("out", "sdk", "codegen", "host", "results"):
         parser.add_argument("--" + key, type=Path, required=True)
+    parser.add_argument("--argument-flow", action="store_true",
+                        help="compare flow borrowing with stack-effect borrowing enabled in both policies")
     main(parser.parse_args())
