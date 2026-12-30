@@ -32,6 +32,19 @@ The extra selected method was `Neo.Units.UnitPlaceholder.Unsupported<MassUnit>(s
 
 The same historical probe that had served the first page in about six minutes served it in 673.430 seconds on the later frozen inputs and returned the expected SEK 120.00 quote. Its link took 291.94 CPU seconds and 430.98 elapsed seconds, compared with 214.68–226.73 CPU and 225.01–250.13 elapsed in the two earlier launches. Both processing cost and elapsed time outside process CPU changed. The host load average rose from 19.5 to 51.3 during this replay on eight cores. The per-launch counters describe the entire machine. The qualification does not provide equivalent load and paging counters for the earlier runs.
 
+Four fresh processes ran serially in historical–production–production–historical order with direct lookup on the frozen later inputs. Each returned the English parcel form and the expected PostgreSQL quote. Values below are **process CPU seconds / elapsed seconds**. Each of the four phase columns is exclusive of the preceding phase. The named worker is the same observable boundary in both binaries. [Fingerprints, absolute milestones and host samples](launches.jsonl)
+
+| Trial | Launch to JIT worker | Worker to listener | Listener to page | Page to quote | Launch to page |
+|---|---:|---:|---:|---:|---:|
+| 1 historical | 293.24 / 434.05 | 154.24 / 221.76 | 12.73 / 17.63 | 5.73 / 7.34 | 460.21 / 673.43 |
+| 2 production | 320.42 / 527.55 | 162.19 / 276.05 | 13.56 / 24.53 | 7.23 / 13.56 | 496.17 / 828.13 |
+| 3 production | 285.77 / 418.51 | 159.97 / 271.36 | 11.60 / 14.64 | 5.54 / 6.77 | 457.34 / 704.51 |
+| 4 historical | 269.40 / 357.37 | 135.51 / 213.60 | 15.40 / 43.68 | 7.21 / 12.85 | 420.31 / 614.65 |
+
+With identical production bytes and inputs, page readiness moved by 123.62 elapsed seconds and 38.83 process CPU seconds. Of that spread, 109.04 elapsed seconds and 34.65 CPU seconds had accumulated by JIT-worker creation. The historical executable itself took 10m 15s and 11m 13s on the later inputs. Its exact link alone took 268.06–291.94 CPU and 352.42–430.98 elapsed seconds, with unchanged per-pass lookup counts. System-wide swap-ins ranged from 17.0 to 45.5 GiB during individual runs on this 16 GiB machine. The counters include other processes. The first historical replay also overlapped analysis of the retained graph. The production timings used the uninstrumented release executable.
+
+**Attribution.** A newer runtime is unnecessary to reproduce a ten-minute launch. The changed library has a measurable but small effect on graph size. Both production replays were slower than the adjacent historical controls, so a binary-dependent difference remains possible. Probe instrumentation and runtime revision differ together across executables, and host load changed substantially even between identical runs. These results establish a large variability component and locate most of the production spread before JIT-worker creation. They cannot assign the original 279–289 seconds between host, input and runtime. A release-to-release comparison on a quiet host would be the appropriate gate for a regression claim.
+
 The archived earlier DLL has not been recovered. A private rebuild of the earlier Units source produced a different SHA-256 and was excluded from timing. The saved linked tuple permits an exact comparison of selected graphs. The missing raw input limits attribution of the historical timing difference between library input and host conditions.
 
 ## What the two resolver experiments established
