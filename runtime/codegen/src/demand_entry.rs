@@ -1,0 +1,335 @@
+//! Experimental threaded native tier. A native continuation uses the same traced
+//! slots, initialization, scheduler and managed call ABI as the source execution host.
+use cranelift_codegen::{
+    ir::{AbiParam, InstBuilder, types},
+    isa, settings,
+    settings::Configurable,
+};
+use cranelift_frontend::{FunctionBuilder, FunctionBuilderContext, Switch};
+use cranelift_jit::{JITBuilder, JITModule};
+use cranelift_module::{Linkage, Module as _};
+use neoclr::{
+    Module,
+    entry_tier::{Body, Service, Tier},
+    metadata::{Function, FunctionRef, Instruction as Op},
+};
+use std::{
+    cell::RefCell,
+    collections::{HashMap, HashSet},
+    rc::Rc,
+};
+
+type Error = Box<dyn std::error::Error>;
+type Callback = extern "C" fn(*mut Bridge<'_>, i64, i64) -> i64;
+type Resume = unsafe extern "C" fn(i64, *mut Bridge<'_>, Callback);
+enum Operand {
+    Instruction(Op),
+    Call(Rc<BoundCall>),
+}
+struct Bridge<'a> {
+    operands: &'a [Operand],
+    service: &'a mut dyn FnMut(Service<'_>) -> i64,
+    panic: Option<Box<dyn std::any::Any + Send>>,
+}
+extern "C" fn invoke(ctx: *mut Bridge<'_>, kind: i64, arg: i64) -> i64 {
+    // The JIT passes back the unique stack borrow supplied by step, synchronously.
+    let ctx = unsafe { &mut *ctx };
+    if ctx.panic.is_some() {
+        return 0;
+    }
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match kind {
+        0 => match &ctx.operands[arg as usize] {
+            Operand::Instruction(op) => (ctx.service)(Service::Instruction(op)),
+            Operand::Call(call) => (ctx.service)(Service::Call(call)),
+        },
+        1 => (ctx.service)(Service::PopCondition),
+        2 => (ctx.service)(Service::Instruction(&Op::Branch(arg as usize))),
+        3 => (ctx.service)(Service::Instruction(&Op::Arg(arg as usize))),
+        4 => (ctx.service)(Service::Instruction(&Op::Int(arg as i32))),
+        _ => unreachable!("invalid native service"),
+    })) {
+        Ok(value) => value,
+        Err(panic) => {
+            ctx.panic = Some(panic);
+            0
+        }
+    }
+}
+
+struct CodeArena(RefCell<Option<JITModule>>, std::cell::Cell<bool>);
+impl Drop for CodeArena {
+    fn drop(&mut self) {
+        if let Some(module) = self.0.get_mut().take() {
+            // Every Published continuation holds an Rc to this arena.
+            unsafe {
+                module.free_memory();
+            }
+        }
+    }
+}
+
+struct Published {
+    resume: Resume,
+    operands: Vec<Operand>,
+    _code: Rc<CodeArena>,
+}
+impl Body for Published {
+    fn step(&self, pc: usize, service: &mut dyn FnMut(Service<'_>) -> i64) {
+        let mut ctx = Bridge {
+            operands: &self.operands,
+            service,
+            panic: None,
+        };
+        // Finalized code is owned by _code. PC has passed the frame's bounds check.
+        unsafe {
+            (self.resume)(pc as i64, &mut ctx, invoke);
+        }
+        if self._code.1.replace(false) { eprintln!("MANAGED_ENTRY first native continuation returned"); }
+        if let Some(panic) = ctx.panic {
+            std::panic::resume_unwind(panic);
+        }
+    }
+}
+
+struct State {
+    code: Rc<CodeArena>,
+    bodies: HashMap<Vec<u8>, Option<Rc<dyn Body>>>,
+    descriptors: HashMap<Vec<u8>, Rc<BoundCall>>,
+    dispatch: HashSet<(FunctionRef, Vec<u8>)>,
+    compiled: usize,
+    materialized: HashSet<Vec<u8>>,
+}
+impl State {
+    fn snapshot(&self) {
+        eprintln!(
+            "ENTRY_COUNTS {} {} {} {} {}",
+            self.descriptors.len(),
+            self.bodies.len(),
+            self.dispatch.len(),
+            self.compiled,
+            self.materialized.len()
+        );
+    }
+    fn publish(&mut self, f: &Function) -> Result<Rc<dyn Body>, Error> {
+        let mut arena = self.code.0.borrow_mut();
+        let module = arena.as_mut().expect("live JIT arena");
+        let ptr = module.target_config().pointer_type();
+        let mut ctx = module.make_context();
+        for ty in [types::I64, ptr, ptr] {
+            ctx.func.signature.params.push(AbiParam::new(ty));
+        }
+        let id = module.declare_function(
+            &format!("admitted_{}", self.compiled),
+            Linkage::Local,
+            &ctx.func.signature,
+        )?;
+        let mut fbctx = FunctionBuilderContext::new();
+        let mut b = FunctionBuilder::new(&mut ctx.func, &mut fbctx);
+        let entry = b.create_block();
+        b.append_block_params_for_function_params(entry);
+        b.switch_to_block(entry);
+        let args = b.block_params(entry).to_vec();
+        let mut sig = module.make_signature();
+        for ty in [ptr, types::I64, types::I64] {
+            sig.params.push(AbiParam::new(ty));
+        }
+        sig.returns.push(AbiParam::new(types::I64));
+        let sig = b.import_signature(sig);
+        let service = |b: &mut FunctionBuilder, kind, value| {
+            let kind = b.ins().iconst(types::I64, kind);
+            let value = b.ins().iconst(types::I64, value);
+            let call = b.ins().call_indirect(sig, args[2], &[args[1], kind, value]);
+            b.inst_results(call)[0]
+        };
+        let mut switch = Switch::new();
+        let blocks: Vec<_> = (0..f.body.len())
+            .map(|pc| {
+                let block = b.create_block();
+                switch.set_entry(pc as u128, block);
+                block
+            })
+            .collect();
+        let done = b.create_block();
+        switch.emit(&mut b, args[0], done);
+        let mut operands = Vec::new();
+        for (op, block) in f.body.iter().zip(blocks) {
+            b.switch_to_block(block);
+            match op {
+                Op::BranchTrue(to) | Op::BranchFalse(to) => {
+                    let condition = service(&mut b, 1, 0);
+                    let taken = b.create_block();
+                    let (yes, no) = if matches!(op, Op::BranchTrue(_)) {
+                        (taken, done)
+                    } else {
+                        (done, taken)
+                    };
+                    b.ins().brif(condition, yes, &[], no, &[]);
+                    b.switch_to_block(taken);
+                    service(&mut b, 2, *to as i64);
+                }
+                Op::Arg(slot) => {
+                    service(&mut b, 3, *slot as i64);
+                }
+                Op::Int(n) => {
+                    service(&mut b, 4, i64::from(*n));
+                }
+                op => {
+                    // Preserve the complete bound operand, including producer row,
+                    // closed owner, method arguments and function shape at bind sites.
+                    let operand = match op {
+                        Op::Call(_) | Op::BindFunction { .. } | Op::Construct(_) => {
+                            let key = serde_json::to_vec(op)?;
+                            Operand::Call(
+                                self.descriptors
+                                    .get(&key)
+                                    .expect("admitted operand")
+                                    .clone(),
+                            )
+                        }
+                        _ => Operand::Instruction(op.clone()),
+                    };
+                    service(&mut b, 0, operands.len() as i64);
+                    operands.push(operand);
+                }
+            }
+            b.ins().jump(done, &[]);
+        }
+        b.switch_to_block(done);
+        b.ins().return_(&[]);
+        b.seal_all_blocks();
+        b.finalize();
+        module.define_function(id, &mut ctx)?;
+        module.finalize_definitions()?;
+        let resume =
+            unsafe { std::mem::transmute::<*const u8, Resume>(module.get_finalized_function(id)) };
+        self.compiled += 1;
+        Ok(Rc::new(Published {
+            resume,
+            operands,
+            _code: self.code.clone(),
+        }))
+    }
+}
+
+struct EntryTier {
+    app: String,
+    state: RefCell<State>,
+}
+use neoclr::entry_tier::{BoundCall, identity_and_abi as key};
+impl Tier for EntryTier {
+    fn prepare(&self, module: &Module, f: &Function) -> Result<Option<Rc<dyn Body>>, String> {
+        let key = key(f);
+        self.materialized(f);
+        if let Some(body) = self.state.borrow().bodies.get(&key) {
+            return Ok(body.clone());
+        }
+        let app = f
+            .definition
+            .as_ref()
+            .is_some_and(|id| id.module == self.app);
+        let body = if app && !f.body.is_empty() {
+            neoclr::entry_tier::verify_closed_body(module, f).map_err(|e| e.to_string())?;
+            for op in &f.body {
+                if matches!(op, Op::Call(_) | Op::BindFunction { .. } | Op::Construct(_)) {
+                    let key = serde_json::to_vec(op).map_err(|e| e.to_string())?;
+                    if !self.state.borrow().descriptors.contains_key(&key) {
+                        let call = BoundCall::from_verified_operand(module, op)
+                            .map_err(|e| e.to_string())?;
+                        self.state
+                            .borrow_mut()
+                            .descriptors
+                            .insert(key, Rc::new(call));
+                    }
+                }
+            }
+            let body = self
+                .state
+                .borrow_mut()
+                .publish(f)
+                .map_err(|e| e.to_string())?;
+            eprintln!(
+                "ENTRY_PUBLISHED {} {} {:?}",
+                f.definition.as_ref().unwrap().index,
+                f.origin
+                    .as_ref()
+                    .map_or(f.name.as_str(), |o| o.name.as_str()),
+                f.generic_arguments
+            );
+            Some(body)
+        } else {
+            None
+        };
+        let mut state = self.state.borrow_mut();
+        state.bodies.insert(key, body.clone());
+        state.snapshot();
+        Ok(body)
+    }
+    fn materialized(&self, method: &Function) {
+        let mut state = self.state.borrow_mut();
+        if state.materialized.insert(key(method)) {
+            state.snapshot();
+        }
+    }
+    fn dispatch(&self, contract: &FunctionRef, implementation: &Function) {
+        let mut state = self.state.borrow_mut();
+        if state
+            .dispatch
+            .insert((contract.clone(), key(implementation)))
+        {
+            state.snapshot();
+        }
+    }
+}
+
+pub(super) fn run(
+    app: &Module,
+    dependencies: &[Module],
+    root: &str,
+    context: Option<&super::linking::RuntimeContext>,
+    argv: &[std::ffi::CString],
+) -> Result<i32, Error> {
+    if root != app.entry {
+        return Err("demand entry requires the declared application entry".into());
+    }
+    let (program, _, _) = super::linking::verified_inputs(app, dependencies, root, context)?;
+    let target = super::jit::host_target()?;
+    let mut settings = super::backend_settings();
+    settings.set("is_pic", "false")?;
+    settings.set("use_colocated_libcalls", "false")?;
+    let isa = isa::lookup(target.triple().parse().expect("fixed host triple"))?
+        .finish(settings::Flags::new(settings))?;
+    let code = JITModule::new(JITBuilder::with_isa(
+        isa,
+        cranelift_module::default_libcall_names(),
+    ));
+    let tier = Rc::new(EntryTier {
+        app: app.name.clone(),
+        state: RefCell::new(State {
+            code: Rc::new(CodeArena(RefCell::new(Some(code)), std::cell::Cell::new(true))),
+            descriptors: HashMap::new(),
+            bodies: HashMap::new(),
+            dispatch: HashSet::new(),
+            compiled: 0,
+            materialized: HashSet::new(),
+        }),
+    });
+    let options = neoclr::ExecutionOptions {
+        arguments: argv
+            .iter()
+            .map(|s| s.to_str().map(str::to_owned))
+            .collect::<Result<_, _>>()?,
+        limits: neoclr::Limits {
+            instructions: 100_000_000,
+            ..Default::default()
+        },
+        console: Some(std::sync::Arc::new(neoclr::StdioConsole)),
+        ..Default::default()
+    };
+    let execution = neoclr::entry_tier::scoped(tier, || program.run(options))
+        .map_err(|e| e.diagnostic().to_string())?;
+    match execution.value {
+        neoclr::Value::Int32(status) => Ok(status),
+        neoclr::Value::Void => Ok(0),
+        _ => Err("unexpected entry result".into()),
+    }
+}

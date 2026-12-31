@@ -1,0 +1,364 @@
+{
+  "inputs": {
+    "admission-codegen": "4c431c584354ef3739600964dd276f4672c2b722b2acac017f4b62fd5bd3860b",
+    "http.dll": "86ff692d4e092f06a2d5f8f2d821232d2f450dfa342127dd7087bd3824a678c4",
+    "neoclr-jit-host.dylib": "29c475a2e3ee6652f27ef400c9c41dfab15d507d7ea451e3497838c51606c5c5",
+    "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+    "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+    "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+    "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+    "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+    "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+    "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+    "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+    "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+    "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+    "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+    "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+    "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+    "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+    "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+    "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+    "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+    "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+    "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+    "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+    "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+    "http.reflection.json": "1fdacee04d1928eb4eed80383b247a9299caefbbe323718e3772c9d5169f9564"
+  },
+  "configurations": {
+    "observe": {
+      "policy": "observe",
+      "stages": {
+        "entry": {
+          "elapsed": 152.269375583,
+          "cpu_s": 151.66,
+          "rss_bytes": 2707210240,
+          "prepared_entries": 9210,
+          "compiled": 1,
+          "published": []
+        },
+        "first_log": {
+          "elapsed": 152.325527042,
+          "cpu_s": 151.72,
+          "rss_bytes": 2708979712,
+          "prepared_entries": 9210,
+          "compiled": 29,
+          "published": []
+        },
+        "routes": {
+          "elapsed": 161.224356833,
+          "cpu_s": 160.6,
+          "rss_bytes": 2757918720,
+          "prepared_entries": 9210,
+          "compiled": 1067,
+          "published": []
+        },
+        "listener": {
+          "elapsed": 161.68250075,
+          "cpu_s": 161.06,
+          "rss_bytes": 2760916992,
+          "prepared_entries": 9210,
+          "compiled": 1219,
+          "published": []
+        },
+        "first_response": {
+          "elapsed": 168.944751,
+          "cpu_s": 168.31,
+          "rss_bytes": 2839986176,
+          "prepared_entries": 9210,
+          "compiled": 1999,
+          "published": [
+            "Forward",
+            "ChooseFirst",
+            "Pick"
+          ]
+        },
+        "repeat": {
+          "elapsed": 169.07160016699999,
+          "cpu_s": 168.43,
+          "rss_bytes": 2840788992,
+          "prepared_entries": 9210,
+          "compiled": 2045,
+          "published": [
+            "Forward",
+            "ChooseFirst",
+            "Pick"
+          ]
+        },
+        "other_branch": {
+          "elapsed": 169.082207708,
+          "cpu_s": 168.44,
+          "rss_bytes": 2840805376,
+          "prepared_entries": 9210,
+          "compiled": 2046,
+          "published": [
+            "Forward",
+            "ChooseFirst",
+            "Pick",
+            "ChooseLast"
+          ]
+        }
+      },
+      "frontier": [
+        "FRONTIER body Forward [Int32]",
+        "FRONTIER edge Forward [Int32] -> ChooseFirst [Int32] params=[Int32, Int32] return=Int32 row=10736",
+        "FRONTIER edge Forward [Int32] -> ChooseLast [Int32] params=[Int32, Int32] return=Int32 row=10737",
+        "FRONTIER body ChooseLast [Int32]",
+        "FRONTIER edge ChooseLast [Int32] -> Pick [Int32] params=[Int32, Int32, Boolean] return=Int32 row=10738",
+        "FRONTIER body Pick [Int32]",
+        "FRONTIER body ChooseFirst [Int32]",
+        "FRONTIER edge ChooseFirst [Int32] -> Pick [Int32] params=[Int32, Int32, Boolean] return=Int32 row=10738",
+        "FRONTIER body Forward [String]",
+        "FRONTIER edge Forward [String] -> ChooseFirst [String] params=[String, String] return=String row=10741",
+        "FRONTIER edge Forward [String] -> ChooseLast [String] params=[String, String] return=String row=10742",
+        "FRONTIER body ChooseLast [String]",
+        "FRONTIER edge ChooseLast [String] -> Pick [String] params=[String, String, Boolean] return=String row=10743",
+        "FRONTIER body Pick [String]",
+        "FRONTIER body ChooseFirst [String]",
+        "FRONTIER edge ChooseFirst [String] -> Pick [String] params=[String, String, Boolean] return=String row=10743",
+        "LINK_COUNTS resolutions=64076 visited=8049 generic=5169 full=8049 descriptors=0",
+        "FRONTIER traversals 8 visited=8049 resolves=64076",
+        "FRONTIER body Forward [Int32]",
+        "FRONTIER edge Forward [Int32] -> ChooseFirst [Int32] params=[Int32, Int32] return=Int32 row=10736",
+        "FRONTIER edge Forward [Int32] -> ChooseLast [Int32] params=[Int32, Int32] return=Int32 row=10737",
+        "FRONTIER body ChooseLast [Int32]",
+        "FRONTIER edge ChooseLast [Int32] -> Pick [Int32] params=[Int32, Int32, Boolean] return=Int32 row=10738",
+        "FRONTIER body Pick [Int32]",
+        "FRONTIER body ChooseFirst [Int32]",
+        "FRONTIER edge ChooseFirst [Int32] -> Pick [Int32] params=[Int32, Int32, Boolean] return=Int32 row=10738",
+        "FRONTIER body Forward [String]",
+        "FRONTIER edge Forward [String] -> ChooseFirst [String] params=[String, String] return=String row=10741",
+        "FRONTIER edge Forward [String] -> ChooseLast [String] params=[String, String] return=String row=10742",
+        "FRONTIER body ChooseLast [String]",
+        "FRONTIER edge ChooseLast [String] -> Pick [String] params=[String, String, Boolean] return=String row=10743",
+        "FRONTIER body Pick [String]",
+        "FRONTIER body ChooseFirst [String]",
+        "FRONTIER edge ChooseFirst [String] -> Pick [String] params=[String, String, Boolean] return=String row=10743",
+        "LINK_COUNTS resolutions=64088 visited=8052 generic=5171 full=8052 descriptors=0",
+        "FRONTIER traversals 8 visited=8052 resolves=64088",
+        "FRONTIER selected 3146 Start [\"Int32\"]",
+        "FRONTIER selected 3157 Complete [\"Int32\"]",
+        "FRONTIER selected 3163 Wait [{\"Constructed\":{\"arguments\":[\"Void\",{\"Named\":\"NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624572726F72\"}],\"definition\":\"NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032\"}}]",
+        "FRONTIER selected 3164 Cancel [\"Int32\"]",
+        "FRONTIER selected 3456 Forward [\"Int32\"]",
+        "FRONTIER selected 3457 ChooseFirst [\"Int32\"]",
+        "FRONTIER selected 3458 ChooseLast [\"Int32\"]",
+        "FRONTIER selected 3459 Pick [\"Int32\"]",
+        "FRONTIER selected 3461 Forward [\"String\"]",
+        "FRONTIER selected 3462 ChooseFirst [\"String\"]",
+        "FRONTIER selected 3463 ChooseLast [\"String\"]",
+        "FRONTIER selected 3464 Pick [\"String\"]"
+      ]
+    },
+    "resume": {
+      "policy": "resume",
+      "stages": {
+        "entry": {
+          "elapsed": 151.0508195,
+          "cpu_s": 150.89,
+          "rss_bytes": 2576302080,
+          "prepared_entries": 9210,
+          "compiled": 1,
+          "published": []
+        },
+        "first_log": {
+          "elapsed": 151.108329042,
+          "cpu_s": 150.95,
+          "rss_bytes": 2578202624,
+          "prepared_entries": 9210,
+          "compiled": 29,
+          "published": []
+        },
+        "routes": {
+          "elapsed": 160.010964,
+          "cpu_s": 159.85,
+          "rss_bytes": 2629386240,
+          "prepared_entries": 9210,
+          "compiled": 1067,
+          "published": []
+        },
+        "listener": {
+          "elapsed": 160.465175167,
+          "cpu_s": 160.3,
+          "rss_bytes": 2632368128,
+          "prepared_entries": 9210,
+          "compiled": 1219,
+          "published": []
+        },
+        "first_response": {
+          "elapsed": 167.71288225,
+          "cpu_s": 167.54,
+          "rss_bytes": 2713288704,
+          "prepared_entries": 9210,
+          "compiled": 1999,
+          "published": [
+            "Forward",
+            "ChooseFirst",
+            "Pick"
+          ]
+        },
+        "repeat": {
+          "elapsed": 167.840487417,
+          "cpu_s": 167.67000000000002,
+          "rss_bytes": 2714091520,
+          "prepared_entries": 9210,
+          "compiled": 2045,
+          "published": [
+            "Forward",
+            "ChooseFirst",
+            "Pick"
+          ]
+        },
+        "other_branch": {
+          "elapsed": 167.850840792,
+          "cpu_s": 167.67000000000002,
+          "rss_bytes": 2714107904,
+          "prepared_entries": 9210,
+          "compiled": 2046,
+          "published": [
+            "Forward",
+            "ChooseFirst",
+            "Pick",
+            "ChooseLast"
+          ]
+        }
+      },
+      "frontier": [
+        "FRONTIER body Forward [Int32]",
+        "FRONTIER edge Forward [Int32] -> ChooseFirst [Int32] params=[Int32, Int32] return=Int32 row=10736",
+        "FRONTIER edge Forward [Int32] -> ChooseLast [Int32] params=[Int32, Int32] return=Int32 row=10737",
+        "FRONTIER body Forward [String]",
+        "FRONTIER edge Forward [String] -> ChooseFirst [String] params=[String, String] return=String row=10740",
+        "FRONTIER edge Forward [String] -> ChooseLast [String] params=[String, String] return=String row=10741",
+        "FRONTIER resume queued=4 visited=1855",
+        "FRONTIER body ChooseLast [String]",
+        "FRONTIER edge ChooseLast [String] -> Pick [String] params=[String, String, Boolean] return=String row=11349",
+        "FRONTIER body ChooseFirst [String]",
+        "FRONTIER edge ChooseFirst [String] -> Pick [String] params=[String, String, Boolean] return=String row=11349",
+        "FRONTIER body ChooseLast [Int32]",
+        "FRONTIER edge ChooseLast [Int32] -> Pick [Int32] params=[Int32, Int32, Boolean] return=Int32 row=11350",
+        "FRONTIER body ChooseFirst [Int32]",
+        "FRONTIER edge ChooseFirst [Int32] -> Pick [Int32] params=[Int32, Int32, Boolean] return=Int32 row=11350",
+        "FRONTIER resume queued=4 visited=1859",
+        "FRONTIER body Pick [Int32]",
+        "FRONTIER body Pick [String]",
+        "LINK_COUNTS resolutions=64076 visited=8049 generic=5169 full=8049 descriptors=0",
+        "FRONTIER traversals 8 visited=8049 resolves=64076",
+        "FRONTIER body Forward [Int32]",
+        "FRONTIER edge Forward [Int32] -> ChooseFirst [Int32] params=[Int32, Int32] return=Int32 row=10736",
+        "FRONTIER edge Forward [Int32] -> ChooseLast [Int32] params=[Int32, Int32] return=Int32 row=10737",
+        "FRONTIER body Forward [String]",
+        "FRONTIER edge Forward [String] -> ChooseFirst [String] params=[String, String] return=String row=10740",
+        "FRONTIER edge Forward [String] -> ChooseLast [String] params=[String, String] return=String row=10741",
+        "FRONTIER resume queued=4 visited=1858",
+        "FRONTIER body ChooseLast [String]",
+        "FRONTIER edge ChooseLast [String] -> Pick [String] params=[String, String, Boolean] return=String row=11349",
+        "FRONTIER body ChooseFirst [String]",
+        "FRONTIER edge ChooseFirst [String] -> Pick [String] params=[String, String, Boolean] return=String row=11349",
+        "FRONTIER body ChooseLast [Int32]",
+        "FRONTIER edge ChooseLast [Int32] -> Pick [Int32] params=[Int32, Int32, Boolean] return=Int32 row=11350",
+        "FRONTIER body ChooseFirst [Int32]",
+        "FRONTIER edge ChooseFirst [Int32] -> Pick [Int32] params=[Int32, Int32, Boolean] return=Int32 row=11350",
+        "FRONTIER resume queued=4 visited=1862",
+        "FRONTIER body Pick [Int32]",
+        "FRONTIER body Pick [String]",
+        "LINK_COUNTS resolutions=64088 visited=8052 generic=5171 full=8052 descriptors=0",
+        "FRONTIER traversals 8 visited=8052 resolves=64088",
+        "FRONTIER selected 3146 Start [\"Int32\"]",
+        "FRONTIER selected 3157 Complete [\"Int32\"]",
+        "FRONTIER selected 3163 Wait [{\"Constructed\":{\"arguments\":[\"Void\",{\"Named\":\"NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624572726F72\"}],\"definition\":\"NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032\"}}]",
+        "FRONTIER selected 3164 Cancel [\"Int32\"]",
+        "FRONTIER selected 3456 Forward [\"Int32\"]",
+        "FRONTIER selected 3457 ChooseFirst [\"Int32\"]",
+        "FRONTIER selected 3458 ChooseLast [\"Int32\"]",
+        "FRONTIER selected 3460 Forward [\"String\"]",
+        "FRONTIER selected 3461 ChooseFirst [\"String\"]",
+        "FRONTIER selected 3462 ChooseLast [\"String\"]",
+        "FRONTIER selected 4070 Pick [\"String\"]",
+        "FRONTIER selected 4071 Pick [\"Int32\"]"
+      ]
+    },
+    "cut": {
+      "policy": "cut",
+      "error": "neoclr-codegen: in NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_466F7277617264$aot_method_10424: closed-world selection does not support generic calls",
+      "exit_status": 1,
+      "elapsed": 26.270061417,
+      "frontier": [
+        "FRONTIER body Forward [Int32]",
+        "FRONTIER edge Forward [Int32] -> ChooseFirst [Int32] params=[Int32, Int32] return=Int32 row=10736",
+        "FRONTIER edge Forward [Int32] -> ChooseLast [Int32] params=[Int32, Int32] return=Int32 row=10737",
+        "FRONTIER body Forward [String]",
+        "FRONTIER edge Forward [String] -> ChooseFirst [String] params=[String, String] return=String row=10740",
+        "FRONTIER edge Forward [String] -> ChooseLast [String] params=[String, String] return=String row=10741",
+        "FRONTIER signature_row 10736",
+        "FRONTIER signature_row 10737",
+        "FRONTIER signature_row 10740",
+        "FRONTIER signature_row 10741",
+        "LINK_COUNTS resolutions=64072 visited=8043 generic=5167 full=8043 descriptors=0",
+        "FRONTIER traversals 4 visited=8043 resolves=64072"
+      ]
+    },
+    "rows": {
+      "policy": "rows",
+      "error": "neoclr-codegen: NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_43686F6F73654669727374$aot_method_10425 instruction 0: empty body",
+      "exit_status": 1,
+      "elapsed": 113.18021508300001,
+      "frontier": [
+        "FRONTIER body Forward [Int32]",
+        "FRONTIER edge Forward [Int32] -> ChooseFirst [Int32] params=[Int32, Int32] return=Int32 row=10736",
+        "FRONTIER edge Forward [Int32] -> ChooseLast [Int32] params=[Int32, Int32] return=Int32 row=10737",
+        "FRONTIER body Forward [String]",
+        "FRONTIER edge Forward [String] -> ChooseFirst [String] params=[String, String] return=String row=10740",
+        "FRONTIER edge Forward [String] -> ChooseLast [String] params=[String, String] return=String row=10741",
+        "FRONTIER signature_row 10736",
+        "FRONTIER signature_row 10737",
+        "FRONTIER signature_row 10740",
+        "FRONTIER signature_row 10741",
+        "LINK_COUNTS resolutions=64072 visited=8043 generic=5167 full=8043 descriptors=0",
+        "FRONTIER traversals 4 visited=8043 resolves=64072",
+        "FRONTIER caller_verified Forward Int32 instructions=10 bodyless_calls=2",
+        "FRONTIER caller_verified Forward String instructions=10 bodyless_calls=2",
+        "FRONTIER body Forward [Int32]",
+        "FRONTIER edge Forward [Int32] -> ChooseFirst [Int32] params=[Int32, Int32] return=Int32 row=10736",
+        "FRONTIER edge Forward [Int32] -> ChooseLast [Int32] params=[Int32, Int32] return=Int32 row=10737",
+        "FRONTIER body Forward [String]",
+        "FRONTIER edge Forward [String] -> ChooseFirst [String] params=[String, String] return=String row=10740",
+        "FRONTIER edge Forward [String] -> ChooseLast [String] params=[String, String] return=String row=10741",
+        "FRONTIER signature_row 10736",
+        "FRONTIER signature_row 10737",
+        "FRONTIER signature_row 10740",
+        "FRONTIER signature_row 10741",
+        "LINK_COUNTS resolutions=64084 visited=8046 generic=5169 full=8046 descriptors=0",
+        "FRONTIER traversals 4 visited=8046 resolves=64084",
+        "FRONTIER caller_verified Forward Int32 instructions=10 bodyless_calls=2",
+        "FRONTIER caller_verified Forward String instructions=10 bodyless_calls=2",
+        "FRONTIER projection complete; checking normal LazyJIT admission",
+        "FRONTIER selected 3146 Start [\"Int32\"]",
+        "FRONTIER selected 3157 Complete [\"Int32\"]",
+        "FRONTIER selected 3163 Wait [{\"Constructed\":{\"arguments\":[\"Void\",{\"Named\":\"NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624572726F72\"}],\"definition\":\"NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032\"}}]",
+        "FRONTIER selected 3164 Cancel [\"Int32\"]",
+        "FRONTIER selected 3456 Forward [\"Int32\"]",
+        "FRONTIER selected 3460 Forward [\"String\"]"
+      ]
+    }
+  },
+  "load_failures": {
+    "untaken-target": {
+      "error": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_43686F6F73654C61737X([MethodTypeParameter(0), MethodTypeParameter(0)]) [code=RuntimeError]",
+      "image": "d6f8fa56456bacbe4e47cca85860144238abe9db35ad7421215a58a7c4987d79"
+    },
+    "unused-substitution": {
+      "error": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_466F7277617264([Int32, Int32, Boolean]) [code=RuntimeError]",
+      "image": "2c4e22c26e3c41d49f9ae06e3898bfede71929036176abdf6621a42dc593dc9e"
+    },
+    "transitive-body": {
+      "error": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "image": "92702023070c9bb9b2201d0c24fb53ed83a836b98c08e78849f092bba6b6329b"
+    },
+    "multiple": {
+      "error": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "image": "019fa8ba018b26242d0a0207f5805689ef4906996a86963acd8ed64fac7c6338"
+    }
+  }
+}

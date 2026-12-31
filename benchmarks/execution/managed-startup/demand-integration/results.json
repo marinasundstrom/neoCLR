@@ -1,0 +1,910 @@
+{
+  "fingerprints": {
+    "inputs": {
+      "ShippingQuotes.dll": "fecc5191981c1cea73e6ee188a1143922507e74cfd8e3942673b20c78ec21485",
+      "neoclr-jit-host.dylib": "29c475a2e3ee6652f27ef400c9c41dfab15d507d7ea451e3497838c51606c5c5",
+      "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+      "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+      "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+      "System.Data.PostgreSql.dll": "c97f08d2826bfeae1b28e65a9cc4ee369f3bf7a7b34bbc82d0a1faff5266875c",
+      "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+      "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+      "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+      "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+      "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+      "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+      "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+      "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+      "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+      "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+      "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+      "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+      "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+      "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+      "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+      "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+      "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+      "Neo.Units.dll": "60eefa59d120237133834fbdafb095abfd7100f5dde12fb8b2b53a1bae130872",
+      "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+      "ShippingQuotes.reflection.json": "604136a0c430c386c6e68f8b508fc804c480511cf3c2f74efe9d6104c7f8ed82"
+    },
+    "assets": {
+      "quote.html": "db80502050dc57a50045cd5b7c0a7db0217d5c36f8106b35e07dae93e645674d",
+      "resources/en.json": "5b3b189160971f96eb6eebf4559f5357a70cd7808a587cec326bcd8dc0fd8ae4",
+      "resources/sv.json": "ed45de1af81f29c83ea62bb6c080a7577284e711a453e046c105bd6bb0f645a6",
+      "public/shipping.css": "a9a46047c5622f884d3e27001d224dfa8880fdb7f110a3cdb58a8cc17a872294",
+      "account/login.html": "811a4bd8a2385a4fb955618c8821695ba7422b4644105639f0619132515e6c39",
+      "account/account.html": "8132082867dd75ae45fb116c434419eb13e877e8df4b3b31223089134c2a6991"
+    },
+    "executable": "9d3ec58bb91020438534b9692ad2733f5d04a72da5db538a4b11f553d323f0e4"
+  },
+  "expected_response_sha256": {
+    "page": "9e561750a4f2fbc5cebee21ce365704f111c8d6048ddafbfc508db9ed971ccda",
+    "quote": "668ff6be8b3c1df5acee3aa0dbaf2e06e1d9641277eed876efbd1d5fc5be746e"
+  },
+  "runs": [
+    {
+      "run": "demand-1",
+      "mode": "demand",
+      "counters": true,
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 5.622459625,
+          "descriptors": 3,
+          "prepared": 1,
+          "dispatch": 0,
+          "compiled": 1,
+          "materialized": 4,
+          "source_host_methods": 0
+        },
+        "first_application_log": {
+          "seconds": 7.287635875,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283
+        },
+        "listener_announcement": {
+          "seconds": 7.28764125,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283,
+          "allocator_calls_requested_bytes": [
+            50907361,
+            13191978593
+          ]
+        },
+        "first_page": {
+          "seconds": 7.579871167,
+          "descriptors": 159,
+          "prepared": 1874,
+          "dispatch": 235,
+          "compiled": 37,
+          "materialized": 2178,
+          "source_host_methods": 1837,
+          "allocator_calls_requested_bytes": [
+            52907367,
+            13570891871
+          ]
+        },
+        "first_quote": {
+          "seconds": 8.463097208,
+          "descriptors": 282,
+          "prepared": 2492,
+          "dispatch": 278,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2425,
+          "allocator_calls_requested_bytes": [
+            57923326,
+            14475919296
+          ]
+        },
+        "repeat_page": {
+          "seconds": 8.773756625,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426,
+          "allocator_calls_requested_bytes": [
+            59992777,
+            14862402413
+          ]
+        },
+        "repeat_quote": {
+          "seconds": 9.47374475,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426,
+          "allocator_calls_requested_bytes": [
+            64947822,
+            15750907123
+          ]
+        },
+        "sustained": {
+          "seconds": 24.302581,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426,
+          "allocator_calls_requested_bytes": [
+            177329455,
+            36147054930
+          ]
+        }
+      },
+      "responses": [
+        0.2919575410000004,
+        0.8831091669999998,
+        0.31051566700000066,
+        0.6999005829999998,
+        0.2734976669999991,
+        0.7102161250000005,
+        0.26471633300000086,
+        0.66452825,
+        0.2591497080000007,
+        0.6426782499999995,
+        0.24677145900000141,
+        0.6626840410000003,
+        0.25034404200000004,
+        0.656115999999999,
+        0.26020116699999996,
+        0.6483794590000009,
+        0.2486887090000014,
+        0.6745594580000009,
+        0.2536762920000015,
+        0.6516085000000018,
+        0.25775895900000023,
+        0.6493106250000018,
+        0.2434536670000007,
+        0.6501800420000023,
+        0.251031459,
+        0.6662629160000009,
+        0.24576954100000137,
+        0.654030917,
+        0.25010720800000286,
+        0.6725722920000017,
+        0.2726471669999988,
+        0.7036702919999982,
+        0.2815236249999984,
+        0.6944403749999992,
+        0.2647556249999994,
+        0.7033210829999987
+      ],
+      "concurrent_seconds": [
+        0.3679235420000033,
+        1.8798170420000027,
+        0.8601215840000016,
+        1.943938750000001
+      ],
+      "status": -15,
+      "cpu_s": 25.727083,
+      "peak_rss_bytes": 715882496
+    },
+    {
+      "run": "production-1",
+      "mode": "production",
+      "counters": true,
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 255.06350779200002,
+          "compiled": 2,
+          "selected": 12868
+        },
+        "first_application_log": {
+          "seconds": 273.874765792,
+          "compiled": 1526,
+          "selected": 12868
+        },
+        "listener_announcement": {
+          "seconds": 273.87477120899996,
+          "compiled": 1526,
+          "selected": 12868,
+          "allocator_calls_requested_bytes": [
+            1208745033,
+            829904952032
+          ]
+        },
+        "first_page": {
+          "seconds": 281.843095834,
+          "compiled": 2141,
+          "selected": 12868,
+          "allocator_calls_requested_bytes": [
+            1214776863,
+            832725625709
+          ]
+        },
+        "first_quote": {
+          "seconds": 285.685746459,
+          "compiled": 2805,
+          "selected": 12868,
+          "allocator_calls_requested_bytes": [
+            1218593879,
+            834539311687
+          ]
+        },
+        "repeat_page": {
+          "seconds": 285.69447437499997,
+          "compiled": 2807,
+          "selected": 12868,
+          "allocator_calls_requested_bytes": [
+            1218595854,
+            834540367748
+          ]
+        },
+        "repeat_quote": {
+          "seconds": 285.721670917,
+          "compiled": 2807,
+          "selected": 12868,
+          "allocator_calls_requested_bytes": [
+            1218595854,
+            834540367748
+          ]
+        },
+        "sustained": {
+          "seconds": 286.157098042,
+          "compiled": 2807,
+          "selected": 12868,
+          "allocator_calls_requested_bytes": [
+            1218595854,
+            834540367748
+          ]
+        }
+      },
+      "responses": [
+        7.967956291999997,
+        3.842535541000018,
+        0.008661082999992686,
+        0.027144375000034415,
+        0.0068316250000179934,
+        0.020237124999994194,
+        0.006689708999999766,
+        0.019828291000010267,
+        0.006722540999987814,
+        0.019865874999993594,
+        0.006698416999995516,
+        0.019795499999986532,
+        0.006735166999987996,
+        0.019885708000003888,
+        0.006721249999998236,
+        0.020126541999957226,
+        0.006718167000030917,
+        0.021099999999989905,
+        0.0066810409999789044,
+        0.02002883299996938,
+        0.006644208000011531,
+        0.020608083000013266,
+        0.0067651250000153595,
+        0.020305624999991778,
+        0.006855749999999716,
+        0.020444875000009688,
+        0.006946165999977438,
+        0.020144291999997677,
+        0.006694707999997718,
+        0.02100412499999038,
+        0.006660834000001614,
+        0.02098595799998293,
+        0.006718083000009756,
+        0.021123457999976836,
+        0.006791333000023769,
+        0.021981125000024804
+      ],
+      "concurrent_seconds": [
+        0.006893083000022671,
+        0.05611045899996725,
+        0.021607374999973672,
+        0.04788374999998268
+      ],
+      "status": -15,
+      "cpu_s": 272.05728,
+      "peak_rss_bytes": 3428909056
+    },
+    {
+      "run": "demand-2",
+      "mode": "demand",
+      "counters": true,
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 3.714506709,
+          "descriptors": 3,
+          "prepared": 1,
+          "dispatch": 0,
+          "compiled": 1,
+          "materialized": 4,
+          "source_host_methods": 0
+        },
+        "first_application_log": {
+          "seconds": 5.199655417,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283
+        },
+        "listener_announcement": {
+          "seconds": 5.199659125,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283,
+          "allocator_calls_requested_bytes": [
+            50906221,
+            13191747575
+          ]
+        },
+        "first_page": {
+          "seconds": 5.456058542,
+          "descriptors": 159,
+          "prepared": 1874,
+          "dispatch": 235,
+          "compiled": 37,
+          "materialized": 2178,
+          "source_host_methods": 1837,
+          "allocator_calls_requested_bytes": [
+            52907046,
+            13570845239
+          ]
+        },
+        "first_quote": {
+          "seconds": 6.101914042,
+          "descriptors": 282,
+          "prepared": 2492,
+          "dispatch": 278,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2425,
+          "allocator_calls_requested_bytes": [
+            57925896,
+            14476375089
+          ]
+        },
+        "repeat_page": {
+          "seconds": 6.339779,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426,
+          "allocator_calls_requested_bytes": [
+            59993388,
+            14862492395
+          ]
+        },
+        "repeat_quote": {
+          "seconds": 6.969755584,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426,
+          "allocator_calls_requested_bytes": [
+            64947889,
+            15750918520
+          ]
+        },
+        "sustained": {
+          "seconds": 20.867171584,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426,
+          "allocator_calls_requested_bytes": [
+            177330060,
+            36147170515
+          ]
+        }
+      },
+      "responses": [
+        0.25629641599999964,
+        0.6457903749999998,
+        0.23779850000000025,
+        0.6299128339999998,
+        0.2411113330000001,
+        0.6216320409999998,
+        0.23834254199999982,
+        0.6274590409999998,
+        0.23934675000000105,
+        0.6242389999999993,
+        0.24092704100000084,
+        0.6438849159999993,
+        0.2366145839999998,
+        0.6265477919999984,
+        0.2411051250000007,
+        0.623438375000001,
+        0.23755854200000037,
+        0.6277339579999985,
+        0.24094433299999984,
+        0.6224904579999997,
+        0.2390535000000007,
+        0.6482712090000007,
+        0.23883445799999947,
+        0.6259259159999999,
+        0.23948354199999855,
+        0.6246051250000022,
+        0.23705145799999983,
+        0.6272063340000003,
+        0.24287362499999787,
+        0.6229158330000004,
+        0.23905916600000054,
+        0.6272596250000007,
+        0.24111608300000142,
+        0.6216546250000015,
+        0.2383278329999996,
+        0.6502748329999974
+      ],
+      "concurrent_seconds": [
+        0.5617005420000005,
+        1.6698686669999994,
+        0.919543584000003,
+        1.7282725830000025
+      ],
+      "status": -15,
+      "cpu_s": 22.548881,
+      "peak_rss_bytes": 720601088
+    },
+    {
+      "run": "plain-production",
+      "mode": "production",
+      "counters": false,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 225.635842542
+        },
+        "listener_announcement": {
+          "seconds": 225.635853375
+        },
+        "first_page": {
+          "seconds": 233.558037375
+        },
+        "first_quote": {
+          "seconds": 237.387789667
+        },
+        "repeat_page": {
+          "seconds": 237.396442333
+        },
+        "repeat_quote": {
+          "seconds": 237.421065917
+        },
+        "sustained": {
+          "seconds": 237.869486333
+        }
+      },
+      "responses": [
+        7.921950624999994,
+        3.829744083999998,
+        0.00864883400001304,
+        0.024619792000009966,
+        0.006740416000013738,
+        0.023637791999988167,
+        0.006749291000005542,
+        0.022287625000018352,
+        0.006728542000018933,
+        0.02200562500001979,
+        0.006686999999999443,
+        0.02269387499998743,
+        0.006782584000006864,
+        0.021305874999995922,
+        0.006750207999999702,
+        0.02149220800001217,
+        0.006676833000000215,
+        0.021528332999992017,
+        0.006713708999996015,
+        0.020130958999999393,
+        0.006698292000010042,
+        0.021656042000017806,
+        0.007706957999999986,
+        0.020580542000004698,
+        0.006668708000006518,
+        0.02135724999999411,
+        0.006871790999980476,
+        0.020321250000023383,
+        0.006752500000004602,
+        0.01988750000001005,
+        0.006822792000008349,
+        0.01997541700001193,
+        0.006881958000008126,
+        0.02025341699999217,
+        0.006746417000016436,
+        0.02028808299999696
+      ],
+      "concurrent_seconds": [
+        0.02258762499999989,
+        0.05250370799998905,
+        0.03267804099999694,
+        0.058092707999975346
+      ],
+      "status": -15,
+      "cpu_s": 237.569843,
+      "peak_rss_bytes": 3652059136
+    },
+    {
+      "run": "plain-demand",
+      "mode": "demand",
+      "counters": false,
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 3.707654625,
+          "descriptors": 3,
+          "prepared": 1,
+          "dispatch": 0,
+          "compiled": 1,
+          "materialized": 4,
+          "source_host_methods": 0
+        },
+        "first_application_log": {
+          "seconds": 5.170398541,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283
+        },
+        "listener_announcement": {
+          "seconds": 5.17040225,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283
+        },
+        "first_page": {
+          "seconds": 5.426912666000001,
+          "descriptors": 159,
+          "prepared": 1874,
+          "dispatch": 235,
+          "compiled": 37,
+          "materialized": 2178,
+          "source_host_methods": 1837
+        },
+        "first_quote": {
+          "seconds": 6.075066458,
+          "descriptors": 282,
+          "prepared": 2492,
+          "dispatch": 278,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2425
+        },
+        "repeat_page": {
+          "seconds": 6.313363000000001,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "repeat_quote": {
+          "seconds": 6.944228916,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "sustained": {
+          "seconds": 20.882988583,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        }
+      },
+      "responses": [
+        0.256477125,
+        0.6481484159999997,
+        0.2382915419999998,
+        0.6308607500000001,
+        0.24128670799999963,
+        0.6226830839999993,
+        0.238639375,
+        0.6480287919999999,
+        0.23972766700000037,
+        0.6229042500000013,
+        0.2397012089999997,
+        0.632067082999999,
+        0.23714779099999994,
+        0.6246013329999993,
+        0.24002499999999927,
+        0.6244416249999993,
+        0.2575769999999995,
+        0.6306568339999998,
+        0.2410220410000008,
+        0.6249134999999999,
+        0.23997524999999875,
+        0.6307524999999998,
+        0.23954154199999955,
+        0.6304344999999998,
+        0.24159258300000097,
+        0.6307087500000002,
+        0.23726874999999836,
+        0.6279252500000005,
+        0.24067004200000142,
+        0.6264456670000023,
+        0.24796066700000097,
+        0.6468988750000015,
+        0.242193125,
+        0.6228503749999987,
+        0.238727291,
+        0.6293242499999998
+      ],
+      "concurrent_seconds": [
+        0.32913362500000076,
+        1.6739692910000024,
+        0.7605764999999991,
+        1.732898249999998
+      ],
+      "status": -15,
+      "cpu_s": 22.568778000000002,
+      "peak_rss_bytes": 725270528
+    }
+  ],
+  "focused": [
+    {
+      "case": "base",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {
+        "STARTING": 5.059605084,
+        "ROUTES": 6.089462959,
+        "LISTENING": 6.1833072499999995,
+        "first_response": 7.214985584,
+        "other": 7.49950775,
+        "edit_response": 7.766669416999999
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "publication_sha256": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978",
+      "publications": 26
+    },
+    {
+      "case": "constructor",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.730050875,
+        "ROUTES": 4.660489833,
+        "LISTENING": 4.748487541000001,
+        "first_response": 5.034332916,
+        "other": 5.251107875000001,
+        "edit_response": 5.452386125
+      },
+      "constructors": [
+        "1384",
+        "true"
+      ],
+      "report": "0afaa2f14ba0a145f8187680584d64561fd0b0073de696266f6927bf3daa930d",
+      "publication_sha256": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978",
+      "publications": 26
+    },
+    {
+      "case": "binding",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.553005167000002,
+        "ROUTES": 4.484696458000002,
+        "LISTENING": 4.569190082999999,
+        "first_response": 4.838836792000002,
+        "other": 5.055656124999999,
+        "edit_response": 5.255617000000001
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "publication_sha256": "88ea89156c22858a8b1c6c09d03187f647e3c808d774ee362d9ec5be45658319",
+      "publications": 24
+    },
+    {
+      "case": "shifted",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.6363390409999994,
+        "ROUTES": 4.624684457999997,
+        "LISTENING": 4.717149915999997,
+        "first_response": 5.004576166,
+        "other": 5.237997957999998,
+        "edit_response": 5.454144832999997
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "6c6ea67ae0eaa55d29d62f89d3b961128e8d9e4069ba0d4dda133b685bcdfe3f",
+      "publication_sha256": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978",
+      "publications": 26
+    },
+    {
+      "case": "body",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.794605584000003,
+        "ROUTES": 4.7934335420000025,
+        "LISTENING": 4.889095542,
+        "first_response": 5.182712334000001,
+        "other": 5.414170584000001,
+        "edit_response": 5.636705000000003
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "publication_sha256": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978",
+      "publications": 26
+    },
+    {
+      "case": "dependency",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {
+        "STARTING": 4.207249500000003,
+        "ROUTES": 6.419217042,
+        "LISTENING": 6.6738120420000016,
+        "first_response": 7.504520958999997,
+        "other": 7.946661208999998,
+        "edit_response": 8.488054709000004
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "publication_sha256": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978",
+      "publications": 26
+    },
+    {
+      "case": "typed-error",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {},
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "error": "neoclr-codegen: Fault: verification: expected storage String, got Exact(Int32) [code=InvalidProgram] at NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_556E76697369746564:1",
+      "publication_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publications": 0
+    },
+    {
+      "case": "competing-errors",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {},
+      "error": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "publication_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publications": 0
+    },
+    {
+      "case": "untaken-target",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {},
+      "error": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_43686F6F73654C61737X([MethodTypeParameter(0), MethodTypeParameter(0)]) [code=RuntimeError]",
+      "publication_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publications": 0
+    },
+    {
+      "case": "unused-substitution",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {},
+      "error": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_466F7277617264([Int32, Int32, Boolean]) [code=RuntimeError]",
+      "publication_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publications": 0
+    },
+    {
+      "case": "transitive-body",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {},
+      "error": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "publication_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publications": 0
+    },
+    {
+      "case": "multiple",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {},
+      "error": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "publication_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publications": 0
+    }
+  ],
+  "preexisting_library_suite_failures": {
+    "socket_vm_probe::pending_socket_is_closed_on_guest_fault_and_host_cancellation": "called `Result::unwrap()` on an `Err` value: Fault { code: RuntimeError, message: \"reflection member signature mismatch\", function: None, instruction: None, stack_trace: None }",
+    "string_value::interning_tests::execution_interning_enforces_limits_and_keeps_existing_hits_usable": "called `Result::unwrap()` on an `Err` value: Fault { code: RuntimeError, message: \"reflection member signature mismatch\", function: None, instruction: None, stack_trace: None }",
+    "string_value::interning_tests::interning_null_default_string_has_a_null_reference_fault": "called `Result::unwrap()` on an `Err` value: Fault { code: RuntimeError, message: \"reflection member signature mismatch\", function: None, instruction: None, stack_trace: None }",
+    "socket_vm_probe::vm_rejects_invalid_receive_ranges_and_missing_dispatcher_before_consuming_socket": "called `Result::unwrap()` on an `Err` value: Fault { code: RuntimeError, message: \"reflection member signature mismatch\", function: None, instruction: None, stack_trace: None }",
+    "string_value::interning_tests::isolated_workers_receive_independent_intern_quotas": "called `Result::unwrap()` on an `Err` value: Fault { code: RuntimeError, message: \"reflection member signature mismatch\", function: None, instruction: None, stack_trace: None }",
+    "socket_vm_probe::tcp_completion_survives_both_vm_collection_paths_and_empty_queue_wait": "called `Result::unwrap()` on an `Err` value: Fault { code: RuntimeError, message: \"reflection member signature mismatch\", function: None, instruction: None, stack_trace: None }",
+    "socket_vm_probe::socket_completes_while_default_queue_remains_busy": "called `Result::unwrap()` on an `Err` value: Fault { code: RuntimeError, message: \"reflection member signature mismatch\", function: None, instruction: None, stack_trace: None }",
+    "string_value::interning_tests::execution_pool_releases_unreturned_text_on_completion_fault_and_cancellation": "called `Result::unwrap()` on an `Err` value: Fault { code: RuntimeError, message: \"reflection member signature mismatch\", function: None, instruction: None, stack_trace: None }",
+    "socket_vm_probe::pending_worker_does_not_prevent_socket_dispatch": "called `Result::unwrap()` on an `Err` value: Fault { code: RuntimeError, message: \"reflection member signature mismatch\", function: None, instruction: None, stack_trace: None }",
+    "string_value::ownership_tests::string_ownership_survives_fields_arrays_erasure_and_byrefs": "called `Result::unwrap()` on an `Err` value: Fault { code: RuntimeError, message: \"reflection member signature mismatch\", function: None, instruction: None, stack_trace: None }",
+    "string_value::ownership_tests::string_ownership_survives_stack_only_wrapper_roots_under_pressure": "called `Result::unwrap()` on an `Err` value: Fault { code: RuntimeError, message: \"reflection member signature mismatch\", function: None, instruction: None, stack_trace: None }",
+    "string_value::interning_tests::execution_interning_is_fresh_per_host_invocation_and_retains_returned_owners": "called `Result::unwrap()` on an `Err` value: Fault { code: RuntimeError, message: \"reflection member signature mismatch\", function: None, instruction: None, stack_trace: None }",
+    "string_value::ownership_tests::string_ownership_round_trips_object_interface_and_display": "called `Result::unwrap()` on an `Err` value: Fault { code: RuntimeError, message: \"reflection member signature mismatch\", function: None, instruction: None, stack_trace: None }",
+    "string_value::ownership_tests::string_reference_instruction_matches_owner_identity": "called `Result::unwrap()` on an `Err` value: Fault { code: RuntimeError, message: \"reflection member signature mismatch\", function: None, instruction: None, stack_trace: None }",
+    "string_value::ownership_tests::string_ownership_releases_cycles_on_completion_and_fault": "called `Result::unwrap()` on an `Err` value: Fault { code: RuntimeError, message: \"reflection member signature mismatch\", function: None, instruction: None, stack_trace: None }",
+    "string_value::ownership_tests::string_ownership_does_not_intern_separate_equal_inputs": "called `Result::unwrap()` on an `Err` value: Fault { code: RuntimeError, message: \"reflection member signature mismatch\", function: None, instruction: None, stack_trace: None }"
+  },
+  "frozen_production_graph": {
+    "counts": {
+      "assemblies": 24,
+      "functions": 12868,
+      "types": 3557
+    },
+    "dispatch": {
+      "charObjectDispatch": [
+        1,
+        1,
+        "c7a912201be74599da93626aec898d59be3efabcb5e9a618d241cc1258901ed8"
+      ],
+      "classVirtualDispatch": [
+        18,
+        19,
+        "b603212ae906d05d9ac4ceb5877e684b3b6d7f18694748c02e61c6f14d845c7a"
+      ],
+      "interfaceDispatch": [
+        599,
+        2556,
+        "9677e3b1de5b03d908c1b3362846f082f7258963bf199bc1c3d7dd81fd73a127"
+      ],
+      "objectDisplayDispatch": [
+        3,
+        1387,
+        "4899e1dc4d2cc53060c17a229066083ca38b17b17adbb758830b8465f670188c"
+      ],
+      "scalarInterfaceDispatch": [
+        1,
+        1,
+        "3450e8fb7e7723b900851fc91b8bbc85a8aa337ad0d170e50e0fbf76a6b1865c"
+      ],
+      "stringInterfaceDispatch": [
+        5,
+        5,
+        "50af60effb3b0a502022479eda15993f28d289c0f743579cc9f783143824f883"
+      ]
+    },
+    "selected": {
+      "functions": 11398,
+      "types": 3554,
+      "excludedFunctions": 5739,
+      "excludedTypes": 413,
+      "hostRoots": 273
+    }
+  }
+}

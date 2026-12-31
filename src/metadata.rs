@@ -1673,6 +1673,9 @@ impl Function {
         &self,
         mut map: impl FnMut(&Type, bool) -> Result<Type, crate::Fault>,
     ) -> Result<Self, crate::Fault> {
+        #[cfg(all(feature = "experimental-framework-facts", target_os = "macos"))]
+        let mut result = crate::framework_facts::clone_for_mapping(self);
+        #[cfg(not(all(feature = "experimental-framework-facts", target_os = "macos")))]
         let mut result = self.clone();
         let mut operand = |ty: &mut Type, token| -> Result<(), crate::Fault> {
             *ty = map(ty, token)?;

@@ -1,0 +1,143 @@
+"""Run one private Shipping process on loopback and verify its PostgreSQL quote."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
+import os
+from pathlib import Path
+import signal
+import socket
+import subprocess
+import sys
+import threading
+import time
+
+ROOT = Path(__file__).resolve().parents[4]
+REFERENCE = ROOT / "docs/validation/shipping-warm-requests-20261229/relationship-catalogue"
+sys.path.insert(0, str(REFERENCE))
+from measure import verify
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def run(args):
+    control = json.loads((REFERENCE / "results.json").read_text())
+    command = json.loads(args.command.read_text())
+    if args.input_dir:
+        command = [str(args.input_dir / item) if item.endswith((".dll", ".neox", ".json")) else item
+                   for item in command]
+    command[0] = str(args.binary.resolve())
+    host_index = next(i for i, value in enumerate(command) if value.endswith(".dylib"))
+    command[host_index] = str(args.host.resolve())
+    inputs = {Path(p).name: digest(p) for p in command[1:] if Path(p).is_file()}
+    frozen_inputs = {k: v for k, v in control["inputs"].items() if not k.endswith(".dylib")}
+    if {k: v for k, v in inputs.items() if not k.endswith(".dylib")} != frozen_inputs:
+        raise ValueError("Managed inputs or retention roots differ from the frozen workload")
+    assets = {str(p.relative_to(args.assets)): digest(p) for p in args.assets.rglob("*") if p.is_file()}
+    with socket.socket() as reserve:
+        reserve.bind(("127.0.0.1", 0))
+        port = reserve.getsockname()[1]
+    command[-3] = str(port)
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("NEOCLR_", "STARTUP_", "SHIPPING_DEMO_"))}
+    env["NEOCLR_JIT_LAZY"] = "1"
+    if args.counters:
+        env["NEOCLR_QUALIFY"] = "1"
+    if args.mode == "demand":
+        env["NEOCLR_DEMAND_ASYNC_ENTRY"] = "1"
+    args.dest.mkdir()
+    record = dict(mode=args.mode, executable=digest(args.binary), inputs=inputs, assets=assets,
+                  counters=args.counters, milestones={}, responses=[])
+    start = time.monotonic()
+    process = subprocess.Popen(command, cwd=args.assets, env=env, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, text=True)
+    ready = threading.Event()
+    sampled = threading.Event()
+    counts = {}
+    allocations = None
+
+    def mark(name):
+        record["milestones"][name] = dict(seconds=time.monotonic() - start, **counts)
+
+    def read():
+        nonlocal counts, allocations
+        with (args.dest / "process.log").open("w") as log:
+            for line in process.stdout:
+                log.write(line)
+                words = line.split()
+                if line.startswith("ENTRY_COUNTS "):
+                    counts = dict(zip(("descriptors", "prepared", "dispatch", "compiled",
+                                       "materialized"), map(int, words[1:])))
+                    counts["source_host_methods"] = counts["prepared"] - counts["compiled"]
+                elif line.startswith("LAZY_COMPILED "):
+                    counts = dict(zip(("compiled", "selected"), map(int, words[1:])))
+                elif line.startswith("HOST_ALLOC "):
+                    allocations = list(map(int, words[1:]))
+                    sampled.set()
+                elif line.startswith("MANAGED_ENTRY "):
+                    mark("managed_entry_witness")
+                elif line.startswith("LISTENING "):
+                    mark("first_application_log")
+                    mark("listener_announcement")
+                    ready.set()
+        ready.set()
+
+    def sample(name):
+        if args.counters:
+            sampled.clear()
+            os.kill(process.pid, signal.SIGUSR1)
+            if not sampled.wait(5):
+                raise RuntimeError("Allocator counters unavailable")
+            record["milestones"][name]["allocator_calls_requested_bytes"] = allocations
+
+    def request(quote):
+        before = time.monotonic()
+        actual = verify(port, quote)
+        if actual != control["body_hashes"]["quote" if quote else "page"]:
+            raise ValueError("Response differs from frozen Shipping body")
+        return time.monotonic() - before
+
+    reader = threading.Thread(target=read)
+    reader.start()
+    try:
+        if not ready.wait(1200) or "listener_announcement" not in record["milestones"]:
+            raise RuntimeError("Shipping exited or failed to announce its listener")
+        sample("listener_announcement")
+        for index in range(4 + args.requests):
+            record["responses"].append(request(index % 2 == 1))
+            if index < 4:
+                name = ("first_page", "first_quote", "repeat_page", "repeat_quote")[index]
+                mark(name)
+                sample(name)
+        mark("sustained")
+        sample("sustained")
+        with ThreadPoolExecutor(max_workers=4) as clients:
+            record["concurrent_seconds"] = list(clients.map(request, [False, True, False, True]))
+    except Exception as error:
+        record["failure"] = str(error)
+        raise
+    finally:
+        try:
+            os.kill(process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        _, status, usage = os.wait4(process.pid, 0)
+        process.returncode = os.waitstatus_to_exitcode(status)
+        reader.join()
+        record.update(status=process.returncode, cpu_s=usage.ru_utime + usage.ru_stime,
+                      peak_rss_bytes=usage.ru_maxrss)
+        (args.dest / "results.json").write_text(json.dumps(record, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--command", type=Path, default=Path(__file__).with_name("command.json"))
+    parser.add_argument("--input-dir", type=Path, help="directory containing the frozen load set")
+    for name in ("binary", "host", "assets", "dest"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--mode", choices=("production", "demand"), required=True)
+    parser.add_argument("--requests", type=int, default=32)
+    parser.add_argument("--counters", action="store_true")
+    run(parser.parse_args())

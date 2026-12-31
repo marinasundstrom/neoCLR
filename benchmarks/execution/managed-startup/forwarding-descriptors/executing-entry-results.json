@@ -1,0 +1,355 @@
+{
+  "metric_order": [
+    "admitted_operands",
+    "entered_body_identities",
+    "managed_virtual_edges",
+    "published_continuations",
+    "materialized_identities_after_original_verification"
+  ],
+  "inputs": {
+    "neo-entry-final": "1572cf956e3dd849dc4778a5febf72728cdc30c401175e0caa2a3778e0248b5d",
+    "http.dll": "86ff692d4e092f06a2d5f8f2d821232d2f450dfa342127dd7087bd3824a678c4",
+    "neoclr-jit-host.dylib": "29c475a2e3ee6652f27ef400c9c41dfab15d507d7ea451e3497838c51606c5c5",
+    "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+    "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+    "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+    "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+    "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+    "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+    "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+    "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+    "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+    "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+    "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+    "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+    "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+    "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+    "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+    "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+    "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+    "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+    "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+    "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+    "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+    "http.reflection.json": "1fdacee04d1928eb4eed80383b247a9299caefbbe323718e3772c9d5169f9564"
+  },
+  "publications": [
+    "ENTRY_PUBLISHED 18 <AsyncEntry> []",
+    "ENTRY_PUBLISHED 17 Main []",
+    "ENTRY_PUBLISHED 42 .ctor []",
+    "ENTRY_PUBLISHED 32 Start [Int32]",
+    "ENTRY_PUBLISHED 36 .ctor []",
+    "ENTRY_PUBLISHED 37 get_Task []",
+    "ENTRY_PUBLISHED 46 .ctor []",
+    "ENTRY_PUBLISHED 47 Invoke []",
+    "ENTRY_PUBLISHED 38 Run []",
+    "ENTRY_PUBLISHED 43 Invoke []",
+    "ENTRY_PUBLISHED 44 .ctor []",
+    "ENTRY_PUBLISHED 48 .ctor []",
+    "ENTRY_PUBLISHED 49 Invoke []",
+    "ENTRY_PUBLISHED 45 Invoke []",
+    "ENTRY_PUBLISHED 33 Wait [Constructed { definition: \"NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032\", arguments: [Void, Named(\"NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624572726F72\")] }]",
+    "ENTRY_PUBLISHED 40 .ctor []",
+    "ENTRY_PUBLISHED 39 get_Handle []",
+    "ENTRY_PUBLISHED 15 Greet []",
+    "ENTRY_PUBLISHED 14 Forward [String]",
+    "ENTRY_PUBLISHED 12 ChooseFirst [String]",
+    "ENTRY_PUBLISHED 11 Pick [String]",
+    "ENTRY_PUBLISHED 13 ChooseLast [String]"
+  ],
+  "runs": [
+    {
+      "entry_publication_seconds": 3.5533,
+      "milestones": [
+        {
+          "milestone": "STARTING",
+          "seconds": 3.5619,
+          "counts": [
+            52,
+            24,
+            0,
+            10,
+            62
+          ],
+          "publications": 10
+        },
+        {
+          "milestone": "ROUTES READY",
+          "seconds": 4.4318,
+          "counts": [
+            54,
+            913,
+            142,
+            14,
+            1147
+          ],
+          "publications": 14
+        },
+        {
+          "milestone": "LISTENING <port>",
+          "seconds": 4.5117,
+          "counts": [
+            54,
+            1061,
+            144,
+            14,
+            1308
+          ],
+          "publications": 14
+        },
+        {
+          "milestone": "Ada",
+          "seconds": 4.784,
+          "counts": [
+            70,
+            1786,
+            209,
+            21,
+            2040
+          ],
+          "publications": 21
+        },
+        {
+          "milestone": "Lin",
+          "seconds": 4.9876,
+          "counts": [
+            70,
+            1830,
+            210,
+            22,
+            2078
+          ],
+          "publications": 22
+        },
+        {
+          "milestone": "Lin",
+          "seconds": 5.1859,
+          "counts": [
+            70,
+            1830,
+            210,
+            22,
+            2078
+          ],
+          "publications": 22
+        },
+        {
+          "milestone": "Ada",
+          "seconds": 5.3812,
+          "counts": [
+            70,
+            1830,
+            210,
+            22,
+            2078
+          ],
+          "publications": 22
+        }
+      ]
+    },
+    {
+      "entry_publication_seconds": 3.5739,
+      "milestones": [
+        {
+          "milestone": "STARTING",
+          "seconds": 3.5825,
+          "counts": [
+            52,
+            24,
+            0,
+            10,
+            62
+          ],
+          "publications": 10
+        },
+        {
+          "milestone": "ROUTES READY",
+          "seconds": 4.4531,
+          "counts": [
+            54,
+            913,
+            142,
+            14,
+            1147
+          ],
+          "publications": 14
+        },
+        {
+          "milestone": "LISTENING <port>",
+          "seconds": 4.5332,
+          "counts": [
+            54,
+            1061,
+            144,
+            14,
+            1308
+          ],
+          "publications": 14
+        },
+        {
+          "milestone": "Ada",
+          "seconds": 4.8045,
+          "counts": [
+            70,
+            1786,
+            209,
+            21,
+            2040
+          ],
+          "publications": 21
+        },
+        {
+          "milestone": "Lin",
+          "seconds": 5.0087,
+          "counts": [
+            70,
+            1830,
+            210,
+            22,
+            2078
+          ],
+          "publications": 22
+        },
+        {
+          "milestone": "Lin",
+          "seconds": 5.2049,
+          "counts": [
+            70,
+            1830,
+            210,
+            22,
+            2078
+          ],
+          "publications": 22
+        },
+        {
+          "milestone": "Ada",
+          "seconds": 5.3986,
+          "counts": [
+            70,
+            1830,
+            210,
+            22,
+            2078
+          ],
+          "publications": 22
+        }
+      ]
+    },
+    {
+      "entry_publication_seconds": 3.5567,
+      "milestones": [
+        {
+          "milestone": "STARTING",
+          "seconds": 3.5652,
+          "counts": [
+            52,
+            24,
+            0,
+            10,
+            62
+          ],
+          "publications": 10
+        },
+        {
+          "milestone": "ROUTES READY",
+          "seconds": 4.4348,
+          "counts": [
+            54,
+            913,
+            142,
+            14,
+            1147
+          ],
+          "publications": 14
+        },
+        {
+          "milestone": "LISTENING <port>",
+          "seconds": 4.5148,
+          "counts": [
+            54,
+            1061,
+            144,
+            14,
+            1308
+          ],
+          "publications": 14
+        },
+        {
+          "milestone": "Ada",
+          "seconds": 4.7863,
+          "counts": [
+            70,
+            1786,
+            209,
+            21,
+            2040
+          ],
+          "publications": 21
+        },
+        {
+          "milestone": "Lin",
+          "seconds": 5.0097,
+          "counts": [
+            70,
+            1830,
+            210,
+            22,
+            2078
+          ],
+          "publications": 22
+        },
+        {
+          "milestone": "Lin",
+          "seconds": 5.2051,
+          "counts": [
+            70,
+            1830,
+            210,
+            22,
+            2078
+          ],
+          "publications": 22
+        },
+        {
+          "milestone": "Ada",
+          "seconds": 5.3981,
+          "counts": [
+            70,
+            1830,
+            210,
+            22,
+            2078
+          ],
+          "publications": 22
+        }
+      ]
+    }
+  ],
+  "invalid_inputs": [
+    {
+      "sha256": "d6f8fa56456bacbe4e47cca85860144238abe9db35ad7421215a58a7c4987d79",
+      "case": "untaken-target",
+      "error": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_43686F6F73654C61737X([MethodTypeParameter(0), MethodTypeParameter(0)]) [code=RuntimeError]",
+      "exit": 1
+    },
+    {
+      "sha256": "2c4e22c26e3c41d49f9ae06e3898bfede71929036176abdf6621a42dc593dc9e",
+      "case": "unused-substitution",
+      "error": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_466F7277617264([Int32, Int32, Boolean]) [code=RuntimeError]",
+      "exit": 1
+    },
+    {
+      "sha256": "92702023070c9bb9b2201d0c24fb53ed83a836b98c08e78849f092bba6b6329b",
+      "case": "transitive-body",
+      "error": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "exit": 1
+    },
+    {
+      "sha256": "019fa8ba018b26242d0a0207f5805689ef4906996a86963acd8ed64fac7c6338",
+      "case": "multiple",
+      "error": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "exit": 1
+    }
+  ]
+}

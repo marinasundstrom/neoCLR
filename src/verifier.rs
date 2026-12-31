@@ -46,6 +46,11 @@ fn analyze_indexed(module: &Module) -> Result<Verification, Fault> {
             }
         }
     }
+    #[cfg(all(feature = "experimental-framework-facts", target_os = "macos"))]
+    if std::env::var_os("NEOCLR_FLOW_TRIAL").is_some() {
+        let added = constructors.iter().flatten().any(|id| id.module == crate::framework_facts::MODULE && id.index == 373);
+        eprintln!("FLOW_CONSTRUCTORS {} {added}", constructors.len());
+    }
     let mut functions = Vec::new();
     for (index, function) in module.functions.iter().enumerate() {
         if crate::function_objects::is_contract(module, function)

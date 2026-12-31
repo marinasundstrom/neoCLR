@@ -1,0 +1,159 @@
+diff --git a/runtime/codegen/src/demand_entry.rs b/runtime/codegen/src/demand_entry.rs
+index 495726148..7a533046a 100644
+--- a/runtime/codegen/src/demand_entry.rs
++++ b/runtime/codegen/src/demand_entry.rs
+@@ -217,6 +217,7 @@ struct EntryTier {
+ use neoclr::entry_tier::{BoundCall, identity_and_abi as key};
+ impl Tier for EntryTier {
+     fn prepare(&self, module: &Module, f: &Function) -> Result<Option<Rc<dyn Body>>, String> {
++        neoclr::entry_tier::phase("vm_to_entry");
+         let key = key(f);
+         self.materialized(f);
+         if let Some(body) = self.state.borrow().bodies.get(&key) {
+@@ -241,11 +242,13 @@ impl Tier for EntryTier {
+                     }
+                 }
+             }
++            neoclr::entry_tier::phase("entry_admission");
+             let body = self
+                 .state
+                 .borrow_mut()
+                 .publish(f)
+                 .map_err(|e| e.to_string())?;
++            neoclr::entry_tier::phase("compiled");
+             eprintln!(
+                 "ENTRY_PUBLISHED {} {} {:?}",
+                 f.definition.as_ref().unwrap().index,
+@@ -324,6 +327,7 @@ pub(super) fn run(
+         console: Some(std::sync::Arc::new(neoclr::StdioConsole)),
+         ..Default::default()
+     };
++    neoclr::entry_tier::phase("host_jit");
+     let execution = neoclr::entry_tier::scoped(tier, || program.run(options))
+         .map_err(|e| e.diagnostic().to_string())?;
+     match execution.value {
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index 738ecc425..e0f77517a 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -99,6 +99,7 @@ fn run_internal(
+     arguments: Vec<std::ffi::OsString>,
+     live_stores: bool,
+ ) -> Result<i32, Box<dyn std::error::Error>> {
++    neoclr::entry_tier::phase("begin");
+     if live_stores && arguments.iter().any(|a| a == "--jit-scalar") {
+         return Err("live selection qualification requires managed hosting".into());
+     }
+@@ -822,11 +823,13 @@ fn run_internal(
+     {
+         return Err("forwarding frontier requires managed LazyJIT".into());
+     }
++    neoclr::entry_tier::phase("host_cli");
+     let load_started = std::time::Instant::now();
+     let inputs = std::iter::once(Path::new(input_path))
+         .chain(module_paths.iter().map(|path| Path::new(path)))
+         .collect::<Vec<_>>();
+     let mut modules = read_modules(&inputs)?.into_iter();
++    neoclr::entry_tier::phase("decode");
+     let mut input = modules.next().expect("root input");
+     if std::env::var_os("NEOCLR_VERIFIED_IDENTITY_DESCRIPTOR").is_some() {
+         if managed_jit != 1 || std::env::var("NEOCLR_JIT_LAZY").as_deref() != Ok("1")
+@@ -884,6 +887,7 @@ fn run_internal(
+             })
+         })
+         .transpose()?;
++    neoclr::entry_tier::phase("root_and_system");
+     let load_seconds = load_started.elapsed().as_secs_f64();
+     let root = args[1 + usize::from(shifted)]
+         .to_str()
+@@ -1126,6 +1130,7 @@ fn read_modules(paths: &[&Path]) -> Result<Vec<neoclr::Module>, Box<dyn std::err
+         .iter()
+         .map(|path| read_module_bytes(path))
+         .collect::<Result<Vec<_>, _>>()?;
++    neoclr::entry_tier::phase("input_read");
+     let images = bytes
+         .iter()
+         .filter(|bytes| bytes.starts_with(b"MZ"))
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 47d194a1a..869ebc852 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -139,13 +139,16 @@ pub(crate) fn verified_inputs<'a>(
+             true,
+         )?;
+     }
++    neoclr::entry_tier::phase("source_precheck");
+     let program = if let Some(object_root) = context.and_then(|c| c.object_root.as_ref()) {
+         neoclr::LoadedProgram::with_modules_and_object_root(app, system, dependencies, object_root)
+     } else {
+         neoclr::LoadedProgram::with_modules(app, system, dependencies)
+     };
+     let program = program.map_err(|e| e.to_string())?;
++    neoclr::entry_tier::phase("release_temporaries");
+     program.verify().map_err(|e| e.to_string())?;
++    neoclr::entry_tier::phase("typed_verification");
+     Ok((program, inputs, system))
+ }
+
+diff --git a/src/entry_tier.rs b/src/entry_tier.rs
+index b2eb37a61..757a8831c 100644
+--- a/src/entry_tier.rs
++++ b/src/entry_tier.rs
+@@ -148,3 +148,23 @@ mod tests {
+         assert!(call.check(&changed).is_err());
+     }
+ }
++
++// Diagnostic-only macOS process CPU and wall clock; emit after the bridge finalizes.
++thread_local! {
++    static PHASES: RefCell<Vec<(&'static str, std::time::Instant, u64)>> = RefCell::default();
++}
++pub fn phase(name: &'static str) {
++    PHASES.with_borrow_mut(|rows| {
++        if rows.last().is_some_and(|r| r.0 == "compiled") { return; }
++        let wall = std::time::Instant::now();
++        let mut ts = libc::timespec { tv_sec: 0, tv_nsec: 0 };
++        assert_eq!(unsafe { libc::clock_gettime(libc::CLOCK_PROCESS_CPUTIME_ID, &mut ts) }, 0);
++        rows.push((name, wall, ts.tv_sec as u64 * 1_000_000_000 + ts.tv_nsec as u64));
++        if name == "compiled" {
++            for pair in rows.windows(2) {
++                eprintln!("ENTRY_PHASE {} {} {}", pair[1].0,
++                    (pair[1].1 - pair[0].1).as_nanos(), pair[1].2 - pair[0].2);
++            }
++        }
++    })
++}
+diff --git a/src/library.rs b/src/library.rs
+index e94564c84..fc745f5f1 100644
+--- a/src/library.rs
++++ b/src/library.rs
+@@ -79,6 +79,7 @@ pub(crate) fn link_modules_with_object_root(
+     if object_root.is_some() {
+         crate::references::validate_list(&library, &supplied)?;
+     }
++    crate::entry_tier::phase("manifest");
+     let mut linked = application.clone();
+     linked.format = supplied
+         .iter()
+@@ -98,10 +99,14 @@ pub(crate) fn link_modules_with_object_root(
+         linked.functions.extend(dependency.functions);
+     }
+     resolve_primitive_references(&mut linked)?;
++    crate::entry_tier::phase("join_and_primitive");
+     let mut linked = crate::scope::normalize_module(&linked, &linked)?;
+     bind_local_internal_references(&mut linked)?;
++    crate::entry_tier::phase("normalize_and_local_bind");
+     crate::vm::validate_linked(&linked)?;
++    crate::entry_tier::phase("structural_validation");
+     bind_member_references(&mut linked)?;
++    crate::entry_tier::phase("member_binding");
+     for source in std::iter::once(application)
+         .chain(dependencies)
+         .chain(object_root.map(|_| &library))
+@@ -109,5 +114,6 @@ pub(crate) fn link_modules_with_object_root(
+         let normalized = crate::scope::normalize_module(&linked, source)?;
+         crate::references::validate_uses(&linked, &normalized)?;
+     }
++    crate::entry_tier::phase("scoped_reference_validation");
+     Ok(linked)
+ }

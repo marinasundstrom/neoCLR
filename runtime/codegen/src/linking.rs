@@ -100,46 +100,9 @@ pub fn prepare(
     root: &str,
     context: Option<&RuntimeContext>,
 ) -> Result<(neoclr::Module, Value), Error> {
-    if dependencies.is_empty() {
-        return Err("explicit load sets require at least one dependency".into());
-    }
-    if app.functions.iter().filter(|f| f.name == root).count() != 1 {
-        return Err("load-set root must resolve uniquely inside the application".into());
-    }
-    let mut inputs: Vec<_> = std::iter::once(app).chain(dependencies).collect();
-    check_inventory_size(
-        inputs.iter().map(|m| m.functions.len()).sum(),
-        inputs.iter().map(|m| m.types.len()).sum(),
-        false,
-    )?;
-    for input in &inputs {
-        super::selection::validate_source(input, true)?;
-    }
-    // This checks reference lists/revisions, source access, signatures, field access,
-    // definite initialization and borrows in the ORIGINAL scopes, including all bodies.
-    let system = if let Some(context) = context {
-        super::selection::validate_source(&context.system, true)?;
-        &context.system
-    } else {
-        neoclr::library::system().map_err(|e| e.to_string())?
-    };
+    let (program, inputs, system) = verified_inputs(app, dependencies, root, context)?;
+    drop(program);
     let compile_system = context.is_some_and(|c| c.compile_system);
-    if compile_system {
-        inputs.push(system);
-        check_inventory_size(
-            inputs.iter().map(|m| m.functions.len()).sum(),
-            inputs.iter().map(|m| m.types.len()).sum(),
-            true,
-        )?;
-    }
-    let program = if let Some(object_root) = context.and_then(|c| c.object_root.as_ref()) {
-        neoclr::LoadedProgram::with_modules_and_object_root(app, system, dependencies, object_root)
-    } else {
-        neoclr::LoadedProgram::with_modules(app, system, dependencies)
-    };
-    program
-        .and_then(|p| p.verify())
-        .map_err(|e| e.to_string())?;
 
     let mut joined = app.clone();
     joined.format = inputs
@@ -2413,4 +2376,55 @@ mod explicit_retention_analysis_tests {
             retained_analysis_bodies(&source, &source, &definitions, &methods, &invalid).is_err()
         );
     }
+}
+
+pub(crate) fn verified_inputs<'a>(
+    app: &'a neoclr::Module, dependencies: &'a [neoclr::Module], root: &str,
+    context: Option<&'a RuntimeContext>,
+) -> Result<(neoclr::LoadedProgram, Vec<&'a neoclr::Module>, &'a neoclr::Module), Error> {
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    neoclr::framework_facts::start_validation();
+    if dependencies.is_empty() {
+        return Err("explicit load sets require at least one dependency".into());
+    }
+    if app.functions.iter().filter(|f| f.name == root).count() != 1 {
+        return Err("load-set root must resolve uniquely inside the application".into());
+    }
+    let mut inputs: Vec<_> = std::iter::once(app).chain(dependencies).collect();
+    check_inventory_size(
+        inputs.iter().map(|m| m.functions.len()).sum(),
+        inputs.iter().map(|m| m.types.len()).sum(),
+        false,
+    )?;
+    for input in &inputs {
+        super::selection::validate_source(input, true)?;
+    }
+    // This checks reference lists/revisions, source access, signatures, field access,
+    // definite initialization and borrows in the ORIGINAL scopes, including all bodies.
+    let system = if let Some(context) = context {
+        super::selection::validate_source(&context.system, true)?;
+        &context.system
+    } else {
+        neoclr::library::system().map_err(|e| e.to_string())?
+    };
+    let compile_system = context.is_some_and(|c| c.compile_system);
+    if compile_system {
+        inputs.push(system);
+        check_inventory_size(
+            inputs.iter().map(|m| m.functions.len()).sum(),
+            inputs.iter().map(|m| m.types.len()).sum(),
+            true,
+        )?;
+    }
+    let program = if let Some(object_root) = context.and_then(|c| c.object_root.as_ref()) {
+        neoclr::LoadedProgram::with_modules_and_object_root(app, system, dependencies, object_root)
+    } else {
+        neoclr::LoadedProgram::with_modules(app, system, dependencies)
+    };
+    let program = program.map_err(|e| e.to_string())?;
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    neoclr::framework_facts::verify(&program)?;
+    #[cfg(not(all(target_os = "macos", feature = "experimental-framework-facts")))]
+    program.verify().map_err(|e| e.to_string())?;
+    Ok((program, inputs, system))
 }

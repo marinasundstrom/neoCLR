@@ -437,6 +437,7 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
         }
         #[cfg(test)]
         let mut published_bodies = HashMap::new();
+        let qualify = std::env::var_os("NEOCLR_QUALIFY").is_some();
         let mut terminal_failure = false;
         while let Ok(request) = self.receive.recv() {
             let Request::Compile(index, response) = request else {
@@ -519,6 +520,10 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
                     published_bodies.insert(methods[index], body.id);
                     stats.bound_calls += bound_calls;
                     stats.compiled += 1;
+                    if qualify {
+                        eprintln!("LAZY_COMPILED {} {}", stats.compiled, stats.total);
+                        if stats.compiled == 2 { eprintln!("MANAGED_ENTRY first managed caller reached its first cold callee"); }
+                    }
                     stats.seconds += started.elapsed().as_secs_f64();
                     stats.lowering_seconds += lowering_seconds;
                     stats.codegen_seconds += codegen_started.elapsed().as_secs_f64();

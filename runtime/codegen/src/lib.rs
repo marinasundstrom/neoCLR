@@ -7,6 +7,7 @@ mod checked_conversion;
 mod floating_conversion;
 mod class_dispatch;
 mod compiler;
+mod demand_entry;
 mod enum_queries;
 mod erased_values;
 mod fault_details;
@@ -103,6 +104,8 @@ fn run_internal(
     let _session = HOST
         .lock()
         .map_err(|_| "backend hosting session poisoned")?;
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    let _fact_session = neoclr::framework_facts::Session;
     let mut args = arguments;
     let native_import_count = args.iter().filter(|a| *a == "--native-imports").count();
     if native_import_count > 1 {
@@ -885,6 +888,12 @@ fn run_internal(
             ))?
         );
         return Ok(0);
+    }
+    if std::env::var_os("NEOCLR_DEMAND_ASYNC_ENTRY").is_some() {
+        if !jit_run || !closed || dependencies.is_empty() || std::env::var("NEOCLR_JIT_LAZY").as_deref() != Ok("1") {
+            return Err("demand async entry requires an explicit LazyJIT load set".into());
+        }
+        return demand_entry::run(&input, &dependencies, root, context.as_ref(), &jit_arguments);
     }
     let selection_started = std::time::Instant::now();
     let selection = if closed {

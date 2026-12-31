@@ -1,4 +1,9 @@
+#[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+#[global_allocator]
+static FLOW_ALLOCATOR: neoclr::framework_facts::Allocator = neoclr::framework_facts::Allocator;
 fn main() {
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    neoclr::framework_facts::start_sampling();
     // Debug codegen frames can exceed the Windows executable's default stack.
     // Match the existing lazy compiler worker budget; release entry is unchanged.
     #[cfg(all(windows, debug_assertions))]

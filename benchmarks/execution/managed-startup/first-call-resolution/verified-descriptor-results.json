@@ -1,0 +1,380 @@
+{
+  "inputs": {
+    "descriptor-qualified": "e9297329647d0f36ded4c5e53d0970e08571dc752e479d8688a5b1d435129e48",
+    "http.dll": "2dd3730465470868cd0e8f5be0eb815507f10346d35defcc5d00577575d909f1",
+    "neoclr-jit-host.dylib": "29c475a2e3ee6652f27ef400c9c41dfab15d507d7ea451e3497838c51606c5c5",
+    "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+    "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+    "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+    "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+    "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+    "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+    "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+    "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+    "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+    "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+    "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+    "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+    "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+    "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+    "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+    "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+    "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+    "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+    "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+    "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+    "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+    "http.reflection.json": "1fdacee04d1928eb4eed80383b247a9299caefbbe323718e3772c9d5169f9564"
+  },
+  "response": "Hello, Ada!",
+  "control": {
+    "passes": [
+      {
+        "resolutions": 64068,
+        "visited": 8044,
+        "generic": 5163,
+        "full": 8044,
+        "descriptors": 0
+      },
+      {
+        "resolutions": 64080,
+        "visited": 8047,
+        "generic": 5165,
+        "full": 8047,
+        "descriptors": 0
+      }
+    ],
+    "milestones": {
+      "entry_body_published": {
+        "elapsed_s": 152.018169542,
+        "events": [
+          "descriptor OrdinarySuffix []",
+          "descriptor ClosedIdentity [Int32]",
+          "descriptor ClosedIdentity [String]"
+        ],
+        "cpu_s": 151.66,
+        "rss_bytes": 2536046592,
+        "selected": 9205,
+        "compiled": 1,
+        "identity_materializations": []
+      },
+      "first_log": {
+        "elapsed_s": 152.081734708,
+        "events": [
+          "descriptor OrdinarySuffix []",
+          "descriptor ClosedIdentity [Int32]",
+          "descriptor ClosedIdentity [String]"
+        ],
+        "cpu_s": 151.72,
+        "rss_bytes": 2538078208,
+        "selected": 9205,
+        "compiled": 29,
+        "identity_materializations": []
+      },
+      "routes": {
+        "elapsed_s": 161.132122792,
+        "events": [
+          "descriptor OrdinarySuffix []",
+          "descriptor ClosedIdentity [Int32]",
+          "descriptor ClosedIdentity [String]"
+        ],
+        "cpu_s": 160.72,
+        "rss_bytes": 2126331904,
+        "selected": 9205,
+        "compiled": 1067,
+        "identity_materializations": []
+      },
+      "listener": {
+        "elapsed_s": 161.593128875,
+        "events": [
+          "descriptor OrdinarySuffix []",
+          "descriptor ClosedIdentity [Int32]",
+          "descriptor ClosedIdentity [String]"
+        ],
+        "cpu_s": 161.18,
+        "rss_bytes": 2114093056,
+        "selected": 9205,
+        "compiled": 1219,
+        "identity_materializations": []
+      },
+      "first_response": {
+        "elapsed_s": 169.022579333,
+        "events": [
+          "descriptor OrdinarySuffix []",
+          "descriptor ClosedIdentity [Int32]",
+          "descriptor ClosedIdentity [String]",
+          "resolve ClosedIdentity [String]",
+          "publish ClosedIdentity [String]",
+          "resolve OrdinarySuffix []",
+          "publish OrdinarySuffix []"
+        ],
+        "cpu_s": 168.59,
+        "rss_bytes": 2028978176,
+        "selected": 9205,
+        "compiled": 1998,
+        "identity_materializations": []
+      },
+      "second_response": {
+        "elapsed_s": 169.150266875,
+        "events": [
+          "descriptor OrdinarySuffix []",
+          "descriptor ClosedIdentity [Int32]",
+          "descriptor ClosedIdentity [String]",
+          "resolve ClosedIdentity [String]",
+          "publish ClosedIdentity [String]",
+          "resolve OrdinarySuffix []",
+          "publish OrdinarySuffix []"
+        ],
+        "cpu_s": 168.71,
+        "rss_bytes": 2029780992,
+        "selected": 9205,
+        "compiled": 2044,
+        "identity_materializations": []
+      }
+    }
+  },
+  "descriptors": {
+    "passes": [
+      {
+        "resolutions": 64068,
+        "visited": 8044,
+        "generic": 5163,
+        "full": 8042,
+        "descriptors": 2
+      },
+      {
+        "resolutions": 64080,
+        "visited": 8047,
+        "generic": 5165,
+        "full": 8045,
+        "descriptors": 2
+      }
+    ],
+    "milestones": {
+      "entry_body_published": {
+        "elapsed_s": 154.51521495900002,
+        "events": [
+          "descriptor OrdinarySuffix []",
+          "descriptor ClosedIdentity [Int32]",
+          "descriptor ClosedIdentity [String]"
+        ],
+        "cpu_s": 153.61,
+        "rss_bytes": 2217164800,
+        "selected": 9205,
+        "compiled": 1,
+        "identity_materializations": []
+      },
+      "first_log": {
+        "elapsed_s": 154.574852625,
+        "events": [
+          "descriptor OrdinarySuffix []",
+          "descriptor ClosedIdentity [Int32]",
+          "descriptor ClosedIdentity [String]"
+        ],
+        "cpu_s": 153.66,
+        "rss_bytes": 2218983424,
+        "selected": 9205,
+        "compiled": 29,
+        "identity_materializations": []
+      },
+      "routes": {
+        "elapsed_s": 163.484414084,
+        "events": [
+          "descriptor OrdinarySuffix []",
+          "descriptor ClosedIdentity [Int32]",
+          "descriptor ClosedIdentity [String]"
+        ],
+        "cpu_s": 162.56,
+        "rss_bytes": 2140897280,
+        "selected": 9205,
+        "compiled": 1067,
+        "identity_materializations": []
+      },
+      "listener": {
+        "elapsed_s": 163.96883350000002,
+        "events": [
+          "descriptor OrdinarySuffix []",
+          "descriptor ClosedIdentity [Int32]",
+          "descriptor ClosedIdentity [String]"
+        ],
+        "cpu_s": 163.03,
+        "rss_bytes": 2143502336,
+        "selected": 9205,
+        "compiled": 1219,
+        "identity_materializations": []
+      },
+      "first_response": {
+        "elapsed_s": 171.230367709,
+        "events": [
+          "descriptor OrdinarySuffix []",
+          "descriptor ClosedIdentity [Int32]",
+          "descriptor ClosedIdentity [String]",
+          "resolve ClosedIdentity [String]",
+          "publish ClosedIdentity [String]",
+          "resolve OrdinarySuffix []",
+          "publish OrdinarySuffix []"
+        ],
+        "cpu_s": 170.28,
+        "rss_bytes": 2051080192,
+        "selected": 9205,
+        "compiled": 1998,
+        "identity_materializations": [
+          "[String]"
+        ]
+      },
+      "second_response": {
+        "elapsed_s": 171.356919584,
+        "events": [
+          "descriptor OrdinarySuffix []",
+          "descriptor ClosedIdentity [Int32]",
+          "descriptor ClosedIdentity [String]",
+          "resolve ClosedIdentity [String]",
+          "publish ClosedIdentity [String]",
+          "resolve OrdinarySuffix []",
+          "publish OrdinarySuffix []"
+        ],
+        "cpu_s": 170.41,
+        "rss_bytes": 2051915776,
+        "selected": 9205,
+        "compiled": 2044,
+        "identity_materializations": [
+          "[String]"
+        ]
+      }
+    }
+  },
+  "invalid_inputs": {
+    "invalid-local": {
+      "inputs": {
+        "descriptor-qualified": "e9297329647d0f36ded4c5e53d0970e08571dc752e479d8688a5b1d435129e48",
+        "http.dll": "db8104aa1f97f6dca87796329f5e159606ab6db6e79bb8774124e8e213445f0a",
+        "neoclr-jit-host.dylib": "29c475a2e3ee6652f27ef400c9c41dfab15d507d7ea451e3497838c51606c5c5",
+        "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+        "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+        "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+        "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+        "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+        "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+        "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+        "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+        "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+        "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+        "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+        "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+        "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+        "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+        "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+        "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+        "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+        "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+        "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+        "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+        "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+        "http.reflection.json": "1fdacee04d1928eb4eed80383b247a9299caefbbe323718e3772c9d5169f9564"
+      },
+      "exit_code": 1,
+      "diagnostics": [
+        "neoclr-codegen: Fault: local index outside signature [code=RuntimeError]"
+      ]
+    },
+    "invalid-substitution": {
+      "inputs": {
+        "descriptor-qualified": "e9297329647d0f36ded4c5e53d0970e08571dc752e479d8688a5b1d435129e48",
+        "http.dll": "652b091c2b002e3d2130ab2919e91f6661f41a2454df7450d976b580b4a75dbb",
+        "neoclr-jit-host.dylib": "29c475a2e3ee6652f27ef400c9c41dfab15d507d7ea451e3497838c51606c5c5",
+        "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+        "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+        "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+        "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+        "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+        "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+        "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+        "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+        "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+        "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+        "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+        "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+        "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+        "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+        "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+        "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+        "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+        "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+        "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+        "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+        "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+        "http.reflection.json": "1fdacee04d1928eb4eed80383b247a9299caefbbe323718e3772c9d5169f9564"
+      },
+      "exit_code": 1,
+      "diagnostics": [
+        "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_436C6F7365644964656E74697479([Int32]) [code=RuntimeError]"
+      ]
+    },
+    "invalid-definition": {
+      "inputs": {
+        "descriptor-qualified": "e9297329647d0f36ded4c5e53d0970e08571dc752e479d8688a5b1d435129e48",
+        "http.dll": "0aa8a21694b8c6775048ec6d867589b2a98613e128dc8b2d06066003746ae3f9",
+        "neoclr-jit-host.dylib": "29c475a2e3ee6652f27ef400c9c41dfab15d507d7ea451e3497838c51606c5c5",
+        "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+        "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+        "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+        "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+        "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+        "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+        "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+        "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+        "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+        "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+        "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+        "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+        "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+        "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+        "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+        "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+        "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+        "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+        "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+        "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+        "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+        "http.reflection.json": "1fdacee04d1928eb4eed80383b247a9299caefbbe323718e3772c9d5169f9564"
+      },
+      "exit_code": 1,
+      "diagnostics": [
+        "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]"
+      ]
+    },
+    "invalid-both": {
+      "inputs": {
+        "descriptor-qualified": "e9297329647d0f36ded4c5e53d0970e08571dc752e479d8688a5b1d435129e48",
+        "http.dll": "984ce88f2c82789658f01ea275f1d813130d96e369cce9f7c77f1a187afd9e8b",
+        "neoclr-jit-host.dylib": "29c475a2e3ee6652f27ef400c9c41dfab15d507d7ea451e3497838c51606c5c5",
+        "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+        "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+        "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+        "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+        "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+        "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+        "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+        "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+        "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+        "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+        "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+        "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+        "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+        "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+        "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+        "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+        "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+        "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+        "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+        "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+        "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+        "http.reflection.json": "1fdacee04d1928eb4eed80383b247a9299caefbbe323718e3772c9d5169f9564"
+      },
+      "exit_code": 1,
+      "diagnostics": [
+        "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]"
+      ]
+    }
+  }
+}
