@@ -47,7 +47,7 @@ The baseline source revision was `67c6108184`. SHA-256 fingerprints of the input
 
 ## Reproduce
 
-From this directory with a development bundle containing the eager HTML API:
+To reproduce the eager baseline, use this directory with a development bundle containing the pre-migration System.Web.dll fingerprinted above. The current library also uses row-backed elements.
 
 ```sh
 "$NeoClrBundleRoot/bin/rvnc" neoclr --project HtmlDom.rvnproj

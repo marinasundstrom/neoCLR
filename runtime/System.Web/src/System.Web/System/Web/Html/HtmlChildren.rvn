@@ -1,0 +1,79 @@
+module System.Web.Html
+
+import System.*
+import System.Collections.*
+
+/// Traverses direct child rows without constructing views of their subtrees.
+internal class HtmlChildren : Sequence<HtmlNode> {
+    private val tree: HtmlTree
+    private val first: int
+    private val end: int
+
+    init(tree: HtmlTree, first: int, end: int) {
+        self.tree = tree
+        self.first = first
+        self.end = end
+    }
+
+    val Count: int {
+        get {
+            var count = 0
+            var row = first
+            while row < end {
+                count += 1
+                row = tree.End(row)
+            }
+            return count
+        }
+    }
+
+    val self[index: int]: HtmlNode {
+        get {
+            var offset = 0
+            var row = first
+            while row < end {
+                if offset == index { return tree.Node(row) }
+                offset += 1
+                row = tree.End(row)
+            }
+            Panic("Child index out of range")
+        }
+    }
+
+    func GetIterator() -> Iterator<HtmlNode> => HtmlChildIterator(tree, first, end)
+}
+
+internal class HtmlChildIterator : Iterator<HtmlNode> {
+    private val tree: HtmlTree
+    private val end: int
+    private var next: int
+    private var current = -1
+
+    init(tree: HtmlTree, first: int, end: int) {
+        self.tree = tree
+        self.end = end
+        next = first
+    }
+
+    func MoveNext() -> bool {
+        if next >= end {
+            current = -1
+            return false
+        }
+        current = next
+        next = tree.End(current)
+        return true
+    }
+
+    val Current: HtmlNode {
+        get {
+            if current < 0 { Panic("Iterator has no current child") }
+            return tree.Node(current)
+        }
+    }
+
+    func Dispose() {
+        next = end
+        current = -1
+    }
+}

@@ -25,8 +25,9 @@ public record class HtmlParseError(val Offset: int, val Message: string)
 
 /// Reads an explicitly nested HTML document with one root element.
 public class HtmlDocument : HtmlNode {
-    val Root: HtmlElement
-    internal init(root: HtmlElement) { Root = root }
+    private val tree: HtmlTree
+    val Root: HtmlElement => tree.ElementView(0)
+    internal init(tree: HtmlTree) { self.tree = tree }
     func Nodes() -> Sequence<HtmlNode> {
         let result = ArrayList<HtmlNode>()
         result.Add(Root)
@@ -35,16 +36,16 @@ public class HtmlDocument : HtmlNode {
     /// Returns the first element with this nonempty, case-sensitive ID, including the root.
     func GetElementById(id: string) -> Optional<HtmlElement> {
         if id.IsEmpty { return None }
-        return Root.FindById(id)
+        return tree.FindById(0, id)
     }
 
     /// Finds the first matching element, including the document root.
     func QuerySelector(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError> =>
-        Root.FindFirst(selector, true)
+        tree.FindFirst(0, selector, true)
 
     /// Returns all matching elements, including the root, in document order.
     func QuerySelectorAll(selector: string) -> Result<Sequence<HtmlElement>, HtmlSelectorError> =>
-        Root.FindAll(selector, true)
+        tree.FindAll(0, selector, true)
 
     static func Parse(source: string) -> Result<HtmlDocument, HtmlParseError> =>
         HtmlReader(source).Read()

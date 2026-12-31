@@ -3,573 +3,686 @@ module System.Web.Html.Elements
 import System.Web.Html.*
 
 /// Represents the `<a>` element.
-public class HtmlAnchorElement : HtmlElement {
+public class HtmlAnchorElement : HtmlElementView {
     init(): base("a") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<abbr>` element.
-public class HtmlAbbreviationElement : HtmlElement {
+public class HtmlAbbreviationElement : HtmlElementView {
     init(): base("abbr") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<address>` element.
-public class HtmlAddressElement : HtmlElement {
+public class HtmlAddressElement : HtmlElementView {
     init(): base("address") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<area>` element.
-public class HtmlAreaElement : HtmlElement {
+public class HtmlAreaElement : HtmlElementView {
     init(): base("area") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<article>` element.
-public class HtmlArticleElement : HtmlElement {
+public class HtmlArticleElement : HtmlElementView {
     init(): base("article") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<aside>` element.
-public class HtmlAsideElement : HtmlElement {
+public class HtmlAsideElement : HtmlElementView {
     init(): base("aside") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<audio>` element.
-public class HtmlAudioElement : HtmlElement {
+public class HtmlAudioElement : HtmlElementView {
     init(): base("audio") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<b>` element.
-public class HtmlBElement : HtmlElement {
+public class HtmlBElement : HtmlElementView {
     init(): base("b") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<base>` element.
-public class HtmlBaseElement : HtmlElement {
+public class HtmlBaseElement : HtmlElementView {
     init(): base("base") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<bdi>` element.
-public class HtmlBdiElement : HtmlElement {
+public class HtmlBdiElement : HtmlElementView {
     init(): base("bdi") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<bdo>` element.
-public class HtmlBdoElement : HtmlElement {
+public class HtmlBdoElement : HtmlElementView {
     init(): base("bdo") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<blockquote>` element.
-public class HtmlBlockQuoteElement : HtmlElement {
+public class HtmlBlockQuoteElement : HtmlElementView {
     init(): base("blockquote") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<body>` element.
-public class HtmlBodyElement : HtmlElement {
+public class HtmlBodyElement : HtmlElementView {
     init(): base("body") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<br>` element.
-public class HtmlBrElement : HtmlElement {
+public class HtmlBrElement : HtmlElementView {
     init(): base("br") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<button>` element.
-public class HtmlButtonElement : HtmlElement {
+public class HtmlButtonElement : HtmlElementView {
     init(): base("button") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<canvas>` element.
-public class HtmlCanvasElement : HtmlElement {
+public class HtmlCanvasElement : HtmlElementView {
     init(): base("canvas") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<caption>` element.
-public class HtmlCaptionElement : HtmlElement {
+public class HtmlCaptionElement : HtmlElementView {
     init(): base("caption") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<cite>` element.
-public class HtmlCiteElement : HtmlElement {
+public class HtmlCiteElement : HtmlElementView {
     init(): base("cite") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<code>` element.
-public class HtmlCodeElement : HtmlElement {
+public class HtmlCodeElement : HtmlElementView {
     init(): base("code") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<col>` element.
-public class HtmlColElement : HtmlElement {
+public class HtmlColElement : HtmlElementView {
     init(): base("col") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<colgroup>` element.
-public class HtmlColGroupElement : HtmlElement {
+public class HtmlColGroupElement : HtmlElementView {
     init(): base("colgroup") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<data>` element.
-public class HtmlDataElement : HtmlElement {
+public class HtmlDataElement : HtmlElementView {
     init(): base("data") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<datalist>` element.
-public class HtmlDataListElement : HtmlElement {
+public class HtmlDataListElement : HtmlElementView {
     init(): base("datalist") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<dd>` element.
-public class HtmlDdElement : HtmlElement {
+public class HtmlDdElement : HtmlElementView {
     init(): base("dd") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<del>` element.
-public class HtmlDelElement : HtmlElement {
+public class HtmlDelElement : HtmlElementView {
     init(): base("del") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<details>` element.
-public class HtmlDetailsElement : HtmlElement {
+public class HtmlDetailsElement : HtmlElementView {
     init(): base("details") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<dfn>` element.
-public class HtmlDfnElement : HtmlElement {
+public class HtmlDfnElement : HtmlElementView {
     init(): base("dfn") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<dialog>` element.
-public class HtmlDialogElement : HtmlElement {
+public class HtmlDialogElement : HtmlElementView {
     init(): base("dialog") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<div>` element.
-public class HtmlDivElement : HtmlElement {
+public class HtmlDivElement : HtmlElementView {
     init(): base("div") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<dl>` element.
-public class HtmlDlElement : HtmlElement {
+public class HtmlDlElement : HtmlElementView {
     init(): base("dl") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<dt>` element.
-public class HtmlDtElement : HtmlElement {
+public class HtmlDtElement : HtmlElementView {
     init(): base("dt") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<em>` element.
-public class HtmlEmElement : HtmlElement {
+public class HtmlEmElement : HtmlElementView {
     init(): base("em") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<embed>` element.
-public class HtmlEmbedElement : HtmlElement {
+public class HtmlEmbedElement : HtmlElementView {
     init(): base("embed") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<fieldset>` element.
-public class HtmlFieldSetElement : HtmlElement {
+public class HtmlFieldSetElement : HtmlElementView {
     init(): base("fieldset") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<figcaption>` element.
-public class HtmlFigCaptionElement : HtmlElement {
+public class HtmlFigCaptionElement : HtmlElementView {
     init(): base("figcaption") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<figure>` element.
-public class HtmlFigureElement : HtmlElement {
+public class HtmlFigureElement : HtmlElementView {
     init(): base("figure") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<footer>` element.
-public class HtmlFooterElement : HtmlElement {
+public class HtmlFooterElement : HtmlElementView {
     init(): base("footer") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<form>` element.
-public class HtmlFormElement : HtmlElement {
+public class HtmlFormElement : HtmlElementView {
     init(): base("form") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<h1>` element.
-public class HtmlH1Element : HtmlElement {
+public class HtmlH1Element : HtmlElementView {
     init(): base("h1") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<h2>` element.
-public class HtmlH2Element : HtmlElement {
+public class HtmlH2Element : HtmlElementView {
     init(): base("h2") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<h3>` element.
-public class HtmlH3Element : HtmlElement {
+public class HtmlH3Element : HtmlElementView {
     init(): base("h3") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<h4>` element.
-public class HtmlH4Element : HtmlElement {
+public class HtmlH4Element : HtmlElementView {
     init(): base("h4") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<h5>` element.
-public class HtmlH5Element : HtmlElement {
+public class HtmlH5Element : HtmlElementView {
     init(): base("h5") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<h6>` element.
-public class HtmlH6Element : HtmlElement {
+public class HtmlH6Element : HtmlElementView {
     init(): base("h6") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<head>` element.
-public class HtmlHeadElement : HtmlElement {
+public class HtmlHeadElement : HtmlElementView {
     init(): base("head") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<header>` element.
-public class HtmlHeaderElement : HtmlElement {
+public class HtmlHeaderElement : HtmlElementView {
     init(): base("header") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<hgroup>` element.
-public class HtmlHGroupElement : HtmlElement {
+public class HtmlHGroupElement : HtmlElementView {
     init(): base("hgroup") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<hr>` element.
-public class HtmlHrElement : HtmlElement {
+public class HtmlHrElement : HtmlElementView {
     init(): base("hr") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<html>` element.
-public class HtmlHtmlElement : HtmlElement {
+public class HtmlHtmlElement : HtmlElementView {
     init(): base("html") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<i>` element.
-public class HtmlIElement : HtmlElement {
+public class HtmlIElement : HtmlElementView {
     init(): base("i") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<iframe>` element.
-public class HtmlIFrameElement : HtmlElement {
+public class HtmlIFrameElement : HtmlElementView {
     init(): base("iframe") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<img>` element.
-public class HtmlImageElement : HtmlElement {
+public class HtmlImageElement : HtmlElementView {
     init(): base("img") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<input>` element.
-public class HtmlInputElement : HtmlElement {
+public class HtmlInputElement : HtmlElementView {
     init(): base("input") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<ins>` element.
-public class HtmlInsElement : HtmlElement {
+public class HtmlInsElement : HtmlElementView {
     init(): base("ins") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<kbd>` element.
-public class HtmlKbdElement : HtmlElement {
+public class HtmlKbdElement : HtmlElementView {
     init(): base("kbd") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<label>` element.
-public class HtmlLabelElement : HtmlElement {
+public class HtmlLabelElement : HtmlElementView {
     init(): base("label") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<legend>` element.
-public class HtmlLegendElement : HtmlElement {
+public class HtmlLegendElement : HtmlElementView {
     init(): base("legend") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<li>` element.
-public class HtmlLiElement : HtmlElement {
+public class HtmlLiElement : HtmlElementView {
     init(): base("li") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<link>` element.
-public class HtmlLinkElement : HtmlElement {
+public class HtmlLinkElement : HtmlElementView {
     init(): base("link") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<main>` element.
-public class HtmlMainElement : HtmlElement {
+public class HtmlMainElement : HtmlElementView {
     init(): base("main") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<map>` element.
-public class HtmlMapElement : HtmlElement {
+public class HtmlMapElement : HtmlElementView {
     init(): base("map") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<mark>` element.
-public class HtmlMarkElement : HtmlElement {
+public class HtmlMarkElement : HtmlElementView {
     init(): base("mark") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<menu>` element.
-public class HtmlMenuElement : HtmlElement {
+public class HtmlMenuElement : HtmlElementView {
     init(): base("menu") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<meta>` element.
-public class HtmlMetaElement : HtmlElement {
+public class HtmlMetaElement : HtmlElementView {
     init(): base("meta") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<meter>` element.
-public class HtmlMeterElement : HtmlElement {
+public class HtmlMeterElement : HtmlElementView {
     init(): base("meter") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<nav>` element.
-public class HtmlNavElement : HtmlElement {
+public class HtmlNavElement : HtmlElementView {
     init(): base("nav") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<noscript>` element.
-public class HtmlNoScriptElement : HtmlElement {
+public class HtmlNoScriptElement : HtmlElementView {
     init(): base("noscript") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<object>` element.
-public class HtmlObjectElement : HtmlElement {
+public class HtmlObjectElement : HtmlElementView {
     init(): base("object") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<ol>` element.
-public class HtmlOlElement : HtmlElement {
+public class HtmlOlElement : HtmlElementView {
     init(): base("ol") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<optgroup>` element.
-public class HtmlOptGroupElement : HtmlElement {
+public class HtmlOptGroupElement : HtmlElementView {
     init(): base("optgroup") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<option>` element.
-public class HtmlOptionElement : HtmlElement {
+public class HtmlOptionElement : HtmlElementView {
     init(): base("option") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
     /// Reports whether the markup contains the selected attribute.
     val Selected: bool => HasAttribute("selected")
 }
 
 /// Represents the `<output>` element.
-public class HtmlOutputElement : HtmlElement {
+public class HtmlOutputElement : HtmlElementView {
     init(): base("output") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<p>` element.
-public class HtmlParagraphElement : HtmlElement {
+public class HtmlParagraphElement : HtmlElementView {
     init(): base("p") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<picture>` element.
-public class HtmlPictureElement : HtmlElement {
+public class HtmlPictureElement : HtmlElementView {
     init(): base("picture") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<pre>` element.
-public class HtmlPreElement : HtmlElement {
+public class HtmlPreElement : HtmlElementView {
     init(): base("pre") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<progress>` element.
-public class HtmlProgressElement : HtmlElement {
+public class HtmlProgressElement : HtmlElementView {
     init(): base("progress") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<q>` element.
-public class HtmlQElement : HtmlElement {
+public class HtmlQElement : HtmlElementView {
     init(): base("q") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<rp>` element.
-public class HtmlRpElement : HtmlElement {
+public class HtmlRpElement : HtmlElementView {
     init(): base("rp") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<rt>` element.
-public class HtmlRtElement : HtmlElement {
+public class HtmlRtElement : HtmlElementView {
     init(): base("rt") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<ruby>` element.
-public class HtmlRubyElement : HtmlElement {
+public class HtmlRubyElement : HtmlElementView {
     init(): base("ruby") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<s>` element.
-public class HtmlSElement : HtmlElement {
+public class HtmlSElement : HtmlElementView {
     init(): base("s") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<samp>` element.
-public class HtmlSampElement : HtmlElement {
+public class HtmlSampElement : HtmlElementView {
     init(): base("samp") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<script>` element.
-public class HtmlScriptElement : HtmlElement {
+public class HtmlScriptElement : HtmlElementView {
     init(): base("script") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<search>` element.
-public class HtmlSearchElement : HtmlElement {
+public class HtmlSearchElement : HtmlElementView {
     init(): base("search") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<section>` element.
-public class HtmlSectionElement : HtmlElement {
+public class HtmlSectionElement : HtmlElementView {
     init(): base("section") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<select>` element.
-public class HtmlSelectElement : HtmlElement {
+public class HtmlSelectElement : HtmlElementView {
     init(): base("select") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<selectedcontent>` element.
-public class HtmlSelectedContentElement : HtmlElement {
+public class HtmlSelectedContentElement : HtmlElementView {
     init(): base("selectedcontent") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<slot>` element.
-public class HtmlSlotElement : HtmlElement {
+public class HtmlSlotElement : HtmlElementView {
     init(): base("slot") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<small>` element.
-public class HtmlSmallElement : HtmlElement {
+public class HtmlSmallElement : HtmlElementView {
     init(): base("small") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<source>` element.
-public class HtmlSourceElement : HtmlElement {
+public class HtmlSourceElement : HtmlElementView {
     init(): base("source") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<span>` element.
-public class HtmlSpanElement : HtmlElement {
+public class HtmlSpanElement : HtmlElementView {
     init(): base("span") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<strong>` element.
-public class HtmlStrongElement : HtmlElement {
+public class HtmlStrongElement : HtmlElementView {
     init(): base("strong") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<style>` element.
-public class HtmlStyleElement : HtmlElement {
+public class HtmlStyleElement : HtmlElementView {
     init(): base("style") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<sub>` element.
-public class HtmlSubElement : HtmlElement {
+public class HtmlSubElement : HtmlElementView {
     init(): base("sub") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<summary>` element.
-public class HtmlSummaryElement : HtmlElement {
+public class HtmlSummaryElement : HtmlElementView {
     init(): base("summary") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<sup>` element.
-public class HtmlSupElement : HtmlElement {
+public class HtmlSupElement : HtmlElementView {
     init(): base("sup") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<table>` element.
-public class HtmlTableElement : HtmlElement {
+public class HtmlTableElement : HtmlElementView {
     init(): base("table") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<tbody>` element.
-public class HtmlTBodyElement : HtmlElement {
+public class HtmlTBodyElement : HtmlElementView {
     init(): base("tbody") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<td>` element.
-public class HtmlTdElement : HtmlElement {
+public class HtmlTdElement : HtmlElementView {
     init(): base("td") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<template>` element.
-public class HtmlTemplateElement : HtmlElement {
+public class HtmlTemplateElement : HtmlElementView {
     init(): base("template") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<textarea>` element.
-public class HtmlTextAreaElement : HtmlElement {
+public class HtmlTextAreaElement : HtmlElementView {
     init(): base("textarea") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<tfoot>` element.
-public class HtmlTFootElement : HtmlElement {
+public class HtmlTFootElement : HtmlElementView {
     init(): base("tfoot") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<th>` element.
-public class HtmlThElement : HtmlElement {
+public class HtmlThElement : HtmlElementView {
     init(): base("th") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<thead>` element.
-public class HtmlTHeadElement : HtmlElement {
+public class HtmlTHeadElement : HtmlElementView {
     init(): base("thead") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<time>` element.
-public class HtmlTimeElement : HtmlElement {
+public class HtmlTimeElement : HtmlElementView {
     init(): base("time") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<title>` element.
-public class HtmlTitleElement : HtmlElement {
+public class HtmlTitleElement : HtmlElementView {
     init(): base("title") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<tr>` element.
-public class HtmlTrElement : HtmlElement {
+public class HtmlTrElement : HtmlElementView {
     init(): base("tr") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<track>` element.
-public class HtmlTrackElement : HtmlElement {
+public class HtmlTrackElement : HtmlElementView {
     init(): base("track") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<u>` element.
-public class HtmlUElement : HtmlElement {
+public class HtmlUElement : HtmlElementView {
     init(): base("u") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<ul>` element.
-public class HtmlUlElement : HtmlElement {
+public class HtmlUlElement : HtmlElementView {
     init(): base("ul") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<var>` element.
-public class HtmlVarElement : HtmlElement {
+public class HtmlVarElement : HtmlElementView {
     init(): base("var") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<video>` element.
-public class HtmlVideoElement : HtmlElement {
+public class HtmlVideoElement : HtmlElementView {
     init(): base("video") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents the `<wbr>` element.
-public class HtmlWbrElement : HtmlElement {
+public class HtmlWbrElement : HtmlElementView {
     init(): base("wbr") { }
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }
 
 /// Represents a custom or unrecognized tag with its normalized name.
-public class HtmlUnknownElement : HtmlElement {
-    internal init(name: string): base(name) { }
+public class HtmlUnknownElement : HtmlElementView {
+    internal init(tree: HtmlTree, row: int): base(tree, row) { }
 }

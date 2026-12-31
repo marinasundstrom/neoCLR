@@ -56,10 +56,10 @@ public class HtmlWriter {
             if !ValidName(element.Name) || IsRaw(element.Name) {
                 return Failure(HtmlWriteError.InvalidNode("Unsupported element: " + element.Name))
             }
-            for attribute in element.OrderedAttributes {
+            for attribute in element.Attributes() {
                 if !ValidName(attribute.Name) { return Failure(HtmlWriteError.InvalidNode("Unsupported attribute: " + attribute.Name)) }
             }
-            for child in element.ChildNodes { ValidateNode(child, depth + 1)? }
+            for child in element.Nodes() { ValidateNode(child, depth + 1)? }
             return Ok(())
         }
         return Failure(HtmlWriteError.InvalidNode("Unsupported HTML node"))
@@ -70,8 +70,8 @@ public class HtmlWriter {
         if node is HtmlText text { return WriteText(text.Value) }
         if node is HtmlElement element {
             StartElement(element.Name)?
-            for attribute in element.OrderedAttributes { WriteAttribute(attribute.Name, attribute.Value)? }
-            for child in element.ChildNodes { WriteValidated(child)? }
+            for attribute in element.Attributes() { WriteAttribute(attribute.Name, attribute.Value)? }
+            for child in element.Nodes() { WriteValidated(child)? }
             return EndElement()
         }
         return Ok(())
@@ -95,7 +95,7 @@ public class HtmlWriter {
         output.Write(name.Utf8Bytes)?
         elements.Add(name)
         startOpen = true
-        voidElement = HtmlElement.IsVoidName(name)
+        voidElement = HtmlElementFactory.IsVoidName(name)
         return Ok(())
     }
 
