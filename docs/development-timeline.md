@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-31 — Set the roadmap after Preview 25
+
+Robert identified the Neo CLI, Hot Reload, a UI framework, JIT improvements and AOT for additional targets as his outlook for the next version. The assistant initially recorded these as candidate scope and suggested a state-preserving UI edit as a demonstration. Robert confirmed the AOT amendment and directed that the five areas become [the roadmap for the next version](platform-roadmap.md#next-version-after-preview-25). Linux x64 and Windows x64 are the additional AOT publishing targets. The UI demonstration remains a suggestion. The target framework moniker and custom builder remain longer-term proposals.
+
 ## 2026-12-31 — Run a Raven app outside its build tree
 
 After trying project and assembly references, Robert asked why callers had to repeat private dependencies at launch. He suggested a build manifest and lookup beside the executable. The assistant proposed staging private libraries, keeping the installed framework shared, and checking the recorded file when a manifest entry exists. Robert requested implementation and relocation tests for both reference forms on both engines. He noted that the workflow mirrors C# and that Raven uses MSBuild for now. The assistant distinguished the current project evaluator from the runtime dependency format. The [qualification fixture](../scripts/verify-app-dependencies.py) builds a two-library chain and removes the original sources and vendor DLLs before launching the app.

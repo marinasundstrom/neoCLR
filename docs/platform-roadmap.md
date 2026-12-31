@@ -1,5 +1,21 @@
 # neoCLR platform roadmap
 
+## Next version after Preview 25
+
+The following five priorities set the direction for the next version (author decision, 2026-12-31).
+
+| Priority | Intended outcome |
+| --- | --- |
+| Neo CLI | Use `neo build` and `neo run` for Raven projects. Launch compiled applications with `neo Trip.dll` or the standalone host, `neoclr Trip.dll`. The [CLI design](design/neo-cli.md) describes migration from Preview 25. |
+| Hot Reload | Apply supported code edits to a running application so developers can see the effect while retaining application state. |
+| UI framework | Establish the first usable foundation for building an interactive UI in Raven on neoCLR. |
+| JIT compiler | Shorten the time to first observable application output and improve warm execution. Track both using the [Shipping workload](../benchmarks/execution/managed-startup/demand-integration/README.md). |
+| AOT publishing | Extend packaged native publishing from macOS ARM64 to **Linux x64 and Windows x64**. Qualify each target by publishing and running a native executable from a clean SDK installation. |
+
+One proposed demonstration connects the CLI, UI and Hot Reload: launch a small app with `neo run`, change a value using the UI, edit its rendering code, and observe the updated display with the value preserved. The UI backend, supported edit set and implementation order remain open. A native console sample can qualify AOT independently of the UI backend.
+
+The [Neo target framework moniker and custom project builder](design/neo-cli.md#exploring-a-neo-target-framework) remain longer-term proposals. The CLI can begin with Raven’s existing project build.
+
 **Demand-driven JIT admission (author direction, 2026-12-31).** Treat time to the first observable managed action, listener and verified response as architectural milestones. The isolated [conditional HTTP experiment](../benchmarks/execution/managed-startup/forwarding-descriptors/admission.md) tests separate JIT and AOT preparation policies over shared load-time validation. The [async entry qualification](../benchmarks/execution/managed-startup/forwarding-descriptors/executing-entry.md) executes application continuations on source-host frames before whole-program selection. The next experimental target is a fresh-process first application log under one second. Track listener, first verified response and warm throughput independently. The [prepublication profile](../benchmarks/execution/managed-startup/forwarding-descriptors/prepublication.md) locates the largest validation costs. The [framework validation experiment](../benchmarks/execution/managed-startup/framework-flow/README.md) tests which typed-flow evidence survives application edits on this path. A [source-row experiment](../benchmarks/execution/managed-startup/source-rows/README.md) measures preparation that can be eliminated within a single launch. The [declaring-identity experiment](../benchmarks/execution/managed-startup/declaring-identity/README.md) measures the subsequent reference-resolution cost.
 
 The current [demand-driven integration baseline](../benchmarks/execution/managed-startup/demand-integration/README.md) qualifies the unmodified Shipping application on loopback. It keeps the production closed-image path available for comparison. Further work should use this broader workload to evaluate startup and warm throughput together. The [integration-readiness assessment](../benchmarks/execution/managed-startup/demand-integration/readiness/README.md) records the original opt-in gate. The author subsequently selected on-demand execution as the macOS ARM64 development JIT default and retired EagerJIT there. [Execution policies and archive](jit-execution.md).
