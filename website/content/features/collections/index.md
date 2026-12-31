@@ -199,11 +199,10 @@ equality and hashes while the set is in use.
 
 ## Index and slice carefully
 
-Bracket access is a convenience that can fault on invalid indexes or ranges.
-Checked Get and Slice methods return Optional or Result. ArrayList provides its own
-indexing and slice implementation; Sequence access uses the appropriate capability
-or its iterator fallback. A slice owns independent array storage with shallow-copied
-elements. No concurrent snapshot is promised.
+Bracket access can fault on an invalid index or range. Use `Get` to handle
+a missing element with `Optional` or `Slice` to handle an invalid range with
+`Result`. A sequence slice owns a shallow copy of the elements. Coordinate
+writes while making the copy.
 
 [Arrays](/features/arrays/) · [Index and Range contracts](/docs/sequence-access.html)
 

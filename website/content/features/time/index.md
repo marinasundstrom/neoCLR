@@ -48,7 +48,11 @@ zone name or an out-of-range conversion is an error. A skipped or repeated
 local time is a successful mapping that the application must interpret.
 [Lookup and mapping errors](/docs/time-zone-mappings.html#named-zone-errors-development)
 
-Fixed offsets support civil years 1–9999 and offsets up to ±18 hours, including historical offsets expressed in seconds. Precision is 100 ns. Leap seconds are unsupported. For deployments that rely on the host’s zone, check the [backend and system-discovery coverage](https://github.com/marinasundstrom/neoCLR/blob/main/docs/time-zones.md).
+Fixed offsets support civil years 1–9999 and offsets up to ±18 hours,
+including historical offsets expressed in seconds. Precision is 100 ns.
+Leap seconds are unsupported. If you rely on the host’s time zone, check
+[system zone discovery](https://github.com/marinasundstrom/neoCLR/blob/main/docs/time-zones.md)
+on the target platform.
 
 <a id="standard-formatting-development"></a>
 <a id="duration-formatting-into-utf-8-development"></a>

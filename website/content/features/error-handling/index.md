@@ -115,8 +115,6 @@ set without changing either type. [Interfaces](/features/interfaces/)
 
 When `Main` returns `Failure(error)`, the process writes one diagnostic to **standard error** and exits with code `1`. For a `System.Error`, it calls `FormatError()`. The first line is the outer message. Each cause gets a `Caused by:` line, followed by one stored stack trace if available. For other values it calls `ToString()`. A null failure writes an empty line.
 
-[Entry-point fixtures and exit-code contract](https://github.com/marinasundstrom/neoCLR/blob/main/docs/native-result-entrypoints.md)
-
 <a id="optional-diagnostic-conventions"></a>
 
 ## Enrich a failure with context

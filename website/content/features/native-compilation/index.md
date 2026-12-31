@@ -74,7 +74,7 @@ explicit roots through `--reflection-roots`.
 
 ## Lazy JIT
 
-> **Preview availability** — The opt-in lazy backend requires a source build newer than Preview 18.
+> **Preview availability** — Lazy JIT requires a source build newer than Preview 18.
 
 Eager JIT prepares the selected methods before execution. With
 `NEOCLR_JIT_LAZY=1`, verification still happens up front, but each method is
@@ -82,52 +82,36 @@ compiled on first call. Compare startup and first-request latency separately
 when choosing between them. [Matched measurements](/benchmarks/http/)
 
 <a id="development-default-method-inlining"></a>
-
-## Default method inlining
-
-JIT and AOT can inline small integer and Boolean leaf methods.
-`MethodImplOptions.NoInlining` opts out. `AggressiveInlining` permits a larger
-candidate while retaining the backend’s safety checks.
-[Inlining contract and evidence](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/inlining-20261028/README.md)
-
+<a id="default-method-inlining"></a>
 <a id="development-http-platform-parity"></a>
 <a id="coverage-baseline"></a>
-
-## Qualified HTTP workloads
-
-The kit provides console and HTTP profiles for macOS ARM64. The Windows x64
-source-checkout workflow uses `windows-console` and `windows-http` with MSVC.
-Check the profile for the host and services your app uses, particularly HTTPS.
-[HTTP qualification and measurements](/benchmarks/http/)
-
-<a id="measurements-and-comparisons"></a>
-
-## Measured output and installation size
-
-In the October 2026 macOS ARM64 measurement, the Unicode console greeting
-produced a 94.96 KiB executable. The JSON object-mapping sample produced a
-9.37 MiB executable with its retained mapping metadata. These sizes apply to
-those two applications and build settings.
-[Inputs, byte counts and dependencies](https://github.com/marinasundstrom/neoCLR/blob/main/benchmarks/native-size/macos-arm64-20261021.json)
-
-### Build tools are a separate installation cost
-
-The SDK and native build tools belong on the build machine. When comparing
-deployment sizes, include the shared libraries and execution engine an assembly
-requires. [Measurement method](https://github.com/marinasundstrom/neoCLR/blob/main/benchmarks/native-size/README.md)
-
+<a id="qualified-http-workloads"></a>
 <a id="current-caveats"></a>
 <a id="development-follow-up-native-gc-lookup"></a>
+<a id="current-limits"></a>
+<a id="native-interoperability-direction"></a>
 
-## Current limits
+## Choose a target profile
 
-Check that the target profile supports the runtime services your application
-uses. The macOS ARM64 HTTP JSON measurement covered 2,055 selected methods
-under a 4,096-method limit. Windows ARM64 is unqualified.
-[Execution benchmarks](/benchmarks/execution/) · [Runtime architecture](/architecture/)
+| Build host | Console app | HTTP service |
+| --- | --- | --- |
+| macOS ARM64 | Console profile in the kit | HTTP profile in the kit |
+| Windows x64 | `windows-console` with MSVC | `windows-http` with MSVC |
 
-## Native interoperability direction
+The Windows profiles use the source checkout. Windows ARM64 has not been
+verified. Before deploying a server, check the profile for the services you
+use, especially [HTTPS](/features/web/#https-and-current-limits). If you call
+a C library, check the [supported signatures and calling conventions](/features/native-interop/).
 
-Calling a C library also requires a supported import signature, calling
-convention and execution profile. The [native interop guide](/features/native-interop/)
-shows which imports each profile can execute.
+<a id="measurements-and-comparisons"></a>
+<a id="measured-output-and-installation-size"></a>
+<a id="build-tools-are-a-separate-installation-cost"></a>
+
+## What to install on the target
+
+Keep the SDK and compiler on the build machine. For a native executable,
+include any shared libraries your app needs on the target. For a compiled
+assembly, include the execution engine as well. Test the application on
+a clean target with the files you plan to ship.
+
+[Execution benchmarks](/benchmarks/execution/) · [HTTP workloads](/benchmarks/http/)

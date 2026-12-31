@@ -62,7 +62,7 @@ nor free it. Embedded NULs fault. [Marshalling and calling conventions](/docs/na
 
 ## Pass a Raven function to C
 
-The callback fixture imports a C function that takes an `int (*)(int)` and
+The sample imports a C function that takes an `int (*)(int)` and
 calls it with the supplied integer:
 
 ```raven

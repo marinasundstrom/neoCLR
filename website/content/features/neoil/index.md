@@ -1,32 +1,36 @@
-# neoIL: the assembler representation
+# Read a neoIL program
+
+<a id="neoil-the-assembler-representation"></a>
 
 neoIL is the assembly language for neoCLR. Use it to see which instructions
 a function executes and which types its signature preserves. The example below
-binds a function to a callback, passes it 40 and returns 42.
+calls `AddTwo` through a callback with the argument `40` and returns `42`.
 
-You can assemble neoIL into a neoCLR module. Raven can also emit that module
-directly. The instructions use stack-based notation familiar from .NET IL,
-but the two runtimes have different assembly formats.
+Raven can emit a compiled module directly. To follow the instructions by
+hand, start with the [complete neoIL sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/neoil-tour/main.neoil).
+Keep track of the values on the evaluation stack as you read.
 
 ## A module and a function
 
-This walkthrough applies a callback to 40 and returns 42. The opening declares the
-module, its entry point and an ordinary function:
+The first two lines name the module and select `Main` as its entry point.
 
 ```neoil
 {{NEOIL_TOUR}}
 ```
 
 Directives begin with a dot. `.end` closes a declaration. Parameters use
-`Type name`; `->` introduces the return type. Type keywords such as `int32`,
+`Type name`. The arrow `->` introduces the return type. Type keywords such as `int32`,
 `string` and `void` are aliases for System types. Fully qualified names such as
 `System.Int32` can also be used.
 
-Instructions operate on an evaluation stack. `ldarg value` loads the argument,
-`ldc.i4 2` loads an integer constant, `add` consumes both and pushes their sum,
-and `ret` returns that result. Local slots use `.local`, `stloc` and `ldloc`.
-Branches target labels written as `Name:`. Whole-line comments start with `;`;
-strings use JSON quoting and escapes.
+Follow `AddTwo` with `value` set to `40`. The rightmost value is on top.
+
+| Instruction | Stack afterwards | What happened |
+| --- | --- | --- |
+| `ldarg value` | `40` | Load the argument. |
+| `ldc.i4 2` | `40, 2` | Push the constant. |
+| `add` | `42` | Replace both numbers with their sum. |
+| `ret` | Empty | Return `42` to the caller. |
 
 ## Structural function types
 
@@ -36,75 +40,34 @@ Here is the entry point from the same executable sample:
 {{NEOIL_FUNCTION}}
 ```
 
-`fn<int32,int32>` describes one integer parameter and an integer return. The last
-type is the result; preceding types are ordered parameters. No named delegate
-class is declared. The signature determines the type, so another function with
-the same contract can be stored in `transform` too.
+`fn<int32,int32>` takes one integer and returns an integer. The last type
+is the result. `function.bind` connects this signature to `AddTwo` and
+`stloc transform` saves the function in a local variable.
 
-`function.bind` creates a callable object bound to `AddTwo`. The runtime supplies
-its typed `Invoke` contract. The call consumes the function value and its argument
-and pushes the result. Binding an instance method also retains its receiver;
-that lifetime is part of the callable contract, not just a raw code address.
+After `Complete` returns, `ldloc transform` puts the function back on the
+stack. `Invoke` calls it with `40` and leaves `42` for `ret`. You can store
+another function with the same signature in `transform`.
+[Function types](../functions/) explains what a binding keeps alive.
 
-Parameter modes belong to the shape as well: `fn<readonly int32&,void>` takes a
-read-only managed reference and returns no result. An `out` reference has a
-different contract. Names of parameters or target methods do not change shape
-identity; component type identities and reference-passing modes do.
+<a id="void-is-a-type-a-direct-return-has-no-result"></a>
 
-This is the central distinction from a nominal type: two unrelated named classes
-do not become the same type merely because their members look alike. Structural
-Function identity comes from the signature itself. It does not imply arbitrary
-object “duck typing.” See [Function types](../functions/) for equality, receiver
-lifetime and reflection behavior.
-
-## Void is a type; a direct return has no result
+## What does a void call leave on the stack?
 
 ```neoil
 {{NEOIL_VOID}}
 ```
 
-`void` aliases `System.Void`. Both can be used for a local or a generic argument.
-`ldvoid` materializes the logical value when an expression needs one. This does
-not require a heap object or a payload of data bytes.
+`Identity<T>` returns the value it receives. When `T` is `void`, `ldvoid`
+supplies that value and `stloc result` stores the returned value. The
+`Complete` function itself returns with an empty stack. Its caller can
+continue straight to `ldloc transform`.
 
-The original generic `Identity<T>` returns a value through its generic contract,
-even when instantiated with `void`; `stloc result` consumes that logical value.
-By contrast, `Complete() -> void` returns with an empty evaluation stack, and
-calling it pushes nothing. `fn<void>` describes that no-result callable shape.
-The type's identity and the call's result convention are related but distinct.
+<a id="other-concepts-in-the-encoding"></a>
+<a id="from-text-to-execution"></a>
 
-Use `void` or `System.Void` for this direct return. Bare `Void` in older
-fixtures follows a legacy convention.
+## Read another program
 
-## Other concepts in the encoding
-
-| Concept | Encoding and meaning |
-| --- | --- |
-| Named types | `.type`, `.field` and nested `.method` declarations describe nominal storage and behavior. `.type class` selects reference-type representation. |
-| Generic types and methods | `<T>` declares a parameter; a closed use supplies its type argument. Generic substitution preserves the original member contract. |
-| Arrays | `int32[]` describes an array of integers. Its element type is part of type identity. |
-| Managed references | `int32&` describes a reference to managed storage; lifetime and escape rules remain runtime/verifier responsibilities. |
-| Native pointers | `int32*` describes a native pointer. It does not acquire managed ownership or make arbitrary native access safe. |
-| Interfaces | `.interface` declares a nominal contract and `.implements` records implementation; instance dispatch uses the declared signature. |
-| Runtime services | `.methodimpl InternalCall` selects an exact runtime-provided binding rather than an IL body. |
-| C imports | `.foreign` records the native library, entry point and calling convention. Execution support and ownership restrictions depend on the native interop profile. |
-
-[Span and Memory](../memory/) are library types with runtime-recognized contracts;
-they are not alternate spellings for raw pointers. [Native interop](../native-interop/)
-explains that boundary. Structural function shapes, arrays and references likewise
-retain their component types in metadata rather than becoming untyped addresses.
-
-## From text to execution
-
-The assembler resolves the text into a module containing type and function metadata
-plus instruction bodies. The runtime consumes that encoded module, not the source
-notation. neoCLR has a readable JSON module representation as well as its native
-binary format; this walkthrough tests the JSON serialization path. Verification checks those contracts before execution;
-interpreting, JIT-compiling or native-compiling a module does not make every
-backend support every operation. See [native compilation](../native-compilation/)
-for the current execution profiles and [metadata](../../metadata/) for the format.
-
-The [complete walkthrough source](https://github.com/marinasundstrom/neoCLR/blob/main/samples/neoil-tour/main.neoil)
-is assembled, verified, serialized, loaded and executed by a repository test,
-which checks the result is 42. The [assembler reference](https://github.com/marinasundstrom/neoCLR/blob/main/docs/neoil.md)
-contains the detailed instruction contracts.
+Look for `.entry` first. For each call, follow the argument types and check
+what the return instruction leaves for the caller. Check the
+[execution profile](../native-compilation/) before running a program that
+uses [native imports](../native-interop/).

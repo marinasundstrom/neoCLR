@@ -47,7 +47,8 @@ For an `int | bool` field or property, declare `let answer: int | bool = 42` and
 A descriptor can reveal a private field without granting permission to read
 it. Constructor selection accepts exact scalar types or assignable references.
 An unsupported conversion fails before invocation. Faults inside the target
-remain terminal. Both engines support the method and constructor-search examples above. For JIT execution, retain `constructors` and `invokeMethods` on the types used by the application.
+remain terminal. For JIT execution, retain `constructors` and `invokeMethods`
+on the types you use.
 [Reflection contract and supported types](/docs/reflection.html) ·
 [Retaining metadata for native execution](/features/native-compilation/#retain-metadata-used-dynamically)
 
@@ -56,7 +57,7 @@ remain terminal. Both engines support the method and constructor-search examples
 ## Case: preparing union constructors for routes
 
 Read route attributes and select constructors at startup, then keep those descriptors
-for the server lifetime. The tested `ItemRouteFactory` finds the `/items/{id}` case,
+for the server lifetime. The sample’s `ItemRouteFactory` finds the `/items/{id}` case,
 checks its Int32 payload and retains both its case and union carrier constructors.
 Each request can construct an ordinary union and dispatch with `match`:
 

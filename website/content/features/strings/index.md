@@ -33,8 +33,8 @@ four entries in order, one per line:
 {{GRAPHEME_ITERATION}}
 ```
 
-neoCLR uses Unicode 17 grapheme boundaries. Code ported from .NET may need
-to translate offsets: .NET string indices count UTF-16 code units.
+neoCLR uses Unicode 17 grapheme boundaries. If an API supplies an offset
+in UTF-16 code units, convert it to a grapheme index before indexing the string.
 Use iteration for a sequential scan. Locating each grapheme independently by
 index can require scanning the same prefix repeatedly.
 

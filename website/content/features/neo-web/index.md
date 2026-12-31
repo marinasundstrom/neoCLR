@@ -42,9 +42,16 @@ to greet someone else. Press Ctrl-C in the server terminal when you are done.
 ## Try the features in WebDemo
 
 The [WebDemo walkthrough](/cases/neo-web/) shows how to run the larger sample.
-Follow the same greeting through middleware below, [request a greeting as JSON
-or XML](#content-negotiation), or [compare handler executions on cached and
-uncached requests](#response-caching-example).
+Choose a request to try next.
+
+| What do you want to do? | Where to start |
+| --- | --- |
+| See which middleware runs | [Follow a greeting](#follow-a-greeting-request) |
+| Read a parcel weight from a form | [Handle a submission](#handle-a-form-submission) |
+| Check whether a repeated request runs the handler | [Inspect cache counters](#response-caching-example) |
+| Set the port without editing code | [Configure the server](#server-settings-through-options) |
+| Return different responses for success and failure | [Map handler results](#map-handler-values-to-http-responses) |
+| Request JSON or XML | [Choose a response format](#content-negotiation) |
 
 ## Follow a greeting request
 
@@ -189,16 +196,19 @@ To test a handler directly, call it with ordinary arguments and match its
 returned result. See [how Neo.Web maps results](#map-handler-values-to-http-responses)
 for a handler with more than one possible response.
 
-## Pipeline foundation
+<a id="pipeline-foundation"></a>
 
-`Map(pattern, contextHandler)` handles all HTTP methods for a full route pattern.
-`Run(contextHandler)` configures the terminal handler for otherwise unmatched
-requests; `RunAsync` starts and joins the application lifetime. Both use the fixed
-context-handler shape and per-request scope. Malformed targets and wrong-method
-routes retain 400/405 handling. `Use` adds middleware around validation, routing and terminal handling. The first
-registered middleware runs first and resumes last after awaiting next. It can also
-short-circuit with a response. One request scope remains alive through the entire
-pipeline, including middleware work after the endpoint returns. WebDemo installs its three middleware stages in this order:
+## Choose the order of middleware
+
+`Map(pattern, contextHandler)` handles every HTTP method for a route pattern.
+`Run(contextHandler)` handles unmatched requests. Malformed targets still
+produce 400 and a method mismatch produces 405. Call `RunAsync` to start
+the server and wait for it to stop.
+
+Each call to `Use` adds a step around the rest of the pipeline. The first
+step runs first and resumes last after awaiting `next`. It can also return
+a response immediately. The request scope stays alive until the outermost
+step finishes. WebDemo registers three steps in this order.
 
 ```raven
 {{NEO_WEB_MIDDLEWARE}}
@@ -282,28 +292,30 @@ and unread socket data can delay detection.
 
 ## Default application settings
 
-`WebApplication.CreateBuilder(environmentName: string? = null)` and
-`WebApplicationBuilder(environmentName: string? = null)` expose the selected
-`EnvironmentName: string`. An explicit argument wins; otherwise
-DOTNET_ENVIRONMENT precedes ASPNETCORE_ENVIRONMENT, with Production as the
-fallback (also for an empty selected name). Names containing a slash, backslash
-or NUL fault. The default provider order is optional `appsettings.toml`, optional
-`appsettings.{ENVIRONMENT}.toml`, then unprefixed environment variables. Later
-sources override earlier keys; caller-added sources follow these defaults.
-Files are relative to the working directory and are not watched implicitly.
-An existing settings file must contain valid TOML. `Logging__File__Path` addresses
-`Logging:File:Path`; dots in category names remain literal.
+Pass an environment name to `WebApplication.CreateBuilder` or
+`WebApplicationBuilder`. Read `EnvironmentName` to check which name the
+app selected. An explicit argument takes priority, followed by
+`DOTNET_ENVIRONMENT` and then `ASPNETCORE_ENVIRONMENT`. A missing or
+empty selected name gives `Production`. A slash, backslash or NUL in the
+name causes a fault.
 
-Build applies the root's Logging section to its owned default logging factory.
-Providers remain explicit (AddConsole/AddFile); caller-supplied factory overrides
-keep their own configuration policy. Command-line configuration, user secrets, content-root resolution,
-and options binding are outside this foundation. Logging filters now update
-automatically when the configuration reloads; the default files still do not
-watch for edits unless reloadOnChange is explicitly enabled.
-The [reference sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web)
-reads the TOML settings files, logs to console and file, and reads its Greeting through
-injected configuration. Environment selection follows the WebApplication ordering
-in the [.NET hosting guide](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/environments?view=aspnetcore-10.0).
+For a `Development` environment, settings load in this order.
+
+1. `appsettings.toml` supplies the base values.
+2. `appsettings.Development.toml` overrides individual keys.
+3. Environment variables take precedence over both files. For example,
+   `Logging__File__Path` sets `Logging:File:Path`. Dots in category names
+   stay literal.
+
+Both files are optional and relative to the working directory. An existing
+file must contain valid TOML. You can [add more sources](/features/configuration/)
+after these defaults. Configure command-line settings and secrets separately.
+
+`Build` applies `Logging` to the default logging factory. Register the
+providers you need with `AddConsole` or `AddFile`. A factory you supply keeps
+its own settings. Filters update on configuration reload. Enable
+`reloadOnChange` explicitly to watch files for edits.
+[Web sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web)
 
 ## Server settings through options
 
@@ -338,12 +350,11 @@ To move a running listener, stop the app and start it with the new settings.
 
 ## Server selection and pipeline testing
 
-Neo.Web resolves its `WebServer` through DI. The default provider runs an HTTP listener with the configured server options. A replacement
-can invoke the same endpoint pipeline in-process without sockets: routing, middleware,
-request scopes and response handling remain framework behavior. Server request and
-response messages cross the provider boundary; the concrete listener does not.
-See the [provider API](/docs/neo-web.html#server-providers-development-2026-11-14)
-and the [in-process test](https://github.com/marinasundstrom/neoCLR/blob/main/extensions/Neo.Web/test/Neo.Web.Tests/ServerProviderTests.rvn).
+To test a route without opening a socket, replace the default `WebServer`
+through dependency injection. Send an in-process request through the same
+middleware and routing rules, then check the response. Each request still
+gets its own scope. See the [provider API](/docs/neo-web.html#server-providers-development-2026-11-14)
+and [in-process example](https://github.com/marinasundstrom/neoCLR/blob/main/extensions/Neo.Web/test/Neo.Web.Tests/ServerProviderTests.rvn).
 
 
 <a id="result-mapping-development"></a>

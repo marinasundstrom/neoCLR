@@ -62,10 +62,10 @@ until completion; sends preserve the existing snapshot behavior. See the
 
 ## Addresses and deadlines
 
-`IPAddress.Parse` parses an address without DNS. Address values compare by family
-and bytes. IPv4Address and IPv6Address have distinct concrete types; the current
-socket backend rejects IPv6 before starting I/O. URI brackets and IPv6 scope
-identifiers are not supported.
+`IPAddress.Parse` reads a numeric address without a DNS lookup. Addresses
+compare by family and bytes. You can represent IPv4 and IPv6 addresses.
+Sockets currently reject IPv6 before starting I/O. Omit URI brackets and
+IPv6 scope identifiers when parsing an address.
 
 `NetworkDeadline` lets lookup, connection attempts and partial transfers share a
 budget. A default deadline is expired. HTTP adds its own configurable total request

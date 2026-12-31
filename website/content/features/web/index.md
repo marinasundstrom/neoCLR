@@ -292,10 +292,10 @@ Follow one report from the client to its acknowledgement, then try the nested-mo
 
 <a id="json-dom"></a>
 
-JSON can be represented as typed models or explicit JsonValue nodes. Serialization also supports public nongeneric record structs and nested class/record
-properties, with matching interpreter, JIT and AOT behavior. Record deserialization
-remains unsupported. See the
-[JSON guide](/docs/json.html) for nested values, collection mapping and limits.
+Use typed models when the shape is known or `JsonValue` nodes to inspect
+individual values. You can serialize public nongeneric record structs and
+nested class or record properties. Deserializing records is currently
+unsupported. See the [JSON guide](/docs/json.html).
 
 ## Serve a Markdown page
 
