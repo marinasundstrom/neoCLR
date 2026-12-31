@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
+- The website keeps **Browse** and **On this page** below the header as you scroll on small screens. Browse opens the guide or API tree, and On this page highlights the section you are reading.
+
 - The Guides menu now groups benchmark reports and links to the file I/O walkthrough. Storage, cancellation and equality examples show the relevant source or expected results without requiring an older SDK. The archived sensor transformer, provider and queued read projects remain in the repository.
 
 - Revised the feature guides around application tasks, including choosing a native profile, reading a neoIL program and configuring Neo.Web. [Technical sources](docs/design/feature-guide-sources.md) collect the runtime experiments, compiler decisions and validation records.
