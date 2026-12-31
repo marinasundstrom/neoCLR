@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
+- Profiled [production LazyJIT startup](docs/validation/shipping-warm-requests-20261229/optimized-shipping-startup/README.md) from process launch through application output and verified HTTP responses. The report separates original and projected-module verification, ranks graph preparation costs and proposes a first-use experiment for a closed generic endpoint method.
+
 - RavenDoc highlights XML, shell commands, JavaScript, neoIL and other labeled examples locally. The publisher retains the existing `SequenceAccess` indexer links.
 
 - Organized API contracts around application questions. The website now selects guides and reference pages explicitly. Compiler notes and the compiled library format remain in the repository.

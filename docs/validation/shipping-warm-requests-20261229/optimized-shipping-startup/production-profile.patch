@@ -1,0 +1,321 @@
+diff --git a/runtime/codegen/src/jit.rs b/runtime/codegen/src/jit.rs
+index 70067df..b383cc0 100644
+--- a/runtime/codegen/src/jit.rs
++++ b/runtime/codegen/src/jit.rs
+@@ -276,0 +277 @@ fn validate_imports(module: &JITModule, library: &libloading::Library) -> Result
++    let mut scans=0usize; let mut imports=0usize;
+@@ -277,0 +279 @@ fn validate_imports(module: &JITModule, library: &libloading::Library) -> Result
++        scans+=1;
+@@ -285,0 +288 @@ fn validate_imports(module: &JITModule, library: &libloading::Library) -> Result
++            imports+=1;
+@@ -292,0 +296 @@ fn validate_imports(module: &JITModule, library: &libloading::Library) -> Result
++    eprintln!("IMPORTS {scans} {imports}");
+diff --git a/runtime/codegen/src/jit_lazy.rs b/runtime/codegen/src/jit_lazy.rs
+index 1650260..eee0b66 100644
+--- a/runtime/codegen/src/jit_lazy.rs
++++ b/runtime/codegen/src/jit_lazy.rs
+@@ -317,0 +318 @@ pub(super) fn prepare(
++    neoclr::startup_profile::mark("worker_input_snapshot");
+@@ -334 +335,2 @@ pub(super) fn prepare(
+-                    let (mut owner, library, run) =
++                    neoclr::startup_profile::mark("worker_host_init");
++    let (mut owner, library, run) =
+@@ -404,0 +407,2 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
++        neoclr::startup_profile::mark("entry_slots");
++    eprintln!("ENTRIES {}",methods.len());
+@@ -416 +420,2 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
+-        emit_trampolines(module, &mut pending)?;
++        neoclr::startup_profile::mark("emit_trampolines");
++    emit_trampolines(module, &mut pending)?;
+@@ -419,2 +424,4 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
+-        super::validate_imports(module, &self.library)?;
+-        let (entry, with_args) = super::finalize_entry(module)?;
++        neoclr::startup_profile::mark("initial_import_validation");
++    super::validate_imports(module, &self.library)?;
++        neoclr::startup_profile::mark("finalize_entry");
++    let (entry, with_args) = super::finalize_entry(module)?;
+@@ -478,0 +486 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
++                    let start_lower=neoclr::startup_profile::snapshot();
+@@ -500,0 +509,14 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
++                    if std::env::var_os("STARTUP_PLAN_DIR").is_some(){
++                        for ext in context.func.dfg.ext_funcs.values(){
++                            if let cranelift_codegen::ir::ExternalName::User(u)=ext.name {
++                                let key=&context.func.params.user_named_funcs()[u];
++                                if key.namespace==0{
++                                    let decl=module.declarations().get_function_decl(FuncId::from_u32(key.index));
++                                    if decl.linkage==Linkage::Import {
++                                        eprintln!("BODY_IMPORT {index} {}",decl.name.as_deref().unwrap_or("?"));
++                                    }
++                                }
++                            }
++                        }
++                    }
++                    let start_validate=neoclr::startup_profile::snapshot();
+@@ -501,0 +524 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
++                    let start_codegen=neoclr::startup_profile::snapshot();
+@@ -515,0 +539 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
++                    let end=neoclr::startup_profile::snapshot();
+@@ -516,0 +541,3 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
++                    let delta=|a:[u64;4],b:[u64;4]| [b[0]-a[0],b[1]-a[1],b[2]-a[2],b[3]-a[3]];
++                    eprintln!("PUBLISHED {index} {:?} {:?} {:?}",delta(start_lower,start_validate),delta(start_validate,start_codegen),delta(start_codegen,end));
++
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index 14346e1..820ff2b 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -89,0 +90 @@ pub fn run(arguments: Vec<std::ffi::OsString>) -> Result<i32, Box<dyn std::error
++    neoclr::startup_profile::start_pipeline();
+@@ -816,0 +818 @@ fn run_internal(
++    neoclr::startup_profile::mark("load_inputs");
+@@ -888,0 +891 @@ fn run_internal(
++    neoclr::startup_profile::mark("link_setup");
+@@ -898,0 +902 @@ fn run_internal(
++    neoclr::startup_profile::mark("report_options");
+@@ -941 +945,2 @@ fn run_internal(
+-        let release_started = std::time::Instant::now();
++        neoclr::startup_profile::mark("drop_link_inputs");
++    let release_started = std::time::Instant::now();
+@@ -958 +963,2 @@ fn run_internal(
+-        let mut result = executable.invoke(&jit_arguments)?;
++        neoclr::startup_profile::mark("managed");
++    let mut result = executable.invoke(&jit_arguments)?;
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index 751671c..feb33db 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -114,0 +115 @@ pub fn prepare(
++    neoclr::startup_profile::mark("source_admission");
+@@ -115,0 +117 @@ pub fn prepare(
++        eprintln!("INPUT {} {} {} {}",input.functions.iter().find_map(|f| f.origin.as_ref()).map(|o|o.module.as_str()).unwrap_or("unknown"),input.types.len(),input.functions.len(),input.functions.iter().map(|f|f.body.len()).sum::<usize>());
+@@ -134,0 +137 @@ pub fn prepare(
++    neoclr::startup_profile::mark("combined_link");
+@@ -143,0 +147 @@ pub fn prepare(
++    neoclr::startup_profile::mark("join_relocate");
+@@ -312,0 +317 @@ pub fn prepare(
++    neoclr::startup_profile::mark("reflection_roots");
+@@ -603,0 +609 @@ pub fn prepare(
++    neoclr::startup_profile::mark("specialization");
+@@ -626,0 +633 @@ pub fn prepare(
++    neoclr::startup_profile::mark("host_roots");
+@@ -632 +639,2 @@ pub fn prepare(
+-            let (expanded, expansion) = super::specialization::expand_tracking_methods(
++            neoclr::startup_profile::mark("specialization");
++    let (expanded, expansion) = super::specialization::expand_tracking_methods(
+@@ -646 +654,2 @@ pub fn prepare(
+-            specialized = Some((expanded, expansion));
++            neoclr::startup_profile::mark("host_roots");
++    specialized = Some((expanded, expansion));
+@@ -725,0 +735 @@ pub fn prepare(
++    neoclr::startup_profile::mark("restore_identities");
+@@ -857,0 +868 @@ pub fn prepare(
++    neoclr::startup_profile::mark("bind_and_project");
+@@ -1684,0 +1696 @@ pub fn prepare(
++    neoclr::startup_profile::mark("boxing");
+@@ -1686,0 +1699 @@ pub fn prepare(
++    neoclr::startup_profile::mark("boxing");
+@@ -1689 +1702,2 @@ pub fn prepare(
+-        super::reflection_metadata::bind_object_type(&mut selected, &mut report)?;
++        neoclr::startup_profile::mark("reflection_helpers");
++    super::reflection_metadata::bind_object_type(&mut selected, &mut report)?;
+@@ -1696,0 +1711 @@ pub fn prepare(
++    neoclr::startup_profile::mark("link_finish");
+@@ -1841,0 +1857,8 @@ pub fn prepare(
++    if let Some(dir)=std::env::var_os("STARTUP_PLAN_DIR") {
++        neoclr::startup_profile::mark("export_link");
++        let file=std::fs::File::create(std::path::Path::new(&dir).join("selected.json"))?;
++        let mut writer=std::io::BufWriter::new(file);
++        serde_json::to_writer(&mut writer,&(&selected,&report))?;
++        std::io::Write::flush(&mut writer)?;
++    }
++    neoclr::startup_profile::mark("drop_link_scratch");
+diff --git a/runtime/codegen/src/reflection_metadata.rs b/runtime/codegen/src/reflection_metadata.rs
+index fe9bd53..fc20972 100644
+--- a/runtime/codegen/src/reflection_metadata.rs
++++ b/runtime/codegen/src/reflection_metadata.rs
+@@ -914,0 +915 @@ pub fn bind_queries(
++        neoclr::startup_profile::mark(if assignable {"assignability_matrix"}else if subclass{"subclass_matrix"}else{"reflection_helpers"});
+@@ -929,0 +931,4 @@ pub fn bind_queries(
++        if relationship {
++            eprintln!("MATRIX {} {} {}",if assignable{"assignable"}else{"subclass"},semantic_types.len(),related.iter().map(Vec::len).sum::<usize>());
++        }
++        neoclr::startup_profile::mark("reflection_helpers");
+diff --git a/runtime/codegen/src/selection.rs b/runtime/codegen/src/selection.rs
+index a9da3ef..15745fb 100644
+--- a/runtime/codegen/src/selection.rs
++++ b/runtime/codegen/src/selection.rs
+@@ -1251,0 +1252 @@ pub(super) fn select_inventory_with_host_roots(
++    neoclr::startup_profile::mark("selection_admission");
+@@ -1282,0 +1284 @@ fn select_validated_inventory(
++    neoclr::startup_profile::mark("fixed_point");
+@@ -1381,0 +1384 @@ fn select_validated_inventory(
++    neoclr::startup_profile::mark("selection_materialize");
+diff --git a/runtime/codegen/src/specialization.rs b/runtime/codegen/src/specialization.rs
+index 8e62aa7..09c60db 100644
+--- a/runtime/codegen/src/specialization.rs
++++ b/runtime/codegen/src/specialization.rs
+@@ -1262 +1262 @@ pub(crate) fn expand_tracking_methods(
+-    input.with_metadata_lookups(|input| {
++    let expanded=input.with_metadata_lookups(|input| {
+@@ -1264 +1264,9 @@ pub(crate) fn expand_tracking_methods(
+-    })
++    })?;
++    if let Some(dir)=std::env::var_os("STARTUP_PLAN_DIR"){
++        neoclr::startup_profile::mark("export_plans");
++        static PASS:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
++        let id=PASS.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
++        let file=std::fs::File::create(std::path::Path::new(&dir).join(format!("expansion-{id}.json")))?;
++        serde_json::to_writer(std::io::BufWriter::new(file),&expanded.1)?;
++    }
++    Ok(expanded)
+diff --git a/runtime/codegen/src/values.rs b/runtime/codegen/src/values.rs
+index 658334d..1be12e4 100644
+--- a/runtime/codegen/src/values.rs
++++ b/runtime/codegen/src/values.rs
+@@ -19,0 +20 @@ pub(super) fn trace_layout(
++    neoclr::startup_profile::mark("backend_profile");
+@@ -611,0 +613 @@ fn compile_with_driver<M: Module>(
++    neoclr::startup_profile::mark("backend_profile");
+@@ -626,0 +629 @@ fn compile_with_driver<M: Module>(
++    neoclr::startup_profile::mark("backend_admission");
+@@ -796,0 +800 @@ fn compile_with_driver<M: Module>(
++    neoclr::startup_profile::mark("native_tokens");
+@@ -815,0 +820,2 @@ fn compile_with_driver<M: Module>(
++    neoclr::startup_profile::mark("all_body_flow");
++    eprintln!("FLOW_INVENTORY {} {}",input.functions.len(),input.functions.iter().map(|f| f.body.len()).sum::<usize>());
+@@ -818,0 +825 @@ fn compile_with_driver<M: Module>(
++    neoclr::startup_profile::mark("native_data_services");
+@@ -865,0 +873 @@ fn compile_with_driver<M: Module>(
++    neoclr::startup_profile::mark("verify_projection");
+@@ -866,0 +875 @@ fn compile_with_driver<M: Module>(
++    neoclr::startup_profile::mark("native_data_services");
+@@ -2443,0 +2453 @@ fn compile_with_driver<M: Module>(
++    neoclr::startup_profile::mark("declare_method_signatures");
+@@ -2457,0 +2468 @@ fn compile_with_driver<M: Module>(
++    neoclr::startup_profile::mark("native_gc_entry_support");
+diff --git a/src/lib.rs b/src/lib.rs
+index e9eca92..b566147 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -258,0 +259,3 @@ pub mod function_interop;
++
++#[cfg(feature="native-metadata")]
++pub mod startup_profile;
+diff --git a/src/library.rs b/src/library.rs
+index e94564c..9216d2d 100644
+--- a/src/library.rs
++++ b/src/library.rs
+@@ -46,0 +47,2 @@ pub(crate) fn link_modules_with_object_root(
++    #[cfg(feature="native-metadata")]
++crate::startup_profile::mark("original_scope_assembly");
+@@ -81,0 +84,2 @@ pub(crate) fn link_modules_with_object_root(
++    #[cfg(feature="native-metadata")]
++crate::startup_profile::mark("original_scope_join");
+@@ -102,0 +107,2 @@ pub(crate) fn link_modules_with_object_root(
++    #[cfg(feature="native-metadata")]
++crate::startup_profile::mark("original_scope_validate");
+@@ -103,0 +110,2 @@ pub(crate) fn link_modules_with_object_root(
++    #[cfg(feature="native-metadata")]
++crate::startup_profile::mark("original_scope_bind");
+@@ -104,0 +113,2 @@ pub(crate) fn link_modules_with_object_root(
++    #[cfg(feature="native-metadata")]
++crate::startup_profile::mark("original_scope_refs");
+@@ -111,0 +122,2 @@ pub(crate) fn link_modules_with_object_root(
++    #[cfg(feature="native-metadata")]
++crate::startup_profile::mark("combined_typed_verify");
+diff --git a/src/startup_profile.rs b/src/startup_profile.rs
+new file mode 100644
+index 0000000..79576ef
+--- /dev/null
++++ b/src/startup_profile.rs
+@@ -0,0 +1,91 @@
++//! macOS diagnostic-only phase clocks and optional allocation counters.
++use std::alloc::{GlobalAlloc, Layout, System};
++use std::sync::OnceLock;
++struct Counter;
++#[global_allocator]
++static COUNTER: Counter = Counter;
++unsafe impl GlobalAlloc for Counter {
++    unsafe fn alloc(&self, l: Layout) -> *mut u8 {
++        count_pipeline(l.size());
++        unsafe { System.alloc(l) }
++    }
++    unsafe fn alloc_zeroed(&self, l: Layout) -> *mut u8 {
++        count_pipeline(l.size());
++        unsafe { System.alloc_zeroed(l) }
++    }
++    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
++        count_pipeline(n);
++        unsafe { System.realloc(p, l, n) }
++    }
++    unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
++        unsafe { System.dealloc(p, l) }
++    }
++}
++fn now() -> u64 {
++    unsafe extern "C" {
++        fn clock_gettime_nsec_np(id: u32) -> u64;
++    }
++    unsafe { clock_gettime_nsec_np(12) }
++}
++// Whole-startup diagnostic. An optional private shared page exposes Rust
++// allocation totals to the loopback driver at verified HTTP boundaries.
++use std::sync::atomic::{AtomicPtr, AtomicU64, Ordering};
++static PAGE: AtomicPtr<AtomicU64> = AtomicPtr::new(std::ptr::null_mut());
++pub fn start_pipeline() {
++    if let Some(path) = std::env::var_os("STARTUP_COUNTS_FILE") {
++        use std::os::fd::AsRawFd;
++        let f = std::fs::OpenOptions::new()
++            .create_new(true)
++            .read(true)
++            .write(true)
++            .open(path)
++            .unwrap();
++        f.set_len(16).unwrap();
++        let ptr = unsafe {
++            libc::mmap(
++                std::ptr::null_mut(),
++                16,
++                libc::PROT_READ | libc::PROT_WRITE,
++                libc::MAP_SHARED,
++                f.as_raw_fd(),
++                0,
++            )
++        };
++        assert_ne!(ptr, libc::MAP_FAILED);
++        PAGE.store(ptr.cast(), Ordering::Release);
++    }
++    mark("cli");
++}
++fn count_pipeline(n: usize) {
++    let p = PAGE.load(Ordering::Acquire);
++    if !p.is_null() {
++        unsafe {
++            (*p).fetch_add(1, Ordering::Relaxed);
++            (*p.add(1)).fetch_add(n as u64, Ordering::Relaxed);
++        }
++    }
++}
++pub fn snapshot() -> [u64; 4] {
++    static T: OnceLock<std::time::Instant> = OnceLock::new();
++    let elapsed = T.get_or_init(std::time::Instant::now).elapsed().as_nanos() as u64;
++    let p = PAGE.load(Ordering::Acquire);
++    let (a, b) = if p.is_null() {
++        (0, 0)
++    } else {
++        unsafe {
++            (
++                (*p).load(Ordering::Relaxed),
++                (*p.add(1)).load(Ordering::Relaxed),
++            )
++        }
++    };
++    [elapsed, now(), a, b]
++}
++pub fn mark(label: &str) {
++    let [t, c, a, b] = snapshot();
++    let utc = std::time::SystemTime::now()
++        .duration_since(std::time::UNIX_EPOCH)
++        .unwrap()
++        .as_nanos();
++    eprintln!("STAGE {label} {t} {c} {a} {b} {utc}");
++}
