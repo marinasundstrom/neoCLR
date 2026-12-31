@@ -40,6 +40,35 @@ public class HtmlElement : HtmlNode {
         return None
     }
 
+    /// Tests for an attribute by name, including boolean and empty-valued attributes.
+    func HasAttribute(name: string) -> bool => AttributeValue(name) is Some(_)
+
+    internal func FindById(id: string) -> Optional<HtmlElement> {
+        if AttributeValue("id") is Some(let value) && value == id { return Some(self) }
+        for node in children {
+            if node is HtmlElement child && child.FindById(id) is Some(let found) { return Some(found) }
+        }
+        return None
+    }
+
+    /// Returns matching descendants in document order, excluding this element.
+    func Descendants(name: string? = null) -> Sequence<HtmlElement> {
+        let result = ArrayList<HtmlElement>()
+        var key: string? = null
+        if name is string tag { key = tag.ToLowerInvariant() }
+        CollectDescendants(key, result)
+        return result
+    }
+
+    private func CollectDescendants(key: string?, result: ArrayList<HtmlElement>) {
+        for node in children {
+            if node is HtmlElement child {
+                if key is null || child.Name == key { result.Add(child) }
+                child.CollectDescendants(key, result)
+            }
+        }
+    }
+
     func Element(name: string) -> Optional<HtmlElement> {
         let key = name.ToLowerInvariant()
         for node in children {
@@ -83,6 +112,12 @@ public class HtmlDocument : HtmlNode {
         result.Add(Root)
         return result
     }
+    /// Returns the first element with this nonempty, case-sensitive ID, including the root.
+    func GetElementById(id: string) -> Optional<HtmlElement> {
+        if id.IsEmpty { return None }
+        return Root.FindById(id)
+    }
+
     static func Parse(source: string) -> Result<HtmlDocument, HtmlParseError> =>
         HtmlReader(source).Read()
 }

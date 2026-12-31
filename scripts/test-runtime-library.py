@@ -543,6 +543,14 @@ HTTP_METHOD_VALUES_NAMES = [
     'NeoClr.RuntimeTests.HTTP request factories retain predefined and custom methods',
     'NeoClr.RuntimeTests.HTTP URI request factories support custom methods and empty content',
 ]
+HTML_NAMES = [
+    'NeoClr.RuntimeTests.Attribute presence distinguishes boolean and empty attributes from missing ones',
+    'NeoClr.RuntimeTests.Descendants visit nested elements in document order',
+    'NeoClr.RuntimeTests.HTML parsing preserves mixed content and decodes entities once',
+    'NeoClr.RuntimeTests.HTML parsing reports mismatched tags and UTF8 error offsets',
+    'NeoClr.RuntimeTests.HTML writing escapes attribute values and text and closes void elements',
+    'NeoClr.RuntimeTests.ID lookup includes the root and returns the first exact match',
+]
 HTTP_HEADER_VALUES_NAMES = [
     'NeoClr.RuntimeTests.HTTP header lookup preserves repeated values without splitting commas',
     'NeoClr.RuntimeTests.HTTP header lookup distinguishes empty values from absent fields',
@@ -609,7 +617,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True, help='Fresh build/evidence directory')
     parser.add_argument('--aot', type=Path, default=ROOT / 'target/debug' / ('neoclr-codegen.exe' if os.name == 'nt' else 'neoclr-codegen'))
     parser.add_argument('--runtime', type=Path, default=ROOT / 'target/release' / ('neoclr.exe' if os.name == 'nt' else 'neoclr'))
-    parser.add_argument('--suite', action='append', choices=('error-context', 'environment-discovery', 'native-callbacks', 'native-buffers', 'native-pointers', 'method-state', 'type-relations', 'collections', 'collection-construction', 'collection-iteration', 'json-dom', 'json-streams', 'memory-stream', 'memory-lifetimes', 'string-construction', 'string-utf8-views', 'unicode-casing', 'encoding', 'encoding-streams', 'cryptography', 'guid', 'gzip', 'encoding-boundaries', 'encoding-buffer-limits', 'int64-parsing', 'primitive-parsing', 'numeric-formatting', 'globalization', 'enum-parsing', 'record-formatting', 'record-allocations', 'floating-special-values', 'decimal', 'currency', 'deconstruction', 'configuration', 'logging', 'localization', 'dependency-injection', 'path-values', 'http-header-values', 'http-header-allocations', 'http-method-values', 'media-type-values', 'media-type-allocations', 'uri-path-allocations', 'index-range', 'range-iteration', 'http-text', 'http-content-copy', 'http-lifetime', 'http-route-matching', 'ip-address-values', 'uri-resolution', 'time-parsing', 'duration-offset-parsing', 'instant-parsing', 'zoned-time-parsing', 'discovery-contract', 'runner-contract'),
+    parser.add_argument('--suite', action='append', choices=('error-context', 'environment-discovery', 'native-callbacks', 'native-buffers', 'native-pointers', 'method-state', 'type-relations', 'collections', 'collection-construction', 'collection-iteration', 'json-dom', 'json-streams', 'memory-stream', 'memory-lifetimes', 'string-construction', 'string-utf8-views', 'unicode-casing', 'encoding', 'encoding-streams', 'cryptography', 'guid', 'gzip', 'encoding-boundaries', 'encoding-buffer-limits', 'int64-parsing', 'primitive-parsing', 'numeric-formatting', 'globalization', 'enum-parsing', 'record-formatting', 'record-allocations', 'floating-special-values', 'decimal', 'currency', 'deconstruction', 'configuration', 'logging', 'localization', 'dependency-injection', 'path-values', 'html', 'http-header-values', 'http-header-allocations', 'http-method-values', 'media-type-values', 'media-type-allocations', 'uri-path-allocations', 'index-range', 'range-iteration', 'http-text', 'http-content-copy', 'http-lifetime', 'http-route-matching', 'ip-address-values', 'uri-resolution', 'time-parsing', 'duration-offset-parsing', 'instant-parsing', 'zoned-time-parsing', 'discovery-contract', 'runner-contract'),
                         help='Run only this suite (repeatable); default runs qualified suites')
     parser.add_argument("--execution-repetitions", type=int, default=1, help="Repeat the full suite process in each mode for timing; guards/selectors still run once")
     parser.add_argument('--mode', action='append', choices=('native', 'interpreter', 'jit'),
@@ -704,6 +712,7 @@ def main():
         ('media-type-allocations', 0, 'PASS NeoClr.RuntimeTests.Warm media type access performs no managed allocations\nPASS NeoClr.RuntimeTests.Raw media type validation performs no managed allocations\nTests: 2, passed: 2, failed: 0, skipped: 0\n'),
         ('http-method-values', 0, ''.join('PASS ' + n + '\n' for n in HTTP_METHOD_VALUES_NAMES) + f'Tests: {len(HTTP_METHOD_VALUES_NAMES)}, passed: {len(HTTP_METHOD_VALUES_NAMES)}, failed: 0, skipped: 0\n'),
         ('http-header-allocations', 0, 'PASS Single header lookup and cached views allocate no managed objects\nPASS Parsed HTTP fields materialize entries only for positional access\nPASS Respond without content type retains headers without managed allocations\nTests: 3, passed: 3, failed: 0, skipped: 0\n'),
+        ('html', 0, ''.join('PASS ' + n + '\n' for n in HTML_NAMES) + f'Tests: {len(HTML_NAMES)}, passed: {len(HTML_NAMES)}, failed: 0, skipped: 0\n'),
         ('http-header-values', 0, ''.join('PASS ' + n + '\n' for n in HTTP_HEADER_VALUES_NAMES) + f'Tests: {len(HTTP_HEADER_VALUES_NAMES)}, passed: {len(HTTP_HEADER_VALUES_NAMES)}, failed: 0, skipped: 0\n'),
         ('http-route-matching', 0, ''.join('PASS ' + n + '\n' for n in HTTP_ROUTE_MATCHING_NAMES) + f'Tests: {len(HTTP_ROUTE_MATCHING_NAMES)}, passed: {len(HTTP_ROUTE_MATCHING_NAMES)}, failed: 0, skipped: 0\n'),
         ('ip-address-values', 0, ''.join('PASS ' + n + '\n' for n in sorted('NeoClr.RuntimeTests.' + name for name in IP_ADDRESS_VALUES_NAMES)) + f'Tests: {len(IP_ADDRESS_VALUES_NAMES)}, passed: {len(IP_ADDRESS_VALUES_NAMES)}, failed: 0, skipped: 0\n'),

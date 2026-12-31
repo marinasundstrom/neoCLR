@@ -23,6 +23,7 @@
   "globalization": "runtime/System.Runtime/test/GlobalizationTests/GlobalizationTests.rvnproj",
   "guid": "runtime/System.Runtime/test/GuidTests/GuidTests.rvnproj",
   "gzip": "runtime/System.Runtime/test/GZipTests/GZipTests.rvnproj",
+  "html": "runtime/System.Web/test/HtmlTests/HtmlTests.rvnproj",
   "http-content-copy": "runtime/System.Web/test/HttpContentCopyTests/HttpContentCopyTests.rvnproj",
   "http-header-allocations": "runtime/System.Web/test/HttpHeaderAllocationTests/HttpHeaderAllocationTests.rvnproj",
   "http-header-values": "runtime/System.Web/test/HttpHeaderValuesTests/HttpHeaderValuesTests.rvnproj",

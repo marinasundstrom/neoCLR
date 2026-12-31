@@ -1,0 +1,28 @@
+module NeoClr.RuntimeTests
+
+import System.*
+import System.IO.*
+import System.Result.*
+import System.Text.*
+import System.Web.Html.*
+import NeoClr.Testing.*
+
+[Test]
+func `HTML writing escapes attribute values and text and closes void elements`() -> Result<unit, TestFailure> {
+    let stream = MemoryStream()
+    let writer = HtmlWriter(stream)
+    writer.StartElement("p")!
+    writer.WriteAttribute("title", "A & \"B\"")!
+    writer.WriteText("茶 < 2")!
+    writer.StartElement("br")!
+    writer.EndElement()!
+    writer.EndElement()!
+    let size = (int)stream.GetLength()!
+    let bytes = System.Array<byte>.Create(size)
+    stream.Seek(0)!
+    let input: SyncInputStream = stream
+    let read = input.Read(bytes[..])!
+    stream.Close()
+    Assert.Equal(size, read)?
+    return Assert.Equal("<p title=\"A &amp; &quot;B&quot;\">茶 &lt; 2<br></p>", Encodings.Utf8.Decode(bytes[..])!)
+}

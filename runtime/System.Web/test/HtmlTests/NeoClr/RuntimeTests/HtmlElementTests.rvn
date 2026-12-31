@@ -1,0 +1,30 @@
+module NeoClr.RuntimeTests
+
+import System.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Html.*
+import NeoClr.Testing.*
+
+[Test]
+func `Descendants visit nested elements in document order`() -> Result<unit, TestFailure> {
+    let root = HtmlDocument.Parse("<i><section><i>first</i></section>text<i>second</i></i>")!.Root
+    Assert.Equal("second", root.Element("I")!.Value)?
+    var names = ""
+    for element in root.Descendants() { names += "/" + element.Name }
+    Assert.Equal("/section/i/i", names)?
+    var values = ""
+    for element in root.Descendants("I") { values += "/" + element.Value }
+    return Assert.Equal("/first/second", values)
+}
+
+[Test]
+func `Attribute presence distinguishes boolean and empty attributes from missing ones`() -> Result<unit, TestFailure> {
+    let input = HtmlDocument.Parse("<input REQUIRED id='parcel' value=''>")!.Root
+    Assert.True(input.HasAttribute("required"), "A boolean attribute is present")?
+    Assert.True(input.HasAttribute("VALUE"), "An empty attribute is present")?
+    Assert.Equal("", input.AttributeValue("required")!)?
+    Assert.Equal("parcel", input.AttributeValue("id")!)?
+    Assert.True(input.AttributeValue("disabled") is None, "Missing attributes have no value")?
+    return Assert.True(!input.HasAttribute("disabled"), "An absent attribute is missing")
+}

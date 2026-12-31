@@ -955,7 +955,9 @@ Created. Request binding, manual results and other formatters keep their own rul
 
 ## Reading HTML nodes (development)
 
-`System.Web.Html.HtmlDocument.Parse(source)` returns a document or an `HtmlParseError` with a UTF-8 byte offset and diagnostic message. The read-only tree follows the XML node API. Use `Root`, `Nodes()`, `Element(name)`, `Elements(name)`, `Attributes()`, `AttributeValue(name)` and `Value`. Child sequences preserve document order. An absent attribute returns `None`. A boolean attribute returns an empty string.
+`System.Web.Html.HtmlDocument.Parse(source)` returns a document or an `HtmlParseError` with a UTF-8 byte offset and diagnostic message. The read-only tree follows the XML node API. Use `Root`, `Nodes()`, `Element(name)`, `Elements(name)`, `Attributes()`, `AttributeValue(name)` and `Value`. Child sequences preserve document order. An absent attribute returns `None`. A boolean attribute returns an empty string. Use `HasAttribute(name)` to check its presence.
+
+`document.GetElementById(id)` searches the root and its descendants for the first exact, case-sensitive ID. An empty or missing ID returns `None`. Use `element.Descendants()` to visit all nested elements in document order or `element.Descendants("option")` to select by tag name. Both forms exclude the starting element.
 
 The reader accepts one explicitly nested root, an optional HTML doctype, void elements, comments inside elements, and quoted, unquoted or boolean attributes. It decodes amp, lt, gt, quot, apos, nbsp and &#39; references. Other references are retained literally. The supported depth is 64 elements. Browser tree repair, implied end tags, raw-text processing and CSS selectors are outside this first version.
 

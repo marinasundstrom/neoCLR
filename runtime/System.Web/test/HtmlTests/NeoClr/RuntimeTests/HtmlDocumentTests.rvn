@@ -1,0 +1,40 @@
+module NeoClr.RuntimeTests
+
+import System.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Html.*
+import NeoClr.Testing.*
+
+[Test]
+func `HTML parsing preserves mixed content and decodes entities once`() -> Result<unit, TestFailure> {
+    let source = "<!doctype html><DIV>before<!-- ignored --><input><p>A &amp; <b>B</b></p>&amp;lt;</DIV>"
+    let root = HtmlDocument.Parse(source)!.Root
+    Assert.Equal("div", root.Name)?
+    Assert.Equal("beforeA & B&lt;", root.Value)?
+    var kinds = ""
+    for node in root.Nodes() {
+        if node is HtmlText text { kinds += "/" + text.Value }
+        else if node is HtmlElement child { kinds += "/" + child.Name }
+    }
+    return Assert.Equal("/before/input/p/&lt;", kinds)
+}
+
+[Test]
+func `HTML parsing reports mismatched tags and UTF8 error offsets`() -> Result<unit, TestFailure> {
+    Assert.True(HtmlDocument.Parse("<p><b></p>") is Failure(_), "Mismatched tags fail parsing")?
+    let Failure(error) = HtmlDocument.Parse("<p>茶") else {
+        return Failure(TestFailure("Expected an unclosed element", "parse failure", "success"))
+    }
+    return Assert.Equal(6, error.Offset)
+}
+
+[Test]
+func `ID lookup includes the root and returns the first exact match`() -> Result<unit, TestFailure> {
+    let source = "<main id='Root'><section><i id='unit'>first</i></section><i id='unit'>second</i><b id=''></b></main>"
+    let page = HtmlDocument.Parse(source)!
+    Assert.Equal("main", page.GetElementById("Root")!.Name)?
+    Assert.True(page.GetElementById("root") is None, "ID lookup is case sensitive")?
+    Assert.True(page.GetElementById("") is None, "An empty ID matches no element")?
+    return Assert.Equal("first", page.GetElementById("unit")!.Value)
+}

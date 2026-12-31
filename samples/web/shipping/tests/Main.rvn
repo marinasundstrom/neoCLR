@@ -20,7 +20,6 @@ async func Main() -> Task<int> {
     _ = await pipeline
     (await factory.StopAsync())!
     let suite = TestSuite()
-    suite.Add("shipping.html", "HTML nodes preserve mixed text and form attributes", `HTML nodes preserve mixed text and form attributes`)
     suite.Add("shipping.quote", "The quote handler prices the parcel using the supplied rate service", () => direct.GetResult())
     suite.Add("shipping.failures", "The quote handler rejects zero weight before looking up a rate", () => invalid.GetResult())
     suite.Add("shipping.rates.unavailable", "The quote handler returns 503 when the rate service is unavailable", () => offline.GetResult())
