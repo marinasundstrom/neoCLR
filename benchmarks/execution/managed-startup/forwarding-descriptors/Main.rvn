@@ -1,0 +1,35 @@
+import System.*
+import System.Concurrency.Tasks.*
+import System.Result.*
+import Neo.Web.*
+
+func Pick<T>(first: T, second: T, useFirst: bool) -> T {
+    if useFirst { return first }
+    return second
+}
+
+func ChooseFirst<T>(first: T, second: T) -> T => Pick<T>(first, second, true)
+func ChooseLast<T>(first: T, second: T) -> T => Pick<T>(first, second, false)
+
+func Forward<T>(first: T, second: T, useFirst: bool) -> T {
+    if useFirst { return ChooseFirst<T>(first, second) }
+    return ChooseLast<T>(first, second)
+}
+
+func Greet(name: string) -> string => "Hello, " + Forward<string>(name, "other", name == "Ada") + "!"
+func Unvisited() -> string => Forward<int>(42, 17, false).ToString()
+
+async func Main(args: string[]) -> Task<int> {
+    Console.WriteLine("STARTING")
+    let Ok(port) = Int32.Parse(args[0]) else { return 1 }
+    use builder = WebApplication.CreateBuilder()
+    builder.Services.ConfigureWebServer(options => { options.Port = port })!
+    use app = builder.Build()!
+    app.MapGet("/hello/{name}", Greet)!
+    app.MapGet("/unvisited", Unvisited)!
+    Console.WriteLine("ROUTES READY")
+    let lifetime = app.RunAsync()
+    Console.WriteLine("LISTENING " + app.GetLocalPort()!.ToString())
+    let outcome = await lifetime
+    return if outcome is Ok(_) { 0 } else { 1 }
+}

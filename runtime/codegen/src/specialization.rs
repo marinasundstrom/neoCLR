@@ -192,6 +192,44 @@ fn closed_virtual_base_contracts(
     Err("class base nesting exceeds 64".into())
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FrontierPolicy {
+    Observe,
+    Resume,
+    Cut,
+    SignatureRows,
+}
+
+// The environment selects a root assembly and an experiment policy. Method
+// identity, generic binding and eligibility still come from loaded metadata.
+struct Frontier {
+    assembly: String,
+    policy: FrontierPolicy,
+    deferred: Vec<Instance>,
+    edges: usize,
+    declarations: std::collections::BTreeMap<usize, Function>,
+}
+
+impl Frontier {
+    fn configured() -> Result<Option<Self>, Error> {
+        let Ok(value) = std::env::var("NEOCLR_FORWARD_FRONTIER") else { return Ok(None) };
+        let (mode, assembly) = value.split_once('|').ok_or("expected frontier policy|assembly")?;
+        let policy = match mode {
+            "observe" => FrontierPolicy::Observe,
+            "resume" => FrontierPolicy::Resume,
+            "cut" => FrontierPolicy::Cut,
+            "rows" => FrontierPolicy::SignatureRows,
+            _ => return Err("unknown frontier policy".into()),
+        };
+        Ok(Some(Self { policy, assembly: assembly.into(), deferred: vec![], edges: 0, declarations: Default::default() }))
+    }
+
+    fn watches(&self, f: &Function) -> bool {
+        !f.generic_parameters.is_empty() && f.owner.is_none() && !f.instance
+            && f.origin.as_ref().is_some_and(|o| o.assembly == self.assembly)
+    }
+}
+
 struct Specializer<'a> {
     conformance: &'a neoclr::Module,
     source: &'a neoclr::Module,
@@ -204,6 +242,7 @@ struct Specializer<'a> {
     instances_by_source: Vec<Vec<usize>>,
     clones: usize,
     resolve_requests: usize,
+    frontier: Option<Frontier>,
 }
 impl Specializer<'_> {
     fn add_instance(&mut self, instance: Instance) {
@@ -918,6 +957,7 @@ impl Specializer<'_> {
                     parameters: implementation.parameters,
                 });
             }
+            let direct_call = matches!(op, Op::Call(_));
             let virtual_call = matches!(op, Op::CallVirtual(_));
             match op {
                 Op::Call(target)
@@ -982,15 +1022,65 @@ impl Specializer<'_> {
                         .find(|candidate| candidate.methods == instance.methods)
                         .unwrap()
                         .row;
-                    let source_function = self.source.functions[instance.source].clone();
+                    let source = instance.source;
+                    let frontier = self.frontier.as_mut().filter(|frontier|
+                        direct_call && !closed.instance && closed.owner.is_none()
+                        && frontier.watches(f) && frontier.watches(callee)
+                    );
                     target.generic_arguments.clear();
-                    pending.push(instance);
+                    if let Some(frontier) = frontier {
+                        let effective_return = substitute(&callee.returns, &instance.types, &instance.methods)
+                            .map_err(|e| e.to_string())?;
+                        eprintln!("FRONTIER edge {} {:?} -> {} {:?} params={:?} return={:?} row={}",
+                            f.origin.as_ref().unwrap().name, methods, callee.origin.as_ref().unwrap().name,
+                            instance.methods, closed.parameters, effective_return, instance.row);
+                        frontier.edges += 1;
+                        match frontier.policy {
+                            FrontierPolicy::Observe => pending.push(instance),
+                            FrontierPolicy::Resume => frontier.deferred.push(instance),
+                            FrontierPolicy::SignatureRows | FrontierPolicy::Cut => {
+                                // Non-executable probe. Record an ordinary ownerless ABI
+                                // declaration, with no executable IL to discover or scan.
+                                if !callee.out_parameters.is_empty() || !callee.out_when_true.is_empty()
+                                    || !callee.readonly_parameters.is_empty() || callee.function_type.is_some()
+                                    || callee.boxed_arguments.is_some() || callee.receiver_byref
+                                    || callee.receiver_readonly || !callee.generic_constraints.is_empty()
+                                    || callee.pinvoke.is_some() || callee.impl_flags != 0
+                                {
+                                    return Err("unsupported frontier probe signature".into());
+                                }
+                                if let std::collections::btree_map::Entry::Vacant(slot) =
+                                    frontier.declarations.entry(instance.row)
+                                {
+                                    let mut declaration = neoclr::assemble(".module Frontier\n.function Decl() -> Int32\nldc.i4 0\nret\n.end").map_err(|e| e.to_string())?
+                                        .functions.remove(0);
+                                    declaration.body = vec![];
+                                    declaration.name = clone_name(&lowered_member_name(callee, None), method_key);
+                                    declaration.parameters.clone_from(&closed.parameters);
+                                    declaration.returns = effective_return;
+                                    declaration.no_result = callee.no_result;
+                                    declaration.visibility = callee.visibility;
+                                    declaration.namespace.clone_from(&callee.namespace);
+                                    declaration.definition = target.definition.clone();
+                                    slot.insert(declaration);
+                                }
+                                // Keep the bound signature and source arguments for the
+                                // real projection consumer. Never execute a partial image.
+                                if frontier.policy == FrontierPolicy::Cut {
+                                    *target = closed;
+                                    continue;
+                                }
+                            }
+                        }
+                    } else {
+                        pending.push(instance);
+                    }
                     target.owner = closed
                         .owner
                         .as_ref()
                         .map(|t| self.owner(t, closed.instance))
                         .transpose()?;
-                    target.name = lowered_member_name(&source_function, target.owner.as_ref());
+                    target.name = lowered_member_name(&self.source.functions[source], target.owner.as_ref());
                     if method_clone {
                         target.name = clone_name(&target.name, method_key);
                     }
@@ -1328,6 +1418,7 @@ fn expand_validated(
         instances_by_source: vec![Vec::new(); input.functions.len()],
         clones: 0,
         resolve_requests: 0,
+        frontier: Frontier::configured()?,
     };
     context.add_instance(root_instance.clone());
     let mut pending = vec![root_instance];
@@ -1368,6 +1459,9 @@ fn expand_validated(
                 if !visited.contains(&inherited.row) {
                     pending.push(inherited);
                 }
+            }
+            if context.frontier.as_ref().is_some_and(|policy| policy.watches(&input.functions[instance.source])) {
+                eprintln!("FRONTIER body {} {:?}", input.functions[instance.source].origin.as_ref().unwrap().name, instance.methods);
             }
             let mut function = context.function(
                 &input.functions[instance.source],
@@ -1416,6 +1510,13 @@ fn expand_validated(
             }
             expanded.functions[instance.row] = function;
         }
+        if let Some(frontier) = &mut context.frontier {
+            if !frontier.deferred.is_empty() {
+                eprintln!("FRONTIER resume queued={} visited={}", frontier.deferred.len(), visited.len());
+                pending.append(&mut frontier.deferred);
+                continue;
+            }
+        }
         // Initializers are implicit runtime roots for every retained closed owner.
         for shape in context.shapes.clone() {
             if shape.lexical_only {
@@ -1458,6 +1559,11 @@ fn expand_validated(
             input.functions[instance.source].name == "neoCLR.Runtime.InvokeFunction"
         });
         for instance in &context.instances {
+            if context.frontier.as_ref().is_some_and(|p| matches!(p.policy, FrontierPolicy::Cut | FrontierPolicy::SignatureRows))
+                && !visited.contains(&instance.row)
+            {
+                continue;
+            }
             let original = &input.functions[instance.source];
             let display = super::selection::object_dispatch_contract(original);
             let class = super::selection::class_contract(input, original);
@@ -1995,11 +2101,22 @@ fn expand_validated(
         "typeCount": context.shapes.len(), "functionCount": context.instances.len(), "functionCloneCount": context.clones,
         "methods": context.instances.iter().filter(|v| !v.methods.is_empty() || !v.types.is_empty()).map(|v| json!({"sourceIndex":v.source,"expandedIndex":v.row,"definition":input.functions[v.source].definition.clone().unwrap_or(neoclr::metadata::MemberId { module: input.name.clone(), revision: input.revision.clone(), index: v.source as u32 }),"name":input.functions[v.source].name,"sourceOrigin":input.functions[v.source].origin,"arguments":v.methods,"typeArguments":v.types})).collect::<Vec<_>>(),
         "types": context.shapes.iter().filter(|v| v.lexical_only || !v.arguments.is_empty()).map(|v| json!({"lexicalOnly":v.lexical_only,"sourceIndex":v.source,"expandedIndex":v.row,"definition":input.types[v.source].definition,"name":input.types[v.source].name,"compiledName":v.name,"arguments":v.arguments})).collect::<Vec<_>>()});
+    if let Some(frontier) = &mut context.frontier {
+        for (row, declaration) in std::mem::take(&mut frontier.declarations) {
+            if !visited.contains(&row) {
+                expanded.functions[row] = declaration;
+                eprintln!("FRONTIER signature_row {row}");
+            }
+        }
+    }
     separate_static_overloads(&mut expanded, &visited);
     if std::env::var_os("NEOCLR_FIRST_CALL_COUNTS").is_some() {
         let descriptors = visited.iter().filter(|&&i| expanded.functions[i].is_identity_descriptor()).count();
         let generic = context.instances.iter().filter(|i| !i.methods.is_empty() || !i.types.is_empty()).count();
         eprintln!("LINK_COUNTS resolutions={} visited={} generic={} full={} descriptors={}", context.resolve_requests, visited.len(), generic, visited.len()-descriptors, descriptors);
+    }
+    if let Some(frontier) = context.frontier {
+        eprintln!("FRONTIER traversals {} visited={} resolves={}", frontier.edges, visited.len(), context.resolve_requests);
     }
     *processed_methods = visited;
     Ok((expanded, report))

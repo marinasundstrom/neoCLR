@@ -27160,3 +27160,7 @@ The author asked for serialization examples comparing concrete failures, structu
 ## 2026-12-31 — Proving a closed call can remain a descriptor
 
 The author asked for evidence that an uncalled identity has no specialized executable body even during linking. The assistant used a body-shape proof derived from the open declaration, kept signature checks on the load path and instrumented both the existing first-call policy and the descriptor policy. The integer call stayed descriptor-only throughout the local HTTP test. The next architectural question is how to represent dependencies and substitution obligations for methods that actually call other methods. [HTTP descriptor experiment](../benchmarks/execution/managed-startup/first-call-resolution/verified-descriptors.md)
+
+## 2026-12-31 — Testing a JIT preparation policy distinct from AOT
+
+The author asked whether a conditional generic caller could stop discovery at its callees and proposed letting AOT and JIT share verification and code generation while using different preparation policies. The assistant compared symbolic generic references, closed declaration rows, and resumed discovery in the same HTTP app. Typed verification of both forwarding callers succeeded against declaration rows without the transitive implementations. Running the application still required a complete executable projection. [Forwarding experiment and architectural boundaries](../benchmarks/execution/managed-startup/forwarding-descriptors/README.md)

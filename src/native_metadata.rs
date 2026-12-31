@@ -21,6 +21,14 @@ pub use crate::reflection_members::{field_signature, supported_field_value};
 pub use crate::reflection_members::{has_boxed_view, supports_boxed_method};
 pub use crate::reflection_properties::supported_property_value;
 
+/// Diagnostic-only typed stack analysis of a caller in a partial projection.
+#[doc(hidden)]
+pub fn inspect_frontier_caller(module: &Module, index: usize) -> Result<usize, Fault> {
+    let caller = module.functions.get(index).ok_or_else(|| Fault::new("invalid caller index"))?;
+    crate::verifier::instruction_effects(module, caller)
+        .map(|effects| effects.iter().flatten().count())
+}
+
 /// Whether constructor overload resolution considers this declaration.
 pub fn constructor_search_candidate(
     module: &Module,

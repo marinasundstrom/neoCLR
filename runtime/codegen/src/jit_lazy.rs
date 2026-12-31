@@ -429,6 +429,7 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
             stats.entry_finalization_seconds = started.elapsed().as_secs_f64();
         }
         let counts = std::env::var_os("NEOCLR_FIRST_CALL_COUNTS").is_some();
+        let frontier_trace = std::env::var_os("NEOCLR_FORWARD_FRONTIER").is_some();
         if counts { eprintln!("SELECTED_COUNT {}", methods.len()); }
         if self
             .ready
@@ -536,6 +537,7 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
                     published_bodies.insert(methods[index], body.id);
                     stats.bound_calls += bound_calls;
                     stats.compiled += 1;
+                    if frontier_trace { eprintln!("FRONTIER publish {index}"); }
                     if counts { eprintln!("COMPILED_COUNT {}", stats.compiled); }
                     stats.seconds += started.elapsed().as_secs_f64();
                     stats.lowering_seconds += lowering_seconds;
@@ -715,6 +717,69 @@ mod tests {
             bind_compiled_calls(&mut module, &mut ctx, &HashMap::from([(stable, compiled)])),
             0
         );
+    }
+
+    #[test]
+    #[cfg(any(
+        all(target_os = "macos", target_arch = "aarch64"),
+        all(target_os = "windows", target_arch = "x86_64")
+    ))]
+    fn forwarding_caller_emits_relocations_to_two_bodyless_entries() {
+        use cranelift_object::{ObjectBuilder, ObjectModule};
+        use object::{Object, ObjectSection, ObjectSymbol, RelocationTarget};
+        use std::collections::BTreeSet;
+
+        let isa = isa::lookup(host_target().unwrap().triple().parse().unwrap())
+            .unwrap().finish(settings::Flags::new(crate::backend_settings())).unwrap();
+        let mut module = ObjectModule::new(
+            ObjectBuilder::new(isa, "frontier", cranelift_module::default_libcall_names()).unwrap()
+        );
+        // Two Int32 arguments, result slot and fault context, returning a status.
+        let mut callee = module.make_signature();
+        for ty in [types::I32, types::I32, types::I64, types::I64] {
+            callee.params.push(AbiParam::new(ty));
+        }
+        callee.returns.push(AbiParam::new(types::I32));
+        let targets = ["choose_first", "choose_last"].map(|name|
+            module.declare_function(name, Linkage::Import, &callee).unwrap()
+        );
+        let mut caller = callee;
+        caller.params.insert(2, AbiParam::new(types::I32));
+        let id = module.declare_function("forward", Linkage::Export, &caller).unwrap();
+        let mut context = module.make_context();
+        context.func.signature = caller;
+        let refs = targets.map(|id| module.declare_func_in_func(id, &mut context.func));
+        let mut fb = FunctionBuilderContext::new();
+        let mut b = FunctionBuilder::new(&mut context.func, &mut fb);
+        let entry = b.create_block();
+        let arms = [b.create_block(), b.create_block()];
+        b.append_block_params_for_function_params(entry);
+        b.switch_to_block(entry);
+        let args = b.block_params(entry).to_vec();
+        b.ins().brif(args[2], arms[0], &[], arms[1], &[]);
+        for (arm, target) in arms.into_iter().zip(refs) {
+            b.switch_to_block(arm);
+            let call = b.ins().call(target, &[args[0], args[1], args[3], args[4]]);
+            let status = b.inst_results(call)[0];
+            b.ins().return_(&[status]);
+        }
+        b.seal_all_blocks();
+        b.finalize();
+        module.define_function(id, &mut context).unwrap();
+        let bytes = module.finish().emit().unwrap();
+        let file = object::File::parse(&*bytes).unwrap();
+        let mut names = BTreeSet::new();
+        for section in file.sections() {
+            for (_, reloc) in section.relocations() {
+                if let RelocationTarget::Symbol(index) = reloc.target() {
+                    let symbol = file.symbol_by_index(index).unwrap();
+                    if symbol.is_undefined() {
+                        names.insert(symbol.name().unwrap().trim_start_matches('_').to_owned());
+                    }
+                }
+            }
+        }
+        assert!(names.contains("choose_first") && names.contains("choose_last"));
     }
 
     #[test]

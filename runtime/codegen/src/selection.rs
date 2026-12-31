@@ -1465,6 +1465,27 @@ fn select_validated_inventory(
             }
         }
     }
+    if let Some(setting) = std::env::var("NEOCLR_FORWARD_FRONTIER").ok()
+        && let Some(assembly) = setting.strip_prefix("rows|")
+    {
+        for (index, caller) in projected.functions.iter().enumerate() {
+            if caller.origin.as_ref().is_none_or(|o| o.assembly != assembly) {
+                continue;
+            }
+            let empty_targets = caller.body.iter().filter(|op| match op {
+                Op::Call(target) => target.definition.as_ref()
+                    .and_then(|id| projected.functions.get(id.index as usize))
+                    .is_some_and(|callee| callee.body.is_empty() && callee.name.contains("$aot")),
+                _ => false,
+            }).count();
+            if empty_targets > 0 {
+                let instructions = neoclr::native_metadata::inspect_frontier_caller(&projected, index)
+                    .map_err(|e| format!("frontier caller verification: {e}"))?;
+                eprintln!("FRONTIER caller_verified {} {:?} instructions={} bodyless_calls={}",
+                    caller.origin.as_ref().unwrap().name, caller.returns, instructions, empty_targets);
+            }
+        }
+    }
     // A value constructed only on the stack cannot receive an interface call.
     // Source-wide boxing may have kept its conformance alive before reachability;
     // only explicit boxes or dynamic invocation result boxes in selected bodies

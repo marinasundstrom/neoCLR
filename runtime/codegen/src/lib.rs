@@ -815,6 +815,11 @@ fn run_internal(
     if !(dependency_args.is_empty() || closed || inspect_closed || native_imports) {
         return Err("load-context inputs require closed-world emission, inspection or scalar --native-imports".into());
     }
+    if std::env::var_os("NEOCLR_FORWARD_FRONTIER").is_some()
+        && (managed_jit != 1 || std::env::var("NEOCLR_JIT_LAZY").as_deref() != Ok("1"))
+    {
+        return Err("forwarding frontier requires managed LazyJIT".into());
+    }
     let load_started = std::time::Instant::now();
     let inputs = std::iter::once(Path::new(input_path))
         .chain(module_paths.iter().map(|path| Path::new(path)))
@@ -910,6 +915,22 @@ fn run_internal(
     } else {
         None
     };
+    if let Some(policy) = std::env::var_os("NEOCLR_FORWARD_FRONTIER") {
+        if matches!(policy.to_string_lossy().split('|').next(), Some("cut" | "rows")) {
+            eprintln!("FRONTIER projection complete; checking normal LazyJIT admission");
+        }
+        if let Some((module, report)) = &selection {
+            for row in report["functions"].as_array().ok_or("missing selected methods")? {
+                let index = row["compiledIndex"].as_u64().ok_or("missing compiled index")? as usize;
+                if let Some(origin) = module.functions[index].origin.as_ref()
+                    && policy.to_string_lossy().split_once('|').is_some_and(|(_, assembly)| origin.assembly == assembly)
+                    && row.get("methodArguments").is_some_and(|a| a.as_array().is_some_and(|args| !args.is_empty()))
+                {
+                    eprintln!("FRONTIER selected {} {} {}", index, origin.name, row["methodArguments"]);
+                }
+            }
+        }
+    }
     let selection_seconds = selection_started.elapsed().as_secs_f64();
     let compile_input = selection.as_ref().map_or(&input, |(module, _)| module);
     let mut details = fault_details
@@ -963,6 +984,11 @@ fn run_internal(
             Path::new(&args[3]),
             target,
         )?;
+        if std::env::var("NEOCLR_FORWARD_FRONTIER").ok().is_some_and(|policy|
+            matches!(policy.split('|').next(), Some("cut" | "rows"))
+        ) {
+            return Err("diagnostic frontier reached JIT readiness; execution prohibited".into());
+        }
         #[cfg(all(test, target_os = "macos"))]
         let memory_before_release = profile_memory.then(native_memory_profile::snapshot);
         let release_started = std::time::Instant::now();
