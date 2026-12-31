@@ -10,12 +10,15 @@ suite = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(suite / "framework-flow"))
 policy = argparse.ArgumentParser(add_help=False)
 policy.add_argument("--promote", type=int)
+policy.add_argument("--direct-scalar", action="store_true")
 policy.add_argument("--nonleaf", action="store_true")
 experiment, rest = policy.parse_known_args()
 sys.argv[1:] = rest
 overrides = {}
 if experiment.promote:
     overrides["NEOCLR_WARM_PROMOTE"] = str(experiment.promote)
+if experiment.direct_scalar:
+    overrides["NEOCLR_DIRECT_SCALAR"] = "1"
 if experiment.nonleaf:
     overrides["NEOCLR_WARM_NONLEAF"] = "1"
 driver = runpy.run_path(str(suite / "framework-flow/qualify.py"))

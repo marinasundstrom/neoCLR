@@ -19,6 +19,9 @@ use std::{
     rc::Rc,
 };
 
+#[path = "demand_scalar.rs"]
+mod scalar;
+type ScalarFn = unsafe extern "C" fn(i32, i32, i32) -> i32;
 type Error = Box<dyn std::error::Error>;
 type Callback = extern "C" fn(*mut Bridge<'_>, i64, i64) -> i64;
 type Resume = unsafe extern "C" fn(i64, *mut Bridge<'_>, Callback);
@@ -69,11 +72,22 @@ impl Drop for CodeArena {
 }
 
 struct Published {
+    scalar: Option<(
+        ScalarFn,
+        std::collections::BTreeMap<usize, neoclr::entry_tier::ScalarBlock>,
+    )>,
     resume: Resume,
     operands: Vec<Operand>,
     _code: Rc<CodeArena>,
 }
 impl Body for Published {
+    fn scalar_block(&self, pc: usize) -> Option<&neoclr::entry_tier::ScalarBlock> {
+        self.scalar.as_ref()?.1.get(&pc)
+    }
+    fn scalar_result(&self, pc: usize, a: i32, b: i32) -> i32 {
+        // The arena owns this finalized pure function with three I4 parameters.
+        unsafe { (self.scalar.as_ref().unwrap().0)(pc as i32, a, b) }
+    }
     fn step(&self, pc: usize, service: &mut dyn FnMut(Service<'_>) -> i64) {
         let mut ctx = Bridge {
             operands: &self.operands,
@@ -99,6 +113,7 @@ struct State {
     descriptors: HashMap<Vec<u8>, Rc<BoundCall>>,
     dispatch: HashSet<(FunctionRef, Vec<u8>)>,
     compiled: usize,
+    direct_scalar: bool,
     promotion_after: Option<usize>,
     include_nonleaf: bool,
     warming: HashMap<Vec<u8>, usize>,
@@ -203,12 +218,34 @@ impl State {
         b.ins().return_(&[]);
         b.seal_all_blocks();
         b.finalize();
+        // Diagnostic only. Excludes verification and ordinary continuation IR building.
+        static PROFILE_EMISSION: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        let emission_start = PROFILE_EMISSION
+            .get_or_init(|| std::env::var_os("NEOCLR_QUALIFY").is_some())
+            .then(std::time::Instant::now);
         module.define_function(id, &mut ctx)?;
+        let scalar = if self.direct_scalar {
+            scalar::compile(module, self.compiled, &f.body)?
+        } else {
+            None
+        };
         module.finalize_definitions()?;
+        if let Some(start) = emission_start {
+            eprintln!("NATIVE_EMISSION_NS {}", start.elapsed().as_nanos());
+        }
+        let scalar = scalar.map(|(id, blocks)| {
+            (
+                unsafe {
+                    std::mem::transmute::<*const u8, ScalarFn>(module.get_finalized_function(id))
+                },
+                blocks,
+            )
+        });
         let resume =
             unsafe { std::mem::transmute::<*const u8, Resume>(module.get_finalized_function(id)) };
         self.compiled += 1;
         Ok(Rc::new(Published {
+            scalar,
             resume,
             operands,
             _code: self.code.clone(),
@@ -379,6 +416,7 @@ pub(super) fn run(
             bodies: HashMap::new(),
             dispatch: HashSet::new(),
             compiled: 0,
+            direct_scalar: std::env::var_os("NEOCLR_DIRECT_SCALAR").is_some(),
             promotion_after: std::env::var("NEOCLR_WARM_PROMOTE")
                 .ok()
                 .map(|s| s.parse::<std::num::NonZeroUsize>())

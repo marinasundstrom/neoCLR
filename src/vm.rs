@@ -62,6 +62,9 @@ pub(crate) fn resolve(
     module: &Module,
     target: &FunctionRef,
 ) -> Result<crate::metadata::Function, Fault> {
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    let _scope = crate::framework_facts::allocation_scope(3);
+
     Ok(resolve_view::<false>(module, target)?.into_owned())
 }
 
@@ -2102,6 +2105,46 @@ fn branch_condition(frame: &mut Frame) -> Result<bool, Fault> {
     })
 }
 
+/// Extract only a scalar. Checked field projection borrows a plain value record;
+/// managed object views, byrefs, array-bearing records and stores use VM services.
+#[cfg(feature = "experimental-entry-tier")]
+fn scalar_operand(
+    frame: &Frame,
+    module: &Module,
+    source: crate::entry_tier::ScalarInput,
+    field: Option<usize>,
+) -> Option<i32> {
+    use crate::entry_tier::ScalarInput::*;
+    let read = |value: &Value| {
+        let value = if let Some(index) = field {
+            let Value::Object { ty, fields } = value else {
+                return None;
+            };
+            if !fields
+                .iter()
+                .all(|v| matches!(v, Value::Int32(_) | Value::Boolean(_)))
+            {
+                return None;
+            }
+            crate::access::check_field(module, &frame.function, ty, index).ok()?;
+            fields.get(index)?
+        } else {
+            value
+        };
+        match value {
+            Value::Int32(n) => Some(*n),
+            Value::Boolean(v) => Some(i32::from(*v)),
+            _ => None,
+        }
+    };
+    match source {
+        Stack => read(frame.stack.last()?),
+        Constant(n) => field.is_none().then_some(n),
+        Argument(i) => read(frame.args.get(i)?.borrow().inspect()?),
+        Local(i) => read(frame.locals.get(i)?.borrow().inspect()?),
+    }
+}
+
 // The evaluation stack carries CLI categories, not declared storage types.
 #[derive(Debug, Default)]
 struct EvaluationStack(Vec<Value>);
@@ -3869,6 +3912,45 @@ fn interpret_instructions_with_dispatch(
             }
             frame.native_body.as_ref().unwrap().clone()
         };
+        #[cfg(feature = "experimental-entry-tier")]
+        if let Some((body, block)) = native_body
+            .as_ref()
+            .and_then(|b| b.scalar_block(pc).map(|block| (b, block)))
+        {
+            let frame = frames.last_mut().unwrap();
+            let extra = block.end - pc - 1;
+            if options.debugger.is_none()
+                && options.cancellation.is_none()
+                && work_control.is_none()
+                && extra <= quantum.saturating_sub(executed)
+                && block.peak_growth <= limits.stack.saturating_sub(frame.stack.len())
+            {
+                #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+                let _scope = crate::framework_facts::allocation_scope(2);
+                if let (Some(a), Some(b)) = (
+                    scalar_operand(frame, module, block.left, block.field),
+                    scalar_operand(frame, module, block.right, None),
+                ) {
+                    if budget.reserve_instructions(extra) {
+                        let value = body.scalar_result(pc, a, b);
+                        if matches!(block.left, crate::entry_tier::ScalarInput::Stack) {
+                            frame.stack.pop();
+                        }
+                        frame.trace_pc = block.end - 1;
+                        frame.pc = if block.branches {
+                            value as usize
+                        } else {
+                            frame.stack.push(Value::Int32(value));
+                            block.end
+                        };
+                        executed += extra;
+                        #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+                        crate::framework_facts::scalar_progress(1, extra + 1, 0);
+                        continue 'execution;
+                    }
+                }
+            }
+        }
         #[cfg(feature = "experimental-entry-tier")]
         let depth_before_step = frames.len();
         let mut execute = |operation: FrameService| -> Result<Option<Value>, Fault> {
@@ -6761,6 +6843,8 @@ fn interpret_instructions_with_dispatch(
         let step = if let Some(body) = native_body {
             let mut result = Ok(None);
             body.step(pc, &mut |service| {
+                #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+                crate::framework_facts::scalar_progress(0, 0, 1);
                 if result.is_err() {
                     return 0;
                 }

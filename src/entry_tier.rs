@@ -45,6 +45,8 @@ impl BoundCall {
 }
 
 pub fn identity_and_abi(f: &Function) -> Vec<u8> {
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    let _scope = crate::framework_facts::allocation_scope(1);
     serde_json::to_vec(&(
         &f.definition,
         &f.name,
@@ -69,7 +71,30 @@ pub enum Service<'a> {
     PopCondition,
 }
 
+/// Only copied CLI I4 operands cross the native boundary. Managed storage stays traced.
+#[derive(Clone, Copy)]
+pub enum ScalarInput {
+    Stack,
+    Argument(usize),
+    Local(usize),
+    Constant(i32),
+}
+pub struct ScalarBlock {
+    pub left: ScalarInput,
+    pub field: Option<usize>,
+    pub right: ScalarInput,
+    pub end: usize,
+    pub peak_growth: usize,
+    pub branches: bool,
+}
 pub trait Body {
+    fn scalar_block(&self, _pc: usize) -> Option<&ScalarBlock> {
+        None
+    }
+    fn scalar_result(&self, _pc: usize, _left: i32, _right: i32) -> i32 {
+        unreachable!()
+    }
+
     fn step(&self, pc: usize, service: &mut dyn FnMut(Service<'_>) -> i64);
 }
 

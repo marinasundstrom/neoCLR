@@ -19,6 +19,35 @@ static COUNT: AtomicBool = AtomicBool::new(false);
 static FREED: AtomicU64 = AtomicU64::new(0);
 static CALLS: AtomicU64 = AtomicU64::new(0);
 static BYTES: AtomicU64 = AtomicU64::new(0);
+// Diagnostic scopes are thread-local. Nested scopes charge only the innermost site.
+thread_local! {static SITE: std::cell::Cell<usize> = const {std::cell::Cell::new(0)};}
+static SITE_CALLS: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
+static SITE_BYTES: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
+static BLOCKS: AtomicU64 = AtomicU64::new(0);
+static INSTRUCTIONS: AtomicU64 = AtomicU64::new(0);
+static CALLBACKS: AtomicU64 = AtomicU64::new(0);
+pub(crate) struct Scope(Option<usize>);
+impl Drop for Scope {
+    fn drop(&mut self) {
+        if let Some(previous) = self.0 {
+            SITE.set(previous);
+        }
+    }
+}
+pub(crate) fn allocation_scope(site: usize) -> Scope {
+    Scope(COUNT.load(Relaxed).then(|| SITE.replace(site)))
+}
+pub(crate) fn scalar_progress(blocks: usize, instructions: usize, callbacks: usize) {
+    if COUNT.load(Relaxed) {
+        if blocks != 0 {
+            BLOCKS.fetch_add(blocks as u64, Relaxed);
+            INSTRUCTIONS.fetch_add(instructions as u64, Relaxed);
+        }
+        if callbacks != 0 {
+            CALLBACKS.fetch_add(callbacks as u64, Relaxed);
+        }
+    }
+}
 /// Sample cumulative allocator requests at workload milestones. The sampling
 /// thread is enabled only in the standalone profiling executable.
 pub fn start_sampling() {
@@ -32,17 +61,37 @@ pub fn start_sampling() {
             // Set the mask before the runtime creates any worker threads.
             assert_eq!(libc::pthread_sigmask(libc::SIG_BLOCK, &signals, std::ptr::null_mut()), 0);
         }
-        std::thread::spawn(move || loop {
-            let mut signal = 0;
-            if unsafe { libc::sigwait(&signals, &mut signal) } != 0 { break; }
-            crate::warm_profile::snapshot();
-            eprintln!("HOST_ALLOC {} {}", CALLS.load(Relaxed), BYTES.load(Relaxed));
+        std::thread::spawn(move || {
+            loop {
+                let mut signal = 0;
+                if unsafe { libc::sigwait(&signals, &mut signal) } != 0 {
+                    break;
+                }
+                crate::warm_profile::snapshot();
+                eprintln!(
+                    "SCALAR_PROGRESS {} {} {}",
+                    BLOCKS.load(Relaxed),
+                    INSTRUCTIONS.load(Relaxed),
+                    CALLBACKS.load(Relaxed)
+                );
+                for i in 0..4 {
+                    eprintln!(
+                        "ALLOC_SITE {i} {} {}",
+                        SITE_CALLS[i].load(Relaxed),
+                        SITE_BYTES[i].load(Relaxed)
+                    );
+                }
+                eprintln!("HOST_ALLOC {} {}", CALLS.load(Relaxed), BYTES.load(Relaxed));
+            }
         });
     }
 }
 pub struct Allocator;
 fn count(n: usize) {
     if COUNT.load(Relaxed) {
+        let site = SITE.try_with(|v| v.get()).unwrap_or(0);
+        SITE_CALLS[site].fetch_add(1, Relaxed);
+        SITE_BYTES[site].fetch_add(n as u64, Relaxed);
         CALLS.fetch_add(1, Relaxed);
         BYTES.fetch_add(n as u64, Relaxed);
     }

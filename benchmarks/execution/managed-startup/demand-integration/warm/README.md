@@ -68,6 +68,8 @@ Lower a straight-line block of scalar, argument and field operations directly ag
 
 The present continuation receives a program counter and generally calls back into the VM for each instruction, including the actual field or array operation. A bound direct call still passes through host resolution and an identity/ABI check. Consequently a published method can do almost all of its previous work and add a tier transition. Frequency-based promotion will become useful when successive native instructions can eliminate some of that work. Qualify the block on both routes before widening the default policy.
 
+The [direct scalar experiment](../scalar/README.md) implements this first slice and measures it on both routes.
+
 ## Reproducing the profiles
 
 Use the [integration driver's build and frozen input instructions](../README.md). The default invocation selects the established baseline. `--promote 1` or `--promote 16` opts into native framework leaves. Add `--nonleaf` to include ordinary closed managed bodies. `--warm-route home|quote --batch-size 12` adds a uniform batch after the alternating sequence.

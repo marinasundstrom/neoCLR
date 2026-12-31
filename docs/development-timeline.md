@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-31 — Lower typed instruction sequences
+
+Robert asked to keep framework promotion disabled by default and measure whether native instructions could execute useful work between VM transitions. The assistant implemented scalar expressions and checked value-record field projection on the integration branch, then compared the three execution policies on the frozen Shipping routes. The [qualification report](../benchmarks/execution/managed-startup/demand-integration/scalar/README.md) separates startup, warm execution, method CPU and allocation attribution.
+
 ## 2026-12-31 — Measure framework execution on warm Shipping requests
 
 Robert asked to preserve demand-driven startup and measure which framework methods consume CPU on the home page and database quote. The assistant compared source execution with first-use and frequency-based publication. Broad publication exposed a reflection service whose generated body depends on the argument shape. The experiment keeps those adapter frames local to the call and reuses published code for stable managed implementations. The [warm qualification](../benchmarks/execution/managed-startup/demand-integration/warm/README.md) records the costs and implications for native lowering.

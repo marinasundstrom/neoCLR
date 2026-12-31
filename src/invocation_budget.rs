@@ -35,6 +35,16 @@ impl Budget {
         self.remaining.load(Ordering::Relaxed)
     }
 
+    #[cfg(feature = "experimental-entry-tier")]
+    #[allow(deprecated)]
+    pub(crate) fn reserve_instructions(&self, count: usize) -> bool {
+        self.remaining
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |fuel| {
+                fuel.checked_sub(count)
+            })
+            .is_ok()
+    }
+
     // The replacement try_update is newer than our Rust 1.85 minimum.
     #[allow(deprecated)]
     pub(crate) fn charge(&self) -> Result<(), Fault> {
@@ -72,6 +82,20 @@ impl Budget {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "experimental-entry-tier")]
+    #[test]
+    fn short_fuel_falls_back_without_consuming_the_rest_of_the_batch() {
+        let budget = Budget::new(Limits {
+            instructions: 3,
+            ..Default::default()
+        });
+        budget.charge().unwrap();
+        assert!(!budget.reserve_instructions(3));
+        assert_eq!(budget.remaining(), 2);
+        assert!(budget.reserve_instructions(2));
+        assert!(budget.charge().is_err());
+    }
+
     #[test]
     fn native_consumers_share_exact_fuel_without_underflow() {
         let budget = Budget::new(Limits {

@@ -58,12 +58,14 @@ def run(args):
         env["NEOCLR_DEMAND_ASYNC_ENTRY"] = "1"
     if args.promote is not None:
         env["NEOCLR_WARM_PROMOTE"] = str(args.promote)
+    if args.direct_scalar:
+        env["NEOCLR_DIRECT_SCALAR"] = "1"
     if args.nonleaf:
         env["NEOCLR_WARM_NONLEAF"] = "1"
     if args.method_profile:
         env["NEOCLR_WARM_PROFILE"] = "1"
     args.dest.mkdir()
-    record = dict(mode=args.mode, executable=digest(args.binary), inputs=inputs, assets=assets,
+    record = dict(mode=args.mode, direct_scalar=args.direct_scalar, promote=args.promote, executable=digest(args.binary), inputs=inputs, assets=assets,
                   counters=args.counters, milestones={}, responses=[])
     start = time.monotonic()
     process = subprocess.Popen(command, cwd=args.assets, env=env, stdout=subprocess.PIPE,
@@ -179,6 +181,7 @@ if __name__ == "__main__":
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--stack-sample", action="store_true")
     parser.add_argument("--method-profile", action="store_true")
+    parser.add_argument("--direct-scalar", action="store_true")
     parser.add_argument("--nonleaf", action="store_true")
     parser.add_argument("--promote", type=int)
     args = parser.parse_args()
@@ -188,6 +191,8 @@ if __name__ == "__main__":
         parser.error("--stack-sample needs a warm route")
     if args.method_profile and not args.counters:
         parser.error("--method-profile needs --counters to collect snapshots")
+    if args.direct_scalar and args.mode != "demand":
+        parser.error("--direct-scalar needs --mode demand")
     if args.nonleaf and not args.promote:
         parser.error("--nonleaf needs --promote")
     if args.promote is not None and (args.promote < 1 or args.mode != "demand"):
