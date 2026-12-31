@@ -118,6 +118,8 @@ if __name__ == "__main__":
         env["NeoClrBundleRoot"] = str(bundle)
         env["PATH"] = str(bundle / "bin") + os.pathsep + env["PATH"]
         if not args.runtime:
+            # Windows searches the launching process PATH before creating a child.
+            os.environ["PATH"] = env["PATH"]
             installed = shutil.which("neoclr", path=env["PATH"])
             if not installed or Path(installed).resolve().parent != bundle / "bin":
                 parser.error("Expected neoclr from the supplied SDK")

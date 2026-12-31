@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
-- Prepared a Preview 25 candidate workflow that packages a manifest-aware Raven compiler and one shared framework build for all three SDKs. The clean-install gate runs relocated project and DLL consumers with `neoclr run Trip.dll`.
+- Prepared a Preview 25 candidate workflow that packages a manifest-aware Raven compiler and one shared framework build for all three SDKs. The clean-install gate runs relocated project and DLL consumers with `neoclr run Trip.dll`. The Windows verifier sets the launching process PATH before resolving the SDK executable. Recorded the proposed direct host invocation separately as a future direction.
 
 - Added native app dependency-manifest loading and app-local lookup for private managed assemblies. JIT and interpreter share the resolver. The app and library guides show the `--module` argument required for each private DLL in Preview 24 and identify automatic discovery as a development SDK feature.
 

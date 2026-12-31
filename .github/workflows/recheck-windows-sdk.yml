@@ -1,0 +1,43 @@
+name: Requalify packaged Windows SDK
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Workflow run containing sdk-win-x64
+        required: true
+      sha256:
+        description: Expected SDK tar.gz SHA-256
+        required: true
+  push:
+    branches: [release/preview25]
+    paths: [scripts/verify-app-dependencies.py, .github/workflows/recheck-windows-sdk.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  clean-install:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-win-x64
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run || '53033556807' }}
+      - shell: pwsh
+        env:
+          EXPECTED_SHA256: ${{ inputs.sha256 || 'ccc6eee7d9c3ce9b45c5cef62fc759788ab6efe6b3599e613043985bf284579c' }}
+        run: |
+          $archive = Get-Item neoclr-*-win-x64.tar.gz
+          if ((Get-FileHash $archive).Hash -ne $env:EXPECTED_SHA256) { throw 'SDK checksum mismatch' }
+          New-Item -ItemType Directory 'clean install' | Out-Null
+          tar xzf $archive -C 'clean install'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python scripts/verify-app-dependencies.py --bundle 'clean install/neoclr-win-x64'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python scripts/verify-windows-jit-sdk.py $archive
