@@ -65,3 +65,5 @@ A separate macOS ARM64 run used the same application and code generator with a t
 During the 40-request interval alone, 122 collections consumed 5.785 ms elapsed and 5.675 ms of thread CPU across about 172 ms of client-observed time. This measures time inside collection. Allocation, write barriers, root publication, safepoint checks, compiler GC-map preparation and diagnostic writes have separate costs. The timings apply to this HTTP fixture and heap policy.
 
 A two-second native stack sample during the control launch, starting about 96 seconds after launch, caught 303 main-thread samples inside the reflection metadata binder. The assignability evaluator appeared below it in 111 samples. This is a point observation in pre-entry preparation.
+
+The [whole-runtime profile](runtime-costs.md) separates the preparation and execution costs on the same conditional application.

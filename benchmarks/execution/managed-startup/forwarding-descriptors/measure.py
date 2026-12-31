@@ -3,6 +3,8 @@
 import argparse
 import http.client
 import json
+import statistics
+from runtime_profile import snapshot
 from pathlib import Path
 import subprocess
 import sys
@@ -38,6 +40,10 @@ def run(args):
         "policy": args.policy,
         "inputs": {Path(a).name: sha(Path(a)) for a in argv if Path(a).is_file()},
     }
+    counts_file = None
+    if args.runtime_profile == "traffic":
+        counts_file = args.log.with_suffix(".counters")
+        env["STARTUP_COUNTS_FILE"] = str(counts_file)
     start = time.monotonic()
     with args.log.open("xb") as stream:
         process = subprocess.Popen(
@@ -109,6 +115,11 @@ def run(args):
                 published=[m for m, _ in watched],
             )
 
+            if args.runtime_profile:
+                observation, phases = snapshot(lines, counts_file)
+                stages[name]["runtime"] = observation
+                if name == "entry":
+                    result["pre_entry"] = phases
             if args.gc_sample:
                 collections = [
                     tuple(map(int, line.split()[1:]))
@@ -158,9 +169,14 @@ def run(args):
             if args.policy == "demand":
                 assert stages[key]["admission"]["edge"] == len(required)
         if args.gc_sample:
+            durations = []
             for _ in range(20):
-                request(port, "Ada", "Hello, Ada!")
-                request(port, "Lin", "Hello, other!")
+                for name, expected in (("Ada", "Hello, Ada!"), ("Lin", "Hello, other!")):
+                    before = time.monotonic_ns()
+                    request(port, name, expected)
+                    durations.append(time.monotonic_ns() - before)
+            result["warm_latency_ns"] = dict(median=statistics.median(durations),
+                p95=sorted(durations)[37], maximum=max(durations), requests=len(durations))
             mark("forty_warm_requests")
         return dict(
             result,
@@ -185,6 +201,7 @@ if __name__ == "__main__":
     p.add_argument(
         "--policy", choices=("cut", "rows", "resume", "observe", "demand"), required=True
     )
+    p.add_argument("--runtime-profile", choices=("time", "traffic"), help="requires the phase-profile build")
     p.add_argument("--gc-sample", action="store_true", help="collect timed host GC events and exercise 40 warm requests")
     p.add_argument("--invalid", action="store_true")
     print(json.dumps(run(p.parse_args()), indent=2))
