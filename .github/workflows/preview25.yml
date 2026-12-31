@@ -1,0 +1,125 @@
+name: Preview 25 SDK candidates
+on:
+  workflow_dispatch:
+  push:
+    branches: [release/preview25]
+    paths: [.github/workflows/preview25.yml]
+permissions:
+  contents: read
+env:
+  RAVEN_SHA: d1f0e7b25e6903dfc2b5a989add3eeba15aeee7c
+  SEED: neoclr-preview24-osx-arm64.tar.gz
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: marinasundstrom/raven
+          ref: ${{ env.RAVEN_SHA }}
+          path: raven-compiler
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build compiler and runtime
+        run: |
+          test "$(uname -m)" = arm64
+          dotnet build raven-compiler/src/Raven.Compiler/Raven.Compiler.csproj -f net10.0 -p:WarningLevel=0 -p:UseRavenCoreReference=false -p:NeoClrMetadataProject="$PWD/tools/metadata/NeoCLR.Metadata.Experimental/NeoCLR.Metadata.Experimental.csproj"
+          cargo fetch --locked
+          cargo build --locked --release -p neoclr -p neoclr-codegen --bins
+      - name: Build shared framework and macOS kit
+        run: |
+          gh release download v0.1.0-preview.24 -p "$SEED"
+          echo "d8a34d8dc167ba6b943114dc7128c324987b4b06c835f557b85fa75475989147  $SEED" | shasum -a 256 -c -
+          tar xzf "$SEED" -C "$RUNNER_TEMP"
+          compiler="$PWD/raven-compiler/src/Raven.Compiler/bin/Debug/net10.0"
+          python3 scripts/build-native-class-library.py --compiler "$compiler/rvnc.dll" --compiler-revision "$RAVEN_SHA" --runtime target/release/neoclr --output "$RUNNER_TEMP/framework" --with-web --with-postgresql --with-units --with-humanizer
+          python3 scripts/stage-preview-mac-bundle.py --seed "$RUNNER_TEMP/neoclr-native-build-kit/bundle" --base-release v0.1.0-preview.24 --framework "$RUNNER_TEMP/framework" --compiler "$compiler" --bin target/release --output "$RUNNER_TEMP/bundle"
+          python3 scripts/package-native-build-kit.py --bundle "$RUNNER_TEMP/bundle" --output "$RUNNER_TEMP/kit"
+          cp "$RUNNER_TEMP/kit/neoclr-native-build-kit-osx-arm64.tar.gz" neoclr-preview25-osx-arm64.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-osx-arm64
+          path: neoclr-preview25-osx-arm64.tar.gz
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {rid: linux-x64, os: ubuntu-22.04}
+          - {rid: win-x64, os: windows-2022}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --locked --release -p neoclr -p neoclr-codegen --bins
+      - shell: bash
+        run: |
+          ext=''
+          if [[ "${{ matrix.rid }}" == win-x64 ]]; then ext=.exe; fi
+          tar czf native.tar.gz -C target/release "neoclr$ext" "neoclr-codegen$ext"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.rid }}
+          path: native.tar.gz
+  package:
+    needs: [mac, native]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        rid: [linux-x64, win-x64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-osx-arm64
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-${{ matrix.rid }}
+      - run: |
+          tar xzf neoclr-preview25-osx-arm64.tar.gz
+          tar xzf native.tar.gz -C "$RUNNER_TEMP"
+          python3 scripts/package-jit-sdk.py --rid "${{ matrix.rid }}" --kit neoclr-native-build-kit --bin "$RUNNER_TEMP" --output neoclr-preview25-${{ matrix.rid }}.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-${{ matrix.rid }}
+          path: neoclr-preview25-${{ matrix.rid }}.tar.gz
+  clean-install:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {rid: osx-arm64, os: macos-15, root: neoclr-native-build-kit/bundle}
+          - {rid: linux-x64, os: ubuntu-22.04, root: neoclr-linux-x64}
+          - {rid: win-x64, os: windows-2022, root: neoclr-win-x64}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            samples/cli-arguments
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-${{ matrix.rid }}
+      - shell: bash
+        run: |
+          python -c "import os; os.mkdir('clean install')"
+          tar xzf neoclr-preview25-${{ matrix.rid }}.tar.gz -C 'clean install'
+          python scripts/verify-app-dependencies.py --bundle "clean install/${{ matrix.root }}"
+      - if: runner.os == 'macOS'
+        run: python3 scripts/verify-cli-run-publish.py -r osx-arm64 --cli "clean install/neoclr-native-build-kit/bundle/bin/neoclr" --rvnc "$PWD/clean install/neoclr-native-build-kit/bundle/sdk/bin/rvnc"
+      - if: runner.os == 'Linux'
+        run: sh scripts/verify-linux-jit-sdk.sh neoclr-preview25-linux-x64.tar.gz
+      - if: runner.os == 'Windows'
+        run: python scripts/verify-windows-jit-sdk.py neoclr-preview25-win-x64.tar.gz

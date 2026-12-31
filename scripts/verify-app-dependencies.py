@@ -65,8 +65,8 @@ func Main() { Console.WriteLine(Weights.InGrams()) }
     shutil.rmtree(sources)
 
     def launch(folder, interpreter=False, error=None):
-        cmd = [runtime, "run"] + (["--interpreter"] if interpreter else []) + [folder / "Trip.dll"]
-        result = subprocess.run(cmd, env=env, cwd=work, capture_output=True, text=True)
+        cmd = [str(runtime), "run"] + (["--interpreter"] if interpreter else []) + ["Trip.dll"]
+        result = subprocess.run(cmd, env=env, cwd=folder, capture_output=True, text=True)
         if error is None:
             assert (result.returncode, result.stdout.strip()) == (0, "1000"), result.stderr
         else:
@@ -106,10 +106,19 @@ func Main() { Console.WriteLine(Weights.InGrams()) }
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--compiler", type=Path, required=True, help="development rvnc.dll")
-    parser.add_argument("--runtime", type=Path, required=True, help="development neoclr inside SDK bin")
+    parser.add_argument("--compiler", type=Path, help="development rvnc.dll")
+    parser.add_argument("--runtime", type=Path, help="development neoclr inside SDK bin")
     parser.add_argument("--bundle", type=Path, required=True, help="matching SDK framework root")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as work:
-        verify(Path(work), args.compiler.resolve(), args.runtime.resolve(),
-               dict(os.environ, NeoClrBundleRoot=str(args.bundle.resolve())))
+        bundle = args.bundle.resolve()
+        runtime = args.runtime.resolve() if args.runtime else "neoclr"
+        compiler = args.compiler.resolve() if args.compiler else bundle / "sdk/tools/rvnc/rvnc.dll"
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith("NEOCLR")}
+        env["NeoClrBundleRoot"] = str(bundle)
+        env["PATH"] = str(bundle / "bin") + os.pathsep + env["PATH"]
+        if not args.runtime:
+            installed = shutil.which("neoclr", path=env["PATH"])
+            if not installed or Path(installed).resolve().parent != bundle / "bin":
+                parser.error("Expected neoclr from the supplied SDK")
+        verify(Path(work), compiler, runtime, env)

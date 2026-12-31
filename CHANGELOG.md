@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
+- Prepared a Preview 25 candidate workflow that packages a manifest-aware Raven compiler and one shared framework build for all three SDKs. The clean-install gate runs relocated project and DLL consumers with `neoclr run Trip.dll`.
+
 - Added native app dependency-manifest loading and app-local lookup for private managed assemblies. JIT and interpreter share the resolver. The app and library guides show the `--module` argument required for each private DLL in Preview 24 and identify automatic discovery as a development SDK feature.
 
 - Added a website walkthrough for creating a Raven application with the Preview 24 SDK, referencing Neo.Units, loading a private DLL and building a referenced Raven library project. The app guide starts with a runnable unit conversion, then shows the same caller built with a project or assembly reference. A companion guide walks library authors from a public Raven type to a DLL and a working consumer.
