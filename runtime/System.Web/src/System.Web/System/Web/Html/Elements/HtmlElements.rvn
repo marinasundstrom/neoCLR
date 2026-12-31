@@ -1,0 +1,575 @@
+module System.Web.Html.Elements
+
+import System.Web.Html.*
+
+/// Represents the `<a>` element.
+public class HtmlAnchorElement : HtmlElement {
+    init(): base("a") { }
+}
+
+/// Represents the `<abbr>` element.
+public class HtmlAbbreviationElement : HtmlElement {
+    init(): base("abbr") { }
+}
+
+/// Represents the `<address>` element.
+public class HtmlAddressElement : HtmlElement {
+    init(): base("address") { }
+}
+
+/// Represents the `<area>` element.
+public class HtmlAreaElement : HtmlElement {
+    init(): base("area") { }
+}
+
+/// Represents the `<article>` element.
+public class HtmlArticleElement : HtmlElement {
+    init(): base("article") { }
+}
+
+/// Represents the `<aside>` element.
+public class HtmlAsideElement : HtmlElement {
+    init(): base("aside") { }
+}
+
+/// Represents the `<audio>` element.
+public class HtmlAudioElement : HtmlElement {
+    init(): base("audio") { }
+}
+
+/// Represents the `<b>` element.
+public class HtmlBElement : HtmlElement {
+    init(): base("b") { }
+}
+
+/// Represents the `<base>` element.
+public class HtmlBaseElement : HtmlElement {
+    init(): base("base") { }
+}
+
+/// Represents the `<bdi>` element.
+public class HtmlBdiElement : HtmlElement {
+    init(): base("bdi") { }
+}
+
+/// Represents the `<bdo>` element.
+public class HtmlBdoElement : HtmlElement {
+    init(): base("bdo") { }
+}
+
+/// Represents the `<blockquote>` element.
+public class HtmlBlockQuoteElement : HtmlElement {
+    init(): base("blockquote") { }
+}
+
+/// Represents the `<body>` element.
+public class HtmlBodyElement : HtmlElement {
+    init(): base("body") { }
+}
+
+/// Represents the `<br>` element.
+public class HtmlBrElement : HtmlElement {
+    init(): base("br") { }
+}
+
+/// Represents the `<button>` element.
+public class HtmlButtonElement : HtmlElement {
+    init(): base("button") { }
+}
+
+/// Represents the `<canvas>` element.
+public class HtmlCanvasElement : HtmlElement {
+    init(): base("canvas") { }
+}
+
+/// Represents the `<caption>` element.
+public class HtmlCaptionElement : HtmlElement {
+    init(): base("caption") { }
+}
+
+/// Represents the `<cite>` element.
+public class HtmlCiteElement : HtmlElement {
+    init(): base("cite") { }
+}
+
+/// Represents the `<code>` element.
+public class HtmlCodeElement : HtmlElement {
+    init(): base("code") { }
+}
+
+/// Represents the `<col>` element.
+public class HtmlColElement : HtmlElement {
+    init(): base("col") { }
+}
+
+/// Represents the `<colgroup>` element.
+public class HtmlColGroupElement : HtmlElement {
+    init(): base("colgroup") { }
+}
+
+/// Represents the `<data>` element.
+public class HtmlDataElement : HtmlElement {
+    init(): base("data") { }
+}
+
+/// Represents the `<datalist>` element.
+public class HtmlDataListElement : HtmlElement {
+    init(): base("datalist") { }
+}
+
+/// Represents the `<dd>` element.
+public class HtmlDdElement : HtmlElement {
+    init(): base("dd") { }
+}
+
+/// Represents the `<del>` element.
+public class HtmlDelElement : HtmlElement {
+    init(): base("del") { }
+}
+
+/// Represents the `<details>` element.
+public class HtmlDetailsElement : HtmlElement {
+    init(): base("details") { }
+}
+
+/// Represents the `<dfn>` element.
+public class HtmlDfnElement : HtmlElement {
+    init(): base("dfn") { }
+}
+
+/// Represents the `<dialog>` element.
+public class HtmlDialogElement : HtmlElement {
+    init(): base("dialog") { }
+}
+
+/// Represents the `<div>` element.
+public class HtmlDivElement : HtmlElement {
+    init(): base("div") { }
+}
+
+/// Represents the `<dl>` element.
+public class HtmlDlElement : HtmlElement {
+    init(): base("dl") { }
+}
+
+/// Represents the `<dt>` element.
+public class HtmlDtElement : HtmlElement {
+    init(): base("dt") { }
+}
+
+/// Represents the `<em>` element.
+public class HtmlEmElement : HtmlElement {
+    init(): base("em") { }
+}
+
+/// Represents the `<embed>` element.
+public class HtmlEmbedElement : HtmlElement {
+    init(): base("embed") { }
+}
+
+/// Represents the `<fieldset>` element.
+public class HtmlFieldSetElement : HtmlElement {
+    init(): base("fieldset") { }
+}
+
+/// Represents the `<figcaption>` element.
+public class HtmlFigCaptionElement : HtmlElement {
+    init(): base("figcaption") { }
+}
+
+/// Represents the `<figure>` element.
+public class HtmlFigureElement : HtmlElement {
+    init(): base("figure") { }
+}
+
+/// Represents the `<footer>` element.
+public class HtmlFooterElement : HtmlElement {
+    init(): base("footer") { }
+}
+
+/// Represents the `<form>` element.
+public class HtmlFormElement : HtmlElement {
+    init(): base("form") { }
+}
+
+/// Represents the `<h1>` element.
+public class HtmlH1Element : HtmlElement {
+    init(): base("h1") { }
+}
+
+/// Represents the `<h2>` element.
+public class HtmlH2Element : HtmlElement {
+    init(): base("h2") { }
+}
+
+/// Represents the `<h3>` element.
+public class HtmlH3Element : HtmlElement {
+    init(): base("h3") { }
+}
+
+/// Represents the `<h4>` element.
+public class HtmlH4Element : HtmlElement {
+    init(): base("h4") { }
+}
+
+/// Represents the `<h5>` element.
+public class HtmlH5Element : HtmlElement {
+    init(): base("h5") { }
+}
+
+/// Represents the `<h6>` element.
+public class HtmlH6Element : HtmlElement {
+    init(): base("h6") { }
+}
+
+/// Represents the `<head>` element.
+public class HtmlHeadElement : HtmlElement {
+    init(): base("head") { }
+}
+
+/// Represents the `<header>` element.
+public class HtmlHeaderElement : HtmlElement {
+    init(): base("header") { }
+}
+
+/// Represents the `<hgroup>` element.
+public class HtmlHGroupElement : HtmlElement {
+    init(): base("hgroup") { }
+}
+
+/// Represents the `<hr>` element.
+public class HtmlHrElement : HtmlElement {
+    init(): base("hr") { }
+}
+
+/// Represents the `<html>` element.
+public class HtmlHtmlElement : HtmlElement {
+    init(): base("html") { }
+}
+
+/// Represents the `<i>` element.
+public class HtmlIElement : HtmlElement {
+    init(): base("i") { }
+}
+
+/// Represents the `<iframe>` element.
+public class HtmlIFrameElement : HtmlElement {
+    init(): base("iframe") { }
+}
+
+/// Represents the `<img>` element.
+public class HtmlImageElement : HtmlElement {
+    init(): base("img") { }
+}
+
+/// Represents the `<input>` element.
+public class HtmlInputElement : HtmlElement {
+    init(): base("input") { }
+}
+
+/// Represents the `<ins>` element.
+public class HtmlInsElement : HtmlElement {
+    init(): base("ins") { }
+}
+
+/// Represents the `<kbd>` element.
+public class HtmlKbdElement : HtmlElement {
+    init(): base("kbd") { }
+}
+
+/// Represents the `<label>` element.
+public class HtmlLabelElement : HtmlElement {
+    init(): base("label") { }
+}
+
+/// Represents the `<legend>` element.
+public class HtmlLegendElement : HtmlElement {
+    init(): base("legend") { }
+}
+
+/// Represents the `<li>` element.
+public class HtmlLiElement : HtmlElement {
+    init(): base("li") { }
+}
+
+/// Represents the `<link>` element.
+public class HtmlLinkElement : HtmlElement {
+    init(): base("link") { }
+}
+
+/// Represents the `<main>` element.
+public class HtmlMainElement : HtmlElement {
+    init(): base("main") { }
+}
+
+/// Represents the `<map>` element.
+public class HtmlMapElement : HtmlElement {
+    init(): base("map") { }
+}
+
+/// Represents the `<mark>` element.
+public class HtmlMarkElement : HtmlElement {
+    init(): base("mark") { }
+}
+
+/// Represents the `<menu>` element.
+public class HtmlMenuElement : HtmlElement {
+    init(): base("menu") { }
+}
+
+/// Represents the `<meta>` element.
+public class HtmlMetaElement : HtmlElement {
+    init(): base("meta") { }
+}
+
+/// Represents the `<meter>` element.
+public class HtmlMeterElement : HtmlElement {
+    init(): base("meter") { }
+}
+
+/// Represents the `<nav>` element.
+public class HtmlNavElement : HtmlElement {
+    init(): base("nav") { }
+}
+
+/// Represents the `<noscript>` element.
+public class HtmlNoScriptElement : HtmlElement {
+    init(): base("noscript") { }
+}
+
+/// Represents the `<object>` element.
+public class HtmlObjectElement : HtmlElement {
+    init(): base("object") { }
+}
+
+/// Represents the `<ol>` element.
+public class HtmlOlElement : HtmlElement {
+    init(): base("ol") { }
+}
+
+/// Represents the `<optgroup>` element.
+public class HtmlOptGroupElement : HtmlElement {
+    init(): base("optgroup") { }
+}
+
+/// Represents the `<option>` element.
+public class HtmlOptionElement : HtmlElement {
+    init(): base("option") { }
+    /// Reports whether the markup contains the selected attribute.
+    val Selected: bool => HasAttribute("selected")
+}
+
+/// Represents the `<output>` element.
+public class HtmlOutputElement : HtmlElement {
+    init(): base("output") { }
+}
+
+/// Represents the `<p>` element.
+public class HtmlParagraphElement : HtmlElement {
+    init(): base("p") { }
+}
+
+/// Represents the `<picture>` element.
+public class HtmlPictureElement : HtmlElement {
+    init(): base("picture") { }
+}
+
+/// Represents the `<pre>` element.
+public class HtmlPreElement : HtmlElement {
+    init(): base("pre") { }
+}
+
+/// Represents the `<progress>` element.
+public class HtmlProgressElement : HtmlElement {
+    init(): base("progress") { }
+}
+
+/// Represents the `<q>` element.
+public class HtmlQElement : HtmlElement {
+    init(): base("q") { }
+}
+
+/// Represents the `<rp>` element.
+public class HtmlRpElement : HtmlElement {
+    init(): base("rp") { }
+}
+
+/// Represents the `<rt>` element.
+public class HtmlRtElement : HtmlElement {
+    init(): base("rt") { }
+}
+
+/// Represents the `<ruby>` element.
+public class HtmlRubyElement : HtmlElement {
+    init(): base("ruby") { }
+}
+
+/// Represents the `<s>` element.
+public class HtmlSElement : HtmlElement {
+    init(): base("s") { }
+}
+
+/// Represents the `<samp>` element.
+public class HtmlSampElement : HtmlElement {
+    init(): base("samp") { }
+}
+
+/// Represents the `<script>` element.
+public class HtmlScriptElement : HtmlElement {
+    init(): base("script") { }
+}
+
+/// Represents the `<search>` element.
+public class HtmlSearchElement : HtmlElement {
+    init(): base("search") { }
+}
+
+/// Represents the `<section>` element.
+public class HtmlSectionElement : HtmlElement {
+    init(): base("section") { }
+}
+
+/// Represents the `<select>` element.
+public class HtmlSelectElement : HtmlElement {
+    init(): base("select") { }
+}
+
+/// Represents the `<selectedcontent>` element.
+public class HtmlSelectedContentElement : HtmlElement {
+    init(): base("selectedcontent") { }
+}
+
+/// Represents the `<slot>` element.
+public class HtmlSlotElement : HtmlElement {
+    init(): base("slot") { }
+}
+
+/// Represents the `<small>` element.
+public class HtmlSmallElement : HtmlElement {
+    init(): base("small") { }
+}
+
+/// Represents the `<source>` element.
+public class HtmlSourceElement : HtmlElement {
+    init(): base("source") { }
+}
+
+/// Represents the `<span>` element.
+public class HtmlSpanElement : HtmlElement {
+    init(): base("span") { }
+}
+
+/// Represents the `<strong>` element.
+public class HtmlStrongElement : HtmlElement {
+    init(): base("strong") { }
+}
+
+/// Represents the `<style>` element.
+public class HtmlStyleElement : HtmlElement {
+    init(): base("style") { }
+}
+
+/// Represents the `<sub>` element.
+public class HtmlSubElement : HtmlElement {
+    init(): base("sub") { }
+}
+
+/// Represents the `<summary>` element.
+public class HtmlSummaryElement : HtmlElement {
+    init(): base("summary") { }
+}
+
+/// Represents the `<sup>` element.
+public class HtmlSupElement : HtmlElement {
+    init(): base("sup") { }
+}
+
+/// Represents the `<table>` element.
+public class HtmlTableElement : HtmlElement {
+    init(): base("table") { }
+}
+
+/// Represents the `<tbody>` element.
+public class HtmlTBodyElement : HtmlElement {
+    init(): base("tbody") { }
+}
+
+/// Represents the `<td>` element.
+public class HtmlTdElement : HtmlElement {
+    init(): base("td") { }
+}
+
+/// Represents the `<template>` element.
+public class HtmlTemplateElement : HtmlElement {
+    init(): base("template") { }
+}
+
+/// Represents the `<textarea>` element.
+public class HtmlTextAreaElement : HtmlElement {
+    init(): base("textarea") { }
+}
+
+/// Represents the `<tfoot>` element.
+public class HtmlTFootElement : HtmlElement {
+    init(): base("tfoot") { }
+}
+
+/// Represents the `<th>` element.
+public class HtmlThElement : HtmlElement {
+    init(): base("th") { }
+}
+
+/// Represents the `<thead>` element.
+public class HtmlTHeadElement : HtmlElement {
+    init(): base("thead") { }
+}
+
+/// Represents the `<time>` element.
+public class HtmlTimeElement : HtmlElement {
+    init(): base("time") { }
+}
+
+/// Represents the `<title>` element.
+public class HtmlTitleElement : HtmlElement {
+    init(): base("title") { }
+}
+
+/// Represents the `<tr>` element.
+public class HtmlTrElement : HtmlElement {
+    init(): base("tr") { }
+}
+
+/// Represents the `<track>` element.
+public class HtmlTrackElement : HtmlElement {
+    init(): base("track") { }
+}
+
+/// Represents the `<u>` element.
+public class HtmlUElement : HtmlElement {
+    init(): base("u") { }
+}
+
+/// Represents the `<ul>` element.
+public class HtmlUlElement : HtmlElement {
+    init(): base("ul") { }
+}
+
+/// Represents the `<var>` element.
+public class HtmlVarElement : HtmlElement {
+    init(): base("var") { }
+}
+
+/// Represents the `<video>` element.
+public class HtmlVideoElement : HtmlElement {
+    init(): base("video") { }
+}
+
+/// Represents the `<wbr>` element.
+public class HtmlWbrElement : HtmlElement {
+    init(): base("wbr") { }
+}
+
+/// Represents a custom or unrecognized tag with its normalized name.
+public class HtmlUnknownElement : HtmlElement {
+    internal init(name: string): base(name) { }
+}

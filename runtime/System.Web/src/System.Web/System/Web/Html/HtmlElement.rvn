@@ -1,0 +1,374 @@
+module System.Web.Html
+
+import System.*
+import System.Collections.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Html.Elements.*
+
+/// A construction error identifying the invalid tag or attribute.
+public record class HtmlConstructionError(val Name: string, val Message: string)
+
+/// A parsed element with ASCII-lowercase tag and attribute names.
+public sealed class HtmlElement : HtmlNode permits HtmlAnchorElement, HtmlAbbreviationElement, HtmlAddressElement, HtmlAreaElement,
+    HtmlArticleElement, HtmlAsideElement, HtmlAudioElement, HtmlBElement, HtmlBaseElement,
+    HtmlBdiElement, HtmlBdoElement, HtmlBlockQuoteElement, HtmlBodyElement, HtmlBrElement,
+    HtmlButtonElement, HtmlCanvasElement, HtmlCaptionElement, HtmlCiteElement, HtmlCodeElement,
+    HtmlColElement, HtmlColGroupElement, HtmlDataElement, HtmlDataListElement, HtmlDdElement,
+    HtmlDelElement, HtmlDetailsElement, HtmlDfnElement, HtmlDialogElement, HtmlDivElement,
+    HtmlDlElement, HtmlDtElement, HtmlEmElement, HtmlEmbedElement, HtmlFieldSetElement,
+    HtmlFigCaptionElement, HtmlFigureElement, HtmlFooterElement, HtmlFormElement, HtmlH1Element,
+    HtmlH2Element, HtmlH3Element, HtmlH4Element, HtmlH5Element, HtmlH6Element, HtmlHeadElement,
+    HtmlHeaderElement, HtmlHGroupElement, HtmlHrElement, HtmlHtmlElement, HtmlIElement,
+    HtmlIFrameElement, HtmlImageElement, HtmlInputElement, HtmlInsElement, HtmlKbdElement,
+    HtmlLabelElement, HtmlLegendElement, HtmlLiElement, HtmlLinkElement, HtmlMainElement,
+    HtmlMapElement, HtmlMarkElement, HtmlMenuElement, HtmlMetaElement, HtmlMeterElement,
+    HtmlNavElement, HtmlNoScriptElement, HtmlObjectElement, HtmlOlElement, HtmlOptGroupElement,
+    HtmlOptionElement, HtmlOutputElement, HtmlParagraphElement, HtmlPictureElement, HtmlPreElement,
+    HtmlProgressElement, HtmlQElement, HtmlRpElement, HtmlRtElement, HtmlRubyElement, HtmlSElement,
+    HtmlSampElement, HtmlScriptElement, HtmlSearchElement, HtmlSectionElement, HtmlSelectElement,
+    HtmlSelectedContentElement, HtmlSlotElement, HtmlSmallElement, HtmlSourceElement,
+    HtmlSpanElement, HtmlStrongElement, HtmlStyleElement, HtmlSubElement, HtmlSummaryElement,
+    HtmlSupElement, HtmlTableElement, HtmlTBodyElement, HtmlTdElement, HtmlTemplateElement,
+    HtmlTextAreaElement, HtmlTFootElement, HtmlThElement, HtmlTHeadElement, HtmlTimeElement,
+    HtmlTitleElement, HtmlTrElement, HtmlTrackElement, HtmlUElement, HtmlUlElement, HtmlVarElement,
+    HtmlVideoElement, HtmlWbrElement, HtmlUnknownElement {
+    val Name: string
+    private val children = ArrayList<HtmlNode>()
+    private val attributes = ArrayList<HtmlAttribute>()
+    internal init(name: string) { Name = name }
+    /// Constructs an element from decoded attributes and ordered child nodes.
+    static func Create(name: string, attributes: HtmlAttribute[], children: HtmlNode[]) -> Result<HtmlElement, HtmlConstructionError> {
+        if !ValidName(name, true) { return Failure(HtmlConstructionError(name, "Invalid element name")) }
+        let element = FromName(name.ToLowerInvariant())
+        if children.Length > 0 && element.IsVoid { return Failure(HtmlConstructionError(name, "Void elements cannot have children")) }
+        for attribute in attributes {
+            if !ValidName(attribute.Name, false) { return Failure(HtmlConstructionError(attribute.Name, "Invalid attribute name")) }
+            let key = attribute.Name.ToLowerInvariant()
+            if element.HasAttribute(key) { return Failure(HtmlConstructionError(key, "Duplicate attribute")) }
+            element.AppendAttribute(HtmlAttribute(key, attribute.Value))
+        }
+        for child in children {
+            if child is HtmlDocument { return Failure(HtmlConstructionError(name, "A document cannot be an element child")) }
+            element.Append(child)
+        }
+        return Ok(element)
+    }
+
+    private static func ValidName(name: string, tag: bool) -> bool {
+        let bytes = name.Utf8Bytes
+        if bytes.Length == 0 { return false }
+        for i in 0..bytes.Length {
+            let b = (int)bytes[i]
+            if (b >= 65 && b <= 90) || (b >= 97 && b <= 122) { continue }
+            if tag && i == 0 { return false }
+            if (b >= 48 && b <= 57) || b == 45 || b == 58 || b == 95 { continue }
+            return false
+        }
+        return true
+    }
+
+    /// Indicates whether the HTML reader treats this tag as void, including legacy param.
+    val IsVoid: bool => IsVoidName(Name)
+
+    internal static func IsVoidName(name: string) -> bool => match name {
+        "area" or "base" or "br" or "col" or "embed" or "hr" or "img" or "input" or "link" or "meta" or "param" or "source" or "track" or "wbr" => true
+        _ => false
+    }
+
+    // Both callers supply a nonempty normalized name. Dispatch by initial to bound string comparisons.
+    internal static func FromName(name: string) -> HtmlElement {
+        match (int)name.Utf8Bytes[0] {
+            97 => match name {
+                "a" => HtmlAnchorElement()
+                "abbr" => HtmlAbbreviationElement()
+                "address" => HtmlAddressElement()
+                "area" => HtmlAreaElement()
+                "article" => HtmlArticleElement()
+                "aside" => HtmlAsideElement()
+                "audio" => HtmlAudioElement()
+                _ => HtmlUnknownElement(name)
+            }
+            98 => match name {
+                "b" => HtmlBElement()
+                "base" => HtmlBaseElement()
+                "bdi" => HtmlBdiElement()
+                "bdo" => HtmlBdoElement()
+                "blockquote" => HtmlBlockQuoteElement()
+                "body" => HtmlBodyElement()
+                "br" => HtmlBrElement()
+                "button" => HtmlButtonElement()
+                _ => HtmlUnknownElement(name)
+            }
+            99 => match name {
+                "canvas" => HtmlCanvasElement()
+                "caption" => HtmlCaptionElement()
+                "cite" => HtmlCiteElement()
+                "code" => HtmlCodeElement()
+                "col" => HtmlColElement()
+                "colgroup" => HtmlColGroupElement()
+                _ => HtmlUnknownElement(name)
+            }
+            100 => match name {
+                "data" => HtmlDataElement()
+                "datalist" => HtmlDataListElement()
+                "dd" => HtmlDdElement()
+                "del" => HtmlDelElement()
+                "details" => HtmlDetailsElement()
+                "dfn" => HtmlDfnElement()
+                "dialog" => HtmlDialogElement()
+                "div" => HtmlDivElement()
+                "dl" => HtmlDlElement()
+                "dt" => HtmlDtElement()
+                _ => HtmlUnknownElement(name)
+            }
+            101 => match name {
+                "em" => HtmlEmElement()
+                "embed" => HtmlEmbedElement()
+                _ => HtmlUnknownElement(name)
+            }
+            102 => match name {
+                "fieldset" => HtmlFieldSetElement()
+                "figcaption" => HtmlFigCaptionElement()
+                "figure" => HtmlFigureElement()
+                "footer" => HtmlFooterElement()
+                "form" => HtmlFormElement()
+                _ => HtmlUnknownElement(name)
+            }
+            104 => match name {
+                "h1" => HtmlH1Element()
+                "h2" => HtmlH2Element()
+                "h3" => HtmlH3Element()
+                "h4" => HtmlH4Element()
+                "h5" => HtmlH5Element()
+                "h6" => HtmlH6Element()
+                "head" => HtmlHeadElement()
+                "header" => HtmlHeaderElement()
+                "hgroup" => HtmlHGroupElement()
+                "hr" => HtmlHrElement()
+                "html" => HtmlHtmlElement()
+                _ => HtmlUnknownElement(name)
+            }
+            105 => match name {
+                "i" => HtmlIElement()
+                "iframe" => HtmlIFrameElement()
+                "img" => HtmlImageElement()
+                "input" => HtmlInputElement()
+                "ins" => HtmlInsElement()
+                _ => HtmlUnknownElement(name)
+            }
+            107 => match name {
+                "kbd" => HtmlKbdElement()
+                _ => HtmlUnknownElement(name)
+            }
+            108 => match name {
+                "label" => HtmlLabelElement()
+                "legend" => HtmlLegendElement()
+                "li" => HtmlLiElement()
+                "link" => HtmlLinkElement()
+                _ => HtmlUnknownElement(name)
+            }
+            109 => match name {
+                "main" => HtmlMainElement()
+                "map" => HtmlMapElement()
+                "mark" => HtmlMarkElement()
+                "menu" => HtmlMenuElement()
+                "meta" => HtmlMetaElement()
+                "meter" => HtmlMeterElement()
+                _ => HtmlUnknownElement(name)
+            }
+            110 => match name {
+                "nav" => HtmlNavElement()
+                "noscript" => HtmlNoScriptElement()
+                _ => HtmlUnknownElement(name)
+            }
+            111 => match name {
+                "object" => HtmlObjectElement()
+                "ol" => HtmlOlElement()
+                "optgroup" => HtmlOptGroupElement()
+                "option" => HtmlOptionElement()
+                "output" => HtmlOutputElement()
+                _ => HtmlUnknownElement(name)
+            }
+            112 => match name {
+                "p" => HtmlParagraphElement()
+                "picture" => HtmlPictureElement()
+                "pre" => HtmlPreElement()
+                "progress" => HtmlProgressElement()
+                _ => HtmlUnknownElement(name)
+            }
+            113 => match name {
+                "q" => HtmlQElement()
+                _ => HtmlUnknownElement(name)
+            }
+            114 => match name {
+                "rp" => HtmlRpElement()
+                "rt" => HtmlRtElement()
+                "ruby" => HtmlRubyElement()
+                _ => HtmlUnknownElement(name)
+            }
+            115 => match name {
+                "s" => HtmlSElement()
+                "samp" => HtmlSampElement()
+                "script" => HtmlScriptElement()
+                "search" => HtmlSearchElement()
+                "section" => HtmlSectionElement()
+                "select" => HtmlSelectElement()
+                "selectedcontent" => HtmlSelectedContentElement()
+                "slot" => HtmlSlotElement()
+                "small" => HtmlSmallElement()
+                "source" => HtmlSourceElement()
+                "span" => HtmlSpanElement()
+                "strong" => HtmlStrongElement()
+                "style" => HtmlStyleElement()
+                "sub" => HtmlSubElement()
+                "summary" => HtmlSummaryElement()
+                "sup" => HtmlSupElement()
+                _ => HtmlUnknownElement(name)
+            }
+            116 => match name {
+                "table" => HtmlTableElement()
+                "tbody" => HtmlTBodyElement()
+                "td" => HtmlTdElement()
+                "template" => HtmlTemplateElement()
+                "textarea" => HtmlTextAreaElement()
+                "tfoot" => HtmlTFootElement()
+                "th" => HtmlThElement()
+                "thead" => HtmlTHeadElement()
+                "time" => HtmlTimeElement()
+                "title" => HtmlTitleElement()
+                "tr" => HtmlTrElement()
+                "track" => HtmlTrackElement()
+                _ => HtmlUnknownElement(name)
+            }
+            117 => match name {
+                "u" => HtmlUElement()
+                "ul" => HtmlUlElement()
+                _ => HtmlUnknownElement(name)
+            }
+            118 => match name {
+                "var" => HtmlVarElement()
+                "video" => HtmlVideoElement()
+                _ => HtmlUnknownElement(name)
+            }
+            119 => match name {
+                "wbr" => HtmlWbrElement()
+                _ => HtmlUnknownElement(name)
+            }
+            _ => HtmlUnknownElement(name)
+        }
+    }
+
+    internal val ChildNodes: Sequence<HtmlNode> => children
+    internal val OrderedAttributes: Sequence<HtmlAttribute> => attributes
+
+    internal func Append(node: HtmlNode) { children.Add(node) }
+    internal func AppendAttribute(attribute: HtmlAttribute) { attributes.Add(attribute) }
+    func Nodes() -> Sequence<HtmlNode> => children.Copy()
+    func Attributes() -> Sequence<HtmlAttribute> => attributes.Copy()
+
+    func AttributeValue(name: string) -> Optional<string> {
+        let key = name.ToLowerInvariant()
+        for attribute in attributes {
+            if attribute.Name == key { return Some(attribute.Value) }
+        }
+        return None
+    }
+
+    /// Tests for an attribute by name, including boolean and empty-valued attributes.
+    func HasAttribute(name: string) -> bool => AttributeValue(name) is Some(_)
+
+    internal func FindById(id: string) -> Optional<HtmlElement> {
+        if AttributeValue("id") is Some(let value) && value == id { return Some(self) }
+        for node in children {
+            if node is HtmlElement child && child.FindById(id) is Some(let found) { return Some(found) }
+        }
+        return None
+    }
+
+    /// Returns matching descendants in document order, excluding this element.
+    func Descendants(name: string? = null) -> Sequence<HtmlElement> {
+        let result = ArrayList<HtmlElement>()
+        var key: string? = null
+        if name is string tag { key = tag.ToLowerInvariant() }
+        CollectDescendants(key, result)
+        return result
+    }
+
+    private func CollectDescendants(key: string?, result: ArrayList<HtmlElement>) {
+        for node in children {
+            if node is HtmlElement child {
+                if key is null || child.Name == key { result.Add(child) }
+                child.CollectDescendants(key, result)
+            }
+        }
+    }
+
+    /// Finds the first matching descendant. The receiver can match an ancestor step.
+    func QuerySelector(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError> =>
+        FindFirst(selector, false)
+
+    /// Returns all matching descendants in document order.
+    func QuerySelectorAll(selector: string) -> Result<Sequence<HtmlElement>, HtmlSelectorError> =>
+        FindAll(selector, false)
+
+    internal func FindFirst(selector: string, includeSelf: bool) -> Result<Optional<HtmlElement>, HtmlSelectorError> {
+        let steps = HtmlSelectorReader(selector).Read()?
+        let matches = ArrayList<HtmlElement>()
+        if CollectMatches(steps, 0, includeSelf, matches, true) { return Ok(Some(matches[0])) }
+        return Ok(None)
+    }
+
+    internal func FindAll(selector: string, includeSelf: bool) -> Result<Sequence<HtmlElement>, HtmlSelectorError> {
+        let steps = HtmlSelectorReader(selector).Read()?
+        let matches = ArrayList<HtmlElement>()
+        _ = CollectMatches(steps, 0, includeSelf, matches, false)
+        return Ok(matches)
+    }
+
+    private func CollectMatches(steps: ArrayList<HtmlSelectorStep>, index: int, includeSelf: bool,
+        matches: ArrayList<HtmlElement>, firstOnly: bool) -> bool {
+        var next = index
+        if steps[index].Matches(self) {
+            if index + 1 < steps.Count { next += 1 }
+            else if includeSelf {
+                matches.Add(self)
+                if firstOnly { return true }
+            }
+        }
+        for node in children {
+            if node is HtmlElement child && child.CollectMatches(steps, next, true, matches, firstOnly) { return true }
+        }
+        return false
+    }
+
+    func Element(name: string) -> Optional<HtmlElement> {
+        let key = name.ToLowerInvariant()
+        for node in children {
+            if node is HtmlElement child && child.Name == key { return Some(child) }
+        }
+        return None
+    }
+
+    func Elements(name: string? = null) -> Sequence<HtmlElement> {
+        let result = ArrayList<HtmlElement>()
+        for node in children {
+            if node is HtmlElement child && (name is null || child.Name == name!.ToLowerInvariant()) {
+                result.Add(child)
+            }
+        }
+        return result
+    }
+
+    /// Concatenates descendant text in document order.
+    val Value: string {
+        get {
+            var value = ""
+            for node in children {
+                if node is HtmlText text { value += text.Value }
+                else if node is HtmlElement child { value += child.Value }
+            }
+            return value
+        }
+    }
+}

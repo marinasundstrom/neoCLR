@@ -12,6 +12,7 @@
     <Compile Include="../../../../tools/testing/NeoCLR.Testing/NeoClr/Testing/TestAttribute.rvn" />
     <Compile Include="$(NeoClrTestRegistry)" />
     <Compile Include="../../../../tools/testing/NeoCLR.Testing/NeoClr/RuntimeTests/Main.rvn" />
+    <Compile Include="NeoClr/RuntimeTests/HtmlConstructionTests.rvn" />
     <Compile Include="NeoClr/RuntimeTests/HtmlDocumentTests.rvn" />
     <Compile Include="NeoClr/RuntimeTests/HtmlElementTests.rvn" />
     <Compile Include="NeoClr/RuntimeTests/HtmlSelectorTests.rvn" />

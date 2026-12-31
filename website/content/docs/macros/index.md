@@ -16,6 +16,8 @@ Reference the neoCLR macro project and import `Raven.Macros.*` to use `html!`.
 The expression returns an [HtmlElement](/docs/api/System/Web/Html/HtmlElement/) that you can query directly.
 Write one root element. Use `$name` or `${expression}` in text and attribute values.
 Interpolated values are escaped, so angle brackets in a label stay part of its text.
+Import `System.Web.Html.Elements.*` to match a concrete type such as `HtmlOptionElement`.
+Pass the resulting node to `HtmlWriter.WriteNode` to write it into a larger page.
 
 ```raven
 let label = "Tea & <coffee>"

@@ -10,7 +10,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Shipping opens and submits its quote form through an in-process web application factory. The new read-only HTML node API in `System.Web.Html` exposes ordered children, decoded text and attribute lookup. Shipping uses `GetElementById`, `Descendants` and `HasAttribute` to verify that pounds remain the only selected price unit after a validation error. Scoped `QuerySelector` and `QuerySelectorAll` support compound and descendant selectors. Shipping locates the rendered price with `.result strong`. The dedicated HTML unit test project covers parsing, element queries and writing. The Neo.Web guide compares direct handler calls, in-process HTTP, live-server checks and browser tests with runnable Shipping examples.
 
-- The Field Notes writer macro is now named `template!`, including nested list templates. The shared Raven macro project provides `html!` to construct a queryable `HtmlElement` from HTML with escaped text and attribute splices.
+- The Field Notes writer macro is now named `template!`, including nested list templates. The shared Raven macro project provides `html!` to construct a queryable `HtmlElement` from HTML with escaped text and attribute splices. Standard tags now have concrete types under `System.Web.Html.Elements`, with a fallback for unknown names. `HtmlElement.Create` validates construction, and `HtmlWriter.WriteNode` streams a complete subtree.
 
 - Fixed 610 missing website cross-reference destinations for property and indexer accessors. The website build now verifies every cross-reference path and fragment before replacing the published output.
 

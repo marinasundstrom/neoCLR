@@ -953,9 +953,15 @@ Created. Request binding, manual results and other formatters keep their own rul
 
 [Native application isolation tests](../docs/validation/web-json-options-20261212/README.md)
 
-## Reading HTML nodes (development)
+## The HTML DOM (development)
+
+`HtmlNode` represents an item in the document tree. A document exposes its root element, an element contains ordered elements and text, and a text node holds decoded character data. Use `Nodes()` when mixed content matters and `Elements()` when you only need child elements.
 
 `System.Web.Html.HtmlDocument.Parse(source)` returns a document or an `HtmlParseError` with a UTF-8 byte offset and diagnostic message. The read-only tree follows the XML node API. Use `Root`, `Nodes()`, `Element(name)`, `Elements(name)`, `Attributes()`, `AttributeValue(name)` and `Value`. Child sequences preserve document order. An absent attribute returns `None`. A boolean attribute returns an empty string. Use `HasAttribute(name)` to check its presence.
+
+`HtmlElement` is the sealed base type for parsed and constructed elements. Import `System.Web.Html.Elements.*` when you need a named type. For example, an `HtmlOptionElement` exposes the presence of the selected attribute through `Selected`. Custom and unknown tags produce an `HtmlUnknownElement` with their normalized name. The named types cover the standard HTML tags in the [HTML element index](https://html.spec.whatwg.org/multipage/indices.html#elements-3).
+
+Use `HtmlElement.Create(name, attributes, children)` to build a tree from decoded values. It rejects invalid names, duplicate attributes, children on a void element, and a document supplied as a child. Use `HtmlWriter.WriteNode(node)` to stream a document root, element or text node into an open page. The writer validates its supported names and content before writing, escapes decoded values once and reports output errors.
 
 `document.GetElementById(id)` searches the root and its descendants for the first exact, case-sensitive ID. An empty or missing ID returns `None`. Use `element.Descendants()` to visit all nested elements in document order or `element.Descendants("option")` to select by tag name. Both forms exclude the starting element.
 
@@ -976,6 +982,7 @@ can close the innermost one. The caller flushes or closes the destination.
 | `StartElement(name: string)` | Begins a start tag. Supply a trusted lowercase ASCII name starting with a letter. Subsequent characters may also include digits, hyphens, underscores and colons. |
 | `WriteAttribute(name: string, value: string)` | Writes a double-quoted attribute while the start tag is open. Uses the same name grammar and escapes ampersand, angle brackets and the double quote. |
 | `WriteText(text: string)` | Finishes any open start tag and writes character data. Escapes ampersand and angle brackets, preserving quotes and Unicode text. |
+| `WriteNode(node: HtmlNode)` | Writes the subtree at the current content position. `HtmlWriteError.InvalidNode` leaves the writer usable. `HtmlWriteError.Stream` carries the underlying stream error and may leave partial output. |
 | `EndElement()` | Emits the matching end tag. For a void element such as `br` or `img`, finishes the start tag only. |
 
 Each operation returns `Result<unit, StreamError>`. A failed destination may

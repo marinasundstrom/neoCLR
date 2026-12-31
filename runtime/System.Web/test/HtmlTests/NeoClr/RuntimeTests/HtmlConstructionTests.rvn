@@ -1,0 +1,34 @@
+module NeoClr.RuntimeTests
+
+import System.*
+import System.Introspection.*
+import System.Result.*
+import System.Web.Html.*
+import System.Web.Html.Elements.*
+import NeoClr.Testing.*
+
+[Test]
+func `Parsed standard tags have distinct types and unknown tags retain their names`() -> Result<unit, TestFailure> {
+    let root = HtmlDocument.Parse("<FORM><H1>Units</H1><h2>Mass</h2><parcel-unit></parcel-unit></FORM>")!.Root
+    Assert.True(typeof(HtmlElement).IsClosedHierarchy, "Element hierarchy is closed")?
+    Assert.True(root is HtmlFormElement, "Case-insensitive form tag")?
+    Assert.True(root.Element("h1")! is HtmlH1Element, "First-level heading")?
+    Assert.True(root.Element("h2")! is HtmlH2Element, "Second-level heading")?
+    let custom = root.Element("parcel-unit")!
+    Assert.True(custom is HtmlUnknownElement, "Custom element fallback")?
+    return Assert.Equal("parcel-unit", custom.Name)
+}
+
+[Test]
+func `Element construction validates names attributes and void content`() -> Result<unit, TestFailure> {
+    let child = HtmlText("lb")
+    let element = HtmlElement.Create("OPTION", [HtmlAttribute("SELECTED", "")], [child])!
+    Assert.True(element is HtmlOptionElement option && option.Selected, "Typed selected option")?
+    Assert.Equal("lb", element.Value)?
+    Assert.True(HtmlElement.Create("input", [], [child]) is Failure(_), "Void elements cannot have text")?
+    let document = HtmlDocument.Parse("<main></main>")!
+    Assert.True(HtmlElement.Create("div", [], [document]) is Failure(_), "A document is a root node")?
+    Assert.True(HtmlElement.Create("x y", [], []) is Failure(_), "Invalid tag")?
+    Assert.True(HtmlElement.Create("p", [HtmlAttribute("a b", "")], []) is Failure(_), "Invalid attribute")?
+    return Assert.True(HtmlElement.Create("p", [HtmlAttribute("ID", "a"), HtmlAttribute("id", "b")], []) is Failure(_), "Duplicate attribute")
+}

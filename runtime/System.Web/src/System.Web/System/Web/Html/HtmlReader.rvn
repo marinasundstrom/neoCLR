@@ -76,11 +76,8 @@ internal class HtmlReader {
         if depth > 64 { return Failure(HtmlParseError(position, "Element nesting exceeds 64")) }
         let name = Name()
         if name.IsEmpty { return Failure(HtmlParseError(position, "Expected element name")) }
-        let element = HtmlElement(name)
-        let empty = match name {
-            "area" or "base" or "br" or "col" or "embed" or "hr" or "img" or "input" or "link" or "meta" or "param" or "source" or "track" or "wbr" => true
-            _ => false
-        }
+        let element = HtmlElement.FromName(name)
+        let empty = element.IsVoid
         while true {
             SkipSpace()
             if Take(">") || (empty && Take("/>")) { break }
