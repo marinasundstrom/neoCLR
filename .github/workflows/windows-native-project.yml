@@ -54,7 +54,7 @@ jobs:
         with:
           dotnet-version: |
             10.0.x
-            11.0.100-rc.1.26425.128
+            11.0.x
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-python@v5
         with:
@@ -97,12 +97,13 @@ jobs:
           if (-not $vs) { throw 'MSVC x64 tools not found' }
           cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && python scripts/validate-windows-project.py --bundle target/qualified/neoclr-native-poc --output target/windows-project-validation"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Qualify HTTP client with the same packaged tools
+      - name: Qualify HTTP client with the selected backend
         shell: pwsh
         run: |
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           if (!$vs) { throw 'MSVC x64 tools not found' }
-          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && python scripts/validate-native-client-project.py --bundle target/qualified/neoclr-native-poc --packaged-tools --output target/windows-client-validation"
+          $clientTools = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '--packaged-tools' } else { '' }
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && python scripts/validate-native-client-project.py --bundle target/qualified/neoclr-native-poc $clientTools --output target/windows-client-validation"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Qualify changed library consumers with packaged tools
         shell: pwsh
