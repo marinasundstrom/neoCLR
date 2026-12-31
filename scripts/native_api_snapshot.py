@@ -77,7 +77,11 @@ def validate_source_links(source, repository):
         if page.is_file():
             links.feed(page.read_text())
         file_url = base + declaration
-        anchored = re.compile(r'(?:' + '|'.join(map(re.escape, (file_url, declaration_base + declaration))) + r')#L[1-9][0-9]*')
+        # A focused library refresh can pin its source independently of the rest of the site.
+        revision = repository.get('declarationRevisions', {}).get(declaration)
+        source_base = (repository['url'].rstrip('/') + '/blob/' + quote(revision, safe='') + '/'
+                       if revision else declaration_base)
+        anchored = re.compile(r'(?:' + '|'.join(map(re.escape, (file_url, source_base + declaration))) + r')#L[1-9][0-9]*')
         if not any(href == file_url or href and anchored.fullmatch(href) for href in links.hrefs):
             raise ValueError('Native API declaration source link missing or incorrect: ' + relative)
 

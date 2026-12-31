@@ -4193,3 +4193,7 @@ RavenDoc generates separate equality and inequality pages for `Rate<TNumerator, 
 [DisplayAttribute](/docs/api/Neo/Localization/DisplayAttribute/) and [GetDisplayName](/docs/api/Neo/Localization/EnumDisplayExtensions/method_GetDisplayName.html) document localized enum labels and member-name fallback.
 
 The [FormatProvider reference](/docs/api/System/FormatProvider/) and the provider-based formatter signatures come from the native System.Runtime, Neo.Units and Neo.Humanizer images. The historical CLI scaffold retains the earlier formatting signatures.
+
+### PostgreSQL host selection (2026-12-31)
+
+The Shipping Compose qualification rebuilt System.Data.PostgreSql against the Preview 23 framework and rendered the PostgreSQL namespace, both database constructors, and the Resolve transport case from that build. The native reference manifest records the provider source tree and binary hash. Declaration links for a separately refreshed library can pin their own source revision while existing pages retain theirs. The SQL member guide documents lookup failure and the shared startup deadline.

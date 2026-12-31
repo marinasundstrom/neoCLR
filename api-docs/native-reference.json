@@ -4,9 +4,16 @@
   "sourceRepository": {
     "url": "https://github.com/marinasundstrom/neoCLR",
     "revision": "main",
-    "declarationRevision": "9a1161245170dfea0d5e25f6797ba7886783b53f"
+    "declarationRevision": "9a1161245170dfea0d5e25f6797ba7886783b53f",
+    "declarationRevisions": {
+      "runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/PostgresNamedParameters.rvn": "078a8e58b23a15a2ce51337ed15ca58aed26e99f",
+      "runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/PostgresConnection.rvn": "078a8e58b23a15a2ce51337ed15ca58aed26e99f",
+      "runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/Wire.rvn": "078a8e58b23a15a2ce51337ed15ca58aed26e99f",
+      "runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/PostgresTransportError.rvn": "078a8e58b23a15a2ce51337ed15ca58aed26e99f",
+      "runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/PostgresDatabase.rvn": "078a8e58b23a15a2ce51337ed15ca58aed26e99f"
+    }
   },
-  "sha256": "f48916241be4824b8589ffd0c433d42a37fcf6e55b60db758b665597724af2af",
+  "sha256": "3ed065754eede933b4023eac741dafd43bd764c5ab14295e46a2622e28364160",
   "librarySourceRevision": "System.Web source tree b5c8fce9b75307912353f576749d0cac0427979f, System.Data source tree a5d7f15ba0591a6d2b83125c38ffda6f8a462c3c",
   "compilerRevision": "Mixed native inputs. See libraryArtifacts and inputBundles.",
   "libraryBuildEvidence": {
@@ -35,7 +42,7 @@
     "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
     "Neo.Options.dll": "ce560c577fac6b4d14cfbe9c906248e0c4e682ffe7a30a2c43af64dd3e2a13c0",
     "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
-    "System.Data.PostgreSql.dll": "0d96d9f8f64ef3a6acb0ac02adc31647d01cbb01fa2de6ff8ac0cfe8465dfe23",
+    "System.Data.PostgreSql.dll": "76268a19abd826187fb6ea438ade61460ee6a1e54ea94cf024e4ce213015366e",
     "Neo.Web.dll": "bd225441a2208cf8158ead87dc49a02a2f225d5260c82ed1aa3259961f95c877",
     "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
     "Neo.Units.dll": "c653f6c6401482650baf9389d47b9eccc6aae246367e949ef6469e44187ed9f1",
@@ -52,8 +59,7 @@
       "baseSourceRevision": "636a959b5389361d2b5675c63c9a98f49b76e491",
       "baseCompilerRevision": "8740e4306577bac46c81a811e5a7e879d8e1e6cb",
       "artifacts": [
-        "Neo.Web.dll",
-        "System.Data.PostgreSql.dll"
+        "Neo.Web.dll"
       ]
     },
     {
@@ -101,6 +107,15 @@
       "sourcePath": "runtime/System.Data/src/System.Data",
       "compilerEntryAssemblySha256": "1c38d5e31a83e56f44fba37144d1697c23f2f19e71cc13fb013f0cd0d8c146c6",
       "compilerCodeAnalysisSha256": "9491a0cb6e89c3eedcb805f627bfd31906c1e52d69b2033c5a0822de31a33157"
+    },
+    {
+      "artifacts": [
+        "System.Data.PostgreSql.dll"
+      ],
+      "sourceTree": "3510b86bc5117508a5c0c3b8399be13d24da353d",
+      "sourcePath": "runtime/System.Data.PostgreSql/src/System.Data.PostgreSql",
+      "sourceRevision": "078a8e58b23a15a2ce51337ed15ca58aed26e99f",
+      "compilerRevision": "90ea405830c6d97259f4ef72f717714223912b87"
     }
   ]
 }

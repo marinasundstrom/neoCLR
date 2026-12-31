@@ -22,7 +22,10 @@ RUN rvnc neoclr --project samples/web/shipping/ShippingQuotes.rvnproj --no-build
     mkdir -p /app /runtime/bin /runtime/lib && cd samples/web/shipping && \
     cp -R bin/neoclr/ShippingQuotes.dll account public resources quote.html /app/ && \
     cp "$NeoClrBundleRoot"/bin/* /runtime/bin/ && \
-    cp "$NeoClrBundleRoot"/lib/*.dll "$NeoClrBundleRoot"/lib/System.runtime.neox "$NeoClrBundleRoot"/lib/bundle.json /runtime/lib/
+    cp "$NeoClrBundleRoot"/lib/*.dll "$NeoClrBundleRoot"/lib/System.runtime.neox /runtime/lib/ && \
+    hash=$(sha256sum /runtime/lib/System.Data.PostgreSql.dll | cut -d' ' -f1) && \
+    sed -E "s/(\"System\.Data\.PostgreSql\.dll\": \")[0-9a-f]{64}/\1$hash/" "$NeoClrBundleRoot/lib/bundle.json" > /runtime/lib/bundle.json && \
+    cp -R "$NeoClrBundleRoot"/LICENSE "$NeoClrBundleRoot"/THIRD_PARTY_NOTICES.md "$NeoClrBundleRoot"/licenses /runtime/
 
 FROM mcr.microsoft.com/dotnet/runtime-deps:10.0
 COPY --from=build /runtime /opt/neoclr

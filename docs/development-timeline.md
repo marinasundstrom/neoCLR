@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-31 — Ship the Compose setup with the Shipping sample
+
+Robert requested a Linux x64 default-JIT Shipping container backed by PostgreSQL and asked to include the setup in the sample once it worked. The assistant used a runtime-only image and a private database network, made the app's bind address and database host configurable, and preserved the loopback defaults. Through the published port, the home page and stylesheet returned HTTP 200. Posting 2.5 kg to Sweden returned SEK 120.00 in English and 120,00 SEK in Swedish. Restarting the Compose app preserved the database and returned the same English quote. The shared instance on port 5080 continued serving throughout. See the [sample instructions](../samples/web/shipping/README.md#run-with-docker-compose).
+
 ## 2026-12-31 — Start Linux qualification with the installed SDK
 
 After Preview 23 shipped, Robert asked to compile and run the same sample from a clean Linux x64 SDK installation. The assistant used Preview 23’s Echo project and managed framework inputs, built the CLI and Cranelift backend for Linux, and separated the default JIT’s host requirements from the closed-image backend. The [Linux SDK guide](linux-x64-jit.md) records the consumer test and its scope.
