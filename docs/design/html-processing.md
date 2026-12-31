@@ -18,6 +18,10 @@ A view identifies a node by its owning document and its position within that doc
 
 Ownership is part of the API. A retained view keeps its document alive. Detaching a subtree should copy its descendants, attributes and text into independently owned storage so the source can be collected. The [selected-option benchmark](../../benchmarks/html-dom/retention/README.md) exercises the difference for one option. A writer should be able to consume either a view or a detached subtree in document order, while direct writer calls continue to support pages that need no tree.
 
+## Query evaluation
+
+Typed results and evaluation order are separate API choices. `Nodes()` walks direct children and creates a view as each child is accessed. `QuerySelector` stops at the first matching row. `QuerySelectorAll` scans its scope and returns a snapshot of typed matches in document order.
+
 ## Rendering from a component framework
 
 A server-rendered component can accept a writer and emit its part of a page. Its parent owns the surrounding markup and destination. Components can also return or accept a subtree when callers need to inspect, compose or reuse content. Both operations can occur in the same response. For example, given an open writer and an option supplied by a child component:
