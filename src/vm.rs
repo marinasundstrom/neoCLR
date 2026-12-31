@@ -3977,7 +3977,19 @@ fn interpret_instructions_with_dispatch(
                 FrameService::Bound(call) => Some(call),
                 _ => None,
             };
-            let FrameService::Instruction(op) = operation;
+            #[cfg_attr(
+                not(feature = "experimental-entry-tier"),
+                allow(clippy::infallible_destructuring_match)
+            )]
+            let op = match operation {
+                FrameService::Instruction(op) => op,
+                #[cfg(feature = "experimental-entry-tier")]
+                FrameService::Bound(call) => &call.instruction,
+                #[cfg(feature = "experimental-entry-tier")]
+                FrameService::PopCondition => {
+                    return Ok(Some(Value::Boolean(branch_condition(frame)?)));
+                }
+            };
             match op {
                 Op::Unaligned(_) => (),
                 Op::Int(n) => frame.stack.push(Value::Int32(*n)),
