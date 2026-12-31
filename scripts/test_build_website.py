@@ -483,16 +483,36 @@ class NativePreviewPublication(unittest.TestCase):
             staging.mkdir()
             (destination / 'owner').write_text('native previous')
             (staging / 'owner').write_text('legacy')
+            (staging / 'xref-map.json').write_text(json.dumps({
+                'P:Example.Item': 'indexer_Item.html',
+                'M:Example.get_Item': 'indexer_Item.html#item',
+            }))
 
             def integrate(command, check):
                 self.assertTrue(check)
                 self.assertEqual(command[-2:], ['--site', str(staging)])
                 self.assertEqual((destination / 'owner').read_text(), 'native previous')
                 (staging / 'owner').write_text('native updated')
+                (staging / 'indexer_Item.html').write_text('<h1 id="item">Item</h1>')
 
             with patch.object(build.subprocess, 'run', side_effect=integrate):
                 build.publish_site(staging, destination, root / 'audit')
             self.assertEqual((destination / 'owner').read_text(), 'native updated')
+
+    def test_unlinked_accessor_or_missing_anchor_blocks_publication(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            destination, staging = root / 'website', root / 'website-next'
+            destination.mkdir()
+            staging.mkdir()
+            (destination / 'owner').write_text('previous')
+            (staging / 'indexer_Item.html').write_text('<h1>Item</h1>')
+            for target in ['method_get_Item.html', 'indexer_item.html', 'indexer_Item.html#missing']:
+                with self.subTest(target=target):
+                    (staging / 'xref-map.json').write_text(json.dumps({'M:Example.get_Item': target}))
+                    with self.assertRaisesRegex(ValueError, 'M:Example.get_Item'):
+                        build.publish_site(staging, destination, None)
+                    self.assertEqual((destination / 'owner').read_text(), 'previous')
 
     def test_failed_overlay_preserves_visible_site(self):
         with tempfile.TemporaryDirectory() as temporary:

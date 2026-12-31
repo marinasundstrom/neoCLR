@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
+- Fixed 610 missing website cross-reference destinations for property and indexer accessors. The website build now verifies every cross-reference path and fragment before replacing the published output.
+
 - The website keeps **Browse** and **On this page** below the header as you scroll on small screens. Browse opens the guide or API tree, and On this page highlights the section you are reading.
 
 - The Guides menu now groups benchmark reports and links to the file I/O walkthrough. Storage, cancellation and equality examples show the relevant source or expected results without requiring an older SDK. The archived sensor transformer, provider and queued read projects remain in the repository.

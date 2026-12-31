@@ -440,11 +440,30 @@ def refresh_release_links(site, release_url):
             path.write_text(updated)
 
 
+def check_xref_targets(site):
+    """Check the final public routes, including IDs never linked from HTML."""
+    targets = json.loads((site / 'xref-map.json').read_text())
+    pages = {path.relative_to(site).as_posix() for path in site.rglob('*.html')}
+    anchors = {}
+    missing = []
+    for uid, target in targets.items():
+        page, _, fragment = target.partition('#')
+        if page in pages and fragment and page not in anchors:
+            parser = PageCheck()
+            parser.feed((site / page).read_text())
+            anchors[page] = parser.ids
+        if page not in pages or (fragment and fragment not in anchors[page]):
+            missing.append(f'{uid} -> {target}')
+    if missing:
+        raise ValueError(f'{len(missing)} missing cross-reference targets: ' + ', '.join(missing[:10]))
+
+
 def publish_site(staging, destination, audit):
     # Finish the selected reference before exposing any pages to the local server.
     if audit is not None:
         subprocess.run([sys.executable, str(ROOT / 'docs/experiments/native-library-documentation-audit/preview.py'),
                         str(audit), '--site', str(staging)], check=True)
+    check_xref_targets(staging)
     shutil.rmtree(destination, ignore_errors=True)
     staging.rename(destination)
 

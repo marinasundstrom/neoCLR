@@ -6,6 +6,20 @@ assembly/XML snapshot, content, styling and site configuration. The portable
 compiler checkout or full runtime release build. See the
 [build procedure](../api-docs/README.md#build-and-refresh).
 
+## Cross-reference targets
+
+RavenDoc indexes property and event accessors by their method IDs. Use the
+owning member page for each accessor. For example, both
+`M:System.Collections.SequenceAccess.get_Item` and
+`P:System.Collections.SequenceAccess.Item` lead to `indexer_Item.html`.
+A manual override for a property should also cover its published accessors.
+See `MethodInfo.FunctionType` in [manual member routes](../api-docs/manual-members.json).
+
+The website checks every path and fragment in `xref-map.json` after applying
+manual routes and the native reference overlay. A missing destination stops
+publication before the previous site is replaced. HTML link checks alone
+miss IDs that have no incoming links.
+
 ## Assembly sources
 
 `website/site.json` declares `apiInputs`, resolved relative to the repository root
