@@ -953,6 +953,12 @@ Created. Request binding, manual results and other formatters keep their own rul
 
 [Native application isolation tests](../docs/validation/web-json-options-20261212/README.md)
 
+## Reading HTML nodes (development)
+
+`System.Web.Html.HtmlDocument.Parse(source)` returns a document or an `HtmlParseError` with a UTF-8 byte offset and diagnostic message. The read-only tree follows the XML node API. Use `Root`, `Nodes()`, `Element(name)`, `Elements(name)`, `Attributes()`, `AttributeValue(name)` and `Value`. Child sequences preserve document order. An absent attribute returns `None`. A boolean attribute returns an empty string.
+
+The reader accepts one explicitly nested root, an optional HTML doctype, void elements, comments inside elements, and quoted, unquoted or boolean attributes. It decodes amp, lt, gt, quot, apos, nbsp and &#39; references. Other references are retained literally. The supported depth is 64 elements. Browser tree repair, implied end tags, raw-text processing and CSS selectors are outside this first version.
+
 ## Writing HTML fragments (development)
 
 `System.Web.Html.HtmlWriter(output: SyncOutputStream)` writes UTF-8 directly to a

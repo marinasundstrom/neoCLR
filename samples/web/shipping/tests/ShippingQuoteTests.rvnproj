@@ -12,6 +12,11 @@
     <Compile Include="../QuoteViews.rvn" />
     <Compile Include="../../../../extensions/Neo.Web/test/Neo.Web.Tests/InProcessServer.rvn" />
     <Compile Include="../../../../tools/testing/NeoCLR.Testing/NeoClr/Testing/*.rvn" />
+    <Compile Include="../../../../extensions/Neo.Web/test/Neo.Web.Tests/WebApplicationFactory.rvn" />
+    <Compile Include="ShippingTestFixtures.rvn" />
+    <Compile Include="QuoteHandlerTests.rvn" />
+    <Compile Include="HtmlNodeTests.rvn" />
+    <Compile Include="QuoteIntegrationTests.rvn" />
     <Compile Include="Main.rvn" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,88 @@
+module System.Web.Html
+
+import System.*
+import System.Collections.*
+import System.Optional.*
+import System.Result.*
+
+/// An ordered node in a parsed HTML tree.
+public abstract class HtmlNode {
+    internal init() { }
+    abstract func Nodes() -> Sequence<HtmlNode>
+}
+
+/// Decoded character data.
+public class HtmlText : HtmlNode {
+    val Value: string
+    internal init(value: string): base() { Value = value }
+    override func Nodes() -> Sequence<HtmlNode> => ArrayList<HtmlNode>()
+}
+
+/// An HTML attribute. A boolean attribute has an empty value.
+public record class HtmlAttribute(val Name: string, val Value: string)
+
+/// A parsed element with ASCII-lowercase tag and attribute names.
+public class HtmlElement : HtmlNode {
+    val Name: string
+    private val children = ArrayList<HtmlNode>()
+    private val attributes = ArrayList<HtmlAttribute>()
+    internal init(name: string): base() { Name = name }
+    internal func Append(node: HtmlNode) { children.Add(node) }
+    internal func AppendAttribute(attribute: HtmlAttribute) { attributes.Add(attribute) }
+    override func Nodes() -> Sequence<HtmlNode> => children.Copy()
+    func Attributes() -> Sequence<HtmlAttribute> => attributes.Copy()
+
+    func AttributeValue(name: string) -> Optional<string> {
+        let key = name.ToLowerInvariant()
+        for attribute in attributes {
+            if attribute.Name == key { return Some(attribute.Value) }
+        }
+        return None
+    }
+
+    func Element(name: string) -> Optional<HtmlElement> {
+        let key = name.ToLowerInvariant()
+        for node in children {
+            if node is HtmlElement child && child.Name == key { return Some(child) }
+        }
+        return None
+    }
+
+    func Elements(name: string? = null) -> Sequence<HtmlElement> {
+        let result = ArrayList<HtmlElement>()
+        for node in children {
+            if node is HtmlElement child && (name is null || child.Name == name!.ToLowerInvariant()) {
+                result.Add(child)
+            }
+        }
+        return result
+    }
+
+    /// Concatenates descendant text in document order.
+    val Value: string {
+        get {
+            var value = ""
+            for node in children {
+                if node is HtmlText text { value += text.Value }
+                else if node is HtmlElement child { value += child.Value }
+            }
+            return value
+        }
+    }
+}
+
+/// A syntax error located by its zero-based UTF-8 byte offset.
+public record class HtmlParseError(val Offset: int, val Message: string)
+
+/// Reads an explicitly nested HTML document with one root element.
+public class HtmlDocument : HtmlNode {
+    val Root: HtmlElement
+    internal init(root: HtmlElement): base() { Root = root }
+    override func Nodes() -> Sequence<HtmlNode> {
+        let result = ArrayList<HtmlNode>()
+        result.Add(Root)
+        return result
+    }
+    static func Parse(source: string) -> Result<HtmlDocument, HtmlParseError> =>
+        HtmlReader(source).Read()
+}

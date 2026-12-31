@@ -1,0 +1,34 @@
+module NeoClr.WebTests
+
+import System.*
+import System.Concurrency.Tasks.*
+import System.Result.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+
+/// Owns an in-process application. Clients created by one factory share the host.
+class WebApplicationFactory {
+    private val server = InProcessServer()
+    private val app: WebApplication
+    private val lifetime: Task<Result<unit, WebError>>
+
+    init(configure: (WebApplicationBuilder) -> unit, map: (WebApplication) -> unit) {
+        use builder = WebApplication.CreateBuilder()
+        configure(builder)
+        builder.Services.AddSingleton<WebServer>(server)!
+        app = builder.Build()!
+        map(app)
+        lifetime = app.RunAsync()
+    }
+
+    func CreateClient() -> HttpClient => server.CreateClient()
+
+    async func StopAsync() -> Task<Result<unit, WebError>> {
+        app.Stop()
+        let outcome = await lifetime
+        app.Dispose()
+        server.Dispose()
+        return outcome
+    }
+}

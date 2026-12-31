@@ -79,15 +79,19 @@ The sample rates are illustrative. Accepted weights run from one gram to 1,000 k
 
 ## Test a shipping quote
 
+See [Choose how to test a web application](../../../website/content/features/neo-web/index.md#choose-how-to-test-a-web-application) for a comparison of handler calls, in-process HTTP, a running server and browser tests.
+
 Run the [NeoClr.Testing suite](tests/Main.rvn) from this directory in the repository checkout:
 
 ```sh
 ./run.sh test interpreter
 ```
 
-The direct tests pass a fake rate service to the same `Calculate` handler used by the app. They check the price and currency, verify that an invalid weight causes zero lookups, and simulate a rate service outage.
+The [handler tests](tests/QuoteHandlerTests.rvn) pass a fake rate service to the same `Calculate` handler used by the app. They check the price and currency, verify that an invalid weight causes zero lookups, and simulate a rate service outage.
 
-The pipeline test registers the fake in dependency injection and submits forms with `InProcessServer.CreateClient()`. It exercises routing, request localization, form decoding and HTML rendering for English, Swedish, and Spanish without opening a socket or starting PostgreSQL.
+The [HTTP integration tests](tests/QuoteIntegrationTests.rvn) use a `WebApplicationFactory` configured with the quote routes and a fake rate service. Each call to `CreateClient()` gets its own client against the same host. One client opens the quote page, reads the form method and action through `HtmlDocument.Parse`, posts the parcel, and checks the price element’s text. A second client submits the localization and validation cases. The suite awaits `StopAsync()` after the requests finish. The tests exercise routing, request localization, form decoding and HTML rendering for English, Swedish, and Spanish without opening a socket or starting PostgreSQL.
+
+The [HTML node tests](tests/HtmlNodeTests.rvn) check the parser independently of the app.
 
 For the full-server smoke test, start the app with the sample database as described above. The browser submits the Swedish form over HTTP with JavaScript disabled and checks that 2.5 kg to Sweden costs 120,00 SEK.
 

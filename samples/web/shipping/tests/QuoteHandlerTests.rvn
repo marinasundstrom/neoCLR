@@ -1,0 +1,42 @@
+import System.*
+import System.Concurrency.Tasks.*
+import System.Globalization.*
+import System.Result.*
+import System.Web.Http.*
+import Neo.Units.*
+import NeoClr.Testing.*
+
+func FormRequest(data: string) -> HttpServerRequest =>
+    HttpServerRequest.Create(HttpMethod.Post, "/quote", "test.local",
+        [HttpHeader("Content-Type", "application/x-www-form-urlencoded")], Form(data))!
+
+async func `The quote handler prices the parcel using the supplied rate service`(views: QuoteViews) -> Task<Result<unit, TestFailure>> {
+    let rates = TestShippingRates()
+    use request = FormRequest("country=se&weight=2.5")
+    let page = await Calculate(request, rates, views)
+    Assert.Equal(200, page.StatusCode)?
+    let QuoteContent.Priced(_, unitPrice, price) = page.Content else {
+        return Failure(TestFailure("Expected a priced parcel", "Priced", "other"))
+    }
+    Assert.True(unitPrice * Mass.One(MassUnit.Kilograms) == Money(48m, Currency.SEK), "500-gram tariff displayed per kilogram")?
+    Assert.True(price.Amount == 120m, "2.5 kg at 48 SEK/kg costs 120 SEK")?
+    Assert.Equal("SEK", price.Currency.Code)?
+    Assert.Equal(1, rates.Lookups)?
+    return Assert.Equal("SE", rates.LastCountry)
+}
+
+async func `The quote handler rejects zero weight before looking up a rate`(views: QuoteViews) -> Task<Result<unit, TestFailure>> {
+    let rates = TestShippingRates()
+    use invalid = FormRequest("country=SE&weight=0")
+    let invalidPage = await Calculate(invalid, rates, views)
+    Assert.Equal(400, invalidPage.StatusCode)?
+    return Assert.Equal(0, rates.Lookups)
+}
+
+async func `The quote handler returns 503 when the rate service is unavailable`(views: QuoteViews) -> Task<Result<unit, TestFailure>> {
+    let rates = TestShippingRates()
+    rates.Unavailable = true
+    use offline = FormRequest("country=SE&weight=2.5")
+    let offlinePage = await Calculate(offline, rates, views)
+    return Assert.Equal(503, offlinePage.StatusCode)
+}

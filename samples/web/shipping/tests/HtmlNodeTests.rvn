@@ -1,0 +1,18 @@
+import System.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Html.*
+import NeoClr.Testing.*
+
+[Test]
+func `HTML nodes preserve mixed text and form attributes`() -> Result<unit, TestFailure> {
+    let source = "<DIV>before<!-- ignored --><input REQUIRED id='parcel'><p>A &amp; <b>B</b></p>after</DIV>"
+    let root = HtmlDocument.Parse(source)!.Root
+    Assert.Equal("div", root.Name)?
+    Assert.Equal("beforeA & Bafter", root.Value)?
+    let input = root.Element("INPUT")!
+    Assert.Equal("", input.AttributeValue("required")!)?
+    Assert.Equal("parcel", input.AttributeValue("id")!)?
+    Assert.True(input.AttributeValue("disabled") is None, "Missing and empty attributes differ")?
+    return Assert.True(HtmlDocument.Parse("<p><b></p>") is Failure(_), "Mismatched tags fail parsing")
+}
