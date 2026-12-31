@@ -105,7 +105,7 @@ jobs:
           $clientTools = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '--bundle target/qualified/neoclr-native-poc --packaged-tools' } else { '' }
           cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && python scripts/validate-native-client-project.py $clientTools --output target/windows-client-validation"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Qualify changed library consumers with packaged tools
+      - name: Qualify library consumers against the selected framework
         shell: pwsh
         run: |
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -113,9 +113,17 @@ jobs:
           $bundle = 'target/qualified/neoclr-native-poc'
           cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && python docs/experiments/native-cryptography/validate-project.py --bundle $bundle --aot $bundle/bin/neoclr-codegen.exe --output target/windows-contract-validation/cryptography"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && python scripts/validate-native-json.py --bundle $bundle --packaged-tools --case json --output target/windows-contract-validation/json"
+          $consumerBundle = $bundle
+          $backend = "$bundle/bin/neoclr-codegen.exe"
+          $jsonTools = "--bundle $bundle --packaged-tools"
+          if ('${{ github.event_name }}' -ne 'workflow_dispatch') {
+            $consumerBundle = 'target/windows-client-validation/development toolchain/bundle'
+            $backend = 'target/debug/neoclr-codegen.exe'
+            $jsonTools = "--bundle `"$consumerBundle`""
+          }
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && python scripts/validate-native-json.py $jsonTools --case json --output target/windows-contract-validation/json"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python scripts/test-runtime-library.py --suite http-content-copy --mode interpreter --bundle $bundle --runtime $bundle/bin/neoclr.exe --aot $bundle/bin/neoclr-codegen.exe --output target/windows-contract-validation/content-copy
+          python scripts/test-runtime-library.py --suite http-content-copy --mode interpreter --bundle $consumerBundle --runtime "$consumerBundle/bin/neoclr.exe" --aot $backend --output target/windows-contract-validation/content-copy
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         if: always()

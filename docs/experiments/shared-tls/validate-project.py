@@ -23,6 +23,8 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     windows = platform.system() == 'Windows'
     runtime = bundle / ('bin/neoclr.exe' if windows else 'bin/neoclr')
+    policy = json.loads((bundle / 'manifest.json').read_text()).get('jit', {}).get('jitPolicy')
+    jit_options = ['--execution', 'closed-jit'] if policy == 'windows-compatibility' else []
     report = dict(passed=False, platform=platform.platform(), commands=[])
 
     def run(command, **kwargs):
@@ -45,7 +47,7 @@ def main():
         assert evidence['passed'] and evidence['managedTls']
         assert any(row.get('phase') == 'native-tls-build' for row in evidence['commands'])
         assembly = build / 'app.dll'
-        run([runtime, 'run', assembly])  # Default installed JIT.
+        run([runtime, 'run', assembly, *jit_options])
         catalog = json.loads((bundle / 'lib/bundle.json').read_text())
         context = ['--system', bundle / 'lib' / catalog['runtimeSeed'], '--object-root', bundle / 'lib/System.Runtime.dll']
         for name in catalog['assemblyNames']:
@@ -65,7 +67,7 @@ def main():
         assert plain_report['passed'] and not plain_report['managedTls']
         assert not any(row.get('phase') == 'native-tls-build' for row in plain_report['commands'])
         run([plain / ('app.exe' if windows else 'app')])
-        report.update(passed=True, modes=['interpreter', 'default-jit', 'aot'], standaloneExecution=True, unusedProviderOmitted=True,
+        report.update(passed=True, modes=['interpreter', 'closed-jit' if jit_options else 'default-jit', 'aot'], standaloneExecution=True, unusedProviderOmitted=True,
                       buildManifestSha256=hashlib.sha256((build / 'build.json').read_bytes()).hexdigest())
     finally:
         (output / 'validation.json').write_text(json.dumps(report, indent=2) + '\n')
