@@ -29,16 +29,29 @@ int32_t neoclr_clock_unix_ticks_v1(int64_t *output) {
 
 #ifdef _WIN32
 #include <windows.h>
-#ifdef _MSC_VER
-#pragma comment(lib, "mincore.lib") /* QueryUnbiasedInterruptTimePrecise */
-#endif
+
+/* The desktop host already imports Kernel32. The mincore umbrella import
+ * library would redirect unrelated host imports to additional API sets. */
+typedef VOID (WINAPI *precise_clock_fn)(PULONGLONG);
+static INIT_ONCE precise_clock_once = INIT_ONCE_STATIC_INIT;
+static precise_clock_fn precise_clock;
+
+static BOOL CALLBACK resolve_precise_clock(PINIT_ONCE once, PVOID parameter, PVOID *context) {
+    (void)once;
+    (void)parameter;
+    (void)context;
+    HMODULE kernel = GetModuleHandleW(L"kernel32.dll");
+    if (kernel) precise_clock = (precise_clock_fn)(void *)GetProcAddress(kernel, "QueryUnbiasedInterruptTimePrecise");
+    return TRUE;
+}
 #endif
 
 int32_t neoclr_clock_monotonic_ticks_v1(int64_t *output) {
     if (!output) return 3;
 #ifdef _WIN32
     ULONGLONG ticks;
-    QueryUnbiasedInterruptTimePrecise(&ticks);
+    if (!InitOnceExecuteOnce(&precise_clock_once, resolve_precise_clock, NULL, NULL) || !precise_clock) return 3;
+    precise_clock(&ticks);
     if (ticks > INT64_MAX) return 3;
     *output = (int64_t)ticks;
     return 0;
