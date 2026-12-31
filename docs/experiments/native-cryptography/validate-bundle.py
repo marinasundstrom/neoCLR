@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Qualify Raven cryptography through an installed bundle's default JIT path.
+"""Qualify Raven cryptography through an installed bundle's JIT host.
 
 Private IL/provider boundary cases remain in validate.py. Use the installed Raven
 library here so view and nominal array definitions come from one matched producer.
@@ -28,6 +28,7 @@ def main():
         if not path.is_relative_to(bundle) or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             raise ValueError('bundle file mismatch: ' + relative)
     runtime = bundle / manifest['runtime']
+    jit_options = ['--execution', 'closed-jit'] if sys.platform == 'win32' else []
     output.mkdir(parents=True, exist_ok=False)
     report = dict(passed=False, bundleManifestSha256=hashlib.sha256((bundle / 'manifest.json').read_bytes()).hexdigest(), commands=[])
 
@@ -43,10 +44,10 @@ def main():
         run([sys.executable, ROOT / 'scripts/test-runtime-library.py', '--bundle', bundle,
              '--runtime', runtime, '--output', suite, '--suite', 'cryptography', '--mode', 'jit'], timeout=600)
         report['ravenSuite'] = json.loads((suite / 'report.json').read_text())
-        result = run([runtime, 'run', suite / 'cryptography-build/app.dll'])
+        result = run([runtime, 'run', suite / 'cryptography-build/app.dll', *jit_options])
         if 'Tests: 3, passed: 3, failed: 0, skipped: 0' not in result.stdout:
-            raise RuntimeError('default JIT did not execute the complete cryptography suite')
-        report['defaultJit'] = True
+            raise RuntimeError('installed JIT did not execute the complete cryptography suite')
+        report['defaultJit'] = not jit_options
         report['passed'] = True
     finally:
         (output / 'validation.json').write_text(json.dumps(report, indent=2) + '\n')

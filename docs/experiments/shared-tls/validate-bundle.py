@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Qualify private TLS ownership through an installed bundle's default JIT path."""
+"""Qualify private TLS ownership through an installed bundle's JIT host."""
 import argparse
 import hashlib
 import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import sys
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -29,6 +30,7 @@ def main():
         if not path.is_relative_to(bundle) or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             raise ValueError('bundle file mismatch: ' + relative)
     runtime = bundle / manifest['runtime']
+    jit_options = ['--execution', 'closed-jit'] if sys.platform == 'win32' else []
     output.mkdir(parents=True, exist_ok=False)
     report = dict(passed=False, bundleManifestSha256=hashlib.sha256((bundle / 'manifest.json').read_bytes()).hexdigest(), cases=[], commands=[])
 
@@ -54,11 +56,11 @@ def main():
             # installed seed, public facade or compiler service mapping is implied.
             source.write_text('.module App\n.entry Main\n.function Main() -> Int32\n' + '\n'.join(locals_ + instructions) + '\nldc.i4 0\nret\n.end\n' + (ROOT / 'runtime/legacy/bootstrap/neoCLR/Runtime/Tls.neoil').read_text())
             run([runtime, 'assemble', source, binary, '--format', 'neox'])
-            result = run([runtime, 'run', binary], 1 if fault else 0)
+            result = run([runtime, 'run', binary, *jit_options], 1 if fault else 0)
             expected_fault = 'UserFault' if name.endswith('-fault-teardown') else 'RuntimeError'
             if fault and expected_fault not in result.stderr:
                 raise RuntimeError('Expected terminal Fault from installed host')
-            report['cases'].append(dict(name=name, defaultJit=True, exitCode=result.returncode))
+            report['cases'].append(dict(name=name, defaultJit=not jit_options, exitCode=result.returncode))
         report['passed'] = True
     finally:
         (output / 'validation.json').write_text(json.dumps(report, indent=2) + '\n')

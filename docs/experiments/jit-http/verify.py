@@ -75,7 +75,7 @@ def main():
             source = str(ROOT/'docs/experiments/aot-console'/name)
             if source not in host_command:
                 host_command.append(source)
-    report = dict(passed=False, jitViaRuntimeCli=via_cli, defaultJit=a.default_cli, sourceBaseRevision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+    report = dict(passed=False, jitViaRuntimeCli=via_cli, defaultJit=a.default_cli and not windows, sourceBaseRevision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
                   inputs={str(f):sha(f) for f in [jit,runtime,compiler,seed,*refs,lib/'Core.dll',lib/'ownership.json',HERE/'verify.py',ROOT/'docs/experiments/jit-managed/host.c']},
                   builds=[], artifacts={}, cases=[])
     commands = {}
@@ -183,10 +183,10 @@ def main():
                             'aot':[str(exe)],'interpreter':list(map(str,[runtime,'run',assembly,'--execution','interpreter',*context,'--instructions','100000000']))}
             report['artifacts'][name]=dict(source=str(source),sourceSha256=sha(source),assemblySha256=sha(assembly),objectSha256=sha(obj),executableSha256=sha(exe),commands=commands[name])
             if via_cli:
-                commands[name]['jit'] = list(map(str,[runtime,'run',assembly,'--execution','jit',
+                commands[name]['jit'] = list(map(str,[runtime,'run',assembly,'--execution','closed-jit' if windows else 'jit',
                     '--jit-compiler',jit,'--jit-host',host,*context]))
             if a.default_cli:
-                commands[name]['jit'] = list(map(str,[runtime,'run',assembly]))
+                commands[name]['jit'] = list(map(str,[runtime,'run',assembly,*(['--execution', 'closed-jit'] if windows else [])]))
             print('BUILT '+name,flush=True)
         raw_cases=[('greeting',valid,False,None),('fragmented',valid,True,None),
                    ('duplicate-length',b'GET /greeting HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\nContent-Length: 0\r\n\r\n',False,'Duplicate request Content-Length'),
