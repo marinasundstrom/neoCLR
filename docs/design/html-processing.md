@@ -2,6 +2,22 @@
 
 Shipping reads an HTTP response, locates a select element and checks which option carries the selected attribute. That operation needs tree order, tag names and a few attributes. It needs a decoded string only for the values it inspects. The public node and element types let us express those requirements independently of the parser's storage model.
 
+## Architecture decision
+
+Use one document-owned tree with overlapping node and element views. The parser owns the representation. It can change the layout of its rows, strings and attribute storage independently of the public DOM. The current compact-tree implementation is a benchmark prototype.
+
+Prefer read-only interfaces for the public contracts. In the proposed API, `HtmlElement` extends `HtmlNode`, so a writer or component that accepts a node can also accept an element. An element-specific contract such as `HtmlOptionElement` extends the element contract. Keep the built-in façade implementations closed and the row types concrete and internal. Factories, builders and the parser choose implementations. A component can depend on the smallest interface it needs.
+
+| View | What a caller can do |
+| --- | --- |
+| Node | Walk children and siblings in document order, including interleaved text and elements. A node representing an element can project to an element view. |
+| Element | Read the tag and attributes, run element queries and return to the same node. Traversing children or filtering by tag can operate directly on the storage. |
+| Typed element | Request tag-specific behavior, such as reading an option's selected state. Standard types belong under `System.Web.Html.Elements`. Custom and unknown tags still support the generic element API. |
+
+A view identifies a node by its owning document and its position within that document. Projecting an option to a node and back preserves that identity. Callers need no guarantee that successive projections reuse the same wrapper object. Resolve child views as traversal reaches them, and resolve the standard element type only when the caller uses the typed API.
+
+Ownership is part of the API. A retained view keeps its document alive. Detaching a subtree should copy its descendants, attributes and text into independently owned storage so the source can be collected. The [selected-option benchmark](../../benchmarks/html-dom/retention/README.md) exercises the difference for one option. A writer should be able to consume either a view or a detached subtree in document order, while direct writer calls continue to support pages that need no tree.
+
 ## Rendering from a component framework
 
 A server-rendered component can accept a writer and emit its part of a page. Its parent owns the surrounding markup and destination. Components can also return or accept a subtree when callers need to inspect, compose or reuse content. Both operations can occur in the same response. For example, given an open writer and an option supplied by a child component:
