@@ -131,18 +131,15 @@ pub(crate) fn check_call(
     source: &Module,
     target: &FunctionRef,
 ) -> Result<(), Fault> {
-    let resolve = || crate::vm::resolve_from(linked, target, &source.name);
+    let resolve = || crate::vm::reference_origin(linked, target, &source.name);
     #[cfg(all(feature = "experimental-framework-facts", target_os = "macos"))]
-    let function = crate::framework_facts::measured_resolution(1, resolve)?;
+    let origin = crate::framework_facts::measured_resolution(1, resolve)?;
     #[cfg(not(all(feature = "experimental-framework-facts", target_os = "macos")))]
-    let function = resolve()?;
-    if matches!(function.owner, Some(Type::Function(_))) {
-        return check_type(linked, source, function.owner.as_ref().unwrap());
+    let origin = resolve()?;
+    match origin {
+        crate::vm::ReferenceOrigin::Function(owner) => return check_type(linked, source, &owner),
+        crate::vm::ReferenceOrigin::Definition(id) => check_module(source, &id.module)?,
     }
-    let definition = function
-        .definition
-        .ok_or_else(|| Fault::new("missing function identity"))?;
-    check_module(source, &definition.module)?;
     if let Some(owner) = &target.owner {
         check_type(linked, source, owner)?;
     }

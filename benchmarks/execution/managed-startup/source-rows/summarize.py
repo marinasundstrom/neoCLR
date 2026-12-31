@@ -35,6 +35,8 @@ if __name__ == '__main__':
               'phase_columns':['elapsed_ns','cpu_ns','allocation_calls','requested_bytes','net_live_requested_bytes'],
               'resolver_columns':['calls','elapsed_ns','cpu_ns','allocation_calls','requested_bytes'],
               'runs':[]}
+    if any('identity_counts' in r for r in runs):
+        output['identity_count_columns'] = ['borrowed', 'materialized', 'failed', 'function_mapper_clones']
     framework = 'NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17'
     changed = list(args.work.glob('*/http/bin/neoclr/http.dll')) + [args.work/'sdk/lib/System.Runtime.dll']
     output['variant_sha256'] = {str(p.relative_to(args.work)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(changed)}
@@ -50,7 +52,7 @@ if __name__ == '__main__':
         if total:
             item['total'] = total
             item['framework'] = framework_total
-        if run['mode']=='audit':
+        if run['mode']=='audit' and 'identity_count_columns' not in output:
             output['audit_rows'] = rows
         if run['alloc'] and not run['detail']:
             item['max_source_bytes_at_release'] = max((-summarize(run, m)[0]['release'][-1] for m in rows), default=0)

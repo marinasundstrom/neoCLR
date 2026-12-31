@@ -496,6 +496,47 @@ thread_local! {
     static RESOLUTION: RefCell<[[u64;5];3]> = const {RefCell::new([[0;5];3])};
     static CLONE_DETAIL: std::cell::Cell<bool> = const {std::cell::Cell::new(false)};
 }
+#[derive(Clone, Copy, Default)]
+pub(crate) enum IdentityPolicy {
+    #[default]
+    Full,
+    Project,
+    Audit,
+}
+
+thread_local! {
+    static POLICY: std::cell::Cell<IdentityPolicy> = const {std::cell::Cell::new(IdentityPolicy::Full)};
+    static CALL_COUNTS: RefCell<[u64;4]> = const {RefCell::new([0;4])};
+}
+pub(crate) fn identity_policy() -> IdentityPolicy {
+    POLICY.get()
+}
+pub(crate) fn with_identity_policy<T>(
+    policy: IdentityPolicy,
+    source: &str,
+    run: impl FnOnce() -> T,
+) -> T {
+    struct Restore(IdentityPolicy);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            POLICY.set(self.0);
+        }
+    }
+    let guard = Restore(POLICY.replace(policy));
+    let value = run();
+    drop(guard);
+    let [borrowed, owned, failed, clones] = CALL_COUNTS.take();
+    if DETAIL.get() {
+        eprintln!("IDENTITY_COUNTS {source} {borrowed} {owned} {failed} {clones}");
+    }
+    value
+}
+pub(crate) fn identity_result(slot: usize) {
+    if DETAIL.get() {
+        CALL_COUNTS.with_borrow_mut(|n| n[slot] += 1);
+    }
+}
+
 pub(crate) struct CloneScope;
 impl CloneScope {
     pub(crate) fn begin(on: bool) -> Self {
@@ -509,6 +550,7 @@ impl Drop for CloneScope {
     }
 }
 pub(crate) fn clone_for_mapping(row: &Function) -> Function {
+    identity_result(3);
     if CLONE_DETAIL.get() {
         record_operation(2, || row.clone())
     } else {

@@ -505,13 +505,21 @@ pub(crate) fn validate_source_rows(
     );
     let elapsed = meter();
     crate::framework_facts::detail(detail);
-    let validation = if borrow {
-        crate::runtime_lookup::with_module(linked, || {
-            crate::references::validate_rows(linked, &header, rows.iter().map(Row::get))
-        })
-    } else {
-        crate::references::validate_uses(linked, &header)
+    use crate::framework_facts::IdentityPolicy;
+    let policy = match std::env::var("NEOCLR_REFERENCE_IDENTITY").as_deref() {
+        Ok("project") => IdentityPolicy::Project,
+        Ok("audit") => IdentityPolicy::Audit,
+        _ => IdentityPolicy::Full,
     };
+    let validation = crate::framework_facts::with_identity_policy(policy, &source.name, || {
+        if borrow {
+            crate::runtime_lookup::with_module(linked, || {
+                crate::references::validate_rows(linked, &header, rows.iter().map(Row::get))
+            })
+        } else {
+            crate::references::validate_uses(linked, &header)
+        }
+    });
     if detail {
         crate::framework_facts::finish_resolution(&source.name);
     }

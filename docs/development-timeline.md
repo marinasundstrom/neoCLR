@@ -12,6 +12,8 @@ The author asked which framework validation facts survive edits to the applicati
 
 The author directed the next experiment toward eliminating reconstruction on every launch. The assistant compared the source-normalization and reference-resolution phases separately and audited borrowed method rows against the materializing normalizer. The experiment keeps symbolic callee binding and checking of unused code in the original load scope. [Measurements, correctness checks and recommendation](../benchmarks/execution/managed-startup/source-rows/README.md)
 
+The author directed the reference checker to request the declaring identity and to preserve errors that body processing can report before overload selection finishes. The assistant used a shared candidate selector and an explicit owning fallback. The [experiment](../benchmarks/execution/managed-startup/declaring-identity/README.md) audits each selected member and effective owner against full resolution and compares local HTTP launches.
+
 ## 2026-12-31 — API contracts for application developers
 
 The author asked to separate application documentation from contributor

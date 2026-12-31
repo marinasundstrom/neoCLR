@@ -62,6 +62,15 @@ pub(crate) fn resolve(
     module: &Module,
     target: &FunctionRef,
 ) -> Result<crate::metadata::Function, Fault> {
+    Ok(resolve_view::<false>(module, target)?.into_owned())
+}
+
+type MethodView<'a> = std::borrow::Cow<'a, crate::metadata::Function>;
+
+fn resolve_view<'m, const BORROW: bool>(
+    module: &'m Module,
+    target: &FunctionRef,
+) -> Result<MethodView<'m>, Fault> {
     if let Some(owner @ Type::Function(_)) = &target.owner {
         let contract = if target.name == "$Function.get_Function" {
             crate::function_objects::function_getter(module, owner)?
@@ -80,12 +89,12 @@ pub(crate) fn resolve(
         {
             return Err(Fault::new("invalid Function member reference"));
         }
-        return Ok(contract);
+        return Ok(MethodView::Owned(contract));
     }
     if let Some(indexes) = crate::runtime_lookup::functions(module, &target.name) {
-        resolve_candidates(module, target, indexes.iter().copied())
+        resolve_candidates::<BORROW>(module, target, indexes.iter().copied())
     } else {
-        resolve_candidates(module, target, 0..module.functions.len())
+        resolve_candidates::<BORROW>(module, target, 0..module.functions.len())
     }
 }
 
@@ -94,6 +103,14 @@ pub(crate) fn resolve_from(
     target: &FunctionRef,
     source_module: &str,
 ) -> Result<crate::metadata::Function, Fault> {
+    Ok(resolve_from_view::<false>(module, target, source_module)?.into_owned())
+}
+
+fn resolve_from_view<'m, const BORROW: bool>(
+    module: &'m Module,
+    target: &FunctionRef,
+    source_module: &str,
+) -> Result<MethodView<'m>, Fault> {
     if target.definition.is_none() {
         let local: Vec<_> = module
             .functions
@@ -110,17 +127,121 @@ pub(crate) fn resolve_from(
             })
             .collect();
         if !local.is_empty() {
-            return resolve_candidates(module, target, local.into_iter());
+            return resolve_candidates::<BORROW>(module, target, local.into_iter());
         }
     }
-    resolve(module, target)
+    resolve_view::<BORROW>(module, target)
 }
 
-fn resolve_candidates(
-    module: &Module,
+pub(crate) enum ReferenceOrigin<'m> {
+    Definition(std::borrow::Cow<'m, crate::metadata::MemberId>),
+    Function(Type),
+}
+
+pub(crate) fn reference_origin<'m>(
+    module: &'m Module,
+    target: &FunctionRef,
+    source: &str,
+) -> Result<ReferenceOrigin<'m>, Fault> {
+    #[cfg(all(feature = "experimental-framework-facts", target_os = "macos"))]
+    let method = {
+        use crate::framework_facts::{IdentityPolicy, identity_policy};
+        let policy = identity_policy();
+        let result = match policy {
+            IdentityPolicy::Full => resolve_from_view::<false>(module, target, source),
+            IdentityPolicy::Project | IdentityPolicy::Audit => {
+                resolve_from_view::<true>(module, target, source)
+            }
+        };
+        if matches!(policy, IdentityPolicy::Audit) {
+            let full = resolve_from_view::<false>(module, target, source);
+            let identity = |f: &MethodView<'_>| (f.definition.clone(), f.owner.clone());
+            assert_eq!(full.as_ref().map(identity), result.as_ref().map(identity));
+        }
+        crate::framework_facts::identity_result(match &result {
+            Ok(MethodView::Borrowed(_)) => 0,
+            Ok(MethodView::Owned(_)) => 1,
+            Err(_) => 2,
+        });
+        result?
+    };
+    #[cfg(not(all(feature = "experimental-framework-facts", target_os = "macos")))]
+    let method = resolve_from_view::<false>(module, target, source)?;
+    let id = match method {
+        MethodView::Borrowed(row) => {
+            if let Some(owner @ Type::Function(_)) = &row.owner {
+                return Ok(ReferenceOrigin::Function(owner.clone()));
+            }
+            row.definition.as_ref().map(std::borrow::Cow::Borrowed)
+        }
+        MethodView::Owned(row) => {
+            if let Some(owner @ Type::Function(_)) = row.owner {
+                return Ok(ReferenceOrigin::Function(owner));
+            }
+            row.definition.map(std::borrow::Cow::Owned)
+        }
+    };
+    id.map(ReferenceOrigin::Definition)
+        .ok_or_else(|| Fault::new("missing function identity"))
+}
+
+// Sufficient condition for the empty method substitution to preserve the
+// operand. Defer transformations and possible errors to the existing mapper.
+fn unchanged_operand(ty: &Type, depth: usize) -> bool {
+    if depth > 32 {
+        return false;
+    }
+    match ty {
+        Type::FunctionReturn(_) | Type::MethodTypeParameter(_) => false,
+        Type::Tuple(_) => false, // Tuple reconstruction also validates element names.
+        Type::Union(parts)
+        | Type::Intersection(parts)
+        | Type::Constructed {
+            arguments: parts, ..
+        }
+        | Type::Scoped {
+            arguments: parts, ..
+        } => parts.iter().all(|t| unchanged_operand(t, depth + 1)),
+        Type::Array(t)
+        | Type::ArrayRef(t)
+        | Type::ByRef(t)
+        | Type::ReadOnlyByRef(t)
+        | Type::Ptr(t)
+        | Type::InterfaceRef(t) => unchanged_operand(t, depth + 1),
+        Type::Function(shape) => shape
+            .parameters
+            .iter()
+            .chain(std::iter::once(&shape.returns))
+            .all(|t| unchanged_operand(t, depth + 1)),
+        Type::Void
+        | Type::Single
+        | Type::Double
+        | Type::Int32
+        | Type::SByte
+        | Type::Byte
+        | Type::Int16
+        | Type::UInt16
+        | Type::Char
+        | Type::UInt32
+        | Type::Int64
+        | Type::UInt64
+        | Type::IntPtr
+        | Type::UIntPtr
+        | Type::Boolean
+        | Type::String
+        | Type::Value
+        | Type::RuntimeTypeHandle
+        | Type::Named(_)
+        | Type::TypeParameter(_)
+        | Type::SelfType => true,
+    }
+}
+
+fn resolve_candidates<'m, const BORROW: bool>(
+    module: &'m Module,
     target: &FunctionRef,
     indexes: impl Iterator<Item = usize>,
-) -> Result<crate::metadata::Function, Fault> {
+) -> Result<MethodView<'m>, Fault> {
     if target
         .generic_arguments
         .iter()
@@ -186,7 +307,7 @@ fn resolve_candidates(
                 ty.substitute_parameters(Some(arguments), Some(&target.generic_arguments))
             })?;
             instantiated.owner = target.owner.clone();
-            instantiated
+            MethodView::Owned(instantiated)
         } else {
             if target
                 .owner
@@ -195,12 +316,32 @@ fn resolve_candidates(
             {
                 continue;
             }
-            definition.map_types(|ty| ty.substitute_method_parameters(&target.generic_arguments))?
+            let mut can_borrow = BORROW
+                && target.generic_arguments.is_empty()
+                && definition.definition.is_some()
+                && definition.generic_arguments.is_empty()
+                && definition.function_type.is_none()
+                && definition.boxed_arguments.is_none();
+            if can_borrow {
+                definition.visit_type_uses(|ty, _| {
+                    can_borrow &= unchanged_operand(ty, 0);
+                    Ok(())
+                })?;
+            }
+            if can_borrow {
+                MethodView::Borrowed(definition)
+            } else {
+                MethodView::Owned(
+                    definition.map_types(|ty| {
+                        ty.substitute_method_parameters(&target.generic_arguments)
+                    })?,
+                )
+            }
         };
         if !target.generic_arguments.is_empty() {
             // Callers may still be symbolic; validate structural constraints after
             // substitution without capturing their independent parameter namespace.
-            candidate = candidate.map_types(|ty| {
+            candidate = MethodView::Owned(candidate.map_types(|ty| {
                 check_type_context(
                     ty,
                     module,
@@ -212,9 +353,11 @@ fn resolve_candidates(
                     0,
                 )?;
                 Ok(ty.clone())
-            })?;
+            })?);
         }
-        crate::function_interop::lower(module, &mut candidate)?;
+        if let MethodView::Owned(method) = &mut candidate {
+            crate::function_interop::lower(module, method)?;
+        }
         // An imported method on a closed generic owner has a substituted return
         // contract. Compare after owner substitution, retaining exact identity checks above.
         if target.import.as_ref().is_some_and(|import| {
@@ -223,8 +366,10 @@ fn resolve_candidates(
         }) {
             continue;
         }
-        candidate.generic_arguments = target.generic_arguments.clone();
-        candidate.definition = Some(identity);
+        if let MethodView::Owned(method) = &mut candidate {
+            method.generic_arguments = target.generic_arguments.clone();
+            method.definition = Some(identity);
+        }
         if candidate.parameters == target.parameters {
             crate::constraints::check(
                 module,
@@ -243,7 +388,7 @@ fn resolve_candidates(
         }
     }
     #[cfg(feature = "experimental-entry-tier")]
-    if let Some(method) = &found {
+    if let Some(MethodView::Owned(method)) = &found {
         crate::entry_tier::materialized(method);
     }
     found.ok_or_else(|| {
@@ -7147,3 +7292,115 @@ mod task_atomic_tests;
 #[cfg(test)]
 #[path = "vm_linked_signature_tests.rs"]
 mod linked_signature_tests;
+
+#[cfg(test)]
+mod declaring_identity_tests {
+    use super::*;
+    use crate::assembler::parse_function_ref;
+    use crate::metadata::{FunctionImport, Instruction, MemberId};
+
+    fn matched<'a>(m: &'a Module, r: &FunctionRef) -> Result<MethodView<'a>, Fault> {
+        let control = resolve_from(m, r, &m.name);
+        let projected = resolve_from_view::<true>(m, r, &m.name);
+        assert_eq!(
+            control.as_ref().map(|f| (&f.definition, &f.owner)),
+            projected.as_ref().map(|f| (&f.definition, &f.owner))
+        );
+        projected
+    }
+
+    #[test]
+    fn exact_definition_and_import_still_validate_before_selection() {
+        let mut m =
+            crate::assemble(".module Test\n.function Pick(Int32) -> Int32\nldarg 0\nret\n.end")
+                .unwrap();
+        m.revision = Some("1.0.0.0".into());
+        m.functions[0].definition = None;
+        m.normalize_definition_ids().unwrap();
+        let mut r = parse_function_ref("Pick(Int32)").unwrap();
+        let id = m.functions[0].definition.clone().unwrap();
+        r.definition = Some(id.clone());
+        r.import = Some(FunctionImport {
+            module: m.name.clone(),
+            revision: id.revision.clone().unwrap(),
+            namespace: String::new(),
+            returns: Type::Int32,
+            no_result: Some(false),
+        });
+        assert!(matches!(matched(&m, &r).unwrap(), MethodView::Borrowed(_)));
+        r.import.as_mut().unwrap().returns = Type::Boolean;
+        assert!(
+            matched(&m, &r)
+                .unwrap_err()
+                .message
+                .contains("unknown function overload")
+        );
+        r.import.as_mut().unwrap().returns = Type::Int32;
+        r.import.as_mut().unwrap().namespace = "Other".into();
+        assert!(matched(&m, &r).is_err());
+        r.import = None;
+        r.definition = Some(MemberId { index: 17, ..id });
+        assert!(matched(&m, &r).is_err());
+    }
+
+    #[test]
+    fn losing_candidate_body_fault_precedes_later_exact_match() {
+        let mut m =
+            crate::assemble(".module Test\n.function Pick(Int32) -> Int32\nldarg 0\nret\n.end")
+                .unwrap();
+        m.normalize_definition_ids().unwrap();
+        let r = parse_function_ref("Pick(Int32)").unwrap();
+        m.functions.push(m.functions[0].clone());
+        m.functions[1].definition.as_mut().unwrap().index = 1;
+        assert!(matched(&m, &r).unwrap_err().message.contains("ambiguous"));
+        m.functions[0].parameters.clear();
+        m.functions[0]
+            .body
+            .push(Instruction::LoadTypeToken(Type::MethodTypeParameter(0)));
+        assert_eq!(
+            matched(&m, &r).unwrap_err().message,
+            "method parameter index outside arguments"
+        );
+        let mut explicit = r;
+        explicit.definition = m.functions[0].definition.clone();
+        assert_eq!(
+            matched(&m, &explicit).unwrap_err().message,
+            "method parameter index outside arguments"
+        );
+        explicit.definition = m.functions[1].definition.clone();
+        assert!(matches!(
+            matched(&m, &explicit).unwrap(),
+            MethodView::Borrowed(_)
+        ));
+    }
+
+    #[test]
+    fn symbolic_internal_call_prefers_its_declaring_module() {
+        let mut m = crate::assemble(".module Test\n.function Service(Int32) -> Int32\nldarg 0\nret\n.end").unwrap();
+        m.normalize_definition_ids().unwrap();
+        m.functions[0].impl_flags = 4096;
+        let local = m.functions[0].definition.clone().unwrap();
+        let mut foreign = m.functions[0].clone();
+        foreign.definition.as_mut().unwrap().module = "Other".into();
+        m.functions.insert(0, foreign);
+        let mut r = parse_function_ref("Service(Int32)").unwrap();
+        assert_eq!(matched(&m, &r).unwrap().definition.as_ref(), Some(&local));
+        r.definition = m.functions[0].definition.clone();
+        assert_eq!(matched(&m, &r).unwrap().definition, r.definition);
+    }
+
+    #[test]
+    fn generic_and_adapter_resolution_materialize_and_preserve_body_errors() {
+        let mut m = crate::assemble(".module Test\n.type class abstract System.Object\n.end\n.function F<T>(arrayref<System.Object>) -> System.Object\n.constraint T func\nldarg 0\nldc.i4 0\nldelem System.Object\nret\n.end").unwrap();
+        let f = &mut m.functions[0];
+        f.function_type = Some(Type::MethodTypeParameter(0));
+        f.boxed_arguments = Some(Type::Named("System.Object".into()));
+        let r = parse_function_ref("F<fn<Int32,Int32>>(Int32)").unwrap();
+        assert!(matches!(matched(&m, &r).unwrap(), MethodView::Owned(_)));
+        m.functions[0].body.push(Instruction::Branch(usize::MAX));
+        assert_eq!(
+            matched(&m, &r).unwrap_err().message,
+            "invalid interop branch target"
+        );
+    }
+}
