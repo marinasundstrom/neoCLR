@@ -274,7 +274,7 @@
     "runtime/System.Data/src/System.Data/System/Data/Json/JsonPathError.rvn": "33c91f802851e30f645140e5db469f88bce6175d4efab6ff0faa0e08898546ac",
     "runtime/System.Data/src/System.Data/System/Data/Json/JsonPathReader.rvn": "df9f44792a04e9c798357e7696e7fc348814c12ee3f7a50a1d3f002c72c99168",
     "runtime/System.Data/src/System.Data/System/Data/Json/JsonPolymorphism.rvn": "ad294c2e3b6f53617e1af701b9e4b0186826e2750350089f92f4ba495403f74e",
-    "runtime/System.Data/src/System.Data/System/Data/Json/JsonSerializer.rvn": "246d614c1b107c7dae59f974d47bdb3cda3f7671463ed12bac6b94030bc14db6",
+    "runtime/System.Data/src/System.Data/System/Data/Json/JsonSerializer.rvn": "3123c9f5cab65f9fa4013dd638a4c470dfdb997a523b65ce6c2590103ddd7bc5",
     "runtime/System.Data/src/System.Data/System/Data/Json/JsonSerializerOptions.rvn": "3a252a6edcafee832c0e8aa47547da28b68ccceab6058e8c17c4ebf76def8c7d",
     "runtime/System.Data/src/System.Data/System/Data/Json/JsonStringEnumConverter.rvn": "d4fb62215014ffc3326ce7e2039565f99a017b3901754f2811e228bcb02a943b",
     "runtime/System.Data/src/System.Data/System/Data/Json/JsonStringMapError.rvn": "d3988a350e2b0ec0a2019cc701fa7cf2e3f4f71cce6bbc08d9a2b1d496d71134",

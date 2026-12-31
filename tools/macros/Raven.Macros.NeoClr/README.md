@@ -13,9 +13,8 @@ See the [stopwatch demo](../../../samples/stopwatch/Main.rvn).
 
 [JsonMacroDemo](../../../samples/json-macro/) uses `json!` to construct a
 `System.Data.Json.JsonObject`. Use `$name` or `${expression}` in a value
-position to serialize a supported value, or inside a quoted value to interpolate
-text. JSON property names are literal. The expansion parses the assembled JSON
-into a new tree, so splicing an existing node copies its JSON representation.
+position to map a supported value to a node, or inside a quoted value to interpolate
+text. JSON property names are literal. The expansion constructs objects and arrays directly. Splicing an existing JSON node preserves its identity.
 
 [XmlMacroDemo](../../../samples/xml-macro/) uses `xml!` to construct a
 `System.Data.Xml.XmlElement` from a single root. Attributes
@@ -37,8 +36,7 @@ serializer or node factories directly to handle their typed failures.
 HTML void elements such as `input` need no closing tag. Attributes can be
 boolean, quoted or unquoted. Use `$name` or `${expression}` in element text or
 as an attribute value. Quote an attribute when mixing literal text and splices.
-The macro checks the markup during compilation and escapes each interpolated
-value before the HTML reader constructs the tree.
+The macro validates literal markup during compilation and emits `HtmlElement.Create` calls. Splices supply decoded text or attribute values. The writer escapes those values when it emits HTML.
 
 [QueryMacroDemo](../../../samples/query-macro/) uses `query!` to filter and project
 an in-memory iterable. It shares the `from … in … [where …] select …` grammar

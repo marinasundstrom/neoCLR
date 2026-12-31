@@ -9,6 +9,10 @@ func Main() -> int {
         "name": "$name",
         "visits": [$count, ${count + 1}]
     }
+    let fragment = json! { "raw": [-0.20e+3, true, null], "escaped": "\u003c" }
+    let envelope = json! { "fragment": $fragment }
+    if !Object.ReferenceEquals(envelope["fragment"], fragment) { return 3 }
+    if fragment["escaped"] is JsonString escaped && escaped.Value != "<" { return 4 }
     let visits = contact.JsonPathSelect("$.visits[1]")!
     if visits.Count != 1 { return 1 }
     if contact["name"] is JsonString label && visits[0] is JsonNumber number {

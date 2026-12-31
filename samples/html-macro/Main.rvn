@@ -1,5 +1,6 @@
 import Raven.Macros.*
 import System.*
+import System.Optional.*
 import System.Web.Dom.*
 import System.Web.Dom.Elements.*
 
@@ -15,6 +16,9 @@ func Main() -> int {
     if !(option is HtmlOptionElement) { return 2 }
     if option.AttributeValue("value")! != unit || option.Value != label { return 2 }
     if option.AttributeValue("title")! != "Option: " + title { return 3 }
+    let entity = html! { <span title="&quot;">&amp;lt;$label</span> }
+    if entity.ParentNode is Some(_) { return 4 }
+    if entity.Value != "&lt;" + label || entity.AttributeValue("title")! != "\"" { return 5 }
     Console.WriteLine(option.Value)
     return 0
 }

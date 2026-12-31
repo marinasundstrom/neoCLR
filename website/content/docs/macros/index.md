@@ -8,14 +8,14 @@ Raven loads macros into the compiler on .NET. A macro validates or transforms it
 
 ## JSON and XML
 
-Use `json!` to construct a JSON object or `xml!` to construct an XML element. The result is a node that can be inspected with the corresponding JSON or XML API. [JSON macro example](/docs/json.html#query-a-json-literal) · [XML macro example](/docs/xml.html#query-an-xml-literal)
+Use `json!` to construct a JSON object or `xml!` to construct an XML element. The compiler validates the literal structure and emits node construction calls. A JSON value splice can supply an existing node. [JSON macro example](/docs/json.html#query-a-json-literal) · [XML macro example](/docs/xml.html#query-an-xml-literal)
 
 ## HTML elements
 
 Reference the neoCLR macro project and import `Raven.Macros.*` to use `html!`.
 The expression returns an [HtmlElement](/docs/api/System/Web/Dom/HtmlElement/) that you can query directly.
 Write one root element. Use `$name` or `${expression}` in text and attribute values.
-Interpolated values are escaped, so angle brackets in a label stay part of its text.
+The compiler emits `HtmlElement.Create` calls. Interpolated labels become text nodes, so angle brackets in a label stay part of its text.
 Import `System.Web.Dom.Elements.*` to match a concrete type such as `HtmlOptionElement`.
 Pass the resulting node to `HtmlWriter.WriteNode` to write it into a larger page. [Stream, build and query HTML](/features/html/)
 
