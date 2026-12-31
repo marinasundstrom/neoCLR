@@ -3,8 +3,10 @@ import System.Optional.*
 import System.Runtime.*
 import System.Storage.FileText.*
 import System.Web.Html.*
+import System.Web.Html.Elements.*
 
 func CheckElement(option: HtmlElement) {
+    if !(option is HtmlOptionElement) { Panic("Expected a typed option") }
     if option.Name != "option" || !option.HasAttribute("selected") || option.AttributeValue("value") is not Some("lb") || option.Value != "pound" {
         Panic("Unexpected retained option")
     }
@@ -13,7 +15,7 @@ func CheckElement(option: HtmlElement) {
 // This frame owns the input string, document and all query temporaries.
 func FindOption(mode: string) -> object {
     let source = ReadAllTextSync("form.html", 65536)!
-    if mode == "eager" {
+    if mode == "library" {
         let doc = HtmlDocument.Parse(source)!
         let select = doc.GetElementById("priceUnit")!
         for option in select.Descendants("option") {
@@ -53,7 +55,7 @@ func Hold(mode: string) {
 func Main(args: string[]) -> int {
     if args.Length != 1 { return 2 }
     let mode = args[0]
-    if mode != "eager" && mode != "facade" && mode != "detached" { return 2 }
+    if mode != "library" && mode != "facade" && mode != "detached" { return 2 }
     Hold(mode)
     GC.Collect()
     GC.Collect()

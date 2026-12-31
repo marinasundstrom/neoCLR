@@ -11,7 +11,7 @@ import tempfile
 
 
 HERE = Path(__file__).resolve().parent
-MODES = ("eager", "facade", "detached")
+MODES = ("library", "facade", "detached")
 
 
 class PriceOptions(HTMLParser):
@@ -52,12 +52,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("cli", "compiler", "host", "lib"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--assembly", type=Path, default=HERE / "bin/neoclr/Retention.dll",
+                        help="Retention assembly compiled against the selected libraries")
     parser.add_argument("--sizes", nargs="+", type=int, default=[0, 256, 1024])
-    parser.add_argument("--modes", nargs="+", choices=MODES, default=MODES)
+    parser.add_argument("--modes", nargs="+", choices=(*MODES, "eager"), default=MODES)
     parser.add_argument("--repeats", type=int, default=2)
     args = parser.parse_args()
     lib = args.lib.resolve()
-    command = [args.cli.resolve(), "run", HERE / "bin/neoclr/Retention.dll",
+    command = [args.cli.resolve(), "run", args.assembly.resolve(),
                "--execution", "jit", "--jit-compiler", args.compiler.resolve(),
                "--jit-host", args.host.resolve(), "--instructions", "2000000000",
                "--system", lib / "System.runtime.neox", "--object-root", lib / "System.Runtime.dll"]
@@ -70,7 +72,9 @@ def main():
             source = fixture(extra)
             (Path(work) / "form.html").write_bytes(source)
             def measure(mode):
-                proc = subprocess.run([*command, "--", mode], cwd=work, text=True,
+                # Preserve the original CLI spelling for the public parser workload.
+                guest_mode = "library" if mode == "eager" else mode
+                proc = subprocess.run([*command, "--", guest_mode], cwd=work, text=True,
                                       capture_output=True, timeout=600)
                 sweeps = re.findall(r"^retention-sweep (\d+) (\d+)$", proc.stderr, re.M)
                 if proc.returncode or len(sweeps) != 3 or sweeps[-1] != ("0", "0"):
