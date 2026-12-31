@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/marinasundstrom/raven.git",
-  "revision": "9dfb43727e0c8c6a9d342262e2ebe2fc32d964be",
+  "revision": "5665d4d7faa74fa971d1dad074aa0a8146818250",
   "framework": "net10.0",
   "archive": "ravendoc-net10.0.zip",
-  "sha256": "4590419dc1410f2f713f95df2e4a0003fc5b40809cfa01d34b8d4c75f85044c5"
+  "sha256": "283ba446a34b77a308e1fab5e98eed27aa5051562cdd0306ae23de8d50b601d2"
 }

@@ -30,9 +30,9 @@ code signatures keep Raven aliases.
 
 ## Publisher compatibility
 
-The `ravendoc/neoclr-mobile-navigation` tag adds responsive navigation
-to `ravendoc/neoclr-sample-languages` and retains the reference generator
-used for the existing API snapshot. Moving directly to
+Revision `5665d4d7f` adds accessor links to the `ravendoc/neoclr-mobile-navigation`
+build. Keep the indexer and its getter in the cross-reference map. Both
+resolve to the indexer page. Moving directly to
 Raven `5d2a67499` lost `P:System.Collections.SequenceAccess.Item` and
 `M:System.Collections.SequenceAccess.get_Item` in the generated CoreProbe
 cross-reference map. Check both routes and run the website coverage checks
