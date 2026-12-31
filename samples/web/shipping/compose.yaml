@@ -1,0 +1,37 @@
+services:
+  shipping:
+    platform: linux/amd64
+    build:
+      context: ../../..
+      dockerfile: samples/web/shipping/Dockerfile
+      additional_contexts:
+        kit: ${NEOCLR_LINUX_KIT_DIR:-../../../target/linux-x64-echo}
+    environment:
+      SHIPPING_LISTEN_ADDRESS: 0.0.0.0
+      SHIPPING_DATABASE_HOST: db
+    ports:
+      - "127.0.0.1:${SHIPPING_HOST_PORT:-15080}:5080"
+    networks: [frontend, database]
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: shipping
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - shipping-data:/var/lib/postgresql/data
+      - ./rates.sql:/docker-entrypoint-initdb.d/10-rates.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "shipping"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    networks: [database]
+volumes:
+  shipping-data:
+networks:
+  frontend: {}
+  database:
+    internal: true

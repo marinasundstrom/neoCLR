@@ -17,7 +17,16 @@ async func Main(args: string[]) -> Task<int> {
     let Ok(httpPort) = Int32.Parse(args[0]) else { return 1 }
     let Ok(pgPort) = Int32.Parse(args[1]) else { return 1 }
     if httpPort < 0 || httpPort > 65535 || pgPort < 1 || pgPort > 65535 { return 1 }
-    let configured = Environment.GetEnvironmentVariables().Find("SHIPPING_DEMO_PASSWORD")
+    let env = Environment.GetEnvironmentVariables()
+    let listenAddress = match env.Find("SHIPPING_LISTEN_ADDRESS") {
+        Some(let value) => value
+        _ => "127.0.0.1"
+    }
+    let databaseHost = match env.Find("SHIPPING_DATABASE_HOST") {
+        Some(let value) => value
+        _ => "127.0.0.1"
+    }
+    let configured = env.Find("SHIPPING_DEMO_PASSWORD")
     let password = match configured {
         Some(let value) => value
         _ => ""
@@ -25,8 +34,11 @@ async func Main(args: string[]) -> Task<int> {
     let accountsEnabled = !password.IsEmpty
     let Ok(views) = LoadQuoteViews(accountsEnabled) else { return 1 }
     use builder = WebApplication.CreateBuilder()
-    builder.Services.ConfigureWebServer(options => { options.Port = httpPort })!
-    let database = PostgresDatabase("shipping", "postgres", pgPort, 5000)
+    builder.Services.ConfigureWebServer(options => {
+        options.Address = listenAddress
+        options.Port = httpPort
+    })!
+    let database = PostgresDatabase(databaseHost, "shipping", "postgres", pgPort, 5000)
     builder.Services.AddSingleton<ShippingRates>(PostgresShippingRates(database))!
     builder.Services.AddSingleton<ShipmentStore>(ShipmentStore(database))!
     builder.Services.AddSingleton<QuoteViews>(views)!
@@ -43,7 +55,7 @@ async func Main(args: string[]) -> Task<int> {
     app.MapGet("/api/shipment", ShipmentPreview)!
     app.MapGet("/api/weight", ParcelWeight)!
     let lifetime = app.RunAsync()
-    Console.WriteLine("LISTENING http://127.0.0.1:" + app.GetLocalPort()!.ToString())
+    Console.WriteLine("LISTENING http://" + listenAddress + ":" + app.GetLocalPort()!.ToString())
     let outcome = await lifetime
     return if outcome is Ok(_) { 0 } else { 1 }
 }

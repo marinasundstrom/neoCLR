@@ -1,10 +1,12 @@
 module System.Data.PostgreSql
 
 import System.*
+import System.Networking.*
 import System.Networking.Sockets.*
 
 /// Transport failure observed by the PostgreSQL provider.
 public union PostgresTransportError : Error {
+    case Resolve(cause: DnsError)
     case Connect(cause: SocketError)
     case Send(cause: SocketError)
     case Receive(cause: SocketError)
@@ -14,6 +16,7 @@ public union PostgresTransportError : Error {
     case CommandDeadlineExpired
 
     val Message: string => match self {
+        Resolve(let error) => "Resolve: " + error.ToString()
         Connect(let error) => "Connect: " + error.ToString()
         Send(let error) => "Send: " + error.ToString()
         Receive(let error) => "Receive: " + error.ToString()

@@ -2,9 +2,28 @@
 
 Choose a destination and enter a parcel weight in kilograms. The browser posts an ordinary HTML form to Neo.Web. The response is a complete styled page with the price. With the example rates, 2.5 kg to Sweden costs SEK 120.00. A Swedish-speaking reader sees 120,00 SEK for the same parcel. Each tariff stores its own currency.
 
+## Run with Docker Compose
+
+Use the [Linux x64 development SDK](../../../docs/linux-x64-jit.md). Set `NEOCLR_LINUX_KIT_DIR` to the absolute directory containing `neoclr-linux-x64.tar.gz`. From this sample directory:
+
+```sh
+docker compose -p neoclr-shipping-linux up -d --build
+docker compose -p neoclr-shipping-linux logs -f shipping
+```
+
+Open <http://127.0.0.1:15080/> once the app prints its listening address. Choose Sweden and enter **2.5 kg** to get **SEK 120.00**. To submit the same English form from the terminal:
+
+```sh
+curl -fsS -H 'Accept-Language: en-US' -d 'country=SE&weight=2.5' http://127.0.0.1:15080/quote
+```
+
+Compose sets `SHIPPING_LISTEN_ADDRESS=0.0.0.0` and `SHIPPING_DATABASE_HOST=db`. Both default to loopback when running the sample directly. Set `SHIPPING_HOST_PORT` to change the published host port. Only the app port is published, on host loopback. PostgreSQL uses trust authentication on an internal network for this demo. Its volume is initialized from `rates.sql` on first use.
+
+Raven rebuilds the provider and compiles Shipping in the build stage. The final image runs the default JIT as an unprivileged user. Use `docker compose -p neoclr-shipping-linux down` to stop this stack and retain its database.
+
 ## Run locally
 
-Use a development SDK containing Neo.Web, Neo.Localization, Neo.Units and System.Data.PostgreSql. Set `NeoClrBundleRoot` to the SDK root and put its tools on PATH. The prototype PostgreSQL binding connects to 127.0.0.1 with trust authentication. Use a disposable loopback-only database for this sample.
+Use a development SDK containing Neo.Web, Neo.Localization, Neo.Units and System.Data.PostgreSql. Set `NeoClrBundleRoot` to the SDK root and put its tools on PATH. By default the PostgreSQL binding connects to 127.0.0.1 with trust authentication. Use a disposable loopback-only database for this sample.
 
 From this directory, initialize the sample database on your local PostgreSQL server:
 

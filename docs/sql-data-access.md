@@ -130,7 +130,7 @@ statement. Results are text format; NULL is the wire's -1 length, not empty text
 The unnamed statement/portal avoids a prepared-statement cache. There are no SQL
 interpolation, psql subprocess, libpq dependency or database-specific runtime services.
 
-The first binding deliberately connects only to `127.0.0.1`, using an explicitly
+The binding defaults to `127.0.0.1` and also accepts an explicit IPv4 address or DNS name, using an explicitly
 configured database, user, port and 1–60000 ms timeout. It accepts trust authentication
 and rejects password/SASL authentication. **TLS, SCRAM/password authentication and remote
 servers remain implementation gaps. This is a local development provider.** No database

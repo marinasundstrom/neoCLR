@@ -15,6 +15,7 @@ System.Data.PostgreSql.dll. These are SQL-domain contracts, not ADO.NET interfac
 | `SqlTransaction.Commit()/Rollback() -> Task<Result<unit, SqlError>>` | Await completion. A failed transaction cannot commit. Repeated/stale operations fail. |
 | `SqlTransaction.Dispose()` | If still active, closes its connection to force rollback on disconnect. Await Rollback to reuse the connection. |
 | `PostgresDatabase(database: string, user: string, port: int, timeoutMilliseconds: int)` | Configures local trust-only access at 127.0.0.1; port 1–65535, timeout 1–60000 ms. Validation happens in Open, with InvalidInput before connecting. |
+| `PostgresDatabase(host: string, database: string, user: string, port: int, timeoutMilliseconds: int)` | Uses an IPv4 address or resolves the host name to IPv4 addresses. DNS, connection and startup share the open deadline. Lookup failures carry `PostgresTransportError.Resolve(DnsError)` inside `SqlError.Transport`. |
 | `PostgresDatabase.Open()` | Implements SqlDatabase.Open; accepts PostgreSQL AuthenticationOk and UTF8 only. Unsupported authentication is an error and closes the socket. |
 
 No synchronous network methods, pooling, cancellation token, password or TLS option is

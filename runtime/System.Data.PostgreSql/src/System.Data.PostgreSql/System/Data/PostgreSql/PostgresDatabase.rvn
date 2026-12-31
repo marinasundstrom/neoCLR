@@ -10,8 +10,9 @@ import System.Result.*
 import System.Concurrency.Tasks.*
 
 /// Development PostgreSQL protocol-v3 binding for local trust-authenticated servers.
-/// Connects only to 127.0.0.1. No TLS, password authentication, pooling or automatic retries.
+/// Defaults to 127.0.0.1. No TLS, password authentication, pooling or automatic retries.
 public class PostgresDatabase : SqlDatabase {
+    private val host: string
     private val database: string
     private val user: string
     private val port: int
@@ -21,6 +22,16 @@ public class PostgresDatabase : SqlDatabase {
 
     /// Each Open and Execute gets one shared 1–60000 ms deadline, specified by the caller.
     init(database: string, user: string, port: int, timeoutMilliseconds: int) {
+        self.host = "127.0.0.1"
+        self.database = database
+        self.user = user
+        self.port = port
+        self.timeoutMilliseconds = timeoutMilliseconds
+    }
+
+    /// Connects to the supplied IPv4 host or DNS name. Resolution, connection and startup share one deadline.
+    init(host: string, database: string, user: string, port: int, timeoutMilliseconds: int) {
+        self.host = host
         self.database = database
         self.user = user
         self.port = port
@@ -44,14 +55,24 @@ public class PostgresDatabase : SqlDatabase {
     }
 
     async func Open() -> Task<Result<SqlConnection, SqlError>> {
-        if database == "" || user == "" || !(port >= 1) || port > 65535 ||
+        if host == "" || database == "" || user == "" || !(port >= 1) || port > 65535 ||
            !(timeoutMilliseconds >= 1) || timeoutMilliseconds > 60000 {
-            return Failure(SqlError.InvalidInput("Invalid database, user, port or deadline"))
+            return Failure(SqlError.InvalidInput("Invalid host, database, user, port or deadline"))
         }
         let startup = StartupFrame()?
         let deadline = Budget(timeoutMilliseconds)
         let addresses = ArrayList<string>()
-        addresses.Add("127.0.0.1")
+        if let Ok(address) = IPAddress.Parse(host) {
+            addresses.Add(address.ToString())
+        } else {
+            let resolved = await Dns.GetHostAddressesUntil(host, deadline.Value)
+            if let Failure(error) = resolved { return Failure(SqlError.Transport(PostgresTransportError.Resolve(error))) }
+            let Ok(results) = resolved else { Panic("Expected successful DNS result") }
+            for address in results {
+                if address is IPv4Address { addresses.Add(address.ToString()) }
+            }
+            if addresses.Count == 0 { return Failure(SqlError.Transport(PostgresTransportError.Resolve(DnsError.NoAddress))) }
+        }
         let connected = await Socket.ConnectUntil(addresses, port, deadline.Value, CancellationToken.None)
         if let Failure(error) = connected { return Failure(SqlError.Transport(PostgresTransportError.Connect(error))) }
         let Ok(socket) = connected else { Panic("Expected successful SQL result") }

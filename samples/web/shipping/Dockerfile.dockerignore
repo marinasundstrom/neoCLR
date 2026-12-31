@@ -1,0 +1,12 @@
+**
+!runtime/NativeLibrary.props
+!runtime/System.Runtime/src/System.Runtime/ownership.json
+!runtime/System.Runtime/src/System.Runtime/System.Runtime.rvnproj
+!runtime/System.Networking/src/System.Networking/System.Networking.rvnproj
+!runtime/System.Data/src/System.Data/System.Data.rvnproj
+!runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/**
+!samples/shipping-labels/ShippingLabels/**
+!samples/web/shipping/**
+**/bin
+**/obj
+**/.venv
