@@ -67,3 +67,5 @@ During the 40-request interval alone, 122 collections consumed 5.785 ms elapsed 
 A two-second native stack sample during the control launch, starting about 96 seconds after launch, caught 303 main-thread samples inside the reflection metadata binder. The assignability evaluator appeared below it in 111 samples. This is a point observation in pre-entry preparation.
 
 The [whole-runtime profile](runtime-costs.md) separates the preparation and execution costs on the same conditional application.
+
+The [real entry audit](entry-obligations.md) tests which validation facts survive removing every callee body from the verified source snapshot.

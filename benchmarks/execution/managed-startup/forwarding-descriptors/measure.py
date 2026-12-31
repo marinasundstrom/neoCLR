@@ -35,6 +35,10 @@ def run(args):
         env["NEOCLR_DEMAND_METHODS"] = "1"
     else:
         env["NEOCLR_FORWARD_FRONTIER"] = args.policy + "|" + ASSEMBLY
+    if args.entry_audit:
+        if args.policy != "demand":
+            raise ValueError("the entry audit requires the admission policy")
+        env["NEOCLR_AUDIT_ENTRY_DECLARATIONS"] = "1"
     env["NEOCLR_FIRST_CALL_COUNTS"] = "1"
     result = {
         "policy": args.policy,
@@ -145,6 +149,9 @@ def run(args):
                     pos = stream.tell()
                     line = stream.readline()
                     if line.endswith("\n"):
+                        if line.startswith("ENTRY_DECLARATIONS "):
+                            result["entry_audit"] = json.loads(line.split(" ", 1)[1])
+                            result["entry_audit"]["observed_seconds"] = time.monotonic() - start
                         if line.rstrip() == marker:
                             break
                         continue
@@ -168,6 +175,10 @@ def run(args):
             assert set(stages[key]["published"]) == required, stages[key]
             if args.policy == "demand":
                 assert stages[key]["admission"]["edge"] == len(required)
+        if args.entry_audit:
+            facts = result["entry_audit"]
+            assert facts["callee_instructions"] == 0 and facts["source_instructions_removed"] > 0
+            assert len(facts["subjects"]) >= 2 and sum(s["entry"] for s in facts["subjects"]) == 1
         if args.gc_sample:
             durations = []
             for _ in range(20):
@@ -201,6 +212,7 @@ if __name__ == "__main__":
     p.add_argument(
         "--policy", choices=("cut", "rows", "resume", "observe", "demand"), required=True
     )
+    p.add_argument("--entry-audit", action="store_true")
     p.add_argument("--runtime-profile", choices=("time", "traffic"), help="requires the phase-profile build")
     p.add_argument("--gc-sample", action="store_true", help="collect timed host GC events and exercise 40 warm requests")
     p.add_argument("--invalid", action="store_true")

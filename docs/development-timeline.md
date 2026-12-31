@@ -6,6 +6,8 @@ The author made demand-driven JIT admission an architectural priority. They spec
 
 The author asked whether collecting the managed heap contributed to the delay and requested whole-runtime instrumentation. The assistant timed actual collections and separated them from compiler root-map preparation. The author then directed the investigation toward the shared dependencies of assignability, specialization, projected verification and dispatch selection. They retained human-observable startup, first-response latency and warm execution as the criteria. [Conditional HTTP runtime profile](../benchmarks/execution/managed-startup/forwarding-descriptors/runtime-costs.md)
 
+The assistant then compared the verifier’s instruction effects on the real HTTP entry, authored Main and the method containing the first log, using a private original-scope snapshot with every callee body erased. All three matched the reference pass. A same-signature wrong-target test established that publication also needs to preserve the original bound identity. The experiment now checks relocated direct call sites against that identity before native publication. [Dependencies, obligations and execution boundary](../benchmarks/execution/managed-startup/forwarding-descriptors/entry-obligations.md)
+
 ## 2026-12-31 — API contracts for application developers
 
 The author asked to separate application documentation from contributor

@@ -80,6 +80,75 @@ impl LoadedProgram {
         crate::verifier::analyze(&self.module)
     }
 
+    /// Consuming diagnostic on a private, already verified snapshot. The stripped
+    /// module never enters execution. Keep each subject separate from its row.
+    #[doc(hidden)]
+    pub fn audit_jit_entry_declarations(
+        mut self,
+        app_methods: usize,
+        log_literal: &str,
+    ) -> Result<serde_json::Value, Fault> {
+        use crate::metadata::{Function, Instruction as Op};
+        use serde_json::json;
+        let module = &mut self.module;
+        let effects = |m: &Module, f: &Function| {
+            crate::verifier::instruction_effects(m, f).map(|rows| {
+                rows.into_iter()
+                    .map(|r| r.map(|e| (e.pops, e.pushes, e.receiver)))
+                    .collect::<Vec<_>>()
+            })
+        };
+        let subjects = module.with_metadata_lookups(|m| {
+            m.functions
+                .iter()
+                .take(app_methods)
+                .filter(|f| {
+                    f.name == m.entry
+                        || f.origin.as_ref().is_some_and(|o| o.name == "Main")
+                        || f.body
+                            .iter()
+                            .any(|op| matches!(op, Op::String(text) if text == log_literal))
+                })
+                .map(|f| Ok((f.clone(), effects(m, f)?)))
+                .collect::<Result<Vec<_>, Fault>>()
+        })?;
+        let source_instructions: usize = module.functions.iter().map(|f| f.body.len()).sum();
+        for f in &mut module.functions {
+            f.body = Vec::new();
+        }
+        let labels: std::collections::HashMap<_, _> = module
+            .functions
+            .iter()
+            .filter_map(|f| Some((f.definition.as_ref()?, f.origin.as_ref()?.name.as_str())))
+            .collect();
+        let rows = module.with_metadata_lookups(|m| subjects.iter().map(|(f, expected)| {
+            let actual = effects(m, f)?;
+            if &actual != expected {
+                return Err(Fault::new("declaration-only verification changed an instruction effect"));
+            }
+            let calls = f.body.iter().enumerate().filter_map(|(pc, op)| {
+                let (kind, target) = match op {
+                    Op::Call(t) => ("direct", t), Op::Construct(t) => ("construct", t),
+                    Op::CallVirtual(t) => ("virtual", t), Op::CallSelf {target: t,..} => ("self", t),
+                    Op::BindFunction {target: t,..} => ("bind", t), _ => return None,
+                };
+                Some(json!({"pc":pc,"kind":kind,"name":target.name,"display":target.definition.as_ref().and_then(|id| labels.get(id)),
+                    "definition":target.definition,
+                    "generic_arguments":target.generic_arguments,"owner":target.owner}))
+            }).collect::<Vec<_>>();
+            Ok(json!({"entry": f.name == m.entry, "name": f.name, "origin": f.origin,
+                "instructions": f.body.len(), "first_log_literal_pc": f.body.iter().position(|op| matches!(op, Op::String(text) if text == log_literal)), "reachable_effects": actual.iter().flatten().count(),
+                "calls": calls}))
+        }).collect::<Result<Vec<_>, Fault>>())?;
+        if !rows.iter().any(|f| f["entry"] == true) {
+            return Err(Fault::new("missing managed entry in declaration audit"));
+        }
+        Ok(
+            json!({"method_rows":module.functions.len(),"type_rows":module.types.len(),
+            "source_instructions_removed":source_instructions,"callee_instructions":0,"subjects":rows}),
+        )
+    }
+
     /// Resolve a closed signature in this snapshot, without relinking.
     pub fn resolve_type_identity(&self, ty: &Type) -> Result<TypeIdentity, Fault> {
         crate::type_identity::resolve(&self.module, ty)

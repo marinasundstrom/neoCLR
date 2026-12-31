@@ -1,0 +1,1052 @@
+{
+  "policy": "demand",
+  "inputs": {
+    "entry-qualified": "e3e32c7cfea678bc136228b0ea0193a418156339ad81e03b23c5daae6f617442",
+    "http.dll": "86ff692d4e092f06a2d5f8f2d821232d2f450dfa342127dd7087bd3824a678c4",
+    "neoclr-jit-host.dylib": "29c475a2e3ee6652f27ef400c9c41dfab15d507d7ea451e3497838c51606c5c5",
+    "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+    "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+    "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+    "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+    "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+    "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+    "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+    "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+    "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+    "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+    "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+    "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+    "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+    "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+    "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+    "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+    "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+    "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+    "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+    "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+    "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+    "http.reflection.json": "1fdacee04d1928eb4eed80383b247a9299caefbbe323718e3772c9d5169f9564"
+  },
+  "entry_audit": {
+    "callee_instructions": 0,
+    "method_rows": 9282,
+    "source_instructions_removed": 281102,
+    "subjects": [
+      {
+        "calls": [
+          {
+            "definition": {
+              "index": 42,
+              "module": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4",
+              "revision": "1.0.0.0"
+            },
+            "display": ".ctor",
+            "generic_arguments": [],
+            "kind": "construct",
+            "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T__24636C6F737572652430..ctor",
+            "owner": {
+              "Named": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T__24636C6F737572652430"
+            },
+            "pc": 1
+          },
+          {
+            "definition": {
+              "index": 43,
+              "module": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4",
+              "revision": "1.0.0.0"
+            },
+            "display": "Invoke",
+            "generic_arguments": [],
+            "kind": "bind",
+            "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T__24636C6F737572652430.M_496E766F6B65",
+            "owner": {
+              "Named": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T__24636C6F737572652430"
+            },
+            "pc": 2
+          },
+          {
+            "definition": {
+              "index": 32,
+              "module": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4",
+              "revision": "1.0.0.0"
+            },
+            "display": "Start",
+            "generic_arguments": [
+              "Int32"
+            ],
+            "kind": "direct",
+            "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T_52756E74696D65417761697450726F7669646572_427269646765.M_5374617274",
+            "owner": {
+              "Named": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T_52756E74696D65417761697450726F7669646572_427269646765"
+            },
+            "pc": 3
+          }
+        ],
+        "entry": false,
+        "first_log_literal_pc": null,
+        "instructions": 5,
+        "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_4D61696E",
+        "origin": {
+          "assembly": "[\"http\",\"1.0.0.0\",\"\",\"\",\"0\"]",
+          "member_access": "Assembly",
+          "module": "http.dll",
+          "name": "Main",
+          "parameter_tokens": [
+            134217750
+          ],
+          "token": 100663314
+        },
+        "reachable_effects": 5
+      },
+      {
+        "calls": [
+          {
+            "definition": {
+              "index": 17,
+              "module": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4",
+              "revision": "1.0.0.0"
+            },
+            "display": "Main",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_4D61696E",
+            "owner": null,
+            "pc": 1
+          },
+          {
+            "definition": {
+              "index": 2612,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "DrainEntryTasks",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D2E52756E74696D652E436F6D70696C65725365727669636573_52756E74696D6548656C70657273.M_447261696E456E7472795461736B73",
+            "owner": {
+              "Named": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D2E52756E74696D652E436F6D70696C65725365727669636573_52756E74696D6548656C70657273"
+            },
+            "pc": 2
+          },
+          {
+            "definition": {
+              "index": 784,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "GetResult",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D2E436F6E63757272656E63792E5461736B73_5461736B6031.M_476574526573756C74",
+            "owner": {
+              "Constructed": {
+                "arguments": [
+                  "Int32"
+                ],
+                "definition": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D2E436F6E63757272656E63792E5461736B73_5461736B6031"
+              }
+            },
+            "pc": 3
+          }
+        ],
+        "entry": true,
+        "first_log_literal_pc": null,
+        "instructions": 5,
+        "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_3C4E656F46756E6374696F6E3E3532363137363635364532453437363536453635373236313734363536345F334334313733373936453633343536453734373237393345",
+        "origin": {
+          "assembly": "[\"http\",\"1.0.0.0\",\"\",\"\",\"0\"]",
+          "member_access": "Assembly",
+          "module": "http.dll",
+          "name": "<AsyncEntry>",
+          "parameter_tokens": [
+            0
+          ],
+          "token": 100663315
+        },
+        "reachable_effects": 5
+      },
+      {
+        "calls": [
+          {
+            "definition": {
+              "index": 1151,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "WriteLine",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_436F6E736F6C65.M_57726974654C696E65",
+            "owner": {
+              "Named": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_436F6E736F6C65"
+            },
+            "pc": 1
+          },
+          {
+            "definition": {
+              "index": 2750,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "Parse",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "System.Int32.Parse",
+            "owner": "Int32",
+            "pc": 6
+          },
+          {
+            "definition": {
+              "index": 2843,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "TryGetValue",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032.M_54727947657456616C7565",
+            "owner": {
+              "Constructed": {
+                "arguments": [
+                  "Int32",
+                  {
+                    "Named": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_4E756D62657250617273654572726F72"
+                  }
+                ],
+                "definition": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032"
+              }
+            },
+            "pc": 10
+          },
+          {
+            "definition": {
+              "index": 2854,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "get_Value",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C74.N_4F6B6031.M_6765745F56616C7565",
+            "owner": {
+              "Constructed": {
+                "arguments": [
+                  "Int32"
+                ],
+                "definition": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C74.N_4F6B6031"
+              }
+            },
+            "pc": 13
+          },
+          {
+            "definition": {
+              "index": 34,
+              "module": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4",
+              "revision": "1.0.0.0"
+            },
+            "display": "Complete",
+            "generic_arguments": [
+              "Int32"
+            ],
+            "kind": "direct",
+            "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T_52756E74696D65417761697450726F7669646572_427269646765.M_436F6D706C657465",
+            "owner": {
+              "Named": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T_52756E74696D65417761697450726F7669646572_427269646765"
+            },
+            "pc": 19
+          },
+          {
+            "definition": {
+              "index": 487,
+              "module": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61",
+              "revision": "1.0.0.0"
+            },
+            "display": "CreateBuilder",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624170706C69636174696F6E.M_4372656174654275696C646572",
+            "owner": {
+              "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624170706C69636174696F6E"
+            },
+            "pc": 24
+          },
+          {
+            "definition": {
+              "index": 144,
+              "module": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61",
+              "revision": "1.0.0.0"
+            },
+            "display": "get_Services",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624170706C69636174696F6E4275696C646572.M_6765745F5365727669636573",
+            "owner": {
+              "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624170706C69636174696F6E4275696C646572"
+            },
+            "pc": 27
+          },
+          {
+            "definition": {
+              "index": 44,
+              "module": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4",
+              "revision": "1.0.0.0"
+            },
+            "display": ".ctor",
+            "generic_arguments": [],
+            "kind": "construct",
+            "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T__24636C6F737572652431..ctor",
+            "owner": {
+              "Named": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T__24636C6F737572652431"
+            },
+            "pc": 29
+          },
+          {
+            "definition": {
+              "index": 45,
+              "module": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4",
+              "revision": "1.0.0.0"
+            },
+            "display": "Invoke",
+            "generic_arguments": [],
+            "kind": "bind",
+            "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T__24636C6F737572652431.M_496E766F6B65",
+            "owner": {
+              "Named": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T__24636C6F737572652431"
+            },
+            "pc": 30
+          },
+          {
+            "definition": {
+              "index": 48,
+              "module": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4",
+              "revision": "1.0.0.0"
+            },
+            "display": ".ctor",
+            "generic_arguments": [],
+            "kind": "construct",
+            "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T_526176656E2E47656E657261746564_556E697443616C6C6261636B6031..ctor",
+            "owner": {
+              "Constructed": {
+                "arguments": [
+                  {
+                    "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765625365727665724F7074696F6E73"
+                  }
+                ],
+                "definition": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T_526176656E2E47656E657261746564_556E697443616C6C6261636B6031"
+              }
+            },
+            "pc": 31
+          },
+          {
+            "definition": {
+              "index": 49,
+              "module": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4",
+              "revision": "1.0.0.0"
+            },
+            "display": "Invoke",
+            "generic_arguments": [],
+            "kind": "bind",
+            "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T_526176656E2E47656E657261746564_556E697443616C6C6261636B6031.M_496E766F6B65",
+            "owner": {
+              "Constructed": {
+                "arguments": [
+                  {
+                    "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765625365727665724F7074696F6E73"
+                  }
+                ],
+                "definition": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T_526176656E2E47656E657261746564_556E697443616C6C6261636B6031"
+              }
+            },
+            "pc": 32
+          },
+          {
+            "definition": {
+              "index": 149,
+              "module": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61",
+              "revision": "1.0.0.0"
+            },
+            "display": "ConfigureWebServer",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765625365727665724F7074696F6E73457874656E73696F6E73.M_436F6E666967757265576562536572766572",
+            "owner": {
+              "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765625365727665724F7074696F6E73457874656E73696F6E73"
+            },
+            "pc": 33
+          },
+          {
+            "definition": {
+              "index": 2846,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "TryGetOutput",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032.M_5472794765744F7574707574",
+            "owner": {
+              "Constructed": {
+                "arguments": [
+                  "Void",
+                  {
+                    "Named": "NeoMetadata_FF1AB1148D90F847ABBCB6F2389A65E02DDF5626A48223DF02E5CD1B603C5F7E.T_4E656F2E446570656E64656E6379496E6A656374696F6E_496E76616C696453657276696365526567697374726174696F6E4572726F72"
+                  }
+                ],
+                "definition": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032"
+              }
+            },
+            "pc": 37
+          },
+          {
+            "definition": {
+              "index": 147,
+              "module": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61",
+              "revision": "1.0.0.0"
+            },
+            "display": "Build",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624170706C69636174696F6E4275696C646572.M_4275696C64",
+            "owner": {
+              "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624170706C69636174696F6E4275696C646572"
+            },
+            "pc": 44
+          },
+          {
+            "definition": {
+              "index": 2846,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "TryGetOutput",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032.M_5472794765744F7574707574",
+            "owner": {
+              "Constructed": {
+                "arguments": [
+                  {
+                    "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624170706C69636174696F6E"
+                  },
+                  {
+                    "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624572726F72"
+                  }
+                ],
+                "definition": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032"
+              }
+            },
+            "pc": 48
+          },
+          {
+            "definition": {
+              "index": 15,
+              "module": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4",
+              "revision": "1.0.0.0"
+            },
+            "display": "Greet",
+            "generic_arguments": [],
+            "kind": "bind",
+            "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_4772656574",
+            "owner": null,
+            "pc": 56
+          },
+          {
+            "definition": {
+              "index": 509,
+              "module": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61",
+              "revision": "1.0.0.0"
+            },
+            "display": "MapGet",
+            "generic_arguments": [
+              {
+                "Function": {
+                  "parameters": [
+                    "String"
+                  ],
+                  "returns": "String"
+                }
+              }
+            ],
+            "kind": "direct",
+            "name": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624170706C69636174696F6E.M_4D6170476574",
+            "owner": {
+              "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624170706C69636174696F6E"
+            },
+            "pc": 57
+          },
+          {
+            "definition": {
+              "index": 2846,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "TryGetOutput",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032.M_5472794765744F7574707574",
+            "owner": {
+              "Constructed": {
+                "arguments": [
+                  {
+                    "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_456E64706F696E744275696C646572"
+                  },
+                  {
+                    "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_456E64706F696E74526567697374726174696F6E4572726F72"
+                  }
+                ],
+                "definition": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032"
+              }
+            },
+            "pc": 61
+          },
+          {
+            "definition": {
+              "index": 16,
+              "module": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4",
+              "revision": "1.0.0.0"
+            },
+            "display": "Unvisited",
+            "generic_arguments": [],
+            "kind": "bind",
+            "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_556E76697369746564",
+            "owner": null,
+            "pc": 69
+          },
+          {
+            "definition": {
+              "index": 509,
+              "module": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61",
+              "revision": "1.0.0.0"
+            },
+            "display": "MapGet",
+            "generic_arguments": [
+              {
+                "Function": {
+                  "parameters": [],
+                  "returns": "String"
+                }
+              }
+            ],
+            "kind": "direct",
+            "name": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624170706C69636174696F6E.M_4D6170476574",
+            "owner": {
+              "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624170706C69636174696F6E"
+            },
+            "pc": 70
+          },
+          {
+            "definition": {
+              "index": 2846,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "TryGetOutput",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032.M_5472794765744F7574707574",
+            "owner": {
+              "Constructed": {
+                "arguments": [
+                  {
+                    "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_456E64706F696E744275696C646572"
+                  },
+                  {
+                    "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_456E64706F696E74526567697374726174696F6E4572726F72"
+                  }
+                ],
+                "definition": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032"
+              }
+            },
+            "pc": 74
+          },
+          {
+            "definition": {
+              "index": 1151,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "WriteLine",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_436F6E736F6C65.M_57726974654C696E65",
+            "owner": {
+              "Named": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_436F6E736F6C65"
+            },
+            "pc": 81
+          },
+          {
+            "definition": {
+              "index": 514,
+              "module": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61",
+              "revision": "1.0.0.0"
+            },
+            "display": "RunAsync",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624170706C69636174696F6E.M_52756E4173796E63",
+            "owner": {
+              "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624170706C69636174696F6E"
+            },
+            "pc": 86
+          },
+          {
+            "definition": {
+              "index": 513,
+              "module": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61",
+              "revision": "1.0.0.0"
+            },
+            "display": "GetLocalPort",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624170706C69636174696F6E.M_4765744C6F63616C506F7274",
+            "owner": {
+              "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624170706C69636174696F6E"
+            },
+            "pc": 91
+          },
+          {
+            "definition": {
+              "index": 2846,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "TryGetOutput",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032.M_5472794765744F7574707574",
+            "owner": {
+              "Constructed": {
+                "arguments": [
+                  "Int32",
+                  {
+                    "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624572726F72"
+                  }
+                ],
+                "definition": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032"
+              }
+            },
+            "pc": 95
+          },
+          {
+            "definition": {
+              "index": 2753,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "ToString",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "System.Int32.ToString",
+            "owner": "Int32",
+            "pc": 102
+          },
+          {
+            "definition": {
+              "index": 2931,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "Concat",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "System.String.Concat",
+            "owner": "String",
+            "pc": 106
+          },
+          {
+            "definition": {
+              "index": 1151,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "WriteLine",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_436F6E736F6C65.M_57726974654C696E65",
+            "owner": {
+              "Named": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_436F6E736F6C65"
+            },
+            "pc": 109
+          },
+          {
+            "definition": {
+              "index": 783,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "GetAwaiter",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D2E436F6E63757272656E63792E5461736B73_5461736B6031.M_47657441776169746572",
+            "owner": {
+              "Constructed": {
+                "arguments": [
+                  {
+                    "Constructed": {
+                      "arguments": [
+                        "Void",
+                        {
+                          "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624572726F72"
+                        }
+                      ],
+                      "definition": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032"
+                    }
+                  }
+                ],
+                "definition": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D2E436F6E63757272656E63792E5461736B73_5461736B6031"
+              }
+            },
+            "pc": 111
+          },
+          {
+            "definition": {
+              "index": 33,
+              "module": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4",
+              "revision": "1.0.0.0"
+            },
+            "display": "Wait",
+            "generic_arguments": [
+              {
+                "Constructed": {
+                  "arguments": [
+                    "Void",
+                    {
+                      "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624572726F72"
+                    }
+                  ],
+                  "definition": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032"
+                }
+              }
+            ],
+            "kind": "direct",
+            "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T_52756E74696D65417761697450726F7669646572_427269646765.M_57616974",
+            "owner": {
+              "Named": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T_52756E74696D65417761697450726F7669646572_427269646765"
+            },
+            "pc": 114
+          },
+          {
+            "definition": {
+              "index": 4099,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "Dispose",
+            "generic_arguments": [],
+            "kind": "virtual",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_446973706F7361626C65.M_446973706F7365",
+            "owner": {
+              "Named": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_446973706F7361626C65"
+            },
+            "pc": 123
+          },
+          {
+            "definition": {
+              "index": 4099,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "Dispose",
+            "generic_arguments": [],
+            "kind": "virtual",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_446973706F7361626C65.M_446973706F7365",
+            "owner": {
+              "Named": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_446973706F7361626C65"
+            },
+            "pc": 130
+          },
+          {
+            "definition": {
+              "index": 35,
+              "module": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4",
+              "revision": "1.0.0.0"
+            },
+            "display": "Cancel",
+            "generic_arguments": [
+              "Int32"
+            ],
+            "kind": "direct",
+            "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T_52756E74696D65417761697450726F7669646572_427269646765.M_43616E63656C",
+            "owner": {
+              "Named": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T_52756E74696D65417761697450726F7669646572_427269646765"
+            },
+            "pc": 131
+          },
+          {
+            "definition": {
+              "index": 784,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "GetResult",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D2E436F6E63757272656E63792E5461736B73_5461736B6031.M_476574526573756C74",
+            "owner": {
+              "Constructed": {
+                "arguments": [
+                  {
+                    "Constructed": {
+                      "arguments": [
+                        "Void",
+                        {
+                          "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624572726F72"
+                        }
+                      ],
+                      "definition": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032"
+                    }
+                  }
+                ],
+                "definition": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D2E436F6E63757272656E63792E5461736B73_5461736B6031"
+              }
+            },
+            "pc": 134
+          },
+          {
+            "definition": {
+              "index": 2843,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "TryGetValue",
+            "generic_arguments": [],
+            "kind": "direct",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032.M_54727947657456616C7565",
+            "owner": {
+              "Constructed": {
+                "arguments": [
+                  "Void",
+                  {
+                    "Named": "NeoMetadata_E2DA534DBCFEB23559BE0E28905A1ABF70084FCC6ADB472ACBCFEA06A17A2B61.T_4E656F2E576562_5765624572726F72"
+                  }
+                ],
+                "definition": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_526573756C746032"
+              }
+            },
+            "pc": 140
+          },
+          {
+            "definition": {
+              "index": 4099,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "Dispose",
+            "generic_arguments": [],
+            "kind": "virtual",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_446973706F7361626C65.M_446973706F7365",
+            "owner": {
+              "Named": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_446973706F7361626C65"
+            },
+            "pc": 152
+          },
+          {
+            "definition": {
+              "index": 4099,
+              "module": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17",
+              "revision": "1.0.0.0"
+            },
+            "display": "Dispose",
+            "generic_arguments": [],
+            "kind": "virtual",
+            "name": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_446973706F7361626C65.M_446973706F7365",
+            "owner": {
+              "Named": "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17.T_53797374656D_446973706F7361626C65"
+            },
+            "pc": 159
+          },
+          {
+            "definition": {
+              "index": 34,
+              "module": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4",
+              "revision": "1.0.0.0"
+            },
+            "display": "Complete",
+            "generic_arguments": [
+              "Int32"
+            ],
+            "kind": "direct",
+            "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T_52756E74696D65417761697450726F7669646572_427269646765.M_436F6D706C657465",
+            "owner": {
+              "Named": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T_52756E74696D65417761697450726F7669646572_427269646765"
+            },
+            "pc": 161
+          }
+        ],
+        "entry": false,
+        "first_log_literal_pc": 0,
+        "instructions": 163,
+        "name": "NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.T__24636C6F737572652430.M_496E766F6B65",
+        "origin": {
+          "assembly": "[\"http\",\"1.0.0.0\",\"\",\"\",\"0\"]",
+          "member_access": "Public",
+          "module": "http.dll",
+          "name": "Invoke",
+          "token": 100663340
+        },
+        "reachable_effects": 163
+      }
+    ],
+    "type_rows": 1519,
+    "observed_seconds": 3.5956910829999997
+  },
+  "stages": {
+    "entry": {
+      "elapsed": 150.209286416,
+      "cpu_s": 150.02,
+      "rss_bytes": 2598010880,
+      "prepared_entries": 9210,
+      "compiled": 1,
+      "admission": {
+        "admit": 8
+      },
+      "published": []
+    },
+    "first_log": {
+      "elapsed": 150.266437083,
+      "cpu_s": 150.07,
+      "rss_bytes": 2599895040,
+      "prepared_entries": 9210,
+      "compiled": 29,
+      "admission": {
+        "admit": 8
+      },
+      "published": []
+    },
+    "routes": {
+      "elapsed": 159.131956666,
+      "cpu_s": 158.92000000000002,
+      "rss_bytes": 2650193920,
+      "prepared_entries": 9210,
+      "compiled": 1067,
+      "admission": {
+        "admit": 8
+      },
+      "published": []
+    },
+    "listener": {
+      "elapsed": 159.588267583,
+      "cpu_s": 159.37,
+      "rss_bytes": 2653159424,
+      "prepared_entries": 9210,
+      "compiled": 1219,
+      "admission": {
+        "admit": 8
+      },
+      "published": []
+    },
+    "first_response": {
+      "elapsed": 166.808249125,
+      "cpu_s": 166.57999999999998,
+      "rss_bytes": 2735308800,
+      "prepared_entries": 9210,
+      "compiled": 1999,
+      "admission": {
+        "admit": 8,
+        "edge": 3,
+        "materialize": 3,
+        "analysis": 3,
+        "frame": 3,
+        "publish": 3
+      },
+      "published": [
+        "Forward",
+        "ChooseFirst",
+        "Pick"
+      ]
+    },
+    "repeat": {
+      "elapsed": 166.935731291,
+      "cpu_s": 166.71,
+      "rss_bytes": 2736111616,
+      "prepared_entries": 9210,
+      "compiled": 2045,
+      "admission": {
+        "admit": 8,
+        "edge": 3,
+        "materialize": 3,
+        "analysis": 3,
+        "frame": 3,
+        "publish": 3
+      },
+      "published": [
+        "Forward",
+        "ChooseFirst",
+        "Pick"
+      ]
+    },
+    "other_branch": {
+      "elapsed": 166.9455025,
+      "cpu_s": 166.71,
+      "rss_bytes": 2736144384,
+      "prepared_entries": 9210,
+      "compiled": 2046,
+      "admission": {
+        "admit": 8,
+        "edge": 4,
+        "materialize": 4,
+        "analysis": 4,
+        "frame": 4,
+        "publish": 4
+      },
+      "published": [
+        "Forward",
+        "ChooseFirst",
+        "Pick",
+        "ChooseLast"
+      ]
+    },
+    "repeat_other": {
+      "elapsed": 166.95385754100002,
+      "cpu_s": 166.72,
+      "rss_bytes": 2736144384,
+      "prepared_entries": 9210,
+      "compiled": 2046,
+      "admission": {
+        "admit": 8,
+        "edge": 4,
+        "materialize": 4,
+        "analysis": 4,
+        "frame": 4,
+        "publish": 4
+      },
+      "published": [
+        "Forward",
+        "ChooseFirst",
+        "Pick",
+        "ChooseLast"
+      ]
+    }
+  },
+  "frontier": [
+    "LINK_COUNTS resolutions=64068 visited=8043 generic=5163 full=8041 descriptors=2",
+    "LINK_COUNTS resolutions=64080 visited=8046 generic=5165 full=8044 descriptors=2",
+    "JIT_PREP rows=9210 flow_requests=9202 abi_only=8",
+    "JIT_GC 3458 root_lanes=2 points=2",
+    "JIT_GC 9208 root_lanes=2 points=1",
+    "JIT_GC 9207 root_lanes=2 points=0",
+    "JIT_GC 9209 root_lanes=2 points=1"
+  ],
+  "load_failures": {
+    "untaken-target": {
+      "error": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_43686F6F73654C61737X([MethodTypeParameter(0), MethodTypeParameter(0)]) [code=RuntimeError]",
+      "status": 1,
+      "http.dll": "d6f8fa56456bacbe4e47cca85860144238abe9db35ad7421215a58a7c4987d79"
+    },
+    "unused-substitution": {
+      "error": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_466F7277617264([Int32, Int32, Boolean]) [code=RuntimeError]",
+      "status": 1,
+      "http.dll": "2c4e22c26e3c41d49f9ae06e3898bfede71929036176abdf6621a42dc593dc9e"
+    },
+    "transitive-body": {
+      "error": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "status": 1,
+      "http.dll": "92702023070c9bb9b2201d0c24fb53ed83a836b98c08e78849f092bba6b6329b"
+    },
+    "multiple": {
+      "error": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "status": 1,
+      "http.dll": "019fa8ba018b26242d0a0207f5805689ef4906996a86963acd8ed64fac7c6338"
+    }
+  }
+}

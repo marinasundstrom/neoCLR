@@ -27,7 +27,7 @@ The scheduling run observed 1,999 resolver returns by the first correct response
 
 The 40 warm requests added 0 compiled bodies and 132 collections in that scheduling run. Client latency was 3.77 ms median and 3.92 ms p95. For dedicated collection timing see the [collector observation](admission.md#time-in-the-managed-collector).
 
-These costs share an architectural dependency on the selected execution module. The admission investigation examines which consumers can use stable descriptors and which still require type relationships or validated executable bodies. The independently audited relationship catalogue supplies a possible query path for reflection. [Prior catalogue audit](../../../../docs/validation/shipping-warm-requests-20261229/relationship-catalogue/README.md)
+These costs share an architectural dependency on the selected execution module. The [entry audit](entry-obligations.md) examines which consumers can use stable descriptors and which still require type relationships or validated executable bodies. The independently audited relationship catalogue supplies a possible query path for reflection. [Prior catalogue audit](../../../../docs/validation/shipping-warm-requests-20261229/relationship-catalogue/README.md)
 
 ## Measurement boundaries
 

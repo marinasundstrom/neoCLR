@@ -192,6 +192,42 @@ impl Plan {
             eprintln!("JIT_ADMISSION {event} {index} {name} {arg:?}");
         }
     }
+    // Type checking alone cannot distinguish two callees of the same signature.
+    // Reconcile each relocated edge with the definition bound in the verified open recipe.
+    fn verify_call_bindings(&self, image: &Module, index: usize, body: &[Op]) -> Result<(), Error> {
+        let (template, arg) = self
+            .keys
+            .get(&index)
+            .ok_or("unknown publication identity")?;
+        let mut expected = self.templates[*template].calls.iter();
+        for (pc, op) in body.iter().enumerate() {
+            if let Op::Call(reference) = op {
+                let &(source_pc, callee) = expected.next().ok_or("unexpected relocated call")?;
+                let row = self
+                    .slots
+                    .get(&(callee, arg.clone()))
+                    .ok_or("unadmitted target")?;
+                let declaration = &image.functions[*row];
+                if source_pc != pc
+                    || reference.definition.is_none()
+                    || reference.definition != declaration.definition
+                    || reference.name != declaration.name
+                    || reference.parameters != declaration.parameters
+                    || reference.instance
+                    || reference.owner.is_some()
+                    || !reference.generic_arguments.is_empty()
+                    || reference.import.is_some()
+                {
+                    return Err("relocated call differs from admitted source binding".into());
+                }
+            }
+        }
+        if expected.next().is_some() {
+            return Err("missing relocated call".into());
+        }
+        Ok(())
+    }
+
     pub fn materialize(&self, image: &Module, index: usize) -> Result<Function, Error> {
         let (t, arg) = self.keys.get(&index).ok_or("unknown JIT publication")?;
         let template = &self.templates[*t];
@@ -213,6 +249,7 @@ impl Plan {
             });
             self.trace("edge", index);
         }
+        self.verify_call_bindings(image, index, &body)?;
         self.trace("materialize", index);
         Ok(image.functions[index].with_jit_body(body))
     }
@@ -246,5 +283,65 @@ mod tests {
         assert!(!body.is_jit_declaration());
         assert!(matches!(body.body.as_slice(), [Op::Arg(0), Op::Return]));
         assert!(shell.body.is_empty());
+    }
+
+    #[test]
+    fn typed_flow_and_relocation_prove_different_facts() {
+        let mut image = neoclr::assemble(
+            ".module Bind
+.entry Caller
+.function Left(Int32 a) -> Int32
+ldarg a
+ret
+.end
+.function Right(Int32 a) -> Int32
+ldc.i4 0
+ret
+.end
+.function Caller() -> Int32
+ldc.i4 3
+call Left(Int32)
+ret
+.end",
+        )
+        .unwrap();
+        neoclr::verify(&image).unwrap();
+        for (i, f) in image.functions.iter_mut().enumerate() {
+            f.definition = Some(MemberId {
+                module: image.name.clone(),
+                revision: image.revision.clone(),
+                index: i as u32,
+            });
+        }
+        let mut caller = image.functions[2].clone();
+        let plan = Plan {
+            templates: vec![Template {
+                id: caller.definition.clone().unwrap(),
+                signature: caller.clone(),
+                instructions: caller.body.clone(),
+                calls: vec![(1, 1)],
+            }],
+            slots: HashMap::from([((1, Type::Int32), 0)]),
+            keys: HashMap::from([(2, (0, Type::Int32))]),
+        };
+        let Op::Call(target) = &mut caller.body[1] else {
+            panic!("call")
+        };
+        target.definition = image.functions[0].definition.clone();
+        plan.verify_call_bindings(&image, 2, &caller.body).unwrap();
+        let Op::Call(target) = &mut caller.body[1] else {
+            unreachable!()
+        };
+        target.name.clone_from(&image.functions[1].name);
+        target.definition.clone_from(&image.functions[1].definition);
+        neoclr::native_metadata::verify_jit_body(&image, &caller).unwrap();
+        assert!(
+            plan.verify_call_bindings(&image, 2, &caller.body)
+                .unwrap_err()
+                .to_string()
+                .contains("source binding")
+        );
+        caller.body[0] = Op::String("wrong stack type".into());
+        assert!(neoclr::native_metadata::verify_jit_body(&image, &caller).is_err());
     }
 }

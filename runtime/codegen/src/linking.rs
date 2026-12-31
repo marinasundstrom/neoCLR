@@ -145,9 +145,14 @@ pub(crate) fn prepare_with_admission(
     } else {
         neoclr::LoadedProgram::with_modules(app, system, dependencies)
     };
-    program
-        .and_then(|p| p.verify())
-        .map_err(|e| e.to_string())?;
+    {
+        let program = program.map_err(|e| e.to_string())?;
+        program.verify().map_err(|e| e.to_string())?;
+        if admission.is_some() && std::env::var_os("NEOCLR_AUDIT_ENTRY_DECLARATIONS").is_some() {
+            let facts = program.audit_jit_entry_declarations(app.functions.len(), "STARTING").map_err(|e| e.to_string())?;
+            eprintln!("ENTRY_DECLARATIONS {facts}");
+        }
+    }
 
     let mut joined = app.clone();
     joined.format = inputs
