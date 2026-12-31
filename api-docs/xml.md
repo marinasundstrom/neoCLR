@@ -178,7 +178,7 @@ expression.
 | `SetElementValue(name, value)` | Set the first matching child's text or append a new child. Passing null removes the first match. |
 | `Attributes() -> Sequence<XmlAttribute>` | Enumerate this element’s attributes in insertion order. Each [XmlAttribute](/docs/api/System/Data/Xml/XmlAttribute/) exposes read-only `Name: XmlName` and decoded `Value: string`. |
 | `SetAttributeValue(name, value)` and `AttributeValue(name)` | Insert, update, remove with null, or read the logical value as Optional. Empty strings are present. |
-| `XmlSerializer.SerializeNode(element)` | Write one compact element tree using UTF-8 byte accounting and escaping. Serialize and SerializeToUtf8Bytes also accept elements. |
+| `element.ToXmlString()` or `XmlSerializer.SerializeNode(element)` | Write one compact element tree using UTF-8 byte accounting and escaping. Serialize and SerializeToUtf8Bytes also accept elements. |
 | `XmlSerializer.DeserializeNode(text)` | Return one editable element tree. Deserialize&lt;XmlElement&gt; also accepts the existing strict UTF-8 byte entry point. |
 
 To inspect an element with unknown attribute names, iterate the snapshot.

@@ -12,6 +12,9 @@ public record class HtmlConstructionError(val Name: string, val Message: string)
 
 /// A read-only view over an element in an HTML tree.
 public sealed interface HtmlElement : HtmlNode permits HtmlElementView {
+    /// Serializes this element as an HTML fragment with the writer’s escaping and a 65536-byte output limit.
+    func ToHtmlString() -> Result<string, HtmlWriteError>
+
     /// Copies this element and its descendants into an independent tree and returns its typed root.
     /// The original tree is unchanged. Keeping the copy does not keep the original tree alive.
     func Detach() -> HtmlElement

@@ -45,6 +45,12 @@ public sealed class HtmlElementView : HtmlElement permits HtmlAnchorElement, Htm
     val ParentNode: Optional<HtmlNode> => tree.ParentNode(row)
     val ParentElement: Optional<HtmlElement> => tree.ParentElement(row)
 
+    func ToHtmlString() -> Result<string, HtmlWriteError> {
+        let output = HtmlStringOutput()
+        HtmlWriter(output).WriteNode(self)?
+        return Ok(output.Text)
+    }
+
     func Detach() -> HtmlElement => HtmlElementFactory.Typed(HtmlDomTree(tree.Storage.Detach(row)), 0)
 
     val Name: string => tree.Storage.Name(row)

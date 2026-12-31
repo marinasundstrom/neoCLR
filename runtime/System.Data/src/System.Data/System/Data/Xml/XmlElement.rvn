@@ -16,6 +16,9 @@ public class XmlElement : XmlNode {
 
     private init(name: XmlName): base() { Name = name }
 
+    /// Serializes this subtree as compact XML with the serializer’s namespace and output limits.
+    func ToXmlString() -> Result<string, XmlLimitError> => XmlSerializer.SerializeNode(self)
+
     internal func TreeRoot() -> XmlElement {
         var root = self
         while root.parent is XmlElement ancestor { root = ancestor }

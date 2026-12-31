@@ -34,6 +34,7 @@ func `Writing a typed subtree preserves order and escapes decoded values once`()
     let writer = HtmlWriter(stream)
     writer.StartElement("main")!
     let document = HtmlDocument.Parse("<parcel-unit title='a&amp;b'>茶<br><option selected>lb</option></parcel-unit>")!
+    Assert.Equal("<parcel-unit title=\"a&amp;b\">茶<br><option selected=\"\">lb</option></parcel-unit>", document.Root.ToHtmlString()!)?
     writer.WriteNode(document)!
     writer.WriteNode(HtmlText(" < "))!
     writer.EndElement()!

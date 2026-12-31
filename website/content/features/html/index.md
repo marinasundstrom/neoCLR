@@ -53,7 +53,7 @@ For programmatic construction, `HtmlElement.Create(name, attributes, children)` 
 
 ## Insert the subtree and keep streaming
 
-Here the parent opens the select, streams the kilogram option, inserts the child component, then closes the select. The selected option is the only part built as a tree. The same writer can continue with the next control.
+Here the parent opens the select, streams the kilogram option, inserts the child component, then closes the select. The selected option is the only part built as a tree. The same writer can continue with the next control. If a caller needs the fragment as a string, `element.ToHtmlString()` applies the same escaping and returns a result with a 65,536-byte output limit.
 
 ```raven
 func WriteUnitMenu(writer: HtmlWriter) -> Result<unit, StreamError | HtmlWriteError> {
