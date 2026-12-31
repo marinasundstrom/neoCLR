@@ -544,7 +544,9 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
                  '--bind-int32-to-string', '--bind-utf8-text', '--bind-stack-trace', '--native-stack-budget', '--bind-integer-text', '--bind-character-text', '--bind-system-culture', '--bind-environment-platform', '--bind-time-zone-rules']
         if not kit_path.exists():
             flags += ['--bind-cryptography']
-        flags += ['--bind-tls', '--bind-socket-listener']
+        flags += ['--bind-tls']
+        if http or not windows:
+            flags += ['--bind-socket-listener']
         flags += ['--bind-scheduler', '--bind-task-queue', '--bind-timers', '--bind-file-watch']
         flags += ['--bind-runtime-async']
         flags += file_binding_flags(profile)

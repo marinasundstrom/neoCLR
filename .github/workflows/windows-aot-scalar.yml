@@ -46,7 +46,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: marinasundstrom/raven
-          ref: da6dc19e8e8ab96eef520381ad5e1fdbd5e122d4
+          ref: 8740e4306577bac46c81a811e5a7e879d8e1e6cb
           path: target/raven-source
       - uses: actions/setup-dotnet@v4
         with:

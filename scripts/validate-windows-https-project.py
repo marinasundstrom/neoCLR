@@ -12,7 +12,7 @@ import tarfile
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPILER = 'da6dc19e8e8ab96eef520381ad5e1fdbd5e122d4'
+COMPILER = '8740e4306577bac46c81a811e5a7e879d8e1e6cb'
 
 
 def main():

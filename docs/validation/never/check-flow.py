@@ -11,6 +11,8 @@ def main(command):
     if not command:
         sys.exit("usage: python3 check-flow.py [--native] command [args...]")
     cases = {
+        "match-return": ["returning arm", "continued true"],
+        "match-stop": ["stop"],
         "and-skip": ["left", "continued false"],
         "and-stop": ["left", "stop"],
         "or-skip": ["left", "continued true"],
@@ -21,7 +23,9 @@ def main(command):
     arguments = command if native else [*command, "--"]
     for mode, expected in cases.items():
         result = subprocess.run([*arguments, mode], capture_output=True, text=True)
-        errors = result.stderr.splitlines()
+        errors = result.stderr.rstrip("\n").splitlines()
+        if errors:
+            errors[0] = errors[0].removeprefix("neoclr-codegen: ")
         terminal = expected[-1] == "stop"
         fault = ["UserFault: flow probe"] if terminal else []
         if (result.returncode != int(terminal) or result.stdout.splitlines() != expected

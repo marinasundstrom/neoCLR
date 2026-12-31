@@ -39,7 +39,7 @@ def rebuild_libraries(run, bundle, output):
     # Preview 13 supplies the primitive bootstrap. Build the exact development
     # compiler required by source attributes and test discovery, then this checkout’s libraries.
     run([sys.executable, ROOT / 'scripts/prepare-native-development-bundle.py', '--bundle', bundle,
-         '--output', output, '--build-compiler', '--compiler-revision', 'da6dc19e8e8ab96eef520381ad5e1fdbd5e122d4'], 'development-libraries')
+         '--output', output, '--build-compiler', '--compiler-revision', '8740e4306577bac46c81a811e5a7e879d8e1e6cb'], 'development-libraries')
     return output / 'bundle'
 
 def serve(command, request, fragmented, cwd, env=None):

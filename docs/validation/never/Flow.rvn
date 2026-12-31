@@ -16,6 +16,11 @@ class Flow {
         return Observe("ordinary branch", true)
     }
 
+    static func Match(flag: bool) -> bool => match flag {
+        true => Observe("returning arm", true)
+        _ => Stop()
+    }
+
     static func ShortCircuit(flag: bool) -> bool {
         return Observe("left", flag) && Observe("right", Stop())
     }
@@ -28,6 +33,8 @@ class Flow {
 func Main(args: string[]) {
     let mode = args[0]
     let value = match mode {
+        "match-stop" => Flow.Match(false)
+        "match-return" => Flow.Match(true)
         "and-skip" => Flow.ShortCircuit(false)
         "and-stop" => Flow.ShortCircuit(true)
         "or-skip" => Flow.Alternative(true)
