@@ -14,6 +14,8 @@
   items:
     - name: "Neo Web framework"
       href: features/neo-web/index.md
+    - name: "Stream, build and query HTML"
+      href: features/html/index.md
     - name: "Web and HTTP"
       href: features/web/index.md
     - name: "SQL databases"

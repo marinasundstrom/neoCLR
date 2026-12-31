@@ -1,0 +1,90 @@
+---
+title: Stream, build and query HTML
+---
+# Stream, build and query HTML
+
+A Shipping quote form can stream its list of price units, accept a selected option from a child component, and let an integration test inspect the rendered result. Choose the representation for the part of the page you are working on.
+
+| When you need to… | Use |
+| --- | --- |
+| Emit a response once, in order, as values become available | `HtmlWriter` over the output stream |
+| Return a component that a caller can inspect, reuse or insert | `html!` or `HtmlElement.Create` |
+| Check the structure and values of an HTML response | `HtmlDocument.Parse` and a scoped query |
+| Include a component in a page that is already being streamed | `WriteNode` on the parent’s writer |
+
+## Stream directly to the response
+
+When each option can be written as soon as its value is known, pass the response’s writer to the rendering function. For example, `WriteOption(writer, "kg", "Kilograms")` emits `<option value="kg">Kilograms</option>`.
+
+```raven
+import System.*
+import System.IO.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Html.*
+
+func WriteOption(writer: HtmlWriter, value: string, label: string) -> Result<unit, StreamError> {
+    writer.StartElement("option")?
+    writer.WriteAttribute("value", value)?
+    writer.WriteText(label)?
+    return writer.EndElement()
+}
+```
+
+Create one `HtmlWriter(output)` for the page. It borrows the stream and tracks open elements. Write attributes immediately after the start tag, then text or children. Pass decoded values to the writer. A label of `A & B` is written as `A &amp; B`. The caller owns flushing and closing the stream.
+
+## Build a component as a tree
+
+Return an `HtmlElement` when the parent needs to inspect or reuse a component before choosing where to render it. Reference the neoCLR macro project and import `Raven.Macros.*` to use `html!`. The following component returns one selected option. Its caller can read `option.AttributeValue("value")` or test `option.HasAttribute("selected")` before writing anything. [HTML macro project and runnable sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/html-macro)
+
+```raven
+import Raven.Macros.*
+
+func SelectedUnit(value: string, label: string) -> HtmlElement {
+    return html! { <option value=$value selected>$label</option> }
+}
+```
+
+For programmatic construction, `HtmlElement.Create(name, attributes, children)` takes decoded attributes and ordered child nodes. It returns a construction error for invalid names, duplicate attributes or children on a void element such as `input`.
+
+## Insert the subtree and keep streaming
+
+Here the parent opens the select, streams the kilogram option, inserts the child component, then closes the select. The selected option is the only part built as a tree. The same writer can continue with the next control.
+
+```raven
+func WriteUnitMenu(writer: HtmlWriter) -> Result<unit, StreamError | HtmlWriteError> {
+    writer.StartElement("select")?
+    writer.WriteAttribute("name", "priceUnit")?
+    WriteOption(writer, "kg", "Kilograms")?
+    writer.WriteNode(SelectedUnit("lb", "Pounds"))?
+    writer.EndElement()?
+    return Ok(())
+}
+```
+
+The rendered menu contains both options.
+
+```html
+<select name="priceUnit"><option value="kg">Kilograms</option><option value="lb" selected="">Pounds</option></select>
+```
+
+`WriteNode` checks the subtree before emitting any of it. If it returns `HtmlWriteError.InvalidNode`, the parent can write a fallback at the same position. A stream failure can leave partial output, so propagate the failure to the response owner and discard the writer.
+
+## Query a rendered response
+
+In an integration test, parse the response body once and query the resulting document. For the menu above, this check succeeds only when exactly one option is selected and its value is `lb`.
+
+```raven
+func OnlyPoundsSelected(body: string) -> Result<bool, HtmlParseError | HtmlSelectorError> {
+    let document = HtmlDocument.Parse(body)?
+    let selected = document.QuerySelectorAll("select option[selected]")?
+    var count = 0
+    for option in selected {
+        if option.AttributeValue("value") is not Some("lb") { return Ok(false) }
+        count += 1
+    }
+    return Ok(count == 1)
+}
+```
+
+Use `QuerySelector` when the first match is enough and `QuerySelectorAll` when the number of matches matters. Parsing retains the full tree and expects one explicitly nested root. Shipping’s integration test scopes its search to the price-unit control by ID so another select on the page cannot affect the assertion. [Shipping form test](/features/neo-web/#test-the-rendered-shipping-quote-form) · [HTML API reference](/docs/api/System/Web/Html/index.html)

@@ -17,7 +17,7 @@ The expression returns an [HtmlElement](/docs/api/System/Web/Html/HtmlElement/) 
 Write one root element. Use `$name` or `${expression}` in text and attribute values.
 Interpolated values are escaped, so angle brackets in a label stay part of its text.
 Import `System.Web.Html.Elements.*` to match a concrete type such as `HtmlOptionElement`.
-Pass the resulting node to `HtmlWriter.WriteNode` to write it into a larger page.
+Pass the resulting node to `HtmlWriter.WriteNode` to write it into a larger page. [Stream, build and query HTML](/features/html/)
 
 ```raven
 let label = "Tea & <coffee>"
