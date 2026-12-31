@@ -42,6 +42,34 @@ def make(suite, dest):
             image.with_suffix(".reflection.json"), folder / "http.reflection.json"
         )
 
+    (identity,) = (
+        f
+        for f in module["functions"]
+        if f.get("origin", {}).get("name") == "ClosedIdentity"
+    )
+    original_function = cbor2.dumps(identity)
+    assert raw.count(original_function) == 1
+    damaged = copy.deepcopy(identity)
+    assert damaged["body"] == [{"op": "ldarg", "arg": 0}, {"op": "ret"}]
+    damaged["body"][0]["arg"] = 1
+    replacement = cbor2.dumps(damaged)
+    assert len(original_function) == len(replacement)
+    for case, source in (
+        ("invalid-definition", raw),
+        (
+            "invalid-both",
+            (dest / "invalid-local/http/bin/neoclr/http.dll").read_bytes(),
+        ),
+    ):
+        folder = dest / case / "http/bin/neoclr"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / image.name).write_bytes(
+            source.replace(original_function, replacement)
+        )
+        shutil.copyfile(
+            image.with_suffix(".reflection.json"), folder / "http.reflection.json"
+        )
+
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)

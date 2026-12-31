@@ -53,7 +53,7 @@ impl Plan {
                 || !template.locals.is_empty()
                 || !template.generic_constraints.is_empty()
                 || !matches!(
-                    template.body.as_slice(),
+                    template.inspected_instructions(),
                     [Op::Arg(0), Op::Return] | [Op::String(_), Op::Return]
                 )
             {
@@ -79,7 +79,8 @@ impl Plan {
                 || args.len() != template.generic_parameters.len()
                 || f.no_result
                 || !f.locals.is_empty()
-                || serde_json::to_value(&template.body)? != serde_json::to_value(&f.body)?
+                || serde_json::to_value(template.inspected_instructions())? != serde_json::to_value(f.inspected_instructions())?
+                || template.is_identity_descriptor() != f.is_identity_descriptor()
             {
                 return Err("unsupported first-call projection".into());
             }
@@ -121,13 +122,17 @@ impl Plan {
         let Some(call) = self.calls.get(&index) else {
             return Ok(None);
         };
-        let body = neoclr::native_metadata::function_target(&self.templates, call)
+        let mut body = neoclr::native_metadata::function_target(&self.templates, call)
             .map_err(|e| e.to_string())?;
         if body.returns != admitted.returns
             || body.parameters != admitted.parameters
             || body.no_result != admitted.no_result
         {
             return Err("first-call signature disagrees with admitted ABI".into());
+        }
+        if body.is_identity_descriptor() {
+            body.materialize_identity_body();
+            eprintln!("DESCRIPTOR_MATERIALIZE {} {:?}", index, call.generic_arguments);
         }
         self.trace("resolve", index);
         Ok(Some(body))

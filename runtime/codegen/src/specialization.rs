@@ -203,6 +203,7 @@ struct Specializer<'a> {
     // Store positions in discovery order. Argument vectors belong to the instances.
     instances_by_source: Vec<Vec<usize>>,
     clones: usize,
+    resolve_requests: usize,
 }
 impl Specializer<'_> {
     fn add_instance(&mut self, instance: Instance) {
@@ -615,6 +616,7 @@ impl Specializer<'_> {
         self.lower(ty)
     }
     fn resolve(&mut self, target: &FunctionRef) -> Result<Instance, Error> {
+        self.resolve_requests += 1;
         if target.generic_arguments.len() > 4 {
             return Err("generic method argument count exceeds four".into());
         }
@@ -767,6 +769,15 @@ impl Specializer<'_> {
             result
                 .custom_attributes
                 .retain(|a| a.target_token.is_none_or(|t| !tokens.contains(&t)));
+        }
+        if f.is_identity_descriptor() {
+            // Resolution has already checked the declaration identity and arguments.
+            // These leaves have no owners, relocations, locals or dependency edges.
+            let ty = self.lower(&substitute(&f.returns, arguments, methods)
+                .map_err(|e| e.to_string())?)?;
+            result.parameters = vec![ty.clone()];
+            result.returns = ty;
+            return Ok(result);
         }
         result.owner = f
             .owner
@@ -1316,6 +1327,7 @@ fn expand_validated(
         instances: Vec::new(),
         instances_by_source: vec![Vec::new(); input.functions.len()],
         clones: 0,
+        resolve_requests: 0,
     };
     context.add_instance(root_instance.clone());
     let mut pending = vec![root_instance];
@@ -1984,6 +1996,11 @@ fn expand_validated(
         "methods": context.instances.iter().filter(|v| !v.methods.is_empty() || !v.types.is_empty()).map(|v| json!({"sourceIndex":v.source,"expandedIndex":v.row,"definition":input.functions[v.source].definition.clone().unwrap_or(neoclr::metadata::MemberId { module: input.name.clone(), revision: input.revision.clone(), index: v.source as u32 }),"name":input.functions[v.source].name,"sourceOrigin":input.functions[v.source].origin,"arguments":v.methods,"typeArguments":v.types})).collect::<Vec<_>>(),
         "types": context.shapes.iter().filter(|v| v.lexical_only || !v.arguments.is_empty()).map(|v| json!({"lexicalOnly":v.lexical_only,"sourceIndex":v.source,"expandedIndex":v.row,"definition":input.types[v.source].definition,"name":input.types[v.source].name,"compiledName":v.name,"arguments":v.arguments})).collect::<Vec<_>>()});
     separate_static_overloads(&mut expanded, &visited);
+    if std::env::var_os("NEOCLR_FIRST_CALL_COUNTS").is_some() {
+        let descriptors = visited.iter().filter(|&&i| expanded.functions[i].is_identity_descriptor()).count();
+        let generic = context.instances.iter().filter(|i| !i.methods.is_empty() || !i.types.is_empty()).count();
+        eprintln!("LINK_COUNTS resolutions={} visited={} generic={} full={} descriptors={}", context.resolve_requests, visited.len(), generic, visited.len()-descriptors, descriptors);
+    }
     *processed_methods = visited;
     Ok((expanded, report))
 }
@@ -2143,6 +2160,31 @@ mod tests {
         assert_eq!(receivers.for_contract(&module, &shapes, false), expected);
         assert_eq!(receivers.for_contract(&module, &shapes, false), expected);
         assert_eq!(receivers.for_contract(&module, &shapes, true), &[label]);
+    }
+
+    #[test]
+    fn verified_identity_descriptor_retains_no_closed_il() {
+        let mut source = neoclr::assemble(".module Descriptors\n.entry Main\n.function Echo<T>(T value) -> T\nldarg value\nret\n.end\n.function Main() -> Int32\nldc.i4 42\ncall Echo<Int32>(Int32)\nret\n.end").unwrap();
+        let control = source.clone();
+        assert!(source.functions[0].try_describe_identity());
+        let (selected, _) = crate::selection::prepare(&source, "Main").unwrap();
+        neoclr::verify(&selected).unwrap();
+        let mut descriptor = selected.functions.iter().find(|f| f.is_identity_descriptor()).unwrap().clone();
+        assert_eq!(descriptor.body.capacity(), 0);
+        assert_eq!(descriptor.parameters, [Type::Int32]);
+        assert_eq!(descriptor.returns, Type::Int32);
+        descriptor.materialize_identity_body();
+        assert!(matches!(descriptor.body.as_slice(), [Op::Arg(0), Op::Return]));
+        assert!(!descriptor.is_identity_descriptor());
+
+        let mut encoded = serde_json::to_value(&source.functions[0]).unwrap();
+        assert!(encoded.get("identity_descriptor").is_none());
+        encoded["identity_descriptor"] = json!(true);
+        assert!(serde_json::from_value::<Function>(encoded).is_err());
+        let mut invalid = control.functions[0].clone();
+        invalid.body[0] = Op::Arg(1);
+        assert!(!invalid.try_describe_identity());
+        assert!(matches!(invalid.body[0], Op::Arg(1)));
     }
 
     #[test]

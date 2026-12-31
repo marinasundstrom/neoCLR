@@ -820,7 +820,20 @@ fn run_internal(
         .chain(module_paths.iter().map(|path| Path::new(path)))
         .collect::<Vec<_>>();
     let mut modules = read_modules(&inputs)?.into_iter();
-    let input = modules.next().expect("root input");
+    let mut input = modules.next().expect("root input");
+    if std::env::var_os("NEOCLR_VERIFIED_IDENTITY_DESCRIPTOR").is_some() {
+        if managed_jit != 1 || std::env::var("NEOCLR_JIT_LAZY").as_deref() != Ok("1")
+            || !std::env::var("NEOCLR_EXPERIMENT_FIRST_CALL")
+                .is_ok_and(|names| names.split(',').any(|name| name == "ClosedIdentity"))
+        {
+            return Err("verified descriptors require the LazyJIT first-call experiment".into());
+        }
+        for f in &mut input.functions {
+            if f.origin.as_ref().is_some_and(|o| o.name == "ClosedIdentity") {
+                f.try_describe_identity();
+            }
+        }
+    }
     let dependencies = modules.collect::<Vec<_>>();
     let object_root = load_context::object_root(&module_paths, object_path, &dependencies)?;
     let context = system_path

@@ -302,7 +302,7 @@ pub(crate) fn instruction_effects(
     module: &Module,
     function: &Function,
 ) -> Result<Vec<Option<InstructionEffect>>, Fault> {
-    let mut effects = vec![None; function.body.len()];
+    let mut effects = vec![None; function.inspected_instructions().len()];
     analyze_function_recording(module, 0, function, false, Some(&mut effects))?;
     Ok(effects)
 }
@@ -331,7 +331,7 @@ fn analyze_function_recording(
         methods: function.generic_parameters.len(),
         allow_self: false,
     };
-    let mut states: Vec<Option<State>> = vec![None; function.body.len()];
+    let mut states: Vec<Option<State>> = vec![None; function.inspected_instructions().len()];
     states[0] = Some(State {
         stack: vec![],
         initialized: vec![false; function.locals.len()],
@@ -347,7 +347,7 @@ fn analyze_function_recording(
     let mut maximum_stack = 0;
     while let Some(pc) = queue.pop_front() {
         let mut state = states[pc].clone().expect("queued state exists");
-        let op = &function.body[pc];
+        let op = &function.inspected_instructions()[pc];
         let (pops, pushes) = effect(module, function, op, arity).map_err(|mut e| {
             e.function = Some(function.name.clone());
             e.instruction = Some(pc);
@@ -622,7 +622,7 @@ fn analyze_function_recording(
                 }
                 _ => (),
             }
-            if target >= function.body.len() {
+            if target >= function.inspected_instructions().len() {
                 return Err(fault(pc, "reachable fallthrough past end of function"));
             }
             if let Some(previous) = &mut states[target] {

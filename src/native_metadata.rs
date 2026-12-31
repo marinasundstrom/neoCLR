@@ -1156,6 +1156,7 @@ pub fn restore_interface_proofs(
         // A row-preserving rename keeps the generated invocation adapter's private
         // payload access. This capability is never read from serialized input.
         target.projects_callable_binding = original.projects_callable_binding;
+        target.identity_descriptor = original.identity_descriptor;
         target.native_interface_slot = original.native_interface_slot.clone();
     }
     Ok(())

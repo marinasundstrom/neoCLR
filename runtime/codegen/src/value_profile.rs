@@ -1396,7 +1396,7 @@ impl<'a> Profile<'a> {
             stack: Vec<Option<usize>>,
             assigned: Vec<bool>,
         }
-        let mut states = vec![None; f.body.len()];
+        let mut states = vec![None; f.inspected_instructions().len()];
         states[0] = Some(State {
             stack: vec![],
             assigned: vec![false; f.parameters.len()],
@@ -1405,7 +1405,7 @@ impl<'a> Profile<'a> {
         let offset = usize::from(f.instance);
         while let Some(pc) = work.pop_front() {
             let mut state = states[pc].clone().unwrap();
-            let op = &f.body[pc];
+            let op = &f.inspected_instructions()[pc];
             let fail = || -> Error {
                 format!(
                     "{} instruction {pc}: output requires a definite whole-slot assignment",
@@ -1601,11 +1601,11 @@ impl<'a> Profile<'a> {
         if self.dispatch.contains_key(&i) {
             return Ok(vec![]);
         }
-        if f.body.is_empty() {
+        if f.inspected_instructions().is_empty() {
             return Err(fail(0, "empty body"));
         }
         // Admission is independent of reachability. Never silently trim unsupported IL.
-        for (pc, op) in f.body.iter().enumerate() {
+        for (pc, op) in f.inspected_instructions().iter().enumerate() {
             match op {
                 Op::IsInstance(t) | Op::UnboxAny(t)
                     if crate::scalar_unions::value_only(self.input, t) => {}
@@ -1787,12 +1787,12 @@ impl<'a> Profile<'a> {
                 _ => return Err(fail(pc, &format!("unsupported value instruction: {op:?}"))),
             }
         }
-        let mut stacks: Stacks = vec![None; f.body.len()];
+        let mut stacks: Stacks = vec![None; f.inspected_instructions().len()];
         stacks[0] = Some(vec![]);
         let mut work = VecDeque::from([0]);
         while let Some(pc) = work.pop_front() {
             let mut stack = stacks[pc].as_ref().unwrap().clone();
-            let op = &f.body[pc];
+            let op = &f.inspected_instructions()[pc];
             let pop = |s: &mut Vec<Ty>| s.pop().ok_or_else(|| fail(pc, "stack underflow"));
             let take_index = |s: &mut Vec<Ty>| -> Result<(), Error> {
                 match pop(s)? {

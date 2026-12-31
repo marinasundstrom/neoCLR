@@ -577,6 +577,9 @@ pub struct Function {
     /// Trusted dynamic-invocation adapter. Only its validated callable payload may be read.
     #[serde(skip)]
     pub(crate) projects_callable_binding: bool,
+    // Load-local evidence, derived only from the actual open declaration.
+    #[serde(skip)]
+    pub(crate) identity_descriptor: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub origin: Option<crate::metadata_origin::MetadataOrigin>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -770,6 +773,46 @@ pub const AGGRESSIVE_INLINING: u16 = 0x0100;
 pub const INLINING_FLAGS: u16 = NO_INLINING | AGGRESSIVE_INLINING;
 
 impl Function {
+    /// Experimental closed descriptors share one inspectable open instruction sequence.
+    pub fn inspected_instructions(&self) -> &[Instruction] {
+        if self.identity_descriptor {
+            &[Instruction::Arg(0), Instruction::Return]
+        } else {
+            &self.body
+        }
+    }
+
+    pub fn is_identity_descriptor(&self) -> bool {
+        self.identity_descriptor
+    }
+
+    pub fn try_describe_identity(&mut self) -> bool {
+        if self.owner.is_some() || self.instance || self.function_type.is_some()
+            || self.boxed_arguments.is_some() || self.pinvoke.is_some()
+            || self.impl_flags != 0 || self.no_result || self.is_abstract
+            || self.receiver_byref || self.receiver_readonly
+            || !self.generic_constraints.is_empty() || !self.generic_arguments.is_empty()
+            || !self.out_parameters.is_empty() || !self.out_when_true.is_empty()
+            || !self.readonly_parameters.is_empty() || !self.interface_implementations.is_empty()
+            || !self.locals.is_empty() || self.generic_parameters.len() != 1
+            || self.parameters != [Type::MethodTypeParameter(0)]
+            || self.returns != Type::MethodTypeParameter(0)
+            || !matches!(self.body.as_slice(), [Instruction::Arg(0), Instruction::Return])
+        {
+            return false;
+        }
+        self.body = Vec::new();
+        self.identity_descriptor = true;
+        true
+    }
+
+    pub fn materialize_identity_body(&mut self) {
+        if self.identity_descriptor {
+            self.body = self.inspected_instructions().to_vec();
+            self.identity_descriptor = false;
+        }
+    }
+
     fn validate_function_shape(&self) -> Result<(), crate::Fault> {
         match &self.function_type {
             Some(Type::Function(shape)) => shape.validate(),

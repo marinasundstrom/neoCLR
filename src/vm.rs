@@ -890,7 +890,7 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
         crate::parameter_defaults::validate(module, function)?;
         let mut previous = None;
         for point in &function.sequence_points {
-            if point.instruction >= function.body.len()
+            if point.instruction >= function.inspected_instructions().len()
                 || point.line == 0
                 || point.column == 0
                 || point.document.is_empty()
@@ -942,7 +942,7 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
             if function.generic_parameters.len() > 1024
                 || (nominal_interface_contract
                     && (!function.instance
-                        || !function.body.is_empty()
+                        || !function.inspected_instructions().is_empty()
                         || !function.generic_constraints.is_empty()))
                 || (function.instance
                     && !class_owner
@@ -1134,7 +1134,7 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
         }
         match function.impl_flags {
             crate::metadata::INTERNAL_CALL => {
-                if !function.body.is_empty() || !function.locals.is_empty() {
+                if !function.inspected_instructions().is_empty() || !function.locals.is_empty() {
                     return Err(Fault::new(
                         "InternalCall must not have an IL body or locals",
                     ));
@@ -1145,14 +1145,14 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
             flags if flags & !crate::metadata::INLINING_FLAGS == 0 => (),
             _ => return Err(Fault::new("unsupported method implementation flags")),
         }
-        if function.body.is_empty() {
+        if function.inspected_instructions().is_empty() {
             return Err(Fault::new("empty function body"));
         }
         let valid_target = |index: usize| {
-            index < function.body.len()
-                && (index == 0 || !matches!(function.body[index - 1], Op::Unaligned(_)))
+            index < function.inspected_instructions().len()
+                && (index == 0 || !matches!(function.inspected_instructions()[index - 1], Op::Unaligned(_)))
         };
-        for (pc, op) in function.body.iter().enumerate() {
+        for (pc, op) in function.inspected_instructions().iter().enumerate() {
             match op {
                 Op::StaticField { owner, index } | Op::SetStaticField { owner, index } => {
                     check(owner)?;
@@ -1168,7 +1168,7 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
                     if !matches!(alignment, 1 | 2 | 4) {
                         return Err(Fault::new("unaligned. requires alignment 1, 2, or 4"));
                     }
-                    if !function.body.get(pc + 1).is_some_and(Op::accepts_unaligned) {
+                    if !function.inspected_instructions().get(pc + 1).is_some_and(Op::accepts_unaligned) {
                         return Err(Fault::new(
                             "unaligned. must immediately precede a supported memory access",
                         ));

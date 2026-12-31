@@ -728,7 +728,7 @@ fn analyze_roots(module: &Module, roots: &BTreeSet<usize>) -> Result<Analysis, F
         let function = &module.functions[index];
         let owners = crate::type_initialization::entry_owner(module, function)
             .into_iter()
-            .chain(function.body.iter().filter_map(|op| match op {
+            .chain(function.inspected_instructions().iter().filter_map(|op| match op {
                 Op::StaticField { owner, .. } | Op::SetStaticField { owner, .. } => Some(owner),
                 _ => None,
             }));
@@ -747,7 +747,7 @@ fn analyze_roots(module: &Module, roots: &BTreeSet<usize>) -> Result<Analysis, F
                 }
             }
         }
-        for op in &function.body {
+        for op in function.inspected_instructions() {
             let target = match op {
                 Op::Call(t)
                 | Op::CallVirtual(t)
@@ -786,7 +786,7 @@ fn analyze_roots(module: &Module, roots: &BTreeSet<usize>) -> Result<Analysis, F
         let function = &module.functions[index];
         let contract = &contracts[index];
         function.visit_type_uses(|ty, _| check_type_arguments(module, function, ty, &mut report))?;
-        if function.body.is_empty() {
+        if function.inspected_instructions().is_empty() {
             continue;
         }
         let mut arguments =
@@ -797,11 +797,11 @@ fn analyze_roots(module: &Module, roots: &BTreeSet<usize>) -> Result<Analysis, F
             locals: vec![Value::Unknown; function.locals.len()],
             arguments,
         };
-        let mut states = vec![None; function.body.len()];
+        let mut states = vec![None; function.inspected_instructions().len()];
         states[0] = Some(initial);
         let mut queue = VecDeque::from([0]);
         let mut relevant = storage_contracts || contract.returns != 0;
-        for op in &function.body {
+        for op in function.inspected_instructions() {
             if let Op::Call(t)
             | Op::CallVirtual(t)
             | Op::CallSelf { target: t, .. }
@@ -817,7 +817,7 @@ fn analyze_roots(module: &Module, roots: &BTreeSet<usize>) -> Result<Analysis, F
         }
         let mut escaped_locals = BTreeSet::new();
         let mut escaped_arguments = BTreeSet::new();
-        for op in &function.body {
+        for op in function.inspected_instructions() {
             match op {
                 Op::LocalAddress(i)
                 | Op::Receiver {
@@ -841,7 +841,7 @@ fn analyze_roots(module: &Module, roots: &BTreeSet<usize>) -> Result<Analysis, F
         let effects = crate::verifier::instruction_effects(module, function)?;
         while let Some(pc) = queue.pop_front() {
             let mut state = states[pc].clone().unwrap();
-            let op = &function.body[pc];
+            let op = &function.inspected_instructions()[pc];
             let effect = effects[pc]
                 .as_ref()
                 .ok_or_else(|| Fault::new("DAM analysis reached an unverified instruction"))?;
