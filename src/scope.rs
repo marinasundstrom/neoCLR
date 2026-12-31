@@ -212,35 +212,64 @@ fn normalize_module_profile(
     source: &Module,
     preserve_array_views: bool,
 ) -> Result<Module, Fault> {
+    let context = normalization_context(context, preserve_array_views)?;
+    let mut result = source.clone();
+    normalize_header(&context, &mut result, preserve_array_views)?;
+    for function in &mut result.functions {
+        *function = normalize_function(&context, function, preserve_array_views)?;
+    }
+    Ok(result)
+}
+
+fn normalization_context(
+    context: &Module,
+    preserve_array_views: bool,
+) -> Result<std::borrow::Cow<'_, Module>, Fault> {
     // Constructed composition validation walks the context's inherited types.
     // Bind that ancestry first, rather than observing the source image's scoped
     // bases while another declaration is being normalized. Keep the caller's
     // context immutable and avoid cloning it when ancestry is already bound.
-    let ancestry = context.types.iter().map(|definition| {
-        let base = definition.base.as_ref()
-            .map(|ty| normalize_type_profile(context, ty, preserve_array_views)).transpose()?;
-        let implements = definition.implements.iter()
-            .map(|ty| normalize_type_profile(context, ty, preserve_array_views))
-            .collect::<Result<Vec<_>, Fault>>()?;
-        Ok((base, implements))
-    }).collect::<Result<Vec<_>, Fault>>()?;
-    let changed = context.types.iter().zip(&ancestry)
-        .any(|(definition, (base, implements))| &definition.base != base || &definition.implements != implements);
-    let prepared;
-    let context = if changed {
-        prepared = {
-            let mut bound = context.clone();
-            for (definition, (base, implements)) in bound.types.iter_mut().zip(ancestry) {
-                definition.base = base;
-                definition.implements = implements;
-            }
-            bound
-        };
-        &prepared
+    let ancestry = context
+        .types
+        .iter()
+        .map(|definition| {
+            let base = definition
+                .base
+                .as_ref()
+                .map(|ty| normalize_type_profile(context, ty, preserve_array_views))
+                .transpose()?;
+            let implements = definition
+                .implements
+                .iter()
+                .map(|ty| normalize_type_profile(context, ty, preserve_array_views))
+                .collect::<Result<Vec<_>, Fault>>()?;
+            Ok((base, implements))
+        })
+        .collect::<Result<Vec<_>, Fault>>()?;
+    let changed = context
+        .types
+        .iter()
+        .zip(&ancestry)
+        .any(|(definition, (base, implements))| {
+            &definition.base != base || &definition.implements != implements
+        });
+    Ok(if changed {
+        let mut bound = context.clone();
+        for (definition, (base, implements)) in bound.types.iter_mut().zip(ancestry) {
+            definition.base = base;
+            definition.implements = implements;
+        }
+        std::borrow::Cow::Owned(bound)
     } else {
-        context
-    };
-    let mut result = source.clone();
+        std::borrow::Cow::Borrowed(context)
+    })
+}
+
+fn normalize_header(
+    context: &Module,
+    result: &mut Module,
+    preserve_array_views: bool,
+) -> Result<(), Fault> {
     for assembly in &mut result.assemblies {
         for values in assembly.module_custom_attributes.values_mut() {
             attributes(context, values, preserve_array_views)?;
@@ -279,16 +308,18 @@ fn normalize_module_profile(
             preserve_array_views,
         )?;
     }
-    for function in &mut result.functions {
-        *function =
-            function.map_types(|ty| normalize_type_profile(context, ty, preserve_array_views))?;
-        attributes(
-            context,
-            &mut function.custom_attributes,
-            preserve_array_views,
-        )?;
-    }
-    Ok(result)
+    Ok(())
+}
+
+fn normalize_function(
+    context: &Module,
+    function: &crate::metadata::Function,
+    preserve_array_views: bool,
+) -> Result<crate::metadata::Function, Fault> {
+    let mut row =
+        function.map_types(|ty| normalize_type_profile(context, ty, preserve_array_views))?;
+    attributes(context, &mut row.custom_attributes, preserve_array_views)?;
+    Ok(row)
 }
 
 #[cfg(test)]
@@ -327,5 +358,189 @@ mod primitive_owner_tests {
         assert!(normalize_type(&context, &scoped).is_err());
         context.types.clear();
         assert!(normalize_type(&context, &scoped).is_err());
+    }
+}
+
+#[cfg(all(feature = "experimental-framework-facts", target_os = "macos"))]
+pub(crate) fn validate_source_rows(
+    linked: &Module,
+    source: &Module,
+    mode: &str,
+) -> Result<(), Fault> {
+    use crate::framework_facts::RowMeter;
+    use crate::metadata::Function;
+    enum Row<'a> {
+        Input(&'a Function),
+        Normalized(Box<Function>),
+    }
+    impl Row<'_> {
+        fn get(&self) -> &Function {
+            match self {
+                Self::Input(f) => f,
+                Self::Normalized(f) => f,
+            }
+        }
+    }
+
+    // A conservative identity projection. Types with contextual rewriting or
+    // value restrictions go through the ordinary normalizer, including its errors.
+    fn fixed(ty: &Type, depth: usize) -> bool {
+        if depth > 32 {
+            return false;
+        }
+        match ty {
+            Type::Scoped { .. }
+            | Type::Tuple(_)
+            | Type::Union(_)
+            | Type::Intersection(_)
+            | Type::FunctionReturn(_)
+            | Type::Function(_) => false,
+            Type::Constructed {
+                definition,
+                arguments,
+            } => definition != "System.Array" && arguments.iter().all(|t| fixed(t, depth + 1)),
+            Type::Array(t)
+            | Type::ArrayRef(t)
+            | Type::ByRef(t)
+            | Type::ReadOnlyByRef(t)
+            | Type::Ptr(t)
+            | Type::InterfaceRef(t) => fixed(t, depth + 1),
+            Type::Void
+            | Type::Single
+            | Type::Double
+            | Type::Int32
+            | Type::SByte
+            | Type::Byte
+            | Type::Int16
+            | Type::UInt16
+            | Type::Char
+            | Type::UInt32
+            | Type::Int64
+            | Type::UInt64
+            | Type::IntPtr
+            | Type::UIntPtr
+            | Type::Boolean
+            | Type::String
+            | Type::Value
+            | Type::RuntimeTypeHandle
+            | Type::Named(_)
+            | Type::TypeParameter(_)
+            | Type::SelfType
+            | Type::MethodTypeParameter(_) => true,
+        }
+    }
+
+    let meter = || RowMeter::start();
+    let record = |m: RowMeter, phase| m.end(&source.name, phase);
+    let elapsed = meter();
+    let context = normalization_context(linked, false)?;
+    record(elapsed, "ancestry");
+    let borrow = mode == "borrow" || mode == "audit";
+    let elapsed = meter();
+    let mut header = if borrow {
+        Module {
+            functions: Vec::new(),
+            types: source.types.clone(),
+            assemblies: source.assemblies.clone(),
+            name: source.name.clone(),
+            format: source.format,
+            revision: source.revision.clone(),
+            references: source.references.clone(),
+            entry: source.entry.clone(),
+            native_descriptors: Vec::new(),
+            friend_access: Default::default(),
+            object_root: source.object_root.clone(),
+        }
+    } else {
+        source.clone()
+    };
+    record(elapsed, "clone");
+    let elapsed = meter();
+    normalize_header(&context, &mut header, false)?;
+    record(elapsed, "header");
+    let elapsed = meter();
+    let detail = std::env::var_os("NEOCLR_SOURCE_DETAIL").is_some();
+    let clone_scope = crate::framework_facts::CloneScope::begin(detail);
+    let mut rows = Vec::new();
+    let mut borrowed = 0;
+    if borrow {
+        rows.reserve_exact(source.functions.len());
+        for f in &source.functions {
+            let mut identity = f.function_type.is_none() && f.custom_attributes.is_empty();
+            if identity {
+                f.visit_type_uses(|ty, _| {
+                    identity &= fixed(ty, 0);
+                    Ok(())
+                })?;
+            }
+            if identity {
+                if mode == "audit" {
+                    assert_eq!(
+                        serde_json::to_vec(f).unwrap(),
+                        serde_json::to_vec(&normalize_function(&context, f, false)?).unwrap()
+                    );
+                }
+                rows.push(Row::Input(f));
+                borrowed += 1;
+            } else {
+                rows.push(Row::Normalized(Box::new(normalize_function(
+                    &context, f, false,
+                )?)));
+            }
+        }
+    } else {
+        for f in &mut header.functions {
+            *f = normalize_function(&context, f, false)?;
+        }
+    }
+    drop(clone_scope);
+    record(elapsed, "functions");
+    drop(context);
+    eprintln!(
+        "SOURCE_ROWS {} {} {} {}",
+        source.name,
+        source.functions.len(),
+        borrowed,
+        source.references.is_some()
+    );
+    let elapsed = meter();
+    crate::framework_facts::detail(detail);
+    let validation = if borrow {
+        crate::runtime_lookup::with_module(linked, || {
+            crate::references::validate_rows(linked, &header, rows.iter().map(Row::get))
+        })
+    } else {
+        crate::references::validate_uses(linked, &header)
+    };
+    if detail {
+        crate::framework_facts::finish_resolution(&source.name);
+    }
+    validation?;
+    record(elapsed, "references");
+    let elapsed = meter();
+    drop(rows);
+    drop(header);
+    record(elapsed, "release");
+    Ok(())
+}
+
+#[cfg(all(test, feature = "experimental-framework-facts", target_os = "macos"))]
+mod source_row_tests {
+    use super::*;
+
+    #[test]
+    fn later_scope_fault_precedes_earlier_missing_call() {
+        let mut source = crate::assembler::parse_module(
+            ".module App\n.references ()\n.function First() -> Int32\ncall Missing()\nret\n.end\n.function Last() -> Int32\nldc.i4 1\nret\n.end",
+        ).unwrap();
+        source.functions[1].returns = Type::Scoped {
+            module: "Nonexistent".into(), name: "MissingOwner".into(), arguments: vec![],
+        };
+        let expected = normalize_module(&source, &source).unwrap_err();
+        assert!(expected.message.contains("unknown scoped type"));
+        for mode in ["control", "borrow"] {
+            let error = validate_source_rows(&source, &source, mode).unwrap_err();
+            assert_eq!(error.message, expected.message);
+        }
     }
 }

@@ -111,12 +111,18 @@ pub(crate) fn check_type(linked: &Module, source: &Module, ty: &Type) -> Result<
 }
 
 fn check_named(linked: &Module, source: &Module, name: &str, arity: usize) -> Result<(), Fault> {
-    let owner = linked
-        .types
-        .iter()
-        .find(|d| d.name == name && (arity == 0 || d.generic_parameters.len() == arity))
-        .and_then(|d| d.definition.as_ref())
-        .ok_or_else(|| Fault::new(format!("missing definition identity for {name}")))?;
+    let resolve = || {
+        linked
+            .types
+            .iter()
+            .find(|d| d.name == name && (arity == 0 || d.generic_parameters.len() == arity))
+            .and_then(|d| d.definition.as_ref())
+            .ok_or_else(|| Fault::new(format!("missing definition identity for {name}")))
+    };
+    #[cfg(all(feature = "experimental-framework-facts", target_os = "macos"))]
+    let owner = crate::framework_facts::measured_resolution(0, resolve)?;
+    #[cfg(not(all(feature = "experimental-framework-facts", target_os = "macos")))]
+    let owner = resolve()?;
     check_module(source, &owner.module)
 }
 
@@ -125,7 +131,11 @@ pub(crate) fn check_call(
     source: &Module,
     target: &FunctionRef,
 ) -> Result<(), Fault> {
-    let function = crate::vm::resolve_from(linked, target, &source.name)?;
+    let resolve = || crate::vm::resolve_from(linked, target, &source.name);
+    #[cfg(all(feature = "experimental-framework-facts", target_os = "macos"))]
+    let function = crate::framework_facts::measured_resolution(1, resolve)?;
+    #[cfg(not(all(feature = "experimental-framework-facts", target_os = "macos")))]
+    let function = resolve()?;
     if matches!(function.owner, Some(Type::Function(_))) {
         return check_type(linked, source, function.owner.as_ref().unwrap());
     }
@@ -163,10 +173,14 @@ fn check_attributes(
 }
 
 pub(crate) fn validate_uses(linked: &Module, source: &Module) -> Result<(), Fault> {
-    crate::runtime_lookup::with_module(linked, || validate_uses_indexed(linked, source))
+    crate::runtime_lookup::with_module(linked, || validate_rows(linked, source, &source.functions))
 }
 
-fn validate_uses_indexed(linked: &Module, source: &Module) -> Result<(), Fault> {
+pub(crate) fn validate_rows<'a>(
+    linked: &Module,
+    source: &Module,
+    functions: impl IntoIterator<Item = &'a crate::metadata::Function>,
+) -> Result<(), Fault> {
     if source.references.is_none() {
         return Ok(());
     }
@@ -215,7 +229,7 @@ fn validate_uses_indexed(linked: &Module, source: &Module) -> Result<(), Fault> 
         }
         check_attributes(linked, source, &definition.custom_attributes)?;
     }
-    for function in &source.functions {
+    for function in functions {
         function.visit_type_uses(|ty, _| check_type(linked, source, ty))?;
         for target in &function.interface_implementations {
             check_call(linked, source, target)?;

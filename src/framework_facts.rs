@@ -26,6 +26,7 @@ const LIMIT: usize = 1024 * 1024;
 type Error = Box<dyn std::error::Error>;
 
 static COUNT: AtomicBool = AtomicBool::new(false);
+static FREED: AtomicU64 = AtomicU64::new(0);
 static CALLS: AtomicU64 = AtomicU64::new(0);
 static BYTES: AtomicU64 = AtomicU64::new(0);
 pub struct Allocator;
@@ -45,10 +46,12 @@ unsafe impl GlobalAlloc for Allocator {
         unsafe { System.alloc_zeroed(l) }
     }
     unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
+        if COUNT.load(Relaxed) { FREED.fetch_add(l.size() as u64, Relaxed); }
         count(n);
         unsafe { System.realloc(p, l, n) }
     }
     unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
+        if COUNT.load(Relaxed) { FREED.fetch_add(l.size() as u64, Relaxed); }
         unsafe { System.dealloc(p, l) }
     }
 }
@@ -466,5 +469,80 @@ mod tests {
         assert_ne!(original.1, rebound.1);
         m.functions[0].returns = Type::Int64;
         assert!(witness(&m, &m.functions[1]).is_none());
+    }
+}
+
+pub(crate) struct RowMeter(Meter, u64);
+impl RowMeter {
+    pub(crate) fn start() -> Self {
+        Self(Meter::start(), FREED.load(Relaxed))
+    }
+    pub(crate) fn end(self, source: &str, phase: &str) {
+        let freed = FREED.load(Relaxed) - self.1;
+        let mut a = [0; 4];
+        self.0.accumulate(&mut a);
+        eprintln!(
+            "SOURCE_PHASE {source} {phase} {} {} {} {} {}",
+            a[0],
+            a[1],
+            a[2],
+            a[3],
+            a[3] as i64 - freed as i64
+        );
+    }
+}
+thread_local! {
+    static DETAIL: std::cell::Cell<bool> = const {std::cell::Cell::new(false)};
+    static RESOLUTION: RefCell<[[u64;5];3]> = const {RefCell::new([[0;5];3])};
+    static CLONE_DETAIL: std::cell::Cell<bool> = const {std::cell::Cell::new(false)};
+}
+pub(crate) struct CloneScope;
+impl CloneScope {
+    pub(crate) fn begin(on: bool) -> Self {
+        CLONE_DETAIL.set(on);
+        Self
+    }
+}
+impl Drop for CloneScope {
+    fn drop(&mut self) {
+        CLONE_DETAIL.set(false);
+    }
+}
+pub(crate) fn clone_for_mapping(row: &Function) -> Function {
+    if CLONE_DETAIL.get() {
+        record_operation(2, || row.clone())
+    } else {
+        row.clone()
+    }
+}
+pub(crate) fn detail(on: bool) {
+    DETAIL.set(on);
+}
+pub(crate) fn measured_resolution<T>(kind: usize, resolve: impl FnOnce() -> T) -> T {
+    if !DETAIL.get() {
+        return resolve();
+    }
+    record_operation(kind, resolve)
+}
+fn record_operation<T>(kind: usize, resolve: impl FnOnce() -> T) -> T {
+    let timer = Meter::start();
+    let result = resolve();
+    let mut a = [0; 4];
+    timer.accumulate(&mut a);
+    RESOLUTION.with_borrow_mut(|r| {
+        r[kind][0] += 1;
+        for (sum, n) in r[kind][1..].iter_mut().zip(a) {
+            *sum += n;
+        }
+    });
+    result
+}
+pub(crate) fn finish_resolution(source: &str) {
+    detail(false);
+    for (kind, a) in RESOLUTION.take().into_iter().enumerate() {
+        eprintln!(
+            "SOURCE_RESOLVE {source} {kind} {} {} {} {} {}",
+            a[0], a[1], a[2], a[3], a[4]
+        );
     }
 }

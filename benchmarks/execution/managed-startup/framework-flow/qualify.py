@@ -33,7 +33,7 @@ invalid.make(suite, args.work)
 expected_failures = json.loads((previous / 'entry-audit-results.json').read_text())['load_failures']
 results=[]
 
-def run(case,mode,alloc=False,bad=False):
+def run(case,mode,alloc=False,bad=False,overrides=None):
     args.out = suite if case in ('base','dependency') else args.work/case
     args.sdk = args.work/'sdk' if case=='dependency' else sdk
     with socket.socket() as reserve:
@@ -46,6 +46,7 @@ def run(case,mode,alloc=False,bad=False):
         (args.work/'fingerprints.json').write_text(json.dumps(fingerprints,indent=2))
     env.update(NEOCLR_DEMAND_ASYNC_ENTRY='1',NEOCLR_FLOW_TRIAL='direct' if mode=='direct' else str(cache))
     if alloc: env['NEOCLR_FLOW_ALLOC']='1'
+    if overrides: env.update(overrides)
     lines=[]
     stages={}
     ready=threading.Event()
@@ -155,4 +156,5 @@ def qualify():
         run('base',mode,alloc=True)
 
 
-qualify()
+if __name__ == "__main__":
+    qualify()

@@ -10,6 +10,8 @@ The assistant then compared the verifier’s instruction effects on the real HTT
 
 The author asked which framework validation facts survive edits to the application, including edits that change a binding or introduce a constructor call. The assistant isolated ordinary typed-flow proofs for scalar leaves and forwarding methods in System.Runtime, keyed by their producer identities. Application binding and constructor discovery still run in the current load set. The [validation experiment](../benchmarks/execution/managed-startup/framework-flow/README.md) records the costs and which obligations remain on the path to the first application log.
 
+The author directed the next experiment toward eliminating reconstruction on every launch. The assistant compared the source-normalization and reference-resolution phases separately and audited borrowed method rows against the materializing normalizer. The experiment keeps symbolic callee binding and checking of unused code in the original load scope. [Measurements, correctness checks and recommendation](../benchmarks/execution/managed-startup/source-rows/README.md)
+
 ## 2026-12-31 — API contracts for application developers
 
 The author asked to separate application documentation from contributor
