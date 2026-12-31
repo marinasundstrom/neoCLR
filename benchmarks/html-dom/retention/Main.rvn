@@ -15,11 +15,16 @@ func CheckElement(option: HtmlElement) {
 // This frame owns the input string, document and all query temporaries.
 func FindOption(mode: string) -> object {
     let source = ReadAllTextSync("form.html", 65536)!
-    if mode == "library" {
+    if mode == "library" || mode == "library-detached" {
         let doc = HtmlDocument.Parse(source)!
         let select = doc.GetElementById("priceUnit")!
         for option in select.Descendants("option") {
             if option.HasAttribute("selected") {
+                if mode == "library-detached" {
+                    let copy = option.Detach()
+                    CheckElement(copy)
+                    return copy
+                }
                 CheckElement(option)
                 return option
             }
@@ -55,7 +60,7 @@ func Hold(mode: string) {
 func Main(args: string[]) -> int {
     if args.Length != 1 { return 2 }
     let mode = args[0]
-    if mode != "library" && mode != "facade" && mode != "detached" { return 2 }
+    if mode != "library" && mode != "library-detached" && mode != "facade" && mode != "detached" { return 2 }
     Hold(mode)
     GC.Collect()
     GC.Collect()

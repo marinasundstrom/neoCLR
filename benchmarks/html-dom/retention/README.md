@@ -5,9 +5,24 @@ The captured Shipping response selects `lb` in the price-unit field. The generat
 - **Eager subtree.** The pre-migration library returns an option with its own attributes and text child.
 - **Production typed view.** The current library returns an `HtmlOptionElement` over a row in its document-owned tree.
 - **Lazy façade.** An `OptionView` containing a row index and a reference to the compact document. Keeping the view also keeps the source string and both row tables.
-- **Detached copy.** A new `HtmlElement` constructed from the façade's tag, the two attributes present on this fixture, and its text. The copy routine is specific to this fixture.
+- **Production detached option.** The same production parser and query return the selected option. The harness keeps only `option.Detach()` and checks its type, attributes and text.
+- **Prototype detached copy.** A new `HtmlElement` constructed from the façade's tag, the two attributes present on this fixture, and its text. The copy routine is specific to this fixture.
 
 All paths check the selection, its value `lb`, and its label `pound`. The harness collects once with the result live, calls `GC.KeepAlive`, then returns from that frame and collects twice more. The second sweep measures what releasing the selected option actually freed. The third sweep must reclaim zero objects and zero bytes.
+
+## Detaching a production option
+
+The same public parser and price-unit query run in both modes. One retains the selected typed option directly. The other retains the result of `option.Detach()`. Each result still has the selected attribute, value `lb`, and text `pound`. [All 12 process results](detached-retention.csv)
+
+| Price options | Form bytes | Live option view | Detached option |
+| ---: | ---: | ---: | ---: |
+| 2 | 1,385 | 561,717 | 32,312 |
+| 258 | 11,625 | 4,307,509 | 32,312 |
+| 1,026 | 42,345 | 16,753,429 | 32,312 |
+
+The detached option retained eight tracked objects and 32,312 bytes at every form size. At 1,026 options this reduced retention by 99.81% compared with holding the live view. Both repeats matched, and every final control sweep freed zero bytes. This measures the footprint after the original document is released. It does not measure the allocation cost of making the copy.
+
+The tested System.Web revision was `9a1161245`. The SHA-256 fingerprints were `f2451e065ea16b1323f8e9e756d1468e658011939339aa61ae6fd1777a951f16` for System.Web.dll and `ac880a159ecac437f0bf2f5a6266102106f54eea03815e18c715d4ca58c6f453` for Retention.dll.
 
 ## Production compared with the eager baseline and prototype
 
@@ -48,17 +63,18 @@ The benchmark-only [probe](retention-probe.patch) counts the allocator-requested
 
 ## Reproduce on macOS ARM64
 
-Use a separate checkout of the demand-driven JIT at `ff4ef49649c1200d5cc209577a9f34a1caf2c42c`. From this benchmark directory, with `engine` pointing to that clean checkout, `cli` to its demand-capable CLI and `NeoClrBundleRoot` to a development bundle containing the eager HTML library:
+Use a separate checkout of the demand-driven JIT at `ff4ef49649c1200d5cc209577a9f34a1caf2c42c`. From this benchmark directory, with `engine` pointing to that clean checkout, `cli` to its demand-capable CLI and `NeoClrBundleRoot` to a development bundle containing `HtmlElement.Detach()`:
 
 ```sh
 git -C "$engine" apply "$PWD/retention-probe.patch"
 cargo build --manifest-path "$engine/Cargo.toml" --locked --release -p neoclr-codegen
 "$NeoClrBundleRoot/bin/rvnc" neoclr --project Retention.rvnproj
 python3 measure.py --cli "$cli" --compiler "$engine/target/release/neoclr-codegen" \
-  --host "$NeoClrBundleRoot/bin/neoclr-jit-host.dylib" --lib "$NeoClrBundleRoot/lib"
+  --host "$NeoClrBundleRoot/bin/neoclr-jit-host.dylib" --lib "$NeoClrBundleRoot/lib" \
+  --modes library library-detached
 ```
 
-To reproduce the library comparison, compile the same retention project once per library version. The eager DLL predates the node-table migration, and its `HtmlElement` class changed to an interface in production. Keep the matching runtime module set with each compiled benchmark. The `library` mode invokes the public parser in whichever System.Web assembly is loaded.
+To reproduce the historical eager-versus-production comparison, use the benchmark sources from `6cec8a106` (before the harness referenced `Detach()`). Compile the same retention project once per library version. The eager DLL predates the node-table migration, and its `HtmlElement` class changed to an interface in production. Keep the matching runtime module set with each compiled benchmark. The `library` mode invokes the public parser in whichever System.Web assembly is loaded.
 
 ```sh
 # Set eager and production to the respective SDK roots, and host to the shared JIT host.
