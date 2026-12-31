@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-31 — Qualify demand-driven execution for main
+
+Robert asked for an explicit experimental launch policy and a direct comparison with the standalone interpreter. He separated eligibility for main from the longer-term sub-second startup and native throughput goals. The assistant exposed the CLI selection and qualified console, collection, reflection, DI, HTTP, database and GC behavior. The [assessment](../benchmarks/execution/managed-startup/demand-integration/readiness/README.md) records the release boundary and performance evidence.
+
 ## 2026-12-31 — Lower typed instruction sequences
 
 Robert asked to keep framework promotion disabled by default and measure whether native instructions could execute useful work between VM transitions. The assistant implemented scalar expressions and checked value-record field projection on the integration branch, then compared the three execution policies on the frozen Shipping routes. The [qualification report](../benchmarks/execution/managed-startup/demand-integration/scalar/README.md) separates startup, warm execution, method CPU and allocation attribution.

@@ -9,7 +9,24 @@ neoclr run app.dll --execution interpreter --system lib/System.runtime.neox \
   --module lib/System.Runtime.dll --object-root lib/System.Runtime.dll
 ```
 
-The runtime discovers `neoclr-aot-poc` (`.exe` on Windows) and
+### Experimental demand-driven execution on macOS ARM64
+
+The integration build accepts `neoclr run app.dll --execution demand-jit`. Use a matching CLI and code generator. Each load verifies the original assemblies, including unused bodies, before entering the application. Reached application methods publish native continuations over traced managed frames. Framework execution uses the source host by default.
+
+| Selection | Preparation and execution |
+| --- | --- |
+| `--execution interpreter` | Standalone interpreter with runtime instruction services |
+| `--execution jit`, `NEOCLR_JIT_LAZY=0` | Closed-image linking followed by eager native compilation |
+| `--execution jit`, `NEOCLR_JIT_LAZY=1` | Closed-image linking followed by native compilation on first use |
+| `--execution demand-jit` | Original-load verification followed by demand-driven admission and mixed execution |
+
+For experiments, `NEOCLR_WARM_PROMOTE=1` publishes eligible framework leaves on first use. A positive integer selects the call threshold. `NEOCLR_WARM_NONLEAF=1` includes ordinary closed non-leaf framework methods. Independently, `NEOCLR_DIRECT_SCALAR=1` lowers eligible scalar sequences in methods already published by the chosen policy. Leave these variables unset for the mixed baseline. Demand execution retains full loaded reflection metadata and rejects the closed-image `--reflection-roots` option. Ordinary launches inherit the application's console. `NEOCLR_DEMAND_TRACE=1` enables diagnostic publication messages.
+
+The experimental entry uses a 100-million-instruction invocation budget, the managed mark-sweep collector and a thread-local publication arena. Native import and child-process execution have separate host contracts. See the [integration assessment](../benchmarks/execution/managed-startup/demand-integration/readiness/README.md) for qualification and limits.
+
+### Closed-image JIT installation
+
+The runtime discovers `neoclr-codegen` (`.exe` on Windows) and
 `neoclr-jit-host.dylib` (`.dll` on Windows) beside its own executable. Standard
 libraries come from `../lib/bundle.json`; extra `--module` dependencies are merged
 with those libraries. Explicit `--jit-compiler`, `--jit-host`, `--system` and

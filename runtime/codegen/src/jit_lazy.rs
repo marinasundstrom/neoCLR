@@ -437,7 +437,8 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
         }
         #[cfg(test)]
         let mut published_bodies = HashMap::new();
-        let qualify = std::env::var_os("NEOCLR_QUALIFY").is_some();
+        let qualify = std::env::var_os("NEOCLR_QUALIFY").is_some()
+            || std::env::var_os("NEOCLR_PUBLICATION_COUNTS").is_some();
         let mut terminal_failure = false;
         while let Ok(request) = self.receive.recv() {
             let Request::Compile(index, response) = request else {

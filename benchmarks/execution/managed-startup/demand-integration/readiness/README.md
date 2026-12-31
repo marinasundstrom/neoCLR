@@ -1,0 +1,26 @@
+# Main-integration assessment
+
+**Scope.** Make the macOS ARM64 demand-driven runtime available as an explicit development experiment. The opt-in mode can ship on main with the documented boundaries below. Sub-second startup and native throughput are separate performance milestones. The release default continues to select the existing closed-image backend.
+
+## Architecture review
+
+The integration started from main at `601cbde44`. At review, origin/main was still the merge base. The fourteen commits through `2ee0cf8f4` changed 88 files, including historical measurement artifacts. Runtime and code-generator changes accounted for 2,238 inserted lines across 17 files. Use the existing [branch inventory](../branches.md) to trace superseded experiments. Historical graph-cut and identity-helper shortcuts are absent from the consolidated execution path.
+
+* **Loading and verification.** Both backend policies call `linking::verified_inputs` for the supplied load set, object root, access checks, reference binding and typed verification. Closed-image execution continues into specialization, selection and projected verification. Demand execution passes the verified program to the existing VM. Reached closed bodies undergo the production instruction-effect verifier before publication.
+* **Resolution and execution.** Descriptor binding uses the VM resolver and pins the producer identity and effective ABI. Conditional branch conditions, slot representation, initialization, guest faults, quotas, checked arithmetic and write barriers use VM services. The scalar subset has separate Cranelift lowering for non-faulting operations and explicit fallback guards. Differential checks cover wrapping arithmetic, branch signedness, field projection and faults at instruction/stack limits.
+* **GC and publication.** Native continuations borrow the current traced frame synchronously. Native scalar registers hold only copied I4 data across instructions. The arena outlives every published entry. One owning execution thread publishes finalized code. Overlapping HTTP requests exercise that scheduler. Cross-thread code sharing would need its own publication and lifetime protocol. Argument-dependent reflection adapter implementations remain local to the call.
+* **Maintainability.** The CLI shares installed module/seed selection with the closed JIT. Benchmark collection, validation experiments and allocator attribution belong behind explicit flags. Ordinary CLI launches should expose only guest output and real diagnostics. The standalone interpreter builds without experimental tier support.
+
+## Qualification
+
+The managed startup suite executed empty entry, Hello World, generic collections, reflection, dependency injection, HTTP hosting and a database-backed request. The runner asserts output and process status for console apps, and both response bodies for HTTP apps. Each web process used a private loopback port. The [sample runs](samples.jsonl) establish behavior; concurrent build activity makes these individual durations unsuitable for ranking policies.
+
+The CLI fixture forces collection while a callee holds a managed reference into the caller's live graph. The subsequent load returns 42 through the native continuation. The same fixture checks clean console output for Hello World. Run `readiness/check-cli.py --help` for the required matching installation inputs. The [HTTP correctness driver](../focused.py) checks six valid and six malformed applications, diagnostic order, application-introduced constructor obligations, four overlapping cold requests, publication uniqueness and the argument-dependent adapter exclusion.
+
+## Release boundaries
+
+The new policy deliberately exposes full loaded reflection metadata. The CLI rejects explicit closed-image retention policies for this mode, preventing a manifest from appearing to constrain an execution that cannot enforce it. The historical diagnostic entry remains available for replaying earlier experiments. Closed-image reflection projection and its retention warnings keep their existing behavior.
+
+The mixed path starts a managed execution with an invocation-wide fuel limit. Long-lived services need a suitable budget policy before this could become a general development default. External native imports and child-process capabilities also require explicit host integration and separate qualification. macOS ARM64 is the qualified platform. The closed JIT supports additional deployment/host configurations.
+
+**Decision.** Integrate as opt-in on main after ordinary branch review and CI. The load/verification and GC boundaries required for this bounded policy have executable coverage. These results do not qualify a new default, a Windows implementation, shared publication across native worker threads or a sustained production service. Keep eager and lazy closed-image execution available for native throughput.

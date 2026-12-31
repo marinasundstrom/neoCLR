@@ -49,13 +49,27 @@ def run(args):
         reserve.bind(("127.0.0.1", 0))
         port = reserve.getsockname()[1]
     command[-3] = str(port)
+    if args.mode == "interpreter":
+        # The CLI consumes the same explicit load set. Reflection metadata is
+        # retained by construction; the native host and roots file are JIT inputs.
+        flags = [value for i, key in enumerate(command) if key in ("--system","--module","--object-root")
+                 for value in (key,command[i+1])]
+        command = [command[0], "run", command[command.index("--closed-world")+1],
+                   "--execution","interpreter","--instructions","100000000",*flags,"--",str(port),command[-1]]
     env = {k: v for k, v in os.environ.items()
            if not k.startswith(("NEOCLR_", "STARTUP_", "SHIPPING_DEMO_"))}
     env["NEOCLR_JIT_LAZY"] = "1"
     if args.counters:
         env["NEOCLR_QUALIFY"] = "1"
     if args.mode == "demand":
-        env["NEOCLR_DEMAND_ASYNC_ENTRY"] = "1"
+        if "--reflection-roots" in command:
+            index = command.index("--reflection-roots")
+            del command[index:index + 2]
+        command.insert(1, "--jit-demand")
+        if not args.publication_counts:
+            env["NEOCLR_DEMAND_TRACE"] = "1"
+    if args.publication_counts:
+        env["NEOCLR_PUBLICATION_COUNTS"]="1"
     if args.promote is not None:
         env["NEOCLR_WARM_PROMOTE"] = str(args.promote)
     if args.direct_scalar:
@@ -90,6 +104,8 @@ def run(args):
                     # A promoted body can already have executed in the source tier.
                     name = "source_only_at_snapshot" if args.promote else "source_host_methods"
                     counts[name] = counts["prepared"] - counts["compiled"]
+                elif line.startswith("DEMAND_COMPILED "):
+                    counts = {"compiled": int(words[1])}
                 elif line.startswith("LAZY_COMPILED "):
                     counts = dict(zip(("compiled", "selected"), map(int, words[1:])))
                 elif line.startswith("HOST_ALLOC "):
@@ -124,14 +140,21 @@ def run(args):
         if not ready.wait(1200) or "listener_announcement" not in record["milestones"]:
             raise RuntimeError("Shipping exited or failed to announce its listener")
         sample("listener_announcement")
+        if args.publication_counts:
+            record["milestones"]["listener_announcement"]["process_cpu_s"] = process_cpu(process.pid)
         for index in range(4 + args.requests):
             record["responses"].append(request(index % 2 == 1))
             if index < 4:
                 name = ("first_page", "first_quote", "repeat_page", "repeat_quote")[index]
                 mark(name)
                 sample(name)
+                if args.publication_counts:
+                    record["milestones"][name]["process_cpu_s"] = process_cpu(process.pid)
+                if index == 3:
+                    repeat_cpu = process_cpu(process.pid)
         mark("sustained")
         sample("sustained")
+        record["sustained_process_cpu_s"] = process_cpu(process.pid) - repeat_cpu
         if args.warm_route:
             quote = args.warm_route == "quote"
             sampler = None
@@ -174,13 +197,14 @@ if __name__ == "__main__":
     parser.add_argument("--input-dir", type=Path, help="directory containing the frozen load set")
     for name in ("binary", "host", "assets", "dest"):
         parser.add_argument("--" + name, type=Path, required=True)
-    parser.add_argument("--mode", choices=("production", "demand"), required=True)
+    parser.add_argument("--mode", choices=("production", "demand", "interpreter"), required=True)
     parser.add_argument("--requests", type=int, default=32)
     parser.add_argument("--counters", action="store_true")
     parser.add_argument("--warm-route", choices=("home", "quote"))
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--stack-sample", action="store_true")
     parser.add_argument("--method-profile", action="store_true")
+    parser.add_argument("--publication-counts", action="store_true")
     parser.add_argument("--direct-scalar", action="store_true")
     parser.add_argument("--nonleaf", action="store_true")
     parser.add_argument("--promote", type=int)
@@ -191,6 +215,8 @@ if __name__ == "__main__":
         parser.error("--stack-sample needs a warm route")
     if args.method_profile and not args.counters:
         parser.error("--method-profile needs --counters to collect snapshots")
+    if args.mode == "interpreter" and args.counters:
+        parser.error("The standalone interpreter has no SIGUSR1 sampling hook")
     if args.direct_scalar and args.mode != "demand":
         parser.error("--direct-scalar needs --mode demand")
     if args.nonleaf and not args.promote:

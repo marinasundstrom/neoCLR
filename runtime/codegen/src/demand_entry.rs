@@ -108,6 +108,7 @@ impl Body for Published {
 }
 
 struct State {
+    trace: bool,
     code: Rc<CodeArena>,
     bodies: HashMap<Vec<u8>, Option<Rc<dyn Body>>>,
     descriptors: HashMap<Vec<u8>, Rc<BoundCall>>,
@@ -121,6 +122,9 @@ struct State {
 }
 impl State {
     fn snapshot(&self) {
+        if !self.trace {
+            return;
+        }
         eprintln!(
             "ENTRY_COUNTS {} {} {} {} {}",
             self.descriptors.len(),
@@ -244,6 +248,9 @@ impl State {
         let resume =
             unsafe { std::mem::transmute::<*const u8, Resume>(module.get_finalized_function(id)) };
         self.compiled += 1;
+        if std::env::var_os("NEOCLR_PUBLICATION_COUNTS").is_some() {
+            eprintln!("DEMAND_COMPILED {}", self.compiled);
+        }
         Ok(Rc::new(Published {
             scalar,
             resume,
@@ -341,14 +348,14 @@ impl Tier for EntryTier {
                 .borrow_mut()
                 .publish(f)
                 .map_err(|e| e.to_string())?;
-            if !app {
+            if self.state.borrow().trace && !app {
                 eprintln!(
                     "FRAMEWORK_PUBLICATION {} {} {}",
                     started.elapsed().as_nanos(),
                     f.body.len(),
                     std::str::from_utf8(&key).expect("JSON method identity")
                 );
-            } else {
+            } else if self.state.borrow().trace {
                 eprintln!(
                     "ENTRY_PUBLISHED {} {} {:?}",
                     f.definition.as_ref().unwrap().index,
@@ -390,6 +397,7 @@ pub(super) fn run(
     root: &str,
     context: Option<&super::linking::RuntimeContext>,
     argv: &[std::ffi::CString],
+    trace: bool,
 ) -> Result<i32, Error> {
     if root != app.entry {
         return Err("demand entry requires the declared application entry".into());
@@ -408,9 +416,10 @@ pub(super) fn run(
     let tier = Rc::new(EntryTier {
         app: app.name.clone(),
         state: RefCell::new(State {
+            trace,
             code: Rc::new(CodeArena(
                 RefCell::new(Some(code)),
-                std::cell::Cell::new(true),
+                std::cell::Cell::new(trace || std::env::var_os("NEOCLR_PUBLICATION_COUNTS").is_some()),
             )),
             descriptors: HashMap::new(),
             bodies: HashMap::new(),

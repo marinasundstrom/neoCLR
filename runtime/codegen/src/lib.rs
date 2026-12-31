@@ -208,6 +208,17 @@ fn run_internal(
         jit_arguments.push(std::ffi::CString::new(value)?);
         args.drain(index..=index + 1);
     }
+    let demand_flag = args.iter().any(|a| a == "--jit-demand");
+    if demand_flag {
+        if args.iter().filter(|a| *a == "--jit-demand").count() != 1
+            || !args.iter().any(|a| a == "--jit-run")
+        {
+            return Err(
+                "--jit-demand requires a single experimental policy flag with --jit-run".into(),
+            );
+        }
+        args.retain(|a| a != "--jit-demand");
+    }
     let jit_run = args.iter().any(|a| a == "--jit-run");
     let managed_jit = args
         .iter()
@@ -889,11 +900,33 @@ fn run_internal(
         );
         return Ok(0);
     }
-    if std::env::var_os("NEOCLR_DEMAND_ASYNC_ENTRY").is_some() {
-        if !jit_run || !closed || dependencies.is_empty() || std::env::var("NEOCLR_JIT_LAZY").as_deref() != Ok("1") {
+    if demand_flag || std::env::var_os("NEOCLR_DEMAND_ASYNC_ENTRY").is_some() {
+        if !jit_run
+            || !closed
+            || dependencies.is_empty()
+            || (!demand_flag && std::env::var("NEOCLR_JIT_LAZY").as_deref() != Ok("1"))
+        {
             return Err("demand async entry requires an explicit LazyJIT load set".into());
         }
-        return demand_entry::run(&input, &dependencies, root, context.as_ref(), &jit_arguments);
+        if demand_flag
+            && context
+                .as_ref()
+                .is_some_and(|c| c.reflection_roots.is_some())
+        {
+            return Err("--jit-demand retains loaded reflection metadata; --reflection-roots applies to closed-image JIT".into());
+        }
+        if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+            return Err("Experimental demand-jit execution currently requires macOS ARM64".into());
+        }
+        let trace = !demand_flag || std::env::var_os("NEOCLR_DEMAND_TRACE").is_some();
+        return demand_entry::run(
+            &input,
+            &dependencies,
+            root,
+            context.as_ref(),
+            &jit_arguments,
+            trace,
+        );
     }
     let selection_started = std::time::Instant::now();
     let selection = if closed {

@@ -12,6 +12,7 @@ fn same_path(left: &Path, right: &Path) -> bool {
 // This adapter forwards the independent CLI options without changing their defaults.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn run(
+    demand: bool,
     input: &str,
     modules: &[&str],
     system: Option<&str>,
@@ -23,8 +24,17 @@ pub(crate) fn run(
     arguments: &[String],
 ) -> Result<i32, String> {
     let windows = cfg!(all(target_os = "windows", target_arch = "x86_64"));
+    if demand && !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        return Err("Experimental demand-jit execution currently requires macOS ARM64".into());
+    }
     if !windows && !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         return Err("JIT execution currently requires macOS ARM64 or Windows x64".into());
+    }
+    if demand && reflection_roots.is_some() {
+        return Err(
+            "--reflection-roots applies to closed-image JIT; demand-jit retains loaded metadata"
+                .into(),
+        );
     }
     if let Some(path) = reflection_roots {
         if !Path::new(path).is_file() {
@@ -124,6 +134,9 @@ pub(crate) fn run(
         "--object-root",
         object_root.to_str().ok_or("JIT Object path is not UTF-8")?,
     ]);
+    if demand {
+        command.arg("--jit-demand");
+    }
     for module in modules {
         command.arg("--module").arg(module);
     }
