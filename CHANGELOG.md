@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
+- Documented the [proposed Neo CLI](docs/design/neo-cli.md), including Raven project commands, direct assembly launch and a possible migration for Preview 25 scripts.
+
 - Published the Preview 25 SDKs for macOS ARM64, Linux x64 and Windows x64. Clean installs ran relocated apps built with both project and DLL references using `neoclr run Trip.dll` and the interpreter. The website links the three downloads and shows how to move the complete application output. The Windows qualification reran against the same archive after correcting the test launcher's PATH.
 
 - Added native app dependency-manifest loading and app-local lookup for private managed assemblies. JIT and interpreter share the resolver. The app and library guides show the `--module` argument required for each private DLL in Preview 24 and identify automatic discovery as a development SDK feature.
