@@ -1,6 +1,6 @@
 # Install neoCLR
 
-Use the Preview 24 SDK to compile a Raven application and run it with the JIT or interpreter. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) for the Raven compiler. Compiled applications run on neoCLR.
+Use the Preview 25 SDK to compile a Raven application and run it with the JIT or interpreter. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) for the Raven compiler. Compiled applications run on neoCLR.
 
 <a id="install"></a>
 
@@ -8,11 +8,11 @@ Use the Preview 24 SDK to compile a Raven application and run it with the JIT or
 
 | Platform | Download | Extracted directory |
 | --- | --- | --- |
-| macOS on Apple silicon | [macOS ARM64 SDK](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.24/neoclr-preview24-osx-arm64.tar.gz) | `neoclr-native-build-kit` |
-| GNU/Linux x64 (glibc) | [Linux x64 SDK](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.24/neoclr-preview24-linux-x64.tar.gz) | `neoclr-linux-x64` |
-| Windows x64 | [Windows x64 SDK](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.24/neoclr-preview24-win-x64.tar.gz) | `neoclr-win-x64` |
+| macOS on Apple silicon | [macOS ARM64 SDK](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.25/neoclr-preview25-osx-arm64.tar.gz) | `neoclr-native-build-kit` |
+| GNU/Linux x64 (glibc) | [Linux x64 SDK](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.25/neoclr-preview25-linux-x64.tar.gz) | `neoclr-linux-x64` |
+| Windows x64 | [Windows x64 SDK](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.25/neoclr-preview25-win-x64.tar.gz) | `neoclr-win-x64` |
 
-Extract the archive into a new directory. You can verify your download against the [SHA-256 checksums](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.24/SHA256SUMS).
+Extract the archive into a new directory. You can verify your download against the [SHA-256 checksums](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.25/SHA256SUMS).
 
 <a id="project"></a>
 <a id="development"></a>
@@ -69,6 +69,6 @@ Add `--interpreter` immediately after `run` to run the same assembly with the in
 
 ## Try a web application
 
-All three SDKs include the PostgreSQL provider. The [Shipping sample](https://github.com/marinasundstrom/neoCLR/tree/v0.1.0-preview.24/samples/web/shipping#run-with-docker-compose) uses the Linux x64 SDK with Docker Compose. Request a quote for a 2.5 kg parcel to Sweden to see **SEK 120.00**.
+All three SDKs include the PostgreSQL provider. The [Shipping sample](https://github.com/marinasundstrom/neoCLR/tree/v0.1.0-preview.25/samples/web/shipping#run-with-docker-compose) pins the Preview 24 Linux x64 SDK in its Docker Compose example. Request a quote for a 2.5 kg parcel to Sweden to see **SEK 120.00**.
 
-[Learn Raven →](../raven/) · [Preview 24 release notes](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.24)
+[Learn Raven →](../raven/) · [Preview 25 release notes](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.25)

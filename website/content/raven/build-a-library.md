@@ -1,6 +1,6 @@
 # Build a Raven library
 
-Package a public Raven type in `ParcelTools.dll` so another app can call it. Start in a shell configured for the [Preview 24 SDK](../try/#development).
+Package a public Raven type in `ParcelTools.dll` so another app can call it. Start in a shell configured for the [Preview 25 SDK](../try/#development).
 
 ## Write the library
 
@@ -62,14 +62,12 @@ func Main() {
 }
 ```
 
-From `Trip`, compile the app and its library. **Preview 24 requires `--module` for each private DLL at launch**, including a DLL built from a project reference:
+From `Trip`, build the app and its library, then run from the output directory:
 
 ```sh
 rvnc neoclr --project Trip.rvnproj
-neoclr run bin/neoclr/Trip.dll --module ../ParcelTools/bin/neoclr/ParcelTools.dll
+cd bin/neoclr
+neoclr run Trip.dll
 ```
 
-The app prints `1000`. After changing `Weights.rvn`, use the same commands to rebuild the library and run the app with its new implementation.
-
-
-With a matching development SDK, the application build stages this DLL automatically. See [running a relocated app](project-references.md#run-from-a-relocated-directory-development-sdk).
+The app prints `1000`. Raven placed `ParcelTools.dll` and `Trip.deps.json` beside `Trip.dll`. You can [move the complete output directory](project-references.md#run-from-a-relocated-directory) and run the same command there.

@@ -44,8 +44,6 @@ The output is `10 m/s`. For other conversions and display formats, see [Units of
 
 ## Choose a project or assembly reference
 
-**Preview 24 requires `--module` for each private DLL at launch.** This applies to project references and assembly references on both the JIT and interpreter. The SDK locates shared framework libraries such as Neo.Units automatically.
-
 Raven currently uses MSBuild to read `.rvnproj` files, so the two reference forms work much as they do in a C# project. Choose one based on what you have:
 
 | Library input | Reference in `Trip.rvnproj` | What Raven does |
@@ -71,12 +69,7 @@ Place the `ParcelTools` project beside the `Trip` directory. Add this item group
 </ItemGroup>
 ```
 
-From `Trip`, build both projects with one command, then pass the library output to the runtime:
-
-```sh
-rvnc neoclr --project Trip.rvnproj
-neoclr run bin/neoclr/Trip.dll --module ../ParcelTools/bin/neoclr/ParcelTools.dll
-```
+From `Trip`, run `rvnc neoclr --project Trip.rvnproj`. Raven builds the library and stages its DLL in the app output.
 
 ### Reference a third-party DLL
 
@@ -92,23 +85,18 @@ Put `ParcelTools.dll` in `Trip/lib/` and use this item group for the dependency:
 </ItemGroup>
 ```
 
-From `Trip`, build the app against the DLL and load that same file at launch:
+If the DLL references other private assemblies, put those DLLs beside it in `lib/`. From `Trip`, run `rvnc neoclr --project Trip.rvnproj --no-build-references`.
 
-```sh
-rvnc neoclr --project Trip.rvnproj --no-build-references
-neoclr run bin/neoclr/Trip.dll --module lib/ParcelTools.dll
-```
+<a id="run-from-a-relocated-directory-development-sdk"></a>
 
-If the library has private dependencies of its own, supply each DLL with another `--module` before any `--` separator for application arguments.
+## Run from a relocated directory
 
-
-## Run from a relocated directory (development SDK)
-
-A matching development Raven compiler and neoCLR runtime can stage private DLLs automatically. Build the project as above and copy the entire `Trip/bin/neoclr` directory. From the copy, run:
+For either reference form, copy the **entire** `Trip/bin/neoclr` directory to a new location. It contains `Trip.dll`, the private libraries and `Trip.deps.json`. Open a terminal in the copy and run:
 
 ```sh
 neoclr run Trip.dll
-neoclr run --interpreter Trip.dll
 ```
 
-Raven places the private DLLs and `Trip.deps.json` beside the app for both project and DLL references. Launching the result requires neither MSBuild nor the original project file. The shared framework still comes from the installed SDK. If a private dependency has no manifest entry, neoCLR looks for its assembly name beside the app. A listed dependency must exist at its recorded path and match its recorded identity.
+You should see `10 m/s` and `1000` on separate lines. The manifest locates the private libraries relative to the app. Neo.Units and the other shared framework libraries come from the installed SDK. To use the interpreter, run `neoclr run --interpreter Trip.dll`.
+
+If you are upgrading from Preview 24, rebuild the app with the Preview 25 compiler to produce the manifest and stage its dependencies.
