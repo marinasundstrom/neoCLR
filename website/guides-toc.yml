@@ -12,6 +12,8 @@
       href: cases/http-server/index.md
 - name: Build applications
   items:
+    - name: "Create a Raven app and reference libraries"
+      href: raven/project-references.md
     - name: "Neo Web framework"
       href: features/neo-web/index.md
     - name: "Stream, build and query HTML"
@@ -36,8 +38,6 @@
       href: features/types/index.md
     - name: "Raven for neoCLR"
       href: raven/index.md
-    - name: "Use a library in a Raven application"
-      href: raven/project-references.md
     - name: "Option and Result"
       href: features/outcomes/index.md
     - name: "Error handling"

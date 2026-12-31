@@ -1,6 +1,6 @@
-# Use a library in a Raven application
+# Create a Raven app and reference libraries
 
-Build a console app that converts 36 km/h to metres per second using the SDK’s Neo.Units library. Then add a private DLL to the same project. Start in a shell configured with the [Preview 24 SDK](../try/#development), so `rvnc` is the bundled Raven compiler and `NeoClrBundleRoot` points to the shared framework.
+Build a console app that converts 36 km/h to metres per second using the SDK’s Neo.Units library. Then use a library supplied as a private DLL or as another Raven project. Start in a shell configured with the [Preview 24 SDK](../try/#development), so `rvnc` is the bundled Raven compiler and `NeoClrBundleRoot` points to the shared framework.
 
 ## Create the app
 
@@ -72,3 +72,32 @@ neoclr run bin/neoclr/Trip.dll --module lib/ParcelTools.dll
 ```
 
 With this example library, the app prints `10 m/s` and then `1000`. Preview 24 discovers the shared SDK framework automatically. Supply a separate `--module` for each additional private dependency, before any `--` separator for application arguments.
+
+## Reference another Raven project
+
+When you have the library source, Raven can build it together with the app. For the same example, create a `ParcelTools` directory alongside `Trip`. Copy the original app project file into it as `ParcelTools.rvnproj`, keeping the SDK import and the `Main.rvn` compile item. Set `OutputType` to `Library` and `AssemblyName` to `ParcelTools`. Put the library implementation in `ParcelTools/Main.rvn`:
+
+```raven
+namespace ParcelTools
+
+public class Weights {
+    static func GramsPerKilogram() -> int => 1000
+}
+```
+
+In `Trip.rvnproj`, replace the DLL reference for ParcelTools with a project reference. The path is relative to the app project:
+
+```xml
+<ItemGroup>
+  <ProjectReference Include="../ParcelTools/ParcelTools.rvnproj" />
+</ItemGroup>
+```
+
+From `Trip`, build without `--no-build-references` so Raven compiles the referenced project too. Pass the resulting library to neoCLR when launching the app:
+
+```sh
+rvnc neoclr --project Trip.rvnproj
+neoclr run bin/neoclr/Trip.dll --module ../ParcelTools/bin/neoclr/ParcelTools.dll
+```
+
+The same `Main.rvn` prints `10 m/s` and `1000`. After editing the library, rerun these commands to build and use its new output.

@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
-- Added a website walkthrough for creating a Raven application with the Preview 24 SDK, referencing Neo.Units and loading private assembly dependencies.
+- Added a website walkthrough for creating a Raven application with the Preview 24 SDK, referencing Neo.Units, loading a private DLL and building a referenced Raven library project.
 
 - Published Preview 24 SDKs and updated the website downloads for macOS ARM64, GNU/Linux x64 and Windows x64 with one shared framework build. All three clean installs passed JIT and interpreter checks, and macOS passed AOT console publishing. The Shipping container consumes the SDK’s PostgreSQL provider directly.
 
