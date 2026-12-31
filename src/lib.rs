@@ -10,7 +10,6 @@ pub mod assembler;
 pub mod cil;
 mod cli_metadata;
 mod compositions;
-mod union_metadata;
 mod constraints;
 mod enums;
 pub mod metadata_container;
@@ -18,6 +17,7 @@ mod native_binary;
 pub mod pe;
 mod runtime_lookup;
 mod self_types;
+mod union_metadata;
 pub use assembler::assemble;
 mod access;
 pub mod child_process;
@@ -71,8 +71,8 @@ mod reachability;
 mod references;
 mod reflection;
 mod reflection_arrays;
-mod reflection_enums;
 mod reflection_collections;
+mod reflection_enums;
 mod reflection_execution;
 mod reflection_members;
 mod reflection_properties;
@@ -100,6 +100,14 @@ pub use services::{MissingService, RuntimeService, ServiceUse};
 pub use stack_trace::diagnostic_function_name;
 pub use stack_trace::{CodeLocation, StackFrame, StackTrace};
 pub use string_value::StringValue;
+#[cfg(feature = "experimental-entry-tier")]
+#[doc(hidden)]
+pub mod entry_tier;
+#[cfg(all(feature = "experimental-framework-facts", target_os = "macos"))]
+#[doc(hidden)]
+pub mod framework_facts;
+#[cfg(all(feature = "experimental-framework-facts", target_os = "macos"))]
+mod identity_audit;
 mod invocation;
 mod invocation_budget;
 mod invocation_terminal;
@@ -256,3 +264,6 @@ mod environment_platform;
 
 /// Materialization of boxed argument implementations for dependent function methods.
 pub mod function_interop;
+
+#[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+mod warm_profile;

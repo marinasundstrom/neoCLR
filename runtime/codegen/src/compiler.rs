@@ -736,7 +736,9 @@ fn compile_scalar_impl<M: Module>(
                     Op::Store(index) => {
                         let value = stack.pop().expect("validated stack");
                         let value = crate::scalar_abi::storage(
-                            &mut builder, &function.locals[*index], value,
+                            &mut builder,
+                            &function.locals[*index],
+                            value,
                         );
                         builder.def_var(Variable::from_u32(*index as u32), value);
                     }
@@ -833,9 +835,8 @@ fn compile_scalar_impl<M: Module>(
                     Op::Return => {
                         if !function.no_result {
                             let result = stack.pop().expect("validated stack");
-                            let result = crate::scalar_abi::storage(
-                                &mut builder, &function.returns, result,
-                            );
+                            let result =
+                                crate::scalar_abi::storage(&mut builder, &function.returns, result);
                             builder.ins().store(MemFlags::new(), result, output, 0);
                         }
                         let success = builder.ins().iconst(types::I32, 0);
@@ -845,7 +846,12 @@ fn compile_scalar_impl<M: Module>(
                     Op::Switch(targets) => {
                         let index = stack.pop().expect("validated switch index");
                         emit_switch(
-                            &mut builder, index, targets, &blocks, pc + 1, &block_args(&stack),
+                            &mut builder,
+                            index,
+                            targets,
+                            &blocks,
+                            pc + 1,
+                            &block_args(&stack),
                         );
                         continue;
                     }

@@ -44,6 +44,7 @@ def main():
     report = dict(passed=False, platform=platform.platform(), openssl=ssl.OPENSSL_VERSION,
                   commands=[], cases=[])
     windows = platform.system() == 'Windows'
+    jit_options = ['--execution', 'closed-jit'] if windows else []
 
     def run(command):
         result = subprocess.run(list(map(str, command)), capture_output=True, text=True,
@@ -129,7 +130,7 @@ def main():
             'interpreter': [runtime, 'run', build / 'app.dll', '--execution', 'interpreter',
                             '--instructions', '100000000', '--array-elements', '1048576',
                             '--array-bytes', '67108864', *modules, '--'],
-            'default-jit': [runtime, 'run', build / 'app.dll', '--'],
+            ('closed-jit' if windows else 'default-jit'): [runtime, 'run', build / 'app.dll', *jit_options, '--'],
             'aot': [build / ('app.exe' if windows else 'app')],
         }
         for mode, command in commands.items():

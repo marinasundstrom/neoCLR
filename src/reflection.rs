@@ -105,9 +105,11 @@ impl Query {
             "neoCLR.Runtime.TypeBaseType" => {
                 (Self::BaseType, false, "System.Optional<System.Type>")
             }
-            "neoCLR.Runtime.TypeCallableSignature" => {
-                (Self::CallableSignature, false, "System.Optional<System.Type>")
-            }
+            "neoCLR.Runtime.TypeCallableSignature" => (
+                Self::CallableSignature,
+                false,
+                "System.Optional<System.Type>",
+            ),
             "neoCLR.Runtime.TypeElementType" => {
                 (Self::ElementType, false, "System.Optional<System.Type>")
             }
@@ -516,9 +518,12 @@ impl Query {
             Self::CallableSignature => option(
                 module,
                 type_contract(module),
-                definition.and_then(|owner| owner.callable_signature.as_ref())
-                    .map(|signature| crate::type_identity::describe_member(module, signature, Some(handle), None)
-                        .map(|descriptor| snapshot_type(module, descriptor)))
+                definition
+                    .and_then(|owner| owner.callable_signature.as_ref())
+                    .map(|signature| {
+                        crate::type_identity::describe_member(module, signature, Some(handle), None)
+                            .map(|descriptor| snapshot_type(module, descriptor))
+                    })
                     .transpose()?,
             ),
             Self::ElementType => option(
@@ -1570,6 +1575,7 @@ pub(crate) fn module_function_snapshot(
 }
 
 /// Method-level annotations only; parameter/return annotations are separate targets.
+#[cfg(feature = "native-metadata")]
 pub(crate) fn module_function_attributes(
     module: &Module,
     target: &Function,

@@ -1,0 +1,778 @@
+{
+  "fingerprints": {
+    "inputs": {
+      "ShippingQuotes.dll": "fecc5191981c1cea73e6ee188a1143922507e74cfd8e3942673b20c78ec21485",
+      "neoclr-jit-host.dylib": "29c475a2e3ee6652f27ef400c9c41dfab15d507d7ea451e3497838c51606c5c5",
+      "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+      "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+      "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+      "System.Data.PostgreSql.dll": "c97f08d2826bfeae1b28e65a9cc4ee369f3bf7a7b34bbc82d0a1faff5266875c",
+      "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+      "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+      "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+      "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+      "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+      "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+      "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+      "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+      "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+      "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+      "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+      "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+      "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+      "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+      "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+      "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+      "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+      "Neo.Units.dll": "60eefa59d120237133834fbdafb095abfd7100f5dde12fb8b2b53a1bae130872",
+      "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+      "ShippingQuotes.reflection.json": "604136a0c430c386c6e68f8b508fc804c480511cf3c2f74efe9d6104c7f8ed82"
+    },
+    "assets": {
+      "quote.html": "db80502050dc57a50045cd5b7c0a7db0217d5c36f8106b35e07dae93e645674d",
+      "resources/en.json": "5b3b189160971f96eb6eebf4559f5357a70cd7808a587cec326bcd8dc0fd8ae4",
+      "resources/sv.json": "ed45de1af81f29c83ea62bb6c080a7577284e711a453e046c105bd6bb0f645a6",
+      "public/shipping.css": "a9a46047c5622f884d3e27001d224dfa8880fdb7f110a3cdb58a8cc17a872294",
+      "account/login.html": "811a4bd8a2385a4fb955618c8821695ba7422b4644105639f0619132515e6c39",
+      "account/account.html": "8132082867dd75ae45fb116c434419eb13e877e8df4b3b31223089134c2a6991"
+    },
+    "executable": "9d3ec58bb91020438534b9692ad2733f5d04a72da5db538a4b11f553d323f0e4"
+  },
+  "runs": {
+    "cont-a": {
+      "binary": "eaafe6b57e47ee23e2b6c7cbb29f7c58fff436644a831e577ef84bebcaa384ea",
+      "promote": 1,
+      "direct": false,
+      "counters": false,
+      "milestone_seconds": {
+        "first_application_log": 5.875140834,
+        "listener_announcement": 5.875144292,
+        "first_page": 6.478743667,
+        "first_quote": 7.490961375
+      },
+      "warm_home_ms": 263.1783959999998,
+      "warm_quote_ms": 693.6571879999996,
+      "alternating_requests": 12,
+      "alternating_requests_per_second": 2.0907052923149956,
+      "route_requests": 6,
+      "route_cpu_s": 4.109999999999999,
+      "route_elapsed_s": 4.108930500000001,
+      "peak_rss_bytes": 805470208,
+      "framework_publications_by_first_quote": 2421,
+      "framework_publication_elapsed_ms": 1126.027972
+    },
+    "cont-alloc": {
+      "binary": "eaafe6b57e47ee23e2b6c7cbb29f7c58fff436644a831e577ef84bebcaa384ea",
+      "promote": 1,
+      "direct": false,
+      "counters": true,
+      "milestone_seconds": {
+        "first_application_log": 10.488301292000001,
+        "listener_announcement": 10.488305792,
+        "first_page": 11.147046792,
+        "first_quote": 12.225974958
+      },
+      "warm_home_ms": 281.19875049999973,
+      "warm_quote_ms": 736.9406874999997,
+      "alternating_requests": 4,
+      "alternating_requests_per_second": 1.9643674779249647,
+      "route_requests": 6,
+      "route_cpu_s": 6.029999999999999,
+      "route_elapsed_s": 6.821345000000001,
+      "peak_rss_bytes": 805240832,
+      "framework_publications_by_first_quote": 2421,
+      "framework_publication_elapsed_ms": 1310.880258,
+      "batch_blocks_instructions_callbacks": [
+        0,
+        0,
+        3472223
+      ],
+      "batch_allocation_calls_bytes": {
+        "other": [
+          22140307,
+          3337013507
+        ],
+        "identity_and_abi": [
+          2174438,
+          873647039
+        ],
+        "scalar_guard_and_commit": [
+          0,
+          0
+        ],
+        "owned_resolve": [
+          6064460,
+          1362645120
+        ]
+      }
+    },
+    "cont-b": {
+      "binary": "eaafe6b57e47ee23e2b6c7cbb29f7c58fff436644a831e577ef84bebcaa384ea",
+      "promote": 1,
+      "direct": false,
+      "counters": false,
+      "milestone_seconds": {
+        "first_application_log": 5.862830916,
+        "listener_announcement": 5.862834833,
+        "first_page": 6.4961535,
+        "first_quote": 7.503977625
+      },
+      "warm_home_ms": 256.6643539999998,
+      "warm_quote_ms": 683.3256455000001,
+      "alternating_requests": 12,
+      "alternating_requests_per_second": 2.1229612376606717,
+      "route_requests": 6,
+      "route_cpu_s": 4.120000000000001,
+      "route_elapsed_s": 4.1360926670000016,
+      "peak_rss_bytes": 802422784,
+      "framework_publications_by_first_quote": 2421,
+      "framework_publication_elapsed_ms": 1125.43725
+    },
+    "cont-emission": {
+      "binary": "cad3dfa41efe045c4edaef41a7ae5424cec57b5c0fd3c59c40d387368ae74497",
+      "promote": 1,
+      "direct": false,
+      "counters": true,
+      "milestone_seconds": {
+        "first_application_log": 12.317291832999999,
+        "listener_announcement": 12.317295249999999,
+        "first_page": 13.410576082999999,
+        "first_quote": 15.007659791
+      },
+      "warm_home_ms": 332.0702709999992,
+      "warm_quote_ms": 1122.5862499999976,
+      "alternating_requests": 4,
+      "alternating_requests_per_second": 1.374895015508616,
+      "route_requests": 2,
+      "route_cpu_s": 1.4399999999999995,
+      "route_elapsed_s": 1.4352269169999978,
+      "peak_rss_bytes": 802963456,
+      "framework_publications_by_first_quote": 2421,
+      "framework_publication_elapsed_ms": 1889.081727,
+      "native_emission_at_first_quote_ms": 1236.794961,
+      "batch_blocks_instructions_callbacks": [
+        0,
+        0,
+        1157995
+      ],
+      "batch_allocation_calls_bytes": {
+        "other": [
+          7399597,
+          1115811201
+        ],
+        "identity_and_abi": [
+          725843,
+          291750095
+        ],
+        "scalar_guard_and_commit": [
+          0,
+          0
+        ],
+        "owned_resolve": [
+          2033230,
+          457050160
+        ]
+      }
+    },
+    "cont-home": {
+      "binary": "eaafe6b57e47ee23e2b6c7cbb29f7c58fff436644a831e577ef84bebcaa384ea",
+      "promote": 1,
+      "direct": false,
+      "counters": true,
+      "milestone_seconds": {
+        "first_application_log": 6.064910417,
+        "listener_announcement": 6.064916666999999,
+        "first_page": 6.673048625,
+        "first_quote": 7.703658959
+      },
+      "warm_home_ms": 281.30427100000065,
+      "warm_quote_ms": 723.2449369999996,
+      "alternating_requests": 4,
+      "alternating_requests_per_second": 1.9909427871451764,
+      "route_requests": 8,
+      "route_cpu_s": 2.0199999999999996,
+      "route_elapsed_s": 2.013591292000001,
+      "peak_rss_bytes": 805945344,
+      "framework_publications_by_first_quote": 2421,
+      "framework_publication_elapsed_ms": 1110.753571,
+      "batch_blocks_instructions_callbacks": [
+        0,
+        0,
+        1462312
+      ],
+      "batch_allocation_calls_bytes": {
+        "other": [
+          10677451,
+          1691066840
+        ],
+        "identity_and_abi": [
+          1104294,
+          436872772
+        ],
+        "scalar_guard_and_commit": [
+          0,
+          0
+        ],
+        "owned_resolve": [
+          3569167,
+          725583945
+        ]
+      },
+      "batch_methods": {
+        "System.Web.Http.HttpServer.EncodeResponse#876": [
+          8,
+          264376888
+        ],
+        "System.Collections.ArrayList`1.Add#3792": [
+          1664,
+          87271210
+        ]
+      }
+    },
+    "cont-quote": {
+      "binary": "eaafe6b57e47ee23e2b6c7cbb29f7c58fff436644a831e577ef84bebcaa384ea",
+      "promote": 1,
+      "direct": false,
+      "counters": true,
+      "milestone_seconds": {
+        "first_application_log": 6.10283525,
+        "listener_announcement": 6.102838375,
+        "first_page": 6.730014875,
+        "first_quote": 7.775200791
+      },
+      "warm_home_ms": 280.8232494999992,
+      "warm_quote_ms": 723.9883545000004,
+      "alternating_requests": 4,
+      "alternating_requests_per_second": 1.9904228733409424,
+      "route_requests": 8,
+      "route_cpu_s": 5.840000000000002,
+      "route_elapsed_s": 5.844130833000001,
+      "peak_rss_bytes": 802439168,
+      "framework_publications_by_first_quote": 2421,
+      "framework_publication_elapsed_ms": 1117.047867,
+      "batch_blocks_instructions_callbacks": [
+        0,
+        0,
+        4628170
+      ],
+      "batch_allocation_calls_bytes": {
+        "other": [
+          29482431,
+          4442124050
+        ],
+        "identity_and_abi": [
+          3738919,
+          1497994180
+        ],
+        "scalar_guard_and_commit": [
+          0,
+          0
+        ],
+        "owned_resolve": [
+          8061699,
+          1809907907
+        ]
+      },
+      "batch_methods": {
+        "System.Web.Http.HttpServer.EncodeResponse#876": [
+          8,
+          282188403
+        ],
+        "System.Collections.ArrayList`1.Add#3792": [
+          12384,
+          588940262
+        ]
+      }
+    },
+    "direct-a": {
+      "binary": "eaafe6b57e47ee23e2b6c7cbb29f7c58fff436644a831e577ef84bebcaa384ea",
+      "promote": 1,
+      "direct": true,
+      "counters": false,
+      "milestone_seconds": {
+        "first_application_log": 5.849096958,
+        "listener_announcement": 5.849100207999999,
+        "first_page": 6.466594457999999,
+        "first_quote": 7.4762211249999995
+      },
+      "warm_home_ms": 252.7134999999987,
+      "warm_quote_ms": 663.0208749999999,
+      "alternating_requests": 12,
+      "alternating_requests_per_second": 2.1774027558302342,
+      "route_requests": 6,
+      "route_cpu_s": 4.050000000000001,
+      "route_elapsed_s": 4.0522487080000005,
+      "peak_rss_bytes": 802848768,
+      "framework_publications_by_first_quote": 2421,
+      "framework_publication_elapsed_ms": 1198.408366
+    },
+    "direct-alloc": {
+      "binary": "eaafe6b57e47ee23e2b6c7cbb29f7c58fff436644a831e577ef84bebcaa384ea",
+      "promote": 1,
+      "direct": true,
+      "counters": true,
+      "milestone_seconds": {
+        "first_application_log": 10.533636458,
+        "listener_announcement": 10.533640125,
+        "first_page": 11.208044041,
+        "first_quote": 12.30862125
+      },
+      "warm_home_ms": 266.56964549999975,
+      "warm_quote_ms": 728.5922080000003,
+      "alternating_requests": 4,
+      "alternating_requests_per_second": 2.0097233359236673,
+      "route_requests": 6,
+      "route_cpu_s": 4.32,
+      "route_elapsed_s": 4.315879334000002,
+      "peak_rss_bytes": 807485440,
+      "framework_publications_by_first_quote": 2421,
+      "framework_publication_elapsed_ms": 1368.891689,
+      "batch_blocks_instructions_callbacks": [
+        204978,
+        680396,
+        2744050
+      ],
+      "batch_allocation_calls_bytes": {
+        "other": [
+          22125400,
+          3334114444
+        ],
+        "identity_and_abi": [
+          2173976,
+          873422741
+        ],
+        "scalar_guard_and_commit": [
+          3180,
+          320544
+        ],
+        "owned_resolve": [
+          6062733,
+          1362182619
+        ]
+      }
+    },
+    "direct-b": {
+      "binary": "eaafe6b57e47ee23e2b6c7cbb29f7c58fff436644a831e577ef84bebcaa384ea",
+      "promote": 1,
+      "direct": true,
+      "counters": false,
+      "milestone_seconds": {
+        "first_application_log": 5.892922875,
+        "listener_announcement": 5.892926333,
+        "first_page": 6.5287601660000005,
+        "first_quote": 7.547910625
+      },
+      "warm_home_ms": 253.53143799999955,
+      "warm_quote_ms": 668.6069374999998,
+      "alternating_requests": 12,
+      "alternating_requests_per_second": 2.167219675027533,
+      "route_requests": 6,
+      "route_cpu_s": 4.009999999999998,
+      "route_elapsed_s": 4.014664208999999,
+      "peak_rss_bytes": 806879232,
+      "framework_publications_by_first_quote": 2421,
+      "framework_publication_elapsed_ms": 1200.22476
+    },
+    "direct-emission": {
+      "binary": "cad3dfa41efe045c4edaef41a7ae5424cec57b5c0fd3c59c40d387368ae74497",
+      "promote": 1,
+      "direct": true,
+      "counters": true,
+      "milestone_seconds": {
+        "first_application_log": 5.979578625,
+        "listener_announcement": 5.979581625000001,
+        "first_page": 6.608463250000001,
+        "first_quote": 7.6231138750000005
+      },
+      "warm_home_ms": 294.4246460000004,
+      "warm_quote_ms": 895.2753954999997,
+      "alternating_requests": 4,
+      "alternating_requests_per_second": 1.6810960159994244,
+      "route_requests": 2,
+      "route_cpu_s": 1.7800000000000011,
+      "route_elapsed_s": 2.6594216659999983,
+      "peak_rss_bytes": 795394048,
+      "framework_publications_by_first_quote": 2421,
+      "framework_publication_elapsed_ms": 1215.117873,
+      "native_emission_at_first_quote_ms": 848.446487,
+      "batch_blocks_instructions_callbacks": [
+        68336,
+        226851,
+        916356
+      ],
+      "batch_allocation_calls_bytes": {
+        "other": [
+          7413223,
+          1118045646
+        ],
+        "identity_and_abi": [
+          726640,
+          292132423
+        ],
+        "scalar_guard_and_commit": [
+          1060,
+          106848
+        ],
+        "owned_resolve": [
+          2036482,
+          457874006
+        ]
+      }
+    },
+    "direct-home": {
+      "binary": "eaafe6b57e47ee23e2b6c7cbb29f7c58fff436644a831e577ef84bebcaa384ea",
+      "promote": 1,
+      "direct": true,
+      "counters": true,
+      "milestone_seconds": {
+        "first_application_log": 6.122690208,
+        "listener_announcement": 6.122693458,
+        "first_page": 6.7589254169999995,
+        "first_quote": 7.807509583
+      },
+      "warm_home_ms": 268.37295849999964,
+      "warm_quote_ms": 706.0959794999997,
+      "alternating_requests": 4,
+      "alternating_requests_per_second": 2.052399950382001,
+      "route_requests": 8,
+      "route_cpu_s": 2.0,
+      "route_elapsed_s": 1.9971661249999997,
+      "peak_rss_bytes": 806453248,
+      "framework_publications_by_first_quote": 2421,
+      "framework_publication_elapsed_ms": 1211.403449,
+      "batch_blocks_instructions_callbacks": [
+        87780,
+        272329,
+        1181118
+      ],
+      "batch_allocation_calls_bytes": {
+        "other": [
+          10675296,
+          1690719127
+        ],
+        "identity_and_abi": [
+          1104318,
+          436884292
+        ],
+        "scalar_guard_and_commit": [
+          1200,
+          120960
+        ],
+        "owned_resolve": [
+          3569230,
+          725603955
+        ]
+      },
+      "batch_methods": {
+        "System.Web.Http.HttpServer.EncodeResponse#876": [
+          8,
+          249948256
+        ],
+        "System.Collections.ArrayList`1.Add#3792": [
+          1664,
+          84769668
+        ]
+      }
+    },
+    "direct-quote": {
+      "binary": "eaafe6b57e47ee23e2b6c7cbb29f7c58fff436644a831e577ef84bebcaa384ea",
+      "promote": 1,
+      "direct": true,
+      "counters": true,
+      "milestone_seconds": {
+        "first_application_log": 6.096899292,
+        "listener_announcement": 6.096902833,
+        "first_page": 6.752388292,
+        "first_quote": 7.795742292
+      },
+      "warm_home_ms": 267.10222949999894,
+      "warm_quote_ms": 709.3355209999999,
+      "alternating_requests": 4,
+      "alternating_requests_per_second": 2.0482616520877768,
+      "route_requests": 8,
+      "route_cpu_s": 5.720000000000001,
+      "route_elapsed_s": 5.731921000000002,
+      "peak_rss_bytes": 808075264,
+      "framework_publications_by_first_quote": 2421,
+      "framework_publication_elapsed_ms": 1207.255841,
+      "batch_blocks_instructions_callbacks": [
+        273286,
+        907136,
+        3657764
+      ],
+      "batch_allocation_calls_bytes": {
+        "other": [
+          29470979,
+          4439869604
+        ],
+        "identity_and_abi": [
+          3738616,
+          1497845052
+        ],
+        "scalar_guard_and_commit": [
+          4240,
+          427392
+        ],
+        "owned_resolve": [
+          8061307,
+          1809786047
+        ]
+      },
+      "batch_methods": {
+        "System.Web.Http.HttpServer.EncodeResponse#876": [
+          8,
+          269811868
+        ],
+        "System.Collections.ArrayList`1.Add#3792": [
+          12384,
+          562430173
+        ]
+      }
+    },
+    "src-a": {
+      "binary": "eaafe6b57e47ee23e2b6c7cbb29f7c58fff436644a831e577ef84bebcaa384ea",
+      "promote": null,
+      "direct": false,
+      "counters": false,
+      "milestone_seconds": {
+        "first_application_log": 5.155675125,
+        "listener_announcement": 5.155678375,
+        "first_page": 5.432140667,
+        "first_quote": 6.074474542
+      },
+      "warm_home_ms": 238.48370849999955,
+      "warm_quote_ms": 625.2766249999997,
+      "alternating_requests": 12,
+      "alternating_requests_per_second": 2.314916237082453,
+      "route_requests": 6,
+      "route_cpu_s": 3.8100000000000005,
+      "route_elapsed_s": 3.8233564579999992,
+      "peak_rss_bytes": 734412800,
+      "framework_publications_by_first_quote": 0,
+      "framework_publication_elapsed_ms": 0.0
+    },
+    "src-alloc": {
+      "binary": "eaafe6b57e47ee23e2b6c7cbb29f7c58fff436644a831e577ef84bebcaa384ea",
+      "promote": null,
+      "direct": false,
+      "counters": true,
+      "milestone_seconds": {
+        "first_application_log": 5.60218375,
+        "listener_announcement": 5.602187375000001,
+        "first_page": 5.869381667000001,
+        "first_quote": 6.570914667
+      },
+      "warm_home_ms": 263.82295799999997,
+      "warm_quote_ms": 673.2105210000001,
+      "alternating_requests": 4,
+      "alternating_requests_per_second": 2.1343954563228578,
+      "route_requests": 6,
+      "route_cpu_s": 5.82,
+      "route_elapsed_s": 6.867298334000001,
+      "peak_rss_bytes": 721207296,
+      "framework_publications_by_first_quote": 0,
+      "framework_publication_elapsed_ms": 0.0,
+      "batch_blocks_instructions_callbacks": [
+        0,
+        0,
+        10074
+      ],
+      "batch_allocation_calls_bytes": {
+        "other": [
+          22172643,
+          3342920702
+        ],
+        "identity_and_abi": [
+          1570389,
+          636505348
+        ],
+        "scalar_guard_and_commit": [
+          0,
+          0
+        ],
+        "owned_resolve": [
+          6072025,
+          1364593608
+        ]
+      }
+    },
+    "src-b": {
+      "binary": "eaafe6b57e47ee23e2b6c7cbb29f7c58fff436644a831e577ef84bebcaa384ea",
+      "promote": null,
+      "direct": false,
+      "counters": false,
+      "milestone_seconds": {
+        "first_application_log": 5.17505825,
+        "listener_announcement": 5.17506175,
+        "first_page": 5.429954625000001,
+        "first_quote": 6.071528708
+      },
+      "warm_home_ms": 239.47804200000044,
+      "warm_quote_ms": 622.3587505000002,
+      "alternating_requests": 12,
+      "alternating_requests_per_second": 2.314832637775828,
+      "route_requests": 6,
+      "route_cpu_s": 3.76,
+      "route_elapsed_s": 3.7532024579999987,
+      "peak_rss_bytes": 729333760,
+      "framework_publications_by_first_quote": 0,
+      "framework_publication_elapsed_ms": 0.0
+    },
+    "src-emission": {
+      "binary": "cad3dfa41efe045c4edaef41a7ae5424cec57b5c0fd3c59c40d387368ae74497",
+      "promote": null,
+      "direct": false,
+      "counters": true,
+      "milestone_seconds": {
+        "first_application_log": 6.205520708,
+        "listener_announcement": 6.205524292,
+        "first_page": 6.489521541999999,
+        "first_quote": 7.239482917
+      },
+      "warm_home_ms": 316.45829150000003,
+      "warm_quote_ms": 1128.7248955000005,
+      "alternating_requests": 4,
+      "alternating_requests_per_second": 1.3839076028497965,
+      "route_requests": 2,
+      "route_cpu_s": 2.41,
+      "route_elapsed_s": 3.309685292000001,
+      "peak_rss_bytes": 716341248,
+      "framework_publications_by_first_quote": 0,
+      "framework_publication_elapsed_ms": 0.0,
+      "native_emission_at_first_quote_ms": 29.545126,
+      "batch_blocks_instructions_callbacks": [
+        0,
+        0,
+        3358
+      ],
+      "batch_allocation_calls_bytes": {
+        "other": [
+          7400972,
+          1116083665
+        ],
+        "identity_and_abi": [
+          524052,
+          212454915
+        ],
+        "scalar_guard_and_commit": [
+          0,
+          0
+        ],
+        "owned_resolve": [
+          2034049,
+          457302751
+        ]
+      }
+    },
+    "src-home": {
+      "binary": "eaafe6b57e47ee23e2b6c7cbb29f7c58fff436644a831e577ef84bebcaa384ea",
+      "promote": null,
+      "direct": false,
+      "counters": true,
+      "milestone_seconds": {
+        "first_application_log": 5.405786958999999,
+        "listener_announcement": 5.40579025,
+        "first_page": 5.6748731249999995,
+        "first_quote": 6.3631590419999995
+      },
+      "warm_home_ms": 253.18260350000043,
+      "warm_quote_ms": 674.4097289999993,
+      "alternating_requests": 4,
+      "alternating_requests_per_second": 2.156119590391289,
+      "route_requests": 8,
+      "route_cpu_s": 1.8800000000000008,
+      "route_elapsed_s": 1.8775844579999994,
+      "peak_rss_bytes": 738738176,
+      "framework_publications_by_first_quote": 0,
+      "framework_publication_elapsed_ms": 0.0,
+      "batch_blocks_instructions_callbacks": [
+        0,
+        0,
+        6240
+      ],
+      "batch_allocation_calls_bytes": {
+        "other": [
+          10679082,
+          1691406461
+        ],
+        "identity_and_abi": [
+          891718,
+          353616783
+        ],
+        "scalar_guard_and_commit": [
+          0,
+          0
+        ],
+        "owned_resolve": [
+          3569400,
+          725655299
+        ]
+      },
+      "batch_methods": {
+        "System.Web.Http.HttpServer.EncodeResponse#876": [
+          8,
+          251178145
+        ],
+        "System.Collections.ArrayList`1.Add#3792": [
+          1664,
+          81645471
+        ]
+      }
+    },
+    "src-quote": {
+      "binary": "eaafe6b57e47ee23e2b6c7cbb29f7c58fff436644a831e577ef84bebcaa384ea",
+      "promote": null,
+      "direct": false,
+      "counters": true,
+      "milestone_seconds": {
+        "first_application_log": 5.380826291,
+        "listener_announcement": 5.380829541,
+        "first_page": 5.6500242499999995,
+        "first_quote": 6.338431375
+      },
+      "warm_home_ms": 252.70056249999985,
+      "warm_quote_ms": 666.2097499999998,
+      "alternating_requests": 4,
+      "alternating_requests_per_second": 2.176490972833653,
+      "route_requests": 8,
+      "route_cpu_s": 5.360000000000001,
+      "route_elapsed_s": 5.367919500000001,
+      "peak_rss_bytes": 737427456,
+      "framework_publications_by_first_quote": 0,
+      "framework_publication_elapsed_ms": 0.0,
+      "batch_blocks_instructions_callbacks": [
+        0,
+        0,
+        13432
+      ],
+      "batch_allocation_calls_bytes": {
+        "other": [
+          29480226,
+          4441804657
+        ],
+        "identity_and_abi": [
+          2931966,
+          1180961268
+        ],
+        "scalar_guard_and_commit": [
+          0,
+          0
+        ],
+        "owned_resolve": [
+          8061529,
+          1809856563
+        ]
+      },
+      "batch_methods": {
+        "System.Web.Http.HttpServer.EncodeResponse#876": [
+          8,
+          266862039
+        ],
+        "System.Collections.ArrayList`1.Add#3792": [
+          12384,
+          540284150
+        ]
+      }
+    }
+  }
+}

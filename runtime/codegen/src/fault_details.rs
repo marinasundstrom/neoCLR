@@ -1305,7 +1305,8 @@ impl Options {
                 .collect(),
             try_write_floating: report
                 .and_then(|r| r["nativeBindings"].as_array())
-                .into_iter().flatten()
+                .into_iter()
+                .flatten()
                 .filter(|r| r["implementation"] == "try-write-floating-v1")
                 .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
                 .collect(),
@@ -1570,7 +1571,12 @@ impl Options {
                 .and_then(|r| r["nativeBindings"].as_array())
                 .into_iter()
                 .flatten()
-                .filter(|r| matches!(r["implementation"].as_str(), Some("single-grouped-format-v1" | "double-grouped-format-v1")))
+                .filter(|r| {
+                    matches!(
+                        r["implementation"].as_str(),
+                        Some("single-grouped-format-v1" | "double-grouped-format-v1")
+                    )
+                })
                 .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
                 .collect(),
             single_format: report

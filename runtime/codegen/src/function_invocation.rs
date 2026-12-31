@@ -18,9 +18,15 @@ pub fn bind(
             }
         })
         .collect();
-    shapes.extend(input.types.iter()
-        .filter(|owner| owner.callable_signature.is_some() && owner.generic_parameters.is_empty())
-        .map(|owner| neoclr::metadata::Type::Named(owner.name.clone())));
+    shapes.extend(
+        input
+            .types
+            .iter()
+            .filter(|owner| {
+                owner.callable_signature.is_some() && owner.generic_parameters.is_empty()
+            })
+            .map(|owner| neoclr::metadata::Type::Named(owner.name.clone())),
+    );
     for index in 0..input.functions.len() {
         if !matches!(
             input.functions[index].name.as_str(),

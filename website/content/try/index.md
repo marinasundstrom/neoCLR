@@ -47,6 +47,8 @@ runs. You can also try the `tasks` and `json` sample folders.
 <a id="project"></a>
 <a id="explore"></a>
 
+For the current development CLI, follow [Build once, then run or publish](/features/native-compilation/#build-once-then-run-or-publish). It covers JIT and interpreter launches, application arguments and AOT publishing.
+
 ## Your project
 
 Start with a copy of a bundled sample folder, kept under `samples/`. Its `.rvnproj`

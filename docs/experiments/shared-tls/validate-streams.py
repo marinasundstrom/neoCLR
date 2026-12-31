@@ -25,6 +25,7 @@ def main():
     bundle, aot, output = (getattr(args, name).resolve() for name in ('bundle', 'aot', 'output'))
     output.mkdir(parents=True, exist_ok=False)
     windows = platform.system() == 'Windows'
+    jit_options = ['--execution', 'closed-jit'] if windows else []
     report = dict(passed=False, platform=platform.platform(), commands=[])
 
     def run(command):
@@ -65,7 +66,7 @@ def main():
             context += ['--module', bundle / 'lib' / (name + '.dll')]
         commands = [
             [runtime, 'run', assembly, '--execution', 'interpreter', '--instructions', '100000000', '--array-elements', '1048576', '--array-bytes', '67108864', *context],
-            [runtime, 'run', assembly],
+            [runtime, 'run', assembly, *jit_options],
             [build / ('app.exe' if windows else 'app')],
         ]
         for command in commands:
@@ -74,7 +75,7 @@ def main():
                         'HTTPS client cancellation passed\nHTTPS server deadline passed\n'
                         if args.http_failures else 'Managed HTTPS JSON exchange passed\n')
             assert result.stdout == expected, result.stdout
-        report.update(passed=True, modes=['interpreter', 'default-jit', 'aot'])
+        report.update(passed=True, modes=['interpreter', 'closed-jit' if windows else 'default-jit', 'aot'])
         report['scope'] = ('HTTP TLS rejection/recovery, client timeout/cancellation and server deadline'
                            if args.http_failures else 'Managed lifetime and HTTPS nested-JSON exchange with GC')
         report['timingNote'] = 'Timings include compilation and are not benchmarks.'

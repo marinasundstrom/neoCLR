@@ -123,9 +123,13 @@ fn check_method_constraints(
                 neoclr::native_metadata::validate_method_constraint(module, argument, bound)
                     .map_err(|error| format!("method {} class bound: {error}", function.name))?;
             }
-            bound @ neoclr::metadata::ConstraintKind::TypeBound(Type::Union(_) | Type::Intersection(_)) => {
+            bound @ neoclr::metadata::ConstraintKind::TypeBound(
+                Type::Union(_) | Type::Intersection(_),
+            ) => {
                 neoclr::native_metadata::validate_method_constraint(module, argument, bound)
-                    .map_err(|error| format!("method {} structural bound: {error}", function.name))?;
+                    .map_err(|error| {
+                        format!("method {} structural bound: {error}", function.name)
+                    })?;
             }
             _ => return Err("unsupported generic method constraint".into()),
         }
@@ -1234,7 +1238,13 @@ pub(crate) fn expand_with_conformance(
     root: &str,
     host_roots: &[usize],
 ) -> Result<(neoclr::Module, Value), Error> {
-    expand_tracking_methods(input, conformance, root, host_roots, &mut Default::default())
+    expand_tracking_methods(
+        input,
+        conformance,
+        root,
+        host_roots,
+        &mut Default::default(),
+    )
 }
 
 pub(crate) fn expand_tracking_methods(
@@ -1490,8 +1500,10 @@ fn expand_validated(
                     Op::BoxValue(ty) => Some(ty),
                     // The invocation adapter emits this box after selection.
                     // Retain its closed owner and interface methods now.
-                    Op::BindFunction { function_type: Type::Function(shape), .. }
-                        if dynamic_invocation && !shape.no_result => Some(&shape.returns),
+                    Op::BindFunction {
+                        function_type: Type::Function(shape),
+                        ..
+                    } if dynamic_invocation && !shape.no_result => Some(&shape.returns),
                     _ => None,
                 };
                 if let Some(ty) = boxed_type {
@@ -1811,8 +1823,11 @@ fn expand_validated(
             t.custom_attributes
                 .retain(|a| a.target_token.is_none_or(|t| !tokens.contains(&t)));
         }
-        t.callable_signature = t.callable_signature.as_ref()
-            .map(|signature| context.close(signature, &shape.arguments)).transpose()?;
+        t.callable_signature = t
+            .callable_signature
+            .as_ref()
+            .map(|signature| context.close(signature, &shape.arguments))
+            .transpose()?;
         t.associated_type = None;
         t.associated_types.clear();
         t.generic_variance.clear();
@@ -2455,7 +2470,8 @@ ret
         let original = serde_json::to_value(&source).unwrap();
         let (expanded, report) = super::expand(&source, "Main").unwrap();
         let (linear, linear_report) =
-            super::expand_validated(&source, &source, "Main", &[], &mut Default::default()).unwrap();
+            super::expand_validated(&source, &source, "Main", &[], &mut Default::default())
+                .unwrap();
         assert_eq!(
             serde_json::to_value(&expanded).unwrap(),
             serde_json::to_value(&linear).unwrap()
@@ -2488,7 +2504,8 @@ ret
         let (expanded, report) =
             super::expand_with_conformance(&projected, &source, "Main", &[]).unwrap();
         let (linear, linear_report) =
-            super::expand_validated(&projected, &source, "Main", &[], &mut Default::default()).unwrap();
+            super::expand_validated(&projected, &source, "Main", &[], &mut Default::default())
+                .unwrap();
         assert_eq!(
             serde_json::to_value(&expanded).unwrap(),
             serde_json::to_value(&linear).unwrap()
@@ -2605,14 +2622,28 @@ ret
         let child = Type::Named("Child".into());
         let other = Type::Named("Other".into());
         for (bound, accepted, rejected) in [
-            (Type::Union(vec![base.clone(), other.clone()]), base.clone(), Type::Int32),
-            (Type::Intersection(vec![base.clone(), child.clone()]), child, base),
+            (
+                Type::Union(vec![base.clone(), other.clone()]),
+                base.clone(),
+                Type::Int32,
+            ),
+            (
+                Type::Intersection(vec![base.clone(), child.clone()]),
+                child,
+                base,
+            ),
         ] {
             let mut method = source.functions[0].clone();
-            method.generic_constraints = vec![GenericConstraint { parameter: 0, kind: ConstraintKind::TypeBound(bound) }];
+            method.generic_constraints = vec![GenericConstraint {
+                parameter: 0,
+                kind: ConstraintKind::TypeBound(bound),
+            }];
             super::check_method_constraints(&source, &method, &[accepted]).unwrap();
             assert!(super::check_method_constraints(&source, &method, &[rejected]).is_err());
-            assert!(super::check_method_constraints(&source, &method, &[Type::MethodTypeParameter(0)]).is_err());
+            assert!(
+                super::check_method_constraints(&source, &method, &[Type::MethodTypeParameter(0)])
+                    .is_err()
+            );
         }
     }
 

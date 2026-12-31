@@ -31,6 +31,7 @@ impl SerializedTypeName {
     }
 
     /// Canonical bracketed generic arguments preserve each argument's own scope.
+    #[cfg(test)]
     pub fn encode(&self) -> String {
         let mut result = self.name.clone();
         if !self.arguments.is_empty() {

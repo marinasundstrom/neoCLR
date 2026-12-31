@@ -29,7 +29,7 @@ def native_adapter(path, cert, key):
         command = ['cl', '/nologo', '/W4', '/WX', '/std:c11', '/experimental:c11atomics',
                    '/O2', '/MT', '/DNEOCLR_NATIVE_GC', '/Fo' + str(path) + '/',
                    '/Fe:' + str(binary), *sources, str(archive), '/link',
-                   'Bcrypt.lib', 'Ntdll.lib', 'Userenv.lib', 'Advapi32.lib', 'Ws2_32.lib']
+                   'Bcrypt.lib', 'Ntdll.lib', 'Userenv.lib', 'Advapi32.lib', 'Ws2_32.lib', 'Synchronization.lib']
     else:
         command = [*shlex.split(os.environ.get('CC', 'clang')), '-std=c11', '-O2',
                    '-Wall', '-Wextra', '-Werror', '-DNEOCLR_NATIVE_GC',

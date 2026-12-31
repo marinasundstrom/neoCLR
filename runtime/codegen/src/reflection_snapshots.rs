@@ -299,9 +299,7 @@ impl Factory<'_> {
                         }
                         "System.Introspection.ModuleInfo"
                         | "System.Introspection.AssemblyInfo"
-                        | "System.Introspection.UnionCaseInfo" => {
-                            (false, None)
-                        }
+                        | "System.Introspection.UnionCaseInfo" => (false, None),
                         _ => {
                             return Err(
                                 format!("unsupported native snapshot provider {logical}").into()
@@ -674,8 +672,11 @@ pub fn bind(
                 } else {
                     method_tokens
                         .iter()
-                        .filter(|t| source.type_definition(t)
-                            .is_some_and(|d| d.definition.as_ref() == Some(&id)))
+                        .filter(|t| {
+                            source
+                                .type_definition(t)
+                                .is_some_and(|d| d.definition.as_ref() == Some(&id))
+                        })
                         .cloned()
                         .collect()
                 };
@@ -683,14 +684,18 @@ pub fn bind(
                     let descriptor = neoclr::native_metadata::describe_type(source, &owner)
                         .map_err(|e| e.to_string())?;
                     if !neoclr::native_metadata::descriptor_shape(source, &descriptor, 10)
-                        .map_err(|e| e.to_string())? {
+                        .map_err(|e| e.to_string())?
+                    {
                         continue;
                     }
                     let value = neoclr::native_metadata::union_cases(source, &owner)
                         .map_err(|e| e.to_string())?;
                     let branch = factory.body.len() + 3;
                     factory.body.extend([
-                        Op::Arg(0), Op::LoadTypeToken(owner), Op::Equal, Op::BranchFalse(0),
+                        Op::Arg(0),
+                        Op::LoadTypeToken(owner),
+                        Op::Equal,
+                        Op::BranchFalse(0),
                     ]);
                     factory.emit(&value, &expected)?;
                     factory.body.push(Op::Return);
@@ -997,7 +1002,11 @@ pub fn bind(
             {
                 return Err("type descriptor query requires scoped Optional<TypeInfo>".into());
             }
-            for t in if callable { &method_tokens } else { &base_tokens } {
+            for t in if callable {
+                &method_tokens
+            } else {
+                &base_tokens
+            } {
                 let branch = factory.body.len() + 3;
                 factory.body.extend([
                     Op::Arg(0),
@@ -1016,15 +1025,20 @@ pub fn bind(
                         neoclr::native_metadata::callable_signature(source, t)
                     } else {
                         neoclr::native_metadata::base_type(source, t)
-                    }.map_err(|e| e.to_string())?;
+                    }
+                    .map_err(|e| e.to_string())?;
                     factory.emit(&recipe, &expected)?;
                     factory.body.push(Op::Return);
                 }
                 factory.body[branch] = Op::BranchFalse(factory.body.len());
             }
             factory.body.push(Op::Fault(
-                if callable { "native callable-signature query requires a retained type token" }
-                else { "native base-type query requires a retained type token" }.into(),
+                if callable {
+                    "native callable-signature query requires a retained type token"
+                } else {
+                    "native base-type query requires a retained type token"
+                }
+                .into(),
             ));
         } else if modules {
             if name(source, &expected) != Some("System.Introspection.ModuleInfo") {

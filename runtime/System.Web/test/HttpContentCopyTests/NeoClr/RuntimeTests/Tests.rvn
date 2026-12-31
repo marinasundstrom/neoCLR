@@ -151,7 +151,7 @@ async func `HTTP content copy awaits writes before reading more and preserves ow
 
 [Test]
 async func `HTTP memory content preserves selected windows and aliases across copies`() -> Task<Result<unit, TestFailure>> {
-    let bytes = [for index in 0..2502 => (byte)((index + 250) % 251)]
+    let bytes: byte[] = [for index in 0..2502 => (byte)((index + 250) % 251)]
     let memory: ReadOnlyMemory<byte> = bytes
     let content = HttpMemoryContent(memory[1..2501])
     Assert.Equal(2500, content.Memory.Length)?

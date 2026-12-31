@@ -15,7 +15,7 @@ execution=(--execution "$engine")
 app=ShippingLabels/bin/neoclr/ShippingLabels.dll
 if [[ $engine == interpreter ]]; then
     execution+=(--instructions 1000000000)
-elif [[ $engine == jit ]]; then
+elif [[ $engine == closed-jit ]]; then
     python3 - "$runtime" "$app" <<'PYROOTS'
 from pathlib import Path
 import runpy

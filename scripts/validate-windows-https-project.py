@@ -12,7 +12,7 @@ import tarfile
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPILER = '6ceeb1be8790e105a1394cb99fded41fafad5b4c'
+COMPILER = '8740e4306577bac46c81a811e5a7e879d8e1e6cb'
 
 
 def main():
@@ -64,8 +64,8 @@ def main():
                 '--build-compiler', '--compiler-revision', COMPILER])
             bundle = out / 'development/bundle'
         if not args.bundle:
-            run('aot-build', ['cargo', 'build', '--locked', '--manifest-path', ROOT / 'runtime/codegen/Cargo.toml'])
-            backend = ROOT / 'target/debug/neoclr-codegen.exe'
+            run('aot-build', ['cargo', 'build', '--release', '--locked', '--manifest-path', ROOT / 'runtime/codegen/Cargo.toml'])
+            backend = ROOT / 'target/release/neoclr-codegen.exe'
         for label, flags in [('https', ['--https-server']), ('cleartext', [])]:
             run(label + '-build', [sys.executable, ROOT / 'scripts/build-native-project.py', '--profile', 'windows-http',
                 '--project', ROOT / 'docs/experiments/https-server/Native.rvnproj', '--bundle', bundle,

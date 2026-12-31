@@ -82,7 +82,11 @@ def main():
                 sources.extend([BASE / 'text-arena.c', ROOT / 'tools/native/entry-arguments.c'])
             if source == 'native-gc-unicode-test':
                 sources.extend([BASE / 'text-arena.c', BASE / 'string-unicode.c', text_library])
-            run(name + '-build', [*cc, *(['/I' + str(BASE)] if windows else ['-I', BASE]), *[('/D' if windows else '-D') + value for value in defines],
+            if text_library in sources and not windows:
+                sources.append('-Wl,-dead_strip')
+            includes = [BASE, ROOT / 'runtime/native/memory']
+            include_flags = [('/I' if windows else '-I') + str(path) for path in includes]
+            run(name + '-build', [*cc, *include_flags, *[('/D' if windows else '-D') + value for value in defines],
                 *(['-pthread'] if threaded_pacing else []),
                 *sources, *(['/Fe:' + str(binary)] if windows else ['-o', binary])])
             return binary

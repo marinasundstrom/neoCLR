@@ -227,7 +227,9 @@ fn methods_on<'a>(module: &'a Module, owner: &Type) -> impl Iterator<Item = &'a 
         .into_iter()
         .flat_map(move |owner| {
             crate::runtime_lookup::functions_for_owner(module, owner).filter(move |method| {
-                method.owner.as_ref()
+                method
+                    .owner
+                    .as_ref()
                     .and_then(|ty| module.type_definition(ty))
                     .is_some_and(|definition| std::ptr::eq(definition, owner))
             })
@@ -647,7 +649,9 @@ pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
     let associated_owners: std::collections::HashSet<_> = module
         .types
         .iter()
-        .filter(|definition| definition.associated_type.is_some() || !definition.associated_types.is_empty())
+        .filter(|definition| {
+            definition.associated_type.is_some() || !definition.associated_types.is_empty()
+        })
         .map(|definition| definition.name.as_str())
         .collect();
     let mut struct_interfaces = std::collections::HashSet::new();
@@ -756,10 +760,10 @@ pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
         if !associated_owners.is_empty() {
             let mut owners = std::collections::HashSet::new();
             for contract in &inherited {
-                if let Some(name) = contract.definition_name()
-                    && associated_owners.contains(name)
-                    && !owners.insert(name)
-                {
+                let Some(name) = contract.definition_name() else {
+                    continue;
+                };
+                if associated_owners.contains(name) && !owners.insert(name) {
                     return Err(Fault::new(format!(
                         "conflicting associated type bindings for {name} on {}",
                         definition.name

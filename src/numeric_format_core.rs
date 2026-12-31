@@ -78,7 +78,12 @@ pub(crate) fn format_grouped(
 }
 
 pub(crate) fn format_localized(
-    value: f64, single: bool, code: u8, precision: i32, secondary: i32, punctuation: i32,
+    value: f64,
+    single: bool,
+    code: u8,
+    precision: i32,
+    secondary: i32,
+    punctuation: i32,
 ) -> Result<Buffer, fmt::Error> {
     let punctuation = match punctuation {
         0 => Punctuation::Ascii,

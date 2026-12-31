@@ -40,13 +40,14 @@ def main():
              '--bundle', bundle, '--aot', backend, '--output', native,
              *[arg for name in names for arg in ('--reflection-type', name)]])
         assembly = native / 'app.dll'
-        reflection = ['--reflection-roots', native / 'app.reflection.json']
         context = ['--system', bundle / manifest['runtimeSeed'], '--object-root', bundle / manifest['objectRoot']]
         for module in manifest['modules']:
             context += ['--module', bundle / module]
         commands = {
             'interpreter': [runtime, 'run', assembly, '--execution', 'interpreter', '--instructions', '100000000', *context],
-            'jit': [runtime, 'run', assembly, '--jit-compiler', backend, *reflection],
+            'jit': [runtime, 'run', assembly, '--jit-compiler', backend,
+                    *(['--execution', 'closed-jit', '--reflection-roots', native / 'app.reflection.json']
+                      if os.name == 'nt' else ['--execution', 'jit'])],
             'aot': [native / ('app.exe' if os.name == 'nt' else 'app')],
         }
         for mode, command in commands.items():

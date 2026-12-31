@@ -24,7 +24,9 @@ def verify(port, quote):
                        {"Accept-Language": "en-US", "Content-Type": "application/x-www-form-urlencoded"})
         response = client.getresponse()
         body = response.read()
-        assert response.status == 200 and "text/html" in response.getheader("Content-Type","")
+        if response.status != 200 or "text/html" not in response.getheader("Content-Type",""):
+            text = html.unescape(re.sub(r"<[^>]+>", " ", body.decode(errors="replace")))
+            raise ValueError((response.status, response.getheader("Content-Type"), " ".join(text.split())[:600]))
         if quote:
             prices = re.findall(r"<strong>([^<]*)</strong>", " ".join(html.unescape(body.decode()).split()))
             assert "SEK 120.00" in prices or "120.00 SEK" in prices, prices

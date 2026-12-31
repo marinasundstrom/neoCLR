@@ -33,8 +33,8 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     report = dict(sourceRevision=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
                   originalManifestSha256=sha(original / 'manifest.json'), commands=[])
-    def run(command):
-        result = subprocess.run(list(map(str, command)), cwd=ROOT, capture_output=True, text=True, timeout=600)
+    def run(command, *, timeout=600):
+        result = subprocess.run(list(map(str, command)), cwd=ROOT, capture_output=True, text=True, timeout=timeout)
         report['commands'].append(dict(command=result.args, exitCode=result.returncode, stdout=result.stdout, stderr=result.stderr))
         (out / 'preparation.json').write_text(json.dumps(report, indent=2) + '\n')
         if result.returncode:
@@ -81,7 +81,7 @@ def main():
     run([sys.executable, ROOT / 'scripts/build-native-class-library.py', '--compiler', compiler,
          '--runtime', vm,
          '--output', out / 'libraries', '--compiler-revision', args.compiler_revision,
-         *(['--with-postgresql'] if 'lib/System.Data.PostgreSql.dll' in manifest['modules'] else [])])
+         *(['--with-postgresql'] if 'lib/System.Data.PostgreSql.dll' in manifest['modules'] else [])], timeout=1800)
     bundle = out / 'bundle'
     shutil.copytree(original, bundle, ignore=lambda directory, names: [n for n in names if Path(directory) == original and n in ('lib', 'manifest.json')])
     shutil.copytree(out / 'libraries', bundle / 'lib')

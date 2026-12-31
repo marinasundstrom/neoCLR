@@ -1,3 +1,4 @@
+import Neo.Units.*
 import System.*
 import System.Concurrency.Tasks.*
 import System.Data.PostgreSql.*
@@ -16,7 +17,8 @@ async func Calculate(request: HttpServerRequest, rates: ShippingRates) -> Task<s
     let Ok(kg) = Decimal.Parse(weight, Culture.Invariant) else { return "Invalid weight" }
     let Ok(found) = await rates.Find(country) else { return "Database error" }
     let Some(rate) = found else { return "Unknown country" }
-    return (kg * rate.Amount).ToString("F2", Culture.Invariant) + " " + rate.Currency.Code
+    let price = rate * Mass(kg)
+    return price.Amount.ToString("F2", Culture.Invariant) + " " + price.Currency.Code
 }
 
 async func Main(args: string[]) -> Task<int> {

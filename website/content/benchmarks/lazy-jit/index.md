@@ -1,4 +1,21 @@
-# Lazy JIT and GC under application load
+# JIT startup and warm execution
+
+The Shipping application calculates a PostgreSQL-backed parcel quote. Each local run served the same home page and returned the same **SEK 120.00** quote for 2.5 kg to Sweden. The December 31 comparison used identical application assemblies and assets on an Apple M1.
+
+| Engine | First log and listener | First verified quote from launch | Warm quote | Alternating home and quote requests/s |
+| --- | ---: | ---: | ---: | ---: |
+| JIT | 5.52–5.73 s | 6.43–6.64 s | 654–704 ms | 2.04–2.22 |
+| Interpreter | 7.43–7.60 s | 8.36–8.46 s | 579–618 ms | 2.32–2.46 |
+| JIT with experimental framework scalar lowering | 6.28–6.86 s | 8.01–8.80 s | 699–761 ms | 1.93–2.03 |
+| Closed-image JIT | 243.39 s | 255.64 s | 22 ms | 67.85 |
+| AOT, default HTTP host | 0.93–1.66 s | 3.15–3.35 s | 1427–2179 ms | 0.57–1.05 |
+| AOT, paced GC | 0.06–0.88 s | 0.11–0.94 s | 25–26 ms | 59.50–59.72 |
+
+Native publication took 7 min 45 s. The two AOT executables contain the same compiled Shipping code. The default HTTP host collects at each complete root snapshot. The paced host checks its collection budget there. Both used a 1 MiB heap. Paced AOT served the first verified quote within a second on both launches.
+
+Each range covers two fresh processes. Closed-image JIT has one reference run. The JIT reached the first quote earliest among the managed launch policies. Once native publication stabilized, the interpreter served warm quotes faster than experimental scalar execution. Closed-image JIT had the highest warm throughput. The timings are workload-specific. [Inputs, publication counts and measurement boundaries](https://github.com/marinasundstrom/neoCLR/blob/integration/demand-driven-jit/benchmarks/execution/managed-startup/demand-integration/readiness/shipping.md)
+
+## Earlier closed-image experiments
 
 These October 2026 development runs ask whether compiling a method on its
 first call lets a server respond sooner. A server can be ready to accept

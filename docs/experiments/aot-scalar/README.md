@@ -46,7 +46,7 @@ contract below remains unchanged for modules without declarations.
 - `br`, Int32 `brtrue`/`brfalse`, and `beq`, `bne.un`, `bgt`, `blt`, `bge`, `ble`
   with signed/unsigned forms. Loops and nonempty operand-stack joins are supported.
   Boolean constants, Int32 `ceq`/`clt`/`cgt`, Boolean equality and Boolean truth
-  branches are also accepted. Boolean stack values remain distinct from Int32;
+  branches are also accepted. Boolean loads and comparison results use the CLI Int32 evaluation stack;
   signatures and locals remain Int32-only. Unsigned Boolean-producing comparisons,
   switch and local reset remain outside
   this profile. The ordinary verifier enforces definite assignment of locals.

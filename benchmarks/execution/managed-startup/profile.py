@@ -5,14 +5,17 @@ from pathlib import Path
 import signal
 import subprocess
 import time
-from run import EXPECTED, WEB, command, parser, port_number, response, sha
+from run import EXPECTED, POLICIES, WEB, command, parser, port_number, response, sha
 
 HERE = Path(__file__).resolve().parent
 
 def run_profile(args, case, policy):
-    core = policy not in ('eager','lazy')
+    core = policy in POLICIES
+    demand = policy in ('jit', 'demand')
     port = port_number()
-    cmd, env = command(args,case,policy,port,diagnostic=True)
+    cmd, env = command(args,case,policy,port,diagnostic=not demand)
+    if demand:
+        env["NEOCLR_PUBLICATION_COUNTS"] = "1"
     artifact = args.out / f'{case}-{policy}'
     log = artifact.with_suffix('.log')
     trace = artifact.with_suffix('.nettrace')
@@ -74,6 +77,14 @@ def run_profile(args, case, policy):
         to_listener = (epoch_ns['listener']//100 + 621355968000000000 - hook_ticks)*1e-7 if epoch_ns else None
         return dict(counters=totals,events=events,stage_order=list(epoch_ns),
                     startup_hook_to_listener_s=to_listener,trace_sha256=sha(trace))
+    if demand:
+        if case in EXPECTED and EXPECTED[case] and EXPECTED[case] not in lines:
+            raise RuntimeError(f'Unexpected diagnostic result in {log}')
+        def publications(chunk):
+            return sum(line.startswith(b'DEMAND_COMPILED ') for line in chunk.splitlines())
+        return dict(compiled=publications(data), log_sha256=sha(log),
+                    milestones={stage:dict(elapsed_s=ts, compiled=publications(data[:end]))
+                                for stage,(ts,end) in milestones.items()})
     if case not in WEB:
         guest, = [json.loads(l[11:]) for l in lines if l.startswith('JIT_RESULT ')]
         if guest['guestExitCode'] or (EXPECTED[case] and EXPECTED[case] not in lines):
@@ -92,7 +103,7 @@ def run_profile(args, case, policy):
                 if symbol.startswith('neoclr_lazy_body_'):
                     category = 'managed'
                 elif symbol.startswith('neoclr_value_'):
-                    category = 'trampoline' if policy == 'lazy' else 'managed'
+                    category = 'trampoline' if policy in ('lazy','closed-jit') else 'managed'
                 else:
                     category = 'helper'
                 group = result['compiled'].setdefault(category,dict(count=0,cpu_ns=0,bytes=0))
@@ -118,7 +129,7 @@ if __name__ == '__main__':
     p.add_argument('--counters-only', action='store_true',
                    help='CoreCLR control with the same startup hook and no EventPipe session')
     args = p.parse_args()
-    if args.counters_only and any(policy in ('lazy','eager') for policy in args.policies):
+    if args.counters_only and any(policy not in POLICIES for policy in args.policies):
         p.error('--counters-only requires CoreCLR policies')
     with args.results.open('x') as out:
         for case in args.cases:

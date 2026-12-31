@@ -1,5 +1,7 @@
 # Managed application startup
 
+Current source builds use `--policies jit closed-jit` for the two neoCLR launch policies. The published eager/lazy comparison below can be reproduced with its runner and backend from [the eager archive](https://github.com/marinasundstrom/neoCLR/tree/archive/eager-jit-20261231). The [Shipping comparison](demand-integration/readiness/shipping.md) includes the standalone interpreter and measures warm execution after publication stabilizes.
+
 These pairs measure what it costs a fresh process to do one observable job. For a server, the first useful result is a verified response. Binding the port is an earlier milestone. For a console app the harness validates output and exit status, so its elapsed time includes process teardown.
 
 | Case | Work in both applications | Checked result |

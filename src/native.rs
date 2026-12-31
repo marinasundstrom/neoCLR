@@ -453,7 +453,10 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         let expected = match kind {
             0 => vec![object.clone()],
             1 => vec![object.clone(), Type::Int32],
-            3 => vec![Type::from_name("System.Introspection.TypeInfo"), Type::Int32],
+            3 => vec![
+                Type::from_name("System.Introspection.TypeInfo"),
+                Type::Int32,
+            ],
             _ => vec![
                 Type::from_name("System.Introspection.TypeInfo"),
                 Type::ArrayRef(Box::new(object.clone())),
@@ -497,13 +500,21 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         let (expected, returns) = if matches!(kind, 2 | 3 | 7 | 8) {
             crate::reflection_members::field_signature(matches!(kind, 3 | 8), check, kind < 7)
         } else {
-            let payload = if kind == 1 { Type::Value } else { object.clone() };
+            let payload = if kind == 1 {
+                Type::Value
+            } else {
+                object.clone()
+            };
             (
                 vec![
                     Type::RuntimeTypeHandle,
                     Type::Int32,
                     object.clone(),
-                    Type::ArrayRef(Box::new(if kind == 4 { Type::Value } else { payload.clone() })),
+                    Type::ArrayRef(Box::new(if kind == 4 {
+                        Type::Value
+                    } else {
+                        payload.clone()
+                    })),
                 ],
                 if check { Type::Int32 } else { payload },
             )
@@ -534,7 +545,11 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
             Type::from_name("System.Object"),
         ];
         if setter {
-            expected.push(if exact { Type::Value } else { Type::from_name("System.Object") });
+            expected.push(if exact {
+                Type::Value
+            } else {
+                Type::from_name("System.Object")
+            });
         }
         let returns = if check {
             Type::Int32
@@ -1010,7 +1025,10 @@ pub(crate) fn bind(function: &Function) -> Result<Binding, Fault> {
         ("neoCLR.Runtime.TimerTryStart", [Type::Int32, callback])
             if *callback == crate::assembler::parse_type("fn<Void>")? =>
         {
-            (Binding::Timer(crate::timers::Operation::TryStart), Type::Int64)
+            (
+                Binding::Timer(crate::timers::Operation::TryStart),
+                Type::Int64,
+            )
         }
         ("neoCLR.Runtime.TimerCancel", [Type::Int64]) => (
             Binding::Timer(crate::timers::Operation::Cancel),

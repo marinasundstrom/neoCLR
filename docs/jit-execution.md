@@ -1,15 +1,50 @@
-# Development JIT execution and readiness
+# JIT execution
 
-2026-10-12 development behavior: installed JIT bundles default to JIT on macOS
-ARM64 and Windows x64. Other hosts retain interpreter execution.
+In a current macOS ARM64 development bundle, `neoclr run app.dll` starts the JIT. Original-scope verification runs before application code, including checks on unused bodies. As execution reaches application methods, the JIT admits their exact closed identities and publishes native continuations. Framework methods run on the source host by default. Both tiers use traced managed frames.
+
+## Build, run and publish
+
+Build the managed executable with Raven and keep the path Raven prints.
 
 ```sh
-neoclr run app.dll -- --filter collection
-neoclr run app.dll --execution interpreter --system lib/System.runtime.neox \
-  --module lib/System.Runtime.dll --object-root lib/System.Runtime.dll
+rvnc neoclr --project Echo.rvnproj
+neoclr run bin/neoclr/Echo.dll -- "two words" "" café
+neoclr run --interpreter bin/neoclr/Echo.dll -- "two words" "" café
+neoclr publish -r osx-arm64 bin/neoclr/Echo.dll
+bin/neoclr/publish/osx-arm64/Echo "two words" "" café
 ```
 
-The runtime discovers `neoclr-aot-poc` (`.exe` on Windows) and
+Everything after the first `--` in a run command is passed to the application, including an empty argument, another `--`, or an option name such as `--interpreter`. The shell handles quoting. The published executable accepts arguments directly.
+
+**Framework references.** For a compiled application in an installed SDK, both engines locate `lib/bundle.json` relative to the runtime executable. The catalog supplies `runtimeSeed` and `assemblyNames`; the load set includes `System.Runtime.dll` as its Object library. This is a shared installation contract. Raven's project build resolves references during compilation. The standalone runtime has no per-application dependency manifest or version roll-forward policy. Pass a private application dependency using `--module path/to/Library.dll` before the guest argument separator. Both engines accept explicit load-set flags for development and diagnostic work.
+
+**Native publishing.** `-r` selects `osx-arm64` or `win-x64` and requires the corresponding native build host. Use a matching current native build kit and Python 3 plus Xcode command-line tools or Windows MSVC build tools. Set `NEOCLR_NATIVE_BUILD_KIT` to the kit directory when it is installed separately. A CLI inside the kit discovers it automatically. For a source build, the variable can point to the source checkout when the CLI has a matching adjacent code generator and SDK libraries. Publishing starts from the compiled assembly, verifies the load set, emits a native object and links its runtime services. It never invokes the Raven compiler.
+
+The executable goes in `publish/<RID>/` beside the input assembly. Use `-o <directory>` to select its destination, `--module` for private dependencies, and `--profile http` for the HTTP host. The publisher accepts an adjacent `<assembly>.reflection.json` or explicit `--reflection-roots <file>` for closed-image reflection. A successful republish replaces the native executable atomically. Stage application assets and configuration alongside the published program as needed.
+
+## Execution policies
+
+| CLI selection | Execution policy |
+| --- | --- |
+| Default on macOS ARM64, or `--execution jit` | On-demand admission and mixed execution. `demand-jit` remains a compatibility spelling. |
+| `--execution interpreter` | Standalone interpreter. Select explicitly on hosts awaiting JIT qualification, including Windows x64. |
+| `--execution closed-jit` | Closed-image preparation with native method compilation on first use on macOS ARM64. On Windows x64 this selects the qualified compatibility backend. |
+
+### Choosing a policy
+
+For an interactive launch, use the default. On frozen Shipping inputs the JIT reached the first verified PostgreSQL quote in 6.43–6.64 seconds. The closed-image native reference took 255.64 seconds but served warm quotes in 22 ms. The interpreter also outperformed experimental scalar publication once publication stabilized. [Four-policy comparison](../benchmarks/execution/managed-startup/demand-integration/readiness/shipping.md)
+
+The JIT retains loaded reflection metadata. The earlier `NEOCLR_JIT_LAZY` switch applies only to the closed-image backend. A caller that requires a reflection retention manifest should explicitly select `closed-jit`. The development JIT defaults to 100 million instructions per invocation. Use `neoclr run app.dll --instructions <positive-count>` to set the budget explicitly. All requests within one Main share this budget. Waiting consumes no instructions and completing a request does not replenish it. Exhaustion terminates the invocation with an instruction-limit fault. Use a published native executable for an indefinitely running service. The JIT uses the managed mark-sweep collector and a thread-local publication arena. Native imports and child-process host contracts need further qualification. These limits matter for long-running services. Native AOT remains the deployment target.
+
+Framework promotion and direct lowering remain independent experiments. Set `NEOCLR_WARM_PROMOTE` to a positive call threshold to publish eligible framework leaves. `NEOCLR_WARM_NONLEAF=1` includes ordinary closed non-leaf methods. `NEOCLR_DIRECT_SCALAR=1` lowers eligible scalar sequences in published methods. Leave these variables unset for default behavior. `NEOCLR_DEMAND_TRACE=1` records publication diagnostics.
+
+### Eager JIT retirement
+
+The last macOS eager implementation, runner and evidence are preserved at [archive/eager-jit-20261231](https://github.com/marinasundstrom/neoCLR/tree/archive/eager-jit-20261231). The macOS managed closed-image backend now always compiles on first use and rejects the former eager selector. Cranelift lowering, import binding, host lifetime, stack maps and AOT object emission retain their existing consumers. Windows x64 still needs the eager host adapter for explicit compatibility until its replacement passes the Windows CLI, HTTP and framework gates. Release packages retain their published policies.
+
+### Closed-image JIT installation
+
+The runtime discovers `neoclr-codegen` (`.exe` on Windows) and
 `neoclr-jit-host.dylib` (`.dll` on Windows) beside its own executable. Standard
 libraries come from `../lib/bundle.json`; extra `--module` dependencies are merged
 with those libraries. Explicit `--jit-compiler`, `--jit-host`, `--system` and
@@ -20,7 +55,7 @@ are errors, with no silent interpreter fallback.
 Development JIT runs can supply an explicit metadata-retention policy:
 
 ```sh
-neoclr run app.dll --reflection-roots roots.json -- --filter collection
+neoclr run app.dll --execution closed-jit --reflection-roots roots.json -- --filter collection
 ```
 
 `--reflection-roots` is a single file path relative to the calling directory (quote
@@ -87,7 +122,11 @@ budgets, array budgets, GC diagnostics and `--show-result` are rejected with JIT
 than ignored. Native execution retains the current host's bounded heap/operation
 limits and has no instruction quota. AOT project builds remain separate.
 
-## Additional library qualification
+## Historical closed-image qualification
+
+The remaining sections describe the dated closed-image development and release gates. Use the policy table above for current launch commands.
+
+### Additional library qualification
 
 The macOS development CLI passes all 16 JSON DOM and 12 JSON stream tests in JIT
 and AOT ([evidence](experiments/jit-cli/json-validation.json)), plus eight

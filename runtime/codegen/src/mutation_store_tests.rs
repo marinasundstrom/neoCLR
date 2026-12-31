@@ -875,13 +875,9 @@ fn managed_options_for(source: &str) -> crate::fault_details::Options {
         let constructed = crate::selection::conformance_receivers(&input, &types);
         let mut relations = crate::selection::DispatchRelations::new(&input);
         let receivers = crate::selection::DispatchReceivers::scan(&input, &reached, None, &[]);
-        let targets = crate::selection::dispatch_targets(
-            &mut relations,
-            0,
-            &receivers,
-            Some(&constructed),
-        )
-        .unwrap();
+        let targets =
+            crate::selection::dispatch_targets(&mut relations, 0, &receivers, Some(&constructed))
+                .unwrap();
         assert_eq!(targets.len(), 3);
         options.interface_dispatch.insert(0, targets);
     }

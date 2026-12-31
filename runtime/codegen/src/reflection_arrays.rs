@@ -276,9 +276,10 @@ pub fn bind(input: &mut neoclr::Module, report: &mut Value) -> Result<(), Error>
                 ]);
                 if allocate {
                     let start = body.len();
-                    instruction_map.extend((0..4).map(|pc| {
-                        json!({"instruction": start + pc, "adapterInstruction": pc})
-                    }));
+                    instruction_map
+                        .extend((0..4).map(
+                            |pc| json!({"instruction": start + pc, "adapterInstruction": pc}),
+                        ));
                     body.extend([
                         Op::Arg(1),
                         Op::NewArray((**element).clone()),

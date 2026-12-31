@@ -28,7 +28,7 @@ def main():
     parser.add_argument('--bundle', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--codegen', type=Path, help='Source-matched code generator override for the development hosting graph')
-    parser.add_argument('--mode', choices=['native', 'interpreter', 'jit'], action='append')
+    parser.add_argument('--mode', choices=['native', 'interpreter', 'jit', 'closed-jit'], action='append')
     parser.add_argument('--component', choices=['tests', 'sample', 'sample-tests'], action='append', help='Run only changed consumers; default runs all')
     args = parser.parse_args()
     original, out = args.bundle.resolve(), args.output.resolve()
@@ -126,10 +126,10 @@ def main():
                                ]
                     if mode == 'interpreter':
                         command += ['--instructions', '100000000']
-                    if mode == 'jit':
+                    if mode in ('jit', 'closed-jit'):
                         command += ['--jit-compiler', str(codegen), '--jit-host', str(bundle / 'bin' / ('neoclr-jit-host.dll' if os.name == 'nt' else 'neoclr-jit-host.dylib'))]
                     retention = out / name / 'app.reflection.json'
-                    if mode == 'jit' and retention.exists():
+                    if mode == 'closed-jit' and retention.exists():
                         command += ['--reflection-roots', str(retention)]
                     for module in manifest['modules']:
                         command += ['--module', str(bundle / module)]

@@ -1,0 +1,20 @@
+diff --git a/runtime/codegen/src/demand_entry.rs b/runtime/codegen/src/demand_entry.rs
+index 495726148..0d6855794 100644
+--- a/runtime/codegen/src/demand_entry.rs
++++ b/runtime/codegen/src/demand_entry.rs
+@@ -226,7 +226,14 @@ impl Tier for EntryTier {
+             .definition
+             .as_ref()
+             .is_some_and(|id| id.module == self.app);
+-        let body = if app && !f.body.is_empty() {
++        // Qualify exactly the two-string overload from the frozen System.Runtime image.
++        let framework_concat = f.definition.as_ref().is_some_and(|id|
++            id.module == "NeoMetadata_FA566E42DA73C41D0ED223A539A12D10E8367B0894994E7B5C2FF433E6686E17"
++            && id.revision.as_deref() == Some("1.0.0.0")
++            && id.index == 2931
++        ) && f.name == "System.String.Concat"
++          && f.parameters == [neoclr::metadata::Type::String, neoclr::metadata::Type::String];
++        let body = if (app || framework_concat) && !f.body.is_empty() {
+             neoclr::entry_tier::verify_closed_body(module, f).map_err(|e| e.to_string())?;
+             for op in &f.body {
+                 if matches!(op, Op::Call(_) | Op::BindFunction { .. } | Op::Construct(_)) {

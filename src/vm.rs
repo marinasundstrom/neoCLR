@@ -62,6 +62,18 @@ pub(crate) fn resolve(
     module: &Module,
     target: &FunctionRef,
 ) -> Result<crate::metadata::Function, Fault> {
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    let _scope = crate::framework_facts::allocation_scope(3);
+
+    Ok(resolve_view::<false>(module, target)?.into_owned())
+}
+
+type MethodView<'a> = std::borrow::Cow<'a, crate::metadata::Function>;
+
+fn resolve_view<'m, const BORROW: bool>(
+    module: &'m Module,
+    target: &FunctionRef,
+) -> Result<MethodView<'m>, Fault> {
     if let Some(owner @ Type::Function(_)) = &target.owner {
         let contract = if target.name == "$Function.get_Function" {
             crate::function_objects::function_getter(module, owner)?
@@ -80,12 +92,12 @@ pub(crate) fn resolve(
         {
             return Err(Fault::new("invalid Function member reference"));
         }
-        return Ok(contract);
+        return Ok(MethodView::Owned(contract));
     }
     if let Some(indexes) = crate::runtime_lookup::functions(module, &target.name) {
-        resolve_candidates(module, target, indexes.iter().copied())
+        resolve_candidates::<BORROW>(module, target, indexes.iter().copied())
     } else {
-        resolve_candidates(module, target, 0..module.functions.len())
+        resolve_candidates::<BORROW>(module, target, 0..module.functions.len())
     }
 }
 
@@ -94,6 +106,14 @@ pub(crate) fn resolve_from(
     target: &FunctionRef,
     source_module: &str,
 ) -> Result<crate::metadata::Function, Fault> {
+    Ok(resolve_from_view::<false>(module, target, source_module)?.into_owned())
+}
+
+fn resolve_from_view<'m, const BORROW: bool>(
+    module: &'m Module,
+    target: &FunctionRef,
+    source_module: &str,
+) -> Result<MethodView<'m>, Fault> {
     if target.definition.is_none() {
         let local: Vec<_> = module
             .functions
@@ -110,17 +130,121 @@ pub(crate) fn resolve_from(
             })
             .collect();
         if !local.is_empty() {
-            return resolve_candidates(module, target, local.into_iter());
+            return resolve_candidates::<BORROW>(module, target, local.into_iter());
         }
     }
-    resolve(module, target)
+    resolve_view::<BORROW>(module, target)
 }
 
-fn resolve_candidates(
-    module: &Module,
+pub(crate) enum ReferenceOrigin<'m> {
+    Definition(std::borrow::Cow<'m, crate::metadata::MemberId>),
+    Function(Type),
+}
+
+pub(crate) fn reference_origin<'m>(
+    module: &'m Module,
+    target: &FunctionRef,
+    source: &str,
+) -> Result<ReferenceOrigin<'m>, Fault> {
+    #[cfg(all(feature = "experimental-framework-facts", target_os = "macos"))]
+    let method = {
+        use crate::framework_facts::{IdentityPolicy, identity_policy};
+        let policy = identity_policy();
+        let result = match policy {
+            IdentityPolicy::Full => resolve_from_view::<false>(module, target, source),
+            IdentityPolicy::Project | IdentityPolicy::Audit => {
+                resolve_from_view::<true>(module, target, source)
+            }
+        };
+        if matches!(policy, IdentityPolicy::Audit) {
+            let full = resolve_from_view::<false>(module, target, source);
+            let identity = |f: &MethodView<'_>| (f.definition.clone(), f.owner.clone());
+            assert_eq!(full.as_ref().map(identity), result.as_ref().map(identity));
+        }
+        crate::framework_facts::identity_result(match &result {
+            Ok(MethodView::Borrowed(_)) => 0,
+            Ok(MethodView::Owned(_)) => 1,
+            Err(_) => 2,
+        });
+        result?
+    };
+    #[cfg(not(all(feature = "experimental-framework-facts", target_os = "macos")))]
+    let method = resolve_from_view::<false>(module, target, source)?;
+    let id = match method {
+        MethodView::Borrowed(row) => {
+            if let Some(owner @ Type::Function(_)) = &row.owner {
+                return Ok(ReferenceOrigin::Function(owner.clone()));
+            }
+            row.definition.as_ref().map(std::borrow::Cow::Borrowed)
+        }
+        MethodView::Owned(row) => {
+            if let Some(owner @ Type::Function(_)) = row.owner {
+                return Ok(ReferenceOrigin::Function(owner));
+            }
+            row.definition.map(std::borrow::Cow::Owned)
+        }
+    };
+    id.map(ReferenceOrigin::Definition)
+        .ok_or_else(|| Fault::new("missing function identity"))
+}
+
+// Sufficient condition for the empty method substitution to preserve the
+// operand. Defer transformations and possible errors to the existing mapper.
+fn unchanged_operand(ty: &Type, depth: usize) -> bool {
+    if depth > 32 {
+        return false;
+    }
+    match ty {
+        Type::FunctionReturn(_) | Type::MethodTypeParameter(_) => false,
+        Type::Tuple(_) => false, // Tuple reconstruction also validates element names.
+        Type::Union(parts)
+        | Type::Intersection(parts)
+        | Type::Constructed {
+            arguments: parts, ..
+        }
+        | Type::Scoped {
+            arguments: parts, ..
+        } => parts.iter().all(|t| unchanged_operand(t, depth + 1)),
+        Type::Array(t)
+        | Type::ArrayRef(t)
+        | Type::ByRef(t)
+        | Type::ReadOnlyByRef(t)
+        | Type::Ptr(t)
+        | Type::InterfaceRef(t) => unchanged_operand(t, depth + 1),
+        Type::Function(shape) => shape
+            .parameters
+            .iter()
+            .chain(std::iter::once(&shape.returns))
+            .all(|t| unchanged_operand(t, depth + 1)),
+        Type::Void
+        | Type::Single
+        | Type::Double
+        | Type::Int32
+        | Type::SByte
+        | Type::Byte
+        | Type::Int16
+        | Type::UInt16
+        | Type::Char
+        | Type::UInt32
+        | Type::Int64
+        | Type::UInt64
+        | Type::IntPtr
+        | Type::UIntPtr
+        | Type::Boolean
+        | Type::String
+        | Type::Value
+        | Type::RuntimeTypeHandle
+        | Type::Named(_)
+        | Type::TypeParameter(_)
+        | Type::SelfType => true,
+    }
+}
+
+fn resolve_candidates<'m, const BORROW: bool>(
+    module: &'m Module,
     target: &FunctionRef,
     indexes: impl Iterator<Item = usize>,
-) -> Result<crate::metadata::Function, Fault> {
+) -> Result<MethodView<'m>, Fault> {
     if target
         .generic_arguments
         .iter()
@@ -186,7 +310,7 @@ fn resolve_candidates(
                 ty.substitute_parameters(Some(arguments), Some(&target.generic_arguments))
             })?;
             instantiated.owner = target.owner.clone();
-            instantiated
+            MethodView::Owned(instantiated)
         } else {
             if target
                 .owner
@@ -195,12 +319,32 @@ fn resolve_candidates(
             {
                 continue;
             }
-            definition.map_types(|ty| ty.substitute_method_parameters(&target.generic_arguments))?
+            let mut can_borrow = BORROW
+                && target.generic_arguments.is_empty()
+                && definition.definition.is_some()
+                && definition.generic_arguments.is_empty()
+                && definition.function_type.is_none()
+                && definition.boxed_arguments.is_none();
+            if can_borrow {
+                definition.visit_type_uses(|ty, _| {
+                    can_borrow &= unchanged_operand(ty, 0);
+                    Ok(())
+                })?;
+            }
+            if can_borrow {
+                MethodView::Borrowed(definition)
+            } else {
+                MethodView::Owned(
+                    definition.map_types(|ty| {
+                        ty.substitute_method_parameters(&target.generic_arguments)
+                    })?,
+                )
+            }
         };
         if !target.generic_arguments.is_empty() {
             // Callers may still be symbolic; validate structural constraints after
             // substitution without capturing their independent parameter namespace.
-            candidate = candidate.map_types(|ty| {
+            candidate = MethodView::Owned(candidate.map_types(|ty| {
                 check_type_context(
                     ty,
                     module,
@@ -212,9 +356,11 @@ fn resolve_candidates(
                     0,
                 )?;
                 Ok(ty.clone())
-            })?;
+            })?);
         }
-        crate::function_interop::lower(module, &mut candidate)?;
+        if let MethodView::Owned(method) = &mut candidate {
+            crate::function_interop::lower(module, method)?;
+        }
         // An imported method on a closed generic owner has a substituted return
         // contract. Compare after owner substitution, retaining exact identity checks above.
         if target.import.as_ref().is_some_and(|import| {
@@ -223,8 +369,10 @@ fn resolve_candidates(
         }) {
             continue;
         }
-        candidate.generic_arguments = target.generic_arguments.clone();
-        candidate.definition = Some(identity);
+        if let MethodView::Owned(method) = &mut candidate {
+            method.generic_arguments = target.generic_arguments.clone();
+            method.definition = Some(identity);
+        }
         if candidate.parameters == target.parameters {
             crate::constraints::check(
                 module,
@@ -241,6 +389,10 @@ fn resolve_candidates(
             }
             found = Some(candidate);
         }
+    }
+    #[cfg(feature = "experimental-entry-tier")]
+    if let Some(MethodView::Owned(method)) = &found {
+        crate::entry_tier::materialized(method, "resolve");
     }
     found.ok_or_else(|| {
         Fault::new(format!(
@@ -1888,6 +2040,10 @@ fn variant_reference_view(
 }
 
 struct Frame {
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    warm_row: Option<std::sync::Arc<crate::warm_profile::Row>>,
+    #[cfg(feature = "experimental-entry-tier")]
+    native_body: Option<Option<std::rc::Rc<dyn crate::entry_tier::Body>>>,
     initializing_type: Option<Type>,
     // Caller-visible reference result for variant interface dispatch.
     return_view: Option<Type>,
@@ -1914,6 +2070,79 @@ struct Frame {
     stack: EvaluationStack,
     allocations: Vec<crate::memory::Pointer>,
     outputs: Vec<(crate::SlotReference, bool)>,
+}
+
+enum FrameService<'a> {
+    Instruction(&'a Op),
+    #[cfg(feature = "experimental-entry-tier")]
+    Bound(&'a crate::entry_tier::BoundCall),
+    #[cfg(feature = "experimental-entry-tier")]
+    PopCondition,
+}
+
+fn branch_condition(frame: &mut Frame) -> Result<bool, Fault> {
+    Ok(match frame.pop()? {
+        Value::Int32(value) => value != 0,
+        Value::Int64(value) => value != 0,
+        Value::IntPtr(value) => value != 0,
+        Value::UIntPtr(value) => value != 0,
+        // A condition tests the address, not pointee validity or lifetime.
+        Value::Pointer(pointer) => pointer.address != 0,
+        Value::SlotReference(reference)
+        | Value::SlotInterface {
+            receiver: reference,
+            ..
+        } => {
+            reference.assigned()?;
+            true
+        }
+
+        _ => {
+            return Err(Fault::new(
+                "conditional branch requires integer, pointer, or managed reference",
+            ));
+        }
+    })
+}
+
+/// Extract only a scalar. Checked field projection borrows a plain value record;
+/// managed object views, byrefs, array-bearing records and stores use VM services.
+#[cfg(feature = "experimental-entry-tier")]
+fn scalar_operand(
+    frame: &Frame,
+    module: &Module,
+    source: crate::entry_tier::ScalarInput,
+    field: Option<usize>,
+) -> Option<i32> {
+    use crate::entry_tier::ScalarInput::*;
+    let read = |value: &Value| {
+        let value = if let Some(index) = field {
+            let Value::Object { ty, fields } = value else {
+                return None;
+            };
+            if !fields
+                .iter()
+                .all(|v| matches!(v, Value::Int32(_) | Value::Boolean(_)))
+            {
+                return None;
+            }
+            crate::access::check_field(module, &frame.function, ty, index).ok()?;
+            fields.get(index)?
+        } else {
+            value
+        };
+        match value {
+            Value::Int32(n) => Some(*n),
+            Value::Boolean(v) => Some(i32::from(*v)),
+            _ => None,
+        }
+    };
+    match source {
+        Stack => read(frame.stack.last()?),
+        Constant(n) => field.is_none().then_some(n),
+        Argument(i) => read(frame.args.get(i)?.borrow().inspect()?),
+        Local(i) => read(frame.locals.get(i)?.borrow().inspect()?),
+    }
 }
 
 // The evaluation stack carries CLI categories, not declared storage types.
@@ -1981,6 +2210,8 @@ impl Frame {
         start: usize,
         slots: &mut crate::slots::FrameSlotPool,
     ) -> Result<Self, Fault> {
+        #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+        let _scope = crate::framework_facts::allocation_subscope(0, 5);
         let args = &mut operands[start..];
         if function.is_abstract {
             return Err(Fault::new("cannot invoke an abstract method body"));
@@ -2036,6 +2267,10 @@ impl Frame {
             .map(|ty| tracked_slot(ty.clone(), None))
             .collect();
         Ok(Self {
+            #[cfg(feature = "experimental-entry-tier")]
+            native_body: None,
+            #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+            warm_row: None,
             initializing_type: None,
             return_view: None,
             function,
@@ -2726,6 +2961,8 @@ impl CallTargets {
         if self.checked.contains_key(target) {
             return Ok(());
         }
+        #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+        let _scope = crate::framework_facts::allocation_subscope(0, 6);
         callee.map_type_uses(|ty, is_token| {
             if is_token {
                 crate::type_identity::describe_token(module, ty)?;
@@ -3113,6 +3350,8 @@ fn interpret_instructions_with_dispatch(
         .functions
         .iter()
         .any(crate::type_initialization::is_initializer);
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    let mut attribution = crate::warm_profile::enabled().then(crate::warm_profile::Active::default);
     let mut executed = 0;
     reap_async(heap, parked_activations, async_operations);
     'execution: loop {
@@ -3456,6 +3695,11 @@ fn interpret_instructions_with_dispatch(
         {
             break;
         }
+        #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+        if let Some(active) = &mut attribution {
+            let frame = frames.last_mut().expect("active managed frame");
+            active.instruction(&mut frame.warm_row, &frame.function);
+        }
         executed += 1;
         budget.charge()?;
         if let (Some(debugger), Some(frame)) = (&options.debugger, frames.last()) {
@@ -3664,11 +3908,88 @@ fn interpret_instructions_with_dispatch(
         // Host Result propagates terminal faults; there is no guest exception machinery.
         let mut host_call = None;
         let mut suspension = false;
-        let step = (|| -> Result<Option<Value>, Fault> {
+        #[cfg(feature = "experimental-entry-tier")]
+        let native_body = {
+            #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+            if frames.last().unwrap().native_body.is_none() {
+                crate::identity_audit::site(
+                    frames
+                        .iter()
+                        .rev()
+                        .nth(1)
+                        .map(|p| (&*p.function, p.trace_pc)),
+                );
+            }
+            let frame = frames.last_mut().unwrap();
+            if frame.native_body.is_none() {
+                frame.native_body = Some(crate::entry_tier::prepare(module, &function)?);
+            }
+            frame.native_body.as_ref().unwrap().clone()
+        };
+        #[cfg(feature = "experimental-entry-tier")]
+        if let Some((body, block)) = native_body
+            .as_ref()
+            .and_then(|b| b.scalar_block(pc).map(|block| (b, block)))
+        {
+            let frame = frames.last_mut().unwrap();
+            let extra = block.end - pc - 1;
+            if options.debugger.is_none()
+                && options.cancellation.is_none()
+                && work_control.is_none()
+                && extra <= quantum.saturating_sub(executed)
+                && block.peak_growth <= limits.stack.saturating_sub(frame.stack.len())
+            {
+                #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+                let _scope = crate::framework_facts::allocation_scope(2);
+                if let (Some(a), Some(b)) = (
+                    scalar_operand(frame, module, block.left, block.field),
+                    scalar_operand(frame, module, block.right, None),
+                ) {
+                    if budget.reserve_instructions(extra) {
+                        let value = body.scalar_result(pc, a, b);
+                        if matches!(block.left, crate::entry_tier::ScalarInput::Stack) {
+                            frame.stack.pop();
+                        }
+                        frame.trace_pc = block.end - 1;
+                        frame.pc = if block.branches {
+                            value as usize
+                        } else {
+                            frame.stack.push(Value::Int32(value));
+                            block.end
+                        };
+                        executed += extra;
+                        #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+                        crate::framework_facts::scalar_progress(1, extra + 1, 0);
+                        continue 'execution;
+                    }
+                }
+            }
+        }
+        #[cfg(feature = "experimental-entry-tier")]
+        let depth_before_step = frames.len();
+        let mut execute = |operation: FrameService| -> Result<Option<Value>, Fault> {
             let frame_count = frames.len();
             let frame = frames
                 .last_mut()
                 .ok_or_else(|| Fault::new("missing frame"))?;
+            #[cfg(feature = "experimental-entry-tier")]
+            let descriptor = match operation {
+                FrameService::Bound(call) => Some(call),
+                _ => None,
+            };
+            #[cfg_attr(
+                not(feature = "experimental-entry-tier"),
+                allow(clippy::infallible_destructuring_match)
+            )]
+            let op = match operation {
+                FrameService::Instruction(op) => op,
+                #[cfg(feature = "experimental-entry-tier")]
+                FrameService::Bound(call) => &call.instruction,
+                #[cfg(feature = "experimental-entry-tier")]
+                FrameService::PopCondition => {
+                    return Ok(Some(Value::Boolean(branch_condition(frame)?)));
+                }
+            };
             match op {
                 Op::Unaligned(_) => (),
                 Op::Int(n) => frame.stack.push(Value::Int32(*n)),
@@ -3854,28 +4175,7 @@ fn interpret_instructions_with_dispatch(
                 }
                 Op::Branch(i) => frame.pc = *i,
                 Op::BranchTrue(i) | Op::BranchFalse(i) => {
-                    let condition = match frame.pop()? {
-                        Value::Int32(value) => value != 0,
-                        Value::Int64(value) => value != 0,
-                        Value::IntPtr(value) => value != 0,
-                        Value::UIntPtr(value) => value != 0,
-                        // A condition tests the address, not pointee validity or lifetime.
-                        Value::Pointer(pointer) => pointer.address != 0,
-                        Value::SlotReference(reference)
-                        | Value::SlotInterface {
-                            receiver: reference,
-                            ..
-                        } => {
-                            reference.assigned()?;
-                            true
-                        }
-
-                        _ => {
-                            return Err(Fault::new(
-                                "conditional branch requires integer, pointer, or managed reference",
-                            ));
-                        }
-                    };
+                    let condition = branch_condition(frame)?;
                     if condition == matches!(op, Op::BranchTrue(_)) {
                         frame.pc = *i;
                     }
@@ -4699,6 +4999,10 @@ fn interpret_instructions_with_dispatch(
                 }
                 Op::Construct(target) => {
                     let callee = call_targets.constructor(module, target)?;
+                    #[cfg(feature = "experimental-entry-tier")]
+                    if let Some(call) = descriptor {
+                        call.check_resolved(&callee, &function, pc)?;
+                    }
                     crate::access::check_call(module, Some(&function), &callee)?;
                     let owner = callee
                         .owner
@@ -4839,6 +5143,10 @@ fn interpret_instructions_with_dispatch(
                     }
                     crate::access::check_call(module, Some(&function), &callee)?;
                     call_targets.validate(module, target, &callee)?;
+                    #[cfg(feature = "experimental-entry-tier")]
+                    if let Some(call) = descriptor {
+                        call.check_resolved(&callee, &function, pc)?;
+                    }
                     if callee.receiver_byref && callee.name.ends_with("..ctor") {
                         check_constructor_body(module, target, &callee)?;
                         let current = frame.construction_receiver.clone().ok_or_else(|| {
@@ -5449,7 +5757,8 @@ fn interpret_instructions_with_dispatch(
                                 ));
                             }
                             let adapter =
-                                if let crate::native::Binding::ReflectionProperty(setter, exact) = binding
+                                if let crate::native::Binding::ReflectionProperty(setter, exact) =
+                                    binding
                                 {
                                     crate::reflection_properties::adapter(
                                         module, &callee, &mut args, setter, exact,
@@ -5480,15 +5789,32 @@ fn interpret_instructions_with_dispatch(
                                 {
                                     let shapes = match &args[0] {
                                         Value::Function(function) => vec![function.ty.clone()],
-                                        Value::ObjectReference(reference) if module.type_definition(&reference.concrete_type())
-                                            .is_some_and(|owner| owner.callable_signature.is_some()) => vec![reference.concrete_type()],
+                                        Value::ObjectReference(reference)
+                                            if module
+                                                .type_definition(&reference.concrete_type())
+                                                .is_some_and(|owner| {
+                                                    owner.callable_signature.is_some()
+                                                }) =>
+                                        {
+                                            vec![reference.concrete_type()]
+                                        }
                                         _ => vec![],
                                     };
                                     crate::function_invocation::lower(module, &callee, &shapes)?
                                 } else {
                                     crate::reflection_execution::adapter(module, &callee, &args[0])?
                                 };
-                            frames.push(Frame::with_slots(adapter, args, frame_slots)?);
+                            let adapter_frame = Frame::with_slots(adapter, args, frame_slots)?;
+                            // These implementations depend on this call's runtime arguments.
+                            // The service declaration and ABI do not identify their bodies.
+                            #[cfg(feature = "experimental-entry-tier")]
+                            let adapter_frame = {
+                                let mut frame = adapter_frame;
+                                crate::entry_tier::materialized(&frame.function, "adapter");
+                                frame.native_body = Some(None);
+                                frame
+                            };
+                            frames.push(adapter_frame);
                             return Ok(None);
                         }
                         let value = if let crate::native::Binding::GcInfo(index) = binding {
@@ -6540,7 +6866,45 @@ fn interpret_instructions_with_dispatch(
                 }
             }
             Ok(None)
-        })();
+        };
+        #[cfg(feature = "experimental-entry-tier")]
+        let step = if let Some(body) = native_body {
+            let mut result = Ok(None);
+            body.step(pc, &mut |service| {
+                #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+                crate::framework_facts::scalar_progress(0, 0, 1);
+                if result.is_err() {
+                    return 0;
+                }
+                match service {
+                    crate::entry_tier::Service::Call(call) => {
+                        result = execute(FrameService::Bound(call));
+                    }
+                    crate::entry_tier::Service::Instruction(instruction) => {
+                        result = execute(FrameService::Instruction(instruction));
+                    }
+                    crate::entry_tier::Service::PopCondition => {
+                        match execute(FrameService::PopCondition) {
+                            Ok(Some(Value::Boolean(condition))) => return i64::from(condition),
+                            Err(fault) => result = Err(fault),
+                            _ => unreachable!(),
+                        }
+                    }
+                }
+                0
+            });
+            result
+        } else {
+            execute(FrameService::Instruction(op))
+        };
+        #[cfg(not(feature = "experimental-entry-tier"))]
+        let step = execute(FrameService::Instruction(op));
+        #[cfg(feature = "experimental-entry-tier")]
+        if let Op::CallVirtual(target) = op {
+            if step.is_ok() && frames.len() > depth_before_step {
+                crate::entry_tier::dispatch(target, &frames.last().unwrap().function);
+            }
+        }
         // Async suspension cannot retain borrowed values. A synchronous host call
         // keeps these frames resident and publishes their roots below; detaching
         // the host thread from graph access does not end a managed borrow.
@@ -7058,3 +7422,117 @@ mod task_atomic_tests;
 #[cfg(test)]
 #[path = "vm_linked_signature_tests.rs"]
 mod linked_signature_tests;
+
+#[cfg(test)]
+mod declaring_identity_tests {
+    use super::*;
+    use crate::assembler::parse_function_ref;
+    use crate::metadata::{FunctionImport, Instruction, MemberId};
+
+    fn matched<'a>(m: &'a Module, r: &FunctionRef) -> Result<MethodView<'a>, Fault> {
+        let control = resolve_from(m, r, &m.name);
+        let projected = resolve_from_view::<true>(m, r, &m.name);
+        assert_eq!(
+            control.as_ref().map(|f| (&f.definition, &f.owner)),
+            projected.as_ref().map(|f| (&f.definition, &f.owner))
+        );
+        projected
+    }
+
+    #[test]
+    fn exact_definition_and_import_still_validate_before_selection() {
+        let mut m =
+            crate::assemble(".module Test\n.function Pick(Int32) -> Int32\nldarg 0\nret\n.end")
+                .unwrap();
+        m.revision = Some("1.0.0.0".into());
+        m.functions[0].definition = None;
+        m.normalize_definition_ids().unwrap();
+        let mut r = parse_function_ref("Pick(Int32)").unwrap();
+        let id = m.functions[0].definition.clone().unwrap();
+        r.definition = Some(id.clone());
+        r.import = Some(FunctionImport {
+            module: m.name.clone(),
+            revision: id.revision.clone().unwrap(),
+            namespace: String::new(),
+            returns: Type::Int32,
+            no_result: Some(false),
+        });
+        assert!(matches!(matched(&m, &r).unwrap(), MethodView::Borrowed(_)));
+        r.import.as_mut().unwrap().returns = Type::Boolean;
+        assert!(
+            matched(&m, &r)
+                .unwrap_err()
+                .message
+                .contains("unknown function overload")
+        );
+        r.import.as_mut().unwrap().returns = Type::Int32;
+        r.import.as_mut().unwrap().namespace = "Other".into();
+        assert!(matched(&m, &r).is_err());
+        r.import = None;
+        r.definition = Some(MemberId { index: 17, ..id });
+        assert!(matched(&m, &r).is_err());
+    }
+
+    #[test]
+    fn losing_candidate_body_fault_precedes_later_exact_match() {
+        let mut m =
+            crate::assemble(".module Test\n.function Pick(Int32) -> Int32\nldarg 0\nret\n.end")
+                .unwrap();
+        m.normalize_definition_ids().unwrap();
+        let r = parse_function_ref("Pick(Int32)").unwrap();
+        m.functions.push(m.functions[0].clone());
+        m.functions[1].definition.as_mut().unwrap().index = 1;
+        assert!(matched(&m, &r).unwrap_err().message.contains("ambiguous"));
+        m.functions[0].parameters.clear();
+        m.functions[0]
+            .body
+            .push(Instruction::LoadTypeToken(Type::MethodTypeParameter(0)));
+        assert_eq!(
+            matched(&m, &r).unwrap_err().message,
+            "method parameter index outside arguments"
+        );
+        let mut explicit = r;
+        explicit.definition = m.functions[0].definition.clone();
+        assert_eq!(
+            matched(&m, &explicit).unwrap_err().message,
+            "method parameter index outside arguments"
+        );
+        explicit.definition = m.functions[1].definition.clone();
+        assert!(matches!(
+            matched(&m, &explicit).unwrap(),
+            MethodView::Borrowed(_)
+        ));
+    }
+
+    #[test]
+    fn symbolic_internal_call_prefers_its_declaring_module() {
+        let mut m =
+            crate::assemble(".module Test\n.function Service(Int32) -> Int32\nldarg 0\nret\n.end")
+                .unwrap();
+        m.normalize_definition_ids().unwrap();
+        m.functions[0].impl_flags = 4096;
+        let local = m.functions[0].definition.clone().unwrap();
+        let mut foreign = m.functions[0].clone();
+        foreign.definition.as_mut().unwrap().module = "Other".into();
+        m.functions.insert(0, foreign);
+        let mut r = parse_function_ref("Service(Int32)").unwrap();
+        assert_eq!(matched(&m, &r).unwrap().definition.as_ref(), Some(&local));
+        r.definition = m.functions[0].definition.clone();
+        assert_eq!(matched(&m, &r).unwrap().definition, r.definition);
+    }
+
+    #[test]
+    fn generic_and_adapter_resolution_materialize_and_preserve_body_errors() {
+        let mut m = crate::assemble(".module Test\n.type class abstract System.Object\n.end\n.function F<T>(arrayref<System.Object>) -> System.Object\n.constraint T func\nldarg 0\nldc.i4 0\nldelem System.Object\nret\n.end").unwrap();
+        let f = &mut m.functions[0];
+        f.function_type = Some(Type::MethodTypeParameter(0));
+        f.boxed_arguments = Some(Type::Named("System.Object".into()));
+        let r = parse_function_ref("F<fn<Int32,Int32>>(Int32)").unwrap();
+        assert!(matches!(matched(&m, &r).unwrap(), MethodView::Owned(_)));
+        m.functions[0].body.push(Instruction::Branch(usize::MAX));
+        assert_eq!(
+            matched(&m, &r).unwrap_err().message,
+            "invalid interop branch target"
+        );
+    }
+}

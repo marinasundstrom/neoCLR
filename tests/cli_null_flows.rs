@@ -15,7 +15,7 @@ fn raven_null_flows_preserve_null_and_identity() {
             let program = LoadedProgram::with_modules(
                 &host,
                 neoclr::library::system().unwrap(),
-                &[consumer.clone()],
+                std::slice::from_ref(&consumer),
             )
             .unwrap();
             program.verify().unwrap();
@@ -64,7 +64,7 @@ fn authored_null_defaults_execute_with_the_destination_reference_type() {
         let program = LoadedProgram::with_modules(
             &fixture::authored_host(name),
             neoclr::library::system().unwrap(),
-            &[module.clone()],
+            std::slice::from_ref(&module),
         )
         .unwrap();
         program.verify().unwrap();
@@ -79,18 +79,28 @@ fn authored_null_defaults_execute_with_the_destination_reference_type() {
 #[test]
 fn reference_local_initialization_is_checked_by_verification() {
     for init_locals in [false, true] {
-        let module = metadata_container::decode(&fixture::reference_local_image(init_locals)).unwrap();
+        let module =
+            metadata_container::decode(&fixture::reference_local_image(init_locals)).unwrap();
         let program = LoadedProgram::with_modules(
             &fixture::raw_host(false, true),
             neoclr::library::system().unwrap(),
             &[module],
-        ).unwrap();
+        )
+        .unwrap();
         if init_locals {
             program.verify().unwrap();
-            assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+            assert_eq!(
+                program.run(Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
         } else {
             let error = program.verify().unwrap_err();
-            assert!(error.message.contains("local is not initialized on every incoming path"), "{error:?}");
+            assert!(
+                error
+                    .message
+                    .contains("local is not initialized on every incoming path"),
+                "{error:?}"
+            );
         }
     }
 }

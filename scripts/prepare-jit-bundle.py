@@ -67,7 +67,10 @@ if a.libraries:
     if not a.compiler_directory:
         raise ValueError('Replacement libraries require their matching --compiler-directory')
     evidence = json.loads((a.libraries / 'build-evidence.json').read_text())
-    producer = Path(evidence['commands'][0]['command'][1]).parent
+    compilers = [Path(path) for path in evidence['hashes'] if Path(path).name == 'rvnc.dll']
+    if len(compilers) != 1:
+        raise ValueError('Library build evidence must identify exactly one Raven compiler')
+    producer = compilers[0].parent
     for name in ('rvnc.dll', 'Raven.CodeAnalysis.dll', 'Raven.CodeAnalysis.NeoClr.dll', 'NeoCLR.Metadata.Experimental.dll'):
         if sha(a.compiler_directory / name) != evidence['hashes'][str((producer / name).resolve())]:
             raise ValueError('Replacement compiler does not match library producer: ' + name)
@@ -213,10 +216,11 @@ try:
     if a.libraries:
         manifest['modules'] = ['lib/' + name + '.dll' for name in catalog['assemblyNames']]
     manifest['baseManifestProvenance'] = original_metadata
-    manifest['developmentComposition'] = 'Installed default JIT; binaries and compiler/library inputs identified by file hashes'
+    manifest['developmentComposition'] = 'Installed development runtime; binaries and compiler/library inputs identified by file hashes'
     manifest['platform'] = platform.platform()
     manifest['runtime'] = 'bin/neoclr' + suffix
-    manifest['jit'] = dict(default=True, compiler='bin/neoclr-codegen' + suffix,
+    manifest['jit'] = dict(default=True,
+                           jitPolicy='windows-compatibility' if windows else 'on-demand', compiler='bin/neoclr-codegen' + suffix,
                            host='bin/' + helper_name, runtimeAsync=True, cryptography=True, tlsOwnership=True,
                            heapBytes=a.heap_bytes, byteArrayLimit=a.byte_array_limit,
                            heapOwnership='exclusive-thread' if a.owned_heap else 'external')

@@ -41,7 +41,7 @@ fn imports_check_scope_identity_namespace_visibility_and_result() {
     let (consumer, library) = modules();
     let system = neoclr::library::system().unwrap();
     let host = fixture::wrapper();
-    assert!(LoadedProgram::with_modules(&host, system, &[consumer.clone()]).is_err());
+    assert!(LoadedProgram::with_modules(&host, system, std::slice::from_ref(&consumer)).is_err());
     for change in 0..5 {
         let mut lib = library.clone();
         match change {

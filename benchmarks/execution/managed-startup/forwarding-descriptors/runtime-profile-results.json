@@ -1,0 +1,4278 @@
+{
+  "timing": {
+    "policy": "demand",
+    "inputs": {
+      "phase-final": "70b0db4c8648b31d0af78e2f64cf67517cb571b72c487efe430a67d2987e47aa",
+      "http.dll": "86ff692d4e092f06a2d5f8f2d821232d2f450dfa342127dd7087bd3824a678c4",
+      "gc-host.dylib": "bdae590f07d7bc4f7320545e5bb6ea94bc5d56e5538665b66b91f125bf579c80",
+      "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+      "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+      "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+      "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+      "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+      "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+      "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+      "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+      "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+      "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+      "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+      "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+      "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+      "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+      "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+      "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+      "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+      "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+      "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+      "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+      "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+      "http.reflection.json": "1fdacee04d1928eb4eed80383b247a9299caefbbe323718e3772c9d5169f9564"
+    },
+    "pre_entry": {
+      "cli": {
+        "elapsed_ns": 477167,
+        "process_cpu_ns": 478000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "load_inputs": {
+        "elapsed_ns": 209805083,
+        "process_cpu_ns": 209349000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "link_setup": {
+        "elapsed_ns": 99375,
+        "process_cpu_ns": 100000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "source_admission": {
+        "elapsed_ns": 1927708,
+        "process_cpu_ns": 1928000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "combined_link": {
+        "elapsed_ns": 73459,
+        "process_cpu_ns": 73000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "original_scope_assembly": {
+        "elapsed_ns": 117125,
+        "process_cpu_ns": 117000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "original_scope_join": {
+        "elapsed_ns": 126861750,
+        "process_cpu_ns": 126811000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "original_scope_validate": {
+        "elapsed_ns": 1435759125,
+        "process_cpu_ns": 1429491000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "original_scope_bind": {
+        "elapsed_ns": 127410333,
+        "process_cpu_ns": 127404000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "original_scope_refs": {
+        "elapsed_ns": 833565708,
+        "process_cpu_ns": 833434000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "combined_typed_verify": {
+        "elapsed_ns": 885159709,
+        "process_cpu_ns": 884684000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "join_relocate": {
+        "elapsed_ns": 334792291,
+        "process_cpu_ns": 334779000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "reflection_roots": {
+        "elapsed_ns": 2897718125,
+        "process_cpu_ns": 2897426000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "specialization": {
+        "elapsed_ns": 38473400251,
+        "process_cpu_ns": 38415570000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "selection_admission": {
+        "elapsed_ns": 23733375,
+        "process_cpu_ns": 23732000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "fixed_point": {
+        "elapsed_ns": 27139415083,
+        "process_cpu_ns": 27106934000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "selection_materialize": {
+        "elapsed_ns": 3770092583,
+        "process_cpu_ns": 3449108000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "host_roots": {
+        "elapsed_ns": 57661417,
+        "process_cpu_ns": 46529000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "restore_identities": {
+        "elapsed_ns": 1328107291,
+        "process_cpu_ns": 1092803000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "bind_and_project": {
+        "elapsed_ns": 785235959,
+        "process_cpu_ns": 536922000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "boxing": {
+        "elapsed_ns": 143758166,
+        "process_cpu_ns": 101413000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "reflection_helpers": {
+        "elapsed_ns": 3807159875,
+        "process_cpu_ns": 3207135000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "assignability_matrix": {
+        "elapsed_ns": 46894473792,
+        "process_cpu_ns": 42923201000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "link_finish": {
+        "elapsed_ns": 33438750,
+        "process_cpu_ns": 33439000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "drop_link_scratch": {
+        "elapsed_ns": 221339417,
+        "process_cpu_ns": 221340000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "report_options": {
+        "elapsed_ns": 4328458,
+        "process_cpu_ns": 4328000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "worker_input_snapshot": {
+        "elapsed_ns": 54229042,
+        "process_cpu_ns": 54226000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "worker_host_init": {
+        "elapsed_ns": 8867000,
+        "process_cpu_ns": 4603000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "backend_profile": {
+        "elapsed_ns": 905172458,
+        "process_cpu_ns": 905074000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "backend_admission": {
+        "elapsed_ns": 150542,
+        "process_cpu_ns": 150000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "native_tokens": {
+        "elapsed_ns": 167044833,
+        "process_cpu_ns": 167028000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "all_body_flow": {
+        "elapsed_ns": 313383167,
+        "process_cpu_ns": 313383000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "native_data_services": {
+        "elapsed_ns": 36048833,
+        "process_cpu_ns": 36049000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "verify_projection": {
+        "elapsed_ns": 1536749292,
+        "process_cpu_ns": 1532930000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "projected_assembly": {
+        "elapsed_ns": 90000,
+        "process_cpu_ns": 90000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "projected_join": {
+        "elapsed_ns": 139830208,
+        "process_cpu_ns": 139829000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "projected_validate": {
+        "elapsed_ns": 36971972500,
+        "process_cpu_ns": 36941493000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "projected_bind": {
+        "elapsed_ns": 67960625,
+        "process_cpu_ns": 67896000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "projected_refs": {
+        "elapsed_ns": 144988292,
+        "process_cpu_ns": 144961000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "projected_combined_typed_verify": {
+        "elapsed_ns": 640072250,
+        "process_cpu_ns": 639963000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "declare_method_signatures": {
+        "elapsed_ns": 11104875,
+        "process_cpu_ns": 11087000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "native_gc_entry_support": {
+        "elapsed_ns": 44094750,
+        "process_cpu_ns": 44085000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "gc_root_maps": {
+        "elapsed_ns": 1029065625,
+        "process_cpu_ns": 1028799000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "entry_and_abi_lowering": {
+        "elapsed_ns": 20922708,
+        "process_cpu_ns": 20923000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "entry_slots": {
+        "elapsed_ns": 3145583,
+        "process_cpu_ns": 3145000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "emit_trampolines": {
+        "elapsed_ns": 413268042,
+        "process_cpu_ns": 409038000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "initial_import_validation": {
+        "elapsed_ns": 191458,
+        "process_cpu_ns": 190000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "finalize_entry": {
+        "elapsed_ns": 2225834,
+        "process_cpu_ns": 2226000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "drop_link_inputs": {
+        "elapsed_ns": 177404041,
+        "process_cpu_ns": 177404000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      }
+    },
+    "warm_latency_ns": {
+      "median": 3746979.0,
+      "p95": 3873333,
+      "maximum": 4304709,
+      "requests": 40
+    },
+    "stages": {
+      "entry": {
+        "elapsed": 172.632311584,
+        "cpu_s": 166.68,
+        "rss_bytes": 2681339904,
+        "prepared_entries": 9210,
+        "compiled": 1,
+        "admission": {
+          "admit": 8
+        },
+        "published": [],
+        "runtime": {
+          "worker_publications": 1,
+          "worker": {
+            "lowering_cpu_ns": 938416,
+            "import_cpu_ns": 134292,
+            "codegen_cpu_ns": 769500,
+            "finalization_cpu_ns": 12500,
+            "native_bytes": 2356
+          },
+          "import_sweeps": 2,
+          "declarations_scanned": 37024,
+          "imports_checked": 184,
+          "pre_entry_peak_rss_bytes": 2992898048
+        },
+        "gc": {
+          "collections": 0,
+          "elapsed_ns": 0,
+          "thread_cpu_ns": 0,
+          "longest_ns": 0,
+          "reclaimed_bytes": 0
+        }
+      },
+      "first_log": {
+        "elapsed": 172.689102,
+        "cpu_s": 166.73,
+        "rss_bytes": 2682945536,
+        "prepared_entries": 9210,
+        "compiled": 29,
+        "admission": {
+          "admit": 8
+        },
+        "published": [],
+        "runtime": {
+          "worker_publications": 29,
+          "worker": {
+            "lowering_cpu_ns": 15888416,
+            "import_cpu_ns": 3116457,
+            "codegen_cpu_ns": 39259460,
+            "finalization_cpu_ns": 193044,
+            "native_bytes": 130408
+          },
+          "import_sweeps": 30,
+          "declarations_scanned": 555360,
+          "imports_checked": 2760,
+          "pre_entry_peak_rss_bytes": 2992898048
+        },
+        "gc": {
+          "collections": 1,
+          "elapsed_ns": 2000,
+          "thread_cpu_ns": 1584,
+          "longest_ns": 2000,
+          "reclaimed_bytes": 0
+        }
+      },
+      "routes": {
+        "elapsed": 181.964273,
+        "cpu_s": 175.87,
+        "rss_bytes": 2731343872,
+        "prepared_entries": 9210,
+        "compiled": 1067,
+        "admission": {
+          "admit": 8
+        },
+        "published": [],
+        "runtime": {
+          "worker_publications": 1067,
+          "worker": {
+            "lowering_cpu_ns": 6294024208,
+            "import_cpu_ns": 113040243,
+            "codegen_cpu_ns": 2607614255,
+            "finalization_cpu_ns": 7024668,
+            "native_bytes": 5749852
+          },
+          "import_sweeps": 1068,
+          "declarations_scanned": 19770816,
+          "imports_checked": 98256,
+          "pre_entry_peak_rss_bytes": 2992898048
+        },
+        "gc": {
+          "collections": 32,
+          "elapsed_ns": 314000,
+          "thread_cpu_ns": 308459,
+          "longest_ns": 28000,
+          "reclaimed_bytes": 95532
+        }
+      },
+      "listener": {
+        "elapsed": 182.45760941700001,
+        "cpu_s": 176.37,
+        "rss_bytes": 2734309376,
+        "prepared_entries": 9210,
+        "compiled": 1219,
+        "admission": {
+          "admit": 8
+        },
+        "published": [],
+        "runtime": {
+          "worker_publications": 1219,
+          "worker": {
+            "lowering_cpu_ns": 6488259296,
+            "import_cpu_ns": 129263121,
+            "codegen_cpu_ns": 2865721628,
+            "finalization_cpu_ns": 8068960,
+            "native_bytes": 6480796
+          },
+          "import_sweeps": 1220,
+          "declarations_scanned": 22584640,
+          "imports_checked": 112240,
+          "pre_entry_peak_rss_bytes": 2992898048
+        },
+        "gc": {
+          "collections": 34,
+          "elapsed_ns": 391000,
+          "thread_cpu_ns": 384708,
+          "longest_ns": 39000,
+          "reclaimed_bytes": 99588
+        }
+      },
+      "first_response": {
+        "elapsed": 189.872033125,
+        "cpu_s": 183.75,
+        "rss_bytes": 2813444096,
+        "prepared_entries": 9210,
+        "compiled": 1999,
+        "admission": {
+          "admit": 8,
+          "edge": 3,
+          "materialize": 3,
+          "analysis": 3,
+          "frame": 3,
+          "publish": 3
+        },
+        "published": [
+          "Forward",
+          "ChooseFirst",
+          "Pick"
+        ],
+        "runtime": {
+          "worker_publications": 1999,
+          "worker": {
+            "lowering_cpu_ns": 11483750400,
+            "import_cpu_ns": 211067615,
+            "codegen_cpu_ns": 5062140388,
+            "finalization_cpu_ns": 14261113,
+            "native_bytes": 12796684
+          },
+          "import_sweeps": 2001,
+          "declarations_scanned": 37043748,
+          "imports_checked": 184092,
+          "pre_entry_peak_rss_bytes": 2992898048
+        },
+        "gc": {
+          "collections": 36,
+          "elapsed_ns": 526000,
+          "thread_cpu_ns": 518333,
+          "longest_ns": 80000,
+          "reclaimed_bytes": 111459
+        }
+      },
+      "repeat": {
+        "elapsed": 190.005327209,
+        "cpu_s": 183.88,
+        "rss_bytes": 2814246912,
+        "prepared_entries": 9210,
+        "compiled": 2045,
+        "admission": {
+          "admit": 8,
+          "edge": 3,
+          "materialize": 3,
+          "analysis": 3,
+          "frame": 3,
+          "publish": 3
+        },
+        "published": [
+          "Forward",
+          "ChooseFirst",
+          "Pick"
+        ],
+        "runtime": {
+          "worker_publications": 2045,
+          "worker": {
+            "lowering_cpu_ns": 11510250646,
+            "import_cpu_ns": 216012321,
+            "codegen_cpu_ns": 5152720265,
+            "finalization_cpu_ns": 14638696,
+            "native_bytes": 13064568
+          },
+          "import_sweeps": 2046,
+          "declarations_scanned": 37876923,
+          "imports_checked": 188232,
+          "pre_entry_peak_rss_bytes": 2992898048
+        },
+        "gc": {
+          "collections": 40,
+          "elapsed_ns": 774000,
+          "thread_cpu_ns": 760124,
+          "longest_ns": 80000,
+          "reclaimed_bytes": 164484
+        }
+      },
+      "other_branch": {
+        "elapsed": 190.022921917,
+        "cpu_s": 183.89,
+        "rss_bytes": 2814279680,
+        "prepared_entries": 9210,
+        "compiled": 2046,
+        "admission": {
+          "admit": 8,
+          "edge": 4,
+          "materialize": 4,
+          "analysis": 4,
+          "frame": 4,
+          "publish": 4
+        },
+        "published": [
+          "Forward",
+          "ChooseFirst",
+          "Pick",
+          "ChooseLast"
+        ],
+        "runtime": {
+          "worker_publications": 2046,
+          "worker": {
+            "lowering_cpu_ns": 11510623271,
+            "import_cpu_ns": 216108988,
+            "codegen_cpu_ns": 5153201765,
+            "finalization_cpu_ns": 14645779,
+            "native_bytes": 13065936
+          },
+          "import_sweeps": 2047,
+          "declarations_scanned": 37895438,
+          "imports_checked": 188324,
+          "pre_entry_peak_rss_bytes": 2992898048
+        },
+        "gc": {
+          "collections": 52,
+          "elapsed_ns": 1331000,
+          "thread_cpu_ns": 1312748,
+          "longest_ns": 80000,
+          "reclaimed_bytes": 196312
+        }
+      },
+      "repeat_other": {
+        "elapsed": 190.039120292,
+        "cpu_s": 183.89,
+        "rss_bytes": 2814279680,
+        "prepared_entries": 9210,
+        "compiled": 2046,
+        "admission": {
+          "admit": 8,
+          "edge": 4,
+          "materialize": 4,
+          "analysis": 4,
+          "frame": 4,
+          "publish": 4
+        },
+        "published": [
+          "Forward",
+          "ChooseFirst",
+          "Pick",
+          "ChooseLast"
+        ],
+        "runtime": {
+          "worker_publications": 2046,
+          "worker": {
+            "lowering_cpu_ns": 11510623271,
+            "import_cpu_ns": 216108988,
+            "codegen_cpu_ns": 5153201765,
+            "finalization_cpu_ns": 14645779,
+            "native_bytes": 13065936
+          },
+          "import_sweeps": 2047,
+          "declarations_scanned": 37895438,
+          "imports_checked": 188324,
+          "pre_entry_peak_rss_bytes": 2992898048
+        },
+        "gc": {
+          "collections": 64,
+          "elapsed_ns": 1799000,
+          "thread_cpu_ns": 1774333,
+          "longest_ns": 80000,
+          "reclaimed_bytes": 228140
+        }
+      },
+      "forty_warm_requests": {
+        "elapsed": 190.201968959,
+        "cpu_s": 184.04,
+        "rss_bytes": 2814279680,
+        "prepared_entries": 9210,
+        "compiled": 2046,
+        "admission": {
+          "admit": 8,
+          "edge": 4,
+          "materialize": 4,
+          "analysis": 4,
+          "frame": 4,
+          "publish": 4
+        },
+        "published": [
+          "Forward",
+          "ChooseFirst",
+          "Pick",
+          "ChooseLast"
+        ],
+        "runtime": {
+          "worker_publications": 2046,
+          "worker": {
+            "lowering_cpu_ns": 11510623271,
+            "import_cpu_ns": 216108988,
+            "codegen_cpu_ns": 5153201765,
+            "finalization_cpu_ns": 14645779,
+            "native_bytes": 13065936
+          },
+          "import_sweeps": 2047,
+          "declarations_scanned": 37895438,
+          "imports_checked": 188324,
+          "pre_entry_peak_rss_bytes": 2992898048
+        },
+        "gc": {
+          "collections": 193,
+          "elapsed_ns": 7602000,
+          "thread_cpu_ns": 7475830,
+          "longest_ns": 80000,
+          "reclaimed_bytes": 1501100
+        }
+      }
+    },
+    "frontier": [
+      "LINK_COUNTS resolutions=64068 visited=8043 generic=5163 full=8041 descriptors=2",
+      "LINK_COUNTS resolutions=64080 visited=8046 generic=5165 full=8044 descriptors=2",
+      "JIT_PREP rows=9210 flow_requests=9202 abi_only=8",
+      "JIT_GC 3458 root_lanes=2 points=2",
+      "JIT_GC 9208 root_lanes=2 points=1",
+      "JIT_GC 9207 root_lanes=2 points=0",
+      "JIT_GC 9209 root_lanes=2 points=1"
+    ],
+    "slowest_publications": [
+      {
+        "slot": 64,
+        "worker_cpu_ns": 1221434042,
+        "lowering_ns": 1021710209,
+        "imports_ns": 130958,
+        "codegen_ns": 199447917,
+        "finalization_ns": 144958,
+        "native_bytes": 604164
+      },
+      {
+        "slot": 65,
+        "worker_cpu_ns": 731471792,
+        "lowering_ns": 654164500,
+        "imports_ns": 132334,
+        "codegen_ns": 77100416,
+        "finalization_ns": 74542,
+        "native_bytes": 194292
+      },
+      {
+        "slot": 2388,
+        "worker_cpu_ns": 362910833,
+        "lowering_ns": 281386250,
+        "imports_ns": 129917,
+        "codegen_ns": 81326666,
+        "finalization_ns": 68000,
+        "native_bytes": 230192
+      },
+      {
+        "slot": 51,
+        "worker_cpu_ns": 269106250,
+        "lowering_ns": 8665125,
+        "imports_ns": 127500,
+        "codegen_ns": 260245042,
+        "finalization_ns": 68583,
+        "native_bytes": 165772
+      },
+      {
+        "slot": 2598,
+        "worker_cpu_ns": 264011583,
+        "lowering_ns": 175827250,
+        "imports_ns": 118750,
+        "codegen_ns": 87970583,
+        "finalization_ns": 95000,
+        "native_bytes": 257472
+      },
+      {
+        "slot": 2641,
+        "worker_cpu_ns": 263956125,
+        "lowering_ns": 174660167,
+        "imports_ns": 128208,
+        "codegen_ns": 89093083,
+        "finalization_ns": 74667,
+        "native_bytes": 265504
+      },
+      {
+        "slot": 9191,
+        "worker_cpu_ns": 245946542,
+        "lowering_ns": 17847542,
+        "imports_ns": 137583,
+        "codegen_ns": 227947375,
+        "finalization_ns": 14042,
+        "native_bytes": 18996
+      },
+      {
+        "slot": 9197,
+        "worker_cpu_ns": 215582542,
+        "lowering_ns": 16987500,
+        "imports_ns": 127458,
+        "codegen_ns": 198439250,
+        "finalization_ns": 28334,
+        "native_bytes": 44780
+      },
+      {
+        "slot": 30,
+        "worker_cpu_ns": 213646083,
+        "lowering_ns": 178089917,
+        "imports_ns": 135416,
+        "codegen_ns": 35345625,
+        "finalization_ns": 75125,
+        "native_bytes": 103704
+      },
+      {
+        "slot": 749,
+        "worker_cpu_ns": 202669916,
+        "lowering_ns": 201048958,
+        "imports_ns": 150292,
+        "codegen_ns": 1464250,
+        "finalization_ns": 6416,
+        "native_bytes": 3888
+      },
+      {
+        "slot": 2554,
+        "worker_cpu_ns": 180356625,
+        "lowering_ns": 174742458,
+        "imports_ns": 117000,
+        "codegen_ns": 5483084,
+        "finalization_ns": 14083,
+        "native_bytes": 19588
+      },
+      {
+        "slot": 1782,
+        "worker_cpu_ns": 174789916,
+        "lowering_ns": 73068583,
+        "imports_ns": 117083,
+        "codegen_ns": 101511792,
+        "finalization_ns": 92458,
+        "native_bytes": 330376
+      }
+    ],
+    "boundaries": [
+      {
+        "name": "cli",
+        "elapsed_ns": 0,
+        "process_cpu_ns": 10839000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 6340608
+      },
+      {
+        "name": "load_inputs",
+        "elapsed_ns": 477167,
+        "process_cpu_ns": 11317000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 6815744
+      },
+      {
+        "name": "link_setup",
+        "elapsed_ns": 210282250,
+        "process_cpu_ns": 220666000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 247037952
+      },
+      {
+        "name": "source_admission",
+        "elapsed_ns": 210381625,
+        "process_cpu_ns": 220766000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 247070720
+      },
+      {
+        "name": "combined_link",
+        "elapsed_ns": 212309333,
+        "process_cpu_ns": 222694000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 247103488
+      },
+      {
+        "name": "original_scope_assembly",
+        "elapsed_ns": 212382792,
+        "process_cpu_ns": 222767000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 247119872
+      },
+      {
+        "name": "original_scope_join",
+        "elapsed_ns": 212499917,
+        "process_cpu_ns": 222884000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 247185408
+      },
+      {
+        "name": "original_scope_validate",
+        "elapsed_ns": 339361667,
+        "process_cpu_ns": 349695000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 647282688
+      },
+      {
+        "name": "original_scope_bind",
+        "elapsed_ns": 1775120792,
+        "process_cpu_ns": 1779186000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 661782528
+      },
+      {
+        "name": "original_scope_refs",
+        "elapsed_ns": 1902531125,
+        "process_cpu_ns": 1906590000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 667959296
+      },
+      {
+        "name": "combined_typed_verify",
+        "elapsed_ns": 2736096833,
+        "process_cpu_ns": 2740024000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 724123648
+      },
+      {
+        "name": "join_relocate",
+        "elapsed_ns": 3621256542,
+        "process_cpu_ns": 3624708000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 724123648
+      },
+      {
+        "name": "reflection_roots",
+        "elapsed_ns": 3956048833,
+        "process_cpu_ns": 3959487000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 848855040
+      },
+      {
+        "name": "specialization",
+        "elapsed_ns": 6853766958,
+        "process_cpu_ns": 6856913000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 918585344
+      },
+      {
+        "name": "selection_admission",
+        "elapsed_ns": 26048834667,
+        "process_cpu_ns": 26034121000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1302675456
+      },
+      {
+        "name": "fixed_point",
+        "elapsed_ns": 26060758292,
+        "process_cpu_ns": 26046044000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1302691840
+      },
+      {
+        "name": "selection_materialize",
+        "elapsed_ns": 39310557625,
+        "process_cpu_ns": 39276694000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1333264384
+      },
+      {
+        "name": "host_roots",
+        "elapsed_ns": 40548801250,
+        "process_cpu_ns": 40499774000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1758904320
+      },
+      {
+        "name": "specialization",
+        "elapsed_ns": 40551231333,
+        "process_cpu_ns": 40501947000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1758904320
+      },
+      {
+        "name": "selection_admission",
+        "elapsed_ns": 59829563875,
+        "process_cpu_ns": 59740309000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1822425088
+      },
+      {
+        "name": "fixed_point",
+        "elapsed_ns": 59841373625,
+        "process_cpu_ns": 59752118000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1822441472
+      },
+      {
+        "name": "selection_materialize",
+        "elapsed_ns": 73730989375,
+        "process_cpu_ns": 73628402000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1829322752
+      },
+      {
+        "name": "host_roots",
+        "elapsed_ns": 76262838333,
+        "process_cpu_ns": 75854430000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1829322752
+      },
+      {
+        "name": "restore_identities",
+        "elapsed_ns": 76318069667,
+        "process_cpu_ns": 75898786000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1829322752
+      },
+      {
+        "name": "bind_and_project",
+        "elapsed_ns": 77646176958,
+        "process_cpu_ns": 76991589000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1829322752
+      },
+      {
+        "name": "boxing",
+        "elapsed_ns": 78431412917,
+        "process_cpu_ns": 77528511000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "boxing",
+        "elapsed_ns": 78572116292,
+        "process_cpu_ns": 77626903000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 78575171083,
+        "process_cpu_ns": 77629924000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 82193859417,
+        "process_cpu_ns": 80649039000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 82193966667,
+        "process_cpu_ns": 80649145000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 82198608583,
+        "process_cpu_ns": 80653787000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 82198697500,
+        "process_cpu_ns": 80653876000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 82203462042,
+        "process_cpu_ns": 80658641000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 82203543750,
+        "process_cpu_ns": 80658722000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 82304670625,
+        "process_cpu_ns": 80759833000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 82304869417,
+        "process_cpu_ns": 80760016000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 82332089458,
+        "process_cpu_ns": 80787226000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 82332501125,
+        "process_cpu_ns": 80787453000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 82357901917,
+        "process_cpu_ns": 80812713000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 82358116333,
+        "process_cpu_ns": 80812909000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "assignability_matrix",
+        "elapsed_ns": 82364064708,
+        "process_cpu_ns": 80818806000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 129258538500,
+        "process_cpu_ns": 123742007000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 129268998042,
+        "process_cpu_ns": 123752458000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 129269103792,
+        "process_cpu_ns": 123752559000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "link_finish",
+        "elapsed_ns": 129276804750,
+        "process_cpu_ns": 123760260000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "drop_link_scratch",
+        "elapsed_ns": 129310243500,
+        "process_cpu_ns": 123793699000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1949663232
+      },
+      {
+        "name": "report_options",
+        "elapsed_ns": 129531582917,
+        "process_cpu_ns": 124015039000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2017525760
+      },
+      {
+        "name": "worker_input_snapshot",
+        "elapsed_ns": 129535911375,
+        "process_cpu_ns": 124019367000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2020360192
+      },
+      {
+        "name": "worker_host_init",
+        "elapsed_ns": 129590140417,
+        "process_cpu_ns": 124073593000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2140930048
+      },
+      {
+        "name": "backend_profile",
+        "elapsed_ns": 129599007417,
+        "process_cpu_ns": 124078196000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2142765056
+      },
+      {
+        "name": "backend_admission",
+        "elapsed_ns": 130504179875,
+        "process_cpu_ns": 124983270000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2143305728
+      },
+      {
+        "name": "native_tokens",
+        "elapsed_ns": 130504330417,
+        "process_cpu_ns": 124983420000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2143322112
+      },
+      {
+        "name": "all_body_flow",
+        "elapsed_ns": 130671375250,
+        "process_cpu_ns": 125150448000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2143354880
+      },
+      {
+        "name": "native_data_services",
+        "elapsed_ns": 130984758417,
+        "process_cpu_ns": 125463831000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2164965376
+      },
+      {
+        "name": "verify_projection",
+        "elapsed_ns": 130985377625,
+        "process_cpu_ns": 125464450000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2164998144
+      },
+      {
+        "name": "original_scope_assembly",
+        "elapsed_ns": 132522126917,
+        "process_cpu_ns": 126997380000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2757312512
+      },
+      {
+        "name": "original_scope_join",
+        "elapsed_ns": 132522216917,
+        "process_cpu_ns": 126997470000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2757312512
+      },
+      {
+        "name": "original_scope_validate",
+        "elapsed_ns": 132662047125,
+        "process_cpu_ns": 127137299000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2827730944
+      },
+      {
+        "name": "original_scope_bind",
+        "elapsed_ns": 169634019625,
+        "process_cpu_ns": 164078792000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2839216128
+      },
+      {
+        "name": "original_scope_refs",
+        "elapsed_ns": 169701980250,
+        "process_cpu_ns": 164146688000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2841362432
+      },
+      {
+        "name": "combined_typed_verify",
+        "elapsed_ns": 169846968542,
+        "process_cpu_ns": 164291649000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2992848896
+      },
+      {
+        "name": "native_data_services",
+        "elapsed_ns": 170487040792,
+        "process_cpu_ns": 164931612000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2992898048
+      },
+      {
+        "name": "declare_method_signatures",
+        "elapsed_ns": 170522470417,
+        "process_cpu_ns": 164967042000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2992898048
+      },
+      {
+        "name": "native_gc_entry_support",
+        "elapsed_ns": 170533575292,
+        "process_cpu_ns": 164978129000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2992898048
+      },
+      {
+        "name": "gc_root_maps",
+        "elapsed_ns": 170577670042,
+        "process_cpu_ns": 165022214000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2992898048
+      },
+      {
+        "name": "entry_and_abi_lowering",
+        "elapsed_ns": 171606735667,
+        "process_cpu_ns": 166051013000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2992898048
+      },
+      {
+        "name": "entry_slots",
+        "elapsed_ns": 171627658375,
+        "process_cpu_ns": 166071936000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2992898048
+      },
+      {
+        "name": "emit_trampolines",
+        "elapsed_ns": 171630803958,
+        "process_cpu_ns": 166075081000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2992898048
+      },
+      {
+        "name": "initial_import_validation",
+        "elapsed_ns": 172044072000,
+        "process_cpu_ns": 166484119000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2992898048
+      },
+      {
+        "name": "finalize_entry",
+        "elapsed_ns": 172044263458,
+        "process_cpu_ns": 166484309000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2992898048
+      },
+      {
+        "name": "drop_link_inputs",
+        "elapsed_ns": 172046489292,
+        "process_cpu_ns": 166486535000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2992898048
+      },
+      {
+        "name": "managed",
+        "elapsed_ns": 172223893333,
+        "process_cpu_ns": 166663939000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2992898048
+      }
+    ],
+    "workload": [
+      "INPUT http.dll 10 50 770",
+      "INPUT System.Runtime.dll 641 4206 100331",
+      "INPUT Neo.DependencyInjection.Abstractions.dll 46 254 4447",
+      "INPUT Neo.DependencyInjection.dll 11 61 2227",
+      "INPUT System.Data.dll 277 1913 65009",
+      "INPUT System.Networking.dll 61 328 12570",
+      "INPUT System.Web.dll 156 1117 54025",
+      "INPUT Neo.Configuration.Abstractions.dll 13 33 224",
+      "INPUT Neo.Configuration.dll 10 45 1109",
+      "INPUT Neo.Configuration.Json.dll 17 89 2336",
+      "INPUT Neo.Configuration.Toml.dll 5 28 807",
+      "INPUT Neo.Configuration.EnvironmentVariables.dll 4 11 393",
+      "INPUT Neo.Options.Abstractions.dll 7 11 13",
+      "INPUT Neo.Options.dll 19 48 842",
+      "INPUT Neo.Options.Configuration.dll 10 20 271",
+      "INPUT Neo.Logging.Abstractions.dll 21 78 636",
+      "INPUT Neo.Logging.dll 23 103 3046",
+      "INPUT Neo.Logging.Configuration.dll 10 25 724",
+      "INPUT Neo.Localization.Abstractions.dll 11 36 731",
+      "INPUT Neo.Localization.dll 12 55 1434",
+      "INPUT Neo.Web.dll 155 771 29157",
+      "LINK_COUNTS resolutions=64068 visited=8043 generic=5163 full=8041 descriptors=2",
+      "LINK_COUNTS resolutions=64080 visited=8046 generic=5165 full=8044 descriptors=2",
+      "MATRIX assignable 3040 9104",
+      "ENTRIES 9210"
+    ]
+  },
+  "allocation": {
+    "policy": "demand",
+    "inputs": {
+      "phase-final": "70b0db4c8648b31d0af78e2f64cf67517cb571b72c487efe430a67d2987e47aa",
+      "http.dll": "86ff692d4e092f06a2d5f8f2d821232d2f450dfa342127dd7087bd3824a678c4",
+      "gc-host.dylib": "bdae590f07d7bc4f7320545e5bb6ea94bc5d56e5538665b66b91f125bf579c80",
+      "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+      "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+      "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+      "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+      "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+      "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+      "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+      "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+      "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+      "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+      "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+      "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+      "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+      "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+      "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+      "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+      "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+      "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+      "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+      "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+      "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+      "http.reflection.json": "1fdacee04d1928eb4eed80383b247a9299caefbbe323718e3772c9d5169f9564"
+    },
+    "pre_entry": {
+      "cli": {
+        "elapsed_ns": 187583,
+        "process_cpu_ns": 178000,
+        "rust_allocations": 30,
+        "rust_requested_bytes": 3795
+      },
+      "load_inputs": {
+        "elapsed_ns": 183877125,
+        "process_cpu_ns": 183877000,
+        "rust_allocations": 1028731,
+        "rust_requested_bytes": 355851844
+      },
+      "link_setup": {
+        "elapsed_ns": 98333,
+        "process_cpu_ns": 98000,
+        "rust_allocations": 3,
+        "rust_requested_bytes": 170
+      },
+      "source_admission": {
+        "elapsed_ns": 1888625,
+        "process_cpu_ns": 1889000,
+        "rust_allocations": 21603,
+        "rust_requested_bytes": 896819
+      },
+      "combined_link": {
+        "elapsed_ns": 54167,
+        "process_cpu_ns": 55000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "original_scope_assembly": {
+        "elapsed_ns": 71917,
+        "process_cpu_ns": 71000,
+        "rust_allocations": 39,
+        "rust_requested_bytes": 4836
+      },
+      "original_scope_join": {
+        "elapsed_ns": 122697000,
+        "process_cpu_ns": 122697000,
+        "rust_allocations": 1425895,
+        "rust_requested_bytes": 596279846
+      },
+      "original_scope_validate": {
+        "elapsed_ns": 1433949875,
+        "process_cpu_ns": 1429517000,
+        "rust_allocations": 16561883,
+        "rust_requested_bytes": 5773070206
+      },
+      "original_scope_bind": {
+        "elapsed_ns": 132846125,
+        "process_cpu_ns": 132634000,
+        "rust_allocations": 1228592,
+        "rust_requested_bytes": 396750762
+      },
+      "original_scope_refs": {
+        "elapsed_ns": 823427916,
+        "process_cpu_ns": 823211000,
+        "rust_allocations": 5677010,
+        "rust_requested_bytes": 1928728061
+      },
+      "combined_typed_verify": {
+        "elapsed_ns": 877401667,
+        "process_cpu_ns": 877321000,
+        "rust_allocations": 13299208,
+        "rust_requested_bytes": 2792913702
+      },
+      "join_relocate": {
+        "elapsed_ns": 334280042,
+        "process_cpu_ns": 334273000,
+        "rust_allocations": 3216956,
+        "rust_requested_bytes": 1315850871
+      },
+      "reflection_roots": {
+        "elapsed_ns": 2898137208,
+        "process_cpu_ns": 2897881000,
+        "rust_allocations": 7199941,
+        "rust_requested_bytes": 1618349005
+      },
+      "specialization": {
+        "elapsed_ns": 38440284291,
+        "process_cpu_ns": 38402496000,
+        "rust_allocations": 349386265,
+        "rust_requested_bytes": 49024203960
+      },
+      "selection_admission": {
+        "elapsed_ns": 24283959,
+        "process_cpu_ns": 24284000,
+        "rust_allocations": 183078,
+        "rust_requested_bytes": 17910004
+      },
+      "fixed_point": {
+        "elapsed_ns": 26411253833,
+        "process_cpu_ns": 26372394000,
+        "rust_allocations": 22889509,
+        "rust_requested_bytes": 3538293967
+      },
+      "selection_materialize": {
+        "elapsed_ns": 2458875500,
+        "process_cpu_ns": 2458199000,
+        "rust_allocations": 3696110,
+        "rust_requested_bytes": 1077235950
+      },
+      "host_roots": {
+        "elapsed_ns": 23866000,
+        "process_cpu_ns": 23866000,
+        "rust_allocations": 11942,
+        "rust_requested_bytes": 1699052
+      },
+      "restore_identities": {
+        "elapsed_ns": 623619542,
+        "process_cpu_ns": 614801000,
+        "rust_allocations": 5306439,
+        "rust_requested_bytes": 706253248
+      },
+      "bind_and_project": {
+        "elapsed_ns": 324394708,
+        "process_cpu_ns": 323885000,
+        "rust_allocations": 3924998,
+        "rust_requested_bytes": 762758383
+      },
+      "boxing": {
+        "elapsed_ns": 72861584,
+        "process_cpu_ns": 72861000,
+        "rust_allocations": 1276727,
+        "rust_requested_bytes": 195731309
+      },
+      "reflection_helpers": {
+        "elapsed_ns": 1593403333,
+        "process_cpu_ns": 1593073000,
+        "rust_allocations": 6538164,
+        "rust_requested_bytes": 1852820800
+      },
+      "assignability_matrix": {
+        "elapsed_ns": 35064485625,
+        "process_cpu_ns": 35002261000,
+        "rust_allocations": 117983955,
+        "rust_requested_bytes": 17791007848
+      },
+      "link_finish": {
+        "elapsed_ns": 29641500,
+        "process_cpu_ns": 29640000,
+        "rust_allocations": 156122,
+        "rust_requested_bytes": 37610652
+      },
+      "drop_link_scratch": {
+        "elapsed_ns": 154546125,
+        "process_cpu_ns": 154547000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "report_options": {
+        "elapsed_ns": 3832833,
+        "process_cpu_ns": 3832000,
+        "rust_allocations": 13381,
+        "rust_requested_bytes": 3768742
+      },
+      "worker_input_snapshot": {
+        "elapsed_ns": 58542542,
+        "process_cpu_ns": 58543000,
+        "rust_allocations": 409055,
+        "rust_requested_bytes": 270024625
+      },
+      "worker_host_init": {
+        "elapsed_ns": 7868708,
+        "process_cpu_ns": 4164000,
+        "rust_allocations": 15,
+        "rust_requested_bytes": 733
+      },
+      "backend_profile": {
+        "elapsed_ns": 897975292,
+        "process_cpu_ns": 897946000,
+        "rust_allocations": 1097036,
+        "rust_requested_bytes": 142109334
+      },
+      "backend_admission": {
+        "elapsed_ns": 101083,
+        "process_cpu_ns": 101000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "native_tokens": {
+        "elapsed_ns": 166788334,
+        "process_cpu_ns": 166788000,
+        "rust_allocations": 3301,
+        "rust_requested_bytes": 1072931
+      },
+      "all_body_flow": {
+        "elapsed_ns": 315913500,
+        "process_cpu_ns": 315862000,
+        "rust_allocations": 1629956,
+        "rust_requested_bytes": 206787381
+      },
+      "native_data_services": {
+        "elapsed_ns": 56562624,
+        "process_cpu_ns": 56559000,
+        "rust_allocations": 208044,
+        "rust_requested_bytes": 13443539
+      },
+      "verify_projection": {
+        "elapsed_ns": 1551353959,
+        "process_cpu_ns": 1550810000,
+        "rust_allocations": 26077602,
+        "rust_requested_bytes": 6131561409
+      },
+      "projected_assembly": {
+        "elapsed_ns": 102333,
+        "process_cpu_ns": 102000,
+        "rust_allocations": 17,
+        "rust_requested_bytes": 1244
+      },
+      "projected_join": {
+        "elapsed_ns": 153261375,
+        "process_cpu_ns": 152003000,
+        "rust_allocations": 1331621,
+        "rust_requested_bytes": 808915897
+      },
+      "projected_validate": {
+        "elapsed_ns": 37247920792,
+        "process_cpu_ns": 37202156000,
+        "rust_allocations": 315537241,
+        "rust_requested_bytes": 690252173956
+      },
+      "projected_bind": {
+        "elapsed_ns": 67202041,
+        "process_cpu_ns": 67196000,
+        "rust_allocations": 505876,
+        "rust_requested_bytes": 249922110
+      },
+      "projected_refs": {
+        "elapsed_ns": 139577542,
+        "process_cpu_ns": 139551000,
+        "rust_allocations": 943537,
+        "rust_requested_bytes": 545295850
+      },
+      "projected_combined_typed_verify": {
+        "elapsed_ns": 635475292,
+        "process_cpu_ns": 635156000,
+        "rust_allocations": 9087890,
+        "rust_requested_bytes": 2921575767
+      },
+      "declare_method_signatures": {
+        "elapsed_ns": 11458042,
+        "process_cpu_ns": 11457000,
+        "rust_allocations": 138251,
+        "rust_requested_bytes": 8345381
+      },
+      "native_gc_entry_support": {
+        "elapsed_ns": 43924666,
+        "process_cpu_ns": 43926000,
+        "rust_allocations": 4551,
+        "rust_requested_bytes": 2008014
+      },
+      "gc_root_maps": {
+        "elapsed_ns": 1039741834,
+        "process_cpu_ns": 1039641000,
+        "rust_allocations": 11036336,
+        "rust_requested_bytes": 1550729143
+      },
+      "entry_and_abi_lowering": {
+        "elapsed_ns": 20807541,
+        "process_cpu_ns": 20806000,
+        "rust_allocations": 17148,
+        "rust_requested_bytes": 12379409
+      },
+      "entry_slots": {
+        "elapsed_ns": 3123834,
+        "process_cpu_ns": 3125000,
+        "rust_allocations": 9211,
+        "rust_requested_bytes": 45755280
+      },
+      "emit_trampolines": {
+        "elapsed_ns": 397037625,
+        "process_cpu_ns": 397027000,
+        "rust_allocations": 3086731,
+        "rust_requested_bytes": 852465653
+      },
+      "initial_import_validation": {
+        "elapsed_ns": 205041,
+        "process_cpu_ns": 206000,
+        "rust_allocations": 92,
+        "rust_requested_bytes": 2862
+      },
+      "finalize_entry": {
+        "elapsed_ns": 2319375,
+        "process_cpu_ns": 2319000,
+        "rust_allocations": 9341,
+        "rust_requested_bytes": 207667
+      },
+      "drop_link_inputs": {
+        "elapsed_ns": 172396000,
+        "process_cpu_ns": 172392000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      }
+    },
+    "warm_latency_ns": {
+      "median": 3846708.0,
+      "p95": 3989000,
+      "maximum": 4250375,
+      "requests": 40
+    },
+    "stages": {
+      "entry": {
+        "elapsed": 155.034243709,
+        "cpu_s": 154.82999999999998,
+        "rss_bytes": 2569191424,
+        "prepared_entries": 9210,
+        "compiled": 1,
+        "admission": {
+          "admit": 8
+        },
+        "published": [],
+        "runtime": {
+          "worker_publications": 1,
+          "worker": {
+            "lowering_cpu_ns": 490750,
+            "import_cpu_ns": 149791,
+            "codegen_cpu_ns": 789584,
+            "finalization_cpu_ns": 11291,
+            "native_bytes": 2356
+          },
+          "import_sweeps": 2,
+          "declarations_scanned": 37024,
+          "imports_checked": 184,
+          "pre_entry_peak_rss_bytes": 2866446336,
+          "worker_elapsed_ns": 1441417,
+          "rust_allocations": 932165806,
+          "rust_requested_bytes": 793807172848
+        },
+        "gc": {
+          "collections": 0,
+          "elapsed_ns": 0,
+          "thread_cpu_ns": 0,
+          "longest_ns": 0,
+          "reclaimed_bytes": 0
+        }
+      },
+      "first_log": {
+        "elapsed": 155.098678667,
+        "cpu_s": 154.89,
+        "rss_bytes": 2571124736,
+        "prepared_entries": 9210,
+        "compiled": 29,
+        "admission": {
+          "admit": 8
+        },
+        "published": [],
+        "runtime": {
+          "worker_publications": 29,
+          "worker": {
+            "lowering_cpu_ns": 15595457,
+            "import_cpu_ns": 3091086,
+            "codegen_cpu_ns": 39249917,
+            "finalization_cpu_ns": 191416,
+            "native_bytes": 130408
+          },
+          "import_sweeps": 30,
+          "declarations_scanned": 555360,
+          "imports_checked": 2760,
+          "pre_entry_peak_rss_bytes": 2866446336,
+          "worker_elapsed_ns": 58133248,
+          "rust_allocations": 932239818,
+          "rust_requested_bytes": 793861612102
+        },
+        "gc": {
+          "collections": 1,
+          "elapsed_ns": 2000,
+          "thread_cpu_ns": 1459,
+          "longest_ns": 2000,
+          "reclaimed_bytes": 0
+        }
+      },
+      "routes": {
+        "elapsed": 164.31041354200002,
+        "cpu_s": 164.07999999999998,
+        "rss_bytes": 2621440000,
+        "prepared_entries": 9210,
+        "compiled": 1067,
+        "admission": {
+          "admit": 8
+        },
+        "published": [],
+        "runtime": {
+          "worker_publications": 1067,
+          "worker": {
+            "lowering_cpu_ns": 6322850912,
+            "import_cpu_ns": 113038511,
+            "codegen_cpu_ns": 2638541541,
+            "finalization_cpu_ns": 7070041,
+            "native_bytes": 5749852
+          },
+          "import_sweeps": 1068,
+          "declarations_scanned": 19770816,
+          "imports_checked": 98256,
+          "pre_entry_peak_rss_bytes": 2866446336,
+          "worker_elapsed_ns": 9101799758,
+          "rust_allocations": 940996025,
+          "rust_requested_bytes": 797209029803
+        },
+        "gc": {
+          "collections": 32,
+          "elapsed_ns": 338000,
+          "thread_cpu_ns": 325125,
+          "longest_ns": 28000,
+          "reclaimed_bytes": 93449
+        }
+      },
+      "listener": {
+        "elapsed": 164.789070917,
+        "cpu_s": 164.56,
+        "rss_bytes": 2624471040,
+        "prepared_entries": 9210,
+        "compiled": 1219,
+        "admission": {
+          "admit": 8
+        },
+        "published": [],
+        "runtime": {
+          "worker_publications": 1219,
+          "worker": {
+            "lowering_cpu_ns": 6516984830,
+            "import_cpu_ns": 128858012,
+            "codegen_cpu_ns": 2886354618,
+            "finalization_cpu_ns": 8084797,
+            "native_bytes": 6480796
+          },
+          "import_sweeps": 1220,
+          "declarations_scanned": 22584640,
+          "imports_checked": 112240,
+          "pre_entry_peak_rss_bytes": 2866446336,
+          "worker_elapsed_ns": 9560608464,
+          "rust_allocations": 941551716,
+          "rust_requested_bytes": 797527644643
+        },
+        "gc": {
+          "collections": 34,
+          "elapsed_ns": 409000,
+          "thread_cpu_ns": 394709,
+          "longest_ns": 41000,
+          "reclaimed_bytes": 99842
+        }
+      },
+      "first_response": {
+        "elapsed": 172.267891834,
+        "cpu_s": 172.03,
+        "rss_bytes": 2704130048,
+        "prepared_entries": 9210,
+        "compiled": 1999,
+        "admission": {
+          "admit": 8,
+          "edge": 3,
+          "materialize": 3,
+          "analysis": 3,
+          "frame": 3,
+          "publish": 3
+        },
+        "published": [
+          "Forward",
+          "ChooseFirst",
+          "Pick"
+        ],
+        "runtime": {
+          "worker_publications": 1999,
+          "worker": {
+            "lowering_cpu_ns": 11573052377,
+            "import_cpu_ns": 214030291,
+            "codegen_cpu_ns": 5089060085,
+            "finalization_cpu_ns": 14298181,
+            "native_bytes": 12796684
+          },
+          "import_sweeps": 2001,
+          "declarations_scanned": 37043748,
+          "imports_checked": 184092,
+          "pre_entry_peak_rss_bytes": 2866446336,
+          "worker_elapsed_ns": 16921000384,
+          "rust_allocations": 948384052,
+          "rust_requested_bytes": 800568944016
+        },
+        "gc": {
+          "collections": 37,
+          "elapsed_ns": 604000,
+          "thread_cpu_ns": 587209,
+          "longest_ns": 79000,
+          "reclaimed_bytes": 112817
+        }
+      },
+      "repeat": {
+        "elapsed": 172.400415084,
+        "cpu_s": 172.16,
+        "rss_bytes": 2704916480,
+        "prepared_entries": 9210,
+        "compiled": 2045,
+        "admission": {
+          "admit": 8,
+          "edge": 3,
+          "materialize": 3,
+          "analysis": 3,
+          "frame": 3,
+          "publish": 3
+        },
+        "published": [
+          "Forward",
+          "ChooseFirst",
+          "Pick"
+        ],
+        "runtime": {
+          "worker_publications": 2045,
+          "worker": {
+            "lowering_cpu_ns": 11599371249,
+            "import_cpu_ns": 218975711,
+            "codegen_cpu_ns": 5179567543,
+            "finalization_cpu_ns": 14645596,
+            "native_bytes": 13064568
+          },
+          "import_sweeps": 2046,
+          "declarations_scanned": 37876923,
+          "imports_checked": 188232,
+          "pre_entry_peak_rss_bytes": 2866446336,
+          "worker_elapsed_ns": 17043125138,
+          "rust_allocations": 948526970,
+          "rust_requested_bytes": 800668922851
+        },
+        "gc": {
+          "collections": 41,
+          "elapsed_ns": 827000,
+          "thread_cpu_ns": 809001,
+          "longest_ns": 79000,
+          "reclaimed_bytes": 165122
+        }
+      },
+      "other_branch": {
+        "elapsed": 172.420523917,
+        "cpu_s": 172.16,
+        "rss_bytes": 2704949248,
+        "prepared_entries": 9210,
+        "compiled": 2046,
+        "admission": {
+          "admit": 8,
+          "edge": 4,
+          "materialize": 4,
+          "analysis": 4,
+          "frame": 4,
+          "publish": 4
+        },
+        "published": [
+          "Forward",
+          "ChooseFirst",
+          "Pick",
+          "ChooseLast"
+        ],
+        "runtime": {
+          "worker_publications": 2046,
+          "worker": {
+            "lowering_cpu_ns": 11599743999,
+            "import_cpu_ns": 219072253,
+            "codegen_cpu_ns": 5180035751,
+            "finalization_cpu_ns": 14652054,
+            "native_bytes": 13065936
+          },
+          "import_sweeps": 2047,
+          "declarations_scanned": 37895438,
+          "imports_checked": 188324,
+          "pre_entry_peak_rss_bytes": 2866446336,
+          "worker_elapsed_ns": 17044068971,
+          "rust_allocations": 948528454,
+          "rust_requested_bytes": 800669534408
+        },
+        "gc": {
+          "collections": 55,
+          "elapsed_ns": 1348000,
+          "thread_cpu_ns": 1324294,
+          "longest_ns": 79000,
+          "reclaimed_bytes": 196950
+        }
+      },
+      "repeat_other": {
+        "elapsed": 172.43947670900002,
+        "cpu_s": 172.17000000000002,
+        "rss_bytes": 2704949248,
+        "prepared_entries": 9210,
+        "compiled": 2046,
+        "admission": {
+          "admit": 8,
+          "edge": 4,
+          "materialize": 4,
+          "analysis": 4,
+          "frame": 4,
+          "publish": 4
+        },
+        "published": [
+          "Forward",
+          "ChooseFirst",
+          "Pick",
+          "ChooseLast"
+        ],
+        "runtime": {
+          "worker_publications": 2046,
+          "worker": {
+            "lowering_cpu_ns": 11599743999,
+            "import_cpu_ns": 219072253,
+            "codegen_cpu_ns": 5180035751,
+            "finalization_cpu_ns": 14652054,
+            "native_bytes": 13065936
+          },
+          "import_sweeps": 2047,
+          "declarations_scanned": 37895438,
+          "imports_checked": 188324,
+          "pre_entry_peak_rss_bytes": 2866446336,
+          "worker_elapsed_ns": 17044068971,
+          "rust_allocations": 948528454,
+          "rust_requested_bytes": 800669534408
+        },
+        "gc": {
+          "collections": 68,
+          "elapsed_ns": 1833000,
+          "thread_cpu_ns": 1804794,
+          "longest_ns": 79000,
+          "reclaimed_bytes": 218546
+        }
+      },
+      "forty_warm_requests": {
+        "elapsed": 172.608373542,
+        "cpu_s": 172.32,
+        "rss_bytes": 2704949248,
+        "prepared_entries": 9210,
+        "compiled": 2046,
+        "admission": {
+          "admit": 8,
+          "edge": 4,
+          "materialize": 4,
+          "analysis": 4,
+          "frame": 4,
+          "publish": 4
+        },
+        "published": [
+          "Forward",
+          "ChooseFirst",
+          "Pick",
+          "ChooseLast"
+        ],
+        "runtime": {
+          "worker_publications": 2046,
+          "worker": {
+            "lowering_cpu_ns": 11599743999,
+            "import_cpu_ns": 219072253,
+            "codegen_cpu_ns": 5180035751,
+            "finalization_cpu_ns": 14652054,
+            "native_bytes": 13065936
+          },
+          "import_sweeps": 2047,
+          "declarations_scanned": 37895438,
+          "imports_checked": 188324,
+          "pre_entry_peak_rss_bytes": 2866446336,
+          "worker_elapsed_ns": 17044068971,
+          "rust_allocations": 948528454,
+          "rust_requested_bytes": 800669534408
+        },
+        "gc": {
+          "collections": 195,
+          "elapsed_ns": 7639000,
+          "thread_cpu_ns": 7554502,
+          "longest_ns": 79000,
+          "reclaimed_bytes": 1501738
+        }
+      }
+    },
+    "frontier": [
+      "LINK_COUNTS resolutions=64068 visited=8043 generic=5163 full=8041 descriptors=2",
+      "LINK_COUNTS resolutions=64080 visited=8046 generic=5165 full=8044 descriptors=2",
+      "JIT_PREP rows=9210 flow_requests=9202 abi_only=8",
+      "JIT_GC 3458 root_lanes=2 points=2",
+      "JIT_GC 9208 root_lanes=2 points=1",
+      "JIT_GC 9207 root_lanes=2 points=0",
+      "JIT_GC 9209 root_lanes=2 points=1"
+    ],
+    "slowest_publications": [
+      {
+        "slot": 64,
+        "worker_cpu_ns": 1239634541,
+        "lowering_ns": 1040093000,
+        "imports_ns": 148625,
+        "codegen_ns": 199242875,
+        "finalization_ns": 150041,
+        "native_bytes": 604164
+      },
+      {
+        "slot": 65,
+        "worker_cpu_ns": 739201834,
+        "lowering_ns": 662043750,
+        "imports_ns": 144250,
+        "codegen_ns": 76942167,
+        "finalization_ns": 71667,
+        "native_bytes": 194292
+      },
+      {
+        "slot": 2388,
+        "worker_cpu_ns": 367190708,
+        "lowering_ns": 285514292,
+        "imports_ns": 132041,
+        "codegen_ns": 81478750,
+        "finalization_ns": 65625,
+        "native_bytes": 230192
+      },
+      {
+        "slot": 51,
+        "worker_cpu_ns": 268809750,
+        "lowering_ns": 8693083,
+        "imports_ns": 135917,
+        "codegen_ns": 259910625,
+        "finalization_ns": 70125,
+        "native_bytes": 165772
+      },
+      {
+        "slot": 2641,
+        "worker_cpu_ns": 266470667,
+        "lowering_ns": 176583208,
+        "imports_ns": 127250,
+        "codegen_ns": 89687375,
+        "finalization_ns": 72834,
+        "native_bytes": 265504
+      },
+      {
+        "slot": 2598,
+        "worker_cpu_ns": 264883125,
+        "lowering_ns": 176490875,
+        "imports_ns": 137208,
+        "codegen_ns": 88160375,
+        "finalization_ns": 94667,
+        "native_bytes": 257472
+      },
+      {
+        "slot": 9191,
+        "worker_cpu_ns": 245826542,
+        "lowering_ns": 18261667,
+        "imports_ns": 134000,
+        "codegen_ns": 227421542,
+        "finalization_ns": 9333,
+        "native_bytes": 18996
+      },
+      {
+        "slot": 9197,
+        "worker_cpu_ns": 238258833,
+        "lowering_ns": 17283750,
+        "imports_ns": 140291,
+        "codegen_ns": 220805542,
+        "finalization_ns": 29250,
+        "native_bytes": 44780
+      },
+      {
+        "slot": 30,
+        "worker_cpu_ns": 214343042,
+        "lowering_ns": 179093167,
+        "imports_ns": 134417,
+        "codegen_ns": 35043458,
+        "finalization_ns": 72000,
+        "native_bytes": 103704
+      },
+      {
+        "slot": 749,
+        "worker_cpu_ns": 203783000,
+        "lowering_ns": 202266500,
+        "imports_ns": 123458,
+        "codegen_ns": 1383542,
+        "finalization_ns": 9500,
+        "native_bytes": 3888
+      },
+      {
+        "slot": 2554,
+        "worker_cpu_ns": 181135083,
+        "lowering_ns": 175499125,
+        "imports_ns": 126916,
+        "codegen_ns": 5492417,
+        "finalization_ns": 16625,
+        "native_bytes": 19588
+      },
+      {
+        "slot": 1782,
+        "worker_cpu_ns": 175426791,
+        "lowering_ns": 73838833,
+        "imports_ns": 121125,
+        "codegen_ns": 101368542,
+        "finalization_ns": 98291,
+        "native_bytes": 330376
+      }
+    ],
+    "boundaries": [
+      {
+        "name": "cli",
+        "elapsed_ns": 42,
+        "process_cpu_ns": 4074000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 6340608
+      },
+      {
+        "name": "load_inputs",
+        "elapsed_ns": 187625,
+        "process_cpu_ns": 4252000,
+        "rust_allocations": 30,
+        "rust_requested_bytes": 3795,
+        "peak_rss_bytes": 6815744
+      },
+      {
+        "name": "link_setup",
+        "elapsed_ns": 184064750,
+        "process_cpu_ns": 188129000,
+        "rust_allocations": 1028761,
+        "rust_requested_bytes": 355855639,
+        "peak_rss_bytes": 247283712
+      },
+      {
+        "name": "source_admission",
+        "elapsed_ns": 184163083,
+        "process_cpu_ns": 188227000,
+        "rust_allocations": 1028764,
+        "rust_requested_bytes": 355855809,
+        "peak_rss_bytes": 247300096
+      },
+      {
+        "name": "combined_link",
+        "elapsed_ns": 186051708,
+        "process_cpu_ns": 190116000,
+        "rust_allocations": 1050367,
+        "rust_requested_bytes": 356752628,
+        "peak_rss_bytes": 247332864
+      },
+      {
+        "name": "original_scope_assembly",
+        "elapsed_ns": 186105875,
+        "process_cpu_ns": 190171000,
+        "rust_allocations": 1050367,
+        "rust_requested_bytes": 356752628,
+        "peak_rss_bytes": 247349248
+      },
+      {
+        "name": "original_scope_join",
+        "elapsed_ns": 186177792,
+        "process_cpu_ns": 190242000,
+        "rust_allocations": 1050406,
+        "rust_requested_bytes": 356757464,
+        "peak_rss_bytes": 247414784
+      },
+      {
+        "name": "original_scope_validate",
+        "elapsed_ns": 308874792,
+        "process_cpu_ns": 312939000,
+        "rust_allocations": 2476301,
+        "rust_requested_bytes": 953037310,
+        "peak_rss_bytes": 646905856
+      },
+      {
+        "name": "original_scope_bind",
+        "elapsed_ns": 1742824667,
+        "process_cpu_ns": 1742456000,
+        "rust_allocations": 19038184,
+        "rust_requested_bytes": 6726107516,
+        "peak_rss_bytes": 661553152
+      },
+      {
+        "name": "original_scope_refs",
+        "elapsed_ns": 1875670792,
+        "process_cpu_ns": 1875090000,
+        "rust_allocations": 20266776,
+        "rust_requested_bytes": 7122858278,
+        "peak_rss_bytes": 668237824
+      },
+      {
+        "name": "combined_typed_verify",
+        "elapsed_ns": 2699098708,
+        "process_cpu_ns": 2698301000,
+        "rust_allocations": 25943786,
+        "rust_requested_bytes": 9051586339,
+        "peak_rss_bytes": 724189184
+      },
+      {
+        "name": "join_relocate",
+        "elapsed_ns": 3576500375,
+        "process_cpu_ns": 3575622000,
+        "rust_allocations": 39242994,
+        "rust_requested_bytes": 11844500041,
+        "peak_rss_bytes": 724189184
+      },
+      {
+        "name": "reflection_roots",
+        "elapsed_ns": 3910780417,
+        "process_cpu_ns": 3909895000,
+        "rust_allocations": 42459950,
+        "rust_requested_bytes": 13160350912,
+        "peak_rss_bytes": 849477632
+      },
+      {
+        "name": "specialization",
+        "elapsed_ns": 6808917625,
+        "process_cpu_ns": 6807776000,
+        "rust_allocations": 49659891,
+        "rust_requested_bytes": 14778699917,
+        "peak_rss_bytes": 917372928
+      },
+      {
+        "name": "selection_admission",
+        "elapsed_ns": 26013963208,
+        "process_cpu_ns": 25991296000,
+        "rust_allocations": 224352420,
+        "rust_requested_bytes": 39290695083,
+        "peak_rss_bytes": 1304281088
+      },
+      {
+        "name": "fixed_point",
+        "elapsed_ns": 26026161750,
+        "process_cpu_ns": 26003494000,
+        "rust_allocations": 224443954,
+        "rust_requested_bytes": 39299649787,
+        "peak_rss_bytes": 1304494080
+      },
+      {
+        "name": "selection_materialize",
+        "elapsed_ns": 39281516792,
+        "process_cpu_ns": 39240984000,
+        "rust_allocations": 235888497,
+        "rust_requested_bytes": 41068781914,
+        "peak_rss_bytes": 1332871168
+      },
+      {
+        "name": "host_roots",
+        "elapsed_ns": 40499844667,
+        "process_cpu_ns": 40458968000,
+        "rust_allocations": 237736413,
+        "rust_requested_bytes": 41607352793,
+        "peak_rss_bytes": 1785987072
+      },
+      {
+        "name": "specialization",
+        "elapsed_ns": 40500872917,
+        "process_cpu_ns": 40459996000,
+        "rust_allocations": 237746841,
+        "rust_requested_bytes": 41608883353,
+        "peak_rss_bytes": 1786003456
+      },
+      {
+        "name": "selection_admission",
+        "elapsed_ns": 59736111625,
+        "process_cpu_ns": 59678972000,
+        "rust_allocations": 412440577,
+        "rust_requested_bytes": 66121092147,
+        "peak_rss_bytes": 1846509568
+      },
+      {
+        "name": "fixed_point",
+        "elapsed_ns": 59748197042,
+        "process_cpu_ns": 59691058000,
+        "rust_allocations": 412532121,
+        "rust_requested_bytes": 66130047447,
+        "peak_rss_bytes": 1846640640
+      },
+      {
+        "name": "selection_materialize",
+        "elapsed_ns": 72904095833,
+        "process_cpu_ns": 72825962000,
+        "rust_allocations": 423977087,
+        "rust_requested_bytes": 67899209287,
+        "peak_rss_bytes": 1853571072
+      },
+      {
+        "name": "host_roots",
+        "elapsed_ns": 74144643458,
+        "process_cpu_ns": 74066177000,
+        "rust_allocations": 425825281,
+        "rust_requested_bytes": 68437874358,
+        "peak_rss_bytes": 2305441792
+      },
+      {
+        "name": "restore_identities",
+        "elapsed_ns": 74167481208,
+        "process_cpu_ns": 74089015000,
+        "rust_allocations": 425826795,
+        "rust_requested_bytes": 68438042850,
+        "peak_rss_bytes": 2305441792
+      },
+      {
+        "name": "bind_and_project",
+        "elapsed_ns": 74791100750,
+        "process_cpu_ns": 74703816000,
+        "rust_allocations": 431133234,
+        "rust_requested_bytes": 69144296098,
+        "peak_rss_bytes": 2608201728
+      },
+      {
+        "name": "boxing",
+        "elapsed_ns": 75115495458,
+        "process_cpu_ns": 75027701000,
+        "rust_allocations": 435058232,
+        "rust_requested_bytes": 69907054481,
+        "peak_rss_bytes": 2789425152
+      },
+      {
+        "name": "boxing",
+        "elapsed_ns": 75186577167,
+        "process_cpu_ns": 75098784000,
+        "rust_allocations": 436334959,
+        "rust_requested_bytes": 70102785790,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 75188357042,
+        "process_cpu_ns": 75100562000,
+        "rust_allocations": 436334959,
+        "rust_requested_bytes": 70102785790,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 76609060333,
+        "process_cpu_ns": 76521159000,
+        "rust_allocations": 441992479,
+        "rust_requested_bytes": 71243879332,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 76609146667,
+        "process_cpu_ns": 76521244000,
+        "rust_allocations": 441992479,
+        "rust_requested_bytes": 71243879332,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 76613018833,
+        "process_cpu_ns": 76525117000,
+        "rust_allocations": 442013566,
+        "rust_requested_bytes": 71310045824,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 76613246792,
+        "process_cpu_ns": 76525294000,
+        "rust_allocations": 442013566,
+        "rust_requested_bytes": 71310045824,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 76617460875,
+        "process_cpu_ns": 76529499000,
+        "rust_allocations": 442034653,
+        "rust_requested_bytes": 71376214812,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 76617602792,
+        "process_cpu_ns": 76529629000,
+        "rust_allocations": 442034653,
+        "rust_requested_bytes": 71376214812,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 76712449625,
+        "process_cpu_ns": 76624458000,
+        "rust_allocations": 442491761,
+        "rust_requested_bytes": 71548508680,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 76712588292,
+        "process_cpu_ns": 76624588000,
+        "rust_allocations": 442491761,
+        "rust_requested_bytes": 71548508680,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 76738132667,
+        "process_cpu_ns": 76650096000,
+        "rust_allocations": 442711326,
+        "rust_requested_bytes": 71624607229,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 76738401542,
+        "process_cpu_ns": 76650328000,
+        "rust_allocations": 442711326,
+        "rust_requested_bytes": 71624607229,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 76759038083,
+        "process_cpu_ns": 76670948000,
+        "rust_allocations": 442771339,
+        "rust_requested_bytes": 71699258588,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 76759258708,
+        "process_cpu_ns": 76671149000,
+        "rust_allocations": 442771339,
+        "rust_requested_bytes": 71699258588,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "assignability_matrix",
+        "elapsed_ns": 76763816833,
+        "process_cpu_ns": 76675691000,
+        "rust_allocations": 442798895,
+        "rust_requested_bytes": 71765634253,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 111828302458,
+        "process_cpu_ns": 111677952000,
+        "rust_allocations": 560782850,
+        "rust_requested_bytes": 89556642101,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 111839067375,
+        "process_cpu_ns": 111688716000,
+        "rust_allocations": 560814821,
+        "rust_requested_bytes": 89679002964,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 111839166375,
+        "process_cpu_ns": 111688815000,
+        "rust_allocations": 560814821,
+        "rust_requested_bytes": 89679002964,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "link_finish",
+        "elapsed_ns": 111846246000,
+        "process_cpu_ns": 111695896000,
+        "rust_allocations": 560857078,
+        "rust_requested_bytes": 89746614438,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "drop_link_scratch",
+        "elapsed_ns": 111875887500,
+        "process_cpu_ns": 111725536000,
+        "rust_allocations": 561013200,
+        "rust_requested_bytes": 89784225090,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "report_options",
+        "elapsed_ns": 112030433625,
+        "process_cpu_ns": 111880083000,
+        "rust_allocations": 561013200,
+        "rust_requested_bytes": 89784225090,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "worker_input_snapshot",
+        "elapsed_ns": 112034266458,
+        "process_cpu_ns": 111883915000,
+        "rust_allocations": 561026581,
+        "rust_requested_bytes": 89787993832,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "worker_host_init",
+        "elapsed_ns": 112092809000,
+        "process_cpu_ns": 111942458000,
+        "rust_allocations": 561435636,
+        "rust_requested_bytes": 90058018457,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "backend_profile",
+        "elapsed_ns": 112100677708,
+        "process_cpu_ns": 111946622000,
+        "rust_allocations": 561435651,
+        "rust_requested_bytes": 90058019190,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "backend_admission",
+        "elapsed_ns": 112998653000,
+        "process_cpu_ns": 112844568000,
+        "rust_allocations": 562532687,
+        "rust_requested_bytes": 90200128524,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "native_tokens",
+        "elapsed_ns": 112998754083,
+        "process_cpu_ns": 112844669000,
+        "rust_allocations": 562532687,
+        "rust_requested_bytes": 90200128524,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "all_body_flow",
+        "elapsed_ns": 113165542417,
+        "process_cpu_ns": 113011457000,
+        "rust_allocations": 562535988,
+        "rust_requested_bytes": 90201201455,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "native_data_services",
+        "elapsed_ns": 113481455917,
+        "process_cpu_ns": 113327319000,
+        "rust_allocations": 564165944,
+        "rust_requested_bytes": 90407988836,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "verify_projection",
+        "elapsed_ns": 113482031333,
+        "process_cpu_ns": 113327894000,
+        "rust_allocations": 564165945,
+        "rust_requested_bytes": 90407988837,
+        "peak_rss_bytes": 2791555072
+      },
+      {
+        "name": "original_scope_assembly",
+        "elapsed_ns": 115033385292,
+        "process_cpu_ns": 114878704000,
+        "rust_allocations": 590243547,
+        "rust_requested_bytes": 96539550246,
+        "peak_rss_bytes": 2866446336
+      },
+      {
+        "name": "original_scope_join",
+        "elapsed_ns": 115033487625,
+        "process_cpu_ns": 114878806000,
+        "rust_allocations": 590243564,
+        "rust_requested_bytes": 96539551490,
+        "peak_rss_bytes": 2866446336
+      },
+      {
+        "name": "original_scope_validate",
+        "elapsed_ns": 115186749000,
+        "process_cpu_ns": 115030809000,
+        "rust_allocations": 591575185,
+        "rust_requested_bytes": 97348467387,
+        "peak_rss_bytes": 2866446336
+      },
+      {
+        "name": "original_scope_bind",
+        "elapsed_ns": 152434669792,
+        "process_cpu_ns": 152232965000,
+        "rust_allocations": 907112426,
+        "rust_requested_bytes": 787600641343,
+        "peak_rss_bytes": 2866446336
+      },
+      {
+        "name": "original_scope_refs",
+        "elapsed_ns": 152501871833,
+        "process_cpu_ns": 152300161000,
+        "rust_allocations": 907618302,
+        "rust_requested_bytes": 787850563453,
+        "peak_rss_bytes": 2866446336
+      },
+      {
+        "name": "combined_typed_verify",
+        "elapsed_ns": 152641449375,
+        "process_cpu_ns": 152439712000,
+        "rust_allocations": 908561839,
+        "rust_requested_bytes": 788395859303,
+        "peak_rss_bytes": 2866446336
+      },
+      {
+        "name": "native_data_services",
+        "elapsed_ns": 153276924667,
+        "process_cpu_ns": 153074868000,
+        "rust_allocations": 917649729,
+        "rust_requested_bytes": 791317435070,
+        "peak_rss_bytes": 2866446336
+      },
+      {
+        "name": "declare_method_signatures",
+        "elapsed_ns": 153332911875,
+        "process_cpu_ns": 153130852000,
+        "rust_allocations": 917857772,
+        "rust_requested_bytes": 791330878608,
+        "peak_rss_bytes": 2866446336
+      },
+      {
+        "name": "native_gc_entry_support",
+        "elapsed_ns": 153344369917,
+        "process_cpu_ns": 153142309000,
+        "rust_allocations": 917996023,
+        "rust_requested_bytes": 791339223989,
+        "peak_rss_bytes": 2866446336
+      },
+      {
+        "name": "gc_root_maps",
+        "elapsed_ns": 153388294583,
+        "process_cpu_ns": 153186235000,
+        "rust_allocations": 918000574,
+        "rust_requested_bytes": 791341232003,
+        "peak_rss_bytes": 2866446336
+      },
+      {
+        "name": "entry_and_abi_lowering",
+        "elapsed_ns": 154428036417,
+        "process_cpu_ns": 154225876000,
+        "rust_allocations": 929036910,
+        "rust_requested_bytes": 792891961146,
+        "peak_rss_bytes": 2866446336
+      },
+      {
+        "name": "entry_slots",
+        "elapsed_ns": 154448843958,
+        "process_cpu_ns": 154246682000,
+        "rust_allocations": 929054058,
+        "rust_requested_bytes": 792904340555,
+        "peak_rss_bytes": 2866446336
+      },
+      {
+        "name": "emit_trampolines",
+        "elapsed_ns": 154451967792,
+        "process_cpu_ns": 154249807000,
+        "rust_allocations": 929063269,
+        "rust_requested_bytes": 792950095835,
+        "peak_rss_bytes": 2866446336
+      },
+      {
+        "name": "initial_import_validation",
+        "elapsed_ns": 154849005417,
+        "process_cpu_ns": 154646834000,
+        "rust_allocations": 932150000,
+        "rust_requested_bytes": 793802561488,
+        "peak_rss_bytes": 2866446336
+      },
+      {
+        "name": "finalize_entry",
+        "elapsed_ns": 154849210458,
+        "process_cpu_ns": 154647040000,
+        "rust_allocations": 932150092,
+        "rust_requested_bytes": 793802564350,
+        "peak_rss_bytes": 2866446336
+      },
+      {
+        "name": "drop_link_inputs",
+        "elapsed_ns": 154851529833,
+        "process_cpu_ns": 154649359000,
+        "rust_allocations": 932159433,
+        "rust_requested_bytes": 793802772017,
+        "peak_rss_bytes": 2866446336
+      },
+      {
+        "name": "managed",
+        "elapsed_ns": 155023925833,
+        "process_cpu_ns": 154821751000,
+        "rust_allocations": 932159433,
+        "rust_requested_bytes": 793802772017,
+        "peak_rss_bytes": 2866446336
+      }
+    ],
+    "workload": [
+      "INPUT http.dll 10 50 770",
+      "INPUT System.Runtime.dll 641 4206 100331",
+      "INPUT Neo.DependencyInjection.Abstractions.dll 46 254 4447",
+      "INPUT Neo.DependencyInjection.dll 11 61 2227",
+      "INPUT System.Data.dll 277 1913 65009",
+      "INPUT System.Networking.dll 61 328 12570",
+      "INPUT System.Web.dll 156 1117 54025",
+      "INPUT Neo.Configuration.Abstractions.dll 13 33 224",
+      "INPUT Neo.Configuration.dll 10 45 1109",
+      "INPUT Neo.Configuration.Json.dll 17 89 2336",
+      "INPUT Neo.Configuration.Toml.dll 5 28 807",
+      "INPUT Neo.Configuration.EnvironmentVariables.dll 4 11 393",
+      "INPUT Neo.Options.Abstractions.dll 7 11 13",
+      "INPUT Neo.Options.dll 19 48 842",
+      "INPUT Neo.Options.Configuration.dll 10 20 271",
+      "INPUT Neo.Logging.Abstractions.dll 21 78 636",
+      "INPUT Neo.Logging.dll 23 103 3046",
+      "INPUT Neo.Logging.Configuration.dll 10 25 724",
+      "INPUT Neo.Localization.Abstractions.dll 11 36 731",
+      "INPUT Neo.Localization.dll 12 55 1434",
+      "INPUT Neo.Web.dll 155 771 29157",
+      "LINK_COUNTS resolutions=64068 visited=8043 generic=5163 full=8041 descriptors=2",
+      "LINK_COUNTS resolutions=64080 visited=8046 generic=5165 full=8044 descriptors=2",
+      "MATRIX assignable 3040 9104",
+      "ENTRIES 9210"
+    ]
+  },
+  "waits": {
+    "policy": "demand",
+    "inputs": {
+      "phase-wait": "73967027efe6b05556dc7edcece8b4ad1d71f9fa974916299991ea9252433a06",
+      "http.dll": "86ff692d4e092f06a2d5f8f2d821232d2f450dfa342127dd7087bd3824a678c4",
+      "wait-host.dylib": "25ad26ab7ca9be04cb16ac2ecbfd9c71141555babb1da0221c5f97868048db60",
+      "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+      "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+      "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+      "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+      "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+      "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+      "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+      "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+      "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+      "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+      "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+      "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+      "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+      "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+      "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+      "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+      "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+      "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+      "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+      "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+      "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+      "http.reflection.json": "1fdacee04d1928eb4eed80383b247a9299caefbbe323718e3772c9d5169f9564"
+    },
+    "pre_entry": {
+      "cli": {
+        "elapsed_ns": 471708,
+        "process_cpu_ns": 472000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "load_inputs": {
+        "elapsed_ns": 225249834,
+        "process_cpu_ns": 225250000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "link_setup": {
+        "elapsed_ns": 99666,
+        "process_cpu_ns": 99000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "source_admission": {
+        "elapsed_ns": 1903917,
+        "process_cpu_ns": 1904000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "combined_link": {
+        "elapsed_ns": 80292,
+        "process_cpu_ns": 81000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "original_scope_assembly": {
+        "elapsed_ns": 113291,
+        "process_cpu_ns": 113000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "original_scope_join": {
+        "elapsed_ns": 123165250,
+        "process_cpu_ns": 123160000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "original_scope_validate": {
+        "elapsed_ns": 1464370417,
+        "process_cpu_ns": 1463122000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "original_scope_bind": {
+        "elapsed_ns": 133145875,
+        "process_cpu_ns": 133132000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "original_scope_refs": {
+        "elapsed_ns": 871769833,
+        "process_cpu_ns": 871737000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "combined_typed_verify": {
+        "elapsed_ns": 923769334,
+        "process_cpu_ns": 918340000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "join_relocate": {
+        "elapsed_ns": 344057375,
+        "process_cpu_ns": 344048000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "reflection_roots": {
+        "elapsed_ns": 3225081375,
+        "process_cpu_ns": 3222122000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "specialization": {
+        "elapsed_ns": 69072408000,
+        "process_cpu_ns": 59574215000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "selection_admission": {
+        "elapsed_ns": 25543167,
+        "process_cpu_ns": 25543000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "fixed_point": {
+        "elapsed_ns": 40861321625,
+        "process_cpu_ns": 36837577000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "selection_materialize": {
+        "elapsed_ns": 3037479916,
+        "process_cpu_ns": 2959696000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "host_roots": {
+        "elapsed_ns": 96377167,
+        "process_cpu_ns": 91652000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "restore_identities": {
+        "elapsed_ns": 700532416,
+        "process_cpu_ns": 694468000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "bind_and_project": {
+        "elapsed_ns": 321727584,
+        "process_cpu_ns": 321667000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "boxing": {
+        "elapsed_ns": 76483625,
+        "process_cpu_ns": 76339000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "reflection_helpers": {
+        "elapsed_ns": 1627285166,
+        "process_cpu_ns": 1622823000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "assignability_matrix": {
+        "elapsed_ns": 50331365750,
+        "process_cpu_ns": 45104675000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "link_finish": {
+        "elapsed_ns": 43007917,
+        "process_cpu_ns": 42988000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "drop_link_scratch": {
+        "elapsed_ns": 256734792,
+        "process_cpu_ns": 256735000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "report_options": {
+        "elapsed_ns": 4673041,
+        "process_cpu_ns": 4673000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "worker_input_snapshot": {
+        "elapsed_ns": 62891167,
+        "process_cpu_ns": 62891000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "worker_host_init": {
+        "elapsed_ns": 249424292,
+        "process_cpu_ns": 9187000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "backend_profile": {
+        "elapsed_ns": 956572375,
+        "process_cpu_ns": 955213000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "backend_admission": {
+        "elapsed_ns": 173833,
+        "process_cpu_ns": 173000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "native_tokens": {
+        "elapsed_ns": 167187167,
+        "process_cpu_ns": 167187000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "all_body_flow": {
+        "elapsed_ns": 318646833,
+        "process_cpu_ns": 318519000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "native_data_services": {
+        "elapsed_ns": 35771958,
+        "process_cpu_ns": 35772000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "verify_projection": {
+        "elapsed_ns": 1600447167,
+        "process_cpu_ns": 1591142000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "projected_assembly": {
+        "elapsed_ns": 93375,
+        "process_cpu_ns": 92000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "projected_join": {
+        "elapsed_ns": 166465542,
+        "process_cpu_ns": 162174000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "projected_validate": {
+        "elapsed_ns": 37244732041,
+        "process_cpu_ns": 37207597000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "projected_bind": {
+        "elapsed_ns": 66948709,
+        "process_cpu_ns": 66950000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "projected_refs": {
+        "elapsed_ns": 122763875,
+        "process_cpu_ns": 122722000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "projected_combined_typed_verify": {
+        "elapsed_ns": 628558541,
+        "process_cpu_ns": 628478000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "declare_method_signatures": {
+        "elapsed_ns": 10723792,
+        "process_cpu_ns": 10723000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "native_gc_entry_support": {
+        "elapsed_ns": 44743167,
+        "process_cpu_ns": 44687000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "gc_root_maps": {
+        "elapsed_ns": 1028630333,
+        "process_cpu_ns": 1028480000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "entry_and_abi_lowering": {
+        "elapsed_ns": 20779333,
+        "process_cpu_ns": 20779000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "entry_slots": {
+        "elapsed_ns": 3077375,
+        "process_cpu_ns": 3078000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "emit_trampolines": {
+        "elapsed_ns": 394270834,
+        "process_cpu_ns": 394267000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "initial_import_validation": {
+        "elapsed_ns": 189583,
+        "process_cpu_ns": 190000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "finalize_entry": {
+        "elapsed_ns": 2222083,
+        "process_cpu_ns": 2222000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      },
+      "drop_link_inputs": {
+        "elapsed_ns": 177090250,
+        "process_cpu_ns": 177090000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0
+      }
+    },
+    "warm_latency_ns": {
+      "median": 3770687.5,
+      "p95": 3924084,
+      "maximum": 4285792,
+      "requests": 40
+    },
+    "stages": {
+      "entry": {
+        "elapsed": 217.91491375,
+        "cpu_s": 197.95,
+        "rss_bytes": 2736930816,
+        "prepared_entries": 9210,
+        "compiled": 1,
+        "admission": {
+          "admit": 8
+        },
+        "published": [],
+        "runtime": {
+          "worker_publications": 1,
+          "worker": {
+            "lowering_cpu_ns": 1024792,
+            "import_cpu_ns": 142458,
+            "codegen_cpu_ns": 764167,
+            "finalization_cpu_ns": 9292,
+            "native_bytes": 2356
+          },
+          "import_sweeps": 2,
+          "declarations_scanned": 37024,
+          "imports_checked": 184,
+          "pre_entry_peak_rss_bytes": 3080372224,
+          "worker_elapsed_ns": 1940750
+        },
+        "gc": {
+          "collections": 0,
+          "elapsed_ns": 0,
+          "thread_cpu_ns": 0,
+          "longest_ns": 0,
+          "reclaimed_bytes": 0
+        }
+      },
+      "first_log": {
+        "elapsed": 217.979706125,
+        "cpu_s": 198.01,
+        "rss_bytes": 2738618368,
+        "prepared_entries": 9210,
+        "compiled": 29,
+        "admission": {
+          "admit": 8
+        },
+        "published": [],
+        "runtime": {
+          "worker_publications": 29,
+          "worker": {
+            "lowering_cpu_ns": 16003417,
+            "import_cpu_ns": 3107459,
+            "codegen_cpu_ns": 39264917,
+            "finalization_cpu_ns": 181625,
+            "native_bytes": 130408
+          },
+          "import_sweeps": 30,
+          "declarations_scanned": 555360,
+          "imports_checked": 2760,
+          "pre_entry_peak_rss_bytes": 3080372224,
+          "worker_elapsed_ns": 58577956,
+          "resolver": {
+            "returns": 29,
+            "blocked_ns": 62459166,
+            "longest_ns": 17478500
+          }
+        },
+        "gc": {
+          "collections": 1,
+          "elapsed_ns": 1000,
+          "thread_cpu_ns": 1417,
+          "longest_ns": 1000,
+          "reclaimed_bytes": 0
+        }
+      },
+      "routes": {
+        "elapsed": 227.04498375,
+        "cpu_s": 207.04,
+        "rss_bytes": 2786918400,
+        "prepared_entries": 9210,
+        "compiled": 1067,
+        "admission": {
+          "admit": 8
+        },
+        "published": [],
+        "runtime": {
+          "worker_publications": 1067,
+          "worker": {
+            "lowering_cpu_ns": 6198379706,
+            "import_cpu_ns": 107874792,
+            "codegen_cpu_ns": 2598793373,
+            "finalization_cpu_ns": 6837829,
+            "native_bytes": 5749852
+          },
+          "import_sweeps": 1068,
+          "declarations_scanned": 19770816,
+          "imports_checked": 98256,
+          "pre_entry_peak_rss_bytes": 3080372224,
+          "worker_elapsed_ns": 8933779114,
+          "resolver": {
+            "returns": 1067,
+            "blocked_ns": 9076905590,
+            "longest_ns": 357992125
+          }
+        },
+        "gc": {
+          "collections": 32,
+          "elapsed_ns": 307000,
+          "thread_cpu_ns": 300000,
+          "longest_ns": 33000,
+          "reclaimed_bytes": 96353
+        }
+      },
+      "listener": {
+        "elapsed": 227.526632791,
+        "cpu_s": 207.52,
+        "rss_bytes": 2789933056,
+        "prepared_entries": 9210,
+        "compiled": 1219,
+        "admission": {
+          "admit": 8
+        },
+        "published": [],
+        "runtime": {
+          "worker_publications": 1219,
+          "worker": {
+            "lowering_cpu_ns": 6391170995,
+            "import_cpu_ns": 123319552,
+            "codegen_cpu_ns": 2846666489,
+            "finalization_cpu_ns": 7857079,
+            "native_bytes": 6480796
+          },
+          "import_sweeps": 1220,
+          "declarations_scanned": 22584640,
+          "imports_checked": 112240,
+          "pre_entry_peak_rss_bytes": 3080372224,
+          "worker_elapsed_ns": 9391121953,
+          "resolver": {
+            "returns": 1219,
+            "blocked_ns": 9552651175,
+            "longest_ns": 357992125
+          }
+        },
+        "gc": {
+          "collections": 34,
+          "elapsed_ns": 381000,
+          "thread_cpu_ns": 372916,
+          "longest_ns": 38000,
+          "reclaimed_bytes": 99026
+        }
+      },
+      "first_response": {
+        "elapsed": 234.897484375,
+        "cpu_s": 214.89,
+        "rss_bytes": 2868789248,
+        "prepared_entries": 9210,
+        "compiled": 1999,
+        "admission": {
+          "admit": 8,
+          "edge": 3,
+          "materialize": 3,
+          "analysis": 3,
+          "frame": 3,
+          "publish": 3
+        },
+        "published": [
+          "Forward",
+          "ChooseFirst",
+          "Pick"
+        ],
+        "runtime": {
+          "worker_publications": 1999,
+          "worker": {
+            "lowering_cpu_ns": 11330872665,
+            "import_cpu_ns": 204527647,
+            "codegen_cpu_ns": 5052046178,
+            "finalization_cpu_ns": 14311433,
+            "native_bytes": 12796684
+          },
+          "import_sweeps": 2001,
+          "declarations_scanned": 37043748,
+          "imports_checked": 184092,
+          "pre_entry_peak_rss_bytes": 3080372224,
+          "worker_elapsed_ns": 16633332248,
+          "resolver": {
+            "returns": 1999,
+            "blocked_ns": 16899341470,
+            "longest_ns": 1221918083
+          }
+        },
+        "gc": {
+          "collections": 36,
+          "elapsed_ns": 515000,
+          "thread_cpu_ns": 506749,
+          "longest_ns": 80000,
+          "reclaimed_bytes": 110849
+        }
+      },
+      "repeat": {
+        "elapsed": 235.031277958,
+        "cpu_s": 215.01,
+        "rss_bytes": 2869608448,
+        "prepared_entries": 9210,
+        "compiled": 2045,
+        "admission": {
+          "admit": 8,
+          "edge": 3,
+          "materialize": 3,
+          "analysis": 3,
+          "frame": 3,
+          "publish": 3
+        },
+        "published": [
+          "Forward",
+          "ChooseFirst",
+          "Pick"
+        ],
+        "runtime": {
+          "worker_publications": 2045,
+          "worker": {
+            "lowering_cpu_ns": 11356909459,
+            "import_cpu_ns": 209511982,
+            "codegen_cpu_ns": 5142148301,
+            "finalization_cpu_ns": 14681267,
+            "native_bytes": 13064568
+          },
+          "import_sweeps": 2046,
+          "declarations_scanned": 37876923,
+          "imports_checked": 188232,
+          "pre_entry_peak_rss_bytes": 3080372224,
+          "worker_elapsed_ns": 16754831292,
+          "resolver": {
+            "returns": 2045,
+            "blocked_ns": 17027588054,
+            "longest_ns": 1221918083
+          }
+        },
+        "gc": {
+          "collections": 40,
+          "elapsed_ns": 741000,
+          "thread_cpu_ns": 731249,
+          "longest_ns": 80000,
+          "reclaimed_bytes": 163858
+        }
+      },
+      "other_branch": {
+        "elapsed": 235.052913875,
+        "cpu_s": 215.02,
+        "rss_bytes": 2869641216,
+        "prepared_entries": 9210,
+        "compiled": 2046,
+        "admission": {
+          "admit": 8,
+          "edge": 4,
+          "materialize": 4,
+          "analysis": 4,
+          "frame": 4,
+          "publish": 4
+        },
+        "published": [
+          "Forward",
+          "ChooseFirst",
+          "Pick",
+          "ChooseLast"
+        ],
+        "runtime": {
+          "worker_publications": 2046,
+          "worker": {
+            "lowering_cpu_ns": 11357285167,
+            "import_cpu_ns": 209610107,
+            "codegen_cpu_ns": 5142621718,
+            "finalization_cpu_ns": 14687767,
+            "native_bytes": 13065936
+          },
+          "import_sweeps": 2047,
+          "declarations_scanned": 37895438,
+          "imports_checked": 188324,
+          "pre_entry_peak_rss_bytes": 3080372224,
+          "worker_elapsed_ns": 16755785084,
+          "resolver": {
+            "returns": 2046,
+            "blocked_ns": 17028681679,
+            "longest_ns": 1221918083
+          },
+          "socket_poll": {
+            "calls": 13,
+            "elapsed_ns": 15774000,
+            "timeouts": 12,
+            "ready": 1
+          }
+        },
+        "gc": {
+          "collections": 55,
+          "elapsed_ns": 1382000,
+          "thread_cpu_ns": 1365044,
+          "longest_ns": 80000,
+          "reclaimed_bytes": 195686
+        }
+      },
+      "repeat_other": {
+        "elapsed": 235.073053208,
+        "cpu_s": 215.02,
+        "rss_bytes": 2869641216,
+        "prepared_entries": 9210,
+        "compiled": 2046,
+        "admission": {
+          "admit": 8,
+          "edge": 4,
+          "materialize": 4,
+          "analysis": 4,
+          "frame": 4,
+          "publish": 4
+        },
+        "published": [
+          "Forward",
+          "ChooseFirst",
+          "Pick",
+          "ChooseLast"
+        ],
+        "runtime": {
+          "worker_publications": 2046,
+          "worker": {
+            "lowering_cpu_ns": 11357285167,
+            "import_cpu_ns": 209610107,
+            "codegen_cpu_ns": 5142621718,
+            "finalization_cpu_ns": 14687767,
+            "native_bytes": 13065936
+          },
+          "import_sweeps": 2047,
+          "declarations_scanned": 37895438,
+          "imports_checked": 188324,
+          "pre_entry_peak_rss_bytes": 3080372224,
+          "worker_elapsed_ns": 16755785084,
+          "resolver": {
+            "returns": 2046,
+            "blocked_ns": 17028681679,
+            "longest_ns": 1221918083
+          },
+          "socket_poll": {
+            "calls": 26,
+            "elapsed_ns": 31279000,
+            "timeouts": 24,
+            "ready": 2
+          }
+        },
+        "gc": {
+          "collections": 70,
+          "elapsed_ns": 1938000,
+          "thread_cpu_ns": 1918253,
+          "longest_ns": 80000,
+          "reclaimed_bytes": 227514
+        }
+      },
+      "forty_warm_requests": {
+        "elapsed": 235.240586791,
+        "cpu_s": 215.17000000000002,
+        "rss_bytes": 2869641216,
+        "prepared_entries": 9210,
+        "compiled": 2046,
+        "admission": {
+          "admit": 8,
+          "edge": 4,
+          "materialize": 4,
+          "analysis": 4,
+          "frame": 4,
+          "publish": 4
+        },
+        "published": [
+          "Forward",
+          "ChooseFirst",
+          "Pick",
+          "ChooseLast"
+        ],
+        "runtime": {
+          "worker_publications": 2046,
+          "worker": {
+            "lowering_cpu_ns": 11357285167,
+            "import_cpu_ns": 209610107,
+            "codegen_cpu_ns": 5142621718,
+            "finalization_cpu_ns": 14687767,
+            "native_bytes": 13065936
+          },
+          "import_sweeps": 2047,
+          "declarations_scanned": 37895438,
+          "imports_checked": 188324,
+          "pre_entry_peak_rss_bytes": 3080372224,
+          "worker_elapsed_ns": 16755785084,
+          "resolver": {
+            "returns": 2046,
+            "blocked_ns": 17028681679,
+            "longest_ns": 1221918083
+          },
+          "socket_poll": {
+            "calls": 78,
+            "elapsed_ns": 48053000,
+            "timeouts": 36,
+            "ready": 42
+          }
+        },
+        "gc": {
+          "collections": 202,
+          "elapsed_ns": 7715000,
+          "thread_cpu_ns": 7617544,
+          "longest_ns": 80000,
+          "reclaimed_bytes": 1500474
+        }
+      }
+    },
+    "frontier": [
+      "LINK_COUNTS resolutions=64068 visited=8043 generic=5163 full=8041 descriptors=2",
+      "LINK_COUNTS resolutions=64080 visited=8046 generic=5165 full=8044 descriptors=2",
+      "JIT_PREP rows=9210 flow_requests=9202 abi_only=8",
+      "JIT_GC 3458 root_lanes=2 points=2",
+      "JIT_GC 9208 root_lanes=2 points=1",
+      "JIT_GC 9207 root_lanes=2 points=0",
+      "JIT_GC 9209 root_lanes=2 points=1"
+    ],
+    "slowest_publications": [
+      {
+        "slot": 64,
+        "worker_cpu_ns": 1221461792,
+        "lowering_ns": 1013247583,
+        "imports_ns": 137917,
+        "codegen_ns": 207928000,
+        "finalization_ns": 148292,
+        "native_bytes": 604164
+      },
+      {
+        "slot": 65,
+        "worker_cpu_ns": 724365708,
+        "lowering_ns": 646618250,
+        "imports_ns": 140875,
+        "codegen_ns": 77534292,
+        "finalization_ns": 72291,
+        "native_bytes": 194292
+      },
+      {
+        "slot": 2388,
+        "worker_cpu_ns": 357807375,
+        "lowering_ns": 276321500,
+        "imports_ns": 125500,
+        "codegen_ns": 81294583,
+        "finalization_ns": 65792,
+        "native_bytes": 230192
+      },
+      {
+        "slot": 51,
+        "worker_cpu_ns": 269293709,
+        "lowering_ns": 8704875,
+        "imports_ns": 131042,
+        "codegen_ns": 260385417,
+        "finalization_ns": 72375,
+        "native_bytes": 165772
+      },
+      {
+        "slot": 2641,
+        "worker_cpu_ns": 261690917,
+        "lowering_ns": 171140292,
+        "imports_ns": 142208,
+        "codegen_ns": 90334292,
+        "finalization_ns": 74125,
+        "native_bytes": 265504
+      },
+      {
+        "slot": 2598,
+        "worker_cpu_ns": 260970875,
+        "lowering_ns": 172156083,
+        "imports_ns": 126000,
+        "codegen_ns": 88592209,
+        "finalization_ns": 96583,
+        "native_bytes": 257472
+      },
+      {
+        "slot": 9191,
+        "worker_cpu_ns": 245329042,
+        "lowering_ns": 17909667,
+        "imports_ns": 127792,
+        "codegen_ns": 227278458,
+        "finalization_ns": 13125,
+        "native_bytes": 18996
+      },
+      {
+        "slot": 9197,
+        "worker_cpu_ns": 216890375,
+        "lowering_ns": 17063333,
+        "imports_ns": 130625,
+        "codegen_ns": 199666333,
+        "finalization_ns": 30084,
+        "native_bytes": 44780
+      },
+      {
+        "slot": 30,
+        "worker_cpu_ns": 212235458,
+        "lowering_ns": 176714167,
+        "imports_ns": 136041,
+        "codegen_ns": 35306167,
+        "finalization_ns": 79083,
+        "native_bytes": 103704
+      },
+      {
+        "slot": 749,
+        "worker_cpu_ns": 199294667,
+        "lowering_ns": 197774875,
+        "imports_ns": 128250,
+        "codegen_ns": 1384000,
+        "finalization_ns": 7542,
+        "native_bytes": 3888
+      },
+      {
+        "slot": 1782,
+        "worker_cpu_ns": 183510042,
+        "lowering_ns": 81960083,
+        "imports_ns": 114042,
+        "codegen_ns": 101342833,
+        "finalization_ns": 93084,
+        "native_bytes": 330376
+      },
+      {
+        "slot": 2554,
+        "worker_cpu_ns": 177986667,
+        "lowering_ns": 172332375,
+        "imports_ns": 115750,
+        "codegen_ns": 5522042,
+        "finalization_ns": 16500,
+        "native_bytes": 19588
+      }
+    ],
+    "boundaries": [
+      {
+        "name": "cli",
+        "elapsed_ns": 83,
+        "process_cpu_ns": 11895000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 6356992
+      },
+      {
+        "name": "load_inputs",
+        "elapsed_ns": 471791,
+        "process_cpu_ns": 12367000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 6815744
+      },
+      {
+        "name": "link_setup",
+        "elapsed_ns": 225721625,
+        "process_cpu_ns": 237617000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 247169024
+      },
+      {
+        "name": "source_admission",
+        "elapsed_ns": 225821291,
+        "process_cpu_ns": 237716000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 247185408
+      },
+      {
+        "name": "combined_link",
+        "elapsed_ns": 227725208,
+        "process_cpu_ns": 239620000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 247218176
+      },
+      {
+        "name": "original_scope_assembly",
+        "elapsed_ns": 227805500,
+        "process_cpu_ns": 239701000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 247250944
+      },
+      {
+        "name": "original_scope_join",
+        "elapsed_ns": 227918791,
+        "process_cpu_ns": 239814000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 247316480
+      },
+      {
+        "name": "original_scope_validate",
+        "elapsed_ns": 351084041,
+        "process_cpu_ns": 362974000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 647643136
+      },
+      {
+        "name": "original_scope_bind",
+        "elapsed_ns": 1815454458,
+        "process_cpu_ns": 1826096000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 664322048
+      },
+      {
+        "name": "original_scope_refs",
+        "elapsed_ns": 1948600333,
+        "process_cpu_ns": 1959228000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 672546816
+      },
+      {
+        "name": "combined_typed_verify",
+        "elapsed_ns": 2820370166,
+        "process_cpu_ns": 2830965000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 728334336
+      },
+      {
+        "name": "join_relocate",
+        "elapsed_ns": 3744139500,
+        "process_cpu_ns": 3749305000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 728334336
+      },
+      {
+        "name": "reflection_roots",
+        "elapsed_ns": 4088196875,
+        "process_cpu_ns": 4093353000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 952811520
+      },
+      {
+        "name": "specialization",
+        "elapsed_ns": 7313278250,
+        "process_cpu_ns": 7315475000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1011646464
+      },
+      {
+        "name": "selection_admission",
+        "elapsed_ns": 43237755416,
+        "process_cpu_ns": 38244363000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1268252672
+      },
+      {
+        "name": "fixed_point",
+        "elapsed_ns": 43250504750,
+        "process_cpu_ns": 38257112000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1268252672
+      },
+      {
+        "name": "selection_materialize",
+        "elapsed_ns": 60974188333,
+        "process_cpu_ns": 54905861000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1268252672
+      },
+      {
+        "name": "host_roots",
+        "elapsed_ns": 62684297208,
+        "process_cpu_ns": 56544604000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1268252672
+      },
+      {
+        "name": "specialization",
+        "elapsed_ns": 62686925416,
+        "process_cpu_ns": 56546165000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1268252672
+      },
+      {
+        "name": "selection_admission",
+        "elapsed_ns": 95834856250,
+        "process_cpu_ns": 85191492000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1268252672
+      },
+      {
+        "name": "fixed_point",
+        "elapsed_ns": 95847650083,
+        "process_cpu_ns": 85204286000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1268252672
+      },
+      {
+        "name": "selection_materialize",
+        "elapsed_ns": 118985288125,
+        "process_cpu_ns": 105393114000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1268252672
+      },
+      {
+        "name": "host_roots",
+        "elapsed_ns": 120312659166,
+        "process_cpu_ns": 106714067000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1268252672
+      },
+      {
+        "name": "restore_identities",
+        "elapsed_ns": 120406408125,
+        "process_cpu_ns": 106804158000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1510555648
+      },
+      {
+        "name": "bind_and_project",
+        "elapsed_ns": 121106940541,
+        "process_cpu_ns": 107498626000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1694711808
+      },
+      {
+        "name": "boxing",
+        "elapsed_ns": 121428668125,
+        "process_cpu_ns": 107820293000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1854881792
+      },
+      {
+        "name": "boxing",
+        "elapsed_ns": 121503516333,
+        "process_cpu_ns": 107894998000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1857044480
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 121505151750,
+        "process_cpu_ns": 107896632000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1857044480
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 122944719000,
+        "process_cpu_ns": 109334713000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 122944840250,
+        "process_cpu_ns": 109334834000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 122949509125,
+        "process_cpu_ns": 109339503000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 122949717583,
+        "process_cpu_ns": 109339686000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 122955088625,
+        "process_cpu_ns": 109344913000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 122956433875,
+        "process_cpu_ns": 109345212000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 123056500666,
+        "process_cpu_ns": 109444461000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 123056843583,
+        "process_cpu_ns": 109444660000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 123083086916,
+        "process_cpu_ns": 109470887000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 123084039125,
+        "process_cpu_ns": 109471173000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 123106211291,
+        "process_cpu_ns": 109493300000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 123106505250,
+        "process_cpu_ns": 109493532000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "assignability_matrix",
+        "elapsed_ns": 123111545583,
+        "process_cpu_ns": 109498563000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 173442911333,
+        "process_cpu_ns": 154603238000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 173455700458,
+        "process_cpu_ns": 154616027000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "reflection_helpers",
+        "elapsed_ns": 173455801333,
+        "process_cpu_ns": 154616128000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "link_finish",
+        "elapsed_ns": 173463802666,
+        "process_cpu_ns": 154624130000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "drop_link_scratch",
+        "elapsed_ns": 173506810583,
+        "process_cpu_ns": 154667118000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "report_options",
+        "elapsed_ns": 173763545375,
+        "process_cpu_ns": 154923853000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "worker_input_snapshot",
+        "elapsed_ns": 173768218416,
+        "process_cpu_ns": 154928526000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1880883200
+      },
+      {
+        "name": "worker_host_init",
+        "elapsed_ns": 173831109583,
+        "process_cpu_ns": 154991417000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1926430720
+      },
+      {
+        "name": "backend_profile",
+        "elapsed_ns": 174080533875,
+        "process_cpu_ns": 155000604000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1928265728
+      },
+      {
+        "name": "backend_admission",
+        "elapsed_ns": 175037106250,
+        "process_cpu_ns": 155955817000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1931132928
+      },
+      {
+        "name": "native_tokens",
+        "elapsed_ns": 175037280083,
+        "process_cpu_ns": 155955990000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1931149312
+      },
+      {
+        "name": "all_body_flow",
+        "elapsed_ns": 175204467250,
+        "process_cpu_ns": 156123177000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1931165696
+      },
+      {
+        "name": "native_data_services",
+        "elapsed_ns": 175523114083,
+        "process_cpu_ns": 156441696000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1977303040
+      },
+      {
+        "name": "verify_projection",
+        "elapsed_ns": 175523756291,
+        "process_cpu_ns": 156442338000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 1977335808
+      },
+      {
+        "name": "original_scope_assembly",
+        "elapsed_ns": 177124203458,
+        "process_cpu_ns": 158033480000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2819244032
+      },
+      {
+        "name": "original_scope_join",
+        "elapsed_ns": 177124296833,
+        "process_cpu_ns": 158033572000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2819244032
+      },
+      {
+        "name": "original_scope_validate",
+        "elapsed_ns": 177290762375,
+        "process_cpu_ns": 158195746000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2902556672
+      },
+      {
+        "name": "original_scope_bind",
+        "elapsed_ns": 214535494416,
+        "process_cpu_ns": 195403343000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2914009088
+      },
+      {
+        "name": "original_scope_refs",
+        "elapsed_ns": 214602443125,
+        "process_cpu_ns": 195470293000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 2914009088
+      },
+      {
+        "name": "combined_typed_verify",
+        "elapsed_ns": 214725207000,
+        "process_cpu_ns": 195593015000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 3080355840
+      },
+      {
+        "name": "native_data_services",
+        "elapsed_ns": 215353765541,
+        "process_cpu_ns": 196221493000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 3080372224
+      },
+      {
+        "name": "declare_method_signatures",
+        "elapsed_ns": 215388895291,
+        "process_cpu_ns": 196256623000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 3080372224
+      },
+      {
+        "name": "native_gc_entry_support",
+        "elapsed_ns": 215399619083,
+        "process_cpu_ns": 196267346000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 3080372224
+      },
+      {
+        "name": "gc_root_maps",
+        "elapsed_ns": 215444362250,
+        "process_cpu_ns": 196312033000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 3080372224
+      },
+      {
+        "name": "entry_and_abi_lowering",
+        "elapsed_ns": 216472992583,
+        "process_cpu_ns": 197340513000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 3080372224
+      },
+      {
+        "name": "entry_slots",
+        "elapsed_ns": 216493771916,
+        "process_cpu_ns": 197361292000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 3080372224
+      },
+      {
+        "name": "emit_trampolines",
+        "elapsed_ns": 216496849291,
+        "process_cpu_ns": 197364370000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 3080372224
+      },
+      {
+        "name": "initial_import_validation",
+        "elapsed_ns": 216891120125,
+        "process_cpu_ns": 197758637000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 3080372224
+      },
+      {
+        "name": "finalize_entry",
+        "elapsed_ns": 216891309708,
+        "process_cpu_ns": 197758827000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 3080372224
+      },
+      {
+        "name": "drop_link_inputs",
+        "elapsed_ns": 216893531791,
+        "process_cpu_ns": 197761049000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 3080372224
+      },
+      {
+        "name": "managed",
+        "elapsed_ns": 217070622041,
+        "process_cpu_ns": 197938139000,
+        "rust_allocations": 0,
+        "rust_requested_bytes": 0,
+        "peak_rss_bytes": 3080372224
+      }
+    ],
+    "workload": [
+      "INPUT http.dll 10 50 770",
+      "INPUT System.Runtime.dll 641 4206 100331",
+      "INPUT Neo.DependencyInjection.Abstractions.dll 46 254 4447",
+      "INPUT Neo.DependencyInjection.dll 11 61 2227",
+      "INPUT System.Data.dll 277 1913 65009",
+      "INPUT System.Networking.dll 61 328 12570",
+      "INPUT System.Web.dll 156 1117 54025",
+      "INPUT Neo.Configuration.Abstractions.dll 13 33 224",
+      "INPUT Neo.Configuration.dll 10 45 1109",
+      "INPUT Neo.Configuration.Json.dll 17 89 2336",
+      "INPUT Neo.Configuration.Toml.dll 5 28 807",
+      "INPUT Neo.Configuration.EnvironmentVariables.dll 4 11 393",
+      "INPUT Neo.Options.Abstractions.dll 7 11 13",
+      "INPUT Neo.Options.dll 19 48 842",
+      "INPUT Neo.Options.Configuration.dll 10 20 271",
+      "INPUT Neo.Logging.Abstractions.dll 21 78 636",
+      "INPUT Neo.Logging.dll 23 103 3046",
+      "INPUT Neo.Logging.Configuration.dll 10 25 724",
+      "INPUT Neo.Localization.Abstractions.dll 11 36 731",
+      "INPUT Neo.Localization.dll 12 55 1434",
+      "INPUT Neo.Web.dll 155 771 29157",
+      "LINK_COUNTS resolutions=64068 visited=8043 generic=5163 full=8041 descriptors=2",
+      "LINK_COUNTS resolutions=64080 visited=8046 generic=5165 full=8044 descriptors=2",
+      "MATRIX assignable 3040 9104",
+      "ENTRIES 9210"
+    ]
+  }
+}

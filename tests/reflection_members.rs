@@ -62,7 +62,10 @@ fn call(name: &str, index: i32, receiver: &str) -> String {
 }
 fn field_call(name: &str, receiver: &str, payload: Option<&str>) -> String {
     let tail = if payload.is_some() { ",Value" } else { "" };
-    format!("ldtoken Model\nldc.i4 0\nldloc {receiver}\n{}call neoCLR.Runtime.Reflection{name}(System.RuntimeTypeHandle,Int32,System.Object{tail})\n", payload.unwrap_or(""))
+    format!(
+        "ldtoken Model\nldc.i4 0\nldloc {receiver}\n{}call neoCLR.Runtime.Reflection{name}(System.RuntimeTypeHandle,Int32,System.Object{tail})\n",
+        payload.unwrap_or("")
+    )
 }
 #[test]
 fn constructor_arguments_method_call_and_field_round_trip() {
@@ -109,7 +112,11 @@ fn constructor_arguments_method_call_and_field_round_trip() {
 fn validation_rejects_invalid_receiver_payload_and_private_fields() {
     let m = invoke(
         MODEL,
-        &field_call("FieldSetCheck", "empty", Some("ldc.i4 1\nvalue.pack Int32\n")),
+        &field_call(
+            "FieldSetCheck",
+            "empty",
+            Some("ldc.i4 1\nvalue.pack Int32\n"),
+        ),
     );
     assert_eq!(run(&m, Limits::default()).unwrap().value, Value::Int32(6));
     let m = invoke(
@@ -118,7 +125,11 @@ fn validation_rejects_invalid_receiver_payload_and_private_fields() {
             "{}{}stloc item\n{}",
             args(1),
             call("ConstructArgs", 0, "empty"),
-            field_call("FieldSetCheck", "item", Some("ldstr \"wrong\"\nvalue.pack String\n"))
+            field_call(
+                "FieldSetCheck",
+                "item",
+                Some("ldstr \"wrong\"\nvalue.pack String\n")
+            )
         ),
     );
     assert_eq!(run(&m, Limits::default()).unwrap().value, Value::Int32(7));
@@ -128,7 +139,11 @@ fn validation_rejects_invalid_receiver_payload_and_private_fields() {
             "{}{}stloc item\n{}",
             args(1),
             call("ConstructArgs", 0, "empty"),
-            field_call("FieldSetCheck", "item", Some("ldstr \"wrong\"\nvalue.pack String\n"))
+            field_call(
+                "FieldSetCheck",
+                "item",
+                Some("ldstr \"wrong\"\nvalue.pack String\n")
+            )
         ),
     );
     assert_eq!(run(&m, Limits::default()).unwrap().value, Value::Int32(3));

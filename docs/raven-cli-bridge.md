@@ -21966,3 +21966,5 @@ check, including the 64-bit zero in `TimerRegistration`. All 15 native
 object-assignment tests passed, including missing-operand rejection. The same
 `ShippingQuoteTests` image built with Raven 21082bd4b passed all three tests
 on the interpreter and macOS ARM64 JIT with this fix over neoCLR 3fc8165d7.
+
+Native builds of `Neo.Humanizer` require Raven’s typed match-result store for a `Never`-returning arm. The compiler preserves the converted value on the verifier-visible call return edge. The Runtime Contract and the runtime fault remain the same. See the [executable control-flow fixture](validation/never/Flow.rvn).

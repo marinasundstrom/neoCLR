@@ -1,0 +1,20 @@
+.module DemandRoots
+.entry Main
+.function neoCLR.Runtime.GCCollect() -> void
+.methodimpl InternalCall
+.end
+.function Read(Int32& value) -> Int32
+call neoCLR.Runtime.GCCollect()
+ldarg value
+ldobj Int32
+ret
+.end
+.function Main() -> Int32
+ldc.i4 42
+heap.new
+ldc.i4 99
+heap.new
+pop
+call Read(Int32&)
+ret
+.end

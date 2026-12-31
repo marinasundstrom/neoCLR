@@ -39,7 +39,7 @@ def rebuild_libraries(run, bundle, output):
     # Preview 13 supplies the primitive bootstrap. Build the exact development
     # compiler required by source attributes and test discovery, then this checkout’s libraries.
     run([sys.executable, ROOT / 'scripts/prepare-native-development-bundle.py', '--bundle', bundle,
-         '--output', output, '--build-compiler', '--compiler-revision', '6ceeb1be8790e105a1394cb99fded41fafad5b4c'], 'development-libraries')
+         '--output', output, '--build-compiler', '--compiler-revision', '8740e4306577bac46c81a811e5a7e879d8e1e6cb'], 'development-libraries', timeout=2400)
     return output / 'bundle'
 
 def serve(command, request, fragmented, cwd, env=None):
@@ -96,8 +96,8 @@ def main():
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     report = dict(passed=False, platform=platform.platform(), cases=[], commands=[])
-    def run(command, name, expected=0):
-        result = subprocess.run(list(map(str, command)), cwd=ROOT, capture_output=True, timeout=600)
+    def run(command, name, expected=0, *, timeout=600):
+        result = subprocess.run(list(map(str, command)), cwd=ROOT, capture_output=True, timeout=timeout)
         (out / (name + '.stdout.log')).write_bytes(result.stdout)
         (out / (name + '.stderr.log')).write_bytes(result.stderr)
         report['commands'].append(dict(command=result.args, exitCode=result.returncode))

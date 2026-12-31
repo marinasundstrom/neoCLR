@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import time
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = 'macos-arm64-console-v1'
@@ -287,7 +288,7 @@ def resolve_project_retention(runtime, assembly, entries, run, modules, resolver
     return path
 
 
-def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, reflection_roots=None, byte_array_limit=65536, http_heap_bytes=1048576, command_timeout=180, https_server=False, reflection_types=None, reflection_constructor_types=None, reflection_method_types=None, http_workers=0, retention_file=None):
+def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, reflection_roots=None, byte_array_limit=65536, http_heap_bytes=1048576, command_timeout=180, https_server=False, reflection_types=None, reflection_constructor_types=None, reflection_method_types=None, http_workers=0, retention_file=None, precompiled=False, modules=()):
     retention_path, retention_entries, retention_digest = project_retention(project, retention_file)
     validate_https_server(https_server, profile, bootstrap_root, (ROOT / 'native-build-kit.json').exists())
     validate_http_workers(http_workers, profile, bootstrap_root, https_server, (ROOT / 'native-build-kit.json').exists())
@@ -316,17 +317,23 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
     elif platform.system() != 'Darwin' or platform.machine() != 'arm64':
         raise ValueError('This profile requires a macOS ARM64 build host')
     compiler = bundle / 'sdk/tools/rvnc/rvnc.dll'
-    for path in (project, compiler, aot, *([reflection_roots] if reflection_roots else [])):
+    for path in (project, *([] if precompiled else [compiler]), aot, *([reflection_roots] if reflection_roots else [])):
         if not path.is_file():
             raise ValueError('Required input is missing: ' + str(path))
-    if project.suffix != '.rvnproj':
+    if not precompiled and project.suffix != '.rvnproj':
         raise ValueError('--project must identify a Raven .rvnproj')
-    for tool in (('dotnet', 'cl', 'dumpbin') if windows else ('dotnet', 'xcrun')):
+    tools = ['cl', 'dumpbin'] if windows else ['xcrun']
+    if not precompiled:
+        tools.append('dotnet')
+    for tool in tools:
         if shutil.which(tool) is None:
             raise ValueError('Required build tool is missing: ' + tool)
     output.mkdir(parents=True, exist_ok=False)
     report = dict(profile=profile, passed=False, project=str(project),
                   host=platform.platform(), httpWorkers=http_workers, httpsServer=https_server, byteArrayLimit=byte_array_limit, httpHeapBytes=http_heap_bytes, commandTimeoutSeconds=command_timeout, bootstrapRoot=bootstrap_root, commands=[], inputs={})
+
+    if precompiled:
+        report['assembly'] = report.pop('project')
 
     def save():
         (output / 'build.json').write_text(json.dumps(report, indent=2) + '\n')
@@ -382,6 +389,10 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         selection = catalog.get('assemblyNames', [])
         if 'System.Diagnostics.Process' in selection:
             core_assemblies.insert(1, 'System.Diagnostics.Process')
+        # Formatting extensions are optional trailing SDK libraries in build order.
+        for optional in ('Neo.Humanizer', 'Neo.Units'):
+            if selection and selection[-1] == optional:
+                selection = selection[:-1]
         options = ('Neo.Options.Abstractions', 'Neo.Options', 'Neo.Options.Configuration')
         if any(name in selection for name in options):
             if any(selection.count(name) != 1 for name in options) or not all(
@@ -450,8 +461,10 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         adapters.append(ROOT / 'tools/native/entry-arguments.c')
         inputs = [ROOT / 'tools/native/interop-host.c', *native_host_sources(), Path(__file__).resolve(), project, catalog_path, aot, *required, *adapters,
                   *base.glob('*.h'), *base.parent.joinpath('aot-scalar').glob('*.h'),
-                  *base.parent.joinpath('aot-fault-details').glob('*.h'),
-                  *compiler.parent.glob('*.dll'), *compiler.parent.glob('*.json')]
+                  *base.parent.joinpath('aot-fault-details').glob('*.h')]
+        if not precompiled:
+            inputs.extend(compiler.parent.glob('*.dll'))
+            inputs.extend(compiler.parent.glob('*.json'))
         if retention_path:
             inputs.append(retention_path)
             report['retentionFile'] = str(retention_path)
@@ -460,13 +473,16 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         report['inputs'] = {str(path): sha(path) for path in inputs}
         if retention_path:
             report['inputs'][str(retention_path)] = retention_digest
-        # Use Raven's evaluated project, including imports and project references.
-        # The current driver reports the root output last, after dependency builds.
-        stdout = run(['dotnet', compiler, 'neoclr', '--project', project], phase='source-compilation')
-        paths = [line.removeprefix('Native build output: ') for line in stdout.splitlines()
-                 if line.startswith('Native build output: ')]
-        if not paths or not Path(paths[-1]).is_absolute() or not Path(paths[-1]).is_file():
-            raise RuntimeError('Raven did not report a valid native project output')
+        if precompiled:
+            paths = [*modules, project]
+        else:
+            # Use Raven's evaluated project, including imports and project references.
+            # The current driver reports the root output last, after dependency builds.
+            stdout = run(['dotnet', compiler, 'neoclr', '--project', project], phase='source-compilation')
+            paths = [line.removeprefix('Native build output: ') for line in stdout.splitlines()
+                     if line.startswith('Native build output: ')]
+            if not paths or not Path(paths[-1]).is_absolute() or not Path(paths[-1]).is_file():
+                raise RuntimeError('Raven did not report a valid native project output')
         assembly = output / 'app.dll'
         shutil.copy2(paths[-1], assembly)
         # Project references are executable dependencies, not merely compiler inputs.
@@ -528,7 +544,9 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
                  '--bind-int32-to-string', '--bind-utf8-text', '--bind-stack-trace', '--native-stack-budget', '--bind-integer-text', '--bind-character-text', '--bind-system-culture', '--bind-environment-platform', '--bind-time-zone-rules']
         if not kit_path.exists():
             flags += ['--bind-cryptography']
-        flags += ['--bind-tls', '--bind-socket-listener']
+        flags += ['--bind-tls']
+        if http or not windows:
+            flags += ['--bind-socket-listener']
         flags += ['--bind-scheduler', '--bind-task-queue', '--bind-timers', '--bind-file-watch']
         flags += ['--bind-runtime-async']
         flags += file_binding_flags(profile)
@@ -681,7 +699,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         pending = output / ('app.pending.exe' if windows else 'app.pending')
         if windows:
             run(['cl', '/nologo', '/W4', '/WX', '/std:c11', '/experimental:c11atomics', '/O2', '/MT',
-                 '/DNEOCLR_NATIVE_GC', *(['/DNEOCLR_FILE_WATCH'] if file_watch else []), *(['/DNEOCLR_NO_DEFAULT_QUEUE'] if no_default_queue else []), *(['/DNEOCLR_MANAGED_TLS'] if managed_tls else []), *(['/DNEOCLR_HTTPS_SERVER'] if https_server else []), '/DNEOCLR_HTTP_HEAP_BYTES=' + str(http_heap_bytes), '/DNEOCLR_NATIVE_BYTE_ARRAY_LIMIT=' + str(byte_array_limit), *(['/DNEOCLR_ENTRY_ARGUMENTS'] if selection.get('entryArguments') else []), *(['/DNEOCLR_HTTP_HOST'] if http or io_host else []), *(['/DNEOCLR_RUNTIME_ASYNC', '/I' + str(ROOT / 'runtime/native/async')] if runtime_async else []), '/I' + str(base), '/Fo' + str(output) + '/',
+                 '/DNEOCLR_NATIVE_GC', *(['/DNEOCLR_FILE_WATCH'] if file_watch else []), *(['/DNEOCLR_NO_DEFAULT_QUEUE'] if no_default_queue else []), *(['/DNEOCLR_MANAGED_TLS'] if managed_tls else []), *(['/DNEOCLR_HTTPS_SERVER'] if https_server else []), '/DNEOCLR_HTTP_HEAP_BYTES=' + str(http_heap_bytes), '/DNEOCLR_NATIVE_BYTE_ARRAY_LIMIT=' + str(byte_array_limit), *(['/DNEOCLR_ENTRY_ARGUMENTS'] if selection.get('entryArguments') else []), *(['/DNEOCLR_HTTP_HOST'] if http or io_host else []), *(['/DNEOCLR_RUNTIME_ASYNC', '/I' + str(ROOT / 'runtime/native/async')] if runtime_async else []), '/I' + str(base), '/I' + str(ROOT / 'runtime/native/memory'), '/Fo' + str(output) + '/',
                  '/Fe:' + str(pending), *adapters, obj, *native_text, *native_tls, *native_crypto, *native_filewatch, '/link', '/STACK:1048576', *(['Ws2_32.lib'] if http or io_host or native_crypto or managed_tls else []),
                  *(['Bcrypt.lib', 'Ntdll.lib', 'Userenv.lib', 'Advapi32.lib', 'Synchronization.lib'] if https_server or native_crypto or managed_tls or file_watch else [])], phase='host-compile-link')
             import re
@@ -720,7 +738,46 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
     return output / ('app.exe' if windows else 'app')
 
 
+def publish(args):
+    assembly = args.assembly.resolve(strict=True)
+    if assembly.suffix.lower() not in ('.dll', '.exe', '.neox'):
+        raise ValueError('publish requires a compiled neoCLR assembly')
+    profile = ('windows-' if args.rid == 'win-x64' else '') + args.profile
+    destination = args.output.resolve() if args.output else assembly.parent / 'publish' / args.rid
+    destination.mkdir(parents=True, exist_ok=True)
+    binary = destination / (assembly.stem + ('.exe' if args.rid == 'win-x64' else ''))
+    if binary.resolve() == assembly:
+        raise ValueError('Output would replace the input assembly')
+    roots = args.reflection_roots.resolve(strict=True) if args.reflection_roots else assembly.with_suffix('.reflection.json')
+    # Stage beside the final path. A failed or overlapping publish cannot leave
+    # a partial native executable in place of the last successful output.
+    with tempfile.TemporaryDirectory(dir=destination) as stage:
+        result = build(assembly, args.bundle.resolve(), args.aot.resolve(), Path(stage) / 'work',
+                       profile=PROFILES[profile], precompiled=True,
+                       modules=[module.resolve(strict=True) for module in args.module],
+                       reflection_roots=roots if roots.is_file() else None)
+        os.replace(result, binary)
+    return binary
+
+
 def main():
+    if sys.argv[1:2] == ['publish']:
+        parser = argparse.ArgumentParser(description='Publish an existing managed executable as native code.')
+        parser.add_argument('-r', dest='rid', choices=('osx-arm64', 'win-x64'), required=True)
+        parser.add_argument('assembly', type=Path)
+        parser.add_argument('-o', dest='output', type=Path)
+        parser.add_argument('--profile', choices=('console', 'http'), default='console')
+        parser.add_argument('--reflection-roots', type=Path)
+        parser.add_argument('--module', type=Path, action='append', default=[])
+        packaged = (ROOT / 'native-build-kit.json').is_file()
+        parser.add_argument('--bundle', type=Path, required=not packaged, default=ROOT / 'bundle')
+        parser.add_argument('--aot', type=Path, required=not packaged, default=ROOT / 'bin/neoclr-codegen')
+        try:
+            print(publish(parser.parse_args(sys.argv[2:])))
+            return 0
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.SubprocessError) as error:
+            print('native publish: ' + str(error), file=sys.stderr)
+            return 1
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--profile', choices=PROFILES, default='console',
                         help='Explicit native service/host profile (default: console)')

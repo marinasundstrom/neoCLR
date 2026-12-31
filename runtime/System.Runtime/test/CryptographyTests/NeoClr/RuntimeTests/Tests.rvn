@@ -114,7 +114,7 @@ func `HMACSHA256 verifies known answers and rejects altered tags`() -> Result<un
 
 [Test]
 func `RandomNumberGenerator accepts empty and writable buffers`() -> Result<unit, TestFailure> {
-    Assert.True(RandomNumberGenerator.Fill(default(Span<byte>)) is Ok, "Default empty fill")?
+    Assert.True(RandomNumberGenerator.Fill(default(Span<byte>)) is Ok(_), "Default empty fill")?
     let empty: byte[] = []
     let output: byte[] = [
         (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0,
@@ -122,13 +122,13 @@ func `RandomNumberGenerator accepts empty and writable buffers`() -> Result<unit
         (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0,
         (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0, (byte)0
     ]
-    Assert.True(RandomNumberGenerator.Fill(empty) is Ok, "Empty fill")?
-    Assert.True(RandomNumberGenerator.Fill(output) is Ok, "Nonempty fill")?
+    Assert.True(RandomNumberGenerator.Fill(empty) is Ok(_), "Empty fill")?
+    Assert.True(RandomNumberGenerator.Fill(output) is Ok(_), "Nonempty fill")?
     output[0] = (byte)165
     output[31] = (byte)166
-    Assert.True(RandomNumberGenerator.Fill(output[1..31]) is Ok, "Fill window")?
+    Assert.True(RandomNumberGenerator.Fill(output[1..31]) is Ok(_), "Fill window")?
     Assert.Equal(165, (int)output[0])?
     Assert.Equal(166, (int)output[31])?
-    Assert.True(RandomNumberGenerator.Fill(output[32..]) is Ok, "Empty end window")?
+    Assert.True(RandomNumberGenerator.Fill(output[32..]) is Ok(_), "Empty end window")?
     return Assert.Equal(32, output.Length)
 }

@@ -2,14 +2,14 @@
 //! Interpreter-only builds do not depend on this crate.
 mod bindings;
 mod boxing;
-mod union_objects;
 mod checked_conversion;
-mod floating_conversion;
 mod class_dispatch;
 mod compiler;
+mod demand_entry;
 mod enum_queries;
 mod erased_values;
 mod fault_details;
+mod floating_conversion;
 mod function_invocation;
 mod inlining;
 mod inspection;
@@ -19,6 +19,7 @@ mod limits;
 mod linking;
 mod load_context;
 mod memory_views;
+mod union_objects;
 // Qualified in focused consumers; not wired into ordinary compilation yet.
 mod frame_cleanup;
 #[allow(dead_code)]
@@ -32,10 +33,10 @@ mod native_layout;
 mod native_memory_profile;
 mod native_raven;
 mod reflection_arrays;
-mod reflection_enums;
 mod reflection_collections;
 mod reflection_construction;
 mod reflection_constructors;
+mod reflection_enums;
 mod reflection_fields;
 mod reflection_metadata;
 mod reflection_properties;
@@ -103,6 +104,8 @@ fn run_internal(
     let _session = HOST
         .lock()
         .map_err(|_| "backend hosting session poisoned")?;
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    let _fact_session = neoclr::framework_facts::Session;
     let mut args = arguments;
     let native_import_count = args.iter().filter(|a| *a == "--native-imports").count();
     if native_import_count > 1 {
@@ -204,6 +207,15 @@ fn run_internal(
             .ok_or("--jit-entry-argument requires UTF-8 text")?;
         jit_arguments.push(std::ffi::CString::new(value)?);
         args.drain(index..=index + 1);
+    }
+    let demand_flag = args.iter().any(|a| a == "--jit-demand");
+    if demand_flag {
+        if args.iter().filter(|a| *a == "--jit-demand").count() != 1
+            || !args.iter().any(|a| a == "--jit-run")
+        {
+            return Err("--jit-demand requires a single policy flag with --jit-run".into());
+        }
+        args.retain(|a| a != "--jit-demand");
     }
     let jit_run = args.iter().any(|a| a == "--jit-run");
     let managed_jit = args
@@ -702,7 +714,10 @@ fn run_internal(
         return Err("--bind-file-watch requires --reference-arena".into());
     }
     if bind_storage
-        && !(compile_system && native_gc && reference_arena && target == compiler::Target::MacosArm64)
+        && !(compile_system
+            && native_gc
+            && reference_arena
+            && target == compiler::Target::MacosArm64)
     {
         return Err("--bind-storage requires the macOS ARM64 managed storage host, --compile-system, --native-gc and --reference-arena".into());
     }
@@ -885,6 +900,34 @@ fn run_internal(
             ))?
         );
         return Ok(0);
+    }
+    if demand_flag || std::env::var_os("NEOCLR_DEMAND_ASYNC_ENTRY").is_some() {
+        if !jit_run
+            || !closed
+            || dependencies.is_empty()
+            || (!demand_flag && std::env::var("NEOCLR_JIT_LAZY").as_deref() != Ok("1"))
+        {
+            return Err("demand async entry requires an explicit LazyJIT load set".into());
+        }
+        if demand_flag
+            && context
+                .as_ref()
+                .is_some_and(|c| c.reflection_roots.is_some())
+        {
+            return Err("--jit-demand retains loaded reflection metadata; --reflection-roots applies to closed-image JIT".into());
+        }
+        if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+            return Err("JIT execution currently requires macOS ARM64".into());
+        }
+        let trace = !demand_flag || std::env::var_os("NEOCLR_DEMAND_TRACE").is_some();
+        return demand_entry::run(
+            &input,
+            &dependencies,
+            root,
+            context.as_ref(),
+            &jit_arguments,
+            trace,
+        );
     }
     let selection_started = std::time::Instant::now();
     let selection = if closed {

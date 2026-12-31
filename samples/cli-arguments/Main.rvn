@@ -1,0 +1,7 @@
+import System.*
+
+func Main(args: string[]) {
+    for argument in args {
+        Console.WriteLine(argument)
+    }
+}

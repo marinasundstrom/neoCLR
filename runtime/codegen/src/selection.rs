@@ -30,7 +30,10 @@ pub(crate) fn scalar_array_element(t: &Type) -> bool {
 /// type in signatures, array backing identity and element load/store checking.
 pub(crate) fn enum_array_element(module: &neoclr::Module, t: &Type) -> bool {
     module.type_definition(t).is_some_and(|definition| {
-        definition.enum_info.as_ref().is_some_and(|info| info.underlying == Type::Int32)
+        definition
+            .enum_info
+            .as_ref()
+            .is_some_and(|info| info.underlying == Type::Int32)
     })
 }
 
@@ -48,7 +51,10 @@ pub(crate) fn supports_array_backing(module: &neoclr::Module, element: &Type) ->
             if let Some(info) = &definition.enum_info {
                 return info.underlying == Type::Int32;
             }
-            matches!(definition.representation, Representation::Record | Representation::Interface)
+            matches!(
+                definition.representation,
+                Representation::Record | Representation::Interface
+            )
         })
 }
 
@@ -812,7 +818,10 @@ fn dynamic_result_boxes<'a>(
     input: &'a neoclr::Module,
     reached: &BTreeSet<usize>,
 ) -> BTreeSet<&'a str> {
-    if !reached.iter().any(|&i| input.functions[i].name == "neoCLR.Runtime.InvokeFunction") {
+    if !reached
+        .iter()
+        .any(|&i| input.functions[i].name == "neoCLR.Runtime.InvokeFunction")
+    {
         return BTreeSet::new();
     }
     let mut values = BTreeSet::new();
@@ -1469,10 +1478,8 @@ fn select_validated_inventory(
     // Source-wide boxing may have kept its conformance alive before reachability;
     // only explicit boxes or dynamic invocation result boxes in selected bodies
     // require executable interface views.
-    let invocation_boxes = dynamic_result_boxes(
-        &projected,
-        &(0..projected.functions.len()).collect(),
-    );
+    let invocation_boxes =
+        dynamic_result_boxes(&projected, &(0..projected.functions.len()).collect());
     let boxed_values: BTreeSet<_> = projected
         .functions
         .iter()
@@ -1539,7 +1546,8 @@ fn select_validated_inventory(
     let mut char_dispatch = vec![];
     let mut scalar_dispatch = vec![];
     for (compiled, source) in rows.iter().enumerate() {
-        for (primitive, target) in scalar_interface_targets(input, *source, &receivers.primitives)? {
+        for (primitive, target) in scalar_interface_targets(input, *source, &receivers.primitives)?
+        {
             scalar_dispatch.push(json!({"contractCompiledIndex":compiled,"primitive":primitive,"functionCompiledIndex":rows.binary_search(&target).unwrap()}));
         }
         if let Some(target) = string_dispatch_target(input, *source)? {
@@ -1554,12 +1562,7 @@ fn select_validated_inventory(
         let display = object_dispatch_contract(&input.functions[*source]);
         let class = class_contract(input, &input.functions[*source]);
         if interface_contract(input, &input.functions[*source]) || display || class {
-            let targets = dispatch_targets(
-                &mut relations,
-                *source,
-                &receivers,
-                None,
-            )?;
+            let targets = dispatch_targets(&mut relations, *source, &receivers, None)?;
             let inventory = if display {
                 &mut object_dispatch
             } else if class {
@@ -1604,7 +1607,8 @@ mod composition_admission_tests {
 
     #[test]
     fn dynamic_result_views_require_a_reachable_invoker() {
-        let module = neoclr::assemble(r#"
+        let module = neoclr::assemble(
+            r#"
 .module DynamicResultRoots
 .type class System.Object
 .end
@@ -1626,22 +1630,32 @@ ret
 .function neoCLR.Runtime.InvokeFunctionCheck(System.Object, arrayref<System.Object>) -> Int32
 .methodimpl InternalCall
 .end
-"#).unwrap();
-        let find = |name| module.functions.iter().position(|f| f.name == name).unwrap();
+"#,
+        )
+        .unwrap();
+        let find = |name| {
+            module
+                .functions
+                .iter()
+                .position(|f| f.name == name)
+                .unwrap()
+        };
         let bound = find("Bound");
         let invoke = find("neoCLR.Runtime.InvokeFunction");
         let check = find("neoCLR.Runtime.InvokeFunctionCheck");
         assert!(dynamic_result_boxes(&module, &BTreeSet::from([bound])).is_empty());
         assert!(dynamic_result_boxes(&module, &BTreeSet::from([bound, check])).is_empty());
         assert!(dynamic_result_boxes(&module, &BTreeSet::from([invoke])).is_empty());
-        assert_eq!(dynamic_result_boxes(&module, &BTreeSet::from([bound, invoke])),
-            BTreeSet::from(["Payload"]));
+        assert_eq!(
+            dynamic_result_boxes(&module, &BTreeSet::from([bound, invoke])),
+            BTreeSet::from(["Payload"])
+        );
     }
-
 
     #[test]
     fn box_diagnostics_follow_the_contract_that_needs_the_receiver() {
-        let mut module = neoclr::assemble(r#"
+        let mut module = neoclr::assemble(
+            r#"
 .module BoxDiagnostics
 .type class System.Object
 .method instance virtual ToString() -> String
@@ -1657,8 +1671,16 @@ ret
 ldc.i4 0
 ret
 .end
-"#).unwrap();
-        let method = |name| module.functions.iter().position(|f| f.name == name).unwrap();
+"#,
+        )
+        .unwrap();
+        let method = |name| {
+            module
+                .functions
+                .iter()
+                .position(|f| f.name == name)
+                .unwrap()
+        };
         let display = method("System.Object.ToString");
         let interface = method("Format.Render");
         let main = method("Main");
@@ -1670,10 +1692,19 @@ ret
         ];
         let receivers = DispatchReceivers::scan(&module, &BTreeSet::from([main]), None, &[]);
         let mut relations = DispatchRelations::new(&module);
-        assert!(dispatch_targets(&mut relations, main, &receivers, None).unwrap().is_empty());
+        assert!(
+            dispatch_targets(&mut relations, main, &receivers, None)
+                .unwrap()
+                .is_empty()
+        );
         for (contract, pc) in [(display, 0), (interface, 1)] {
             let error = dispatch_targets(&mut relations, contract, &receivers, None).unwrap_err();
-            assert!(error.to_string().ends_with(&format!("in Main at instruction {pc}")), "{error}");
+            assert!(
+                error
+                    .to_string()
+                    .ends_with(&format!("in Main at instruction {pc}")),
+                "{error}"
+            );
         }
     }
 

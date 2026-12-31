@@ -37,9 +37,9 @@ def main():
     http = load('http_prerequisite', ROOT/'scripts/validate-native-http-project.py')
     report = dict(passed=False, scope='scheduler-wait-benchmark' if args.benchmark_waits else 'root-observation-benchmark' if args.benchmark_roots else 'http-and-ssl-streams' if args.http_focus else 'full', commands=[])
 
-    def run(command, name):
+    def run(command, name, *, timeout=1200):
         print('START '+name, flush=True)
-        result = subprocess.run(list(map(str, command)), cwd=ROOT, capture_output=True, timeout=1200)
+        result = subprocess.run(list(map(str, command)), cwd=ROOT, capture_output=True, timeout=timeout)
         (out/(name+'.stdout.log')).write_bytes(result.stdout)
         (out/(name+'.stderr.log')).write_bytes(result.stderr)
         report['commands'].append(dict(command=result.args, exitCode=result.returncode))
@@ -79,7 +79,7 @@ def main():
              '--output', out/'native'], 'native-recipe')
         run([sys.executable, ROOT/'scripts/prepare-jit-bundle.py', '--bundle', bundle,
              '--runtime', ROOT/'target/release/neoclr.exe', '--jit-compiler', jit,
-             '--host-recipe', out/'native/build.json', '--output', out/'jit-install'], 'prepare-default-jit')
+             '--host-recipe', out/'native/build.json', '--output', out/'jit-install'], 'prepare-installed-jit')
         installed = out/'jit-install/bundle'
         if args.benchmark_roots or args.benchmark_waits:
             run([sys.executable, ROOT/'benchmarks/http-server/windows-root-observation.py',
@@ -101,15 +101,15 @@ def main():
                  '--bundle', installed, '--aot', jit, '--output', out/'tls-streams'], 'tls-streams')
             run([sys.executable, ROOT/'docs/experiments/jit-http/verify.py', '--bundle', installed,
                  '--windows-build', out/'native/build.json', '--default-cli', '--mode', 'jit',
-                 '--output', out/'http'], 'http-default-jit')
+                 '--output', out/'http'], 'http-installed-jit')
             report['passed'] = True
             return
         run([sys.executable, ROOT/'docs/experiments/native-cryptography/validate-bundle.py',
-             '--bundle', installed, '--output', out/'cryptography'], 'cryptography-default-jit')
+             '--bundle', installed, '--output', out/'cryptography'], 'cryptography-installed-jit')
         run([sys.executable, ROOT/'docs/experiments/native-cryptography/validate-project.py',
              '--bundle', installed, '--aot', jit, '--output', out/'cryptography-project'], 'cryptography-project')
         run([sys.executable, ROOT/'docs/experiments/shared-tls/validate-bundle.py',
-             '--bundle', installed, '--output', out/'tls-ownership'], 'tls-default-jit')
+             '--bundle', installed, '--output', out/'tls-ownership'], 'tls-installed-jit')
         run([sys.executable, ROOT/'docs/experiments/shared-tls/validate-project.py',
              '--bundle', installed, '--aot', jit, '--output', out/'tls-project'], 'tls-project')
         run([sys.executable, ROOT/'docs/experiments/shared-tls/validate-streams.py',
@@ -124,10 +124,10 @@ def main():
              '--output', out/'public-cryptography'], 'public-cryptography')
         run([sys.executable, ROOT/'docs/experiments/jit-http/verify.py', '--bundle', installed,
              '--windows-build', out/'native/build.json', '--default-cli', '--mode', 'jit',
-             '--output', out/'http'], 'http-default-jit')
+             '--output', out/'http'], 'http-installed-jit')
         run([sys.executable, ROOT/'scripts/test-runtime-library.py', '--bundle', installed,
              '--suite', 'collections', '--suite', 'json-dom', '--suite', 'encoding-streams',
-             '--suite', 'index-range', '--suite', 'zoned-time-parsing', '--suite', 'runner-contract', '--output', out/'framework'], 'framework-default-jit')
+             '--suite', 'index-range', '--suite', 'zoned-time-parsing', '--suite', 'runner-contract', '--output', out/'framework'], 'framework-installed-jit')
         libraries = json.loads((installed/'lib/bundle.json').read_text())
         interpreted_context = ['--execution', 'interpreter', '--instructions', '100000000',
                                '--system', installed/'lib'/libraries['runtimeSeed'],
@@ -147,7 +147,7 @@ def main():
                  '--project', source/'App.rvnproj', '--bundle', installed, '--aot', jit,
                  '--output', native], name+'-build')
             for mode, command in [
-                ('jit', [installed/'bin/neoclr.exe', 'run', native/'app.dll']),
+                ('jit', [installed/'bin/neoclr.exe', 'run', native/'app.dll', '--execution', 'closed-jit']),
                 ('aot', [native/'app.exe']),
                 ('interpreter', [installed/'bin/neoclr.exe', 'run', native/'app.dll', *interpreted_context]),
             ]:

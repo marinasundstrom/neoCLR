@@ -1,6 +1,7 @@
 mod debug_terminal;
 mod disassembler;
 mod jit_cli;
+mod publish_cli;
 use neoclr::{ExecutionOptions, StdioConsole, assemble, load};
 use std::{
     env, fs,
@@ -12,7 +13,8 @@ const USAGE: &str = "Usage:
   neoclr disassemble <metadata-input> [output]
   neoclr emit-il <source.neo> [output.neoil]
   neoclr assemble <source.neoil> <output> [--format json|neox] [--module <input>]... [--system <input>]
-  neoclr run <input> [--execution interpreter|jit] [--jit-host <library>] [--jit-compiler <tool>] [--reflection-roots <file.json>] [System.neo.json] [--module <input>]... [--system <input>] [--gc mark-sweep] [--gc-stats] [--gc-events] [--show-result] [--instructions <positive-count>] [--array-elements <positive-count>] [--array-bytes <positive-count>] [-- <guest-argument>...]
+  neoclr publish -r <osx-arm64|win-x64> <executable-path> [--module <dependency>]...
+  neoclr run [--interpreter] <input> [--execution interpreter|jit|closed-jit] [--jit-host <library>] [--jit-compiler <tool>] [--reflection-roots <file.json>] [System.neo.json] [--module <input>]... [--system <input>] [--gc mark-sweep] [--gc-stats] [--gc-events] [--show-result] [--instructions <positive-count>] [--array-elements <positive-count>] [--array-bytes <positive-count>] [-- <guest-argument>...]
   neoclr debug <input> [--module <input>]... [--system <input>] [-- <guest-argument>...]
   neoclr check <input> [--module <input>]... [--system <input>]
   neoclr verify <input> [--module <input>]... [--system <input>]
@@ -114,28 +116,50 @@ fn emit_il(args: &[String]) -> Result<Vec<String>, String> {
 
 fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String> {
     let command = args.first().map(String::as_str).ok_or(USAGE)?;
+    if args == ["--help"]
+        || args == ["-h"]
+        || (command == "run" && args.len() == 2 && matches!(args[1].as_str(), "-h" | "--help"))
+    {
+        return Ok(vec![USAGE.into()]);
+    }
+    if command == "publish" && args.len() == 2 && matches!(args[1].as_str(), "-h" | "--help") {
+        return Ok(vec![publish_cli::USAGE.into()]);
+    }
     if command == "disassemble" {
         return disassembler::execute(args);
     }
     if command == "emit-il" {
         return emit_il(args);
     }
+    if command == "publish" {
+        return publish_cli::execute(&args[1..]);
+    }
+    let interpreter_prefix = command == "run" && args.get(1).is_some_and(|s| s == "--interpreter");
+    let input_index = if interpreter_prefix { 2 } else { 1 };
     if !matches!(command, "assemble" | "run" | "debug" | "check" | "verify") {
         return Err(USAGE.into());
     }
-    let required = if command == "assemble" { 3 } else { 2 };
-    if args.len() < required || args[1..required].iter().any(|s| s.starts_with("--")) {
+    let required = if command == "assemble" {
+        3
+    } else {
+        input_index + 1
+    };
+    if args.len() < required
+        || args[input_index..required]
+            .iter()
+            .any(|s| s.starts_with("--"))
+    {
         return Err(USAGE.into());
     }
-    let mut guest_arguments = vec![args[1].clone()];
-    let mut paths = vec![args[1].as_str()];
+    let mut guest_arguments = vec![args[input_index].clone()];
+    let mut paths = vec![args[input_index].as_str()];
     let mut system_path = None;
     let mut object_root_path = None;
     let mut garbage_collector = None;
     let mut gc_stats = false;
     let mut gc_events = false;
     let mut show_result = false;
-    let mut execution_mode = None;
+    let mut execution_mode = interpreter_prefix.then_some("interpreter");
     let mut jit_host = None;
     let mut jit_compiler = None;
     let mut reflection_roots = None;
@@ -159,12 +183,20 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
                         .parse::<neoclr::GarbageCollector>()?,
                 );
             }
+            "--interpreter" if command == "run" && execution_mode.is_none() => {
+                execution_mode = Some("interpreter");
+            }
             "--execution" if command == "run" && execution_mode.is_none() => {
                 execution_mode = Some(
                     options
                         .next()
-                        .filter(|value| matches!(value.as_str(), "interpreter" | "jit"))
-                        .ok_or("Expected --execution interpreter or jit")?
+                        .filter(|value| {
+                            matches!(
+                                value.as_str(),
+                                "interpreter" | "jit" | "closed-jit" | "demand-jit"
+                            )
+                        })
+                        .ok_or("Expected --execution interpreter, jit or closed-jit")?
                         .as_str(),
                 );
             }
@@ -247,7 +279,8 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
                     options
                         .next()
                         .filter(|path| !path.starts_with("--"))
-                        .ok_or("Missing module input for --object-root")?,
+                        .ok_or("Missing module input for --object-root")?
+                        .as_str(),
                 );
             }
             "--module" | "--system" => {
@@ -268,25 +301,28 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
         }
     }
 
-    if command == "run" && execution_mode.unwrap_or(jit_cli::default_execution()) == "jit" {
+    let execution = execution_mode.unwrap_or("jit");
+    if command == "run" && matches!(execution, "jit" | "closed-jit" | "demand-jit") {
         if gc_stats
             || gc_events
             || show_result
-            || instruction_limit.is_some()
+            || (execution == "closed-jit" && instruction_limit.is_some())
             || array_element_limit.is_some()
             || array_byte_limit.is_some()
         {
-            return Err("JIT does not support interpreter diagnostics or instruction/array limits; select --execution interpreter for these options".into());
+            return Err("This execution policy does not support the requested diagnostics or limits; use --interpreter for array limits and --instructions with JIT or interpreter".into());
         }
         *exit_status = jit_cli::run(
-            &args[1],
+            execution != "closed-jit",
+            paths[0],
             &paths[1..],
             system_path,
-            object_root_path.map(String::as_str),
+            object_root_path,
             jit_host,
             jit_compiler,
             reflection_roots,
             garbage_collector,
+            instruction_limit,
             &guest_arguments[1..],
         )?;
         return Ok(Vec::new());
@@ -298,6 +334,39 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
     }
     if jit_host.is_some() || jit_compiler.is_some() {
         return Err("--jit-host and --jit-compiler require --execution jit".into());
+    }
+    // A standalone artifact can still carry its own load set. An installed SDK
+    // supplies the same framework references for either execution engine.
+    let installed;
+    if command == "run"
+        && system_path.is_none()
+        && object_root_path.is_none()
+        && matches!(
+            std::path::Path::new(paths[0])
+                .extension()
+                .and_then(|e| e.to_str()),
+            Some("dll" | "exe" | "neox")
+        )
+    {
+        let executable = env::current_exe().map_err(|e| e.to_string())?;
+        let libraries = executable
+            .parent()
+            .ok_or("Cannot locate runtime installation")?
+            .join("../lib");
+        if libraries.join("bundle.json").is_file() {
+            installed = jit_cli::load_set(&libraries, &paths[1..], None, None)?;
+            paths.truncate(1);
+            for module in &installed.modules {
+                paths.push(module.to_str().ok_or("Non-UTF-8 library path")?);
+            }
+            system_path = Some(installed.system.to_str().ok_or("Non-UTF-8 seed path")?);
+            object_root_path = Some(
+                installed
+                    .object_root
+                    .to_str()
+                    .ok_or("Non-UTF-8 Object library path")?,
+            );
+        }
     }
     let root_input_index = if let Some(root_path) = object_root_path {
         if system_path.is_none() {

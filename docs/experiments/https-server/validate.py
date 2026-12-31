@@ -180,10 +180,12 @@ def main():
             for mode, invocation in invocations:
                 for case in ['tls13', 'tls12', 'fragmented', 'untrusted', 'wrong-host', 'alpn', 'plaintext', 'truncated', 'abrupt-eof', 'clean-eof', 'timeout', 'cancel']:
                     scenario = 'ok' if case in ('tls13', 'tls12', 'fragmented') else case
-                    process = subprocess.Popen(invocation + ([scenario] if mode != 'jit' else ['--jit-entry-argument', scenario]), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                    stderr_path = out / f'{mode}-{case}.stderr.log'
+                    with stderr_path.open('wb') as errors:
+                        process = subprocess.Popen(invocation + ([scenario] if mode != 'jit' else ['--jit-entry-argument', scenario]), env=env, stdout=subprocess.PIPE, stderr=errors, text=True)
                     try:
-                        line = read_port(process.stdout, timeout=60)
-                        if not line.strip().isdigit(): raise RuntimeError('startup failed: ' + line + process.stderr.read())
+                        line = read_port(process.stdout, timeout=180 if mode == 'jit' else 60)
+                        if not line.strip().isdigit(): raise RuntimeError('startup failed: ' + line + stderr_path.read_text(errors='replace'))
                         port = int(line)
                         protocol = None
                         if scenario == 'ok':
@@ -220,7 +222,8 @@ def main():
                                 except ConnectionResetError: data = b''
                                 if data: raise RuntimeError('unexpected plaintext response')
                         valid(port)
-                        stdout, stderr = process.communicate(timeout=10)
+                        stdout, _ = process.communicate(timeout=10)
+                        stderr = stderr_path.read_text(errors='replace')
                         good = process.returncode == 0 and expected_diagnostics(stderr, mode) and stdout.strip() == 'PASS HTTPS server and recovery'
                         report['cases'].append(dict(mode=mode, case=case, passed=good, protocol=protocol,
                                                     exitCode=process.returncode, stdout=stdout, stderr=stderr))

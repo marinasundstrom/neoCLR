@@ -78,9 +78,9 @@ fn reuse_selected_host_roots(
             return Ok(false);
         }
         super::specialization::validate_host_root(joined, source)?;
-        let Ok(i) = functions.binary_search_by_key(&(source as u64), |row| {
-            row["sourceIndex"].as_u64().unwrap()
-        }) else {
+        let Ok(i) = functions
+            .binary_search_by_key(&(source as u64), |row| row["sourceIndex"].as_u64().unwrap())
+        else {
             return Ok(false);
         };
         let row = &functions[i];
@@ -100,46 +100,9 @@ pub fn prepare(
     root: &str,
     context: Option<&RuntimeContext>,
 ) -> Result<(neoclr::Module, Value), Error> {
-    if dependencies.is_empty() {
-        return Err("explicit load sets require at least one dependency".into());
-    }
-    if app.functions.iter().filter(|f| f.name == root).count() != 1 {
-        return Err("load-set root must resolve uniquely inside the application".into());
-    }
-    let mut inputs: Vec<_> = std::iter::once(app).chain(dependencies).collect();
-    check_inventory_size(
-        inputs.iter().map(|m| m.functions.len()).sum(),
-        inputs.iter().map(|m| m.types.len()).sum(),
-        false,
-    )?;
-    for input in &inputs {
-        super::selection::validate_source(input, true)?;
-    }
-    // This checks reference lists/revisions, source access, signatures, field access,
-    // definite initialization and borrows in the ORIGINAL scopes, including all bodies.
-    let system = if let Some(context) = context {
-        super::selection::validate_source(&context.system, true)?;
-        &context.system
-    } else {
-        neoclr::library::system().map_err(|e| e.to_string())?
-    };
+    let (program, inputs, system) = verified_inputs(app, dependencies, root, context)?;
+    drop(program);
     let compile_system = context.is_some_and(|c| c.compile_system);
-    if compile_system {
-        inputs.push(system);
-        check_inventory_size(
-            inputs.iter().map(|m| m.functions.len()).sum(),
-            inputs.iter().map(|m| m.types.len()).sum(),
-            true,
-        )?;
-    }
-    let program = if let Some(object_root) = context.and_then(|c| c.object_root.as_ref()) {
-        neoclr::LoadedProgram::with_modules_and_object_root(app, system, dependencies, object_root)
-    } else {
-        neoclr::LoadedProgram::with_modules(app, system, dependencies)
-    };
-    program
-        .and_then(|p| p.verify())
-        .map_err(|e| e.to_string())?;
 
     let mut joined = app.clone();
     joined.format = inputs
@@ -203,8 +166,9 @@ pub fn prepare(
     // a scoped TypeRef is not a different owner from its resolved definition.
     joined = neoclr::native_metadata::normalize_scoped_types(&source_metadata, &joined)
         .map_err(|e| e.to_string())?;
-    source_metadata = neoclr::native_metadata::normalize_scoped_types(&source_metadata, &source_metadata)
-        .map_err(|e| e.to_string())?;
+    source_metadata =
+        neoclr::native_metadata::normalize_scoped_types(&source_metadata, &source_metadata)
+            .map_err(|e| e.to_string())?;
     let method_id = |i| MemberId {
         module: app.name.clone(),
         revision: app.revision.clone(),
@@ -235,9 +199,13 @@ pub fn prepare(
             if target.import.is_some() {
                 let resolved = neoclr::native_metadata::function_target(&source_metadata, target)
                     .map_err(|e| e.to_string())?;
-                let id = resolved.definition.as_ref()
+                let id = resolved
+                    .definition
+                    .as_ref()
                     .ok_or("explicit mapping has no declaration identity")?;
-                let index = methods.iter().position(|candidate| candidate == id)
+                let index = methods
+                    .iter()
+                    .position(|candidate| candidate == id)
                     .ok_or("explicit mapping targets an unsupplied definition")?;
                 target.definition = Some(method_id(index));
                 target.import = None;
@@ -706,8 +674,7 @@ pub fn prepare(
                 f.name.as_str(),
                 "neoCLR.Runtime.ReflectionArrayCreate" | "neoCLR.Runtime.ReflectionArrayAllocate"
             )
-        })
-    {
+        }) {
         let getter = super::reflection_arrays::support_root(&joined)?;
         let mut roots: Vec<_> = report["hostRoots"]
             .as_array()
@@ -826,7 +793,9 @@ pub fn prepare(
     }
     let mut verified_relationships = vec![];
     for row in report["types"].as_array().unwrap() {
-        if row["lexicalOnly"] == true { continue; }
+        if row["lexicalOnly"] == true {
+            continue;
+        }
         let index = row["sourceIndex"].as_u64().unwrap() as usize;
         if relationships[index].is_empty() {
             continue;
@@ -2413,4 +2382,64 @@ mod explicit_retention_analysis_tests {
             retained_analysis_bodies(&source, &source, &definitions, &methods, &invalid).is_err()
         );
     }
+}
+
+pub(crate) fn verified_inputs<'a>(
+    app: &'a neoclr::Module,
+    dependencies: &'a [neoclr::Module],
+    root: &str,
+    context: Option<&'a RuntimeContext>,
+) -> Result<
+    (
+        neoclr::LoadedProgram,
+        Vec<&'a neoclr::Module>,
+        &'a neoclr::Module,
+    ),
+    Error,
+> {
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    neoclr::framework_facts::start_validation();
+    if dependencies.is_empty() {
+        return Err("explicit load sets require at least one dependency".into());
+    }
+    if app.functions.iter().filter(|f| f.name == root).count() != 1 {
+        return Err("load-set root must resolve uniquely inside the application".into());
+    }
+    let mut inputs: Vec<_> = std::iter::once(app).chain(dependencies).collect();
+    check_inventory_size(
+        inputs.iter().map(|m| m.functions.len()).sum(),
+        inputs.iter().map(|m| m.types.len()).sum(),
+        false,
+    )?;
+    for input in &inputs {
+        super::selection::validate_source(input, true)?;
+    }
+    // This checks reference lists/revisions, source access, signatures, field access,
+    // definite initialization and borrows in the ORIGINAL scopes, including all bodies.
+    let system = if let Some(context) = context {
+        super::selection::validate_source(&context.system, true)?;
+        &context.system
+    } else {
+        neoclr::library::system().map_err(|e| e.to_string())?
+    };
+    let compile_system = context.is_some_and(|c| c.compile_system);
+    if compile_system {
+        inputs.push(system);
+        check_inventory_size(
+            inputs.iter().map(|m| m.functions.len()).sum(),
+            inputs.iter().map(|m| m.types.len()).sum(),
+            true,
+        )?;
+    }
+    let program = if let Some(object_root) = context.and_then(|c| c.object_root.as_ref()) {
+        neoclr::LoadedProgram::with_modules_and_object_root(app, system, dependencies, object_root)
+    } else {
+        neoclr::LoadedProgram::with_modules(app, system, dependencies)
+    };
+    let program = program.map_err(|e| e.to_string())?;
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    neoclr::framework_facts::verify(&program)?;
+    #[cfg(not(all(target_os = "macos", feature = "experimental-framework-facts")))]
+    program.verify().map_err(|e| e.to_string())?;
+    Ok((program, inputs, system))
 }

@@ -182,6 +182,36 @@ pub(super) fn decode_with_types(
     })
 }
 
+// Compiler annotation data, not an executable custom-attribute constructor.
+pub(super) fn nullable(
+    signature: &[u8],
+    data: &[u8],
+    position: i32,
+) -> Result<crate::metadata_origin::NullableAnnotation, Fault> {
+    let uniform = signature == [0x20, 1, 1, 5];
+    if !uniform && signature != [0x20, 1, 1, 0x1d, 5] {
+        return Err(invalid("invalid nullable constructor"));
+    }
+    let mut c = Cursor::new(data);
+    if c.u16()? != 1 {
+        return Err(invalid("invalid nullable prolog"));
+    }
+    let count = if uniform { 1 } else { c.u32()? as usize };
+    if !(1..=4096).contains(&count) {
+        return Err(invalid("invalid nullable flag count"));
+    }
+    let flags = c.take(count)?.to_vec();
+    if flags.iter().any(|flag| *flag > 2) || c.u16()? != 0 {
+        return Err(invalid("invalid nullable flags/trailer"));
+    }
+    c.end()?;
+    Ok(crate::metadata_origin::NullableAnnotation {
+        position,
+        flags,
+        uniform,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -342,34 +372,4 @@ mod tests {
             assert!(decode(ctor(&[0x20, 0, 1]), blob).is_err(), "{blob:?}");
         }
     }
-}
-
-// Compiler annotation data, not an executable custom-attribute constructor.
-pub(super) fn nullable(
-    signature: &[u8],
-    data: &[u8],
-    position: i32,
-) -> Result<crate::metadata_origin::NullableAnnotation, Fault> {
-    let uniform = signature == [0x20, 1, 1, 5];
-    if !uniform && signature != [0x20, 1, 1, 0x1d, 5] {
-        return Err(invalid("invalid nullable constructor"));
-    }
-    let mut c = Cursor::new(data);
-    if c.u16()? != 1 {
-        return Err(invalid("invalid nullable prolog"));
-    }
-    let count = if uniform { 1 } else { c.u32()? as usize };
-    if !(1..=4096).contains(&count) {
-        return Err(invalid("invalid nullable flag count"));
-    }
-    let flags = c.take(count)?.to_vec();
-    if flags.iter().any(|flag| *flag > 2) || c.u16()? != 0 {
-        return Err(invalid("invalid nullable flags/trailer"));
-    }
-    c.end()?;
-    Ok(crate::metadata_origin::NullableAnnotation {
-        position,
-        flags,
-        uniform,
-    })
 }

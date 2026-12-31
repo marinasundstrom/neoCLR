@@ -1,0 +1,3247 @@
+{
+  "reference": "ed625f6e6",
+  "runs": {
+    "allocations-home": {
+      "binary": "4914f8c8b86f4edf4c813a5bfc105d7096555aa36f339fdfdcb583c63cf45f95",
+      "cpu_s": 12.217913999999999,
+      "rss_mib": 701.046875,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.21154775,
+          "descriptors": 120,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1281
+        },
+        "listener_announcement": {
+          "seconds": 5.211551208,
+          "descriptors": 120,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1281,
+          "allocator_calls_requested_bytes": [
+            50906273,
+            13191782637
+          ]
+        },
+        "first_page": {
+          "seconds": 5.464307292,
+          "descriptors": 159,
+          "prepared": 1870,
+          "dispatch": 235,
+          "compiled": 37,
+          "materialized": 2178,
+          "source_host_methods": 1833,
+          "allocator_calls_requested_bytes": [
+            52906953,
+            13570844809
+          ]
+        },
+        "first_quote": {
+          "seconds": 6.158579042,
+          "descriptors": 282,
+          "prepared": 2488,
+          "dispatch": 278,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2421,
+          "allocator_calls_requested_bytes": [
+            57925870,
+            14476385632
+          ]
+        },
+        "repeat_page": {
+          "seconds": 6.414839875,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            59993235,
+            14862485182
+          ]
+        },
+        "repeat_quote": {
+          "seconds": 7.0567237920000006,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            64948545,
+            15751067077
+          ]
+        },
+        "sustained": {
+          "seconds": 7.921197875000001,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            71972628,
+            17025704990
+          ]
+        },
+        "route_start": {
+          "seconds": 7.921269000000001,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            71972893,
+            17025745538
+          ]
+        },
+        "route_end": {
+          "seconds": 10.550485875,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            94112836,
+            20987019609
+          ]
+        }
+      },
+      "warm_home_ms": 242.734542,
+      "warm_quote_ms": 621.6458340000006,
+      "sequential_rps": 2.3137961660527084,
+      "route_cpu_s": 2.629999999999999,
+      "route_elapsed_s": 2.621579875,
+      "route_requests": 12,
+      "concurrent_requests": 4
+    },
+    "allocations-quote": {
+      "binary": "4914f8c8b86f4edf4c813a5bfc105d7096555aa36f339fdfdcb583c63cf45f95",
+      "cpu_s": 17.102696,
+      "rss_mib": 698.0625,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.228857165999999,
+          "descriptors": 120,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1281
+        },
+        "listener_announcement": {
+          "seconds": 5.22886025,
+          "descriptors": 120,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1281,
+          "allocator_calls_requested_bytes": [
+            50906447,
+            13191813159
+          ]
+        },
+        "first_page": {
+          "seconds": 5.486640124999999,
+          "descriptors": 159,
+          "prepared": 1870,
+          "dispatch": 235,
+          "compiled": 37,
+          "materialized": 2178,
+          "source_host_methods": 1833,
+          "allocator_calls_requested_bytes": [
+            52906759,
+            13570815205
+          ]
+        },
+        "first_quote": {
+          "seconds": 6.130588416,
+          "descriptors": 282,
+          "prepared": 2488,
+          "dispatch": 278,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2421,
+          "allocator_calls_requested_bytes": [
+            57925914,
+            14476390984
+          ]
+        },
+        "repeat_page": {
+          "seconds": 6.368335416000001,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            59993243,
+            14862485896
+          ]
+        },
+        "repeat_quote": {
+          "seconds": 6.992723458,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            64947855,
+            15750932088
+          ]
+        },
+        "sustained": {
+          "seconds": 7.854069875,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            71972679,
+            17025714423
+          ]
+        },
+        "route_start": {
+          "seconds": 7.854131375,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            71972910,
+            17025749093
+          ]
+        },
+        "route_end": {
+          "seconds": 15.444727458,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            131441398,
+            27677912418
+          ]
+        }
+      },
+      "warm_home_ms": 242.26908300000005,
+      "warm_quote_ms": 619.0082500000003,
+      "sequential_rps": 2.32213239959956,
+      "route_cpu_s": 7.57,
+      "route_elapsed_s": 7.583153165999999,
+      "route_requests": 12,
+      "concurrent_requests": 4
+    },
+    "checked-first": {
+      "binary": "71dcabcd4f36f09e3625c58b114961066374355bad74e75636213e8a3fcca64d",
+      "cpu_s": 28.747307,
+      "rss_mib": 765.8125,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 6.448307791,
+          "descriptors": 1645,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 1304,
+          "materialized": 1969,
+          "source_only_at_snapshot": 0
+        },
+        "listener_announcement": {
+          "seconds": 6.448310958,
+          "descriptors": 1645,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 1304,
+          "materialized": 1969,
+          "source_only_at_snapshot": 0
+        },
+        "first_page": {
+          "seconds": 7.100752166,
+          "descriptors": 2420,
+          "prepared": 1870,
+          "dispatch": 235,
+          "compiled": 1870,
+          "materialized": 2772,
+          "source_only_at_snapshot": 0
+        },
+        "first_quote": {
+          "seconds": 8.15423725,
+          "descriptors": 3189,
+          "prepared": 2488,
+          "dispatch": 278,
+          "compiled": 2488,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "repeat_page": {
+          "seconds": 8.440040540999998,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "repeat_quote": {
+          "seconds": 9.793310332999999,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "sustained": {
+          "seconds": 25.061000583000002,
+          "descriptors": 3191,
+          "prepared": 2492,
+          "dispatch": 279,
+          "compiled": 2492,
+          "materialized": 3566,
+          "source_only_at_snapshot": 0
+        },
+        "route_start": {
+          "seconds": 25.06101,
+          "descriptors": 3191,
+          "prepared": 2492,
+          "dispatch": 279,
+          "compiled": 2492,
+          "materialized": 3566,
+          "source_only_at_snapshot": 0
+        },
+        "route_end": {
+          "seconds": 29.51848725,
+          "descriptors": 3191,
+          "prepared": 2492,
+          "dispatch": 279,
+          "compiled": 2492,
+          "materialized": 3566,
+          "source_only_at_snapshot": 0
+        }
+      },
+      "warm_home_ms": 526.1756040000005,
+      "warm_quote_ms": 1442.8104370000003,
+      "sequential_rps": 1.047970308845999,
+      "route_cpu_s": 4.449999999999999,
+      "route_elapsed_s": 4.446186082999997,
+      "route_requests": 6,
+      "concurrent_requests": 4,
+      "publication_ms": {
+        "listener_announcement": 512.300981,
+        "first_page": 870.53907,
+        "first_quote": 1166.465408,
+        "sustained": 1168.095615,
+        "route_end": 1168.095615
+      },
+      "framework_publications": 2433
+    },
+    "control-a": {
+      "binary": "12d888f3116581ee17d535d22cbf82674defc517abd4447995900e4dfaa73850",
+      "cpu_s": 19.45489,
+      "rss_mib": 700.203125,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.654024790999999,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283
+        },
+        "listener_announcement": {
+          "seconds": 5.654028040999999,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283
+        },
+        "first_page": {
+          "seconds": 5.912561916,
+          "descriptors": 159,
+          "prepared": 1874,
+          "dispatch": 235,
+          "compiled": 37,
+          "materialized": 2178,
+          "source_host_methods": 1837
+        },
+        "first_quote": {
+          "seconds": 6.5580630829999995,
+          "descriptors": 282,
+          "prepared": 2492,
+          "dispatch": 278,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2425
+        },
+        "repeat_page": {
+          "seconds": 6.797274291,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "repeat_quote": {
+          "seconds": 7.423675083,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "sustained": {
+          "seconds": 14.360862,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "route_start": {
+          "seconds": 14.360865582999999,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "route_end": {
+          "seconds": 18.130666083,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        }
+      },
+      "warm_home_ms": 238.81952099999992,
+      "warm_quote_ms": 624.427979,
+      "sequential_rps": 2.3064218767430504,
+      "route_cpu_s": 3.7600000000000016,
+      "route_elapsed_s": 3.7608808330000016,
+      "route_requests": 6,
+      "concurrent_requests": 4
+    },
+    "control-b": {
+      "binary": "12d888f3116581ee17d535d22cbf82674defc517abd4447995900e4dfaa73850",
+      "cpu_s": 28.579444000000002,
+      "rss_mib": 697.109375,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.396597375,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283
+        },
+        "listener_announcement": {
+          "seconds": 5.396600792,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283
+        },
+        "first_page": {
+          "seconds": 5.674328375,
+          "descriptors": 159,
+          "prepared": 1874,
+          "dispatch": 235,
+          "compiled": 37,
+          "materialized": 2178,
+          "source_host_methods": 1837
+        },
+        "first_quote": {
+          "seconds": 6.350027917,
+          "descriptors": 282,
+          "prepared": 2492,
+          "dispatch": 278,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2425
+        },
+        "repeat_page": {
+          "seconds": 6.603372875,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "repeat_quote": {
+          "seconds": 7.2629895,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "sustained": {
+          "seconds": 20.6374785,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "route_start": {
+          "seconds": 20.637517833,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "route_end": {
+          "seconds": 29.491425792,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        }
+      },
+      "warm_home_ms": 481.4182084999992,
+      "warm_quote_ms": 1302.3287915000008,
+      "sequential_rps": 1.196314364797074,
+      "route_cpu_s": 6.91,
+      "route_elapsed_s": 8.832511334,
+      "route_requests": 6,
+      "concurrent_requests": 4
+    },
+    "first-a": {
+      "binary": "12d888f3116581ee17d535d22cbf82674defc517abd4447995900e4dfaa73850",
+      "cpu_s": 19.47876,
+      "rss_mib": 706.59375,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.229151208,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 219,
+          "materialized": 1600,
+          "source_only_at_snapshot": 1087
+        },
+        "listener_announcement": {
+          "seconds": 5.229155,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 219,
+          "materialized": 1600,
+          "source_only_at_snapshot": 1087
+        },
+        "first_page": {
+          "seconds": 5.499250291,
+          "descriptors": 159,
+          "prepared": 1874,
+          "dispatch": 235,
+          "compiled": 332,
+          "materialized": 2178,
+          "source_only_at_snapshot": 1542
+        },
+        "first_quote": {
+          "seconds": 6.158693583,
+          "descriptors": 282,
+          "prepared": 2492,
+          "dispatch": 278,
+          "compiled": 451,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2041
+        },
+        "repeat_page": {
+          "seconds": 6.396269666,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 451,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2042
+        },
+        "repeat_quote": {
+          "seconds": 7.026838166,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 451,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2042
+        },
+        "sustained": {
+          "seconds": 14.010380416,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 451,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2042
+        },
+        "route_start": {
+          "seconds": 14.010384041,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 451,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2042
+        },
+        "route_end": {
+          "seconds": 17.786391791,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 451,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2042
+        }
+      },
+      "warm_home_ms": 240.56470800000085,
+      "warm_quote_ms": 628.3756875000001,
+      "sequential_rps": 2.291112037337382,
+      "route_cpu_s": 3.7799999999999994,
+      "route_elapsed_s": 3.7685248330000007,
+      "route_requests": 6,
+      "concurrent_requests": 4
+    },
+    "first-b": {
+      "binary": "12d888f3116581ee17d535d22cbf82674defc517abd4447995900e4dfaa73850",
+      "cpu_s": 19.649289,
+      "rss_mib": 706.4375,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.4145217500000005,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 219,
+          "materialized": 1600,
+          "source_only_at_snapshot": 1087
+        },
+        "listener_announcement": {
+          "seconds": 5.414525,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 219,
+          "materialized": 1600,
+          "source_only_at_snapshot": 1087
+        },
+        "first_page": {
+          "seconds": 5.684073125,
+          "descriptors": 159,
+          "prepared": 1874,
+          "dispatch": 235,
+          "compiled": 332,
+          "materialized": 2178,
+          "source_only_at_snapshot": 1542
+        },
+        "first_quote": {
+          "seconds": 6.341093791,
+          "descriptors": 282,
+          "prepared": 2492,
+          "dispatch": 278,
+          "compiled": 451,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2041
+        },
+        "repeat_page": {
+          "seconds": 6.5800555,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 451,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2042
+        },
+        "repeat_quote": {
+          "seconds": 7.205910541,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 451,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2042
+        },
+        "sustained": {
+          "seconds": 14.148208958,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 451,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2042
+        },
+        "route_start": {
+          "seconds": 14.148212958,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 451,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2042
+        },
+        "route_end": {
+          "seconds": 17.938334207999997,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 451,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2042
+        }
+      },
+      "warm_home_ms": 240.2556035000001,
+      "warm_quote_ms": 626.1453130000003,
+      "sequential_rps": 2.3047238126735916,
+      "route_cpu_s": 3.7799999999999994,
+      "route_elapsed_s": 3.782445082999999,
+      "route_requests": 6,
+      "concurrent_requests": 4
+    },
+    "hot-a": {
+      "binary": "12d888f3116581ee17d535d22cbf82674defc517abd4447995900e4dfaa73850",
+      "cpu_s": 20.00688,
+      "rss_mib": 702.90625,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.211210167,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 50,
+          "materialized": 1600,
+          "source_only_at_snapshot": 1256
+        },
+        "listener_announcement": {
+          "seconds": 5.211213125,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 50,
+          "materialized": 1600,
+          "source_only_at_snapshot": 1256
+        },
+        "first_page": {
+          "seconds": 5.471130625,
+          "descriptors": 159,
+          "prepared": 1874,
+          "dispatch": 235,
+          "compiled": 76,
+          "materialized": 2178,
+          "source_only_at_snapshot": 1798
+        },
+        "first_quote": {
+          "seconds": 6.1276005,
+          "descriptors": 282,
+          "prepared": 2492,
+          "dispatch": 278,
+          "compiled": 129,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2363
+        },
+        "repeat_page": {
+          "seconds": 6.36923675,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 136,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2357
+        },
+        "repeat_quote": {
+          "seconds": 7.006845417,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 151,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2342
+        },
+        "sustained": {
+          "seconds": 14.042194209,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 273,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2220
+        },
+        "route_start": {
+          "seconds": 14.042198625000001,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 273,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2220
+        },
+        "route_end": {
+          "seconds": 18.231179209,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 319,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2174
+        }
+      },
+      "warm_home_ms": 242.04650000000072,
+      "warm_quote_ms": 637.3807294999993,
+      "sequential_rps": 2.274240727598109,
+      "route_cpu_s": 4.129999999999999,
+      "route_elapsed_s": 4.180767333000002,
+      "route_requests": 6,
+      "concurrent_requests": 4
+    },
+    "hot-b": {
+      "binary": "12d888f3116581ee17d535d22cbf82674defc517abd4447995900e4dfaa73850",
+      "cpu_s": 31.463044999999997,
+      "rss_mib": 686.890625,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 8.219018042,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 50,
+          "materialized": 1600,
+          "source_only_at_snapshot": 1256
+        },
+        "listener_announcement": {
+          "seconds": 8.219024917,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 50,
+          "materialized": 1600,
+          "source_only_at_snapshot": 1256
+        },
+        "first_page": {
+          "seconds": 8.795504,
+          "descriptors": 159,
+          "prepared": 1879,
+          "dispatch": 235,
+          "compiled": 77,
+          "materialized": 2183,
+          "source_only_at_snapshot": 1802
+        },
+        "first_quote": {
+          "seconds": 10.302842958,
+          "descriptors": 282,
+          "prepared": 2490,
+          "dispatch": 278,
+          "compiled": 129,
+          "materialized": 2811,
+          "source_only_at_snapshot": 2361
+        },
+        "repeat_page": {
+          "seconds": 10.715550333,
+          "descriptors": 282,
+          "prepared": 2491,
+          "dispatch": 279,
+          "compiled": 136,
+          "materialized": 2811,
+          "source_only_at_snapshot": 2355
+        },
+        "repeat_quote": {
+          "seconds": 11.500265292,
+          "descriptors": 282,
+          "prepared": 2491,
+          "dispatch": 279,
+          "compiled": 151,
+          "materialized": 2811,
+          "source_only_at_snapshot": 2340
+        },
+        "sustained": {
+          "seconds": 27.266056417,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 273,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2220
+        },
+        "route_start": {
+          "seconds": 27.266060167000003,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 273,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2220
+        },
+        "route_end": {
+          "seconds": 35.084660667,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 319,
+          "materialized": 2813,
+          "source_only_at_snapshot": 2174
+        }
+      },
+      "warm_home_ms": 542.7155834999998,
+      "warm_quote_ms": 1399.7175205000003,
+      "sequential_rps": 1.0148602604005776,
+      "route_cpu_s": 6.670000000000002,
+      "route_elapsed_s": 7.805219291999997,
+      "route_requests": 6,
+      "concurrent_requests": 4
+    },
+    "methods-native-home": {
+      "binary": "4914f8c8b86f4edf4c813a5bfc105d7096555aa36f339fdfdcb583c63cf45f95",
+      "cpu_s": 15.581852999999999,
+      "rss_mib": 771.34375,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 6.032728166,
+          "descriptors": 1645,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 1304,
+          "materialized": 1969,
+          "source_only_at_snapshot": 0
+        },
+        "listener_announcement": {
+          "seconds": 6.03273175,
+          "descriptors": 1645,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 1304,
+          "materialized": 1969,
+          "allocator_calls_requested_bytes": [
+            55271996,
+            14538885070
+          ],
+          "source_only_at_snapshot": 0
+        },
+        "first_page": {
+          "seconds": 6.654160916,
+          "descriptors": 2420,
+          "prepared": 1870,
+          "dispatch": 235,
+          "compiled": 1870,
+          "materialized": 2772,
+          "allocator_calls_requested_bytes": [
+            59542890,
+            15644292285
+          ],
+          "source_only_at_snapshot": 0
+        },
+        "first_quote": {
+          "seconds": 7.684629875000001,
+          "descriptors": 3189,
+          "prepared": 2488,
+          "dispatch": 278,
+          "compiled": 2488,
+          "materialized": 3565,
+          "allocator_calls_requested_bytes": [
+            66657464,
+            17230875616
+          ],
+          "source_only_at_snapshot": 0
+        },
+        "repeat_page": {
+          "seconds": 7.955322166000001,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "allocator_calls_requested_bytes": [
+            68785894,
+            17640735465
+          ],
+          "source_only_at_snapshot": 0
+        },
+        "repeat_quote": {
+          "seconds": 8.692408582999999,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "allocator_calls_requested_bytes": [
+            73949055,
+            18611496728
+          ],
+          "source_only_at_snapshot": 0
+        },
+        "sustained": {
+          "seconds": 10.675662207999999,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "allocator_calls_requested_bytes": [
+            88524131,
+            21369025118
+          ],
+          "source_only_at_snapshot": 0
+        },
+        "route_start": {
+          "seconds": 10.676645458,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "allocator_calls_requested_bytes": [
+            88529578,
+            21370609771
+          ],
+          "source_only_at_snapshot": 0
+        },
+        "route_end": {
+          "seconds": 13.679837333,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "allocator_calls_requested_bytes": [
+            111345902,
+            25597640076
+          ],
+          "source_only_at_snapshot": 0
+        }
+      },
+      "warm_home_ms": 271.41543749999994,
+      "warm_quote_ms": 719.7036040000011,
+      "sequential_rps": 2.0179210733083246,
+      "route_cpu_s": 3.0,
+      "route_elapsed_s": 2.9947959589999993,
+      "route_requests": 12,
+      "concurrent_requests": 4,
+      "publication_ms": {
+        "listener_announcement": 488.043037,
+        "first_page": 822.16425,
+        "first_quote": 1104.564048,
+        "sustained": 1104.949923,
+        "route_end": 1104.949923
+      },
+      "framework_publications": 2430
+    },
+    "methods-native-quote": {
+      "binary": "4914f8c8b86f4edf4c813a5bfc105d7096555aa36f339fdfdcb583c63cf45f95",
+      "cpu_s": 21.954584,
+      "rss_mib": 768.953125,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 6.315439917,
+          "descriptors": 1645,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 1304,
+          "materialized": 1969,
+          "source_only_at_snapshot": 0
+        },
+        "listener_announcement": {
+          "seconds": 6.315444542,
+          "descriptors": 1645,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 1304,
+          "materialized": 1969,
+          "allocator_calls_requested_bytes": [
+            55272001,
+            14538887254
+          ],
+          "source_only_at_snapshot": 0
+        },
+        "first_page": {
+          "seconds": 7.061031667,
+          "descriptors": 2420,
+          "prepared": 1870,
+          "dispatch": 235,
+          "compiled": 1870,
+          "materialized": 2772,
+          "allocator_calls_requested_bytes": [
+            59541820,
+            15644116879
+          ],
+          "source_only_at_snapshot": 0
+        },
+        "first_quote": {
+          "seconds": 8.316834834,
+          "descriptors": 3189,
+          "prepared": 2488,
+          "dispatch": 278,
+          "compiled": 2488,
+          "materialized": 3565,
+          "allocator_calls_requested_bytes": [
+            66656677,
+            17230749148
+          ],
+          "source_only_at_snapshot": 0
+        },
+        "repeat_page": {
+          "seconds": 8.630420125,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "allocator_calls_requested_bytes": [
+            68786219,
+            17640792034
+          ],
+          "source_only_at_snapshot": 0
+        },
+        "repeat_quote": {
+          "seconds": 9.354854917,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "allocator_calls_requested_bytes": [
+            73949513,
+            18611569858
+          ],
+          "source_only_at_snapshot": 0
+        },
+        "sustained": {
+          "seconds": 11.336887334,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "allocator_calls_requested_bytes": [
+            88524158,
+            21369037386
+          ],
+          "source_only_at_snapshot": 0
+        },
+        "route_start": {
+          "seconds": 11.337891542000001,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "allocator_calls_requested_bytes": [
+            88530441,
+            21370764409
+          ],
+          "source_only_at_snapshot": 0
+        },
+        "route_end": {
+          "seconds": 20.074978084,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "allocator_calls_requested_bytes": [
+            150510589,
+            33009564525
+          ],
+          "source_only_at_snapshot": 0
+        }
+      },
+      "warm_home_ms": 269.4511044999999,
+      "warm_quote_ms": 721.0636664999992,
+      "sequential_rps": 2.0191521202463742,
+      "route_cpu_s": 8.72,
+      "route_elapsed_s": 8.728240042,
+      "route_requests": 12,
+      "concurrent_requests": 4,
+      "publication_ms": {
+        "listener_announcement": 570.467444,
+        "first_page": 968.230931,
+        "first_quote": 1306.684053,
+        "sustained": 1307.13797,
+        "route_end": 1307.13797
+      },
+      "framework_publications": 2430
+    },
+    "methods-source-home": {
+      "binary": "4914f8c8b86f4edf4c813a5bfc105d7096555aa36f339fdfdcb583c63cf45f95",
+      "cpu_s": 13.532721,
+      "rss_mib": 703.828125,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.331247208,
+          "descriptors": 120,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1281
+        },
+        "listener_announcement": {
+          "seconds": 5.331250540999999,
+          "descriptors": 120,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1281,
+          "allocator_calls_requested_bytes": [
+            51314401,
+            13328029789
+          ]
+        },
+        "first_page": {
+          "seconds": 5.597757,
+          "descriptors": 159,
+          "prepared": 1870,
+          "dispatch": 235,
+          "compiled": 37,
+          "materialized": 2178,
+          "source_host_methods": 1833,
+          "allocator_calls_requested_bytes": [
+            53347742,
+            13719524225
+          ]
+        },
+        "first_quote": {
+          "seconds": 6.280279916,
+          "descriptors": 282,
+          "prepared": 2488,
+          "dispatch": 278,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2421,
+          "allocator_calls_requested_bytes": [
+            58477109,
+            14668268416
+          ]
+        },
+        "repeat_page": {
+          "seconds": 6.52903175,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            60577296,
+            15067201806
+          ]
+        },
+        "repeat_quote": {
+          "seconds": 7.191778916,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            65639881,
+            15998398851
+          ]
+        },
+        "sustained": {
+          "seconds": 9.010108583,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            79960552,
+            18655973102
+          ]
+        },
+        "route_start": {
+          "seconds": 9.011131166,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            79966880,
+            18657732659
+          ]
+        },
+        "route_end": {
+          "seconds": 11.780289332999999,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            102464914,
+            22759978095
+          ]
+        }
+      },
+      "warm_home_ms": 249.85129199999977,
+      "warm_quote_ms": 658.8186664999997,
+      "sequential_rps": 2.201019172353326,
+      "route_cpu_s": 2.76,
+      "route_elapsed_s": 2.7605987499999998,
+      "route_requests": 12,
+      "concurrent_requests": 4
+    },
+    "methods-source-quote": {
+      "binary": "4914f8c8b86f4edf4c813a5bfc105d7096555aa36f339fdfdcb583c63cf45f95",
+      "cpu_s": 18.918537,
+      "rss_mib": 703.8125,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.336826792,
+          "descriptors": 120,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1281
+        },
+        "listener_announcement": {
+          "seconds": 5.336829917,
+          "descriptors": 120,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1281,
+          "allocator_calls_requested_bytes": [
+            51314283,
+            13328003331
+          ]
+        },
+        "first_page": {
+          "seconds": 5.609063167,
+          "descriptors": 159,
+          "prepared": 1870,
+          "dispatch": 235,
+          "compiled": 37,
+          "materialized": 2178,
+          "source_host_methods": 1833,
+          "allocator_calls_requested_bytes": [
+            53348225,
+            13719643303
+          ]
+        },
+        "first_quote": {
+          "seconds": 6.288048667,
+          "descriptors": 282,
+          "prepared": 2488,
+          "dispatch": 278,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2421,
+          "allocator_calls_requested_bytes": [
+            58477145,
+            14668277084
+          ]
+        },
+        "repeat_page": {
+          "seconds": 6.536685583000001,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            60577779,
+            15067276093
+          ]
+        },
+        "repeat_quote": {
+          "seconds": 7.197075792000001,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            65640018,
+            15998418590
+          ]
+        },
+        "sustained": {
+          "seconds": 9.053037542,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            79958201,
+            18655569418
+          ]
+        },
+        "route_start": {
+          "seconds": 9.054367708,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            79963938,
+            18657143949
+          ]
+        },
+        "route_end": {
+          "seconds": 17.167885958,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422,
+          "allocator_calls_requested_bytes": [
+            140738250,
+            29821354545
+          ]
+        }
+      },
+      "warm_home_ms": 253.8761045000002,
+      "warm_quote_ms": 673.6048960000005,
+      "sequential_rps": 2.156378404432877,
+      "route_cpu_s": 8.100000000000001,
+      "route_elapsed_s": 8.103277583,
+      "route_requests": 12,
+      "concurrent_requests": 4
+    },
+    "profile-home": {
+      "binary": "eaa876ceb19fd85ee8b7eb197be86b41fa0311b2e33fd4d62bc9ef2a8dc4aca7",
+      "cpu_s": 11.361429,
+      "rss_mib": 702.234375,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.77124725,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283
+        },
+        "listener_announcement": {
+          "seconds": 5.77125025,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283,
+          "allocator_calls_requested_bytes": [
+            51383812,
+            13338230046
+          ]
+        },
+        "first_page": {
+          "seconds": 6.040434584,
+          "descriptors": 159,
+          "prepared": 1874,
+          "dispatch": 235,
+          "compiled": 37,
+          "materialized": 2178,
+          "source_host_methods": 1837,
+          "allocator_calls_requested_bytes": [
+            53416448,
+            13729538013
+          ]
+        },
+        "first_quote": {
+          "seconds": 6.746608542,
+          "descriptors": 282,
+          "prepared": 2492,
+          "dispatch": 278,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2425,
+          "allocator_calls_requested_bytes": [
+            58544147,
+            14677913144
+          ]
+        },
+        "repeat_page": {
+          "seconds": 6.998121334,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426,
+          "allocator_calls_requested_bytes": [
+            60644223,
+            15076811082
+          ]
+        },
+        "repeat_quote": {
+          "seconds": 7.664990125,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426,
+          "allocator_calls_requested_bytes": [
+            65706887,
+            16008012868
+          ]
+        },
+        "sustained": {
+          "seconds": 8.5804035,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426,
+          "allocator_calls_requested_bytes": [
+            72869545,
+            17337324615
+          ]
+        },
+        "route_start": {
+          "seconds": 8.581410209,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426,
+          "allocator_calls_requested_bytes": [
+            72875557,
+            17338968629
+          ]
+        },
+        "route_end": {
+          "seconds": 9.982276375,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426,
+          "allocator_calls_requested_bytes": [
+            84314740,
+            19439723861
+          ]
+        }
+      },
+      "warm_home_ms": 252.53095800000037,
+      "warm_quote_ms": 661.9054580000014,
+      "sequential_rps": 2.187139493797233,
+      "route_cpu_s": null,
+      "route_elapsed_s": 1.3999010829999996,
+      "route_requests": 6,
+      "concurrent_requests": 4
+    },
+    "profile-quote": {
+      "binary": "eaa876ceb19fd85ee8b7eb197be86b41fa0311b2e33fd4d62bc9ef2a8dc4aca7",
+      "cpu_s": 17.716124999999998,
+      "rss_mib": 701.796875,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.533307417,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283
+        },
+        "listener_announcement": {
+          "seconds": 5.533310917,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283,
+          "allocator_calls_requested_bytes": [
+            51383853,
+            13338242757
+          ]
+        },
+        "first_page": {
+          "seconds": 5.814208417,
+          "descriptors": 159,
+          "prepared": 1874,
+          "dispatch": 235,
+          "compiled": 37,
+          "materialized": 2178,
+          "source_host_methods": 1837,
+          "allocator_calls_requested_bytes": [
+            53415356,
+            13729359913
+          ]
+        },
+        "first_quote": {
+          "seconds": 6.541444834,
+          "descriptors": 282,
+          "prepared": 2492,
+          "dispatch": 278,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2425,
+          "allocator_calls_requested_bytes": [
+            58543349,
+            14677787172
+          ]
+        },
+        "repeat_page": {
+          "seconds": 6.805250958999999,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426,
+          "allocator_calls_requested_bytes": [
+            60643661,
+            15076722885
+          ]
+        },
+        "repeat_quote": {
+          "seconds": 7.515394375,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426,
+          "allocator_calls_requested_bytes": [
+            65706532,
+            16007951371
+          ]
+        },
+        "sustained": {
+          "seconds": 8.499944209,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426,
+          "allocator_calls_requested_bytes": [
+            72869030,
+            17337236886
+          ]
+        },
+        "route_start": {
+          "seconds": 8.50098925,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426,
+          "allocator_calls_requested_bytes": [
+            72873943,
+            17338637864
+          ]
+        },
+        "route_end": {
+          "seconds": 15.671503249999999,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426,
+          "allocator_calls_requested_bytes": [
+            103205389,
+            22909202519
+          ]
+        }
+      },
+      "warm_home_ms": 263.4645830000002,
+      "warm_quote_ms": 720.0819999999997,
+      "sequential_rps": 2.0334573212583673,
+      "route_cpu_s": null,
+      "route_elapsed_s": 7.1694844579999994,
+      "route_requests": 6,
+      "concurrent_requests": 4
+    },
+    "safe-first-a": {
+      "binary": "4914f8c8b86f4edf4c813a5bfc105d7096555aa36f339fdfdcb583c63cf45f95",
+      "cpu_s": 22.033779,
+      "rss_mib": 772.578125,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.899000834,
+          "descriptors": 1645,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 1304,
+          "materialized": 1969,
+          "source_only_at_snapshot": 0
+        },
+        "listener_announcement": {
+          "seconds": 5.899004584,
+          "descriptors": 1645,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 1304,
+          "materialized": 1969,
+          "source_only_at_snapshot": 0
+        },
+        "first_page": {
+          "seconds": 6.516817584,
+          "descriptors": 2420,
+          "prepared": 1870,
+          "dispatch": 235,
+          "compiled": 1870,
+          "materialized": 2772,
+          "source_only_at_snapshot": 0
+        },
+        "first_quote": {
+          "seconds": 7.5113527090000005,
+          "descriptors": 3189,
+          "prepared": 2488,
+          "dispatch": 278,
+          "compiled": 2488,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "repeat_page": {
+          "seconds": 7.769737084,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "repeat_quote": {
+          "seconds": 8.452898875,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "sustained": {
+          "seconds": 16.009834959,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "route_start": {
+          "seconds": 16.009838458999997,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "route_end": {
+          "seconds": 20.155848125,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        }
+      },
+      "warm_home_ms": 259.40735449999954,
+      "warm_quote_ms": 683.0298335,
+      "sequential_rps": 2.1172700173092984,
+      "route_cpu_s": 4.140000000000001,
+      "route_elapsed_s": 4.138370708,
+      "route_requests": 6,
+      "concurrent_requests": 4,
+      "publication_ms": {
+        "listener_announcement": 489.254385,
+        "first_page": 824.605742,
+        "first_quote": 1107.410744,
+        "sustained": 1107.784661,
+        "route_end": 1107.784661
+      },
+      "framework_publications": 2430
+    },
+    "safe-first-b": {
+      "binary": "4914f8c8b86f4edf4c813a5bfc105d7096555aa36f339fdfdcb583c63cf45f95",
+      "cpu_s": 21.998684,
+      "rss_mib": 767.6875,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.8688642920000005,
+          "descriptors": 1645,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 1304,
+          "materialized": 1969,
+          "source_only_at_snapshot": 0
+        },
+        "listener_announcement": {
+          "seconds": 5.868867667000001,
+          "descriptors": 1645,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 1304,
+          "materialized": 1969,
+          "source_only_at_snapshot": 0
+        },
+        "first_page": {
+          "seconds": 6.464753708000001,
+          "descriptors": 2420,
+          "prepared": 1870,
+          "dispatch": 235,
+          "compiled": 1870,
+          "materialized": 2772,
+          "source_only_at_snapshot": 0
+        },
+        "first_quote": {
+          "seconds": 7.464633667,
+          "descriptors": 3189,
+          "prepared": 2488,
+          "dispatch": 278,
+          "compiled": 2488,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "repeat_page": {
+          "seconds": 7.722348875000001,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "repeat_quote": {
+          "seconds": 8.408015292,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "sustained": {
+          "seconds": 15.979096457999999,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "route_start": {
+          "seconds": 15.979100917000002,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "route_end": {
+          "seconds": 20.135776542,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        }
+      },
+      "warm_home_ms": 259.4876874999992,
+      "warm_quote_ms": 684.8706459999994,
+      "sequential_rps": 2.1133145735939607,
+      "route_cpu_s": 4.15,
+      "route_elapsed_s": 4.149101125000001,
+      "route_requests": 6,
+      "concurrent_requests": 4,
+      "publication_ms": {
+        "listener_announcement": 489.813168,
+        "first_page": 823.554331,
+        "first_quote": 1108.118794,
+        "sustained": 1108.484919,
+        "route_end": 1108.484919
+      },
+      "framework_publications": 2430
+    },
+    "safe-hot-a": {
+      "binary": "4914f8c8b86f4edf4c813a5bfc105d7096555aa36f339fdfdcb583c63cf45f95",
+      "cpu_s": 21.572471,
+      "rss_mib": 746.21875,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.847193291,
+          "descriptors": 379,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 257,
+          "materialized": 1662,
+          "source_only_at_snapshot": 1047
+        },
+        "listener_announcement": {
+          "seconds": 5.847196666,
+          "descriptors": 379,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 257,
+          "materialized": 1662,
+          "source_only_at_snapshot": 1047
+        },
+        "first_page": {
+          "seconds": 6.124024958000001,
+          "descriptors": 439,
+          "prepared": 1870,
+          "dispatch": 235,
+          "compiled": 317,
+          "materialized": 2243,
+          "source_only_at_snapshot": 1553
+        },
+        "first_quote": {
+          "seconds": 6.849429208,
+          "descriptors": 651,
+          "prepared": 2488,
+          "dispatch": 278,
+          "compiled": 464,
+          "materialized": 2889,
+          "source_only_at_snapshot": 2024
+        },
+        "repeat_page": {
+          "seconds": 7.113306916,
+          "descriptors": 685,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 503,
+          "materialized": 2895,
+          "source_only_at_snapshot": 1986
+        },
+        "repeat_quote": {
+          "seconds": 7.835291791,
+          "descriptors": 788,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 581,
+          "materialized": 2928,
+          "source_only_at_snapshot": 1908
+        },
+        "sustained": {
+          "seconds": 15.794416416,
+          "descriptors": 1874,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 1361,
+          "materialized": 3229,
+          "source_only_at_snapshot": 1128
+        },
+        "route_start": {
+          "seconds": 15.794420958,
+          "descriptors": 1874,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 1361,
+          "materialized": 3229,
+          "source_only_at_snapshot": 1128
+        },
+        "route_end": {
+          "seconds": 20.125208833,
+          "descriptors": 2223,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 1649,
+          "materialized": 3338,
+          "source_only_at_snapshot": 840
+        }
+      },
+      "warm_home_ms": 262.64883350000014,
+      "warm_quote_ms": 697.6269579999998,
+      "sequential_rps": 2.0102798913873814,
+      "route_cpu_s": 4.320000000000002,
+      "route_elapsed_s": 4.323189167000001,
+      "route_requests": 6,
+      "concurrent_requests": 4,
+      "publication_ms": {
+        "listener_announcement": 80.929662,
+        "first_page": 97.148537,
+        "first_quote": 134.146909,
+        "sustained": 636.642536,
+        "route_end": 790.118538
+      },
+      "framework_publications": 1583
+    },
+    "safe-hot-b": {
+      "binary": "4914f8c8b86f4edf4c813a5bfc105d7096555aa36f339fdfdcb583c63cf45f95",
+      "cpu_s": 21.512718000000003,
+      "rss_mib": 745.546875,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.391277625,
+          "descriptors": 379,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 257,
+          "materialized": 1662,
+          "source_only_at_snapshot": 1047
+        },
+        "listener_announcement": {
+          "seconds": 5.391280667,
+          "descriptors": 379,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 257,
+          "materialized": 1662,
+          "source_only_at_snapshot": 1047
+        },
+        "first_page": {
+          "seconds": 5.670013084,
+          "descriptors": 439,
+          "prepared": 1870,
+          "dispatch": 235,
+          "compiled": 317,
+          "materialized": 2243,
+          "source_only_at_snapshot": 1553
+        },
+        "first_quote": {
+          "seconds": 6.393038125,
+          "descriptors": 651,
+          "prepared": 2488,
+          "dispatch": 278,
+          "compiled": 464,
+          "materialized": 2889,
+          "source_only_at_snapshot": 2024
+        },
+        "repeat_page": {
+          "seconds": 6.658239,
+          "descriptors": 685,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 503,
+          "materialized": 2895,
+          "source_only_at_snapshot": 1986
+        },
+        "repeat_quote": {
+          "seconds": 7.404790584000001,
+          "descriptors": 788,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 581,
+          "materialized": 2928,
+          "source_only_at_snapshot": 1908
+        },
+        "sustained": {
+          "seconds": 15.348630875,
+          "descriptors": 1874,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 1361,
+          "materialized": 3229,
+          "source_only_at_snapshot": 1128
+        },
+        "route_start": {
+          "seconds": 15.348634209,
+          "descriptors": 1874,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 1361,
+          "materialized": 3229,
+          "source_only_at_snapshot": 1128
+        },
+        "route_end": {
+          "seconds": 19.667881167,
+          "descriptors": 2223,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 1649,
+          "materialized": 3338,
+          "source_only_at_snapshot": 840
+        }
+      },
+      "warm_home_ms": 263.8428124999992,
+      "warm_quote_ms": 686.0097915000001,
+      "sequential_rps": 2.0141470230116507,
+      "route_cpu_s": 4.32,
+      "route_elapsed_s": 4.311464417,
+      "route_requests": 6,
+      "concurrent_requests": 4,
+      "publication_ms": {
+        "listener_announcement": 81.600794,
+        "first_page": 97.93246,
+        "first_quote": 135.02887,
+        "sustained": 640.093794,
+        "route_end": 792.956299
+      },
+      "framework_publications": 1583
+    },
+    "safe-source-a": {
+      "binary": "4914f8c8b86f4edf4c813a5bfc105d7096555aa36f339fdfdcb583c63cf45f95",
+      "cpu_s": 19.462801,
+      "rss_mib": 695.5625,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.1885291250000005,
+          "descriptors": 120,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1281
+        },
+        "listener_announcement": {
+          "seconds": 5.188532333,
+          "descriptors": 120,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1281
+        },
+        "first_page": {
+          "seconds": 5.460054542000001,
+          "descriptors": 159,
+          "prepared": 1870,
+          "dispatch": 235,
+          "compiled": 37,
+          "materialized": 2178,
+          "source_host_methods": 1833
+        },
+        "first_quote": {
+          "seconds": 6.161167542,
+          "descriptors": 282,
+          "prepared": 2488,
+          "dispatch": 278,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2421
+        },
+        "repeat_page": {
+          "seconds": 6.405733333000001,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422
+        },
+        "repeat_quote": {
+          "seconds": 7.037328542,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422
+        },
+        "sustained": {
+          "seconds": 13.966683667,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422
+        },
+        "route_start": {
+          "seconds": 13.966687708,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422
+        },
+        "route_end": {
+          "seconds": 17.749526375,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422
+        }
+      },
+      "warm_home_ms": 239.9985834999998,
+      "warm_quote_ms": 625.5914795000006,
+      "sequential_rps": 2.3090286995702973,
+      "route_cpu_s": 3.7799999999999994,
+      "route_elapsed_s": 3.775564333,
+      "route_requests": 6,
+      "concurrent_requests": 4
+    },
+    "safe-source-b": {
+      "binary": "4914f8c8b86f4edf4c813a5bfc105d7096555aa36f339fdfdcb583c63cf45f95",
+      "cpu_s": 19.301553000000002,
+      "rss_mib": 698.640625,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.169136709,
+          "descriptors": 120,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1281
+        },
+        "listener_announcement": {
+          "seconds": 5.16913975,
+          "descriptors": 120,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1281
+        },
+        "first_page": {
+          "seconds": 5.424540375,
+          "descriptors": 159,
+          "prepared": 1870,
+          "dispatch": 235,
+          "compiled": 37,
+          "materialized": 2178,
+          "source_host_methods": 1833
+        },
+        "first_quote": {
+          "seconds": 6.069742292,
+          "descriptors": 282,
+          "prepared": 2488,
+          "dispatch": 278,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2421
+        },
+        "repeat_page": {
+          "seconds": 6.306714917000001,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422
+        },
+        "repeat_quote": {
+          "seconds": 6.929684750000001,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422
+        },
+        "sustained": {
+          "seconds": 13.834329792,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422
+        },
+        "route_start": {
+          "seconds": 13.834333375,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422
+        },
+        "route_end": {
+          "seconds": 17.618062292,
+          "descriptors": 282,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2422
+        }
+      },
+      "warm_home_ms": 239.3032500000003,
+      "warm_quote_ms": 622.2056664999993,
+      "sequential_rps": 2.3172916606559197,
+      "route_cpu_s": 3.769999999999998,
+      "route_elapsed_s": 3.7766108329999994,
+      "route_requests": 6,
+      "concurrent_requests": 4
+    },
+    "stacks-home": {
+      "binary": "9d3ec58bb91020438534b9692ad2733f5d04a72da5db538a4b11f553d323f0e4",
+      "cpu_s": 16.76805,
+      "rss_mib": 691.984375,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.178620084,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283
+        },
+        "listener_announcement": {
+          "seconds": 5.178623625,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283
+        },
+        "first_page": {
+          "seconds": 5.432541334000001,
+          "descriptors": 159,
+          "prepared": 1874,
+          "dispatch": 235,
+          "compiled": 37,
+          "materialized": 2178,
+          "source_host_methods": 1837
+        },
+        "first_quote": {
+          "seconds": 6.091175167,
+          "descriptors": 282,
+          "prepared": 2492,
+          "dispatch": 278,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2425
+        },
+        "repeat_page": {
+          "seconds": 6.330015917,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "repeat_quote": {
+          "seconds": 6.954360792,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "sustained": {
+          "seconds": 7.8111763750000005,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "route_start": {
+          "seconds": 7.815080792000001,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "route_end": {
+          "seconds": 15.893457667,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        }
+      },
+      "warm_home_ms": 240.22991699999974,
+      "warm_quote_ms": 616.5786249999999,
+      "sequential_rps": 2.3342437685454365,
+      "route_cpu_s": null,
+      "route_elapsed_s": 8.078352250000002,
+      "route_requests": 32,
+      "concurrent_requests": 4
+    },
+    "stacks-native-quote": {
+      "binary": "4914f8c8b86f4edf4c813a5bfc105d7096555aa36f339fdfdcb583c63cf45f95",
+      "cpu_s": 28.927343,
+      "rss_mib": 767.0,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.955311,
+          "descriptors": 1645,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 1304,
+          "materialized": 1969,
+          "source_only_at_snapshot": 0
+        },
+        "listener_announcement": {
+          "seconds": 5.9553139580000005,
+          "descriptors": 1645,
+          "prepared": 1304,
+          "dispatch": 188,
+          "compiled": 1304,
+          "materialized": 1969,
+          "source_only_at_snapshot": 0
+        },
+        "first_page": {
+          "seconds": 6.568255625,
+          "descriptors": 2420,
+          "prepared": 1870,
+          "dispatch": 235,
+          "compiled": 1870,
+          "materialized": 2772,
+          "source_only_at_snapshot": 0
+        },
+        "first_quote": {
+          "seconds": 7.571447958,
+          "descriptors": 3189,
+          "prepared": 2488,
+          "dispatch": 278,
+          "compiled": 2488,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "repeat_page": {
+          "seconds": 7.84658575,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "repeat_quote": {
+          "seconds": 8.5303165,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "sustained": {
+          "seconds": 10.412268583,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "route_start": {
+          "seconds": 10.415124625,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        },
+        "route_end": {
+          "seconds": 28.170833792,
+          "descriptors": 3189,
+          "prepared": 2489,
+          "dispatch": 279,
+          "compiled": 2489,
+          "materialized": 3565,
+          "source_only_at_snapshot": 0
+        }
+      },
+      "warm_home_ms": 258.46437499999996,
+      "warm_quote_ms": 682.5062915000002,
+      "sequential_rps": 2.125464768672467,
+      "route_cpu_s": 16.67,
+      "route_elapsed_s": 17.748007166999997,
+      "route_requests": 24,
+      "concurrent_requests": 4,
+      "publication_ms": {
+        "listener_announcement": 499.625951,
+        "first_page": 834.718568,
+        "first_quote": 1120.749104,
+        "sustained": 1121.110896,
+        "route_end": 1121.110896
+      },
+      "framework_publications": 2430
+    },
+    "stacks-quote": {
+      "binary": "9d3ec58bb91020438534b9692ad2733f5d04a72da5db538a4b11f553d323f0e4",
+      "cpu_s": 29.925955000000002,
+      "rss_mib": 698.609375,
+      "milestones": {
+        "first_application_log": {
+          "seconds": 5.3205891659999995,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283
+        },
+        "listener_announcement": {
+          "seconds": 5.320592833,
+          "descriptors": 120,
+          "prepared": 1306,
+          "dispatch": 188,
+          "compiled": 23,
+          "materialized": 1600,
+          "source_host_methods": 1283
+        },
+        "first_page": {
+          "seconds": 5.576152541,
+          "descriptors": 159,
+          "prepared": 1874,
+          "dispatch": 235,
+          "compiled": 37,
+          "materialized": 2178,
+          "source_host_methods": 1837
+        },
+        "first_quote": {
+          "seconds": 6.265389041,
+          "descriptors": 282,
+          "prepared": 2492,
+          "dispatch": 278,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2425
+        },
+        "repeat_page": {
+          "seconds": 6.5143865409999995,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "repeat_quote": {
+          "seconds": 7.1376202499999994,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "sustained": {
+          "seconds": 7.99426275,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "route_start": {
+          "seconds": 7.9959845,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        },
+        "route_end": {
+          "seconds": 29.330182125,
+          "descriptors": 282,
+          "prepared": 2493,
+          "dispatch": 279,
+          "compiled": 67,
+          "materialized": 2813,
+          "source_host_methods": 2426
+        }
+      },
+      "warm_home_ms": 238.89179099999947,
+      "warm_quote_ms": 617.7430410000006,
+      "sequential_rps": 2.334717110826051,
+      "route_cpu_s": null,
+      "route_elapsed_s": 21.33417025,
+      "route_requests": 32,
+      "concurrent_requests": 4
+    }
+  },
+  "warm_methods": {
+    "methods-native-home": {
+      "top_cpu": [
+        {
+          "method": "System.Web.Http.HttpServer.EncodeResponse#876",
+          "invocations": 12,
+          "cpu_ms": 398.175128
+        },
+        {
+          "method": "System.Result`2..ctor#2842",
+          "invocations": 1599,
+          "cpu_ms": 214.097652
+        },
+        {
+          "method": "System.Collections.ArrayList`1.Add#3792",
+          "invocations": 2496,
+          "cpu_ms": 130.80693
+        },
+        {
+          "method": "System.Web.Http.HttpRequestDecoder.PushCore#189",
+          "invocations": 12,
+          "cpu_ms": 117.423744
+        },
+        {
+          "method": "System.Optional`1..ctor#2996",
+          "invocations": 1972,
+          "cpu_ms": 106.657789
+        },
+        {
+          "method": "System.Array`1.get_Item#3702",
+          "invocations": 16872,
+          "cpu_ms": 80.757866
+        },
+        {
+          "method": "<NeoFunction>neoCLR.Runtime.NewArray#46",
+          "invocations": 1189,
+          "cpu_ms": 70.368518
+        },
+        {
+          "method": "System.Web.Http.HttpRequestHeaderBuffer.get_Item#178",
+          "invocations": 7464,
+          "cpu_ms": 58.149684
+        },
+        {
+          "method": "System.Web.Http.HttpRequestHeaderBuffer.Add#179",
+          "invocations": 1692,
+          "cpu_ms": 45.852049
+        },
+        {
+          "method": "System.Web.Http.HttpRequestDecoder.Parse#195",
+          "invocations": 12,
+          "cpu_ms": 42.752538
+        },
+        {
+          "method": "System.Optional`1..ctor#2994",
+          "invocations": 664,
+          "cpu_ms": 37.787294
+        },
+        {
+          "method": "System.Web.Http.HttpServerRequest.IncomingRequest#653",
+          "invocations": 12,
+          "cpu_ms": 36.982448
+        },
+        {
+          "method": "System.Text.Encodings.get_Utf8#3565",
+          "invocations": 348,
+          "cpu_ms": 33.651713
+        },
+        {
+          "method": "System.Collections.ArrayList`1.get_Item#3786",
+          "invocations": 3209,
+          "cpu_ms": 31.109727
+        },
+        {
+          "method": "Neo.DependencyInjection.ServiceSlot..ctor#26",
+          "invocations": 408,
+          "cpu_ms": 29.972901
+        }
+      ],
+      "top_calls": [
+        {
+          "method": "System.Array`1.get_Item#3702",
+          "invocations": 16872,
+          "cpu_ms": 80.757866
+        },
+        {
+          "method": "System.Web.Http.HttpRequestHeaderBuffer.get_Item#178",
+          "invocations": 7464,
+          "cpu_ms": 58.149684
+        },
+        {
+          "method": "System.Web.Http.HttpRequestHeaderBuffer.get_Count#176",
+          "invocations": 6696,
+          "cpu_ms": 22.519884
+        },
+        {
+          "method": "System.ReadOnlySpan.get_Length#2741",
+          "invocations": 4500,
+          "cpu_ms": 19.661352
+        },
+        {
+          "method": "System.ReadOnlySpan.get_Item#2743",
+          "invocations": 4416,
+          "cpu_ms": 21.633961
+        },
+        {
+          "method": "System.Collections.ArrayList`1.get_Count#3784",
+          "invocations": 3459,
+          "cpu_ms": 13.860318
+        },
+        {
+          "method": "System.Collections.ArrayList`1.get_Item#3786",
+          "invocations": 3209,
+          "cpu_ms": 31.109727
+        },
+        {
+          "method": "System.Collections.ArrayList`1.Add#3792",
+          "invocations": 2496,
+          "cpu_ms": 130.80693
+        },
+        {
+          "method": "System.Object..ctor#303",
+          "invocations": 2424,
+          "cpu_ms": 3.966391
+        },
+        {
+          "method": "System.Array`1.get_Count#3701",
+          "invocations": 2124,
+          "cpu_ms": 9.44458
+        }
+      ],
+      "invocations": 107634,
+      "attributed_cpu_ms": 2994.6347959999994,
+      "application_cpu_ms": 14.846111
+    },
+    "methods-native-quote": {
+      "top_cpu": [
+        {
+          "method": "System.Collections.ArrayList`1.Add#3792",
+          "invocations": 18576,
+          "cpu_ms": 879.279659
+        },
+        {
+          "method": "System.Result`2..ctor#2842",
+          "invocations": 5306,
+          "cpu_ms": 518.816917
+        },
+        {
+          "method": "System.Web.Http.HttpServer.EncodeResponse#876",
+          "invocations": 12,
+          "cpu_ms": 424.449659
+        },
+        {
+          "method": "System.Data.PostgreSql.PostgresConnection.Next#25",
+          "invocations": 300,
+          "cpu_ms": 299.198071
+        },
+        {
+          "method": "<NeoFunction>neoCLR.Runtime.NewArray#46",
+          "invocations": 7080,
+          "cpu_ms": 217.150269
+        },
+        {
+          "method": "System.Data.PostgreSql.Packet.get_Bytes#98",
+          "invocations": 42828,
+          "cpu_ms": 188.744632
+        },
+        {
+          "method": "System.Collections.ArrayList`1.get_Item#3786",
+          "invocations": 19936,
+          "cpu_ms": 182.967742
+        },
+        {
+          "method": "System.Data.PostgreSql.Packet.Byte#104",
+          "invocations": 6708,
+          "cpu_ms": 172.70468
+        },
+        {
+          "method": "System.Data.PostgreSql.Packet.get_Remaining#103",
+          "invocations": 12240,
+          "cpu_ms": 153.413757
+        },
+        {
+          "method": "System.Web.Http.HttpRequestDecoder.PushCore#189",
+          "invocations": 12,
+          "cpu_ms": 142.055984
+        },
+        {
+          "method": "System.Optional`1..ctor#2996",
+          "invocations": 2488,
+          "cpu_ms": 131.174754
+        },
+        {
+          "method": "System.Data.PostgreSql.Packet.PutText#110",
+          "invocations": 96,
+          "cpu_ms": 124.763579
+        },
+        {
+          "method": "System.Data.PostgreSql.Packet.get_Position#99",
+          "invocations": 30144,
+          "cpu_ms": 104.002806
+        },
+        {
+          "method": "System.Text.Encodings.get_Utf8#3565",
+          "invocations": 1044,
+          "cpu_ms": 102.302712
+        },
+        {
+          "method": "System.Collections.ArrayList`1.get_Count#3784",
+          "invocations": 25885,
+          "cpu_ms": 98.269568
+        }
+      ],
+      "top_calls": [
+        {
+          "method": "System.Data.PostgreSql.Packet.get_Bytes#98",
+          "invocations": 42828,
+          "cpu_ms": 188.744632
+        },
+        {
+          "method": "System.Data.PostgreSql.Packet.get_Position#99",
+          "invocations": 30144,
+          "cpu_ms": 104.002806
+        },
+        {
+          "method": "System.Collections.ArrayList`1.get_Count#3784",
+          "invocations": 25885,
+          "cpu_ms": 98.269568
+        },
+        {
+          "method": "System.Collections.ArrayList`1.get_Item#3786",
+          "invocations": 19936,
+          "cpu_ms": 182.967742
+        },
+        {
+          "method": "System.Array`1.get_Item#3702",
+          "invocations": 19140,
+          "cpu_ms": 93.003464
+        },
+        {
+          "method": "System.Collections.ArrayList`1.Add#3792",
+          "invocations": 18576,
+          "cpu_ms": 879.279659
+        },
+        {
+          "method": "System.Data.PostgreSql.Packet.get_Remaining#103",
+          "invocations": 12240,
+          "cpu_ms": 153.413757
+        },
+        {
+          "method": "System.Web.Http.HttpRequestHeaderBuffer.get_Item#178",
+          "invocations": 9228,
+          "cpu_ms": 72.138983
+        },
+        {
+          "method": "System.ReadOnlySpan.get_Length#2741",
+          "invocations": 8544,
+          "cpu_ms": 37.505081
+        },
+        {
+          "method": "System.Web.Http.HttpRequestHeaderBuffer.get_Count#176",
+          "invocations": 7932,
+          "cpu_ms": 26.663653
+        }
+      ],
+      "invocations": 376412,
+      "attributed_cpu_ms": 8699.850810999993,
+      "application_cpu_ms": 99.994695
+    },
+    "methods-source-home": {
+      "top_cpu": [
+        {
+          "method": "System.Web.Http.HttpServer.EncodeResponse#876",
+          "invocations": 12,
+          "cpu_ms": 366.246204
+        },
+        {
+          "method": "System.Result`2..ctor#2842",
+          "invocations": 1598,
+          "cpu_ms": 211.144129
+        },
+        {
+          "method": "System.Collections.ArrayList`1.Add#3792",
+          "invocations": 2496,
+          "cpu_ms": 120.247778
+        },
+        {
+          "method": "System.Optional`1..ctor#2996",
+          "invocations": 1973,
+          "cpu_ms": 100.30863
+        },
+        {
+          "method": "System.Web.Http.HttpRequestDecoder.PushCore#189",
+          "invocations": 12,
+          "cpu_ms": 96.111284
+        },
+        {
+          "method": "System.Array`1.get_Item#3702",
+          "invocations": 16872,
+          "cpu_ms": 73.528053
+        },
+        {
+          "method": "<NeoFunction>neoCLR.Runtime.NewArray#46",
+          "invocations": 1189,
+          "cpu_ms": 63.686563
+        },
+        {
+          "method": "System.Web.Http.HttpRequestHeaderBuffer.get_Item#178",
+          "invocations": 7464,
+          "cpu_ms": 51.789813
+        },
+        {
+          "method": "System.Web.Http.HttpRequestHeaderBuffer.Add#179",
+          "invocations": 1692,
+          "cpu_ms": 40.221226
+        },
+        {
+          "method": "System.Web.Http.HttpServerRequest.IncomingRequest#653",
+          "invocations": 12,
+          "cpu_ms": 37.336787
+        },
+        {
+          "method": "System.Web.Http.HttpRequestDecoder.Parse#195",
+          "invocations": 12,
+          "cpu_ms": 36.570465
+        },
+        {
+          "method": "System.Optional`1..ctor#2994",
+          "invocations": 664,
+          "cpu_ms": 35.452644
+        },
+        {
+          "method": "System.Text.Encodings.get_Utf8#3565",
+          "invocations": 348,
+          "cpu_ms": 33.341583
+        },
+        {
+          "method": "Neo.DependencyInjection.ServiceSlot..ctor#26",
+          "invocations": 408,
+          "cpu_ms": 28.833481
+        },
+        {
+          "method": "Neo.DependencyInjection.DefaultServiceProvider.Dispose#49",
+          "invocations": 12,
+          "cpu_ms": 28.105152
+        }
+      ],
+      "top_calls": [
+        {
+          "method": "System.Array`1.get_Item#3702",
+          "invocations": 16872,
+          "cpu_ms": 73.528053
+        },
+        {
+          "method": "System.Web.Http.HttpRequestHeaderBuffer.get_Item#178",
+          "invocations": 7464,
+          "cpu_ms": 51.789813
+        },
+        {
+          "method": "System.Web.Http.HttpRequestHeaderBuffer.get_Count#176",
+          "invocations": 6696,
+          "cpu_ms": 21.253221
+        },
+        {
+          "method": "System.ReadOnlySpan.get_Length#2741",
+          "invocations": 4500,
+          "cpu_ms": 16.774442
+        },
+        {
+          "method": "System.ReadOnlySpan.get_Item#2743",
+          "invocations": 4416,
+          "cpu_ms": 18.258522
+        },
+        {
+          "method": "System.Collections.ArrayList`1.get_Count#3784",
+          "invocations": 3461,
+          "cpu_ms": 13.178145
+        },
+        {
+          "method": "System.Collections.ArrayList`1.get_Item#3786",
+          "invocations": 3210,
+          "cpu_ms": 27.683821
+        },
+        {
+          "method": "System.Collections.ArrayList`1.Add#3792",
+          "invocations": 2496,
+          "cpu_ms": 120.247778
+        },
+        {
+          "method": "System.Object..ctor#303",
+          "invocations": 2424,
+          "cpu_ms": 3.727254
+        },
+        {
+          "method": "System.Array`1.get_Count#3701",
+          "invocations": 2124,
+          "cpu_ms": 8.766021
+        }
+      ],
+      "invocations": 107639,
+      "attributed_cpu_ms": 2759.4551370000004,
+      "application_cpu_ms": 16.370154
+    },
+    "methods-source-quote": {
+      "top_cpu": [
+        {
+          "method": "System.Collections.ArrayList`1.Add#3792",
+          "invocations": 18576,
+          "cpu_ms": 807.093667
+        },
+        {
+          "method": "System.Result`2..ctor#2842",
+          "invocations": 5307,
+          "cpu_ms": 505.386443
+        },
+        {
+          "method": "System.Web.Http.HttpServer.EncodeResponse#876",
+          "invocations": 12,
+          "cpu_ms": 395.943508
+        },
+        {
+          "method": "System.Data.PostgreSql.PostgresConnection.Next#25",
+          "invocations": 300,
+          "cpu_ms": 269.210598
+        },
+        {
+          "method": "<NeoFunction>neoCLR.Runtime.NewArray#46",
+          "invocations": 7080,
+          "cpu_ms": 215.744186
+        },
+        {
+          "method": "System.Data.PostgreSql.Packet.get_Bytes#98",
+          "invocations": 42828,
+          "cpu_ms": 181.648881
+        },
+        {
+          "method": "System.Collections.ArrayList`1.get_Item#3786",
+          "invocations": 19937,
+          "cpu_ms": 166.140627
+        },
+        {
+          "method": "System.Data.PostgreSql.Packet.Byte#104",
+          "invocations": 6708,
+          "cpu_ms": 146.341424
+        },
+        {
+          "method": "System.Data.PostgreSql.Packet.get_Remaining#103",
+          "invocations": 12240,
+          "cpu_ms": 131.253492
+        },
+        {
+          "method": "System.Optional`1..ctor#2996",
+          "invocations": 2488,
+          "cpu_ms": 125.69692
+        },
+        {
+          "method": "System.Data.PostgreSql.Packet.PutText#110",
+          "invocations": 96,
+          "cpu_ms": 119.567314
+        },
+        {
+          "method": "System.Web.Http.HttpRequestDecoder.PushCore#189",
+          "invocations": 12,
+          "cpu_ms": 117.810148
+        },
+        {
+          "method": "System.Text.Encodings.get_Utf8#3565",
+          "invocations": 1044,
+          "cpu_ms": 100.765188
+        },
+        {
+          "method": "System.Data.PostgreSql.Packet.get_Position#99",
+          "invocations": 30144,
+          "cpu_ms": 99.4408
+        },
+        {
+          "method": "System.Collections.ArrayList`1.get_Count#3784",
+          "invocations": 25889,
+          "cpu_ms": 94.30354
+        }
+      ],
+      "top_calls": [
+        {
+          "method": "System.Data.PostgreSql.Packet.get_Bytes#98",
+          "invocations": 42828,
+          "cpu_ms": 181.648881
+        },
+        {
+          "method": "System.Data.PostgreSql.Packet.get_Position#99",
+          "invocations": 30144,
+          "cpu_ms": 99.4408
+        },
+        {
+          "method": "System.Collections.ArrayList`1.get_Count#3784",
+          "invocations": 25889,
+          "cpu_ms": 94.30354
+        },
+        {
+          "method": "System.Collections.ArrayList`1.get_Item#3786",
+          "invocations": 19937,
+          "cpu_ms": 166.140627
+        },
+        {
+          "method": "System.Array`1.get_Item#3702",
+          "invocations": 19140,
+          "cpu_ms": 85.122087
+        },
+        {
+          "method": "System.Collections.ArrayList`1.Add#3792",
+          "invocations": 18576,
+          "cpu_ms": 807.093667
+        },
+        {
+          "method": "System.Data.PostgreSql.Packet.get_Remaining#103",
+          "invocations": 12240,
+          "cpu_ms": 131.253492
+        },
+        {
+          "method": "System.Web.Http.HttpRequestHeaderBuffer.get_Item#178",
+          "invocations": 9228,
+          "cpu_ms": 64.025162
+        },
+        {
+          "method": "System.ReadOnlySpan.get_Length#2741",
+          "invocations": 8544,
+          "cpu_ms": 32.062247
+        },
+        {
+          "method": "System.Web.Http.HttpRequestHeaderBuffer.get_Count#176",
+          "invocations": 7932,
+          "cpu_ms": 25.155329
+        }
+      ],
+      "invocations": 376432,
+      "attributed_cpu_ms": 8080.689967999991,
+      "application_cpu_ms": 100.655544
+    }
+  },
+  "stacks": {
+    "stacks-home": {
+      "method resolution": 375,
+      "allocator": 750,
+      "generic materialization": 102,
+      "tier/identity": 287,
+      "dispatch": 153,
+      "instruction services": 1526,
+      "external I/O service": 9,
+      "VM execution": 300,
+      "reflection": 3,
+      "array limit accounting": 362,
+      "unclassified": 101
+    },
+    "stacks-native-quote": {
+      "method resolution": 295,
+      "allocator": 766,
+      "generic materialization": 124,
+      "tier/identity": 447,
+      "dispatch": 83,
+      "instruction services": 1401,
+      "reflection": 2,
+      "external I/O service": 3,
+      "VM execution": 348,
+      "array limit accounting": 354,
+      "unclassified": 95
+    },
+    "stacks-quote": {
+      "instruction services": 1440,
+      "generic materialization": 146,
+      "allocator": 770,
+      "method resolution": 340,
+      "tier/identity": 277,
+      "dispatch": 84,
+      "external I/O service": 11,
+      "VM execution": 378,
+      "reflection": 1,
+      "array limit accounting": 357,
+      "unclassified": 127
+    }
+  },
+  "rejected_trials": {
+    "general-hot-a": {
+      "binary": "843b98697d437aa993d6e1291a2071dcd300f48655a9cade7fc46890d1fc7e04",
+      "verified": 16,
+      "failure": "Remote end closed connection without response",
+      "diagnostic": []
+    },
+    "general-repro": {
+      "binary": "2601204e0bcab540b4852179a848b3b253c7a840eedfb9bc72b4da6cc42000f9",
+      "verified": 16,
+      "failure": "Remote end closed connection without response",
+      "diagnostic": [
+        "neoclr-codegen: InvalidProgram: Invalid program",
+        "   at neoCLR.Runtime.InvokeFunctionCheck [instruction 58]",
+        "   at System.Runtime.Reflection.FunctionReflection.Invoke [instruction 2]",
+        "   at Neo.Web.HandlerPlan.N_3C3E635F5F4173796E6353746174654D616368696E653131.M_4D6F76654E657874 [instruction 126]"
+      ]
+    }
+  },
+  "focused": {
+    "default": {
+      "base": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "constructor": "0afaa2f14ba0a145f8187680584d64561fd0b0073de696266f6927bf3daa930d",
+      "binding": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "shifted": "6c6ea67ae0eaa55d29d62f89d3b961128e8d9e4069ba0d4dda133b685bcdfe3f",
+      "body": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "dependency": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "typed-error": "neoclr-codegen: Fault: verification: expected storage String, got Exact(Int32) [code=InvalidProgram] at NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_556E76697369746564:1",
+      "competing-errors": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "untaken-target": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_43686F6F73654C61737X([MethodTypeParameter(0), MethodTypeParameter(0)]) [code=RuntimeError]",
+      "unused-substitution": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_466F7277617264([Int32, Int32, Boolean]) [code=RuntimeError]",
+      "transitive-body": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "multiple": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]"
+    },
+    "first": {
+      "base": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "constructor": "0afaa2f14ba0a145f8187680584d64561fd0b0073de696266f6927bf3daa930d",
+      "binding": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "shifted": "6c6ea67ae0eaa55d29d62f89d3b961128e8d9e4069ba0d4dda133b685bcdfe3f",
+      "body": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "dependency": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "typed-error": "neoclr-codegen: Fault: verification: expected storage String, got Exact(Int32) [code=InvalidProgram] at NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_556E76697369746564:1",
+      "competing-errors": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "untaken-target": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_43686F6F73654C61737X([MethodTypeParameter(0), MethodTypeParameter(0)]) [code=RuntimeError]",
+      "unused-substitution": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_466F7277617264([Int32, Int32, Boolean]) [code=RuntimeError]",
+      "transitive-body": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "multiple": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]"
+    },
+    "hot": {
+      "base": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "constructor": "0afaa2f14ba0a145f8187680584d64561fd0b0073de696266f6927bf3daa930d",
+      "binding": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "shifted": "6c6ea67ae0eaa55d29d62f89d3b961128e8d9e4069ba0d4dda133b685bcdfe3f",
+      "body": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "dependency": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "typed-error": "neoclr-codegen: Fault: verification: expected storage String, got Exact(Int32) [code=InvalidProgram] at NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_556E76697369746564:1",
+      "competing-errors": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "untaken-target": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_43686F6F73654C61737X([MethodTypeParameter(0), MethodTypeParameter(0)]) [code=RuntimeError]",
+      "unused-substitution": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_466F7277617264([Int32, Int32, Boolean]) [code=RuntimeError]",
+      "transitive-body": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "multiple": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]"
+    }
+  }
+}

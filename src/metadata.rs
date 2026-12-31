@@ -1294,7 +1294,8 @@ impl Module {
                 .is_some_and(|origin| {
                     origin.name == "System.Never"
                         && self.assemblies.iter().any(|assembly| {
-                            assembly.full_name == origin.assembly && assembly.name == "System.Runtime"
+                            assembly.full_name == origin.assembly
+                                && assembly.name == "System.Runtime"
                         })
                 })
     }
@@ -1673,6 +1674,9 @@ impl Function {
         &self,
         mut map: impl FnMut(&Type, bool) -> Result<Type, crate::Fault>,
     ) -> Result<Self, crate::Fault> {
+        #[cfg(all(feature = "experimental-framework-facts", target_os = "macos"))]
+        let mut result = crate::framework_facts::clone_for_mapping(self);
+        #[cfg(not(all(feature = "experimental-framework-facts", target_os = "macos")))]
         let mut result = self.clone();
         let mut operand = |ty: &mut Type, token| -> Result<(), crate::Fault> {
             *ty = map(ty, token)?;
@@ -1838,7 +1842,10 @@ impl Module {
 #[serde(untagged, deny_unknown_fields)]
 pub enum ModuleReference {
     Name(String),
-    Exact { name: String, revision: String },
+    Exact {
+        name: String,
+        revision: String,
+    },
     /// CLI identity requirement; the supplied module must retain this assembly manifest.
     Assembly {
         name: String,

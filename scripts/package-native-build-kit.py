@@ -40,6 +40,10 @@ def main():
                ROOT / 'Cargo.toml', ROOT / 'Cargo.lock', cargo_manifest,
                Path(__file__).resolve(), *builder.support_files(), *builder.native_text_sources(), *builder.native_tls_sources(),
                *builder.native_filewatch_sources()]
+    echo_files = [ROOT / 'samples/cli-arguments' / name for name in ('Echo.rvnproj', 'Main.rvn', 'README.md')]
+    includes_run_publish = manifest.get('jit', {}).get('jitPolicy') == 'on-demand'
+    if includes_run_publish:
+        sources.extend(echo_files)
     inputs = {str(p.relative_to(ROOT)): builder.sha(p) for p in sources}
     command = ['cargo', 'build', '--locked', '--release', '--manifest-path', str(cargo_manifest), '--message-format=json']
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True, env=build_env)
@@ -89,6 +93,9 @@ def main():
     copy(ROOT / 'docs/experiments/http-server/Server.rvn', 'samples/http/Main.rvn')
     for name in ('App.rvnproj', 'Main.rvn', 'consumer.c'):
         copy(ROOT / 'tools/native/samples/native-interop' / name, 'samples/native-interop/' + name)
+    if includes_run_publish:
+        for path in echo_files:
+            copy(path, 'samples/cli-arguments/' + path.name)
     copy(ROOT / 'LICENSE', 'LICENSE')
     copy(ROOT / 'Cargo.lock', 'aot-Cargo.lock')
     licenses = []
@@ -152,7 +159,8 @@ private socket/task pump and guarded native stack, with a 15-second host deadlin
 prebuilt TLS and file watcher providers for networking builds. Explicit
 HTTPS server configuration still requires a source checkout.
 It is a bounded correctness host, not a production server or runtime Scheduler.
-No guest command-line arguments, general reflection or Windows native compilation. Import the
+Managed entry arguments use a UTF-8 string array. General reflection and Windows native compilation
+are outside this macOS kit. Import the
 kit's bundle/lib/NeoCLR.ClassLibrary.props in your executable Raven project.
 The kit checks recorded hashes before building. Hashes establish consistency, not
 an authenticated signature or a complete reproducible MSBuild input inventory.
@@ -164,6 +172,20 @@ for source/input provenance, aot-Cargo.lock and dependency-licenses.json for AOT
 compiler dependencies and preserved texts. Original code is MIT; bundled toolchain
 notices remain under bundle/. The runtime ABI and service profile are provisional.
 ''')
+    if includes_run_publish:
+        readme = staged / 'README.txt'
+        readme.write_text("""Try the neoCLR CLI from the extracted kit root:
+
+  export NeoClrBundleRoot="$PWD/bundle"
+  bundle/sdk/bin/rvnc neoclr --project samples/cli-arguments/Echo.rvnproj
+  bundle/bin/neoclr run samples/cli-arguments/bin/neoclr/Echo.dll -- "two words" café
+  bundle/bin/neoclr run --interpreter samples/cli-arguments/bin/neoclr/Echo.dll -- "two words" café
+  bundle/bin/neoclr publish -r osx-arm64 samples/cli-arguments/bin/neoclr/Echo.dll
+  samples/cli-arguments/bin/neoclr/publish/osx-arm64/Echo "two words" café
+
+Each run prints two lines. The CLI discovers this kit and its shared framework from its installed location.
+
+""" + readme.read_text())
     if any(builder.sha(ROOT / path) != digest for path, digest in inputs.items()):
         raise ValueError('Sources changed while building the kit')
     kit = dict(format='neoclr-native-build-kit-v1', profile=builder.PROFILE, profiles=[builder.PROFILES[name] for name in ("console", "http", "native-interop", "native-library")],

@@ -57,15 +57,20 @@ pub fn lower(module: &Module, service: &Function, shapes: &[Type]) -> Result<Fun
     for receiver in shapes {
         if matches!(receiver, Type::Function(_)) {
             signatures.push(receiver.clone());
-        } else if let Some(signature) = module.type_definition(receiver)
+        } else if let Some(signature) = module
+            .type_definition(receiver)
             .and_then(|owner| owner.callable_signature.as_ref())
         {
             let arguments = match receiver {
-                Type::Constructed { arguments, .. } | Type::Scoped { arguments, .. } => arguments.as_slice(),
+                Type::Constructed { arguments, .. } | Type::Scoped { arguments, .. } => {
+                    arguments.as_slice()
+                }
                 _ => &[],
             };
             signatures.push(signature.substitute_type_parameters(arguments)?);
-            if !nominal.contains(receiver) { nominal.push(receiver.clone()); }
+            if !nominal.contains(receiver) {
+                nominal.push(receiver.clone());
+            }
         } else {
             return Err(Fault::new("expected a callable receiver"));
         }
@@ -79,15 +84,25 @@ pub fn lower(module: &Module, service: &Function, shapes: &[Type]) -> Result<Fun
         body.extend([Op::Arg(0), Op::Store(1)]);
         for owner in nominal {
             let skip = body.len() + 9;
-            body.extend([Op::Arg(0), Op::IsInstance(owner.clone()), Op::ReferenceIsNull,
-                Op::BranchTrue(skip), Op::Arg(0), Op::UnboxAny(owner), Op::Field(0),
-                Op::CastClass(object.clone()), Op::Store(1)]);
+            body.extend([
+                Op::Arg(0),
+                Op::IsInstance(owner.clone()),
+                Op::ReferenceIsNull,
+                Op::BranchTrue(skip),
+                Op::Arg(0),
+                Op::UnboxAny(owner),
+                Op::Field(0),
+                Op::CastClass(object.clone()),
+                Op::Store(1),
+            ]);
         }
         Op::Load(1)
     };
     let mut seen = vec![];
     for ty in &signatures {
-        let Type::Function(shape) = ty else { return Err(Fault::new("invalid callable signature")); };
+        let Type::Function(shape) = ty else {
+            return Err(Fault::new("invalid callable signature"));
+        };
         if seen.contains(ty) {
             continue;
         }

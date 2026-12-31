@@ -1,3 +1,4 @@
+#![allow(dead_code)] // Each integration-test crate uses a subset of this shared fixture.
 use neoclr::{
     Module,
     metadata::{ModuleReference, TypeDefId},

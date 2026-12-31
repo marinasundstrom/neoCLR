@@ -319,6 +319,7 @@ pub(crate) fn decode_set(bytes: &[&[u8]]) -> Result<Vec<Module>, Fault> {
 
 // The older scalar-only profile has no nominal declarations to resolve and still
 // uses its existing eager decoder. Nominal images retain a separate deferred stage.
+#[allow(clippy::large_enum_variant)] // One transient preparation record per input assembly.
 enum PreparedImage<'a, 'image> {
     Nominal(nominal::Declarations<'a, 'image>),
     Static(Module),
@@ -755,9 +756,13 @@ fn lower(
             cil::Operation::AddChecked => (2, 1, Some(Instruction::AddChecked)),
             cil::Operation::AddCheckedUnsigned => (2, 1, Some(Instruction::AddCheckedUnsigned)),
             cil::Operation::MultiplyChecked => (2, 1, Some(Instruction::MulChecked)),
-            cil::Operation::MultiplyCheckedUnsigned => (2, 1, Some(Instruction::MulCheckedUnsigned)),
+            cil::Operation::MultiplyCheckedUnsigned => {
+                (2, 1, Some(Instruction::MulCheckedUnsigned))
+            }
             cil::Operation::SubtractChecked => (2, 1, Some(Instruction::SubChecked)),
-            cil::Operation::SubtractCheckedUnsigned => (2, 1, Some(Instruction::SubCheckedUnsigned)),
+            cil::Operation::SubtractCheckedUnsigned => {
+                (2, 1, Some(Instruction::SubCheckedUnsigned))
+            }
             cil::Operation::Add => (2, 1, Some(Instruction::Add)),
             cil::Operation::Subtract => (2, 1, Some(Instruction::Sub)),
             cil::Operation::Multiply => (2, 1, Some(Instruction::Mul)),
@@ -774,13 +779,23 @@ fn lower(
             cil::Operation::CheckedInt8Unsigned => (1, 1, Some(Instruction::CheckedInt8Unsigned)),
             cil::Operation::CheckedUInt8Unsigned => (1, 1, Some(Instruction::CheckedUInt8Unsigned)),
             cil::Operation::CheckedInt16Unsigned => (1, 1, Some(Instruction::CheckedInt16Unsigned)),
-            cil::Operation::CheckedUInt16Unsigned => (1, 1, Some(Instruction::CheckedUInt16Unsigned)),
+            cil::Operation::CheckedUInt16Unsigned => {
+                (1, 1, Some(Instruction::CheckedUInt16Unsigned))
+            }
             cil::Operation::CheckedInt32Unsigned => (1, 1, Some(Instruction::CheckedInt32Unsigned)),
-            cil::Operation::CheckedUInt32Unsigned => (1, 1, Some(Instruction::CheckedUInt32Unsigned)),
+            cil::Operation::CheckedUInt32Unsigned => {
+                (1, 1, Some(Instruction::CheckedUInt32Unsigned))
+            }
             cil::Operation::CheckedInt64Unsigned => (1, 1, Some(Instruction::CheckedInt64Unsigned)),
-            cil::Operation::CheckedUInt64Unsigned => (1, 1, Some(Instruction::CheckedUInt64Unsigned)),
-            cil::Operation::CheckedNativeIntUnsigned => (1, 1, Some(Instruction::CheckedNativeIntUnsigned)),
-            cil::Operation::CheckedNativeUIntUnsigned => (1, 1, Some(Instruction::CheckedNativeUIntUnsigned)),
+            cil::Operation::CheckedUInt64Unsigned => {
+                (1, 1, Some(Instruction::CheckedUInt64Unsigned))
+            }
+            cil::Operation::CheckedNativeIntUnsigned => {
+                (1, 1, Some(Instruction::CheckedNativeIntUnsigned))
+            }
+            cil::Operation::CheckedNativeUIntUnsigned => {
+                (1, 1, Some(Instruction::CheckedNativeUIntUnsigned))
+            }
             cil::Operation::ConvertInt32 => (1, 1, Some(Instruction::ConvertInt32)),
             cil::Operation::ConvertInt8 => (1, 1, Some(Instruction::ConvertInt8)),
             cil::Operation::ConvertUInt8 => (1, 1, Some(Instruction::ConvertUInt8)),

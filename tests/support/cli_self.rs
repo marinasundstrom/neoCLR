@@ -1,3 +1,4 @@
+#![allow(dead_code)] // Each integration-test crate uses a subset of this shared fixture.
 use neoclr::{Module, metadata_container};
 pub const CONTRACTS: &[u8] = include_bytes!("../fixtures/cli-self/Contracts.dll");
 pub fn with_implementation(image: &[u8], namespace: &str) -> Module {

@@ -428,13 +428,18 @@ fn bind_core(
         if !ty.generic_parameters.is_empty() {
             // Declaration metadata is independent of executable closed storage.
             // In particular, union case descriptors must not grant activation.
-            if custom_attributes && !construct && !field_policy.iter().any(|v| *v)
-                && !property_policy.iter().any(|v| *v) {
-                rows.push(json!({"definition":definition,"sourceName":ty.name,"construct":false,
+            if custom_attributes
+                && !construct
+                && !field_policy.iter().any(|v| *v)
+                && !property_policy.iter().any(|v| *v)
+            {
+                rows.push(
+                    json!({"definition":definition,"sourceName":ty.name,"construct":false,
                     "fields":false,"fieldGetters":false,"fieldSetters":false,"constructors":false,
                     "customAttributes":true,"properties":false,"getters":false,"setters":false,
                     "checkStatus":2,"constructor":null,
-                    "policy":"explicit generic declaration metadata only; no executable access"}));
+                    "policy":"explicit generic declaration metadata only; no executable access"}),
+                );
                 continue;
             }
             if !field_policy[3]
@@ -625,13 +630,29 @@ mod tests {
             "construct":false,"constructors":false,"properties":false,"getters":false,"setters":false,
             "customAttributes":true,"fields":false,"fieldGetters":false,"fieldSetters":false}],
             "moduleCatalogs":[],"moduleFunctions":[],"typeCatalogs":[],"methodTypes":[]});
-        let result = bind(&mut source.clone(), &source, std::slice::from_ref(&definition), &[], &policy).unwrap();
+        let result = bind(
+            &mut source.clone(),
+            &source,
+            std::slice::from_ref(&definition),
+            &[],
+            &policy,
+        )
+        .unwrap();
         assert_eq!(result["types"][0]["customAttributes"], true);
         assert_eq!(result["types"][0]["constructors"], false);
         for capability in ["construct", "constructors", "properties", "fields"] {
             let mut invalid = policy.clone();
             invalid["types"][0][capability] = json!(true);
-            assert!(bind(&mut source.clone(), &source, std::slice::from_ref(&definition), &[], &invalid).is_err());
+            assert!(
+                bind(
+                    &mut source.clone(),
+                    &source,
+                    std::slice::from_ref(&definition),
+                    &[],
+                    &invalid
+                )
+                .is_err()
+            );
         }
     }
 
@@ -671,11 +692,20 @@ mod tests {
         let mut policy = json!({"schemaVersion":9, "types":[], "moduleCatalogs":[],
             "moduleFunctions":[], "typeCatalogs":[], "methodTypes":[], "invokeMethodTypes":[id]});
         let bind_policy = |policy: &Value| {
-            bind(&mut source.clone(), &source, std::slice::from_ref(&id), &[], policy)
+            bind(
+                &mut source.clone(),
+                &source,
+                std::slice::from_ref(&id),
+                &[],
+                policy,
+            )
         };
         assert!(bind_policy(&policy).is_err());
         policy["methodTypes"] = json!([id]);
-        assert_eq!(bind_policy(&policy).unwrap()["invokeMethodTypes"], json!([id]));
+        assert_eq!(
+            bind_policy(&policy).unwrap()["invokeMethodTypes"],
+            json!([id])
+        );
         policy["invokeMethodTypes"] = json!([id, id]);
         assert!(bind_policy(&policy).is_err());
     }

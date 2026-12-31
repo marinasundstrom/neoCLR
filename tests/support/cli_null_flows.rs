@@ -1,3 +1,4 @@
+#![allow(dead_code)] // Each integration-test crate uses a subset of this shared fixture.
 use neoclr::{
     Module,
     metadata::{FunctionImport, Instruction, ModuleReference, Type},
@@ -87,7 +88,11 @@ pub fn reference_local_image(init_locals: bool) -> Vec<u8> {
         serde_json::from_str(include_str!("../fixtures/cli-null-flows/bodies.json")).unwrap();
     let header = report[0]["Offset"].as_u64().unwrap() as usize - 12;
     let flags = u16::from_le_bytes(bytes[header..header + 2].try_into().unwrap());
-    assert_eq!(flags & 0x10, 0, "base fixture must leave InitLocals disabled");
+    assert_eq!(
+        flags & 0x10,
+        0,
+        "base fixture must leave InitLocals disabled"
+    );
     if init_locals {
         bytes[header..header + 2].copy_from_slice(&(flags | 0x10).to_le_bytes());
     }

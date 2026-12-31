@@ -28,7 +28,8 @@ def add_text_kernel(link, root, build):
     build(['cargo', 'build', '--locked', '--release', '--target', 'x86_64-pc-windows-msvc',
            '--target-dir', directory, '--manifest-path', manifest])
     archive = directory / 'x86_64-pc-windows-msvc/release/neoclr_aot_native_text.lib'
-    additions = [root / 'docs/experiments/aot-console/string-unicode.c', archive]
+    additions = [root / 'docs/experiments/aot-console/string-unicode.c',
+                 root / 'runtime/native/time/clock.c', archive]
     result = list(link)
     for path in additions:
         if str(path) not in result:

@@ -1,0 +1,10 @@
+.module DemandInvalid
+.entry Main
+.function Main() -> Int32
+ldc.i4 42
+ret
+.end
+.function Unused() -> String
+ldc.i4 1
+ret
+.end

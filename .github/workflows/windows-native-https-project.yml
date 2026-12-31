@@ -35,19 +35,20 @@ jobs:
     timeout-minutes: 120
     env:
       PYTHONUTF8: '1'
-      BUNDLE_RUN: ${{ inputs.bundle_run || '41130221734' }}
+      BUNDLE_RUN: ${{ inputs.bundle_run }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
             10.0.x
-            11.0.100-rc.1.26425.128
+            11.0.x
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Wait for selected package qualification
+        if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -65,12 +66,14 @@ jobs:
           New-Item -ItemType Directory target/qualification -Force
           $run | ConvertTo-Json -Depth 20 | Set-Content target/qualification/package-run.json
       - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           github-token: ${{ github.token }}
           run-id: ${{ env.BUNDLE_RUN }}
           name: windows-native-qualification
           path: target/qualification
       - name: Extract qualified package
+        if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
           $archives = @(Get-ChildItem target/qualification -Recurse -Filter neoclr-native-poc.tar.gz)
@@ -86,7 +89,8 @@ jobs:
           $env:PATH = "$openssl;$env:PATH"
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           if (-not $vs) { throw 'MSVC x64 tools not found' }
-          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && python scripts/validate-windows-https-project.py --bundle target/qualified/neoclr-native-poc --output target/windows-https-project-validation"
+          $bundle = if ($env:BUNDLE_RUN) { '--bundle target/qualified/neoclr-native-poc' } else { '' }
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && python scripts/validate-windows-https-project.py $bundle --output target/windows-https-project-validation"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         if: always()

@@ -21,6 +21,10 @@ http = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(http)
 sha = http.sha
 
+# The fixture can start listening before a fresh interpreter validates its inputs.
+# Peer reads keep their own timeout after the client connects.
+INTERPRETER_STARTUP_SECONDS = 120
+
 # Native draining retains these active entry callers around an async callback.
 # Interpreter callback execution has its own root; causal async stitching is not
 # implemented. Preserve every inner frame and allow only this exact outer suffix.
@@ -62,7 +66,7 @@ def qualify_reuse(run, out, build, commands, environment, response):
         row = dict(name=name, invocations=3, sameNativeHeapAndContext=True)
         rows.append(row)
         for mode in ('interpreter', 'native'):
-            listener = socket.socket(); listener.bind(('127.0.0.1', 0)); listener.listen(); listener.settimeout(30)
+            listener = socket.socket(); listener.bind(('127.0.0.1', 0)); listener.listen(); listener.settimeout(30 + (2 * INTERPRETER_STARTUP_SECONDS if mode == 'interpreter' else 0))
             url = f'http://localhost:{listener.getsockname()[1]}/greeting'
             expected_requests = 3 if action == 'fault' else 2
             wire = dict(requests=[])
@@ -90,7 +94,7 @@ def qualify_reuse(run, out, build, commands, environment, response):
                                             cwd=folder, env=environment)
                     value = dict(exitCode=result.returncode, stdout=result.stdout.decode(), stderr=result.stderr.decode())
                 else:
-                    results = [subprocess.run(list(map(str, commands['interpreter'])), input=data, capture_output=True, timeout=25, cwd=ROOT) for data in inputs]
+                    results = [subprocess.run(list(map(str, commands['interpreter'])), input=data, capture_output=True, timeout=INTERPRETER_STARTUP_SECONDS + 25, cwd=ROOT) for data in inputs]
                     value = dict(exitCode=next((r.returncode for r in results if r.returncode), 0),
                                  stdout=b''.join(r.stdout for r in results).decode(), stderr=b''.join(r.stderr for r in results).decode())
                     row['freshInterpreterExitCodes'] = [r.returncode for r in results]
@@ -125,8 +129,8 @@ def main():
         parser.error('--packaged-tools requires --bundle')
     out = args.output.resolve(); out.mkdir(parents=True, exist_ok=False)
     report = dict(passed=False, platform=platform.platform(), commands=[], cases=[])
-    def run(command, name):
-        result = subprocess.run(list(map(str, command)), cwd=ROOT, capture_output=True, timeout=600)
+    def run(command, name, *, timeout=600):
+        result = subprocess.run(list(map(str, command)), cwd=ROOT, capture_output=True, timeout=timeout)
         (out / (name + '.stdout.log')).write_bytes(result.stdout)
         (out / (name + '.stderr.log')).write_bytes(result.stderr)
         report['commands'].append(dict(command=result.args, exitCode=result.returncode))
@@ -197,7 +201,7 @@ def main():
         report['sources'] = {p.relative_to(ROOT).as_posix(): sha(p) for p in [Path(__file__).resolve(), ROOT / 'docs/experiments/native-http-client/Client.rvn', ROOT / 'docs/experiments/native-http-client/Native.rvnproj', ROOT / 'docs/experiments/http-server/Server.rvn', ROOT / 'docs/experiments/http-server/Native.rvnproj']}
         commands = {'interpreter': [vm, 'run', builds['client'] / 'app.dll', *context], 'native': [isolated['client']]}
         def client(mode, url, action):
-            result = subprocess.run(list(map(str, commands[mode])), input=(url + '\n' + action + '\n').encode(), capture_output=True, timeout=25,
+            result = subprocess.run(list(map(str, commands[mode])), input=(url + '\n' + action + '\n').encode(), capture_output=True, timeout=25 + (INTERPRETER_STARTUP_SECONDS if mode == 'interpreter' else 0),
                                     cwd=isolated['client'].parent if mode == 'native' else ROOT, env=environment if mode == 'native' else None)
             return dict(exitCode=result.returncode, stdout=result.stdout.decode(), stderr=result.stderr.decode())
         body = 'Café 🌍'.encode()
@@ -209,7 +213,7 @@ def main():
                 wire = {}; thread = None
                 if name in ('refused', 'pre-cancel', 'cancel'): listener.close()
                 else:
-                    listener.listen(); listener.settimeout(15)
+                    listener.listen(); listener.settimeout(15 + (INTERPRETER_STARTUP_SECONDS if mode == 'interpreter' else 0))
                     def fixture():
                         try:
                             with listener.accept()[0] as peer:
@@ -257,7 +261,7 @@ def main():
             server = http.http_process.start_process(list(map(str, command)), stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0,
                                       cwd=isolated['server'].parent if mode == 'native' else ROOT, env=environment if mode == 'native' else None)
             try:
-                port = http.read_port(server.stdout, timeout=30)
+                port = http.read_port(server.stdout, timeout=30 + (INTERPRETER_STARTUP_SECONDS if mode == 'interpreter' else 0))
                 if not port.isdigit(): raise ValueError('Raven server missing port')
                 row[mode] = client(mode, f'http://localhost:{int(port)}/greeting', 'normal')
                 stdout, stderr = server.communicate(timeout=20)

@@ -1,0 +1,24 @@
+--- a/runtime/native/gc/native-gc.c
++++ b/runtime/native/gc/native-gc.c
+@@ -1,3 +1,5 @@
++#include <stdio.h>
++#include <time.h>
+ #include "native-gc.h"
+ #include "execution-state.h"
+ #ifdef NEOCLR_EXECUTION_TRACE
+@@ -924,7 +926,15 @@
+     if (clock_gettime(CLOCK_MONOTONIC, &before)) abort();
+ #endif
+ #endif
++    uint64_t wall = clock_gettime_nsec_np(CLOCK_MONOTONIC);
++    uint64_t cpu = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID);
++    uint64_t reclaimed = gc_state.statistics.reclaimed_bytes;
+     int32_t status = collect_conditional(context, head, conditional, count);
++    uint64_t used = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - cpu;
++    uint64_t pause = clock_gettime_nsec_np(CLOCK_MONOTONIC) - wall;
++    fprintf(stderr, "HEAP_COLLECTION %llu %llu %llu %d\n",
++       (unsigned long long)pause, (unsigned long long)used,
++       (unsigned long long)(gc_state.statistics.reclaimed_bytes - reclaimed), status);
+ #ifdef NEOCLR_GC_PROFILE
+ #ifdef _WIN32
+     if (!QueryPerformanceCounter(&after) || after.QuadPart < before.QuadPart) abort();

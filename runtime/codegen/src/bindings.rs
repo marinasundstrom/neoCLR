@@ -617,7 +617,9 @@ pub fn file_input(
         .as_array()
         .ok_or("missing selection inventory")?
     {
-        let Some(name) = row["name"].as_str() else { continue };
+        let Some(name) = row["name"].as_str() else {
+            continue;
+        };
         let (parameters, result, implementation, symbol, semantics) = match name {
             "neoCLR.Runtime.ReadAllText" => (
                 vec![Type::String, Type::Int32],
@@ -1235,9 +1237,19 @@ pub fn utf8_text(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<Va
                 "neoclr_string_ends_with_ordinal_v1",
             ),
             "neoCLR.Runtime.TryWriteFloating" => (
-                vec![Type::Double, Type::Int32, Type::Int32, Type::Int32, Type::Int32, Type::Int32,
-                     Type::ArrayRef(Box::new(Type::Byte)), Type::Int32],
-                Type::Int32, "try-write-floating-v1", "neoclr_try_write_floating_v1",
+                vec![
+                    Type::Double,
+                    Type::Int32,
+                    Type::Int32,
+                    Type::Int32,
+                    Type::Int32,
+                    Type::Int32,
+                    Type::ArrayRef(Box::new(Type::Byte)),
+                    Type::Int32,
+                ],
+                Type::Int32,
+                "try-write-floating-v1",
+                "neoclr_try_write_floating_v1",
             ),
             "neoCLR.Runtime.TryCopyUtf8" => (
                 vec![
@@ -1286,8 +1298,7 @@ pub fn utf8_text(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<Va
                 if parameters.len() != 1
                     || !input.type_definition(&parameters[0]).is_some_and(|t| {
                         crate::memory_views::byte_memory(t)
-                            && t.memory_view
-                                == Some(neoclr::metadata::MemoryViewKind::ReadOnlySpan)
+                            && t.memory_view == Some(neoclr::metadata::MemoryViewKind::ReadOnlySpan)
                     })
                 {
                     return Err("UTF-8 decoding requires exactly ReadOnlySpan<Byte>".into());
@@ -2927,7 +2938,12 @@ mod type_identity_tests {
     fn time_zone_rules_require_exact_internal_call_contracts() {
         for (name, signature, result, symbol) in [
             ("UnixTimeTicks", "", "Int64", "neoclr_clock_unix_ticks_v1"),
-            ("MonotonicTicks", "", "Int64", "neoclr_clock_monotonic_ticks_v1"),
+            (
+                "MonotonicTicks",
+                "",
+                "Int64",
+                "neoclr_clock_monotonic_ticks_v1",
+            ),
             (
                 "TimeZoneExists",
                 "String id",

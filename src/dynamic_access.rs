@@ -785,7 +785,8 @@ fn analyze_roots(module: &Module, roots: &BTreeSet<usize>) -> Result<Analysis, F
     for index in reachable {
         let function = &module.functions[index];
         let contract = &contracts[index];
-        function.visit_type_uses(|ty, _| check_type_arguments(module, function, ty, &mut report))?;
+        function
+            .visit_type_uses(|ty, _| check_type_arguments(module, function, ty, &mut report))?;
         if function.body.is_empty() {
             continue;
         }

@@ -1,0 +1,773 @@
+{
+  "fingerprints": {
+    "inputs": {
+      "ShippingQuotes.dll": "fecc5191981c1cea73e6ee188a1143922507e74cfd8e3942673b20c78ec21485",
+      "neoclr-jit-host.dylib": "29c475a2e3ee6652f27ef400c9c41dfab15d507d7ea451e3497838c51606c5c5",
+      "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+      "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+      "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+      "System.Data.PostgreSql.dll": "c97f08d2826bfeae1b28e65a9cc4ee369f3bf7a7b34bbc82d0a1faff5266875c",
+      "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+      "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+      "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+      "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+      "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+      "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+      "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+      "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+      "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+      "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+      "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+      "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+      "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+      "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+      "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+      "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+      "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+      "Neo.Units.dll": "60eefa59d120237133834fbdafb095abfd7100f5dde12fb8b2b53a1bae130872",
+      "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+      "ShippingQuotes.reflection.json": "604136a0c430c386c6e68f8b508fc804c480511cf3c2f74efe9d6104c7f8ed82"
+    },
+    "assets": {
+      "quote.html": "db80502050dc57a50045cd5b7c0a7db0217d5c36f8106b35e07dae93e645674d",
+      "resources/en.json": "5b3b189160971f96eb6eebf4559f5357a70cd7808a587cec326bcd8dc0fd8ae4",
+      "resources/sv.json": "ed45de1af81f29c83ea62bb6c080a7577284e711a453e046c105bd6bb0f645a6",
+      "public/shipping.css": "a9a46047c5622f884d3e27001d224dfa8880fdb7f110a3cdb58a8cc17a872294",
+      "account/login.html": "811a4bd8a2385a4fb955618c8821695ba7422b4644105639f0619132515e6c39",
+      "account/account.html": "8132082867dd75ae45fb116c434419eb13e877e8df4b3b31223089134c2a6991"
+    }
+  },
+  "runs": {
+    "interpreter-a": {
+      "executable": "6816c3846fe2866859495275abff83a109680f163e11433217727abb845097fd",
+      "peak_mib": 800.78125,
+      "process_cpu_s": 24.50657,
+      "sustained_cpu_s": 6.49,
+      "sustained_requests": 16,
+      "requests_per_s": 2.4625812373959914,
+      "warm_home_ms": 224.66108399999916,
+      "warm_quote_ms": 578.6143959999998,
+      "batch_requests": 12,
+      "batch_cpu_s": 7.15,
+      "batch_elapsed_s": 7.191921209,
+      "concurrent_seconds": [
+        0.3027648749999976,
+        1.6386325,
+        0.709599500000003,
+        1.5841863339999982
+      ],
+      "milestones": {
+        "first_application_log": {
+          "seconds": 7.602369584
+        },
+        "listener_announcement": {
+          "seconds": 7.602374375,
+          "process_cpu_s": 7.55
+        },
+        "first_page": {
+          "seconds": 7.827787625,
+          "process_cpu_s": 7.76
+        },
+        "first_quote": {
+          "seconds": 8.459189667,
+          "process_cpu_s": 8.38
+        },
+        "repeat_page": {
+          "seconds": 8.693387542,
+          "process_cpu_s": 8.61
+        },
+        "repeat_quote": {
+          "seconds": 9.298169959,
+          "process_cpu_s": 9.22
+        },
+        "sustained": {
+          "seconds": 15.802373
+        },
+        "route_start": {
+          "seconds": 15.806164959
+        },
+        "route_end": {
+          "seconds": 23.005936209
+        }
+      }
+    },
+    "interpreter-b": {
+      "executable": "6816c3846fe2866859495275abff83a109680f163e11433217727abb845097fd",
+      "peak_mib": 804.171875,
+      "process_cpu_s": 24.603416,
+      "sustained_cpu_s": 6.83,
+      "sustained_requests": 16,
+      "requests_per_s": 2.317529971504156,
+      "warm_home_ms": 237.7684379999998,
+      "warm_quote_ms": 617.5143334999999,
+      "batch_requests": 12,
+      "batch_cpu_s": 7.049999999999999,
+      "batch_elapsed_s": 7.067449291999999,
+      "concurrent_seconds": [
+        0.30305475000000115,
+        1.560510875000002,
+        0.7171854589999995,
+        1.6151536670000013
+      ],
+      "milestones": {
+        "first_application_log": {
+          "seconds": 7.428133166
+        },
+        "listener_announcement": {
+          "seconds": 7.428136583000001,
+          "process_cpu_s": 7.41
+        },
+        "first_page": {
+          "seconds": 7.649170916,
+          "process_cpu_s": 7.62
+        },
+        "first_quote": {
+          "seconds": 8.36368775,
+          "process_cpu_s": 8.22
+        },
+        "repeat_page": {
+          "seconds": 8.598073625,
+          "process_cpu_s": 8.45
+        },
+        "repeat_quote": {
+          "seconds": 9.264724874999999,
+          "process_cpu_s": 9.09
+        },
+        "sustained": {
+          "seconds": 16.176138333
+        },
+        "route_start": {
+          "seconds": 16.179806583
+        },
+        "route_end": {
+          "seconds": 23.254203833
+        }
+      }
+    },
+    "mixed-a": {
+      "executable": "98298e9976ed845a554b7e1a63816c3de8f72d36d6496f5e8c51633c6c71d1a1",
+      "peak_mib": 739.90625,
+      "process_cpu_s": 25.624415,
+      "sustained_cpu_s": 7.6000000000000005,
+      "sustained_requests": 16,
+      "requests_per_s": 2.036245790267522,
+      "warm_home_ms": 261.0081879999999,
+      "warm_quote_ms": 704.4157289999999,
+      "batch_requests": 12,
+      "batch_cpu_s": 8.71,
+      "batch_elapsed_s": 8.888859375000001,
+      "concurrent_seconds": [
+        0.5546216659999992,
+        2.0421323750000013,
+        1.1160288750000014,
+        2.1105852499999997
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.05547625,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 5.524162625,
+          "compiled": 23
+        },
+        "listener_announcement": {
+          "seconds": 5.524166624999999,
+          "compiled": 23,
+          "process_cpu_s": 5.51
+        },
+        "first_page": {
+          "seconds": 5.780283416,
+          "compiled": 37,
+          "process_cpu_s": 5.75
+        },
+        "first_quote": {
+          "seconds": 6.429018041,
+          "compiled": 67,
+          "process_cpu_s": 6.4
+        },
+        "repeat_page": {
+          "seconds": 6.671358208,
+          "compiled": 67,
+          "process_cpu_s": 6.64
+        },
+        "repeat_quote": {
+          "seconds": 7.308267,
+          "compiled": 67,
+          "process_cpu_s": 7.28
+        },
+        "sustained": {
+          "seconds": 15.172882458,
+          "compiled": 67
+        },
+        "route_start": {
+          "seconds": 15.177142250000001,
+          "compiled": 67
+        },
+        "route_end": {
+          "seconds": 24.073141041,
+          "compiled": 67
+        }
+      }
+    },
+    "mixed-b": {
+      "executable": "98298e9976ed845a554b7e1a63816c3de8f72d36d6496f5e8c51633c6c71d1a1",
+      "peak_mib": 739.0625,
+      "process_cpu_s": 24.255931,
+      "sustained_cpu_s": 7.19,
+      "sustained_requests": 16,
+      "requests_per_s": 2.220857217984142,
+      "warm_home_ms": 248.1143334999998,
+      "warm_quote_ms": 654.1662915000011,
+      "batch_requests": 12,
+      "batch_cpu_s": 7.869999999999999,
+      "batch_elapsed_s": 7.883572333,
+      "concurrent_seconds": [
+        0.3286720830000007,
+        1.7795129580000015,
+        0.5599261249999969,
+        1.840643667000002
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.247856084,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 5.727431334,
+          "compiled": 23
+        },
+        "listener_announcement": {
+          "seconds": 5.727435209,
+          "compiled": 23,
+          "process_cpu_s": 5.58
+        },
+        "first_page": {
+          "seconds": 5.980475584000001,
+          "compiled": 37,
+          "process_cpu_s": 5.82
+        },
+        "first_quote": {
+          "seconds": 6.6367452920000005,
+          "compiled": 67,
+          "process_cpu_s": 6.48
+        },
+        "repeat_page": {
+          "seconds": 6.890355959,
+          "compiled": 67,
+          "process_cpu_s": 6.73
+        },
+        "repeat_quote": {
+          "seconds": 7.532286084,
+          "compiled": 67,
+          "process_cpu_s": 7.37
+        },
+        "sustained": {
+          "seconds": 14.743490834,
+          "compiled": 67
+        },
+        "route_start": {
+          "seconds": 14.746876292,
+          "compiled": 67
+        },
+        "route_end": {
+          "seconds": 22.637961334,
+          "compiled": 67
+        }
+      }
+    },
+    "production-a": {
+      "executable": "98298e9976ed845a554b7e1a63816c3de8f72d36d6496f5e8c51633c6c71d1a1",
+      "peak_mib": 2672.46875,
+      "process_cpu_s": 252.034295,
+      "sustained_cpu_s": 0.21000000000000796,
+      "sustained_requests": 16,
+      "requests_per_s": 67.85280609351061,
+      "warm_home_ms": 6.874729499998011,
+      "warm_quote_ms": 22.46341699999732,
+      "batch_requests": 12,
+      "batch_cpu_s": 0.2400000000000091,
+      "batch_elapsed_s": 0.26496091599995,
+      "concurrent_seconds": [
+        0.008312166999985493,
+        0.05195974999998043,
+        0.02291433400000642,
+        0.05910924999994904
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 223.844981917,
+          "compiled": 2
+        },
+        "first_application_log": {
+          "seconds": 243.392038667,
+          "compiled": 1526
+        },
+        "listener_announcement": {
+          "seconds": 243.39204187500002,
+          "compiled": 1526,
+          "process_cpu_s": 239.27
+        },
+        "first_page": {
+          "seconds": 251.64672808400002,
+          "compiled": 2141,
+          "process_cpu_s": 247.48
+        },
+        "first_quote": {
+          "seconds": 255.644860375,
+          "compiled": 2805,
+          "process_cpu_s": 251.45
+        },
+        "repeat_page": {
+          "seconds": 255.655805334,
+          "compiled": 2807,
+          "process_cpu_s": 251.46
+        },
+        "repeat_quote": {
+          "seconds": 255.683793709,
+          "compiled": 2807,
+          "process_cpu_s": 251.48
+        },
+        "sustained": {
+          "seconds": 255.92544195899998,
+          "compiled": 2807
+        },
+        "route_start": {
+          "seconds": 255.92888624999998,
+          "compiled": 2807
+        },
+        "route_end": {
+          "seconds": 256.20038429199997,
+          "compiled": 2807
+        }
+      }
+    },
+    "scalar-a": {
+      "executable": "98298e9976ed845a554b7e1a63816c3de8f72d36d6496f5e8c51633c6c71d1a1",
+      "peak_mib": 797.546875,
+      "process_cpu_s": 28.762691999999998,
+      "sustained_cpu_s": 8.139999999999999,
+      "sustained_requests": 16,
+      "requests_per_s": 1.9297966124257873,
+      "warm_home_ms": 268.9513749999994,
+      "warm_quote_ms": 761.4733330000005,
+      "batch_requests": 12,
+      "batch_cpu_s": 8.96,
+      "batch_elapsed_s": 9.116570582999998,
+      "concurrent_seconds": [
+        0.5275700830000005,
+        1.916691334000003,
+        0.9972636249999987,
+        1.9806321669999996
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.438290083,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 6.85797025,
+          "compiled": 1304
+        },
+        "listener_announcement": {
+          "seconds": 6.8579742910000006,
+          "compiled": 1304,
+          "process_cpu_s": 6.76
+        },
+        "first_page": {
+          "seconds": 7.620034458,
+          "compiled": 1870,
+          "process_cpu_s": 7.49
+        },
+        "first_quote": {
+          "seconds": 8.801558291000001,
+          "compiled": 2488,
+          "process_cpu_s": 8.65
+        },
+        "repeat_page": {
+          "seconds": 9.079618666,
+          "compiled": 2489,
+          "process_cpu_s": 8.93
+        },
+        "repeat_quote": {
+          "seconds": 9.826244791,
+          "compiled": 2489,
+          "process_cpu_s": 9.67
+        },
+        "sustained": {
+          "seconds": 18.1245415,
+          "compiled": 2489
+        },
+        "route_start": {
+          "seconds": 18.129046041,
+          "compiled": 2489
+        },
+        "route_end": {
+          "seconds": 27.253489540999997,
+          "compiled": 2489
+        }
+      }
+    },
+    "scalar-b": {
+      "executable": "98298e9976ed845a554b7e1a63816c3de8f72d36d6496f5e8c51633c6c71d1a1",
+      "peak_mib": 790.609375,
+      "process_cpu_s": 27.13448,
+      "sustained_cpu_s": 7.750000000000002,
+      "sustained_requests": 16,
+      "requests_per_s": 2.025691283457294,
+      "warm_home_ms": 263.1767295000014,
+      "warm_quote_ms": 699.2596659999988,
+      "batch_requests": 12,
+      "batch_cpu_s": 8.48,
+      "batch_elapsed_s": 8.516508417,
+      "concurrent_seconds": [
+        0.36377187499999764,
+        1.8727981669999991,
+        0.8509157090000024,
+        1.9465263749999977
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.089597584,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 6.277972042,
+          "compiled": 1304
+        },
+        "listener_announcement": {
+          "seconds": 6.277975625,
+          "compiled": 1304,
+          "process_cpu_s": 6.26
+        },
+        "first_page": {
+          "seconds": 6.949149625,
+          "compiled": 1870,
+          "process_cpu_s": 6.92
+        },
+        "first_quote": {
+          "seconds": 8.010464791999999,
+          "compiled": 2488,
+          "process_cpu_s": 7.97
+        },
+        "repeat_page": {
+          "seconds": 8.271472249999999,
+          "compiled": 2489,
+          "process_cpu_s": 8.23
+        },
+        "repeat_quote": {
+          "seconds": 8.978331459,
+          "compiled": 2489,
+          "process_cpu_s": 8.94
+        },
+        "sustained": {
+          "seconds": 16.883766042,
+          "compiled": 2489
+        },
+        "route_start": {
+          "seconds": 16.887358709,
+          "compiled": 2489
+        },
+        "route_end": {
+          "seconds": 25.410890792,
+          "compiled": 2489
+        }
+      }
+    },
+    "aot-default-a": {
+      "executable": "5df4b2545729c0948e35518278c876e6094c7d8c91152f382c965ef4d673113e",
+      "peak_mib": 32.890625,
+      "process_cpu_s": 39.872034,
+      "sustained_cpu_s": 14.479999999999999,
+      "sustained_requests": 16,
+      "requests_per_s": 1.048354716975476,
+      "warm_home_ms": 380.1880004999996,
+      "warm_quote_ms": 1426.9026039999994,
+      "batch_requests": 12,
+      "batch_cpu_s": 16.860000000000003,
+      "batch_elapsed_s": 17.135532416,
+      "concurrent_seconds": [
+        0.41894729100000205,
+        4.112711666999999,
+        1.4310114170000006,
+        4.538712791999998
+      ],
+      "milestones": {
+        "first_application_log": {
+          "seconds": 1.6624956670000002,
+          "compiled": 0
+        },
+        "listener_announcement": {
+          "seconds": 1.6625003750000003,
+          "compiled": 0,
+          "process_cpu_s": 0.81
+        },
+        "first_page": {
+          "seconds": 2.057535042,
+          "compiled": 0,
+          "process_cpu_s": 1.18
+        },
+        "first_quote": {
+          "seconds": 3.350601417,
+          "compiled": 0,
+          "process_cpu_s": 2.46
+        },
+        "repeat_page": {
+          "seconds": 3.694305709,
+          "compiled": 0,
+          "process_cpu_s": 2.8
+        },
+        "repeat_quote": {
+          "seconds": 4.9898039999999995,
+          "compiled": 0,
+          "process_cpu_s": 4.1
+        },
+        "sustained": {
+          "seconds": 20.264104624999998,
+          "compiled": 0
+        },
+        "route_start": {
+          "seconds": 20.272590041999997,
+          "compiled": 0
+        },
+        "route_end": {
+          "seconds": 37.424422042,
+          "compiled": 0
+        }
+      }
+    },
+    "aot-default-b": {
+      "executable": "5df4b2545729c0948e35518278c876e6094c7d8c91152f382c965ef4d673113e",
+      "peak_mib": 30.4375,
+      "process_cpu_s": 49.720351,
+      "sustained_cpu_s": 18.84,
+      "sustained_requests": 16,
+      "requests_per_s": 0.5671938280464985,
+      "warm_home_ms": 509.2088124999994,
+      "warm_quote_ms": 2179.4375414999995,
+      "batch_requests": 12,
+      "batch_cpu_s": 20.99,
+      "batch_elapsed_s": 25.506599207999997,
+      "concurrent_seconds": [
+        0.37873616699999957,
+        4.141731458000002,
+        1.317438082999999,
+        4.584441000000005
+      ],
+      "milestones": {
+        "first_application_log": {
+          "seconds": 0.926037958,
+          "compiled": 0
+        },
+        "listener_announcement": {
+          "seconds": 0.9260427920000001,
+          "compiled": 0,
+          "process_cpu_s": 0.89
+        },
+        "first_page": {
+          "seconds": 1.405833833,
+          "compiled": 0,
+          "process_cpu_s": 1.35
+        },
+        "first_quote": {
+          "seconds": 3.149428167,
+          "compiled": 0,
+          "process_cpu_s": 3.0
+        },
+        "repeat_page": {
+          "seconds": 3.671786208,
+          "compiled": 0,
+          "process_cpu_s": 3.47
+        },
+        "repeat_quote": {
+          "seconds": 5.864946874999999,
+          "compiled": 0,
+          "process_cpu_s": 5.36
+        },
+        "sustained": {
+          "seconds": 34.091611582999995,
+          "compiled": 0
+        },
+        "route_start": {
+          "seconds": 34.105497541999995,
+          "compiled": 0
+        },
+        "route_end": {
+          "seconds": 59.625336749999995,
+          "compiled": 0
+        }
+      }
+    },
+    "aot-paced-a": {
+      "executable": "81183a4fe78a2eef500a156648834e83b0a315f53c6be84d18d329189bfcfd9a",
+      "peak_mib": 38.078125,
+      "process_cpu_s": 0.698564,
+      "sustained_cpu_s": 0.24,
+      "sustained_requests": 16,
+      "requests_per_s": 59.495183221626526,
+      "warm_home_ms": 7.692770500000057,
+      "warm_quote_ms": 26.09375000000003,
+      "batch_requests": 12,
+      "batch_cpu_s": 0.26,
+      "batch_elapsed_s": 0.31489762499999996,
+      "concurrent_seconds": [
+        0.029144417000000367,
+        0.06171745800000039,
+        0.03859483399999997,
+        0.06897949999999975
+      ],
+      "milestones": {
+        "first_application_log": {
+          "seconds": 0.877506166,
+          "compiled": 0
+        },
+        "listener_announcement": {
+          "seconds": 0.877514666,
+          "compiled": 0,
+          "process_cpu_s": 0.07
+        },
+        "first_page": {
+          "seconds": 0.8965031250000001,
+          "compiled": 0,
+          "process_cpu_s": 0.08
+        },
+        "first_quote": {
+          "seconds": 0.938194708,
+          "compiled": 0,
+          "process_cpu_s": 0.1
+        },
+        "repeat_page": {
+          "seconds": 0.9507871659999999,
+          "compiled": 0,
+          "process_cpu_s": 0.11
+        },
+        "repeat_quote": {
+          "seconds": 0.981186708,
+          "compiled": 0,
+          "process_cpu_s": 0.13
+        },
+        "sustained": {
+          "seconds": 1.2606163750000001,
+          "compiled": 0
+        },
+        "route_start": {
+          "seconds": 1.2652050410000002,
+          "compiled": 0
+        },
+        "route_end": {
+          "seconds": 1.5892494580000003,
+          "compiled": 0
+        }
+      }
+    },
+    "aot-paced-b": {
+      "executable": "81183a4fe78a2eef500a156648834e83b0a315f53c6be84d18d329189bfcfd9a",
+      "peak_mib": 38.046875,
+      "process_cpu_s": 0.752976,
+      "sustained_cpu_s": 0.22999999999999998,
+      "sustained_requests": 16,
+      "requests_per_s": 59.719820728563185,
+      "warm_home_ms": 8.233000000000047,
+      "warm_quote_ms": 24.659458499999953,
+      "batch_requests": 12,
+      "batch_cpu_s": 0.33000000000000007,
+      "batch_elapsed_s": 0.39894549999999995,
+      "concurrent_seconds": [
+        0.010124624999999998,
+        0.07141991700000005,
+        0.016677040999999893,
+        0.0776714580000002
+      ],
+      "milestones": {
+        "first_application_log": {
+          "seconds": 0.05985766600000003,
+          "compiled": 0
+        },
+        "listener_announcement": {
+          "seconds": 0.059865958,
+          "compiled": 0,
+          "process_cpu_s": 0.06
+        },
+        "first_page": {
+          "seconds": 0.07662629100000001,
+          "compiled": 0,
+          "process_cpu_s": 0.07
+        },
+        "first_quote": {
+          "seconds": 0.10849999999999999,
+          "compiled": 0,
+          "process_cpu_s": 0.09
+        },
+        "repeat_page": {
+          "seconds": 0.120856291,
+          "compiled": 0,
+          "process_cpu_s": 0.1
+        },
+        "repeat_quote": {
+          "seconds": 0.155139333,
+          "compiled": 0,
+          "process_cpu_s": 0.12
+        },
+        "sustained": {
+          "seconds": 0.431351416,
+          "compiled": 0
+        },
+        "route_start": {
+          "seconds": 0.43602841600000003,
+          "compiled": 0
+        },
+        "route_end": {
+          "seconds": 0.849827458,
+          "compiled": 0
+        }
+      }
+    }
+  },
+  "aot_publish": {
+    "seconds": 465.358671041,
+    "executable_bytes": 95109880,
+    "codegen": "98298e9976ed845a554b7e1a63816c3de8f72d36d6496f5e8c51633c6c71d1a1",
+    "heap_bytes": 67108864,
+    "byte_array_limit": 65536,
+    "compiler_phases": [
+      {
+        "phase": "native-compilation",
+        "seconds": 457.66117
+      },
+      {
+        "phase": "native-kernel-build",
+        "seconds": 0.186035
+      },
+      {
+        "phase": "native-crypto-build",
+        "seconds": 0.074901
+      },
+      {
+        "phase": "native-tls-build",
+        "seconds": 0.113875
+      },
+      {
+        "phase": "native-filewatch-build",
+        "seconds": 0.086719
+      },
+      {
+        "phase": "host-compile-link",
+        "seconds": 2.56484
+      }
+    ],
+    "executable": "9557bc620d6918a9803cef1ec1397649e3c2b3cf50f212591f01918b626a739e",
+    "profile": "macos-arm64-http-v1",
+    "initial_host_heap_bytes": 67108864,
+    "measured_host_heap_bytes": 1048576,
+    "default": {
+      "host_link_seconds": 2.346216209,
+      "executable_bytes": 95109872,
+      "executable": "5df4b2545729c0948e35518278c876e6094c7d8c91152f382c965ef4d673113e"
+    },
+    "paced": {
+      "host_link_seconds": 2.074780458,
+      "executable_bytes": 95109872,
+      "executable": "81183a4fe78a2eef500a156648834e83b0a315f53c6be84d18d329189bfcfd9a"
+    }
+  }
+}

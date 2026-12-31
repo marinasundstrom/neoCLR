@@ -182,8 +182,7 @@ pub fn bind(
                         && constructor.no_result
                         && constructor.returns == Type::Void
                         && constructor.parameters.iter().all(|ty| {
-                            (exact_arguments
-                                || neoclr::native_metadata::has_boxed_view(source, ty))
+                            (exact_arguments || neoclr::native_metadata::has_boxed_view(source, ty))
                                 && neoclr::native_metadata::supported_property_value(
                                     source,
                                     ty,

@@ -43,7 +43,7 @@ fn unsupported_or_invalid_programs_never_emit_an_object() {
     let normalized = SOURCE.replace("\r\n", "\n");
     let cases = [
         (
-            normalized.replace("    mul", "    xor"),
+            normalized.replace("    mul", "    ldlen"),
             "unsupported instruction",
         ),
         (
@@ -83,7 +83,7 @@ fn unsupported_or_invalid_programs_never_emit_an_object() {
         ),
         (
             format!(
-                "{normalized}\n.function Unused() -> Int32\nldc.i4 1\nldc.i4 0\nxor\nret\n.end\n"
+                "{normalized}\n.function Unused() -> Int32\nldc.i4 1\nldc.i4 0\nldlen\nret\n.end\n"
             ),
             "unsupported instruction",
         ),
@@ -380,7 +380,7 @@ fn invalid_control_flow_is_rejected_before_emission() {
             "incompatible stack heights",
         ),
         (
-            "ldc.i4 1\nret\nldc.i4 1\nldc.i4 0\nxor\nret",
+            "ldc.i4 1\nret\nldc.i4 1\nldc.i4 0\nldlen\nret",
             "unsupported instruction",
         ),
     ];
@@ -703,7 +703,7 @@ fn native_input_rejects_corruption_and_unsupported_il_before_emission() {
     let payload = corrupt_pe.windows(4).position(|w| w == b"NEOX").unwrap();
     corrupt_pe[payload + 40] ^= 1;
     let mut unsupported = module.clone();
-    unsupported.functions[0].body.insert(0, Op::BitXor);
+    unsupported.functions[0].body.insert(0, Op::ArrayLength);
     let mut invalid = module.clone();
     invalid.functions[0].body.remove(0); // Console call without its String argument.
     let mut wrong_owner = module.clone();
@@ -865,7 +865,7 @@ fn fault_does_not_hide_unsupported_dead_instructions() {
     let temp = Temp::new();
     let object = temp.0.join("dead.o");
     let result = compile(
-        ".module DeadFault\n.function Calculate(Int32 value) -> Int32\nfault \"stop\"\nldc.i4 1\nldc.i4 2\nxor\nret\n.end",
+        ".module DeadFault\n.function Calculate(Int32 value) -> Int32\nfault \"stop\"\nldc.i4 1\nldc.i4 2\nldlen\nret\n.end",
         &object,
     );
     assert!(!result.status.success());
@@ -891,20 +891,25 @@ fn scalar_boolean_comparisons_match_interpreter_at_int32_boundaries() {
 }
 
 #[test]
-fn scalar_boolean_values_do_not_become_int32_operands() {
+fn scalar_boolean_values_use_cli_int32_stack_operands() {
     for body in [
         "ldc.bool true\nldc.i4 1\nadd\nret",
         "ldc.bool true\nret",
-        "ldc.bool true\nldc.i4 1\nceq\npop\nldc.i4 0\nret",
-        "ldc.bool true\nldc.bool false\nclt\npop\nldc.i4 0\nret",
+        "ldc.bool true\nldc.i4 1\nceq\nret",
+        "ldc.bool true\nldc.bool false\nclt\nret",
     ] {
         let temp = Temp::new();
-        let object = temp.0.join("invalid.o");
+        let object = temp.0.join("boolean.o");
         let source = format!(
-            ".module InvalidBool\n.function Calculate(Int32 value) -> Int32\n{body}\n.end\n"
+            ".module BooleanStack\n.function Calculate(Int32 value) -> Int32\n{body}\n.end\n"
         );
-        assert!(!compile(&source, &object).status.success());
-        assert!(!object.exists());
+        let result = compile(&source, &object);
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert!(object.is_file());
     }
 }
 

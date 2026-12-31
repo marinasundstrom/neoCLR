@@ -189,7 +189,11 @@ mod tests {
             m.types[index].origin.as_mut().unwrap().name = name.into();
         }
         let result = cases(&m, &m.types[0].open_type()).unwrap();
-        let descriptor = crate::type_identity::describe_definition(&m, m.type_definition(&result[0].ty).unwrap()).unwrap();
+        let descriptor = crate::type_identity::describe_definition(
+            &m,
+            m.type_definition(&result[0].ty).unwrap(),
+        )
+        .unwrap();
         assert_eq!(descriptor.generic_arguments.len(), 1);
         assert_eq!(result[0].name, "Present");
         m.types[1].declaring_type = m.types[1].definition.clone();
