@@ -1,7 +1,7 @@
 # neoCLR
 
 [![CI](https://github.com/marinasundstrom/neoCLR/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/marinasundstrom/neoCLR/actions/workflows/ci.yml)
-[![Preview 23](https://img.shields.io/badge/release-v0.1.0--preview.23-blue)](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.23)
+[![Preview 24](https://img.shields.io/badge/release-v0.1.0--preview.24-blue)](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.24)
 [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Rust 1.85+](https://img.shields.io/badge/Rust-1.85%2B-orange)](Cargo.toml)
 
@@ -14,7 +14,7 @@ competitive with Go and modern JavaScript runtimes in simplicity, productivity a
 speed. These are goals to validate; Raven is the current frontend, with other languages
 and workloads intended later. See the [product direction](docs/platform-direction.md#product-direction-clarified-2026-10-11).
 
-In a macOS ARM64 development bundle, `neoclr run app.dll` starts the [JIT](docs/jit-execution.md). It verifies the load set and prepares application methods on demand. Use `neoclr run --interpreter app.dll` for standalone interpretation or `--execution closed-jit` for the native closed-image backend. Windows x64 retains its previous native host as an explicit compatibility option. Use `neoclr publish -r osx-arm64 app.dll` for native publication. Raven owns the managed build. Pass application arguments after `--` with either run mode.
+In the Preview 24 macOS ARM64, Linux x64 and Windows x64 SDKs, `neoclr run app.dll` starts the [JIT](docs/jit-execution.md). It verifies the load set and prepares application methods on demand. Use `neoclr run --interpreter app.dll` for standalone interpretation or `--execution closed-jit` for the native closed-image backend. Windows x64 retains its previous native host as an explicit compatibility option. Use `neoclr publish -r osx-arm64 app.dll` for native publication. Raven owns the managed build. Pass application arguments after `--` with either run mode.
 
 neoCLR is a managed, type-safe virtual machine with garbage-collected heap storage.
 The current Raven target follows familiar CLR value/reference type categories:

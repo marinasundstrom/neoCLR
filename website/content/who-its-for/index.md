@@ -67,7 +67,7 @@ a native executable with the required runtime services, including managed memory
 It does not need a separately installed neoCLR or .NET runtime.
 
 JIT execution and the interpreter also support development and testing. Current
-toolchains target macOS ARM64 and Windows x64; broader platform coverage remains
+toolchains target macOS ARM64, Linux x64 and Windows x64; broader platform coverage remains
 work ahead. Native compilation supports a narrower set of programs than the
 interpreter, and reflection can require explicit metadata retention. See
 [native compilation](../features/native-compilation/) for supported targets,

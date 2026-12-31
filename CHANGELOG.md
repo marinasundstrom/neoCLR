@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
-- Prepared Preview 24 candidate packaging for macOS ARM64, GNU/Linux x64 and Windows x64 with one shared framework build. The Shipping container consumes the SDK’s PostgreSQL provider directly.
+- Published Preview 24 SDKs and updated the website downloads for macOS ARM64, GNU/Linux x64 and Windows x64 with one shared framework build. All three clean installs passed JIT and interpreter checks, and macOS passed AOT console publishing. The Shipping container consumes the SDK’s PostgreSQL provider directly.
 
 - Added a Linux x64 JIT Compose stack for Shipping with an isolated PostgreSQL service. The sample accepts listen and database host settings. PostgreSQL DNS lookup shares the connection deadline and exposes a typed resolution failure. Refreshed the provider reference and verified the seeded 2.5 kg Swedish tariff in English and Swedish through the published HTTP port, including an English quote after restarting the app.
 
