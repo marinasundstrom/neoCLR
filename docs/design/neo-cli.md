@@ -35,3 +35,15 @@ The first spelling would let developers stay with the Neo CLI. The second would 
 A staged rollout would introduce the new commands alongside the Preview 25 spellings. Project scripts could move to `neo build` and `neo run` as their minimum SDK advances. Deployment scripts that already point at a DLL could switch directly to `neoclr Trip.dll`. Before retiring an old spelling, the migration guide should cover application arguments after `--`, interpreter selection and the equivalent of `neoclr publish -r` for AOT.
 
 The proposal places developer subcommands under `neo` and keeps `neoclr` independently callable. Flag syntax, the compatibility period and any eventual unification of Raven and neoCLR under the Neo name remain open.
+
+## Exploring a Neo target framework
+
+Today the Echo project declares `net10.0` and imports `NeoCLR.ClassLibrary.props`. The import selects Raven’s neoCLR target, metadata format, runtime contracts and framework references. A Neo target framework moniker (TFM) could give the application’s versioned API contract a name of its own. The SDK release, execution engine and publish RID would remain separate choices. [Echo project](../../samples/cli-arguments/Echo.rvnproj) · [SDK props generation](../../scripts/build-native-class-library.py)
+
+The first experiment would teach Raven’s existing project path to map one provisional moniker to the same SDK inputs. Build Trip and its referenced library, check their framework references and dependency manifest, then run the relocated output. Include an unknown moniker and an incompatible library target to test diagnostics. The spelling, compatibility between versions, and recognition by .NET SDK and NuGet tooling all need investigation. Accepting a name in Raven establishes only Raven’s support for it. [.NET target frameworks](https://learn.microsoft.com/en-us/dotnet/standard/frameworks) · [NuGet target frameworks](https://learn.microsoft.com/en-us/nuget/reference/target-frameworks)
+
+## Exploring a small project builder
+
+A later experiment could replace MSBuild project evaluation for a bounded set of Raven projects. Start with Trip and ParcelTools. A Neo builder would read source items and project or DLL references, order the builds and pass resolved inputs to the existing compiler. Raven would continue to emit assemblies and stage private dependencies. The same target framework and `neo build` command could serve either build path.
+
+Compare clean builds, a rebuild after editing ParcelTools, and a relocated launch. Check dependency ordering, diagnostics and the contents of `Trip.deps.json`. Existing projects may depend on imported targets or custom tasks. A migration would need to identify those projects and retain the MSBuild path for them until their requirements are covered. Project-file syntax and the scope of MSBuild replacement remain open.
