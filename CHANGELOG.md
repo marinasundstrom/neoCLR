@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
-- Updated the source-build qualification to use Raven main at `da6dc19e8` and moved typed logger registration into an internal helper. Added the JIT instruction-budget override and native publishing support for SDKs containing Neo.Units and Neo.Humanizer. Preserved bound calls and condition services in the feature-enabled native backend. Repaired the archived boxed reflection fixture and Rust 1.85 compatibility, and applied the formatting and lint fixes required by PR validation.
+- Updated the source-build qualification to use Raven main at `da6dc19e8` and moved typed logger registration into an internal helper and gave its configuration parser an explicitly typed log-level name array. Added the JIT instruction-budget override and native publishing support for SDKs containing Neo.Units and Neo.Humanizer. Preserved bound calls and condition services in the feature-enabled native backend. Repaired the archived boxed reflection fixture and Rust 1.85 compatibility, and applied the formatting and lint fixes required by PR validation.
 
 - Compared two macOS AOT HTTP hosts using the same frozen Shipping executable inputs as the JIT and interpreter. Added build fingerprint verification and recorded Linux targeting after JIT integration on the roadmap.
 

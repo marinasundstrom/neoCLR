@@ -79,7 +79,7 @@ internal class ConfigurationLogFilter {
 
     private static func ParseLevel(text: string) -> LogLevel {
         let value = text.Trim()
-        let names = ["Trace", "Debug", "Information", "Warning", "Error", "Critical", "None"]
+        let names: string[] = ["Trace", "Debug", "Information", "Warning", "Error", "Critical", "None"]
         var index = 0
         while index < names.Length {
             if String.CompareOrdinalIgnoreCase(value, names[index]) == 0 { return (LogLevel)index }
