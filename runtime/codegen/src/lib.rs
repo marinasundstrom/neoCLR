@@ -229,10 +229,14 @@ fn run_internal(
     if managed_jit == 0 && jit_arguments.len() != 1 {
         return Err("entry arguments require --jit-managed".into());
     }
-    let mut target = if managed_jit == 1 {
-        jit::host_target()?
+    // Closed-image compilation and the demand runtime have separate target sets.
+    let mut target = if demand_flag {
+        neoclr::demand_jit_host_triple().ok_or("Unsupported demand JIT host")?;
+        None
+    } else if managed_jit == 1 {
+        Some(jit::host_target()?)
     } else {
-        compiler::Target::MacosArm64
+        Some(compiler::Target::MacosArm64)
     };
     if args.iter().filter(|a| *a == "--target").count() > 1 {
         return Err("duplicate --target option".into());
@@ -242,11 +246,18 @@ fn run_internal(
             .get(index + 1)
             .and_then(|a| a.to_str())
             .ok_or("--target requires a target triple")?;
-        target = compiler::Target::parse(value)?;
+        if demand_flag {
+            if Some(value) != neoclr::demand_jit_host_triple() {
+                return Err("JIT target must match the executing host".into());
+            }
+        } else {
+            let requested = compiler::Target::parse(value)?;
+            if managed_jit == 1 && Some(requested) != target {
+                return Err("JIT target must match the executing host".into());
+            }
+            target = Some(requested);
+        }
         args.drain(index..=index + 1);
-    }
-    if managed_jit == 1 && target != jit::host_target()? {
-        return Err("JIT target must match the executing host".into());
     }
     let windows_stack_count = args
         .iter()
@@ -658,7 +669,7 @@ fn run_internal(
         return Err("--native-gc requires --reference-arena".into());
     }
     if windows_console
-        && (target != compiler::Target::WindowsX64
+        && (target != Some(compiler::Target::WindowsX64)
             || !compile_system
             || !native_gc
             || !native_stack_budget
@@ -680,7 +691,7 @@ fn run_internal(
         );
     }
     if windows_http
-        && (target != compiler::Target::WindowsX64
+        && (target != Some(compiler::Target::WindowsX64)
             || !compile_system
             || !native_gc
             || !native_stack_budget
@@ -696,7 +707,7 @@ fn run_internal(
         return Err("Windows HTTP experiment does not support path services".into());
     }
     if (windows_stack || windows_heap)
-        && (target != compiler::Target::WindowsX64
+        && (target != Some(compiler::Target::WindowsX64)
             || !native_gc
             || !native_stack_budget
             || !reference_arena
@@ -717,7 +728,7 @@ fn run_internal(
         && !(compile_system
             && native_gc
             && reference_arena
-            && target == compiler::Target::MacosArm64)
+            && target == Some(compiler::Target::MacosArm64))
     {
         return Err("--bind-storage requires the macOS ARM64 managed storage host, --compile-system, --native-gc and --reference-arena".into());
     }
@@ -801,7 +812,7 @@ fn run_internal(
     if managed_jit == 1 && !closed {
         return Err("--jit-managed requires --closed-world".into());
     }
-    if target == compiler::Target::WindowsX64
+    if target == Some(compiler::Target::WindowsX64)
         && (inspect || closed && !windows_console && !windows_http)
     {
         return Err("Windows x64 currently supports only scalar/literal-console emission; inspection and closed-world profiles remain macOS ARM64-only".into());
@@ -819,7 +830,7 @@ fn run_internal(
             "usage: neoclr-codegen --inspect <input> <root-name|@entry> [--closed-world]".into(),
         );
     }
-    if closed && args.len() != 4 {
+    if closed && args.len() != 4 && !(demand_flag && args.len() == 3) {
         return Err(
             "usage: neoclr-codegen --closed-world <input> <root-name|@entry> <output.o>".into(),
         );
@@ -856,7 +867,8 @@ fn run_internal(
                 bind_file_output,
                 bind_file_input,
                 bind_storage: (bind_storage || managed_jit == 1)
-                    && target == compiler::Target::MacosArm64,
+                    && (target == Some(compiler::Target::MacosArm64)
+                        || demand_flag && cfg!(all(target_os = "macos", target_arch = "aarch64"))),
                 bind_character_text,
                 bind_system_culture,
                 bind_environment_platform,
@@ -916,9 +928,6 @@ fn run_internal(
         {
             return Err("--jit-demand retains loaded reflection metadata; --reflection-roots applies to closed-image JIT".into());
         }
-        if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-            return Err("JIT execution currently requires macOS ARM64".into());
-        }
         let trace = !demand_flag || std::env::var_os("NEOCLR_DEMAND_TRACE").is_some();
         return demand_entry::run(
             &input,
@@ -929,6 +938,7 @@ fn run_internal(
             trace,
         );
     }
+    let target = target.ok_or("Closed-image execution requires an emission target")?;
     let selection_started = std::time::Instant::now();
     let selection = if closed {
         Some(if dependencies.is_empty() {

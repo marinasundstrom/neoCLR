@@ -1,6 +1,9 @@
 //! Adapter-level default/discovery tests; executable native qualification lives
 //! in the development JIT bundle gate.
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[cfg(any(
+    all(target_os = "macos", target_arch = "aarch64"),
+    all(target_os = "linux", target_arch = "x86_64", target_env = "gnu")
+))]
 #[test]
 fn installed_default_jit_discovers_trusted_siblings_and_preserves_arguments() {
     use std::{fs, os::unix::fs::PermissionsExt, process::Command};
@@ -16,11 +19,7 @@ fn installed_default_jit_discovers_trusted_siblings_and_preserves_arguments() {
         r#"{"assemblyNames":["System.Runtime"],"runtimeSeed":"System.runtime.neox"}"#,
     )
     .unwrap();
-    for name in [
-        "lib/System.Runtime.dll",
-        "lib/System.runtime.neox",
-        "bin/neoclr-jit-host.dylib",
-    ] {
+    for name in ["lib/System.Runtime.dll", "lib/System.runtime.neox"] {
         fs::write(root.join(name), []).unwrap();
     }
     let compiler = root.join("bin/neoclr-codegen");
@@ -40,7 +39,7 @@ fn installed_default_jit_discovers_trusted_siblings_and_preserves_arguments() {
     assert_eq!(result.status.code(), Some(37), "{result:?}");
     let arguments = fs::read_to_string(&recorded).unwrap();
     assert!(arguments.starts_with("--jit-run\n--closed-world\napp.dll\n@entry\n"));
-    assert!(arguments.contains(root.join("bin/neoclr-jit-host.dylib").to_str().unwrap()));
+    assert!(arguments.contains("@entry\n--system\n"));
     assert!(arguments.lines().any(|arg| arg == "--jit-demand"));
     assert!(arguments.contains("--bind-runtime-async\n"));
     assert!(arguments.contains("--bind-file-input\n"));
@@ -94,26 +93,29 @@ fn installed_default_jit_discovers_trusted_siblings_and_preserves_arguments() {
         r#"{"schemaVersion":5,"types":[],"moduleCatalogs":[],"moduleFunctions":[]}"#,
     )
     .unwrap();
-    let retained = Command::new(&runtime)
-        .env("NEO_TEST_ARGS", &recorded)
-        .args([
-            "run",
-            "app.dll",
-            "--execution",
-            "closed-jit",
-            "--reflection-roots",
-        ])
-        .arg(&roots)
-        .args(["--", "--reflection-roots", "guest policy"])
-        .output()
-        .unwrap();
-    assert_eq!(retained.status.code(), Some(37), "{retained:?}");
-    let forwarded = fs::read_to_string(&recorded).unwrap();
-    assert!(!forwarded.lines().any(|arg| arg == "--jit-demand"));
-    assert!(forwarded.contains(&format!("--reflection-roots\n{}\n", roots.display())));
-    assert!(forwarded.ends_with(
-        "--jit-entry-argument\n--reflection-roots\n--jit-entry-argument\nguest policy\n"
-    ));
+    if cfg!(target_os = "macos") {
+        fs::write(root.join("bin/neoclr-jit-host.dylib"), []).unwrap();
+        let retained = Command::new(&runtime)
+            .env("NEO_TEST_ARGS", &recorded)
+            .args([
+                "run",
+                "app.dll",
+                "--execution",
+                "closed-jit",
+                "--reflection-roots",
+            ])
+            .arg(&roots)
+            .args(["--", "--reflection-roots", "guest policy"])
+            .output()
+            .unwrap();
+        assert_eq!(retained.status.code(), Some(37), "{retained:?}");
+        let forwarded = fs::read_to_string(&recorded).unwrap();
+        assert!(!forwarded.lines().any(|arg| arg == "--jit-demand"));
+        assert!(forwarded.contains(&format!("--reflection-roots\n{}\n", roots.display())));
+        assert!(forwarded.ends_with(
+            "--jit-entry-argument\n--reflection-roots\n--jit-entry-argument\nguest policy\n"
+        ));
+    }
     for options in [
         vec!["--reflection-roots"],
         vec![

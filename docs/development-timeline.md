@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-31 — Start Linux qualification with the installed SDK
+
+After Preview 23 shipped, Robert asked to compile and run the same sample from a clean Linux x64 SDK installation. The assistant used Preview 23’s Echo project and managed framework inputs, built the CLI and Cranelift backend for Linux, and separated the default JIT’s host requirements from the closed-image backend. The [Linux SDK guide](linux-x64-jit.md) records the consumer test and its scope.
+
 ## 2026-12-31 — Name the on-demand engine JIT
 
 After comparing the interpreter, mixed and scalar execution, and the closed-image native reference, Robert directed that on-demand execution become the default and asked whether EagerJIT still had a reason to exist. The assistant archived the last qualified eager revision and removed eager managed execution from macOS builds. Windows x64 retains its qualified adapter behind an explicit compatibility choice pending on-demand qualification. [Execution policy](jit-execution.md)

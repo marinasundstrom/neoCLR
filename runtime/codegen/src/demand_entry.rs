@@ -437,11 +437,11 @@ pub(super) fn run(
         return Err("demand entry requires the declared application entry".into());
     }
     let (program, _, _) = super::linking::verified_inputs(app, dependencies, root, context)?;
-    let target = super::jit::host_target()?;
+    let triple = neoclr::demand_jit_host_triple().ok_or("Unsupported demand JIT host")?;
     let mut settings = super::backend_settings();
     settings.set("is_pic", "false")?;
     settings.set("use_colocated_libcalls", "false")?;
-    let isa = isa::lookup(target.triple().parse().expect("fixed host triple"))?
+    let isa = isa::lookup(triple.parse().expect("fixed host triple"))?
         .finish(settings::Flags::new(settings))?;
     let code = JITModule::new(JITBuilder::with_isa(
         isa,

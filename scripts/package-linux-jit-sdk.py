@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Stage a Linux x64 JIT development SDK using Preview 23's managed SDK inputs."""
+import argparse
+from pathlib import Path
+import shutil
+import tarfile
+import tempfile
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--kit", required=True, type=Path, help="extracted Preview 23 native build kit")
+parser.add_argument("--bin", required=True, type=Path, help="Linux GNU x64 cargo output directory")
+parser.add_argument("--output", required=True, type=Path)
+args = parser.parse_args()
+bundle = args.kit / "bundle"
+with tempfile.TemporaryDirectory() as tmp:
+    sdk = Path(tmp) / "neoclr-linux-x64"
+    (sdk / "bin").mkdir(parents=True)
+    for name in ("neoclr", "neoclr-codegen"):
+        native = args.bin / name
+        with native.open("rb") as stream:
+            header = stream.read(20)
+        if header[:6] != b"\x7fELF\x02\x01" or header[18:20] != b"\x3e\x00":
+            parser.error(f"{native} must be a little-endian x86-64 ELF binary")
+        shutil.copy2(native, sdk / "bin")
+    for item in ("lib", "third-party", "sdk/sdk"):
+        shutil.copytree(bundle / item, sdk / item)
+    shutil.copytree(args.kit / "samples/cli-arguments", sdk / "samples/cli-arguments")
+    shutil.copytree(args.kit / "licenses", sdk / "licenses")
+    shutil.copy2(args.kit / "dependency-licenses.json", sdk)
+    for item in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+        shutil.copy2(bundle / item, sdk)
+    (sdk / "sdk/bin").mkdir(parents=True)
+    shutil.copy2(bundle / "sdk/bin/rvnc", sdk / "sdk/bin")
+    shutil.copy2(bundle / "sdk/VERSION", sdk / "sdk")
+    shutil.copytree(bundle / "sdk/tools/rvnc", sdk / "sdk/tools/rvnc",
+                    ignore=shutil.ignore_patterns("rvnc", "RavenDoc", "*.pdb"))
+    with tarfile.open(args.output, "w:gz") as archive:
+        archive.add(sdk, arcname=sdk.name)

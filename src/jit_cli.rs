@@ -25,10 +25,10 @@ pub(crate) fn run(
     arguments: &[String],
 ) -> Result<i32, String> {
     let windows = cfg!(all(target_os = "windows", target_arch = "x86_64"));
-    if demand && !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-        return Err("JIT execution currently requires macOS ARM64; select interpreter or the Windows x64 closed-jit compatibility backend".into());
+    if demand && neoclr::demand_jit_host_triple().is_none() {
+        return Err("JIT execution currently requires macOS ARM64 or GNU/Linux x64; select interpreter or the Windows x64 closed-jit compatibility backend".into());
     }
-    if !windows && !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+    if !demand && !windows && !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         return Err("JIT execution currently requires macOS ARM64 or Windows x64".into());
     }
     if demand && reflection_roots.is_some() {
@@ -52,11 +52,15 @@ pub(crate) fn run(
         system,
         object_root,
     } = load_set(&libraries, modules, system, object_root)?;
-    let host = host.map(PathBuf::from).unwrap_or_else(|| {
-        bin.join(if windows {
-            "neoclr-jit-host.dll"
-        } else {
-            "neoclr-jit-host.dylib"
+    // Only the closed-image backend loads a native helper. Continue accepting
+    // an explicit helper from callers using the original backend protocol.
+    let host = host.map(PathBuf::from).or_else(|| {
+        (!demand).then(|| {
+            bin.join(if windows {
+                "neoclr-jit-host.dll"
+            } else {
+                "neoclr-jit-host.dylib"
+            })
         })
     });
     let compiler = compiler.map(PathBuf::from).unwrap_or_else(|| {
@@ -68,7 +72,6 @@ pub(crate) fn run(
     });
     for (role, path) in [
         ("compiler", &compiler),
-        ("helper library", &host),
         ("runtime seed", &system),
         ("Object library", &object_root),
     ] {
@@ -84,12 +87,14 @@ pub(crate) fn run(
     if let Some(limit) = instruction_limit {
         command.env("NEOCLR_JIT_INSTRUCTION_LIMIT", limit.to_string());
     }
+    command.args(["--jit-run", "--closed-world", input, "@entry"]);
+    if let Some(host) = host {
+        if !host.is_file() {
+            return Err(format!("Missing JIT helper library: {}", host.display()));
+        }
+        command.arg(host);
+    }
     command.args([
-        "--jit-run",
-        "--closed-world",
-        input,
-        "@entry",
-        host.to_str().ok_or("JIT host path is not UTF-8")?,
         "--system",
         system.to_str().ok_or("JIT system path is not UTF-8")?,
         "--object-root",
