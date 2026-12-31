@@ -2,6 +2,21 @@
 
 Shipping reads an HTTP response, locates a select element and checks which option carries the selected attribute. That operation needs tree order, tag names and a few attributes. It needs a decoded string only for the values it inspects. The public node and element types let us express those requirements independently of the parser's storage model.
 
+## Rendering from a component framework
+
+A server-rendered component can accept a writer and emit its part of a page. Its parent owns the surrounding markup and destination. Components can also return or accept a subtree when callers need to inspect, compose or reuse content. Both operations can occur in the same response. For example, given an open writer and an option supplied by a child component:
+
+```raven
+writer.StartElement("select")!
+writer.WriteAttribute("name", "priceUnit")!
+writer.WriteNode(option)!
+writer.EndElement()!
+```
+
+Only `option` needs a node representation. A component that emits a long list can write one option at a time. Production renderers should propagate stream failures and invalid-subtree errors to the response owner. The owner decides how to handle a response whose first bytes have already been sent.
+
+For an interactive framework, component identity, stable keys, event subscriptions and change tracking belong to its rendering contract. A compact parsed-document index can identify a node within one document. Matching a component across successive renders requires an identity that survives edits and reordering. Keep those lifetimes separate when evaluating a render-tree or hydration design.
+
 ## How other libraries handle the work
 
 | Library | Implementation choice | Implication for neoCLR |
