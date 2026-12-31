@@ -4,7 +4,7 @@ Shipping reads an HTTP response, locates a select element and checks which optio
 
 ## Architecture decision
 
-Use one document-owned tree with overlapping node and element views. The parser owns the representation. It can change the layout of its rows, strings and attribute storage independently of the public DOM. The library stores parsed or constructed content in preorder rows with a separate attribute table. The earlier source-span implementation remains available as a benchmark prototype.
+Use one document-owned tree with overlapping node and element views. The format parser, writer and internal row storage live in `System.Web.Html`. The format-level syntax tree exposes normalized tag names, ordered attributes, text, and child and sibling traversal. `HtmlDocument.FromSyntax` uses that same storage for DOM navigation. The DOM and selector contracts live in `System.Web.Dom` in the same assembly. The parser owns the representation. It can change the layout of its rows, strings and attribute storage independently of the public DOM. The library stores parsed or constructed content in preorder rows with a separate attribute table. The earlier source-span implementation remains available as a benchmark prototype.
 
 Prefer read-only interfaces for the public contracts. In the public API, `HtmlElement` extends `HtmlNode`, so a writer or component that accepts a node can also accept an element. An element-specific contract such as `HtmlOptionElement` extends the element contract. Keep the built-in façade implementations closed and the row types concrete and internal. Factories, builders and the parser choose implementations. A component can depend on the smallest interface it needs.
 
@@ -12,7 +12,7 @@ Prefer read-only interfaces for the public contracts. In the public API, `HtmlEl
 | --- | --- |
 | Node | Walk children and siblings in document order, including interleaved text and elements. A node representing an element can project to an element view. |
 | Element | Read the tag and attributes, run element queries and return to the same node. Traversing children or filtering by tag can operate directly on the storage. |
-| Typed element | Pattern-match the returned view for tag-specific behavior, such as reading an option's selected state. Standard types belong under `System.Web.Html.Elements`. Custom and unknown tags still support the generic element API. |
+| Typed element | Pattern-match the returned view for tag-specific behavior, such as reading an option's selected state. Standard types belong under `System.Web.Dom.Elements`. Custom and unknown tags still support the generic element API. |
 
 A view identifies a node by its owning document and its position within that document. Projecting an option to a node and back preserves that identity. Callers need no guarantee that successive projections reuse the same wrapper object. Parsing records the tag name in the row. When navigation or a query returns an element, it creates the corresponding standard view by default. A query can inspect the tag and attributes of rows it passes without creating views for them.
 

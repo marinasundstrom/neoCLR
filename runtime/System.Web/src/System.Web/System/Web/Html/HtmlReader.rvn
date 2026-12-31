@@ -78,7 +78,7 @@ internal class HtmlReader {
         let name = Name()
         if name.IsEmpty { return Failure(HtmlParseError(position, "Expected element name")) }
         let element = tree.Start(name)
-        let empty = HtmlElementFactory.IsVoidName(name)
+        let empty = HtmlTree.IsVoidName(name)
         while true {
             SkipSpace()
             if Take(">") || (empty && Take("/>")) { break }
@@ -106,7 +106,7 @@ internal class HtmlReader {
         return Failure(HtmlParseError(position, "Unclosed " + name))
     }
 
-    func Read() -> Result<HtmlDocument, HtmlParseError> {
+    func Read() -> Result<HtmlSyntaxTree, HtmlParseError> {
         SkipSpace()
         if Take("<!") {
             let declaration = Name()
@@ -120,6 +120,6 @@ internal class HtmlReader {
         _ = ReadElement(1)?
         SkipSpace()
         if Peek() >= 0 { return Failure(HtmlParseError(position, "Unexpected content after root")) }
-        return Ok(HtmlDocument(tree))
+        return Ok(HtmlSyntaxTree(tree))
     }
 }

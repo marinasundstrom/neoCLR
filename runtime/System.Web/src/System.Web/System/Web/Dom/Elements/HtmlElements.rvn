@@ -1,5 +1,6 @@
-module System.Web.Html.Elements
+module System.Web.Dom.Elements
 
+import System.Web.Dom.*
 import System.Web.Html.*
 
 /// Represents the `<a>` element.

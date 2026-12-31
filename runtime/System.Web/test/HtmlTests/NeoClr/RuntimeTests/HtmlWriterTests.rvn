@@ -4,6 +4,7 @@ import System.*
 import System.IO.*
 import System.Result.*
 import System.Text.*
+import System.Web.Dom.*
 import System.Web.Html.*
 import NeoClr.Testing.*
 

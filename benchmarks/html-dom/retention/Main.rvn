@@ -3,7 +3,8 @@ import System.Optional.*
 import System.Runtime.*
 import System.Storage.FileText.*
 import System.Web.Html.*
-import System.Web.Html.Elements.*
+import System.Web.Dom.*
+import System.Web.Dom.Elements.*
 
 func CheckElement(option: HtmlElement) {
     if !(option is HtmlOptionElement) { Panic("Expected a typed option") }

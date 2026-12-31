@@ -3,13 +3,15 @@ module NeoClr.RuntimeTests
 import System.*
 import System.Optional.*
 import System.Result.*
+import System.Web.Dom.*
 import System.Web.Html.*
 import NeoClr.Testing.*
 
 [Test]
 func `HTML parsing preserves mixed content and decodes entities once`() -> Result<unit, TestFailure> {
     let source = "<!doctype html><DIV>before<!-- ignored --><input><p>A &amp; <b>B</b></p>&amp;lt;</DIV>"
-    let root = HtmlDocument.Parse(source)!.Root
+    let syntax = HtmlParser.Parse(source)!
+    let root = HtmlDocument.FromSyntax(syntax).Root
     Assert.Equal("div", root.Name)?
     Assert.Equal("beforeA & B&lt;", root.Value)?
     var kinds = ""

@@ -1,10 +1,11 @@
-module System.Web.Html
+module System.Web.Dom
 
 import System.*
+import System.Web.Html.*
 import System.Collections.*
 import System.Optional.*
 import System.Result.*
-import System.Web.Html.Elements.*
+import System.Web.Dom.Elements.*
 
 /// Shared implementation of the built-in element views.
 public sealed class HtmlElementView : HtmlElement permits HtmlAnchorElement, HtmlAbbreviationElement, HtmlAddressElement, HtmlAreaElement,
@@ -41,20 +42,20 @@ public sealed class HtmlElementView : HtmlElement permits HtmlAnchorElement, Htm
         row = tree.Start(name)
     }
 
-    func Detach() -> HtmlElement => tree.Detach(row)
+    func Detach() -> HtmlElement => HtmlElementFactory.Typed(tree.Detach(row), 0)
 
     val Name: string => tree.Name(row)
     val Value: string => tree.Value(row)
-    val IsVoid: bool => HtmlElementFactory.IsVoidName(Name)
-    func Nodes() -> Sequence<HtmlNode> => tree.Nodes(row)
+    val IsVoid: bool => HtmlTree.IsVoidName(Name)
+    func Nodes() -> Sequence<HtmlNode> => HtmlNavigation.Nodes(tree, row)
     func Attributes() -> Sequence<HtmlAttribute> => tree.Attributes(row)
     func AttributeValue(name: string) -> Optional<string> => tree.AttributeValue(row, name.ToLowerInvariant())
     func HasAttribute(name: string) -> bool => AttributeValue(name) is Some(_)
-    func Element(name: string) -> Optional<HtmlElement> => tree.FirstChild(row, name.ToLowerInvariant())
-    func Elements(name: string? = null) -> Sequence<HtmlElement> => tree.Elements(row, name, false)
-    func Descendants(name: string? = null) -> Sequence<HtmlElement> => tree.Elements(row, name, true)
+    func Element(name: string) -> Optional<HtmlElement> => HtmlNavigation.FirstChild(tree, row, name.ToLowerInvariant())
+    func Elements(name: string? = null) -> Sequence<HtmlElement> => HtmlNavigation.Elements(tree, row, name, false)
+    func Descendants(name: string? = null) -> Sequence<HtmlElement> => HtmlNavigation.Elements(tree, row, name, true)
     func QuerySelector(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError> =>
-        tree.FindFirst(row, selector, false)
+        HtmlNavigation.FindFirst(tree, row, selector, false)
     func QuerySelectorAll(selector: string) -> Result<Sequence<HtmlElement>, HtmlSelectorError> =>
-        tree.FindAll(row, selector, false)
+        HtmlNavigation.FindAll(tree, row, selector, false)
 }

@@ -1,6 +1,7 @@
-module System.Web.Html
+module System.Web.Dom
 
 import System.*
+import System.Web.Html.*
 import System.Collections.*
 
 /// Traverses direct child rows without constructing views of their subtrees.
@@ -32,7 +33,7 @@ internal class HtmlChildren : Sequence<HtmlNode> {
             var offset = 0
             var row = first
             while row < end {
-                if offset == index { return tree.Node(row) }
+                if offset == index { return HtmlNavigation.Node(tree, row) }
                 offset += 1
                 row = tree.End(row)
             }
@@ -68,7 +69,7 @@ internal class HtmlChildIterator : Iterator<HtmlNode> {
     val Current: HtmlNode {
         get {
             if current < 0 { Panic("Iterator has no current child") }
-            return tree.Node(current)
+            return HtmlNavigation.Node(tree, current)
         }
     }
 

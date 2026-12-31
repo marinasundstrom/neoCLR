@@ -6,12 +6,12 @@
     "revision": "main",
     "declarationRevision": "9a1161245170dfea0d5e25f6797ba7886783b53f"
   },
-  "sha256": "fe5a438d54bdb6e6d517671efab65e7254044c905002c5046ccf9f2ece5eee3d",
-  "librarySourceRevision": "9a1161245170dfea0d5e25f6797ba7886783b53f",
+  "sha256": "1b265beaec5f510b79233cfd5584d17bff037e8a58e51d962a4ad4db2b46c72e",
+  "librarySourceRevision": "System.Web source tree f4120fc7fcb6f3ef761f03e9b8197bb673529f35",
   "compilerRevision": "Mixed native inputs. See libraryArtifacts and inputBundles.",
   "libraryBuildEvidence": {
     "file": "build-evidence.json",
-    "sha256": "3e3dea77c9a0039ef2b991d34da94a5c4abfb7ec7322c238273b08a4cd0249b0"
+    "sha256": "20d40bda17564b48b0b9829dcd13718c172a325c346a6b9c316cbf06a17bbf98"
   },
   "rendererRevision": "e243cc3b96814e0d206dc1e9d98877a22b184039",
   "libraryArtifacts": {
@@ -19,7 +19,7 @@
     "System.Diagnostics.Process.dll": "d60a526b355d26a654cfa0f12cf2b339c2e932fafab7f1364a8ae76cedd9ce19",
     "System.Data.dll": "01d287a6a291d76126b5d4af2479f6e184ebb6405cb49e57828ecf0e8d7390a2",
     "System.Networking.dll": "5a80064a4c742010c5059698ce4c1327bc835d2468e74aebd53767f5a539519c",
-    "System.Web.dll": "f2451e065ea16b1323f8e9e756d1468e658011939339aa61ae6fd1777a951f16",
+    "System.Web.dll": "0b24405edda762371bc2db59c74da253bd4c772fc4ce0b6353244d0ed048192c",
     "Neo.DependencyInjection.Abstractions.dll": "2bcaf2fa15775ea82af35284fc4d7e2d8b98a5d8549f5e57a42e3335fdaba195",
     "Neo.DependencyInjection.dll": "eeccbeebce60961bf372f529a093ef55381bda0cb85426cbd2b898d7dfc281d9",
     "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
@@ -89,7 +89,8 @@
       "artifacts": [
         "System.Web.dll"
       ],
-      "sourceRevision": "9a1161245170dfea0d5e25f6797ba7886783b53f",
+      "sourceTree": "f4120fc7fcb6f3ef761f03e9b8197bb673529f35",
+      "sourcePath": "runtime/System.Web/src/System.Web",
       "compilerEntryAssemblySha256": "1c38d5e31a83e56f44fba37144d1697c23f2f19e71cc13fb013f0cd0d8c146c6",
       "compilerCodeAnalysisSha256": "9491a0cb6e89c3eedcb805f627bfd31906c1e52d69b2033c5a0822de31a33157"
     }

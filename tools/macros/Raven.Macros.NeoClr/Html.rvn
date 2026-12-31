@@ -7,7 +7,7 @@ import Raven.CodeAnalysis.Macros.*
 import Raven.CodeAnalysis.Syntax.*
 import Raven.CodeAnalysis.Syntax.SyntaxFactory.*
 
-/// Constructs a System.Web.Html.HtmlElement from one explicitly nested HTML root.
+/// Constructs a System.Web.Dom.HtmlElement from one explicitly nested HTML root.
 /// Use `$name` or `${expression}` for text and attribute values.
 [MacroAlias("html")]
 public macro Html(context: TokenTreeMacroContext)
@@ -48,7 +48,7 @@ class HtmlDslParser : MarkupDslParser {
         HtmlSpace()
         if !IsEnd() { ErrorAt(_position, 1, "Expected a single HTML root element.") }
         FlushLiteral()
-        let code = MarkupCode.Join("System.Web.Html.HtmlDocument.Parse(", parts, " + ", ")!.Root")
+        let code = MarkupCode.Join("System.Web.Dom.HtmlDocument.Parse(", parts, " + ", ")!.Root")
         MarkupDslExpansion(code, _error, _fragments, _diagnostics, _projection.ToString())
     }
 

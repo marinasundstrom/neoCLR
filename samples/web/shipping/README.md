@@ -91,7 +91,7 @@ The [handler tests](tests/QuoteHandlerTests.rvn) pass a fake rate service to the
 
 The [HTTP integration tests](tests/QuoteIntegrationTests.rvn) use a `WebApplicationFactory` configured with the quote routes and a fake rate service. Each call to `CreateClient()` gets its own client against the same host. One client opens the quote page, reads the form method and action through `HtmlDocument.Parse`, posts the parcel, and checks the price element’s text. A second client submits the localization and validation cases. The suite awaits `StopAsync()` after the requests finish. The tests exercise routing, request localization, form decoding and HTML rendering for English, Swedish, and Spanish without opening a socket or starting PostgreSQL.
 
-The [System.Web.Html unit tests](../../../runtime/System.Web/test/HtmlTests) check the parser independently of the app.
+The [HTML parser and DOM unit tests](../../../runtime/System.Web/test/HtmlTests) check the parser independently of the app.
 
 For the full-server smoke test, start the app with the sample database as described above. The browser submits the Swedish form over HTTP with JavaScript disabled and checks that 2.5 kg to Sweden costs 120,00 SEK.
 

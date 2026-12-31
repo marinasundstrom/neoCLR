@@ -1,0 +1,25 @@
+module NeoClr.RuntimeTests
+
+import System.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Html.*
+import NeoClr.Testing.*
+
+[Test]
+func `HTML syntax traversal reads mixed content without resolving DOM elements`() -> Result<unit, TestFailure> {
+    let root = HtmlParser.Parse("<X a='&amp;' b>A<br>B</X>")!.Root
+    Assert.Equal("x", root.Name!)?
+    Assert.True(root.Text is None, "Element has no text payload")?
+    Assert.Equal("&", root.Attributes()[0].Value)?
+    Assert.Equal("b", root.Attributes()[1].Name)?
+    let text = root.FirstChild()!
+    Assert.Equal("A", text.Text!)?
+    Assert.True(text.Name is None && text.FirstChild() is None, "Text is a leaf")?
+    Assert.Equal(0, text.Attributes().Count)?
+    let br = text.NextSibling()!
+    Assert.Equal("br", br.Name!)?
+    let last = br.NextSibling()!
+    Assert.Equal("B", last.Text!)?
+    return Assert.True(last.NextSibling() is None && root.NextSibling() is None, "Traversal ends at the subtree boundary")
+}

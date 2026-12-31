@@ -1,0 +1,44 @@
+module System.Web.Html
+
+import System.*
+import System.Collections.*
+import System.Optional.*
+
+/// The normalized structure of one parsed HTML document.
+public class HtmlSyntaxTree {
+    internal val Storage: HtmlTree
+    internal init(tree: HtmlTree) { Storage = tree }
+    val Root: HtmlSyntaxNode => HtmlSyntaxNode(Storage, 0, Storage.End(0))
+}
+
+/// A position in parsed HTML. Child and sibling traversal stays within the parent.
+public class HtmlSyntaxNode {
+    private val tree: HtmlTree
+    private val row: int
+    private val limit: int
+
+    internal init(tree: HtmlTree, row: int, limit: int) {
+        self.tree = tree
+        self.row = row
+        self.limit = limit
+    }
+
+    /// The normalized tag name for an element.
+    val Name: Optional<string> => if tree.IsElement(row) { Some(tree.Name(row)) } else { None }
+
+    /// The decoded character data for a text node.
+    val Text: Optional<string> => if tree.IsElement(row) { None } else { Some(tree.Name(row)) }
+
+    /// Attributes in source order. A text node has no attributes.
+    func Attributes() -> Sequence<HtmlAttribute> => tree.Attributes(row)
+
+    func FirstChild() -> Optional<HtmlSyntaxNode> {
+        let end = tree.End(row)
+        return if row + 1 < end { Some(HtmlSyntaxNode(tree, row + 1, end)) } else { None }
+    }
+
+    func NextSibling() -> Optional<HtmlSyntaxNode> {
+        let next = tree.End(row)
+        return if next < limit { Some(HtmlSyntaxNode(tree, next, limit)) } else { None }
+    }
+}

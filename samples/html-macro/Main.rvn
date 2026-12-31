@@ -1,7 +1,7 @@
 import Raven.Macros.*
 import System.*
-import System.Web.Html.*
-import System.Web.Html.Elements.*
+import System.Web.Dom.*
+import System.Web.Dom.Elements.*
 
 func Main() -> int {
     let label = "Tea & <coffee>"

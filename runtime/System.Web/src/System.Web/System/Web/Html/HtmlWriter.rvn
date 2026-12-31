@@ -1,6 +1,7 @@
 module System.Web.Html
 
 import System.*
+import System.Web.Dom.*
 import System.Collections.*
 import System.IO.*
 import System.Result.*
@@ -95,7 +96,7 @@ public class HtmlWriter {
         output.Write(name.Utf8Bytes)?
         elements.Add(name)
         startOpen = true
-        voidElement = HtmlElementFactory.IsVoidName(name)
+        voidElement = HtmlTree.IsVoidName(name)
         return Ok(())
     }
 
