@@ -12,6 +12,7 @@ import re
 import subprocess
 import sys
 from textwrap import dedent
+from zipfile import ZIP_DEFLATED, ZipFile
 from urllib.parse import urlsplit, urlunsplit, unquote
 from native_api_snapshot import extract_snapshot
 
@@ -88,10 +89,20 @@ class PageCheck(HTMLParser):
                 raise ValueError(f'Missing anchor in {path.name}: {link}')
 
 
+def write_equality_sample(downloads):
+    """Keep the original project's bridge-specific build and verifier in the repository."""
+    source = ROOT / 'docs/experiments/object-equality'
+    with ZipFile(downloads / 'object-equality.zip', 'w', compression=ZIP_DEFLATED) as archive:
+        for name in ('Main.rvn', 'expected.txt'):
+            archive.write(source / name, 'object-equality/' + name)
+
+
 def render(page, samples, html=False):
     for token, source in samples.items():
-        value = excerpt(*source)
-        page = page.replace('{{' + token + '}}', escape(value) if html else value)
+        marker = '{{' + token + '}}'
+        if marker in page:
+            value = excerpt(*source)
+            page = page.replace(marker, escape(value) if html else value)
     if '{{' in page:
         raise ValueError('Unexpanded website placeholder')
     return page
@@ -560,7 +571,16 @@ def main():
         'CLOCK_SAMPLE': (raven + 'library-instants.rvn', 'func ShowCurrentTime', '\n}', True),
         'INTROSPECTION_SAMPLE': (raven + 'library-introspection-tour.rvn', '    let assembly', '    for module', False),
         'UNION_SAMPLE': (raven + 'library-query-terminals.rvn', 'func PrintOptional', '\nfunc OnlyPositive', False),
-        'FUNC_SAMPLE': (raven + 'application-delegates.rvn', '    var shared = 7', '    WriteLine(shared)', True),
+        'CALLBACK_CHECK': ('docs/experiments/boolean-callbacks/Main.rvn', 'func CheckStatus', '\n', False),
+        'CALLBACK_DECLARATIONS': ('docs/experiments/boolean-callbacks/Main.rvn', 'class Calls', '\n}', True),
+        'CALLBACK_USE': ('docs/experiments/boolean-callbacks/Main.rvn', '    let calls = Calls()', '\n    if !ok', False),
+        'PENDING_OUTCOMES': ('docs/experiments/pending-read/expected.txt', 'Cancellation acknowledged:', 'Hi copied once', True),
+        'OBJECT_KEYS': ('docs/experiments/object-equality/Main.rvn', '    let first = Key(42)', '\n    Check(!Object.ReferenceEquals(first', False),
+        'OBJECT_OUTCOMES': ('docs/experiments/object-equality/expected.txt', 'Equal keys remain', 'Equal keys supply equal hashes', True),
+        'MEMORY_RESULTS': ('docs/experiments/storage-provider/expected.txt', 'Memory', 'Hello, värld!', True),
+        'DISK_RESULTS': ('docs/experiments/storage-provider/expected.txt', 'Disk', 'Hello, värld!', True),
+        'STORAGE_ROOTS': ('docs/experiments/storage-provider/Main.rvn', '    let root = RequirePath("/")', '    let temporary = RequireDirectory(memory, root)', True),
+        'FILE_OUTPUT': ('docs/experiments/storage-poc/expected.txt', 'Created message.txt', 'Existing file: AlreadyExists', True),
         'DATETIME_UNION_SAMPLE': (raven + 'library-time-zones.rvn', 'func Describe(', '\n}', True),
         'TIME_ZONE_SAMPLE': (raven + 'library-time-zones.rvn', 'func Main()', '\n}', True),
         'MONEY_DISPLAY_SAMPLE': ('samples/formatting/Main.rvn', '    let price = Money(', '\n\n    let india', False),
@@ -670,33 +690,11 @@ def main():
     (echo_downloads / 'Client.rvnproj').write_text((ROOT / 'docs/experiments/socket-client/SocketClient.rvnproj').read_text().replace('Main.rvn', 'Client.rvn'))
     shutil.make_archive(str(downloads / 'socket-echo'), 'zip', echo_downloads)
 
-    storage_downloads = downloads / 'storage-provider'
-    storage_downloads.mkdir()
-    for name in ('Storage.rvn', 'Path.rvn', 'Streams.rvn', 'ByteRoundTrip.rvn', 'Main.rvn', 'StorageExplorer.rvnproj', 'expected.txt'):
-        shutil.copyfile(ROOT / 'docs/experiments/storage-provider' / name, storage_downloads / name)
     shutil.copyfile(ROOT / 'examples/fault_trace.neoil', downloads / 'fault_trace.neoil')
     poc_downloads = downloads / 'storage-poc'
     poc_downloads.mkdir()
     for name in ('Main.rvn', 'StoragePoc.rvnproj', 'expected.txt'):
         shutil.copyfile(ROOT / 'docs/experiments/storage-poc' / name, poc_downloads / name)
-    transformer_sources = OUTPUT / '_transformer-source'
-    for folder, names in {
-        'file-transformer': ('Main.rvn', 'FileTransformer.rvnproj', 'README.md', 'verify.py'),
-        'json-document': ('JsonDocument.rvn', 'JsonValue.rvn'),
-        'json-message': ('JsonMessage.rvn',),
-    }.items():
-        destination = transformer_sources / folder
-        destination.mkdir(parents=True)
-        for name in names:
-            shutil.copyfile(ROOT / 'docs/experiments' / folder / name, destination / name)
-    shutil.make_archive(str(downloads / 'file-transformer'), 'zip', transformer_sources)
-    shutil.rmtree(transformer_sources)
-    pending_sources = OUTPUT / '_pending-read-source' / 'pending-read'
-    pending_sources.mkdir(parents=True)
-    for name in ('PendingRead.rvn', 'Main.rvn', 'PendingRead.rvnproj', 'expected.txt', 'verify.py', 'README.md'):
-        shutil.copyfile(ROOT / 'docs/experiments/pending-read' / name, pending_sources / name)
-    shutil.make_archive(str(downloads / 'pending-read'), 'zip', pending_sources.parent)
-    shutil.rmtree(pending_sources.parent)
     host_pending_sources = OUTPUT / '_host-pending-source' / 'host-pending-read'
     host_pending_sources.mkdir(parents=True)
     for name in ('Copy.rvn', 'Main.rvn', 'DelayedCopy.rvnproj', 'expected.txt', 'README.md'):
@@ -714,12 +712,7 @@ def main():
     for name in ('Main.rvn', 'Abstract.rvn', 'ObjectDisplay.rvnproj', 'expected.txt', 'verify.py', 'README.md'):
         shutil.copyfile(ROOT / 'docs/experiments/object-display' / name, object_sources / name)
     shutil.make_archive(str(downloads / 'object-display'), 'zip', object_sources.parent)
-    equality_sources = OUTPUT / '_object-equality-source' / 'object-equality'
-    equality_sources.mkdir(parents=True, exist_ok=True)
-    for name in ('Main.rvn', 'ObjectEquality.rvnproj', 'expected.txt', 'verify.py', 'README.md'):
-        shutil.copyfile(ROOT / 'docs/experiments/object-equality' / name, equality_sources / name)
-    shutil.make_archive(str(downloads / 'object-equality'), 'zip', equality_sources.parent)
-    shutil.rmtree(equality_sources.parent)
+    write_equality_sample(downloads)
     shutil.rmtree(object_sources.parent)
     record_sources = OUTPUT / '_records-source' / 'records'
     record_sources.mkdir(parents=True)

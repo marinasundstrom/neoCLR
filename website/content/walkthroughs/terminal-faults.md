@@ -27,7 +27,9 @@ UserFault: Demonstration fault
 
 ## 3. Locate the failure
 
-`UserFault` identifies an explicit guest fault. The first frame gives the
-failing instruction; the remaining frames lead back to the entry point. In an
-embedding host, use `fault.code` to classify the failure. The message is for
-the person reading the diagnostic. [Fault codes and host diagnostics](/docs/faults.html)
+Start with the first frame, `Fail [instruction 0]`. Count from zero to
+find the instruction that raised `UserFault`. Read down the trace to see
+who called it. Here `Work` called `Fail`, and `Main` called `Work`.
+
+If you embed neoCLR, use `fault.code` to classify the failure and the
+message to explain it to the reader. [Fault codes](/docs/faults.html)

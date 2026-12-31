@@ -48,3 +48,27 @@ and what they can observe.
   `Reading(73)` and rejects a class implementation. See [variance](interface-variance.md)
   for conversion rules and [function-dependent methods](generic-function-methods.md)
   for signature substitution.
+
+## Walkthroughs and archived exercises
+
+Use the [file I/O application](../experiments/storage-poc/README.md) to
+demonstrate exclusive creation, reader ownership and seeking. The older
+[sensor report walkthrough](../../api-docs/file-transformer.md) targets a
+September bridge snapshot and uses a private JSON tree. Keep its
+[original project](../experiments/file-transformer/README.md) in the repository.
+
+The website excerpts the [provider example](../experiments/storage-provider/Main.rvn),
+[queued read](../experiments/pending-read/Main.rvn) and [key comparisons](../experiments/object-equality/Main.rvn).
+Keep the provider and queued read projects in the repository. Both use
+`Utf8`, now internal to System.Runtime. The provider also predates the
+cancellation parameters on stream methods. Use their recorded outcomes
+for the walkthroughs until the projects build with the current SDK.
+The equality example still runs with the development SDK. Publish its
+source and expected output together. Keep the older `App.neoil` project
+and verifier here. The [runtime architecture
+contract](../architecture.md) covers the host and runtime boundaries.
+
+For callbacks, [Boolean callbacks](../experiments/boolean-callbacks/Main.rvn)
+mutates fields through a captured reference. Reassigning a captured local in
+the [earlier example](../experiments/raven-target/samples/application-delegates.rvn)
+requires separate compiler support.

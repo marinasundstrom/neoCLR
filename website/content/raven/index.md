@@ -46,9 +46,13 @@ and [Optional and Result](../features/outcomes/).
 {{RAVEN_SAMPLE}}
 ```
 
-`func` introduces a function and `let` an immutable local binding. Types can be inferred where the expression makes them clear. Here `?` continues with a successful value or returns the error to the caller; the Result return type makes that outcome visible.
+`func` declares a function and `let` gives a value a name. Follow the
+[example program](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/raven-target/samples/library-propagation.rvn)
+with its two inputs.
 
-This example uses neoCLR’s Math API, where an overflow is a Result. The same language can consume different library contracts on another target.
+- `Normalize(-42)` gets `42` from `Math.Abs`, prints `Continued` and returns `Ok(42)`.
+- The absolute value of `-2147483648` is too large for `int`. The `?` returns
+  the failure to the caller before `WriteLine` runs.
 
 [Explore Optional and Result →](../features/outcomes/)
 
@@ -71,10 +75,6 @@ label `Café & <茶>` becomes `Café &amp; &lt;茶&gt;` in the HTML source.
 
 The compiler runs the macro on .NET at build time. When a request arrives,
 the generated code runs on neoCLR and writes to the page’s `HtmlWriter`.
-
-Raven also uses HTML-shaped macros on .NET. Its Blazor sample expands
-`markup!` into a `RenderFragment` and exposes embedded expressions to the
-editor. [Explore Raven’s HTML component showcase](https://marinasundstrom.github.io/raven/showcases/html-components.html).
 
 ## Data-oriented programming with records
 
@@ -111,28 +111,43 @@ generates equality and hashing from the record’s values. [Record values](#reco
 {{UNION_SAMPLE}}
 ```
 
-Patterns expose a case and bind its payload. There is no need for a special method to extract Some’s value. Raven also supports classes, interfaces and object-oriented code when identity, lifetime or polymorphism is part of the problem.
+`Some(let found)` gives the enclosed integer a name. `None` prints
+`Absent`. The second function handles a different question. If the
+operation fails, `Failure(let error)` preserves the reason for the caller.
 
-[See patterns with the sealed MemberInfo hierarchy →](../features/introspection/)
+[Choose between Optional and Result](../features/outcomes/)
 
 <a id="callbacks"></a>
 
 ## Bindings, mutation and callbacks
 
+A callback can update a counter after a status check. Here `CheckStatus`
+returns `true` for `42`. Import `System.*` to use `OnTrue` and `OnFalse`.
+
 ```raven
-{{FUNC_SAMPLE}}
+{{CALLBACK_CHECK}}
+
+{{CALLBACK_DECLARATIONS}}
 ```
 
-`var` marks a mutable binding. These callbacks capture the same variable: writing 42 changes what the reader observes. Native function signatures describe both value-producing and no-result callbacks; see [Function types](../features/functions/) for their runtime identity and invocation contracts.
+```raven
+{{CALLBACK_USE}}
+```
 
-For properties, `val` expresses read-only access. Explicit mutability helps readers distinguish a stable local binding from state that may change.
+`let` keeps `calls` bound to the same object. Its two `var` fields can
+change. The successful check increments `Matches` to one and leaves
+`Misses` at zero. In the next check, `CheckStatus(0)` runs the other
+callback. Both counters now hold one.
+[Complete example](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/boolean-callbacks/Main.rvn) ·
+[Function types](../features/functions/)
 
 ## Operators and checked arithmetic
 
 Use `checked` when integer overflow should stop the computation and `unchecked`
 when it should wrap. The innermost context applies. On neoCLR, checked overflow
 is a terminal fault. If the caller should recover, choose an operation that
-returns a typed failure. [Operator forms and overflow rules](https://github.com/marinasundstrom/neoclr/tree/main/docs/validation/compound-operators#checked-blocks-and-constant-evaluation)
+returns a typed failure. For example, `Int32.Divide` lets you handle
+division errors. [Numeric operations](../docs/text-numbers.html)
 
 <a id="record-values-in-development"></a>
 
@@ -145,7 +160,7 @@ the actual record type also matters. In the [measurement example](#data-oriented
 
 Generated display includes component names and values. The supported equality
 and display operations depend on the component types.
-[Record component coverage](https://github.com/marinasundstrom/neoclr/tree/main/docs/experiments/record-components)
+[Equality and identity](../features/types/#record-equality)
 
 <a id="targets"></a>
 
@@ -189,44 +204,33 @@ a typed result as in the [Neo.Web greeting app](../features/neo-web/#build-a-gre
 
 ## Native libraries and tools
 
-Raven compiles application and library projects for neoCLR. Consumers import compiled
-library metadata without including library sources. The class library covers collections,
-Unicode text, JSON, networking and HTTP. The bundled samples demonstrate callbacks,
-shared object identity, Tasks and client/server requests.
+Reference a compiled library in the project file to use its declarations.
+In VS Code, the same references supply completion and let you navigate
+to read-only declarations. Hover over a member to see its documentation
+when the library provides it.
 
-In VS Code, native metadata supplies completion, hover documentation and read-only
-declaration navigation. The project file selects the same references for the editor
-and compiler. Library XML and Markdown sidecars supply API descriptions where available.
-
-`neoclr disassemble` inspects metadata and instructions without executing the assembly
-or loading its dependencies. Its output is a diagnostic listing, not reassemblable neoIL.
+To inspect a library without running it, use `neoclr disassemble`.
+The listing helps you read the instructions. For an example that you can
+assemble yourself, see [Read a neoIL program](../features/neoil/).
 
 ## Generics and numeric capabilities
 
-Local and imported constructed generic classes support inherited storage, virtual
-slots, abstract bases and concrete overrides. Generic virtual methods remain
-unsupported. [Collection interfaces](../features/collections/#interface-variance)
-provide reference-only variance through explicit nominal contracts.
+If your function adds two values of the same type, require
+`AdditionOperators`. The interface uses `Self` for both operands and the
+result. A type can support addition even when its values have no natural
+ordering. Use `Number` when you also need subtraction, multiplication and
+division.
 
-System.Numerics provides AdditionOperators, SubtractionOperators, MultiplyOperators
-and DivisionOperators using native Self. Number inherits these same-type
-capabilities; generic algorithms can request only the operation they need.
-Constrained calls work across library boundaries. A Complex demonstration exercises
-arithmetic without imposing ordering; mixed-type contracts and production Complex
-edge semantics remain future work.
-
-Checked expressions fault on native overflow. Recoverable numeric APIs are separate
-contracts: Int32.Divide returns an expected division error, while the source-local
-Result-based addition example remains an API experiment.
+A generic class can inherit methods and override them. Generic virtual
+methods are currently unsupported. [Generic constraints](../features/generics/) ·
+[Interface examples](../features/interfaces/#self)
 
 ## Fields and initialization
 
-Native static readonly initialization is supported. Raven emits
-field initializers and explicit static constructors, preserving strict or relaxed timing.
-Source and imported consumers run in interpreter, JIT and AOT, including closed generic
-owners. The [reflection APIs](/features/reflection/) describe readonly/literal fields and
-type initializers, and execute public static field access through the same initialization
-guards. Ordinary Raven/.NET behavior remains unchanged.
+You can initialize a static readonly field where you declare it or in a
+static constructor. Inspecting the constructor through reflection does
+not run it. Reading the field can trigger initialization.
+[Inspect fields and initializers](../features/introspection/#field-and-initializer-facts)
 
 <a id="generic-record-equality-development"></a>
 

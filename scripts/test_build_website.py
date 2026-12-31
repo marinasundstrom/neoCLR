@@ -2,6 +2,7 @@
 import importlib.util
 from pathlib import Path
 import tempfile
+from zipfile import ZipFile
 import unittest
 from unittest.mock import patch
 import re
@@ -11,6 +12,23 @@ import subprocess
 spec = importlib.util.spec_from_file_location('website_build', Path(__file__).with_name('build-website.py'))
 build = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build)
+
+
+class SampleExcerpts(unittest.TestCase):
+    def test_equality_download_contains_source_and_output_only(self):
+        with tempfile.TemporaryDirectory() as folder:
+            build.write_equality_sample(Path(folder))
+            with ZipFile(Path(folder) / 'object-equality.zip') as archive:
+                self.assertEqual(set(archive.namelist()), {'object-equality/Main.rvn', 'object-equality/expected.txt'})
+
+
+    def test_only_reads_used_samples_and_escapes_html(self):
+        samples = {'USED': ('used.rvn', 'start', 'end'), 'OTHER': ('other.rvn', 'start', 'end')}
+        with patch.object(build, 'excerpt', return_value='a < b') as read:
+            self.assertEqual('a &lt; b', build.render('{{USED}}', samples, html=True))
+            read.assert_called_once_with(*samples['USED'])
+        with self.assertRaisesRegex(ValueError, 'Unexpanded'):
+            build.render('{{MISSING}}', samples)
 
 
 class PublicApiArticles(unittest.TestCase):
@@ -27,9 +45,10 @@ class PublicApiArticles(unittest.TestCase):
         pages = build.public_api_articles((build.SOURCE / 'guides-toc.yml').read_text(),
                                           (build.SOURCE / 'toc.yml').read_text())
         sources = {source.name for source, _ in pages}
-        self.assertTrue({'streams.md', 'callbacks.md', 'introspection.md'} <= sources)
+        self.assertTrue({'streams.md', 'callbacks.md', 'introspection.md', 'storage-poc.md'} <= sources)
         self.assertFalse(sources & {'async-builders.md', 'experimental-metadata.md', 'runtime-hosting.md',
-                                    'pending-read.md', 'storage-experiment.md', 'reference-support.md'})
+                                    'pending-read.md', 'storage-experiment.md', 'reference-support.md',
+                                    'file-transformer.md'})
 
 
 class LegacyApiContent(unittest.TestCase):

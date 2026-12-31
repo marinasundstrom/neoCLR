@@ -6,15 +6,11 @@ where the bytes live.
 
 ## 1. Find the two roots
 
-[Open the storage example](https://github.com/marinasundstrom/neoCLR/tree/v0.1.0-preview.11/docs/experiments/storage-provider) and open
-`Main.rvn`. In `Main`, the disk provider maps the logical root `/` to a
-directory called `sandbox`. The memory provider gives the same logical root
-its own storage.
+The disk provider maps `/` to a directory called `sandbox`. The memory provider gives the same
+logical root its own storage. `host` and `memory` are the two providers. The code below uses helpers defined for this example.
 
 ```raven
-let root = RequirePath("/")
-let disk = RequireDirectory(host, root)
-let temporary = RequireDirectory(memory, root)
+{{STORAGE_ROOTS}}
 ```
 
 ## 2. Follow the write and read
@@ -26,20 +22,17 @@ returns the original greeting. [Directory lookup and file addresses](/docs/stora
 
 ## 3. Check the two results
 
-The example’s `expected.txt` shows the greeting under both `Disk` and
-`Memory`. At the end, a fresh memory provider tries to read the same name.
-The missing file confirms that memory providers have independent contents.
+In the recorded output, both `Disk` and `Memory` report `Hello, värld!`. Only the disk write creates
+`sandbox/notes.txt` on the host.
 
-For the macOS ARM64 run, extract the runtime, Raven SDK and source archives from [Preview 11](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.11). Set `NeoCLRRoot` to the extracted runtime directory and `RavenSdkRoot` to the extracted SDK directory. Run from `docs/experiments/storage-provider` in the extracted source tree:
-
-```sh
-export NeoCLRRoot RavenSdkRoot
-dotnet msbuild StorageExplorer.rvnproj
-mkdir sandbox
-"$NeoCLRRoot/bin/neoclr" run bin/neoclr/Debug/App.neoil --system "$NeoCLRRoot/lib/System.neoil"
-cat sandbox/notes.txt
+```text
+{{DISK_RESULTS}}
+…
+{{MEMORY_RESULTS}}
 ```
 
-The program ends with `Providers remain independent`. The file contains
-`Hello, värld!`. Use a fresh directory for a second run because the byte-stream
-part of the sample creates its file exclusively. [Provider contracts](/docs/storage-provider.html)
+At the end, a fresh memory provider looks for the same name. The program
+prints `Providers remain independent` because the file is absent there.
+If you need to read a file later, keep the provider together with its path.
+
+[Read and write a file](/docs/storage-poc.html) · [Provider contracts](/docs/storage-provider.html)
