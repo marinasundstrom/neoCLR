@@ -109,6 +109,9 @@ mod type_identity;
 mod type_relationships;
 pub mod value;
 mod vm;
+#[cfg(feature = "experimental-entry-tier")]
+#[doc(hidden)]
+pub mod entry_tier;
 mod workers;
 
 pub use type_identity::{

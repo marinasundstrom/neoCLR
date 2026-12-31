@@ -12,6 +12,7 @@ mod erased_values;
 mod fault_details;
 mod first_call;
 mod jit_admission;
+mod demand_entry;
 mod function_invocation;
 mod inlining;
 mod inspection;
@@ -905,6 +906,12 @@ fn run_internal(
             ))?
         );
         return Ok(0);
+    }
+    if std::env::var_os("NEOCLR_DEMAND_ASYNC_ENTRY").is_some() {
+        if !jit_run || !closed || dependencies.is_empty() || std::env::var("NEOCLR_JIT_LAZY").as_deref() != Ok("1") {
+            return Err("demand async entry requires an explicit LazyJIT load set".into());
+        }
+        return demand_entry::run(&input, &dependencies, root, context.as_ref(), &jit_arguments);
     }
     let selection_started = std::time::Instant::now();
     let demand = std::env::var_os("NEOCLR_DEMAND_METHODS").is_some();

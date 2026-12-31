@@ -242,6 +242,10 @@ fn resolve_candidates(
             found = Some(candidate);
         }
     }
+    #[cfg(feature = "experimental-entry-tier")]
+    if let Some(method) = &found {
+        crate::entry_tier::materialized(method);
+    }
     found.ok_or_else(|| {
         Fault::new(format!(
             "unknown function overload {}({:?})",
@@ -1891,6 +1895,8 @@ fn variant_reference_view(
 }
 
 struct Frame {
+    #[cfg(feature = "experimental-entry-tier")]
+    native_body: Option<Option<std::rc::Rc<dyn crate::entry_tier::Body>>>,
     initializing_type: Option<Type>,
     // Caller-visible reference result for variant interface dispatch.
     return_view: Option<Type>,
@@ -1917,6 +1923,39 @@ struct Frame {
     stack: EvaluationStack,
     allocations: Vec<crate::memory::Pointer>,
     outputs: Vec<(crate::SlotReference, bool)>,
+}
+
+enum FrameService<'a> {
+    Instruction(&'a Op),
+    #[cfg(feature = "experimental-entry-tier")]
+    Bound(&'a crate::entry_tier::BoundCall),
+    #[cfg(feature = "experimental-entry-tier")]
+    PopCondition,
+}
+
+fn branch_condition(frame: &mut Frame) -> Result<bool, Fault> {
+    Ok(match frame.pop()? {
+        Value::Int32(value) => value != 0,
+        Value::Int64(value) => value != 0,
+        Value::IntPtr(value) => value != 0,
+        Value::UIntPtr(value) => value != 0,
+        // A condition tests the address, not pointee validity or lifetime.
+        Value::Pointer(pointer) => pointer.address != 0,
+        Value::SlotReference(reference)
+        | Value::SlotInterface {
+            receiver: reference,
+            ..
+        } => {
+            reference.assigned()?;
+            true
+        }
+
+        _ => {
+            return Err(Fault::new(
+                "conditional branch requires integer, pointer, or managed reference",
+            ));
+        }
+    })
 }
 
 // The evaluation stack carries CLI categories, not declared storage types.
@@ -2039,6 +2078,8 @@ impl Frame {
             .map(|ty| tracked_slot(ty.clone(), None))
             .collect();
         Ok(Self {
+            #[cfg(feature = "experimental-entry-tier")]
+            native_body: None,
             initializing_type: None,
             return_view: None,
             function,
@@ -3667,11 +3708,33 @@ fn interpret_instructions_with_dispatch(
         // Host Result propagates terminal faults; there is no guest exception machinery.
         let mut host_call = None;
         let mut suspension = false;
-        let step = (|| -> Result<Option<Value>, Fault> {
+        #[cfg(feature = "experimental-entry-tier")]
+        let native_body = {
+            let frame = frames.last_mut().unwrap();
+            if frame.native_body.is_none() {
+                frame.native_body = Some(crate::entry_tier::prepare(module, &function)?);
+            }
+            frame.native_body.as_ref().unwrap().clone()
+        };
+        #[cfg(feature = "experimental-entry-tier")]
+        let depth_before_step = frames.len();
+        let mut execute = |operation: FrameService| -> Result<Option<Value>, Fault> {
             let frame_count = frames.len();
             let frame = frames
                 .last_mut()
                 .ok_or_else(|| Fault::new("missing frame"))?;
+            #[cfg(feature = "experimental-entry-tier")]
+            let descriptor = match operation {
+                FrameService::Bound(call) => Some(call),
+                _ => None,
+            };
+            let op = match operation {
+                FrameService::Instruction(op) => op,
+                #[cfg(feature = "experimental-entry-tier")]
+                FrameService::Bound(call) => &call.instruction,
+                #[cfg(feature = "experimental-entry-tier")]
+                FrameService::PopCondition => return Ok(Some(Value::Boolean(branch_condition(frame)?))),
+            };
             match op {
                 Op::Unaligned(_) => (),
                 Op::Int(n) => frame.stack.push(Value::Int32(*n)),
@@ -3857,28 +3920,7 @@ fn interpret_instructions_with_dispatch(
                 }
                 Op::Branch(i) => frame.pc = *i,
                 Op::BranchTrue(i) | Op::BranchFalse(i) => {
-                    let condition = match frame.pop()? {
-                        Value::Int32(value) => value != 0,
-                        Value::Int64(value) => value != 0,
-                        Value::IntPtr(value) => value != 0,
-                        Value::UIntPtr(value) => value != 0,
-                        // A condition tests the address, not pointee validity or lifetime.
-                        Value::Pointer(pointer) => pointer.address != 0,
-                        Value::SlotReference(reference)
-                        | Value::SlotInterface {
-                            receiver: reference,
-                            ..
-                        } => {
-                            reference.assigned()?;
-                            true
-                        }
-
-                        _ => {
-                            return Err(Fault::new(
-                                "conditional branch requires integer, pointer, or managed reference",
-                            ));
-                        }
-                    };
+                    let condition = branch_condition(frame)?;
                     if condition == matches!(op, Op::BranchTrue(_)) {
                         frame.pc = *i;
                     }
@@ -4702,6 +4744,10 @@ fn interpret_instructions_with_dispatch(
                 }
                 Op::Construct(target) => {
                     let callee = call_targets.constructor(module, target)?;
+                    #[cfg(feature = "experimental-entry-tier")]
+                    if let Some(call) = descriptor {
+                        call.check(&callee)?;
+                    }
                     crate::access::check_call(module, Some(&function), &callee)?;
                     let owner = callee
                         .owner
@@ -4842,6 +4888,10 @@ fn interpret_instructions_with_dispatch(
                     }
                     crate::access::check_call(module, Some(&function), &callee)?;
                     call_targets.validate(module, target, &callee)?;
+                    #[cfg(feature = "experimental-entry-tier")]
+                    if let Some(call) = descriptor {
+                        call.check(&callee)?;
+                    }
                     if callee.receiver_byref && callee.name.ends_with("..ctor") {
                         check_constructor_body(module, target, &callee)?;
                         let current = frame.construction_receiver.clone().ok_or_else(|| {
@@ -6543,7 +6593,43 @@ fn interpret_instructions_with_dispatch(
                 }
             }
             Ok(None)
-        })();
+        };
+        #[cfg(feature = "experimental-entry-tier")]
+        let step = if let Some(body) = native_body {
+            let mut result = Ok(None);
+            body.step(pc, &mut |service| {
+                if result.is_err() {
+                    return 0;
+                }
+                match service {
+                    crate::entry_tier::Service::Call(call) => {
+                        result = execute(FrameService::Bound(call));
+                    }
+                    crate::entry_tier::Service::Instruction(instruction) => {
+                        result = execute(FrameService::Instruction(instruction));
+                    }
+                    crate::entry_tier::Service::PopCondition => {
+                        match execute(FrameService::PopCondition) {
+                            Ok(Some(Value::Boolean(condition))) => return i64::from(condition),
+                            Err(fault) => result = Err(fault),
+                            _ => unreachable!(),
+                        }
+                    },
+                }
+                0
+            });
+            result
+        } else {
+            execute(FrameService::Instruction(op))
+        };
+        #[cfg(not(feature = "experimental-entry-tier"))]
+        let step = execute(FrameService::Instruction(op));
+        #[cfg(feature = "experimental-entry-tier")]
+        if let Op::CallVirtual(target) = op {
+            if step.is_ok() && frames.len() > depth_before_step {
+                crate::entry_tier::dispatch(target, &frames.last().unwrap().function);
+            }
+        }
         // Async suspension cannot retain borrowed values. A synchronous host call
         // keeps these frames resident and publishes their roots below; detaching
         // the host thread from graph access does not end a managed borrow.

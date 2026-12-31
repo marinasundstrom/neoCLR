@@ -1,6 +1,6 @@
 # neoCLR platform roadmap
 
-**Demand-driven JIT admission (author direction, 2026-12-31).** Treat time to the first observable managed action, listener and verified response as architectural milestones. The isolated [conditional HTTP experiment](../benchmarks/execution/managed-startup/forwarding-descriptors/admission.md) tests separate JIT and AOT preparation policies over shared load-time validation.
+**Demand-driven JIT admission (author direction, 2026-12-31).** Treat time to the first observable managed action, listener and verified response as architectural milestones. The isolated [conditional HTTP experiment](../benchmarks/execution/managed-startup/forwarding-descriptors/admission.md) tests separate JIT and AOT preparation policies over shared load-time validation. The [async entry qualification](../benchmarks/execution/managed-startup/forwarding-descriptors/executing-entry.md) executes application continuations on source-host frames before whole-program selection.
 
 **Preview 22 (2026-12-28)** packages the macOS ARM64 interpreter, JIT, SDK, editor and macro samples. See the [release notes](preview-22-release-notes.md).
 

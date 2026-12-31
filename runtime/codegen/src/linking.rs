@@ -103,11 +103,10 @@ pub fn prepare(
     prepare_with_admission(app, dependencies, root, context, None)
 }
 
-pub(crate) fn prepare_with_admission(
-    app: &neoclr::Module, dependencies: &[neoclr::Module], root: &str,
-    context: Option<&RuntimeContext>,
-    admission: Option<&mut Option<crate::jit_admission::Blueprint>>,
-) -> Result<(neoclr::Module, Value), Error> {
+pub(crate) fn verified_inputs<'a>(
+    app: &'a neoclr::Module, dependencies: &'a [neoclr::Module], root: &str,
+    context: Option<&'a RuntimeContext>,
+) -> Result<(neoclr::LoadedProgram, Vec<&'a neoclr::Module>, &'a neoclr::Module), Error> {
     if dependencies.is_empty() {
         return Err("explicit load sets require at least one dependency".into());
     }
@@ -145,9 +144,21 @@ pub(crate) fn prepare_with_admission(
     } else {
         neoclr::LoadedProgram::with_modules(app, system, dependencies)
     };
+    let program = program.map_err(|e| e.to_string())?;
+    program.verify().map_err(|e| e.to_string())?;
+    Ok((program, inputs, system))
+}
+
+pub(crate) fn prepare_with_admission(
+    app: &neoclr::Module, dependencies: &[neoclr::Module], root: &str,
+    context: Option<&RuntimeContext>,
+    admission: Option<&mut Option<crate::jit_admission::Blueprint>>,
+) -> Result<(neoclr::Module, Value), Error> {
+    let (program, inputs, system) = verified_inputs(app, dependencies, root, context)?;
+    let compile_system = context.is_some_and(|c| c.compile_system);
     {
-        let program = program.map_err(|e| e.to_string())?;
-        program.verify().map_err(|e| e.to_string())?;
+        // Release the original verified snapshot before constructing the native projection.
+        let program = program;
         if admission.is_some() && std::env::var_os("NEOCLR_AUDIT_ENTRY_DECLARATIONS").is_some() {
             let facts = program.audit_jit_entry_declarations(app.functions.len(), "STARTING").map_err(|e| e.to_string())?;
             eprintln!("ENTRY_DECLARATIONS {facts}");

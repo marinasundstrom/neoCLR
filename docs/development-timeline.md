@@ -27172,3 +27172,7 @@ The author asked for evidence that an uncalled identity has no specialized execu
 ## 2026-12-31 — Testing a JIT preparation policy distinct from AOT
 
 The author asked whether a conditional generic caller could stop discovery at its callees and proposed letting AOT and JIT share verification and code generation while using different preparation policies. The assistant compared symbolic generic references, closed declaration rows, and resumed discovery in the same HTTP app. Typed verification of both forwarding callers succeeded against declaration rows without the transitive implementations. Running the application still required a complete executable projection. [Forwarding experiment and architectural boundaries](../benchmarks/execution/managed-startup/forwarding-descriptors/README.md)
+
+## 2026-12-31 — Starting the async HTTP app from verified source
+
+The author asked to execute the real entry and measure the first log, listener and response before constructing a closed execution image. The assistant used a mixed execution tier with Cranelift continuations for the application and existing source-frame services for framework code, rooting and scheduling. Local requests exercised both branches. The unused integer instantiation received no native code. The native ABI transition, virtual dispatch and reflection remain open. [Experiment and measurements](../benchmarks/execution/managed-startup/forwarding-descriptors/executing-entry.md)
