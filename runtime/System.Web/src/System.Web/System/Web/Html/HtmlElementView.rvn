@@ -41,6 +41,8 @@ public sealed class HtmlElementView : HtmlElement permits HtmlAnchorElement, Htm
         row = tree.Start(name)
     }
 
+    func Detach() -> HtmlElement => tree.Detach(row)
+
     val Name: string => tree.Name(row)
     val Value: string => tree.Value(row)
     val IsVoid: bool => HtmlElementFactory.IsVoidName(Name)

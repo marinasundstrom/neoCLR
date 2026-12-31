@@ -10,8 +10,13 @@ import System.Result.*
 internal record struct HtmlRow(val Content: string, val IsElement: bool, val FirstAttribute: int, val End: int)
 
 internal class HtmlTree {
-    private val rows = ArrayList<HtmlRow>()
-    private val attributes = ArrayList<HtmlAttribute>()
+    private val rows: ArrayList<HtmlRow>
+    private val attributes: ArrayList<HtmlAttribute>
+
+    init(nodeCapacity: int = 0, attributeCapacity: int = 0) {
+        rows = ArrayList<HtmlRow>(nodeCapacity)
+        attributes = ArrayList<HtmlAttribute>(attributeCapacity)
+    }
 
     func Start(name: string) -> int {
         let row = rows.Count
@@ -38,6 +43,21 @@ internal class HtmlTree {
     func IsElement(row: int) -> bool => rows[row].IsElement
     func End(row: int) -> int => rows[row].End
     func ElementView(row: int) -> HtmlElement => HtmlElementFactory.Typed(self, row)
+
+    func Detach(row: int) -> HtmlElement {
+        let end = End(row)
+        let firstAttribute = rows[row].FirstAttribute
+        let lastAttribute = AttributeEnd(end - 1)
+        let copy = HtmlTree(end - row, lastAttribute - firstAttribute)
+        // The subtree occupies consecutive rows and consecutive attributes.
+        // Rebase both indices so navigation uses only the new tables.
+        for i in row..end {
+            let item = rows[i]
+            copy.rows.Add(HtmlRow(item.Content, item.IsElement, item.FirstAttribute - firstAttribute, item.End - row))
+        }
+        for i in firstAttribute..lastAttribute { copy.attributes.Add(attributes[i]) }
+        return copy.ElementView(0)
+    }
 
     private func AttributeEnd(row: int) -> int {
         return if row + 1 < rows.Count { rows[row + 1].FirstAttribute } else { attributes.Count }

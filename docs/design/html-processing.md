@@ -16,7 +16,7 @@ Prefer read-only interfaces for the public contracts. In the public API, `HtmlEl
 
 A view identifies a node by its owning document and its position within that document. Projecting an option to a node and back preserves that identity. Callers need no guarantee that successive projections reuse the same wrapper object. Parsing records the tag name in the row. When navigation or a query returns an element, it creates the corresponding standard view by default. A query can inspect the tag and attributes of rows it passes without creating views for them.
 
-Ownership is part of the API. A retained view keeps its document alive. Detaching a subtree should copy its descendants, attributes and text into independently owned storage so the source can be collected. The [selected-option benchmark](../../benchmarks/html-dom/retention/README.md) exercises the difference for one option. A writer should be able to consume either a view or a detached subtree in document order, while direct writer calls continue to support pages that need no tree.
+Ownership is part of the API. A retained view keeps its document alive. `HtmlElement.Detach()` copies the subtree’s rows and attribute entries into independent tables so the source can be collected. The two trees can share immutable strings and attribute values. The [selected-option benchmark](../../benchmarks/html-dom/retention/README.md) exercises the difference for one option. A writer should be able to consume either a view or a detached subtree in document order, while direct writer calls continue to support pages that need no tree.
 
 ## Query evaluation
 

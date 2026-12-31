@@ -11,6 +11,10 @@ public record class HtmlConstructionError(val Name: string, val Message: string)
 
 /// A read-only view over an element in an HTML tree.
 public sealed interface HtmlElement : HtmlNode permits HtmlElementView {
+    /// Copies this element and its descendants into an independent tree and returns its typed root.
+    /// The original tree is unchanged. Keeping the copy does not keep the original tree alive.
+    func Detach() -> HtmlElement
+
     /// Gets the normalized tag name.
     val Name: string { get }
     /// Indicates whether the reader treats this tag as void, including legacy param.
