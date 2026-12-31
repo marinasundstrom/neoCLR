@@ -74,6 +74,10 @@ async func ExpectSelectedPound(client: HttpClient, label: string) -> Task<Result
     use response = (await client.Post("/quote", body))!
     Assert.Equal(400, (int)response.StatusCode)?
     let document = HtmlDocument.Parse((await HttpStringContent.Read(response.Content))!)!
+    let destinations = document.QuerySelectorAll("#country option[selected]")!
+    Assert.Equal(1, destinations.Count)?
+    Assert.Equal("SE", destinations[0].AttributeValue("value")!)?
+    Assert.True(!destinations[0].HasAttribute("data-message"), "Remove the localization binding from the response")?
     let Some(select) = document.GetElementById("priceUnit") else {
         return Failure(TestFailure("Missing price unit control", "priceUnit", "absent"))
     }

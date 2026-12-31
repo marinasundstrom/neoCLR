@@ -75,6 +75,8 @@ Open the HTTPS address ending in `.trycloudflare.com` printed by that command on
 3. Neo.Web supplies the handler’s `ShippingRates` service from DI. The PostgreSQL implementation opens a connection for the request, binds the country as a SQL parameter and reads its price per kilogram and currency code as a `Rate<Money, Mass>`.
 4. The quote multiplies the typed tariff by the parcel mass and formats the resulting money to two decimal places. The form discovers units from `Mass.Info.Units` and offers kilograms and pounds for the breakdown. For a tariff of 48 SEK/kg, selecting pounds displays 21.77243376 SEK/lb. Parcel weight is entered in kilograms in either case. Changing the database rate affects the next quote. A quote creates no shipment or label.
 
+Shipping reads the country choices from `quote.html` at startup and prepares the localized, selected variants with the HTML DOM and writer. Requests reuse the prepared menu. [Country menu implementation](CountryMenu.rvn) · [Rendering measurements](../../../benchmarks/html-dom/shipping-menu/README.md)
+
 The sample rates are illustrative. Accepted weights run from one gram to 1,000 kg, in whole grams. Translations live in [resources](resources). The longer-term fulfillment scenario is described in the [shipping app plan](../../../docs/design/shipping-app.md).
 
 ## Test a shipping quote

@@ -12,6 +12,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - The `json!` and `html!` macros now construct nodes directly from compile-time checked literals. JSON value splices can reuse nodes. Numeric literals retain their original spelling and are validated once, during expansion.
 
+- Shipping now binds its country menu from the parsed quote page and reuses the rendered variants. The Shipping menu benchmark measures template replacement, rebuilding a parsed menu, and inserting prepared markup.
+
 - HTML and XML elements can serialize their subtree with `ToHtmlString()` and `ToXmlString()`. Both use the same escaping and validation as the existing writers.
 
 - DOM nodes expose `ParentElement` and `ParentNode`. A parsed root can navigate to its owning document, and detached roots have no parent.

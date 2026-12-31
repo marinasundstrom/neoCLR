@@ -14,6 +14,7 @@
     <Compile Include="../../shipping-labels/ShippingLabels/MassNumber.rvn" />
     <Compile Include="CustomerAccount.rvn" />
     <Compile Include="QuoteHandlers.rvn" />
+    <Compile Include="CountryMenu.rvn" />
     <Compile Include="QuoteViews.rvn" />
     <Compile Include="ShippingApi.rvn" />
     <Compile Include="Main.rvn" />

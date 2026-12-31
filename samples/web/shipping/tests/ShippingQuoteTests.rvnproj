@@ -9,6 +9,7 @@
   <ItemGroup>
     <Compile Include="../ShippingRates.rvn" />
     <Compile Include="../QuoteHandlers.rvn" />
+    <Compile Include="../CountryMenu.rvn" />
     <Compile Include="../QuoteViews.rvn" />
     <Compile Include="../../../../extensions/Neo.Web/test/Neo.Web.Tests/InProcessServer.rvn" />
     <Compile Include="../../../../tools/testing/NeoCLR.Testing/NeoClr/Testing/*.rvn" />

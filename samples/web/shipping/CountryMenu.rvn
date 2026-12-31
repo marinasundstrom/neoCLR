@@ -1,0 +1,104 @@
+import System.*
+import System.Collections.*
+import System.Optional.*
+import System.Result.*
+import System.Text.*
+import System.Web.Dom.*
+import System.Web.Html.*
+import Neo.Localization.*
+
+// Keep the outer page as authored. The DOM is normalized and has no source offsets,
+// so explicit boundaries identify the fragment to replace in the original text.
+class CountryMenuTemplate {
+    val Shell: string
+    val Menu: HtmlElement
+
+    private init(shell: string, menu: HtmlElement) {
+        Shell = shell
+        Menu = menu
+    }
+
+    static func Parse(page: string) -> Result<CountryMenuTemplate, HtmlParseError> {
+        let start = "<!-- country menu:start -->"
+        let end = "<!-- country menu:end -->"
+        let begin = Find(page, start, 0)
+        if begin < 0 { return Failure(HtmlParseError(0, "Missing country menu start")) }
+        let finish = Find(page, end, begin + start.Utf8Bytes.Length)
+        if finish < 0 { return Failure(HtmlParseError(begin, "Missing country menu end")) }
+        let document = HtmlDocument.Parse(page)?
+        let Some(menu) = document.GetElementById("country") else {
+            return Failure(HtmlParseError(begin, "Missing country select"))
+        }
+        if menu.Name != "select" { return Failure(HtmlParseError(begin, "Expected a country select")) }
+        for option in menu.Elements() {
+            if option.Name != "option" || !option.HasAttribute("value") || !option.HasAttribute("data-message") {
+                return Failure(HtmlParseError(begin, "Country options need a value and a data-message key"))
+            }
+        }
+        let after = finish + end.Utf8Bytes.Length
+        let bytes = page.Utf8Bytes
+        let prefix = Encodings.Utf8.Decode(bytes[..begin])!
+        let suffix = Encodings.Utf8.Decode(bytes[after..])!
+        let shell = prefix + "<!-- country menu -->" + suffix
+        return Ok(CountryMenuTemplate(shell, menu))
+    }
+
+    private static func Find(text: string, marker: string, start: int) -> int {
+        let bytes = text.Utf8Bytes
+        let pattern = marker.Utf8Bytes
+        var i = start
+        while i + pattern.Length <= bytes.Length {
+            var j = 0
+            while j < pattern.Length && bytes[i + j] == pattern[j] { j += 1 }
+            if j == pattern.Length { return i }
+            i += 1
+        }
+        return -1
+    }
+
+    // Only the option contents, binding attribute and current selection change.
+    func Render(messages: Localizer, country: string) -> string {
+        let nodes = Menu.Nodes()
+        let children = System.Array<HtmlNode>.Create(nodes.Count)
+        var i = 0
+        for node in nodes {
+            if node is HtmlElement option {
+                let attributes = ArrayList<HtmlAttribute>()
+                for attr in option.Attributes() {
+                    if attr.Name != "data-message" && attr.Name != "selected" { attributes.Add(attr) }
+                }
+                if option.AttributeValue("value")! == country { attributes.Add(HtmlAttribute("selected", "")) }
+                let key = option.AttributeValue("data-message")!
+                let label = messages[key]
+                let replacement = HtmlElement.Create("option", AttributeArray(attributes), [HtmlText(label)])!
+                children[i] = replacement
+            } else { children[i] = node }
+            i += 1
+        }
+        let menu = HtmlElement.Create(Menu.Name, AttributeArray(Menu.Attributes()), children)!
+        return menu.ToHtmlString()!
+    }
+
+    private static func AttributeArray(values: Sequence<HtmlAttribute>) -> HtmlAttribute[] {
+        let items = System.Array<HtmlAttribute>.Create(values.Count)
+        for i in 0..values.Count { items[i] = values[i] }
+        return items
+    }
+}
+
+// The menu has three fixed choices. A request can only select a known value
+// or the unselected fallback, so user input never grows this table.
+class CountryMenus {
+    private val byCountry = HashMap<string, string>(StringComparer.Ordinal)
+    private val fallback: string
+
+    init(template: CountryMenuTemplate, messages: Localizer) {
+        fallback = template.Render(messages, "")
+        for option in template.Menu.Elements("option") {
+            let code = option.AttributeValue("value")!
+            byCountry.TryAdd(code, template.Render(messages, code))
+        }
+    }
+
+    func For(country: string) -> string => byCountry.Find(country).UnwrapOr(fallback)
+}

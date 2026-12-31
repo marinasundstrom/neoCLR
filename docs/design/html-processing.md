@@ -64,3 +64,9 @@ Compare against one smaller change first: defer allocating the existing child an
 | Write the complete tree, including mixed text and escaped attributes | Output equality, time to first byte, total time and peak live memory |
 
 Use identical UTF-8 inputs, parsing rules, results and runtime settings for each comparison. Include a large option list, sparse attributes, unknown tags and non-ASCII text with entities. Measure startup separately from warmed operations. These are candidate experiments; none of the other runtimes' performance results establishes a speedup on neoCLR.
+
+## Editing a parsed component
+
+The Shipping country menu exercises file-based binding alongside compile-time construction with `html!`. The sample rebuilds option values and child lists in application code. Its source markers identify the original region because the normalized DOM has no source ranges. [Country binding and timing boundaries](../../benchmarks/html-dom/shipping-menu/README.md)
+
+A future edit API could return a new root while sharing unchanged storage. A focused experiment would replace one label in a large form, then check the original and new label, parent navigation in each document, allocation during the edit, and retained bytes after dropping the original root. A detached subtree should still allow independent ownership. The existing contiguous row representation and per-document parent views make sharing a storage design question as well as an API naming decision.

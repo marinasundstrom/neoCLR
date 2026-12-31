@@ -1,0 +1,68 @@
+import System.*
+import System.Diagnostics.*
+import System.Optional.*
+import System.Storage.FileText.*
+import System.Web.Dom.*
+import Neo.Localization.*
+
+// The old renderer made these six passes over the page for the country control.
+func Legacy(page: string, messages: Localizer, country: string) -> string {
+    var html = page
+    for key in ["Sweden", "France", "USA"] {
+        let escaped = messages[key].Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;")
+        html = html.Replace("@" + key, escaped)
+    }
+    for code in ["SE", "FR", "US"] {
+        html = html.Replace("@" + code, if country == code { "selected" } else { "" })
+    }
+    return html
+}
+
+func Check(page: string, country: string, messages: Localizer) {
+    let select = HtmlDocument.Parse(page)!.GetElementById("country")!
+    let options = select.Elements("option")
+    if options.Count != 3 || select.AttributeValue("name")! != "country" { Panic("country menu shape") }
+    let codes = ["SE", "FR", "US"]
+    let keys = ["Sweden", "France", "USA"]
+    for i in 0..3 {
+        let option = options[i]
+        if option.Value != messages[keys[i]] || option.AttributeValue("value")! != codes[i] ||
+            option.HasAttribute("selected") != (country == codes[i]) || option.HasAttribute("data-message") {
+            Panic("country option mismatch")
+        }
+    }
+}
+
+func Main() -> int {
+    let source = ReadAllTextSync("quote.html", 16384)!
+    let baseline = ReadAllTextSync("baseline.html", 16384)!
+    let messages = JsonLocalizerProvider.Load("resources/es.json")!
+    let initial = Stopwatch.StartNew()
+    let template = CountryMenuTemplate.Parse(source)!
+    let parseTicks = initial.ElapsedTicks
+    initial.Restart()
+    let cache = CountryMenus(template, messages)
+    let cacheTicks = initial.ElapsedTicks
+    Console.WriteLine("prepare," + parseTicks.ToString() + "," + cacheTicks.ToString())
+    let countries = ["SE", "FR", "US", ""]
+    for round in 0..6 {
+        for step in 0..4 {
+            let mode = (round + step) % 4
+            var page = ""
+            for country in countries {
+                let watch = Stopwatch.StartNew()
+                if mode == 0 { page = Legacy(baseline, messages, country) }
+                else if mode == 1 {
+                    let parsed = CountryMenuTemplate.Parse(source)!
+                    page = parsed.Shell.Replace("<!-- country menu -->", parsed.Render(messages, country))
+                } else if mode == 2 { page = template.Shell.Replace("<!-- country menu -->", template.Render(messages, country)) }
+                else { page = template.Shell.Replace("<!-- country menu -->", cache.For(country)) }
+                watch.Stop()
+                let elapsed = watch.ElapsedTicks
+                Check(page, country, messages)
+                if round > 0 { Console.WriteLine(round.ToString() + "," + mode.ToString() + "," + country + "," + elapsed.ToString()) }
+            }
+        }
+    }
+    return 0
+}
