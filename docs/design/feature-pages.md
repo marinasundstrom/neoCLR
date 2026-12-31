@@ -11,6 +11,12 @@ caller can observe. Keep binary layouts, compiler decisions, validation logs
 and proposed changes in repository documents. Reserve comparisons with other
 platforms for pages whose purpose is comparison.
 
+For a feature page, keep setup, output, failure behavior, ownership and
+target limits that change a caller’s choices. Put the evidence for those
+limits in [technical sources for the feature guides](feature-guide-sources.md).
+For example, explain how to choose a native profile in the guide and keep
+the method counts used to tune the compiler in the reachability study.
+
 Place the article using the [Guides navigation model](#guides-navigation-2026-10-09) before choosing examples or adding sidebar links.
 
 Choose one reader question and give the page a clear job. Let that job determine
@@ -109,7 +115,7 @@ Present neoCLR as an **experimental application platform**: application APIs, ru
 language integration and development tools together. Keep “Experimental” visible
 beside the header name; “preview” describes individual releases.
 Use a technical, approachable tone. Explain the current implementation, useful
-features, limits, relevant differences from .NET and the intended direction. Prefer
+features, limits and the intended direction. Use the comparison page for .NET differences. Prefer
 subject headings and concrete behavior over slogans, sales copy or unqualified
 claims of improvement. Separate published releases, development experiments and
 unimplemented proposals. Derive sequencing from the authoritative platform roadmap.
@@ -233,23 +239,16 @@ optimization history. Preserve useful public anchors when reorganizing pages.
 | `website/content/proposals/index.md` | Brief summaries of ideas across the platform, linked to original proposals and maintained design records | Proposals are not promises or a release checklist |
 | `docs/` and release notes | Detailed contracts, research, verification and historical release behavior | Preserve published release notes; record corrections under Unreleased |
 
-Feature pages currently cover [Introspection](../../website/content/features/introspection/index.md)
-and [Strings](../../website/content/features/strings/index.md), with additional notes for
-[Optional/Result](../../website/content/features/outcomes/index.md),
-[Console](../../website/content/features/console/index.md),
-[arrays](../../website/content/features/arrays/index.md),
-[collections/queries](../../website/content/features/collections/index.md),
-[dates/clocks](../../website/content/features/time/index.md) and
-[UTF-8 files](../../website/content/features/files/index.md) and the development
-[Tasks and async PoC](../../website/content/features/tasks/index.md). Introspection is an in-depth
-walkthrough; the second deliberately shows one working conversion example. Scale
-detail to what helps an evaluator. Do not add an API just to fill a page outline.
+Use the [guide menu](../../website/guides-toc.yml) for the current list of
+feature pages. Keep the scope proportional to the reader’s task. For example,
+the [array guide](../../website/content/features/arrays/index.md) follows
+changes to a single collection. The [web guide](../../website/content/features/neo-web/index.md)
+uses a short task list to let readers choose a path through a larger example.
 
-A short **Where we’re heading** section can explain likely extensions, open
-questions and deferred work. Link the relevant proposal-overview anchor and design
-record. State benefits and costs against the .NET/CLR baseline; reuse existing
-research. Avoid presenting a possible direction as an approved implementation or a
-commitment to the next release. Names, signatures and behavior may change.
+Keep open questions and possible directions in the proposals overview and
+the linked repository design record. Put platform comparisons on the
+comparison page. In a guide, mention a planned change only when it affects
+a decision the reader needs to make now. Label it as a proposal.
 
 ## With each feature change
 

@@ -58,48 +58,42 @@ operating system. [GC API](xref:System.Runtime.GC)
 
 ## Select the collector
 
-`--gc mark-sweep` selects the synchronous, non-moving collector for interpreter
-or JIT execution. This is the default and the only public collector choice.
-Native compilation accepts the corresponding `--native-gc` setting.
+The default collector, `mark-sweep`, pauses execution while it reclaims
+unreachable objects. It keeps live objects in place. This is the only public
+choice for `--gc` and its native compilation counterpart, `--native-gc`.
 
-## Native collection and suspended operations
+<a id="native-collection-and-suspended-operations"></a>
+
+## What happens while a task waits?
 
 > **Preview availability** — Native collection and diagnostics depend on the target and runtime profile.
 
-The ARM64 runtime-async profile can collect while a task is suspended.
-References on its suspended stack remain reachable. This profile exposes
-`GC.Collect()` but does not bind the other public GC counters.
-[Native collector coverage and limits](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/aot-console/native-gc.md)
+On the ARM64 runtime-async profile, a task can suspend while a collection
+runs. The task can still use the objects it needs when it resumes. You can
+call `GC.Collect()` on this profile. The other public GC counters are unavailable.
 
-## Inspect the native runtime
-
-On an instrumented macOS ARM64 host, the profiler can read copied GC snapshots.
-A snapshot records its age and can remain stale until the next collection
-boundary. [Profiling workflow](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/runtime-async/native-profiling.md)
+<a id="inspect-the-native-runtime"></a>
 
 <a id="development-diagnostic-sessions"></a>
 
 ## Diagnostic sessions
 
-With the native diagnostics service enabled, export a session from its local
-Unix socket:
+> **Development only** — Attaching the profiler requires an instrumented
+> macOS ARM64 host. Installed bundles omit the attachment tools.
+
+Enable the native diagnostics service on that host.
+Use its local socket to record a session. Replace the socket path with your
+process’s path.
 
 ```sh
 python3 tools/profiler/neoclr-profiler.py --socket /private/path/neoclr-PID.sock \
   --count 100 --interval 0.1 --session capture.json
 ```
 
-The session records metric units, source and snapshot age. Sampling does not
-force a collection. [Enable the service and read the session format](https://github.com/marinasundstrom/neoCLR/blob/main/docs/diagnostic-session-format.md)
-
 <a id="concurrent-collection-direction"></a>
+<a id="experimental-concurrent-collection"></a>
 
-## Experimental concurrent collection
-
-> **Availability** — Concurrent collection is an experiment in an isolated AOT HTTP host.
-
-The experiment traces a heap snapshot on a background worker. The owner thread
-still captures and validates the snapshot and reclaims objects. If the result
-is stale or the heap is under pressure, collection can fall back to synchronous
-work. The [GC benchmark report](/benchmarks/gc/) compares throughput and pauses
-across workloads and records the limits of each measurement.
+Check the snapshot age in `capture.json`. Reading a sample does not force a
+collection. Several samples can show the same heap count because the host
+has yet to refresh the snapshot. See the [attachment instructions](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/runtime-diagnostics/README.md)
+for setup and the [GC benchmarks](/benchmarks/gc/) for pause measurements.

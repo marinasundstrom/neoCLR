@@ -88,7 +88,11 @@ Use [Neo.Units](/features/units/) to convert measurements and select a display u
 
 ## Render a captured reading in two cultures
 
-A meter reading can be taken once and displayed in several languages. Raven on neoCLR captures the values in `FormattableText`. With `System.Text.*` imported, call `Render` with each culture. The first reading displays as `1.00` with invariant formatting and `1,00` in Swedish. Rendering again leaves the meter’s read count unchanged. [Compare the neoCLR and .NET samples](https://github.com/marinasundstrom/neoCLR/tree/main/samples/interpolation-capture)
+Take a meter reading once and capture its value in `FormattableText`.
+Import `System.Text.*` and call `Render` for each culture. The first reading
+displays as `1.00` with invariant formatting and `1,00` in Swedish. Rendering
+again leaves the meter’s read count unchanged.
+[Meter reading sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/interpolation-capture/Main.rvn)
 
 <a id="common-person-names-development"></a>
 <a id="japanese-name-display-development"></a>

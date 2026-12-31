@@ -1,38 +1,40 @@
 # Follow a pending read through cancellation
 
-A producer still owns a pending read’s buffer when the consumer asks to
-cancel. Trace two event orders in the [pending-read example](https://github.com/marinasundstrom/neoCLR/tree/v0.1.0-preview.11/docs/experiments/pending-read)
-to see when it becomes safe to use the buffer again. The example uses queued
-callbacks to model a producer.
+You start a read, request cancellation and want to reuse the buffer.
+**Wait for the read to finish.** The producer can still write to the buffer
+after you request cancellation.
+
+Imagine a read that completes through a queued callback.
+It fills a four-byte buffer with `9` and reserves two bytes for the result.
+The producer will either copy `Hi` into those two bytes or acknowledge
+cancellation.
 
 ## 1. Request cancellation
 
-Open `pending-read/Main.rvn`. In `Scenario`,
-follow the first call to `read.RequestCancel()`. It records the request.
-The task stays pending and its buffer is still owned by the read.
+The consumer awaits the result. Before the producer runs its callback,
+you request cancellation. The task stays pending and the producer still
+owns the buffer. What can you safely read at this point? Neither of the
+reserved bytes.
 
 ## 2. Compare the next producer event
 
-In the acknowledgement case, the producer releases its resource and cancels
-the task. In the completion case, the producer delivers the bytes for
-`Hi` before acknowledging cancellation. The consumer receives the bytes once.
-The two corresponding lines in `expected.txt` are:
+| What happens first? | Task outcome | Reserved bytes |
+| --- | --- | --- |
+| The producer acknowledges cancellation | Cancelled | Both still contain `9` |
+| The producer completes the transfer | Success, two bytes read | The UTF-8 bytes for `Hi` |
+
+Here is the trace for two runs with different event orders.
 
 ```text
-Cancellation acknowledged: consumer cancelled, bytes unchanged
-Completion wins after request: Hi copied once
+{{PENDING_OUTCOMES}}
 ```
 
-## 3. Verify the event order
+<a id="verify-the-event-order"></a>
 
-For the macOS ARM64 run, extract the runtime, Raven SDK and source archives from [Preview 11](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.11). Set `NeoCLRRoot` to the extracted runtime directory and `RavenSdkRoot` to the extracted SDK directory. From `docs/experiments` in the source tree, link the SDK where the verifier expects it and run:
+## 3. Reuse the buffer
 
-```sh
-ln -s "$RavenSdkRoot" "$NeoCLRRoot/raven-sdk"
-python3 pending-read/verify.py --toolchain-root "$NeoCLRRoot"
-```
+In either case, wait for the terminal outcome before passing the buffer
+to another operation. On success, use the returned count. If the producer
+copies just one byte, the second byte still belongs to the previous contents.
 
-The verifier checks the output, including rejection of an oversized payload,
-and ends with `Pending-read Task cancellation and GC contract: passed`.
-Wait for the producer to acknowledge cancellation or complete the transfer
-before reusing the buffer. See [stream ownership](/docs/streams.html).
+[Request cancellation](/features/tasks/#request-cancellation) · [Stream ownership](/docs/streams.html)

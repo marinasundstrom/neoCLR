@@ -60,10 +60,9 @@ determine it.
 
 ## Constraints describe what a body may rely on
 
-Raven's neoCLR target carries constraints into native metadata. Reference-type,
-value-type, constructor and nominal class/interface bounds restrict admissible
-arguments. A nominal bound lets a body use the supported members of that contract.
-For example, this declaration is drawn from the [imported constraint tests](https://github.com/marinasundstrom/neoCLR/blob/main/docs/validation/imported-special-constraints/raven/Library.rvn):
+A constraint restricts which types a caller can supply. It can require a
+reference type, a value type, a constructor, a base class or an interface.
+For example, `ReferenceBox` accepts only reference types.
 
 ```raven
 public open class ReferenceBox<T> where T: class {
@@ -89,22 +88,27 @@ public interface ValueContract<E> where Self: struct {
 }
 ```
 
-A library can now accept any implementation of `ValueContract<int>` and pass it to a helper that requires a struct. The interface bound supplies that guarantee:
+A helper that requires a struct can accept any `T` that implements
+`ValueContract<int>`. The interface already supplies that guarantee.
 
 ```raven
 public func ForwardInt<T>(value: T) -> T where T: ValueContract<int> => RequireStruct<T>(value)
 ```
 
-The [three-assembly example](https://github.com/marinasundstrom/neoCLR/tree/main/docs/experiments/self-struct) derives `ReadingContract` from `ValueContract<int>` in a second library. An app implements it on the `Reading` struct and forwards `Reading(73)` through the imported function. Declaring the same interface on a class produces a diagnostic at the class declaration. Both the requirement and its inherited guarantee travel with the compiled library.
+The requirement also applies to derived interfaces. If `ReadingContract`
+extends `ValueContract<int>`, a struct can implement `ReadingContract`.
+A class gets a diagnostic at its declaration, even when the interface comes
+from a separate library.
 
 ## Variance describes safe interface conversions
 
-Declared `out` and `in` interface parameters support the qualified reference-only
-variance profile. A producer can expose a wider reference view, while a consumer
-can accept an appropriate narrower view. Value arguments require exact matching;
-variance does not silently box values or make writable collections covariant.
-Invariant wrappers remain boundaries, including mutable arrays and the `Result` contract. See the [variance design and validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/interface-variance.md)
-for supported combinations and open reflection limits.
+For reference types, `out` lets you use a producer of a derived type where a
+producer of the base type is expected. With `in`, a consumer that accepts
+the base type can handle the derived type too.
+
+Value types require an exact match. Mutable arrays and `Result` also keep
+their exact type arguments. See [interface variance](/docs/interface-variance.html)
+for supported conversions.
 
 ## Reflection and execution
 
@@ -142,12 +146,10 @@ implementation binds `args` as an owned `object?[]`, excluding the receiver.
 This form supports nonvirtual methods. The body must return the result
 type of the function signature. When inspecting a closed type, use
 `MethodInfo.FunctionType` to see the substituted parameter and return types.
-[Function-dependent method contracts](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/generic-function-methods.md)
 
 ### Library consumers
 
 The experimental signals library uses this distinction to give subscribers
 a typed callback while reserving publication for the signal’s owner.
 
-See [function types](../functions/), [introspection](../introspection/) and the
-[design and validation record](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/generic-function-methods.md).
+[Function types](../functions/) · [Introspection](../introspection/)

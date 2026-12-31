@@ -85,7 +85,8 @@ After `file.OpenRead()` succeeds, the sample borrows its input stream:
 
 ### Default arguments
 
-Omitting the cancellation token uses a non-cancellable default. Pass a token when the caller needs to cancel a pending operation. See the [parameter defaults reference](https://github.com/marinasundstrom/neoCLR/blob/main/docs/parameter-defaults.md#runtime-api-consolidation-2026-10-30).
+Pass a cancellation token if the caller needs to cancel a pending operation.
+Omitting it makes the operation non-cancellable.
 
 ## Selected text encodings
 
@@ -128,8 +129,6 @@ contain old and new paths. Dispose the returned registration to release the call
 The [configuration watcher sample](https://github.com/marinasundstrom/neoCLR/blob/main/samples/file-watcher/src/FileWatcherDemo/Main.rvn) watches one file, `appsettings.json`. It subscribes before the initial read. When the file changes, a short timer groups notifications and the callback reads the current contents. On success it prints the new `Message`. If the file was deleted or contains invalid JSON, the failed reload keeps the previous settings.
 
 Notifications can be duplicated or lost. The sample handles `RescanRequired` by scheduling the same read. See the [watcher reference](../../docs/file-system-watcher.html) for platform support, rename events and disposal.
-
-[Storage proposals](../../proposals/#io)
 
 <a id="feedback"></a>
 

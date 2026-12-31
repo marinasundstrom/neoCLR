@@ -1,20 +1,16 @@
 # Read and write a file
 
-This runnable app demonstrates the platform APIs
-working together, without defining its own filesystem provider:
+Write `Hello, värld!` to a file, read it back, then rewind the stream
+and read the same text again. A second attempt to create the file shows
+how to handle a name that already exists.
 
-1. Construct FileSystem and use it through StorageProvider.
-2. Resolve a Directory and describe a new File address.
-3. Write UTF-8 bytes through OutputStream, then close it.
-4. Read text through TextReader, implemented by StreamReader over InputStream.
-5. Discover SeekableStream, rewind, and read again.
-6. Enumerate mixed StorageItem values and traverse a child directory.
-7. Observe AlreadyExists and NotFound as expected errors.
+## 1. Run the example
 
-Download [Main.rvn](/samples/storage-poc/Main.rvn),
-[StoragePoc.rvnproj](/samples/storage-poc/StoragePoc.rvnproj) and
-[expected output](/samples/storage-poc/expected.txt). Use matching SDK
-and runtime artifacts.
+Use a fresh working directory with a matching development SDK and runtime.
+Download [Main.rvn](/samples/storage-poc/Main.rvn) and
+[StoragePoc.rvnproj](/samples/storage-poc/StoragePoc.rvnproj) into that directory.
+Set `NeoClrBundleRoot` to the absolute path of your
+bundle and run the commands there.
 
 ```sh
 export NeoClrBundleRoot=/path/to/development-sdk
@@ -25,23 +21,32 @@ core="$NeoClrBundleRoot/lib/System.Runtime.dll"
   --system "$NeoClrBundleRoot/lib/System.runtime.neox" --object-root "$core" --module "$core"
 ```
 
-Run from the directory containing `storage-demo`. Start each run with a fresh
-fixture: creation deliberately refuses to replace an existing message.txt.
+## 2. Check the file and output
 
-The key boundaries are StorageProvider → Directory/File → InputStream/OutputStream.
-TextReader adds text decoding; SeekableStream is optional. Callers depend on these
-interfaces while FileSystem supplies internal implementations. The separate
-[disk/memory comparison](/walkthroughs/storage-providers.html) exercises the same contracts with
-a bounded memory provider and short reads/writes.
+Open `storage-demo/message.txt`. Its contents should match both reads
+in the first four lines of the [expected output](/samples/storage-poc/expected.txt).
 
-The sample explicitly closes streams. Its readers use leaveOpen so the input can
-be repositioned after the reader closes. The current compiler requires an object
-view for discovering an unrelated interface capability; the sample uses a checked
-pattern through that view. Byte positions are not decoded-character positions.
+```text
+{{FILE_OUTPUT}}
+```
 
-See [Storage providers](storage-provider.md), [item interfaces](storage-items.md)
-and [System.IO streams/readers](streams.md) for member contracts and limits.
-Storage lookup and open are synchronous. The sample awaits stream reads, writes and flushing. Listing is bounded and non-atomic, and root mapping is not a security sandbox.
+`FileAt` gives the program an address. `CreateNew` creates the file at that
+address. When the program calls `CreateNew` again, it gets `AlreadyExists`
+and the original text stays intact. Use a fresh directory for each run.
 
-The [File Transformer](file-transformer.md) builds on this example to validate a
-JSON sensor report and save an acknowledgement with an explicit failed-save policy.
+## 3. Follow the second read
+
+In `FileAccess`, the reader borrows the stream. The `true` argument to
+`StreamReader.Create(input, true)` leaves the stream open when the reader
+closes. The program checks for `SeekableStream` before calling `Seek(0)`.
+It then creates a fresh reader at the first byte. A seek position counts
+bytes, so a character like `ä` can span more than one position.
+
+The program also lists the directory and looks up a missing file. The
+listing is bounded and may change during enumeration. A lookup can still
+return `NotFound` even if a name appeared in a previous listing. Mapping
+a root directory does not provide a security sandbox.
+
+[Compare disk and memory](/walkthroughs/storage-providers.html) ·
+[Storage providers](storage-provider.md) · [File addresses](storage-items.md) ·
+[Stream ownership](streams.md)

@@ -18,10 +18,9 @@ A function that adds or removes titles should take `MutableList<string>`.
 The same array list can satisfy either contract. [List](/docs/api/System/Collections/List%601/index.html) ·
 [MutableList](/docs/api/System/Collections/MutableList%601/index.html)
 
-As in .NET, an interface can supply default behavior. For example, a counter
-that implements `Read()` can use the interface’s `Twice()` method, which calls
-`Read()` twice. Raven targeting neoCLR also lets a generic bound express
-relationships between types, a use familiar from Rust traits.
+An interface can supply default behavior. A counter that implements
+`Read()` can use the interface’s `Twice()` method, which calls `Read()`
+twice.
 [Runnable counter example](https://github.com/marinasundstrom/neoCLR/blob/main/examples/source/default-interfaces.neo)
 
 <a id="for-readers-coming-from-rust-or-net"></a>

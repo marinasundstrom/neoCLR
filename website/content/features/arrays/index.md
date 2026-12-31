@@ -26,11 +26,14 @@ Follow the reading at each index. Assigning `readings` to `same` gives the same 
 
 <a id="dotnet"></a>
 
-## Compared with .NET arrays
+<a id="compared-with.net-arrays"></a>
 
-As in C#, assignment shares the array and indexing starts at zero. In neoCLR,
-mutable arrays are invariant: a function taking an array of base-class values
-cannot receive an array of derived values. For a consumer that only reads,
+## Passing an array to a function
+
+Indexes start at zero. A function that accepts `Animal[]` can replace any
+element with an `Animal`. Passing a `Dog[]` would let that function put
+a different kind of animal in the array, so the call is rejected.
+If the function only needs to read the elements,
 use a [read-only collection interface](../collections/#interface-variance).
 `T[]` and `Array<T>` name the same array. [Array API](../../docs/api/System/Array%601/index.html)
 
@@ -66,9 +69,9 @@ For a window into part of an array, follow the [byte-buffer example](../memory/#
 
 ## Index and Range
 
-The compiler and native libraries support `values[^1]`,
-from-end assignment and half-open slices such as `values[1..^1]` and `values[..]`.
-Each array slice shares storage. ToArray makes an independent shallow copy.
+`values[^1]` reads the last element. You can also assign to it. Use
+`values[1..^1]` to skip the first and last elements, or `values[..]` for
+the whole array. A slice shares storage. Call `ToArray()` for a shallow copy.
 `^0` describes the end boundary, so it can end a slice but cannot select an element.
 
 Use `..` for an exclusive end and `..=` for an inclusive end.

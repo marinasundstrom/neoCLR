@@ -57,8 +57,10 @@ unit. String indexing and slicing remain text operations. `String.Utf8Bytes`
 exposes a borrowed readonly byte view for byte-oriented work without a conversion
 array; it does not change the string's grapheme indexing contract.
 
-## Qualified scope
+<a id="qualified-scope"></a>
 
-The interpreter supports all four views. Native JIT and AOT coverage is
-established for byte windows. Check the [memory view reference](../../docs/memory-views.html)
-before relying on other native element types.
+## Choosing a view for native execution
+
+The interpreter supports all four views. For JIT and AOT, byte windows have
+been verified. Check the [memory view reference](../../docs/memory-views.html)
+before relying on other element types.

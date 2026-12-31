@@ -32,9 +32,9 @@ Await obtains the Result; `?` propagates its error:
 {{TASK_PROPAGATION_SAMPLE}}
 ```
 
-`await input?` awaits first and then propagates; `(await input)?` is also valid.
-Cancellation is a distinct task outcome, never `Result.Failure`. A runtime Fault is
-terminal and cannot be recovered through Task. This differs from .NET's faulted Task.
+`await input?` waits for the task and then propagates the outcome. You can
+also write `(await input)?`. Cancellation is a separate task outcome.
+A runtime fault ends execution.
 
 [Complete propagation example](/samples/library-task-propagation.rvn) ·
 [Optional and Result](/features/outcomes/)
@@ -53,9 +53,9 @@ preempt arbitrary synchronous work.
 
 ## Execution and resource lifetime
 
-The runtime chooses how submitted work executes. The current Task.Run backend can
-progress other contexts during a blocked host call, but it does not promise parallel
-execution of arbitrary guest CPU code. Entry completion drains pending work.
+Use `Task.Run` when you need a completion task. Other work can progress
+while a host call blocks. CPU-bound callbacks are not guaranteed to run in
+parallel. The runtime drains pending work when the entry point finishes.
 
 Locals and cleanup remain available across `await`, including inside a loop.
 
@@ -64,7 +64,6 @@ Locals and cleanup remain available across `await`, including inside a loop.
 - [Task and Promise APIs](xref:System.Concurrency.Tasks) — results, completion and callbacks.
 - [Cancellation and timers](xref:System.Concurrency) — cancellation ownership and delayed work.
 - [Native compilation](/features/native-compilation/) — execution modes and supported targets.
-- [Runtime suspension design and validation](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/runtime-async/README.md) — contributor material.
 
 <a id="await"></a>
 

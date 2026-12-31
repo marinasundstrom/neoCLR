@@ -20,7 +20,13 @@ Start with [a one-route Neo.Web application](/features/neo-web/), [a PostgreSQL 
 
 ## Follow a walkthrough
 
-[Compare disk and memory storage](/walkthroughs/storage-providers.html) to see how the same code works with two providers. [Read a terminal fault trace](/walkthroughs/terminal-faults.html) to locate the instruction that stopped a program.
+| What do you want to find out? | Walkthrough |
+| --- | --- |
+| Can I read the same stream twice? | [Write a file, rewind and read again](/docs/storage-poc.html) |
+| Where does a file name point? | [Compare disk and memory storage](/walkthroughs/storage-providers.html) |
+| Can a cancelled operation still write to my buffer? | [Follow a pending read](/walkthroughs/pending-reads.html) |
+| Can distinct objects be equal? | [Compare two keys](/walkthroughs/object-equality.html) |
+| Which call stopped my program? | [Read a terminal fault trace](/walkthroughs/terminal-faults.html) |
 
 ## Understand the platform
 

@@ -33,4 +33,4 @@ Raven’s compiler and editor tooling run on .NET. The neoCLR interpreter can ru
 
 - [Modules](../features/modules/) shows how one Raven source file imports a declaration from another module and which assembly owns it.
 - [neoCLR and .NET](../comparison/) compares the type system, libraries and execution model for developers coming from .NET.
-- The [runtime architecture contract](https://github.com/marinasundstrom/neoCLR/blob/main/docs/architecture.md) covers implementation boundaries and runtime responsibilities.
+- [Read a terminal fault trace](../walkthroughs/terminal-faults.html) to follow a failure back to the entry point.

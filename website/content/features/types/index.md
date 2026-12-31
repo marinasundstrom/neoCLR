@@ -25,18 +25,21 @@ The sample constructs two values, then assigns each one to an `Object` variable:
 Equal values have equal hash codes. A hash code alone cannot establish
 equality or serve as a persistent identifier. [Complete struct sample](https://github.com/marinasundstrom/neoCLR/blob/main/docs/experiments/struct-defaults/Program.rvn)
 
-## Allocation follows storage and lifetime
+<a id="allocation-follows-storage-and-lifetime"></a>
+
+## What gets copied on assignment?
 
 Assigning a struct copies its fields. Assigning a class reference gives both
 variables access to the same object. Choose a struct for independently copied
 values and a class when shared identity matters.
 
-A struct can be stored in a register, local, array element, object field or
-box. If a field holds a reference, copying the struct copies that reference.
+When a struct holds a reference, the copy still points to the same object.
 For example, copying a `Memory<T>` view keeps access to the same underlying
 storage. [Memory views and ownership](/features/memory/) · [Object equality contracts](/docs/objects.html)
 
-## Records express compiler-generated behavior
+<a id="records-express-compiler-generated-behavior"></a>
+
+## Record equality
 
 A record class has reference semantics for assignment, and a record struct has
 value semantics. Raven supplies record equality for supported components.

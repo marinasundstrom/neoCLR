@@ -2,13 +2,13 @@
 
 > **Preview availability** — The module APIs are under development.
 
-Modules are neoCLR's named containers
-for types, functions and constants. They provide the qualified names used by imports.
-Assemblies retain deployment and dependency identity.
+A module gives a name to a group of types, functions and constants. Import
+that name to use the declarations in another file. If the module comes from
+a library, reference the assembly that provides it.
 
 ## Raven declarations and imports
 
-This checked sample uses a module with a function and a reserved empty module:
+This example declares a function in one module and reserves another name for later.
 
 ```raven
 module Example.Numbers {
@@ -48,14 +48,11 @@ fields. A dotted module name can have a parent path with no declarations of its
 own. Two assemblies can contribute to the same namespace. Each declaration
 retains its defining assembly, and ordinary import ambiguity rules apply.
 
-## What the foundation provides
+<a id="what-the-foundation-provides"></a>
 
-The sample also declares `Example.Reserved` with no members. neoCLR metadata
-preserves that module and its assembly owner. On the .NET target Raven projects
-modules onto namespaces, so an empty module has no separate metadata identity.
+## Find a module at runtime
 
-Use [the module catalog contract](/docs/introspection.html#logical-modules-development-2026-10-10)
-when enumerating modules at runtime. It covers empty modules and catalog retention
-in native executables. For the authoring and persistence rules, see the
-[declaration module specification](https://github.com/marinasundstrom/neoCLR/blob/main/docs/declaration-modules.md).
-To find an API by subject, browse [library modules](/docs/namespaces.html).
+`Example.Reserved` has no members. It still appears in the assembly’s module
+catalog. If you list modules in a native executable, check which catalogs
+the build retains. See [module discovery](/docs/introspection.html#logical-modules-development-2026-10-10)
+and [library modules](/docs/namespaces.html).

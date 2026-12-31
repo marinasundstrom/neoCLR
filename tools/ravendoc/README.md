@@ -12,7 +12,12 @@ neoCLR owns its site configuration, content, styling, API selection and release
 notice. The generator keeps main menus, section navigation (`toc.yml`) and
 in-page outlines separate. Generated API navigation uses the same internal
 section-navigation model as authored menus. On small screens the sidebar opens
-as an off-canvas drawer. neoCLR selects `namespaceNavigation: flat`, listing full
+as an off-canvas drawer. The sticky **Browse** button opens that tree.
+**On this page** lists the current article’s headings when the right outline
+is hidden. The header menu changes site sections. RavenDoc supplies all three
+controls.
+
+neoCLR selects `namespaceNavigation: flat`, listing full
 namespace names as peers while each expands to its types. RavenDoc also supports
 `hierarchical` (the default); this option does not change reference URLs. Every
 populated namespace expands to its overview and direct members. Nested types
@@ -25,8 +30,9 @@ code signatures keep Raven aliases.
 
 ## Publisher compatibility
 
-The language grammar update uses the `ravendoc/neoclr-scroll-outline` base
-with RavenDoc’s sample highlighting and sidebar script. Moving directly to
+The `ravendoc/neoclr-mobile-navigation` tag adds responsive navigation
+to `ravendoc/neoclr-sample-languages` and retains the reference generator
+used for the existing API snapshot. Moving directly to
 Raven `5d2a67499` lost `P:System.Collections.SequenceAccess.Item` and
 `M:System.Collections.SequenceAccess.get_Item` in the generated CoreProbe
 cross-reference map. Check both routes and run the website coverage checks

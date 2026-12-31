@@ -53,9 +53,11 @@ check, both counts are one.
 A bound method retains the instance it was taken from. For example, `left.Echo`
 calls the method on `left`, and `right.Echo` calls it on `right`.
 
-> **Compiler availability** — The native compiler accepts the captured object above. It rejects the full callback fixture’s `MakeCounter`, which captures and reassigns a local integer.
+> **Compiler availability** — The native compiler accepts callbacks that update fields on a captured object. It currently rejects a callback that reassigns a captured local integer.
 
-## Value identity and runtime representation
+<a id="value-identity-and-runtime-representation"></a>
+
+## When do two callbacks compare equal?
 
 Two bindings compare equal when they refer to the same closed target and
 receiver. The two `Echo` bindings have the same method description but
@@ -96,7 +98,7 @@ ordinary typed calls such as `Apply` when the signature is known.
 A match arm `() -> T callback => callback()` captures and invokes the function.
 Native `typeof` and `TypeInfo.IsInstanceOfType` use the same exact signature
 relationship, including closed generic arguments. Null and mismatched signatures
-do not match. The shared Raven syntax also works on .NET using standard delegates.
+do not match.
 
 Functions can be arguments and results of other functions. Reflective invocation
 preserves their signature identity; native metadata retention still determines
