@@ -1,10 +1,22 @@
 # Build a Raven library
 
-Build a library that exposes a weight conversion constant, then call it from a separate app. The library produces `ParcelTools.dll`. You can share its Raven project with other developers or give them the compiled DLL.
+Package a public Raven type in `ParcelTools.dll` so another app can call it. Start in a shell configured for the [Preview 24 SDK](../try/#development).
 
-## Create the library project
+## Write the library
 
-[Set up the Preview 24 SDK](../try/#development) and create a directory named `ParcelTools`. Save this file as `ParcelTools.rvnproj` inside it. The SDK import selects the neoCLR target. The `Library` output type lets you publish types without writing a `Main` entry point.
+Create a `ParcelTools` directory and save this type in `Weights.rvn`. Its public method returns the number of grams in one kilogram.
+
+```raven
+namespace ParcelTools
+
+public class Weights {
+    static func GramsPerKilogram() -> int => 1000
+}
+```
+
+## Build the DLL
+
+Save `ParcelTools.rvnproj` beside the source file. Set the output type to `Library` and include `Weights.rvn`:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -21,29 +33,17 @@ Build a library that exposes a weight conversion constant, then call it from a s
 </Project>
 ```
 
-## Expose a type and build the DLL
-
-Save the following as `Weights.rvn` beside the project file. The public class can be imported from another assembly.
-
-```raven
-namespace ParcelTools
-
-public class Weights {
-    static func GramsPerKilogram() -> int => 1000
-}
-```
-
-From the `ParcelTools` directory, build with the Raven compiler:
+Run the Raven compiler from the `ParcelTools` directory:
 
 ```sh
 rvnc neoclr --project ParcelTools.rvnproj
 ```
 
-Look for `bin/neoclr/ParcelTools.dll` in the compiler output.
+The compiler writes `bin/neoclr/ParcelTools.dll`. You can give that assembly and its private dependencies to a developer who wants to [reference the DLL](project-references.md#reference-a-third-party-dll).
 
-## Call it from an app
+## Call the library from another project
 
-[Create a console project](project-references.md#create-the-app) named `Trip` alongside `ParcelTools`. In `Trip.rvnproj`, add this group inside the `Project` element:
+To develop the two projects together, [create a console app](project-references.md#create-the-app) named `Trip` alongside `ParcelTools`. Add the library project to `Trip.rvnproj`:
 
 ```xml
 <ItemGroup>
@@ -51,7 +51,7 @@ Look for `bin/neoclr/ParcelTools.dll` in the compiler output.
 </ItemGroup>
 ```
 
-Replace `Trip/Main.rvn` with a caller:
+Replace `Trip/Main.rvn` with this program:
 
 ```raven
 import System.*
@@ -62,11 +62,11 @@ func Main() {
 }
 ```
 
-From `Trip`, build the app and its referenced project, then run it:
+From `Trip`, compile the app and its library, then run the caller:
 
 ```sh
 rvnc neoclr --project Trip.rvnproj
 neoclr run bin/neoclr/Trip.dll --module ../ParcelTools/bin/neoclr/ParcelTools.dll
 ```
 
-The app prints `1000`. Use the same two commands after editing the library. To distribute the compiled library separately, give the consumer `ParcelTools.dll` and any private DLLs it requires. The consumer can [reference a third-party DLL](project-references.md#reference-a-third-party-dll) from their own project.
+The app prints `1000`. After changing `Weights.rvn`, use the same commands to rebuild the library and run the app with its new implementation.
