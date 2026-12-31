@@ -62,7 +62,7 @@ func Main() {
 }
 ```
 
-From `Trip`, compile the app and its library, then run the caller:
+From `Trip`, compile the app and its library. **Preview 24 requires `--module` for each private DLL at launch**, including a DLL built from a project reference:
 
 ```sh
 rvnc neoclr --project Trip.rvnproj
