@@ -1,10 +1,6 @@
 # Install neoCLR
 
-Preview 22 is available for **macOS on Apple silicon**. Windows x64 users can download **Preview 20** below. Each archive includes its matching neoCLR runtime, libraries, Raven SDK, VS Code extension and samples.
-
-The default execution engine is the JIT. You can also select the interpreter explicitly.
-The Preview 22 macOS bundle includes Raven SDK and extension `0.1.22-neoclr.20261228.1`.
-[Preview 22 release notes](https://github.com/marinasundstrom/neoCLR/blob/v0.1.0-preview.22/docs/preview-22-release-notes.md).
+Preview 23 runs on **macOS on Apple silicon**. It includes the on-demand JIT, interpreter, native publishing tools, shared framework and Raven compiler. Windows x64 users can download Preview 20. [Preview 23 release notes](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.23).
 
 ## 1. Install prerequisites
 
@@ -16,13 +12,10 @@ The Raven compiler and language server require .NET. The neoCLR runtime runs ind
 
 ## 2. Download and extract
 
-- [Download Preview 22 for macOS ARM64](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.22/neoclr-preview22-osx-arm64.tar.gz)
+- [Download Preview 23 for macOS ARM64](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.23/neoclr-preview23-osx-arm64.tar.gz)
 - [Download Preview 20 for Windows x64](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.20/neoclr-preview20-win-x64.tar.gz)
 
-Extract the archive and keep its folders together.
-
-In VS Code, open **Extensions → ⋯ → Install from VSIX…** and select
-`editor/raven-vscode.vsix` from the extracted folder.
+On macOS, open the extracted `neoclr-native-build-kit` directory. Install `bundle/editor/raven-vscode.vsix` using **Extensions → ⋯ → Install from VSIX…** in VS Code. In the Windows archive, the extension is under `editor/`.
 
 If imported documentation stays stale on macOS, set
 `"raven.metadataPolling": true` in VS Code workspace settings.
@@ -32,26 +25,28 @@ It adds a periodic scan of local references and documentation.
 
 ## 3. Run a sample
 
-In VS Code, choose **File → Open Folder** and open `samples/collections` inside
-the extracted folder. Open `application-order-collections.rvn`, then choose
-**Terminal → Run Task → neoCLR: Build and Run (JIT)**. Save edits before running again.
+From the extracted macOS kit, compile and run the argument sample.
 
-The task compiles your Raven code and runs it on neoCLR. Next,
-[change an order lookup](../raven/#try) and see which branch of `match`
-runs. You can also try the `tasks` and `json` sample folders.
+```sh
+export NeoClrBundleRoot="$PWD/bundle"
+bundle/sdk/bin/rvnc neoclr --project samples/cli-arguments/Echo.rvnproj
+bundle/bin/neoclr run samples/cli-arguments/bin/neoclr/Echo.dll -- "two words" café
+```
 
-**neoCLR: Build and Run (JIT)** is also the default build task. Preview 22 provides interpreter and JIT execution on macOS ARM64. For the standalone native build kit, use the matching [Preview 20 toolchain](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.20).
+The program prints `two words` and `café` on separate lines. Add `--interpreter` after `run` to use the interpreter.
+
+To explore the collections sample in VS Code, open `bundle/samples/collections` on macOS or `samples/collections` on Windows. Open `application-order-collections.rvn` and select **Terminal → Run Task → neoCLR: Build and Run (JIT)**. Then [change an order lookup](../raven/#try) and run it again.
 
 [Learn Raven →](../raven/) · [Explore the APIs →](../docs/)
 
 <a id="project"></a>
 <a id="explore"></a>
 
-For the current development CLI, follow [Build once, then run or publish](/features/native-compilation/#build-once-then-run-or-publish). It covers JIT and interpreter launches, application arguments and AOT publishing.
+For more CLI examples, follow [Build once, then run or publish](/features/native-compilation/#build-once-then-run-or-publish). It covers JIT and interpreter launches, application arguments and AOT publishing.
 
 ## Your project
 
-Start with a copy of a bundled sample folder, kept under `samples/`. Its `.rvnproj`
+Start with a copy of a bundled sample folder, under `bundle/samples/` on macOS or `samples/` on Windows. Its `.rvnproj`
 file selects the native libraries and its VS Code settings select the bundled compiler.
 Keep compiler, runtime, library and extension versions together when updating.
 
@@ -68,7 +63,7 @@ with `dotnet --list-sdks`. If editor symbols are missing, open the sample folder
 containing the `.rvnproj` file and reload VS Code after installing the extension.
 
 To check the complete installation, run this optional command from the extracted
-bundle root folder:
+bundle root folder (`neoclr-native-build-kit/bundle` on macOS):
 
 ```sh
 python3 tools/verify-native-bundle.py --report ../acceptance.json
@@ -77,7 +72,7 @@ python3 tools/verify-native-bundle.py --report ../acceptance.json
 On Windows, use `python` in place of `python3`. It compiles and runs the bundled
 collections, Tasks, JSON and HTTP examples.
 
-[Release notes and downloads](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.22)
+[Release notes and downloads](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.23)
 include the exact supported toolchain and limitations.
 
 <a id="development"></a>
@@ -96,10 +91,10 @@ bundle contains the runtime and extension libraries without that provider. Start
 [PostgreSQL sample](/cases/postgresql/) for local database queries.
 
 For native publishing, follow the
-[project build instructions](https://github.com/marinasundstrom/neoCLR/blob/v0.1.0-preview.22/docs/native-poc-bundle.md)
+[project build instructions](https://github.com/marinasundstrom/neoCLR/blob/v0.1.0-preview.23/docs/native-poc-bundle.md)
 with the matching compiler, runtime, libraries and host tools. AOT remains bounded;
 JIT package acceptance does not imply every application can be published natively.
 
-[Preview 22 release notes](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.22) ·
-[Changelog](https://github.com/marinasundstrom/neoCLR/blob/v0.1.0-preview.22/CHANGELOG.md) ·
-[Qualification results](https://github.com/marinasundstrom/neoCLR/blob/v0.1.0-preview.22/docs/validation/preview22-macos/README.md)
+[Preview 23 release notes](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.23) ·
+[Changelog](https://github.com/marinasundstrom/neoCLR/blob/v0.1.0-preview.23/CHANGELOG.md) ·
+[Release manifest](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.23/release-manifest.json)
