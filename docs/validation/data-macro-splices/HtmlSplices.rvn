@@ -1,0 +1,12 @@
+import Raven.Macros.*
+
+func HtmlSplices() {
+    let known = "ok"
+    let root = html! {
+        <section title="missingAttribute">
+            <input value=$missingBare>
+            <p title="prefix-$known-${known + missingAttribute}">$missingContent</p>
+            <p>${known + missingOperand}</p>
+        </section>
+    }
+}

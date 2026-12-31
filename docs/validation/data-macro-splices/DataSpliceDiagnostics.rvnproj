@@ -7,7 +7,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="XmlSplices.rvn;JsonSplices.rvn" />
+    <Compile Include="XmlSplices.rvn;JsonSplices.rvn;HtmlSplices.rvn" />
     <ProjectReference Include="../../../tools/macros/Raven.Macros.NeoClr/Raven.Macros.NeoClr.rvnproj" />
   </ItemGroup>
 </Project>
