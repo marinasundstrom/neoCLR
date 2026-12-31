@@ -75,17 +75,7 @@ With this example library, the app prints `10 m/s` and then `1000`. Preview 24 d
 
 ## Reference another Raven project
 
-When you have the library source, Raven can build it together with the app. For the same example, create a `ParcelTools` directory alongside `Trip`. Copy the original app project file into it as `ParcelTools.rvnproj`, keeping the SDK import and the `Main.rvn` compile item. Set `OutputType` to `Library` and `AssemblyName` to `ParcelTools`. Put the library implementation in `ParcelTools/Main.rvn`:
-
-```raven
-namespace ParcelTools
-
-public class Weights {
-    static func GramsPerKilogram() -> int => 1000
-}
-```
-
-In `Trip.rvnproj`, replace the DLL reference for ParcelTools with a project reference. The path is relative to the app project:
+If you have the library source, use a project reference so Raven builds it with your app. For the ParcelTools example, place its project beside the Trip directory and replace the DLL reference with this item group:
 
 ```xml
 <ItemGroup>
@@ -93,11 +83,11 @@ In `Trip.rvnproj`, replace the DLL reference for ParcelTools with a project refe
 </ItemGroup>
 ```
 
-From `Trip`, build without `--no-build-references` so Raven compiles the referenced project too. Pass the resulting library to neoCLR when launching the app:
+From Trip, run the following commands. Omitting `--no-build-references` lets Raven build both projects. At launch, neoCLR loads the compiled library:
 
 ```sh
 rvnc neoclr --project Trip.rvnproj
 neoclr run bin/neoclr/Trip.dll --module ../ParcelTools/bin/neoclr/ParcelTools.dll
 ```
 
-The same `Main.rvn` prints `10 m/s` and `1000`. After editing the library, rerun these commands to build and use its new output.
+To create the library used here, follow [Build a Raven library](build-a-library.md).

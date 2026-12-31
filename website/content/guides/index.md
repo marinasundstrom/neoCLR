@@ -4,7 +4,7 @@ toc: false
 
 # Guides
 
-[Install neoCLR and run a sample](/try/) to get started. Next, [create your own Raven application and reference libraries](/raven/project-references.html). The same project can use SDK modules, third-party DLLs and libraries you build from source.
+[Install neoCLR and run a sample](/try/) to get started. Next, [create your own Raven application and reference libraries](/raven/project-references.html). To share code between apps, [build a Raven library](/raven/build-a-library.html).
 
 <a id="cases-apis-in-context"></a>
 

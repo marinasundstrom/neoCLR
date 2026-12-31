@@ -14,6 +14,8 @@
   items:
     - name: "Create a Raven app and reference libraries"
       href: raven/project-references.md
+    - name: "Build a Raven library"
+      href: raven/build-a-library.md
     - name: "Neo Web framework"
       href: features/neo-web/index.md
     - name: "Stream, build and query HTML"
