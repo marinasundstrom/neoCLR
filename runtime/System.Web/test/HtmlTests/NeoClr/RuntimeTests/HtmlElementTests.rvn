@@ -3,7 +3,7 @@ module NeoClr.RuntimeTests
 import System.*
 import System.Optional.*
 import System.Result.*
-import System.Web.Html.*
+import System.Web.Dom.*
 import NeoClr.Testing.*
 
 [Test]

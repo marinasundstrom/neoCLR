@@ -16,7 +16,7 @@ func Main() -> int {
     let phones = contact.XPathSelectElements("p:phone[@type='Work']", bindings)!
     if phones.Count != 1 || phones[0].Value != name { return 1 }
     Console.WriteLine(phones[0].Value)
-    let text = XmlSerializer.SerializeNode(contact)!
+    let text = contact.ToXmlString()!
     Console.WriteLine(text)
     let copy = XmlSerializer.DeserializeNode(text)!
     if copy.Name != XmlName.Create("contact", "urn:contacts")! { return 2 }

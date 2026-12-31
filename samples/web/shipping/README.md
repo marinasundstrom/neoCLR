@@ -75,6 +75,8 @@ Open the HTTPS address ending in `.trycloudflare.com` printed by that command on
 3. Neo.Web supplies the handler’s `ShippingRates` service from DI. The PostgreSQL implementation opens a connection for the request, binds the country as a SQL parameter and reads its price per kilogram and currency code as a `Rate<Money, Mass>`.
 4. The quote multiplies the typed tariff by the parcel mass and formats the resulting money to two decimal places. The form discovers units from `Mass.Info.Units` and offers kilograms and pounds for the breakdown. For a tariff of 48 SEK/kg, selecting pounds displays 21.77243376 SEK/lb. Parcel weight is entered in kilograms in either case. Changing the database rate affects the next quote. A quote creates no shipment or label.
 
+Shipping reads the country choices from `quote.html` at startup and prepares the localized, selected variants with the HTML DOM and writer. Requests reuse the prepared menu. [Country menu implementation](CountryMenu.rvn) · [Rendering measurements](../../../benchmarks/html-dom/shipping-menu/README.md)
+
 The sample rates are illustrative. Accepted weights run from one gram to 1,000 kg, in whole grams. Translations live in [resources](resources). The longer-term fulfillment scenario is described in the [shipping app plan](../../../docs/design/shipping-app.md).
 
 ## Test a shipping quote
@@ -91,7 +93,7 @@ The [handler tests](tests/QuoteHandlerTests.rvn) pass a fake rate service to the
 
 The [HTTP integration tests](tests/QuoteIntegrationTests.rvn) use a `WebApplicationFactory` configured with the quote routes and a fake rate service. Each call to `CreateClient()` gets its own client against the same host. One client opens the quote page, reads the form method and action through `HtmlDocument.Parse`, posts the parcel, and checks the price element’s text. A second client submits the localization and validation cases. The suite awaits `StopAsync()` after the requests finish. The tests exercise routing, request localization, form decoding and HTML rendering for English, Swedish, and Spanish without opening a socket or starting PostgreSQL.
 
-The [System.Web.Html unit tests](../../../runtime/System.Web/test/HtmlTests) check the parser independently of the app.
+The [HTML parser and DOM unit tests](../../../runtime/System.Web/test/HtmlTests) check the parser independently of the app.
 
 For the full-server smoke test, start the app with the sample database as described above. The browser submits the Swedish form over HTTP with JavaScript disabled and checks that 2.5 kg to Sweden costs 120,00 SEK.
 

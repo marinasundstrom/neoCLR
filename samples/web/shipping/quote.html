@@ -15,11 +15,13 @@
     <p class="intro">@Intro</p>
     <form action="/quote" method="post">
       <label for="country">@Country</label>
+      <!-- country menu:start -->
       <select id="country" name="country">
-        <option value="SE" @SE>@Sweden</option>
-        <option value="FR" @FR>@France</option>
-        <option value="US" @US>@USA</option>
+        <option value="SE" data-message="Sweden">Sweden</option>
+        <option value="FR" data-message="France">France</option>
+        <option value="US" data-message="USA">USA</option>
       </select>
+      <!-- country menu:end -->
       <label for="weight">@Weight</label>
       <input id="weight" name="weight" type="number" min="0.001" max="1000" step="0.001" value="@weightValue" required>
       <label for="priceUnit">@PriceUnit</label>

@@ -11,6 +11,7 @@ import System.Data.Json.*
 import System.Storage.*
 import System.Storage.FileText.*
 import System.Web.Http.*
+import System.Web.Html.*
 import Neo.Web.*
 import Neo.Web.Http.*
 import Neo.Web.HttpContext
@@ -65,13 +66,14 @@ async func Calculate(request: HttpServerRequest, rates: ShippingRates, views: Qu
     return views.Quote(Mass(kg), rate, destination, input, unit)
 }
 
-func LoadQuoteViews(accountsEnabled: bool = false) -> Result<QuoteViews, FileReadError | JsonStringMapError> {
+func LoadQuoteViews(accountsEnabled: bool = false) -> Result<QuoteViews, FileReadError | JsonStringMapError | HtmlParseError> {
     let template = ReadAllTextSync("quote.html", 16384)?
     let english = JsonLocalizerProvider.Load("resources/en.json")?
     let swedish = JsonLocalizerProvider.Load("resources/sv.json")?
     let spanish = JsonLocalizerProvider.Load("resources/es.json")?
     let signIn = if accountsEnabled { "<a href=\"/login\">@SignIn</a>" } else { "" }
-    return Ok(QuoteViews(template.Replace("<!-- sign-in -->", signIn), ShippingMessages(english, swedish, spanish), accountsEnabled))
+    let menu = CountryMenuTemplate.Parse(template)?
+    return Ok(QuoteViews(menu.Shell.Replace("<!-- sign-in -->", signIn), ShippingMessages(english, swedish, spanish, menu), accountsEnabled))
 }
 
 func MapQuotePages(app: WebApplication) {

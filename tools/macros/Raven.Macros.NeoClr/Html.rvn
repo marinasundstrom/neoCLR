@@ -7,7 +7,7 @@ import Raven.CodeAnalysis.Macros.*
 import Raven.CodeAnalysis.Syntax.*
 import Raven.CodeAnalysis.Syntax.SyntaxFactory.*
 
-/// Constructs a System.Web.Html.HtmlElement from one explicitly nested HTML root.
+/// Constructs a System.Web.Dom.HtmlElement from one explicitly nested HTML root.
 /// Use `$name` or `${expression}` for text and attribute values.
 [MacroAlias("html")]
 public macro Html(context: TokenTreeMacroContext)
@@ -37,118 +37,108 @@ func ProjectHtmlBody(context: TokenTreeMacroContext) -> MacroEmbeddedLanguagePro
 
 [LocalMacro]
 class HtmlDslParser : MarkupDslParser {
-    private var parts: ImmutableArray<MarkupCode> = []
-    private var literalStart = 0
-
     init(context: TokenTreeMacroContext): base(context) { }
 
     func Parse() -> MarkupDslExpansion {
         HtmlSpace()
-        ReadElement(1)
+        let root = ReadElement(1)
         HtmlSpace()
         if !IsEnd() { ErrorAt(_position, 1, "Expected a single HTML root element.") }
-        FlushLiteral()
-        let code = MarkupCode.Join("System.Web.Html.HtmlDocument.Parse(", parts, " + ", ")!.Root")
-        MarkupDslExpansion(code, _error, _fragments, _diagnostics, _projection.ToString())
+        MarkupDslExpansion(root, _error, _fragments, _diagnostics, _projection.ToString())
     }
 
-    private func FlushLiteral() {
-        if _position > literalStart {
-            let text = _source.Substring(literalStart, _position - literalStart)
-            parts = parts.Add(MarkupCode("\"" + EscapeRavenString(text) + "\"", []))
-        }
-        literalStart = _position
-    }
-
-    private func ReadValueSplice(quoteValue: bool) {
-        FlushLiteral()
-        let value = ParseSplice(inQuotedValue: true)
-        let escaped = MarkupCode.Join("", [value], "",
-            ".Replace(\"&\", \"&amp;\").Replace(\"<\", \"&lt;\").Replace(\">\", \"&gt;\").Replace(\"\\\"\", \"&quot;\").Replace(\"'\", \"&#39;\")")
-        if quoteValue {
-            parts = parts.Add(MarkupCode.Join("\"\\\"\" + ", [escaped], "", " + \"\\\"\""))
-        } else {
-            parts = parts.Add(escaped)
-        }
-        literalStart = _position
-    }
-
-    private func ReadElement(depth: int) {
+    private func ReadElement(depth: int) -> MarkupCode {
         let start = _position
-        if depth > 64 || !Consume("<") {
+        if depth > 64 || !Consume("<") || IsEnd() || !Char.IsAsciiLetter(_source[_position]) {
             ErrorAt(start, 0, "Expected an HTML element nested at most 64 levels deep.")
-            return
+            return MarkupCode("", [])
         }
         let name = HtmlName()
-        if name.Length == 0 {
-            ErrorAt(_position, 0, "Expected an HTML tag name.")
-            return
-        }
         let empty = match name {
             "area" or "base" or "br" or "col" or "embed" or "hr" or "img" or "input" or "link" or "meta" or "param" or "source" or "track" or "wbr" => true
             _ => false
         }
+        var attributes: ImmutableArray<MarkupCode> = []
+        var children: ImmutableArray<MarkupCode> = []
+        let names = System.Collections.Generic.HashSet<string>()
         HtmlSpace()
         while _error is null && !Consume(">") {
-            if empty && Consume("/>") { return }
-            ReadAttribute()
+            if empty && Consume("/>") { break }
+            let keyStart = _position
+            let key = HtmlName()
+            if key.Length == 0 || !names.Add(key) {
+                ErrorAt(keyStart, key.Length, "Expected a unique HTML attribute name.")
+                break
+            }
+            HtmlSpace()
+            var value = MarkupCode("\"\"", [])
+            if Consume("=") {
+                HtmlSpace()
+                if At("\"") || At("'") {
+                    let quote = Current()
+                    _position += 1
+                    value = ReadValue(quote, false)
+                    if !Consume(quote) { ErrorAt(_position, 0, "Unclosed attribute value.") }
+                } else {
+                    value = ReadValue("", true)
+                }
+            }
+            attributes = attributes.Add(MarkupCode.Join("System.Web.Html.HtmlAttribute(\"" + key + "\", ", [value], "", ")"))
             HtmlSpace()
         }
-        if empty { return }
-        while _error is null && !IsEnd() {
+        var closed = empty
+        while !closed && _error is null && !IsEnd() {
             if Consume("</") {
                 let closing = _position
                 let tag = HtmlName()
                 HtmlSpace()
                 if tag != name || !Consume(">") { ErrorAt(closing, tag.Length, "Expected closing tag for " + name + ".") }
-                return
+                closed = true
             } else if Consume("<!--") {
                 let end = _source.IndexOf("-->", _position, StringComparison.Ordinal)
                 if end < 0 { ErrorAt(_position - 4, 4, "Unclosed HTML comment.") }
                 else { _position = end + 3 }
             } else if At("<") {
-                ReadElement(depth + 1)
-            } else if At("$") && IsSpliceStart() {
-                ReadValueSplice(false)
+                children = children.Add(ReadElement(depth + 1))
             } else {
-                _position += 1
+                children = children.Add(MarkupCode.Join("System.Web.Dom.HtmlText(", [ReadValue("<", false)], "", ")"))
             }
         }
-        ErrorAt(start, name.Length + 1, "Missing closing tag for " + name + ".")
+        if !closed { ErrorAt(start, name.Length + 1, "Missing closing tag for " + name + ".") }
+        let attrs = MarkupCode.Join("[", attributes, ", ", "]")
+        let nodes = MarkupCode.Join("[", children, ", ", "]")
+        return MarkupCode.Join("System.Web.Dom.HtmlElement.Create(\"" + name + "\", ", [attrs, nodes], ", ", ")!")
     }
 
-    private func ReadAttribute() {
-        if HtmlName().Length == 0 {
-            ErrorAt(_position, 0, "Expected an HTML attribute name or '>'.")
-            return
-        }
-        HtmlSpace()
-        if !Consume("=") { return }
-        HtmlSpace()
-        if At("\"") || At("'") {
-            let quote = Current()
-            _position += 1
-            while _error is null && !IsEnd() && !Consume(quote) {
-                if At("$") && IsSpliceStart() { ReadValueSplice(false) }
-                else { _position += 1 }
-                if IsEnd() { ErrorAt(_position, 0, "Unclosed attribute value.") }
-            }
-        } else if At("$") && IsSpliceStart() {
-            ReadValueSplice(true)
-            if !IsEnd() && !IsHtmlSpace() && !At(">") && !At("/>") {
-                ErrorAt(_position, 1, "Quote an attribute that mixes text and Raven expressions.")
-            }
-        } else {
-            let start = _position
-            while !IsEnd() && !IsHtmlSpace() && !At(">") {
-                if At("$") && IsSpliceStart() {
-                    ErrorAt(_position, 1, "Quote an attribute that mixes text and Raven expressions.")
-                    return
+    private func ReadValue(terminator: string, unquoted: bool) -> MarkupCode {
+        var parts: ImmutableArray<MarkupCode> = []
+        let start = _position
+        var literal = start
+        while !IsEnd() && _error is null {
+            if unquoted {
+                if IsHtmlSpace() || At(">") { break }
+            } else if At(terminator) { break }
+            if At("$") && IsSpliceStart() {
+                if unquoted && _position != start { ErrorAt(_position, 1, "Quote an attribute that mixes text and Raven expressions.") }
+                if _position > literal { parts = parts.Add(HtmlLiteral(literal)) }
+                parts = parts.Add(ParseSplice(inQuotedValue: true))
+                literal = _position
+                if unquoted {
+                    if !IsEnd() && !IsHtmlSpace() && !At(">") && !At("/>") { ErrorAt(_position, 1, "Quote an attribute that mixes text and Raven expressions.") }
+                    break
                 }
-                _position += 1
-            }
-            if start == _position { ErrorAt(start, 0, "Expected an HTML attribute value.") }
+            } else { _position += 1 }
         }
+        if unquoted && _position == start { ErrorAt(start, 0, "Expected an HTML attribute value.") }
+        if _position > literal || parts.Length == 0 { parts = parts.Add(HtmlLiteral(literal)) }
+        return MarkupCode.Join("", parts, " + ", "")
+    }
+
+    private func HtmlLiteral(start: int) -> MarkupCode {
+        let text = _source.Substring(start, _position - start)
+            .Replace("&lt;", "<").Replace("&gt;", ">").Replace("&quot;", "\"")
+            .Replace("&apos;", "'").Replace("&#39;", "'").Replace("&nbsp;", " ").Replace("&amp;", "&")
+        return MarkupCode("\"" + EscapeRavenString(text) + "\"", [])
     }
 
     private func HtmlName() -> string {

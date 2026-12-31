@@ -190,6 +190,13 @@ public class JsonSerializer {
         return Ok(mapped)
     }
 
+    /// Maps a Raven value directly to a JSON node. Existing nodes retain their identity.
+    static func SerializeToNode(value: Object?) -> Result<JsonValue, JsonWriteMappingError> {
+        if value is null { return Ok(JsonNull()) }
+        if value is JsonValue node { return Ok(node) }
+        return ObjectMapper.Write(value!)
+    }
+
     static func Serialize(value: Object) -> Result<string, JsonWriteMappingError> {
         if value is JsonValue document {
             return SerializeNode(document).MapError(error => JsonWriteMappingError.LimitExceeded(error.Message))

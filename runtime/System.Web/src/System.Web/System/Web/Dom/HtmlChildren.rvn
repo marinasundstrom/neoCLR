@@ -1,15 +1,16 @@
-module System.Web.Html
+module System.Web.Dom
 
 import System.*
+import System.Web.Html.*
 import System.Collections.*
 
 /// Traverses direct child rows without constructing views of their subtrees.
 internal class HtmlChildren : Sequence<HtmlNode> {
-    private val tree: HtmlTree
+    private val tree: HtmlDomTree
     private val first: int
     private val end: int
 
-    init(tree: HtmlTree, first: int, end: int) {
+    init(tree: HtmlDomTree, first: int, end: int) {
         self.tree = tree
         self.first = first
         self.end = end
@@ -21,7 +22,7 @@ internal class HtmlChildren : Sequence<HtmlNode> {
             var row = first
             while row < end {
                 count += 1
-                row = tree.End(row)
+                row = tree.Storage.End(row)
             }
             return count
         }
@@ -32,9 +33,9 @@ internal class HtmlChildren : Sequence<HtmlNode> {
             var offset = 0
             var row = first
             while row < end {
-                if offset == index { return tree.Node(row) }
+                if offset == index { return HtmlNavigation.Node(tree, row) }
                 offset += 1
-                row = tree.End(row)
+                row = tree.Storage.End(row)
             }
             Panic("Child index out of range")
         }
@@ -44,12 +45,12 @@ internal class HtmlChildren : Sequence<HtmlNode> {
 }
 
 internal class HtmlChildIterator : Iterator<HtmlNode> {
-    private val tree: HtmlTree
+    private val tree: HtmlDomTree
     private val end: int
     private var next: int
     private var current = -1
 
-    init(tree: HtmlTree, first: int, end: int) {
+    init(tree: HtmlDomTree, first: int, end: int) {
         self.tree = tree
         self.end = end
         next = first
@@ -61,14 +62,14 @@ internal class HtmlChildIterator : Iterator<HtmlNode> {
             return false
         }
         current = next
-        next = tree.End(current)
+        next = tree.Storage.End(current)
         return true
     }
 
     val Current: HtmlNode {
         get {
             if current < 0 { Panic("Iterator has no current child") }
-            return tree.Node(current)
+            return HtmlNavigation.Node(tree, current)
         }
     }
 

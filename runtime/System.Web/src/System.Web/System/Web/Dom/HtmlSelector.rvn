@@ -1,6 +1,7 @@
-module System.Web.Html
+module System.Web.Dom
 
 import System.*
+import System.Web.Html.*
 import System.Collections.*
 import System.Optional.*
 import System.Result.*

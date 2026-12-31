@@ -1,0 +1,82 @@
+module System.Web.Dom
+
+import System.*
+import System.Web.Html.*
+import System.Collections.*
+import System.Optional.*
+import System.Result.*
+
+/// An ordered node in a parsed HTML tree.
+public sealed interface HtmlNode permits HtmlText, HtmlElement, HtmlDocument {
+    /// The containing element, or the document for its root.
+    val ParentNode: Optional<HtmlNode> { get }
+    /// The containing element, when the parent is an element.
+    val ParentElement: Optional<HtmlElement> { get }
+    func Nodes() -> Sequence<HtmlNode>
+}
+
+/// Decoded character data.
+public class HtmlText : HtmlNode {
+    val Value: string
+    private val context: HtmlDomTree?
+    private val row: int
+    init(value: string) {
+        Value = value
+        context = null
+        row = -1
+    }
+    internal init(tree: HtmlDomTree, row: int) {
+        context = tree
+        self.row = row
+        Value = tree.Storage.Name(row)
+    }
+    val ParentNode: Optional<HtmlNode> {
+        get {
+            if context is HtmlDomTree tree { return tree.ParentNode(row) }
+            return None
+        }
+    }
+    val ParentElement: Optional<HtmlElement> {
+        get {
+            if context is HtmlDomTree tree { return tree.ParentElement(row) }
+            return None
+        }
+    }
+    func Nodes() -> Sequence<HtmlNode> => ArrayList<HtmlNode>()
+}
+
+/// Reads an explicitly nested HTML document with one root element.
+public class HtmlDocument : HtmlNode {
+    private val tree: HtmlDomTree
+    val ParentNode: Optional<HtmlNode> => None
+    val ParentElement: Optional<HtmlElement> => None
+    val Root: HtmlElement => HtmlElementFactory.Typed(tree, 0)
+    internal init(tree: HtmlTree) { self.tree = HtmlDomTree(tree, self) }
+    func Nodes() -> Sequence<HtmlNode> {
+        let result = ArrayList<HtmlNode>()
+        result.Add(Root)
+        return result
+    }
+    /// Returns the first element with this nonempty, case-sensitive ID, including the root.
+    func GetElementById(id: string) -> Optional<HtmlElement> {
+        if id.IsEmpty { return None }
+        return HtmlNavigation.FindById(tree, 0, id)
+    }
+
+    /// Finds the first matching element, including the document root.
+    func QuerySelector(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError> =>
+        HtmlNavigation.FindFirst(tree, 0, selector, true)
+
+    /// Returns all matching elements, including the root, in document order.
+    func QuerySelectorAll(selector: string) -> Result<Sequence<HtmlElement>, HtmlSelectorError> =>
+        HtmlNavigation.FindAll(tree, 0, selector, true)
+
+    /// Projects parsed HTML into the DOM, sharing its existing tree.
+    static func FromSyntax(syntax: HtmlSyntaxTree) -> HtmlDocument => HtmlDocument(syntax.Storage)
+
+    /// Parses HTML and returns a DOM over the parsed structure.
+    static func Parse(source: string) -> Result<HtmlDocument, HtmlParseError> {
+        let syntax = HtmlParser.Parse(source)?
+        return Ok(FromSyntax(syntax))
+    }
+}

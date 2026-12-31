@@ -11,7 +11,7 @@ import tempfile
 
 
 HERE = Path(__file__).resolve().parent
-MODES = ("library", "facade", "detached")
+MODES = ("library", "library-detached", "facade", "detached")
 
 
 class PriceOptions(HTMLParser):

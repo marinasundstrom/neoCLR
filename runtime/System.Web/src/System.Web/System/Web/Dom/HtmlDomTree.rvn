@@ -1,0 +1,29 @@
+module System.Web.Dom
+
+import System.*
+import System.Optional.*
+import System.Web.Html.*
+
+/// Shares storage and document ownership across the views of one DOM projection.
+internal class HtmlDomTree {
+    val Storage: HtmlTree
+    private val document: HtmlDocument?
+
+    init(storage: HtmlTree, document: HtmlDocument? = null) {
+        Storage = storage
+        self.document = document
+    }
+
+    func ParentElement(row: int) -> Optional<HtmlElement> {
+        let parent = Storage.Parent(row)
+        if parent >= 0 { return Some(HtmlElementFactory.Typed(self, parent)) }
+        return None
+    }
+
+    func ParentNode(row: int) -> Optional<HtmlNode> {
+        let parent = Storage.Parent(row)
+        if parent >= 0 { return Some(HtmlElementFactory.Typed(self, parent)) }
+        if document is HtmlDocument owner { return Some(owner) }
+        return None
+    }
+}

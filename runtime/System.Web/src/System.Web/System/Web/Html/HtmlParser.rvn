@@ -1,0 +1,16 @@
+module System.Web.Html
+
+import System.*
+import System.Result.*
+
+/// An HTML attribute. A boolean attribute has an empty value.
+public record class HtmlAttribute(val Name: string, val Value: string)
+
+/// A syntax error located by its zero-based UTF-8 byte offset.
+public record class HtmlParseError(val Offset: int, val Message: string)
+
+/// Parses explicitly nested HTML into a navigable structure of elements, attributes and text.
+public static class HtmlParser {
+    static func Parse(source: string) -> Result<HtmlSyntaxTree, HtmlParseError> =>
+        HtmlReader(source).Read()
+}

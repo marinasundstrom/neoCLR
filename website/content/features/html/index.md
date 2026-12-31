@@ -9,8 +9,11 @@ A Shipping quote form can stream its list of price units, accept a selected opti
 | --- | --- |
 | Emit a response once, in order, as values become available | `HtmlWriter` over the output stream |
 | Return a component that a caller can inspect, reuse or insert | `html!` or `HtmlElement.Create` |
-| Check the structure and values of an HTML response | `HtmlDocument.Parse` and a scoped query |
+| Walk tag names, attributes and text in source order | `HtmlParser.Parse` and child or sibling traversal |
+| Check which form options are selected | `HtmlDocument.Parse` and a scoped query |
 | Include a component in a page that is already being streamed | `WriteNode` on the parent’s writer |
+
+The `System.Web` assembly exposes `System.Web.Html` for parsing and writing and `System.Web.Dom` for inspecting the resulting tree.
 
 ## Stream directly to the response
 
@@ -39,6 +42,7 @@ Return an `HtmlElement` when the parent needs to inspect or reuse a component be
 
 ```raven
 import Raven.Macros.*
+import System.Web.Dom.*
 
 func SelectedUnit(value: string, label: string) -> HtmlElement {
     return html! { <option value=$value selected>$label</option> }
@@ -49,7 +53,7 @@ For programmatic construction, `HtmlElement.Create(name, attributes, children)` 
 
 ## Insert the subtree and keep streaming
 
-Here the parent opens the select, streams the kilogram option, inserts the child component, then closes the select. The selected option is the only part built as a tree. The same writer can continue with the next control.
+Here the parent opens the select, streams the kilogram option, inserts the child component, then closes the select. The selected option is the only part built as a tree. The same writer can continue with the next control. If a caller needs the fragment as a string, `element.ToHtmlString()` applies the same escaping and returns a result with a 65,536-byte output limit.
 
 ```raven
 func WriteUnitMenu(writer: HtmlWriter) -> Result<unit, StreamError | HtmlWriteError> {
@@ -70,11 +74,29 @@ The rendered menu contains both options.
 
 `WriteNode` checks the subtree before emitting any of it. If it returns `HtmlWriteError.InvalidNode`, the parent can write a fallback at the same position. A stream failure can leave partial output, so propagate the failure to the response owner and discard the writer.
 
+## Read the structure of the markup
+
+Use `HtmlParser.Parse` when you need tag names, ordered attributes and mixed text. The syntax tree normalizes tag names, decodes entities and skips comments. Child and sibling traversal creates structural views on demand.
+
+```raven
+import System.Web.Html.*
+
+let syntax = HtmlParser.Parse("<P>A<br>B</P>")!
+let paragraph = syntax.Root.Name!                       // "p"
+let firstText = syntax.Root.FirstChild()!               // text node
+let lineBreak = firstText.NextSibling()!.Name!          // "br"
+```
+
+To use selectors or typed elements later, pass the syntax tree to `System.Web.Dom.HtmlDocument.FromSyntax(syntax)`. Both views share the same storage. [HTML format API](/docs/api/System/Web/Html/index.html)
+
 ## Query a rendered response
 
 In an integration test, parse the response body once and query the resulting document. For the menu above, this check succeeds only when exactly one option is selected and its value is `lb`.
 
 ```raven
+import System.Web.Dom.*
+import System.Web.Html.*
+
 func OnlyPoundsSelected(body: string) -> Result<bool, HtmlParseError | HtmlSelectorError> {
     let document = HtmlDocument.Parse(body)?
     let selected = document.QuerySelectorAll("select option[selected]")?
@@ -87,6 +109,8 @@ func OnlyPoundsSelected(body: string) -> Result<bool, HtmlParseError | HtmlSelec
 }
 ```
 
-Use `QuerySelector` when the first match is enough and `QuerySelectorAll` when the number of matches matters. Parsing retains the full tree and expects one explicitly nested root. Shipping’s integration test scopes its search to the price-unit control by ID so another select on the page cannot affect the assertion. [Shipping form test](/features/neo-web/#test-the-rendered-shipping-quote-form) · [HTML API reference](/docs/api/System/Web/Html/index.html)
+Use `QuerySelector` when the first match is enough and `QuerySelectorAll` when the number of matches matters. Parsing retains the full tree and expects one explicitly nested root. Shipping’s integration test scopes its search to the price-unit control by ID so another select on the page cannot affect the assertion. [Shipping form test](/features/neo-web/#test-the-rendered-shipping-quote-form) · [DOM API reference](/docs/api/System/Web/Dom/index.html)
 
-A parsed document owns one node tree. Its root, child elements and selector results have their tag-specific types when you access them. For example, an option returned as `HtmlElement` can be matched directly with `is HtmlOptionElement` after importing `System.Web.Html.Elements.*`. Keeping an element view keeps its document storage alive.
+A parsed document owns one node tree. Its root, child elements and selector results have their tag-specific types when you access them. For example, an option returned as `HtmlElement` can be matched directly with `is HtmlOptionElement` after importing `System.Web.Dom.Elements.*`. Keeping an element view keeps its document storage alive. When a component or cache only needs the option, keep `option.Detach()`. The copy has its own tree, including the option’s attributes and text.
+
+From a selected option, `option.ParentElement` returns the containing element, such as a `select` or `optgroup`. Text nodes support the same navigation. The document root’s `ParentNode` is the owning `HtmlDocument`. A standalone or detached root has no parent.

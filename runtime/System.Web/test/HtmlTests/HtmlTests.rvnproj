@@ -15,6 +15,7 @@
     <Compile Include="NeoClr/RuntimeTests/HtmlConstructionTests.rvn" />
     <Compile Include="NeoClr/RuntimeTests/HtmlDocumentTests.rvn" />
     <Compile Include="NeoClr/RuntimeTests/HtmlElementTests.rvn" />
+    <Compile Include="NeoClr/RuntimeTests/HtmlSyntaxTests.rvn" />
     <Compile Include="NeoClr/RuntimeTests/HtmlSelectorTests.rvn" />
     <Compile Include="NeoClr/RuntimeTests/HtmlWriterTests.rvn" />
   </ItemGroup>

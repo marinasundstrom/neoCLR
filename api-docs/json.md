@@ -16,7 +16,7 @@ Int32 or Boolean values.
 ## Query a JSON literal
 
 Reference the `Raven.Macros.NeoClr` project and import `Raven.Macros.*`.
-`json!` constructs a `JsonObject` that you can query with the usual node APIs.
+`json!` constructs a `JsonObject` that you can query with the usual node APIs. Numeric literals are checked during macro expansion. For example, `-0.20e+3` retains that exact spelling in `JsonNumber.Text`. Use `JsonNumber.Parse` for text read at runtime.
 
 ```raven
 let name = "Ada \"A\""

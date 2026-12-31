@@ -1,16 +1,24 @@
-module System.Web.Html
+module System.Web.Dom
 
 import System.*
+import System.Web.Html.*
 import System.Collections.*
 import System.Optional.*
 import System.Result.*
-import System.Web.Html.Elements.*
+import System.Web.Dom.Elements.*
 
 /// A construction error identifying the invalid tag or attribute.
 public record class HtmlConstructionError(val Name: string, val Message: string)
 
 /// A read-only view over an element in an HTML tree.
 public sealed interface HtmlElement : HtmlNode permits HtmlElementView {
+    /// Serializes this element as an HTML fragment with the writer’s escaping and a 65536-byte output limit.
+    func ToHtmlString() -> Result<string, HtmlWriteError>
+
+    /// Copies this element and its descendants into an independent tree and returns its typed root.
+    /// The original tree is unchanged. Keeping the copy does not keep the original tree alive.
+    func Detach() -> HtmlElement
+
     /// Gets the normalized tag name.
     val Name: string { get }
     /// Indicates whether the reader treats this tag as void, including legacy param.
@@ -46,7 +54,7 @@ internal class HtmlElementFactory {
         let tree = HtmlTree()
         let normalized = name.ToLowerInvariant()
         let row = tree.Start(normalized)
-        if children.Length > 0 && IsVoidName(normalized) { return Failure(HtmlConstructionError(name, "Void elements cannot have children")) }
+        if children.Length > 0 && HtmlTree.IsVoidName(normalized) { return Failure(HtmlConstructionError(name, "Void elements cannot have children")) }
         for attribute in attributes {
             if !ValidName(attribute.Name, false) { return Failure(HtmlConstructionError(attribute.Name, "Invalid attribute name")) }
             let key = attribute.Name.ToLowerInvariant()
@@ -54,10 +62,10 @@ internal class HtmlElementFactory {
         }
         for child in children {
             if child is HtmlDocument { return Failure(HtmlConstructionError(name, "A document cannot be an element child")) }
-            tree.CopyNode(child)
+            HtmlNavigation.CopyNode(tree, child)
         }
         tree.Finish(row)
-        return Ok(tree.ElementView(row))
+        return Ok(HtmlElementFactory.Typed(HtmlDomTree(tree), row))
     }
 
     private static func ValidName(name: string, tag: bool) -> bool {
@@ -73,14 +81,10 @@ internal class HtmlElementFactory {
         return true
     }
 
-    internal static func IsVoidName(name: string) -> bool => match name {
-        "area" or "base" or "br" or "col" or "embed" or "hr" or "img" or "input" or "link" or "meta" or "param" or "source" or "track" or "wbr" => true
-        _ => false
-    }
 
     // Dispatch by initial to bound string comparisons on normalized tag names.
-    internal static func Typed(tree: HtmlTree, row: int) -> HtmlElement {
-        let name = tree.Name(row)
+    internal static func Typed(tree: HtmlDomTree, row: int) -> HtmlElement {
+        let name = tree.Storage.Name(row)
         match (int)name.Utf8Bytes[0] {
             97 => match name {
                 "a" => HtmlAnchorElement(tree, row)

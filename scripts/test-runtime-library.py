@@ -544,6 +544,9 @@ HTTP_METHOD_VALUES_NAMES = [
     'NeoClr.RuntimeTests.HTTP URI request factories support custom methods and empty content',
 ]
 HTML_NAMES = [
+    'NeoClr.RuntimeTests.Parent navigation follows the owning document and stops at a detached root',
+    'NeoClr.RuntimeTests.HTML syntax traversal reads mixed content without resolving DOM elements',
+    'NeoClr.RuntimeTests.Detaching a nested element preserves its typed mixed subtree and excludes siblings',
     'NeoClr.RuntimeTests.Writing a typed subtree preserves order and escapes decoded values once',
     'NeoClr.RuntimeTests.Rejected subtrees leave the writer usable and stream failures are reported',
     'NeoClr.RuntimeTests.Compound selectors match class tokens and exact IDs in document order',

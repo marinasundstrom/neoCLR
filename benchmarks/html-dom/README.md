@@ -1,6 +1,6 @@
 # A node table and lazy HTML element views
 
-This experiment compares Shipping's current `System.Web.Html.HtmlDocument` with a read-only parser whose only tree is a document-owned table. It runs both on neoCLR in the same process, with identical UTF-8 input. The experiment is outside the runtime library.
+This experiment compares Shipping's pre-migration `System.Web.Html.HtmlDocument` with a read-only parser whose only tree is a document-owned table. It runs both on neoCLR in the same process, with identical UTF-8 input. The experiment is outside the runtime library.
 
 ## Representation
 
@@ -47,7 +47,7 @@ The baseline source revision was `67c6108184`. SHA-256 fingerprints of the input
 
 ## Reproduce
 
-To reproduce the eager baseline, use this directory with a development bundle containing the pre-migration System.Web.dll fingerprinted above. The current library also uses row-backed elements.
+To reproduce the eager baseline, use the harness from `6cec8a106` with a development bundle containing the pre-migration System.Web.dll fingerprinted above. The current library also uses row-backed elements.
 
 ```sh
 "$NeoClrBundleRoot/bin/rvnc" neoclr --project HtmlDom.rvnproj

@@ -4,7 +4,8 @@ import System.*
 import System.Introspection.*
 import System.Result.*
 import System.Web.Html.*
-import System.Web.Html.Elements.*
+import System.Web.Dom.*
+import System.Web.Dom.Elements.*
 import NeoClr.Testing.*
 
 [Test]
@@ -34,4 +35,24 @@ func `Element construction validates names attributes and void content`() -> Res
     Assert.True(HtmlElement.Create("x y", [], []) is Failure(_), "Invalid tag")?
     Assert.True(HtmlElement.Create("p", [HtmlAttribute("a b", "")], []) is Failure(_), "Invalid attribute")?
     return Assert.True(HtmlElement.Create("p", [HtmlAttribute("ID", "a"), HtmlAttribute("id", "b")], []) is Failure(_), "Duplicate attribute")
+}
+
+[Test]
+func `Detaching a nested element preserves its typed mixed subtree and excludes siblings`() -> Result<unit, TestFailure> {
+    let source = "<main id='page'><p id='before'></p><x-unit first='1' second='2'>A&amp;<option value='lb' selected>pound</option>B<input disabled></x-unit><p id='after'></p></main>"
+    let page = HtmlDocument.Parse(source)!
+    let copy = page.Root.Element("x-unit")!.Detach()
+    Assert.True(copy is HtmlUnknownElement, "Custom root keeps its type")?
+    Assert.Equal("x-unit", copy.Name)?
+    Assert.Equal("first", copy.Attributes()[0].Name)?
+    Assert.Equal("second", copy.Attributes()[1].Name)?
+    Assert.Equal("A&poundB", copy.Value)?
+    Assert.Equal(4, copy.Nodes().Count)?
+    Assert.True(copy.Nodes()[1] is HtmlOptionElement option && option.Selected, "Nested option retains its type and boolean attribute")?
+    Assert.Equal("lb", copy.Element("option")!.AttributeValue("value")!)?
+    let leaf = copy.Element("input")!.Detach()
+    Assert.True(leaf.IsVoid && leaf.HasAttribute("disabled") && leaf.Nodes().Count == 0, "Last descendant keeps only its own attributes")?
+    Assert.Equal(0, copy.Descendants("p").Count)?
+    Assert.Equal(2, page.Root.Elements("p").Count)?
+    return Assert.Equal(copy.Value, page.Root.Element("x-unit")!.Value)
 }

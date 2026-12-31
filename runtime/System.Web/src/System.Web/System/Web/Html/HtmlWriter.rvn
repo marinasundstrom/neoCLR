@@ -1,8 +1,10 @@
 module System.Web.Html
 
 import System.*
+import System.Web.Dom.*
 import System.Collections.*
 import System.IO.*
+import System.Text.*
 import System.Result.*
 
 /// Describes a rejected node or an output stream failure.
@@ -95,7 +97,7 @@ public class HtmlWriter {
         output.Write(name.Utf8Bytes)?
         elements.Add(name)
         startOpen = true
-        voidElement = HtmlElementFactory.IsVoidName(name)
+        voidElement = HtmlTree.IsVoidName(name)
         return Ok(())
     }
 
@@ -151,4 +153,20 @@ public class HtmlWriter {
         voidElement = false
         return Ok(())
     }
+}
+
+// HtmlWriter splits text only at ASCII escapes, so each write is complete UTF-8.
+internal class HtmlStringOutput : SyncOutputStream {
+    private val builder = StringBuilder()
+    val Text: string => builder.ToString()
+
+    func Write(bytes: ReadOnlySpan<byte>) -> Result<unit, StreamError> {
+        if bytes.Length > builder.MaxUtf8Bytes - builder.Utf8ByteCount { return Failure(StreamError.LimitExceeded) }
+        let text = Encodings.Utf8.Decode(bytes).MapError(error => StreamError.InvalidEncoding)?
+        builder.Append(text)
+        return Ok(())
+    }
+
+    func Flush() -> Result<unit, StreamError> => Ok(())
+    func Close() { }
 }

@@ -4,7 +4,7 @@ Shipping reads an HTTP response, locates a select element and checks which optio
 
 ## Architecture decision
 
-Use one document-owned tree with overlapping node and element views. The parser owns the representation. It can change the layout of its rows, strings and attribute storage independently of the public DOM. The library stores parsed or constructed content in preorder rows with a separate attribute table. The earlier source-span implementation remains available as a benchmark prototype.
+Use one document-owned tree with overlapping node and element views. The format parser, writer and internal row storage live in `System.Web.Html`. The format-level syntax tree exposes normalized tag names, ordered attributes, text, and child and sibling traversal. `HtmlDocument.FromSyntax` uses that same storage for DOM navigation. The DOM and selector contracts live in `System.Web.Dom` in the same assembly. The parser owns the representation. It can change the layout of its rows, strings and attribute storage independently of the public DOM. The library stores parsed or constructed content in preorder rows with a separate attribute table. The earlier source-span implementation remains available as a benchmark prototype.
 
 Prefer read-only interfaces for the public contracts. In the public API, `HtmlElement` extends `HtmlNode`, so a writer or component that accepts a node can also accept an element. An element-specific contract such as `HtmlOptionElement` extends the element contract. Keep the built-in façade implementations closed and the row types concrete and internal. Factories, builders and the parser choose implementations. A component can depend on the smallest interface it needs.
 
@@ -12,11 +12,11 @@ Prefer read-only interfaces for the public contracts. In the public API, `HtmlEl
 | --- | --- |
 | Node | Walk children and siblings in document order, including interleaved text and elements. A node representing an element can project to an element view. |
 | Element | Read the tag and attributes, run element queries and return to the same node. Traversing children or filtering by tag can operate directly on the storage. |
-| Typed element | Pattern-match the returned view for tag-specific behavior, such as reading an option's selected state. Standard types belong under `System.Web.Html.Elements`. Custom and unknown tags still support the generic element API. |
+| Typed element | Pattern-match the returned view for tag-specific behavior, such as reading an option's selected state. Standard types belong under `System.Web.Dom.Elements`. Custom and unknown tags still support the generic element API. |
 
 A view identifies a node by its owning document and its position within that document. Projecting an option to a node and back preserves that identity. Callers need no guarantee that successive projections reuse the same wrapper object. Parsing records the tag name in the row. When navigation or a query returns an element, it creates the corresponding standard view by default. A query can inspect the tag and attributes of rows it passes without creating views for them.
 
-Ownership is part of the API. A retained view keeps its document alive. Detaching a subtree should copy its descendants, attributes and text into independently owned storage so the source can be collected. The [selected-option benchmark](../../benchmarks/html-dom/retention/README.md) exercises the difference for one option. A writer should be able to consume either a view or a detached subtree in document order, while direct writer calls continue to support pages that need no tree.
+Ownership is part of the API. A retained view keeps its document alive. `HtmlElement.Detach()` copies the subtree’s rows and attribute entries into independent tables so the source can be collected. The two trees can share immutable strings and attribute values. The [selected-option benchmark](../../benchmarks/html-dom/retention/README.md) exercises the difference for one option. A writer should be able to consume either a view or a detached subtree in document order, while direct writer calls continue to support pages that need no tree.
 
 ## Query evaluation
 
@@ -64,3 +64,9 @@ Compare against one smaller change first: defer allocating the existing child an
 | Write the complete tree, including mixed text and escaped attributes | Output equality, time to first byte, total time and peak live memory |
 
 Use identical UTF-8 inputs, parsing rules, results and runtime settings for each comparison. Include a large option list, sparse attributes, unknown tags and non-ASCII text with entities. Measure startup separately from warmed operations. These are candidate experiments; none of the other runtimes' performance results establishes a speedup on neoCLR.
+
+## Editing a parsed component
+
+The Shipping country menu exercises file-based binding alongside compile-time construction with `html!`. The sample rebuilds option values and child lists in application code. Its source markers identify the original region because the normalized DOM has no source ranges. [Country binding and timing boundaries](../../benchmarks/html-dom/shipping-menu/README.md)
+
+A future edit API could return a new root while sharing unchanged storage. A focused experiment would replace one label in a large form, then check the original and new label, parent navigation in each document, allocation during the edit, and retained bytes after dropping the original root. A detached subtree should still allow independent ownership. The existing contiguous row representation and per-document parent views make sharing a storage design question as well as an API naming decision.

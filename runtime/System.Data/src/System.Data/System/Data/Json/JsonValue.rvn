@@ -205,6 +205,11 @@ public class JsonNumber : JsonValue {
 
     val Text: string => text
 
+    /// Constructs a number using the supplied spelling verbatim, without validation.
+    /// For generated code that has already validated a complete JSON number literal.
+    /// For text from an external source, use Parse.
+    static func FromValidatedLiteralUnchecked(text: string) -> JsonNumber => JsonNumber(text)
+
     /// Validates one JSON number and preserves its exact spelling. Failure carries the rejected text.
     static func Parse(text: string) -> Result<JsonNumber, JsonInvalidNumberError> {
         if !JsonSyntax.ValidNumber(text) {

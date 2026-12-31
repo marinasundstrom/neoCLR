@@ -3,26 +3,39 @@ module System.Web.Html
 import System.*
 import System.Collections.*
 import System.Optional.*
-import System.Result.*
 
 /// Preorder rows. End is the exclusive subtree boundary. Each row records the
 /// attribute cursor on entry, including text rows, so adjacent starts bound a tag’s attributes.
-internal record struct HtmlRow(val Content: string, val IsElement: bool, val FirstAttribute: int, val End: int)
+internal record struct HtmlRow(val Content: string, val IsElement: bool, val FirstAttribute: int, val End: int, val Parent: int)
 
 internal class HtmlTree {
-    private val rows = ArrayList<HtmlRow>()
-    private val attributes = ArrayList<HtmlAttribute>()
+    private val rows: ArrayList<HtmlRow>
+    private val attributes: ArrayList<HtmlAttribute>
+
+    private var openRow = -1
+
+    init(nodeCapacity: int = 0, attributeCapacity: int = 0) {
+        rows = ArrayList<HtmlRow>(nodeCapacity)
+        attributes = ArrayList<HtmlAttribute>(attributeCapacity)
+    }
+
+    internal static func IsVoidName(name: string) -> bool => match name {
+        "area" or "base" or "br" or "col" or "embed" or "hr" or "img" or "input" or "link" or "meta" or "param" or "source" or "track" or "wbr" => true
+        _ => false
+    }
 
     func Start(name: string) -> int {
         let row = rows.Count
-        rows.Add(HtmlRow(name, true, attributes.Count, row + 1))
+        rows.Add(HtmlRow(name, true, attributes.Count, row + 1, openRow))
+        openRow = row
         return row
     }
 
-    func AddText(value: string) { rows.Add(HtmlRow(value, false, attributes.Count, rows.Count + 1)) }
+    func AddText(value: string) { rows.Add(HtmlRow(value, false, attributes.Count, rows.Count + 1, openRow)) }
     func Finish(row: int) {
         let start = rows[row]
-        rows[row] = HtmlRow(start.Content, true, start.FirstAttribute, rows.Count)
+        rows[row] = HtmlRow(start.Content, true, start.FirstAttribute, rows.Count, start.Parent)
+        openRow = start.Parent
     }
 
     // Attributes are appended while the start tag is open, before any child row.
@@ -37,7 +50,23 @@ internal class HtmlTree {
     func Name(row: int) -> string => rows[row].Content
     func IsElement(row: int) -> bool => rows[row].IsElement
     func End(row: int) -> int => rows[row].End
-    func ElementView(row: int) -> HtmlElement => HtmlElementFactory.Typed(self, row)
+
+    func Parent(row: int) -> int => rows[row].Parent
+
+    func Detach(row: int) -> HtmlTree {
+        let end = End(row)
+        let firstAttribute = rows[row].FirstAttribute
+        let lastAttribute = AttributeEnd(end - 1)
+        let copy = HtmlTree(end - row, lastAttribute - firstAttribute)
+        // The subtree occupies consecutive rows and consecutive attributes.
+        // Rebase both indices so navigation uses only the new tables.
+        for i in row..end {
+            let item = rows[i]
+            copy.rows.Add(HtmlRow(item.Content, item.IsElement, item.FirstAttribute - firstAttribute, item.End - row, if i == row { -1 } else { item.Parent - row }))
+        }
+        for i in firstAttribute..lastAttribute { copy.attributes.Add(attributes[i]) }
+        return copy
+    }
 
     private func AttributeEnd(row: int) -> int {
         return if row + 1 < rows.Count { rows[row + 1].FirstAttribute } else { attributes.Count }
@@ -62,84 +91,5 @@ internal class HtmlTree {
             if !IsElement(i) { value += Name(i) }
         }
         return value
-    }
-
-    func Node(row: int) -> HtmlNode {
-        if IsElement(row) { return ElementView(row) }
-        return HtmlText(Name(row))
-    }
-
-    func Nodes(row: int) -> Sequence<HtmlNode> => HtmlChildren(self, row + 1, End(row))
-
-    func FindById(row: int, id: string) -> Optional<HtmlElement> {
-        for i in row..End(row) {
-            if IsElement(i) && AttributeValue(i, "id") is Some(let value) && value == id {
-                return Some(ElementView(i))
-            }
-        }
-        return None
-    }
-
-    func FirstChild(row: int, key: string) -> Optional<HtmlElement> {
-        var i = row + 1
-        while i < End(row) {
-            if IsElement(i) && Name(i) == key { return Some(ElementView(i)) }
-            i = End(i)
-        }
-        return None
-    }
-
-    func Elements(row: int, name: string?, recursive: bool) -> Sequence<HtmlElement> {
-        let result = ArrayList<HtmlElement>()
-        var key: string? = null
-        if name is string tag { key = tag.ToLowerInvariant() }
-        var i = row + 1
-        while i < End(row) {
-            if IsElement(i) && (key is null || Name(i) == key) { result.Add(ElementView(i)) }
-            i = if recursive { i + 1 } else { End(i) }
-        }
-        return result
-    }
-
-    func FindFirst(row: int, selector: string, includeSelf: bool) -> Result<Optional<HtmlElement>, HtmlSelectorError> {
-        let steps = HtmlSelectorReader(selector).Read()?
-        let matches = ArrayList<HtmlElement>()
-        if CollectMatches(row, steps, 0, includeSelf, matches, true) { return Ok(Some(matches[0])) }
-        return Ok(None)
-    }
-
-    func FindAll(row: int, selector: string, includeSelf: bool) -> Result<Sequence<HtmlElement>, HtmlSelectorError> {
-        let steps = HtmlSelectorReader(selector).Read()?
-        let matches = ArrayList<HtmlElement>()
-        _ = CollectMatches(row, steps, 0, includeSelf, matches, false)
-        return Ok(matches)
-    }
-
-    private func CollectMatches(row: int, steps: ArrayList<HtmlSelectorStep>, index: int, includeSelf: bool,
-        matches: ArrayList<HtmlElement>, firstOnly: bool) -> bool {
-        var next = index
-        if steps[index].Matches(self, row) {
-            if index + 1 < steps.Count { next += 1 }
-            else if includeSelf {
-                matches.Add(ElementView(row))
-                if firstOnly { return true }
-            }
-        }
-        var child = row + 1
-        while child < End(row) {
-            if IsElement(child) && CollectMatches(child, steps, next, true, matches, firstOnly) { return true }
-            child = End(child)
-        }
-        return false
-    }
-
-    func CopyNode(node: HtmlNode) {
-        if node is HtmlText text { AddText(text.Value) }
-        else if node is HtmlElement element {
-            let row = Start(element.Name)
-            for attribute in element.Attributes() { _ = AddAttribute(row, attribute) }
-            for child in element.Nodes() { CopyNode(child) }
-            Finish(row)
-        }
     }
 }
