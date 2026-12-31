@@ -32,6 +32,14 @@ use checked extraction for runtime operations. For input that can exceed documen
 limits, fail object mapping or violate XML content rules, use the underlying
 serializer or node factories directly to handle their typed failures.
 
+[HtmlMacroDemo](../../../samples/html-macro/) uses `html!` to construct a
+`System.Web.Html.HtmlElement`. Write a single root with explicitly nested tags.
+HTML void elements such as `input` need no closing tag. Attributes can be
+boolean, quoted or unquoted. Use `$name` or `${expression}` in element text or
+as an attribute value. Quote an attribute when mixing literal text and splices.
+The macro checks the markup during compilation and escapes each interpolated
+value before the HTML reader constructs the tree.
+
 [QueryMacroDemo](../../../samples/query-macro/) uses `query!` to filter and project
 an in-memory iterable. It shares the `from … in … [where …] select …` grammar
 with Raven’s .NET macro and expands to neoCLR’s deferred `Filter` and `Map` operators.

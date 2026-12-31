@@ -5,6 +5,12 @@ import System.Collections.*
 import System.IO.*
 import System.Result.*
 
+/// Describes a rejected node or an output stream failure.
+public union HtmlWriteError {
+    case InvalidNode(reason: string)
+    case Stream(cause: StreamError)
+}
+
 /// Writes UTF-8 HTML fragments to a borrowed synchronous stream. After a stream failure discard the writer.
 public class HtmlWriter {
     private val output: SyncOutputStream
@@ -17,15 +23,58 @@ public class HtmlWriter {
         self.output = output
     }
 
-    private static func CheckName(name: string) {
+    private static func ValidName(name: string) -> bool {
         let bytes = name.Utf8Bytes
-        if bytes.Length == 0 { Panic("Empty HTML name") }
+        if bytes.Length == 0 { return false }
         for i in 0..bytes.Length {
             let b = (int)bytes[i]
             if b >= 97 && b <= 122 { continue }
             if i > 0 && ((b >= 48 && b <= 57) || b == 45 || b == 58 || b == 95) { continue }
-            Panic("Expected a lowercase ASCII HTML name")
+            return false
         }
+        return true
+    }
+
+    private static func IsRaw(name: string) -> bool => match name {
+        "script" or "style" or "xmp" or "iframe" or "noembed" or "noframes" or "noscript" or "plaintext" => true
+        _ => false
+    }
+
+    /// Writes a complete subtree into the current content position. Unsupported nodes
+    /// are rejected before writing. A stream failure can leave partial output.
+    func WriteNode(node: HtmlNode) -> Result<unit, HtmlWriteError> {
+        if voidElement { return Failure(HtmlWriteError.InvalidNode("A void element cannot have content")) }
+        ValidateNode(node, 1)?
+        return WriteValidated(node).MapError(error => HtmlWriteError.Stream(error))
+    }
+
+    private static func ValidateNode(node: HtmlNode, depth: int) -> Result<unit, HtmlWriteError> {
+        if node is HtmlDocument document { return ValidateNode(document.Root, depth) }
+        if node is HtmlText { return Ok(()) }
+        if node is HtmlElement element {
+            if depth > 64 { return Failure(HtmlWriteError.InvalidNode("Element nesting exceeds 64")) }
+            if !ValidName(element.Name) || IsRaw(element.Name) {
+                return Failure(HtmlWriteError.InvalidNode("Unsupported element: " + element.Name))
+            }
+            for attribute in element.OrderedAttributes {
+                if !ValidName(attribute.Name) { return Failure(HtmlWriteError.InvalidNode("Unsupported attribute: " + attribute.Name)) }
+            }
+            for child in element.ChildNodes { ValidateNode(child, depth + 1)? }
+            return Ok(())
+        }
+        return Failure(HtmlWriteError.InvalidNode("Unsupported HTML node"))
+    }
+
+    private func WriteValidated(node: HtmlNode) -> Result<unit, StreamError> {
+        if node is HtmlDocument document { return WriteValidated(document.Root) }
+        if node is HtmlText text { return WriteText(text.Value) }
+        if node is HtmlElement element {
+            StartElement(element.Name)?
+            for attribute in element.OrderedAttributes { WriteAttribute(attribute.Name, attribute.Value)? }
+            for child in element.ChildNodes { WriteValidated(child)? }
+            return EndElement()
+        }
+        return Ok(())
     }
 
     private func BeginContent() -> Result<unit, StreamError> {
@@ -39,20 +88,14 @@ public class HtmlWriter {
 
     /// Starts an element with a trusted lowercase ASCII name. End every element, including void elements.
     func StartElement(name: string) -> Result<unit, StreamError> {
-        CheckName(name)
-        match name {
-            "script" or "style" or "xmp" or "iframe" or "noembed" or "noframes" or "noscript" or "plaintext" => Panic("Raw HTML content is unsupported")
-            _ => ()
-        }
+        if !ValidName(name) { Panic("Expected a lowercase ASCII HTML name") }
+        if IsRaw(name) { Panic("Raw HTML content is unsupported") }
         BeginContent()?
         output.Write("<".Utf8Bytes)?
         output.Write(name.Utf8Bytes)?
         elements.Add(name)
         startOpen = true
-        voidElement = match name {
-            "area" or "base" or "br" or "col" or "embed" or "hr" or "img" or "input" or "link" or "meta" or "source" or "track" or "wbr" => true
-            _ => false
-        }
+        voidElement = HtmlElement.IsVoidName(name)
         return Ok(())
     }
 
@@ -79,7 +122,7 @@ public class HtmlWriter {
     /// Writes a double-quoted attribute on the open start tag. Supply trusted names and validate URL policies separately.
     func WriteAttribute(name: string, value: string) -> Result<unit, StreamError> {
         if !startOpen { Panic("Attributes require an open start tag") }
-        CheckName(name)
+        if !ValidName(name) { Panic("Expected a lowercase ASCII HTML name") }
         output.Write(" ".Utf8Bytes)?
         output.Write(name.Utf8Bytes)?
         output.Write("=\"".Utf8Bytes)?

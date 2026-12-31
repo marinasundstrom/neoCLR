@@ -1,0 +1,223 @@
+namespace Raven.Macros
+
+import System.*
+import System.Collections.Generic.*
+import System.Collections.Immutable.*
+import System.Text.*
+import Raven.CodeAnalysis.*
+import Raven.CodeAnalysis.Macros.*
+import Raven.CodeAnalysis.Syntax.*
+import Raven.CodeAnalysis.Syntax.SyntaxFactory.*
+import Raven.CodeAnalysis.Text.*
+
+[LocalMacro]
+class MarkupDslError(val Span: TextSpan, val Message: string)
+
+// Keep each splice's origin with its generated text as nested elements and
+// attribute conversions are assembled. Literal text never gets a source map.
+[LocalMacro]
+class MarkupCode(val Text: string, val SourceMaps: ImmutableArray<MacroExpansionSourceMap>) {
+    static func Join(prefix: string, parts: ImmutableArray<MarkupCode>, separator: string, suffix: string) -> MarkupCode {
+        let text = StringBuilder(prefix)
+        var maps: ImmutableArray<MacroExpansionSourceMap> = []
+        var first = true
+        for part in parts {
+            if !first {
+                text.Append(separator)
+            }
+            first = false
+            for map in part.SourceMaps {
+                maps = maps.Add(MacroExpansionSourceMap(
+                    TextSpan(text.Length + map.ExpandedSpan.Start, map.ExpandedSpan.Length),
+                    map.BodyRelativeSpan))
+            }
+            text.Append(part.Text)
+        }
+        MarkupCode(text.Append(suffix).ToString(), maps)
+    }
+}
+
+[LocalMacro]
+class MarkupDslExpansion {
+    val Code: MarkupCode
+    val Error: MarkupDslError?
+    val Fragments: ImmutableArray<MacroFragmentRegion>
+    val Diagnostics: ImmutableArray<Diagnostic>
+    val Projection: string
+
+    init(
+        code: MarkupCode,
+        error: MarkupDslError?,
+        fragments: ImmutableArray<MacroFragmentRegion>,
+        diagnostics: ImmutableArray<Diagnostic>,
+        projection: string
+    ) {
+        Code = code
+        Error = error
+        Fragments = fragments
+        Diagnostics = diagnostics
+        Projection = projection
+    }
+}
+
+[LocalMacro]
+abstract class MarkupDslParser {
+    protected val _context: TokenTreeMacroContext
+    protected val _source: string
+    protected val _projection: StringBuilder
+    protected var _position: int = 0
+    protected var _error: MarkupDslError? = null
+    protected var _fragments: ImmutableArray<MacroFragmentRegion> = []
+    protected var _diagnostics: ImmutableArray<Diagnostic> = []
+
+    init(context: TokenTreeMacroContext) {
+        _context = context
+        _source = context.GetBodyText()
+        _projection = StringBuilder(_source)
+    }
+
+    protected func ParseSplice(inQuotedValue: bool) -> MarkupCode {
+        let spliceStart = _position
+        Consume("$")
+        var expressionStart = _position
+        var expressionEnd = _position
+
+        if Consume("{") {
+            expressionStart = _position
+            var depth = 1
+            var inString = false
+            var escaped = false
+            while !IsEnd() && depth > 0 {
+                let current = Current()
+                if inString {
+                    if escaped {
+                        escaped = false
+                    } else if current == "\\" {
+                        escaped = true
+                    } else if current == "\"" {
+                        inString = false
+                    }
+                    _position = _position + 1
+                } else if current == "\"" {
+                    inString = true
+                    _position = _position + 1
+                } else if current == "{" {
+                    depth = depth + 1
+                    _position = _position + 1
+                } else if current == "}" {
+                    depth = depth - 1
+                    if depth == 0 {
+                        expressionEnd = _position
+                    }
+                    _position = _position + 1
+                } else {
+                    _position = _position + 1
+                }
+            }
+            if depth > 0 {
+                ErrorAt(spliceStart, Math.Max(1, _position - spliceStart), "Unterminated Raven splice.")
+                return MarkupCode("\"\"", [])
+            }
+        } else {
+            if !IsIdentifierStart(Current()) {
+                ErrorAt(spliceStart, 1, "Expected an identifier or '{' after '$'.")
+                return MarkupCode("\"\"", [])
+            }
+            _position = _position + 1
+            while !IsEnd() && IsIdentifierPart(Current()) {
+                _position = _position + 1
+            }
+            expressionEnd = _position
+        }
+
+        let expressionSpan = TextSpan.FromBounds(expressionStart, expressionEnd)
+        if expressionSpan.Length == 0 {
+            ErrorAt(spliceStart, _position - spliceStart, "Raven splice expressions cannot be empty.")
+            return MarkupCode("\"\"", [])
+        }
+
+        _fragments = _fragments.Add(_context.CreateFragmentRegion(
+            MacroFragmentKind.Expression,
+            expressionSpan))
+        Mask(spliceStart, _position)
+        let parsed = _context.ParseExpressionResult(expressionSpan)
+        _diagnostics = _diagnostics.AddRange(parsed.Diagnostics)
+        let source = _source.Substring(expressionSpan.Start, expressionSpan.Length)
+        let code = MarkupCode(source, [MacroExpansionSourceMap(TextSpan(0, source.Length), expressionSpan)])
+        if inQuotedValue {
+            return MarkupCode.Join("(", [code], "", ").ToString()")
+        }
+        code
+    }
+
+    protected func Mask(start: int, end: int) {
+        var position = start
+        while position < end {
+            if _source[position] != '\r' && _source[position] != '\n' {
+                _projection[position] = ' '
+            }
+            position = position + 1
+        }
+    }
+
+    protected static func EscapeRavenString(value: string) -> string {
+        value
+            .Replace("\\", "\\\\")
+            .Replace("\"", "\\\"")
+            .Replace("$", "\\$")
+            .Replace("\r", "\\r")
+            .Replace("\n", "\\n")
+    }
+
+    protected func SkipWhitespace() {
+        while !IsEnd() && Char.IsWhiteSpace(_source[_position]) {
+            _position = _position + 1
+        }
+    }
+
+    protected func At(value: string) -> bool {
+        _position + value.Length <= _source.Length &&
+            _source.Substring(_position, value.Length) == value
+    }
+
+    protected func Consume(value: string) -> bool {
+        if !At(value) {
+            return false
+        }
+        _position = _position + value.Length
+        true
+    }
+
+    protected func Current() -> string {
+        if IsEnd() {
+            return ""
+        }
+        _source.Substring(_position, 1)
+    }
+
+    protected func IsSpliceStart() -> bool {
+        _position + 1 < _source.Length &&
+            (_source[_position + 1] == '{' || IsIdentifierStart(
+                _source.Substring(_position + 1, 1)))
+    }
+
+    protected static func IsIdentifierStart(value: string) -> bool {
+        value.Length == 1 && (Char.IsLetter(value[0]) || value == "_")
+    }
+
+    protected static func IsIdentifierPart(value: string) -> bool {
+        value.Length == 1 && (Char.IsLetterOrDigit(value[0]) || value == "_")
+    }
+
+    protected func IsEnd() -> bool {
+        _position >= _source.Length
+    }
+
+    protected func ErrorAt(position: int, length: int, message: string) {
+        if _error is null {
+            _error = MarkupDslError(
+                TextSpan(Math.Clamp(position, 0, _source.Length), Math.Max(0, length)),
+                message)
+        }
+    }
+}

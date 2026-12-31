@@ -40,10 +40,10 @@ func Render(posts: PostLink[], generated: bool) -> byte[] {
 }
 
 func Generated(html: HtmlWriter, posts: PostLink[]) -> Result<unit, StreamError> {
-    html! {
+    template! {
         <h1>Posts</h1>
         <ul>
-            {[for post in posts => html! {
+            {[for post in posts => template! {
                 <li><a href={post.Href}>{post.Title}</a></li>
             }]}
         </ul>

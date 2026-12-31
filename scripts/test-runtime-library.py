@@ -544,8 +544,15 @@ HTTP_METHOD_VALUES_NAMES = [
     'NeoClr.RuntimeTests.HTTP URI request factories support custom methods and empty content',
 ]
 HTML_NAMES = [
+    'NeoClr.RuntimeTests.Writing a typed subtree preserves order and escapes decoded values once',
+    'NeoClr.RuntimeTests.Rejected subtrees leave the writer usable and stream failures are reported',
+    'NeoClr.RuntimeTests.Compound selectors match class tokens and exact IDs in document order',
+    'NeoClr.RuntimeTests.Scoped descendant selectors stay within the subtree and emit each match once',
+    'NeoClr.RuntimeTests.Invalid selectors return an error even when their prefix matches',
     'NeoClr.RuntimeTests.Attribute presence distinguishes boolean and empty attributes from missing ones',
     'NeoClr.RuntimeTests.Descendants visit nested elements in document order',
+    'NeoClr.RuntimeTests.Element construction validates names attributes and void content',
+    'NeoClr.RuntimeTests.Parsed standard tags have distinct types and unknown tags retain their names',
     'NeoClr.RuntimeTests.HTML parsing preserves mixed content and decodes entities once',
     'NeoClr.RuntimeTests.HTML parsing reports mismatched tags and UTF8 error offsets',
     'NeoClr.RuntimeTests.HTML writing escapes attribute values and text and closes void elements',

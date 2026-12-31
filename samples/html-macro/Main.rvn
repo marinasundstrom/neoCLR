@@ -1,0 +1,20 @@
+import Raven.Macros.*
+import System.*
+import System.Web.Html.*
+import System.Web.Html.Elements.*
+
+func Main() -> int {
+    let label = "Tea & <coffee>"
+    let title = "Choose \"" + label + "\""
+    let unit = "lb"
+    let form: HtmlElement = html! {
+        <FORM><input disabled><option value=$unit title="Option: ${title}">$label</option></FORM>
+    }
+    let option = form.Element("option")!
+    if !(form is HtmlFormElement) || !form.Element("input")!.HasAttribute("disabled") { return 1 }
+    if !(option is HtmlOptionElement) { return 2 }
+    if option.AttributeValue("value")! != unit || option.Value != label { return 2 }
+    if option.AttributeValue("title")! != "Option: " + title { return 3 }
+    Console.WriteLine(option.Value)
+    return 0
+}

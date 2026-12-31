@@ -387,7 +387,7 @@ Configure the factory with Shipping’s quote routes, localization middleware an
 {{SHIPPING_TEST_FACTORY}}
 ```
 
-Call `factory.CreateClient()` to send requests to this host. The test opens the page, reads the form’s method and action, then posts the parcel to that action. It reads the price from the response’s `strong` element, treating a nonbreaking space as an ordinary space.
+Call `factory.CreateClient()` to send requests to this host. The test opens the page, reads the form’s method and action, then posts the parcel to that action. It uses `QuerySelector(".result strong")` to read the price inside the result section, treating a nonbreaking space as an ordinary space.
 
 ```raven
 {{SHIPPING_RENDERED_FORM_TEST}}
@@ -395,7 +395,7 @@ Call `factory.CreateClient()` to send requests to this host. The test opens the 
 
 An error response can still contain a useful form. Shipping submits a zero weight with pounds selected and expects `400`. It locates the price-unit control with `GetElementById("priceUnit")`, inspects its `Descendants("option")`, and counts the options with `HasAttribute("selected")`. Exactly one must be selected, with the value `lb`.
 
-After the last request, await `factory.StopAsync()` to stop the host and release its services. The HTML reader accepts explicitly nested markup and HTML void elements such as `input`. [HTML node API](/docs/api/System/Web/Html/index.html)
+After the last request, await `factory.StopAsync()` to stop the host and release its services. The HTML reader accepts explicitly nested markup and HTML void elements such as `input`. [Stream, build and query HTML](/features/html/) · [HTML node API](/docs/api/System/Web/Html/index.html)
 
 With a development SDK containing the HTML node API, run the suite from the repository root:
 

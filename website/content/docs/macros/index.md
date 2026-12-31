@@ -10,12 +10,27 @@ Raven loads macros into the compiler on .NET. A macro validates or transforms it
 
 Use `json!` to construct a JSON object or `xml!` to construct an XML element. The result is a node that can be inspected with the corresponding JSON or XML API. [JSON macro example](/docs/json.html#query-a-json-literal) · [XML macro example](/docs/xml.html#query-an-xml-literal)
 
+## HTML elements
+
+Reference the neoCLR macro project and import `Raven.Macros.*` to use `html!`.
+The expression returns an [HtmlElement](/docs/api/System/Web/Html/HtmlElement/) that you can query directly.
+Write one root element. Use `$name` or `${expression}` in text and attribute values.
+Interpolated values are escaped, so angle brackets in a label stay part of its text.
+Import `System.Web.Html.Elements.*` to match a concrete type such as `HtmlOptionElement`.
+Pass the resulting node to `HtmlWriter.WriteNode` to write it into a larger page. [Stream, build and query HTML](/features/html/)
+
+```raven
+let label = "Tea & <coffee>"
+let option = html! { <option selected>$label</option> }
+let selected = option.HasAttribute("selected")
+```
+
 ## Timing a block
 
 `stopwatch!` measures a block of Raven code and reports the elapsed time when control reaches the end of the block. Use [Stopwatch](/docs/stopwatch.html) directly when the application needs the duration as a value.
 
 ## Application and provider macros
 
-The Field Notes application defines `html!` to emit writer calls for its post list. [HTML template example](/raven/#macros-in-raven)
+The Field Notes application defines `template!` to emit writer calls for its post list. [HTML template example](/raven/#macros-in-raven)
 
 The PostgreSQL `sql!` prototype accepts a SELECT projection and emits a [SqlStatement](/docs/api/System/Data/Sql/SqlStatement/) with positional values. Each braced value expression supplies a parameter. The SQL grammar and scope belong to the provider.

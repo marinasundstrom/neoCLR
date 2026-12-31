@@ -116,7 +116,7 @@ def extract_snapshot(manifest_path, destination):
                 if (member.filename in names or path.is_absolute() or '..' in path.parts
                         or '\\' in member.filename or path.parts[:3] != ('site', 'docs', 'api')
                         or stat.S_ISLNK(member.external_attr >> 16)
-                        or total > 128 * 1024 * 1024):
+                        or total > 160 * 1024 * 1024):
                     raise ValueError('Invalid native API snapshot member: ' + member.filename)
                 names.add(member.filename)
             files.extractall(staging)

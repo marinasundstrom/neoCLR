@@ -102,9 +102,9 @@ class Pages {
                     posts.Add(PostLink("/" + entry.Key, label.Text))
                 }
             }
-            html! {
+            template! {
                 <ul>
-                    {[for post in posts => html! {
+                    {[for post in posts => template! {
                         <li><a href={post.Href}>{post.Title}</a></li>
                     }]}
                 </ul>

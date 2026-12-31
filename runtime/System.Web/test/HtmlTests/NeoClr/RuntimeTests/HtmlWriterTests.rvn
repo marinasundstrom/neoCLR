@@ -26,3 +26,35 @@ func `HTML writing escapes attribute values and text and closes void elements`()
     Assert.Equal(size, read)?
     return Assert.Equal("<p title=\"A &amp; &quot;B&quot;\">茶 &lt; 2<br></p>", Encodings.Utf8.Decode(bytes[..])!)
 }
+
+[Test]
+func `Writing a typed subtree preserves order and escapes decoded values once`() -> Result<unit, TestFailure> {
+    let stream = MemoryStream()
+    let writer = HtmlWriter(stream)
+    writer.StartElement("main")!
+    let document = HtmlDocument.Parse("<parcel-unit title='a&amp;b'>茶<br><option selected>lb</option></parcel-unit>")!
+    writer.WriteNode(document)!
+    writer.WriteNode(HtmlText(" < "))!
+    writer.EndElement()!
+    let bytes = System.Array<byte>.Create((int)stream.GetLength()!)
+    stream.Seek(0)!
+    let input: SyncInputStream = stream
+    input.Read(bytes[..])!
+    stream.Close()
+    return Assert.Equal("<main><parcel-unit title=\"a&amp;b\">茶<br><option selected=\"\">lb</option></parcel-unit> &lt; </main>", Encodings.Utf8.Decode(bytes[..])!)
+}
+
+[Test]
+func `Rejected subtrees leave the writer usable and stream failures are reported`() -> Result<unit, TestFailure> {
+    let stream = MemoryStream()
+    let writer = HtmlWriter(stream)
+    writer.StartElement("p")!
+    let before = stream.GetLength()!
+    let rejected = HtmlDocument.Parse("<section><style>body{}</style></section>")!
+    Assert.True(writer.WriteNode(rejected) is Failure(HtmlWriteError.InvalidNode(_)), "Raw content must fail validation")?
+    Assert.True(stream.GetLength()! == before, "Validation writes no partial subtree")?
+    writer.WriteAttribute("id", "ok")!
+    writer.EndElement()!
+    stream.Close()
+    return Assert.True(writer.WriteNode(HtmlText("text")) is Failure(HtmlWriteError.Stream(StreamError.Closed)), "A closed stream reports failure")
+}

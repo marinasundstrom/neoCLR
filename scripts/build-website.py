@@ -508,7 +508,7 @@ def main():
         'RECORD_MEASURED': ('docs/validation/record-copies-20261226/DerivedApp/Measured.rvn', 'public record', '\n', False),
         'RECORD_MOVE': ('docs/validation/record-copies-20261226/Main.rvn', 'func Move(', '\n\n', False),
         'RECORD_MOVE_CALL': ('docs/validation/record-copies-20261226/Main.rvn', '    let original = Measured(', '\n    if Object.ReferenceEquals', False),
-        'POST_LIST_TEMPLATE': ('samples/web/html/Main.rvn', '            html! {', '\n            }', True),
+        'POST_LIST_TEMPLATE': ('samples/web/html/Main.rvn', '            template! {', '\n            }', True),
         'FIELD_NOTES_INDEX': ('samples/web/html/pages/index.md', '---', '## Recent posts', True),
         'SHIPPING_INVALID_WEIGHT_TEST': ('samples/web/shipping/tests/QuoteHandlerTests.rvn', 'async func `The quote handler rejects zero weight', '\n}', True),
         'SHIPPING_TEST_FACTORY': ('samples/web/shipping/tests/QuoteIntegrationTests.rvn', 'func ShippingFactory(', '\n}', True),

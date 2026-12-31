@@ -10,6 +10,7 @@ var project = workspace.OpenProject(Path.GetFullPath(args.Single()));
 var compilation = workspace.GetCompilation(project);
 var errors = compilation.GetDiagnostics().Where(d => d.Id == "RAV0103").ToArray();
 Check("XmlSplices.rvn", ["missingBare", "missingAttribute", "missingContent", "missingOperand"]);
+Check("HtmlSplices.rvn", ["missingBare", "missingAttribute", "missingContent", "missingOperand"]);
 Check("JsonSplices.rvn", ["missingBare", "missingOperand", "missingQuoted"]);
 
 void Check(string file, string[] names)

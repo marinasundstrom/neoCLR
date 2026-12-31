@@ -6,99 +6,19 @@ import System.Optional.*
 import System.Result.*
 
 /// An ordered node in a parsed HTML tree.
-public abstract class HtmlNode {
-    internal init() { }
-    abstract func Nodes() -> Sequence<HtmlNode>
+public sealed interface HtmlNode permits HtmlText, HtmlElement, HtmlDocument {
+    func Nodes() -> Sequence<HtmlNode>
 }
 
 /// Decoded character data.
 public class HtmlText : HtmlNode {
     val Value: string
-    internal init(value: string): base() { Value = value }
-    override func Nodes() -> Sequence<HtmlNode> => ArrayList<HtmlNode>()
+    init(value: string) { Value = value }
+    func Nodes() -> Sequence<HtmlNode> => ArrayList<HtmlNode>()
 }
 
 /// An HTML attribute. A boolean attribute has an empty value.
 public record class HtmlAttribute(val Name: string, val Value: string)
-
-/// A parsed element with ASCII-lowercase tag and attribute names.
-public class HtmlElement : HtmlNode {
-    val Name: string
-    private val children = ArrayList<HtmlNode>()
-    private val attributes = ArrayList<HtmlAttribute>()
-    internal init(name: string): base() { Name = name }
-    internal func Append(node: HtmlNode) { children.Add(node) }
-    internal func AppendAttribute(attribute: HtmlAttribute) { attributes.Add(attribute) }
-    override func Nodes() -> Sequence<HtmlNode> => children.Copy()
-    func Attributes() -> Sequence<HtmlAttribute> => attributes.Copy()
-
-    func AttributeValue(name: string) -> Optional<string> {
-        let key = name.ToLowerInvariant()
-        for attribute in attributes {
-            if attribute.Name == key { return Some(attribute.Value) }
-        }
-        return None
-    }
-
-    /// Tests for an attribute by name, including boolean and empty-valued attributes.
-    func HasAttribute(name: string) -> bool => AttributeValue(name) is Some(_)
-
-    internal func FindById(id: string) -> Optional<HtmlElement> {
-        if AttributeValue("id") is Some(let value) && value == id { return Some(self) }
-        for node in children {
-            if node is HtmlElement child && child.FindById(id) is Some(let found) { return Some(found) }
-        }
-        return None
-    }
-
-    /// Returns matching descendants in document order, excluding this element.
-    func Descendants(name: string? = null) -> Sequence<HtmlElement> {
-        let result = ArrayList<HtmlElement>()
-        var key: string? = null
-        if name is string tag { key = tag.ToLowerInvariant() }
-        CollectDescendants(key, result)
-        return result
-    }
-
-    private func CollectDescendants(key: string?, result: ArrayList<HtmlElement>) {
-        for node in children {
-            if node is HtmlElement child {
-                if key is null || child.Name == key { result.Add(child) }
-                child.CollectDescendants(key, result)
-            }
-        }
-    }
-
-    func Element(name: string) -> Optional<HtmlElement> {
-        let key = name.ToLowerInvariant()
-        for node in children {
-            if node is HtmlElement child && child.Name == key { return Some(child) }
-        }
-        return None
-    }
-
-    func Elements(name: string? = null) -> Sequence<HtmlElement> {
-        let result = ArrayList<HtmlElement>()
-        for node in children {
-            if node is HtmlElement child && (name is null || child.Name == name!.ToLowerInvariant()) {
-                result.Add(child)
-            }
-        }
-        return result
-    }
-
-    /// Concatenates descendant text in document order.
-    val Value: string {
-        get {
-            var value = ""
-            for node in children {
-                if node is HtmlText text { value += text.Value }
-                else if node is HtmlElement child { value += child.Value }
-            }
-            return value
-        }
-    }
-}
 
 /// A syntax error located by its zero-based UTF-8 byte offset.
 public record class HtmlParseError(val Offset: int, val Message: string)
@@ -106,8 +26,8 @@ public record class HtmlParseError(val Offset: int, val Message: string)
 /// Reads an explicitly nested HTML document with one root element.
 public class HtmlDocument : HtmlNode {
     val Root: HtmlElement
-    internal init(root: HtmlElement): base() { Root = root }
-    override func Nodes() -> Sequence<HtmlNode> {
+    internal init(root: HtmlElement) { Root = root }
+    func Nodes() -> Sequence<HtmlNode> {
         let result = ArrayList<HtmlNode>()
         result.Add(Root)
         return result
@@ -117,6 +37,14 @@ public class HtmlDocument : HtmlNode {
         if id.IsEmpty { return None }
         return Root.FindById(id)
     }
+
+    /// Finds the first matching element, including the document root.
+    func QuerySelector(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError> =>
+        Root.FindFirst(selector, true)
+
+    /// Returns all matching elements, including the root, in document order.
+    func QuerySelectorAll(selector: string) -> Result<Sequence<HtmlElement>, HtmlSelectorError> =>
+        Root.FindAll(selector, true)
 
     static func Parse(source: string) -> Result<HtmlDocument, HtmlParseError> =>
         HtmlReader(source).Read()
