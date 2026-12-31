@@ -55,7 +55,7 @@ def command(args, name, policy, port, diagnostic=False):
                     'Neo.Options.Configuration','Neo.Logging.Abstractions','Neo.Logging',
                     'Neo.Logging.Configuration','Neo.Localization.Abstractions','Neo.Localization','Neo.Web']
     if name == 'database':
-        modules += ['System.Data.PostgreSql']
+        modules += ['System.Data.PostgreSql', 'Neo.Units']
     cmd = [str(args.codegen), '--jit-managed' if diagnostic else '--jit-run', '--closed-world',
            str(case / 'bin/neoclr' / (name + '.dll')), '@entry', str(args.host),
            '--system',str(lib / 'System.runtime.neox'),'--object-root',str(lib/'System.Runtime.dll')]
