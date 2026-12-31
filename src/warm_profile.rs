@@ -37,10 +37,10 @@ fn enter(f: &Function) -> Arc<Row> {
                 .and_then(|o| o.full_name.clone())
                 .unwrap_or_else(|| f.name.clone());
             let name = match &f.definition {
-            Some(id) => format!("{name}#{}", id.index),
-            None => name,
-        };
-        Method {
+                Some(id) => format!("{name}#{}", id.index),
+                None => name,
+            };
+            Method {
                 name,
                 row: Arc::default(),
             }

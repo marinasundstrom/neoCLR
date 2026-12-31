@@ -10,7 +10,7 @@ fn raven_int32_bitwise_preserves_all_bits() {
         let program = LoadedProgram::with_modules(
             &host,
             neoclr::library::system().unwrap(),
-            &[consumer.clone()],
+            std::slice::from_ref(&consumer),
         )
         .unwrap();
         program.verify().unwrap();
@@ -72,7 +72,7 @@ fn raven_boolean_bitwise_truth_tables() {
                 let program = LoadedProgram::with_modules(
                     &host,
                     neoclr::library::system().unwrap(),
-                    &[consumer.clone()],
+                    std::slice::from_ref(&consumer),
                 )
                 .unwrap();
                 program.verify().unwrap();

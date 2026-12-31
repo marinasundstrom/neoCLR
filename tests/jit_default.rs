@@ -96,7 +96,13 @@ fn installed_default_jit_discovers_trusted_siblings_and_preserves_arguments() {
     .unwrap();
     let retained = Command::new(&runtime)
         .env("NEO_TEST_ARGS", &recorded)
-        .args(["run", "app.dll", "--execution", "closed-jit", "--reflection-roots"])
+        .args([
+            "run",
+            "app.dll",
+            "--execution",
+            "closed-jit",
+            "--reflection-roots",
+        ])
         .arg(&roots)
         .args(["--", "--reflection-roots", "guest policy"])
         .output()
@@ -110,7 +116,12 @@ fn installed_default_jit_discovers_trusted_siblings_and_preserves_arguments() {
     ));
     for options in [
         vec!["--reflection-roots"],
-        vec!["--execution", "jit", "--reflection-roots", roots.to_str().unwrap()],
+        vec![
+            "--execution",
+            "jit",
+            "--reflection-roots",
+            roots.to_str().unwrap(),
+        ],
         vec!["--reflection-roots", "--execution", "jit"],
         vec![
             "--reflection-roots",

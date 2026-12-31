@@ -6,9 +6,9 @@ use neoclr::{Limits, LoadedProgram, Value, metadata_container};
 
 #[test]
 fn managed_reference_locals_preserve_alias_mutation_in_both_formats() {
-    let (extended, seed, core, root) = fixture::context(
-        include_bytes!("fixtures/cli-managed-reference-locals/ByReference.extended.dll"),
-    );
+    let (extended, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-managed-reference-locals/ByReference.extended.dll"
+    ));
     let native = serde_json::from_slice(include_bytes!(
         "fixtures/cli-managed-reference-locals/ByReference.native.json"
     ))
@@ -310,7 +310,7 @@ fn abstract_contracts_reject_construction_and_direct_calls() {
             let rejected = LoadedProgram::with_modules_and_object_root(
                 &invalid,
                 &seed,
-                &[core.clone()],
+                std::slice::from_ref(&core),
                 &root,
             )
             .and_then(|program| program.verify());
@@ -530,9 +530,13 @@ fn cli_strings_preserve_unicode_empty_values_and_typed_flows() {
     ] {
         let (app, _, core, root) = fixture::context(image);
         let seed = fixture::string_seed();
-        let program =
-            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone()], &root)
-                .unwrap();
+        let program = LoadedProgram::with_modules_and_object_root(
+            &app,
+            &seed,
+            std::slice::from_ref(&core),
+            &root,
+        )
+        .unwrap();
         program.verify().unwrap();
         for (name, arguments, expected) in [
             ("Text()", vec![], "Neo ☃😀\0"),
@@ -605,9 +609,13 @@ fn source_owned_object_root_preserves_explicit_host_selection() {
             .unwrap();
         assert!(object.base.is_none() && object.is_abstract && object.fields.is_empty());
         let host = fixture::owned_root_consumer(&app, namespace);
-        let program =
-            LoadedProgram::with_modules_and_object_root(&host, &seed, &[app.clone()], &root)
-                .unwrap();
+        let program = LoadedProgram::with_modules_and_object_root(
+            &host,
+            &seed,
+            std::slice::from_ref(&app),
+            &root,
+        )
+        .unwrap();
         program.verify().unwrap();
         let main = program
             .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
@@ -619,8 +627,13 @@ fn source_owned_object_root_preserves_explicit_host_selection() {
         let mut wrong = root.clone();
         wrong.index += 1;
         assert!(
-            LoadedProgram::with_modules_and_object_root(&host, &seed, &[app.clone()], &wrong)
-                .is_err()
+            LoadedProgram::with_modules_and_object_root(
+                &host,
+                &seed,
+                std::slice::from_ref(&app),
+                &wrong
+            )
+            .is_err()
         );
         let mut incomplete = app.clone();
         incomplete
@@ -902,8 +915,13 @@ fn primitive_reference_requires_exactly_one_owner() {
     assert!(reference.functions.is_empty());
     assert!(reference.types.iter().any(|t| t.primitive_reference));
     assert!(
-        LoadedProgram::with_modules_and_object_root(&reference, &seed, &[core.clone()], &root)
-            .is_err()
+        LoadedProgram::with_modules_and_object_root(
+            &reference,
+            &seed,
+            std::slice::from_ref(&core),
+            &root
+        )
+        .is_err()
     );
     let program = LoadedProgram::with_modules_and_object_root(
         &reference,
@@ -1090,16 +1108,26 @@ fn type_attribute_owner_mutations_validate_target_rows() {
     for owner in [3u16, 35, 0xffe3, 0, 36, 71, 78] {
         let mut image = include_bytes!("fixtures/cli-nominal-extended/TypeAttributes.dll").to_vec();
         image[row..row + 2].copy_from_slice(&owner.to_le_bytes());
-        assert!(metadata_container::decode(&image).is_err(), "owner {owner:x}");
+        assert!(
+            metadata_container::decode(&image).is_err(),
+            "owner {owner:x}"
+        );
     }
     // HasCustomAttribute tag1, row1 is an ordinary Field, now supported.
     let mut image = include_bytes!("fixtures/cli-nominal-extended/TypeAttributes.dll").to_vec();
     image[row..row + 2].copy_from_slice(&33u16.to_le_bytes());
     let module = metadata_container::decode(&image).unwrap();
-    let retained = module.types.iter().flat_map(|t| &t.custom_attributes)
-        .filter(|a| a.target_token == Some(0x04000001)).collect::<Vec<_>>();
+    let retained = module
+        .types
+        .iter()
+        .flat_map(|t| &t.custom_attributes)
+        .filter(|a| a.target_token == Some(0x04000001))
+        .collect::<Vec<_>>();
     assert_eq!(retained.len(), 1);
-    assert_eq!(retained[0].arguments[1], neoclr::metadata::AttributeArgument::Int32(7));
+    assert_eq!(
+        retained[0].arguments[1],
+        neoclr::metadata::AttributeArgument::Int32(7)
+    );
 }
 
 #[test]
@@ -1262,9 +1290,13 @@ fn grapheme_storage_retains_utf8_values_and_managed_address_flows() {
         );
         assert!(!character.is_reference_type && character.fields.is_empty());
         let seed = fixture::grapheme_seed();
-        let program =
-            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone()], &root)
-                .unwrap();
+        let program = LoadedProgram::with_modules_and_object_root(
+            &app,
+            &seed,
+            std::slice::from_ref(&core),
+            &root,
+        )
+        .unwrap();
         program.verify().unwrap();
         let prefix = if namespace.is_empty() { "" } else { "System." };
         let copy = program
@@ -2412,9 +2444,13 @@ fn constructed_generic_calls_execute_raven_code() {
         ),
     ] {
         let (app, seed, core, root) = fixture::context(image);
-        let program =
-            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone()], &root)
-                .unwrap();
+        let program = LoadedProgram::with_modules_and_object_root(
+            &app,
+            &seed,
+            std::slice::from_ref(&core),
+            &root,
+        )
+        .unwrap();
         program.verify().unwrap();
         for name in ["ClassMain", "StructMain", "StaticMain"]
             .into_iter()
@@ -2562,7 +2598,7 @@ fn memory_view_declarations_and_generic_properties_execute() {
             let rejected = LoadedProgram::with_modules_and_object_root(
                 &invalid,
                 &seed,
-                &[core.clone()],
+                std::slice::from_ref(&core),
                 &root,
             )
             .and_then(|p| p.verify());
@@ -3160,7 +3196,12 @@ fn static_storage_initializers_preserve_cli_contracts() {
         ))
         .is_err()
     );
-    assert!(metadata_container::decode(include_bytes!("fixtures/cli-static-storage/BadInitializer.dll")).is_err());
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-static-storage/BadInitializer.dll"
+        ))
+        .is_err()
+    );
     let (bad, seed, core, root) =
         fixture::context(include_bytes!("fixtures/cli-static-storage/BadStore.dll"));
     let result = LoadedProgram::with_modules_and_object_root(&bad, &seed, &[core], &root);
@@ -3367,9 +3408,13 @@ fn closed_hierarchies_preserve_family_and_assembly_boundaries() {
                 .unwrap()
                 .is_closed_hierarchy
         );
-        let program =
-            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone()], &root)
-                .unwrap();
+        let program = LoadedProgram::with_modules_and_object_root(
+            &app,
+            &seed,
+            std::slice::from_ref(&core),
+            &root,
+        )
+        .unwrap();
         program.verify().unwrap();
         let main = program
             .resolve_function(&neoclr::assembler::parse_function_ref(entry).unwrap())
@@ -3436,12 +3481,14 @@ fn nested_generic_ownership_preserves_explicit_scopes_and_identity() {
     for name in ["Example.Owner`1.Frame", "Example.Owner`2.Frame"] {
         let frame = app.types.iter().find(|t| t.name == name).unwrap();
         assert_eq!(frame.generic_parameters.len(), 2);
-        assert!(frame
-            .origin
-            .as_ref()
-            .unwrap()
-            .declaring_type_token
-            .is_some());
+        assert!(
+            frame
+                .origin
+                .as_ref()
+                .unwrap()
+                .declaring_type_token
+                .is_some()
+        );
     }
     let deep = app
         .types
@@ -3511,8 +3558,12 @@ fn raven_pointer_storage_and_signature_flow_executes() {
 
 #[test]
 fn malformed_pointer_signatures_are_rejected() {
-    assert!(metadata_container::decode(include_bytes!(
-        "fixtures/cli-pointers/MixedPointerTargets.dll")).is_err());
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-pointers/MixedPointerTargets.dll"
+        ))
+        .is_err()
+    );
     for image in [
         include_bytes!("fixtures/cli-pointers/InvalidTarget.dll").as_slice(),
         include_bytes!("fixtures/cli-pointers/OutOfScope.dll").as_slice(),
@@ -3591,8 +3642,13 @@ fn nominal_type_constraints_preserve_class_and_interface_bounds() {
     let (app, seed, core, root) = fixture::context(include_bytes!(
         "fixtures/cli-nominal-constraints/NominalConstraints.dll"
     ));
-    let program =
-        LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone()], &root).unwrap();
+    let program = LoadedProgram::with_modules_and_object_root(
+        &app,
+        &seed,
+        std::slice::from_ref(&core),
+        &root,
+    )
+    .unwrap();
     program.verify().unwrap();
     for entry in ["ClassBoundMain()", "InterfaceBoundMain()"] {
         let function = program
@@ -3741,7 +3797,11 @@ fn self_in_constructed_interface_edges_preserves_implementation() {
         ),
     ] {
         let (app, seed, core, root) = fixture::context(image);
-        let related = app.types.iter().find(|t| t.name == "Example.Related").unwrap();
+        let related = app
+            .types
+            .iter()
+            .find(|t| t.name == "Example.Related")
+            .unwrap();
         let current = related
             .properties
             .iter()
@@ -3750,7 +3810,11 @@ fn self_in_constructed_interface_edges_preserves_implementation() {
         assert_eq!(current.ty, neoclr::metadata::Type::SelfType);
         assert!(current.instance && current.getter.is_some());
         if name == "Main()" {
-            let indexed = related.properties.iter().find(|p| p.name == "Item").unwrap();
+            let indexed = related
+                .properties
+                .iter()
+                .find(|p| p.name == "Item")
+                .unwrap();
             assert_eq!(indexed.parameters, vec![neoclr::metadata::Type::SelfType]);
         }
         let program =
@@ -3778,7 +3842,12 @@ fn self_interface_edge_requires_interface_owner() {
 
 #[test]
 fn self_interface_spec_cannot_own_executable_member() {
-    assert!(metadata_container::decode(include_bytes!("fixtures/cli-self-interfaces/InvalidMemberOwner.dll")).is_err());
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-self-interfaces/InvalidMemberOwner.dll"
+        ))
+        .is_err()
+    );
 }
 
 #[test]
@@ -3869,12 +3938,7 @@ fn generic_method_specs_preserve_forwarding_and_locals() {
     ));
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    for name in [
-        "Main()",
-        "DoubleMain()",
-        "InstanceMain()",
-        "OverloadMain()",
-    ] {
+    for name in ["Main()", "DoubleMain()", "InstanceMain()", "OverloadMain()"] {
         let entry = program
             .resolve_function(&neoclr::assembler::parse_function_ref(name).unwrap())
             .unwrap();
@@ -4303,7 +4367,9 @@ fn raven_parameter_defaults_survive_artifact_only_import() {
     let consumer = metadata_container::decode_modules(&[
         include_bytes!("fixtures/cli-parameter-defaults/RavenDefaultsConsumer.dll"),
         include_bytes!("fixtures/cli-parameter-defaults/RavenDefaults.dll"),
-    ]).unwrap().remove(0);
+    ])
+    .unwrap()
+    .remove(0);
     let (library, seed, core, root) = fixture::context(include_bytes!(
         "fixtures/cli-parameter-defaults/RavenDefaults.dll"
     ));
@@ -5006,7 +5072,7 @@ fn function_constraints_preserve_categories_and_execution() {
         let error = match LoadedProgram::with_modules_and_object_root(
             &invalid,
             &seed,
-            &[core.clone()],
+            std::slice::from_ref(&core),
             &root,
         ) {
             Ok(program) => program.verify().unwrap_err(),
@@ -5132,7 +5198,7 @@ fn function_return_projections_specialize_and_execute() {
         let error = match LoadedProgram::with_modules_and_object_root(
             &unconstrained,
             &seed,
-            &[core.clone()],
+            std::slice::from_ref(&core),
             &root,
         ) {
             Ok(program) => program.verify().unwrap_err(),
@@ -5217,7 +5283,7 @@ fn method_nominal_bounds_preserve_constraints_and_execution() {
         let error = match LoadedProgram::with_modules_and_object_root(
             &invalid,
             &seed,
-            &[core.clone()],
+            std::slice::from_ref(&core),
             &root,
         ) {
             Ok(program) => program.verify().unwrap_err(),
@@ -5534,9 +5600,13 @@ fn projected_boxing_preserves_specialized_value_and_reference_semantics() {
         ),
     ] {
         let (app, seed, core, root) = fixture::context(image);
-        let program =
-            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone()], &root)
-                .unwrap();
+        let program = LoadedProgram::with_modules_and_object_root(
+            &app,
+            &seed,
+            std::slice::from_ref(&core),
+            &root,
+        )
+        .unwrap();
         program.verify().unwrap();
         for name in ["Main", "Owner", "Reference", "Null", "Mismatch"] {
             let function = program
@@ -5610,10 +5680,12 @@ fn generic_explicit_interfaces_preserve_constructed_slots() {
 
 #[test]
 fn local_enum_foundation_is_reference_but_concrete_enum_is_value() {
-    assert!(metadata_container::decode(include_bytes!(
-        "fixtures/cli-enum-foundation/InvalidFoundation.dll"
-    ))
-    .is_err());
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-enum-foundation/InvalidFoundation.dll"
+        ))
+        .is_err()
+    );
     for (image, namespace) in [
         (
             include_bytes!("fixtures/cli-enum-foundation/EnumFoundation.dll").as_slice(),
@@ -5686,9 +5758,12 @@ fn method_scoped_constructed_owner_executes() {
         include_bytes!("fixtures/cli-method-scoped-owner/WrongCallableScope.dll").as_slice(),
     ] {
         if let Ok(invalid) = metadata_container::decode(image) {
-            if let Ok(program) =
-                LoadedProgram::with_modules_and_object_root(&invalid, &seed, &[core.clone()], &root)
-            {
+            if let Ok(program) = LoadedProgram::with_modules_and_object_root(
+                &invalid,
+                &seed,
+                std::slice::from_ref(&core),
+                &root,
+            ) {
                 assert!(program.verify().is_err(), "out-of-scope MVAR accepted");
             }
         }
@@ -5724,10 +5799,12 @@ fn source_owned_object_boxing_preserves_root_identity() {
 
 #[test]
 fn implicit_owned_core_bases_preserve_type_semantics() {
-    assert!(metadata_container::decode(include_bytes!(
-        "fixtures/cli-owned-bases/InvalidInitMarker.dll"
-    ))
-    .is_err());
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-owned-bases/InvalidInitMarker.dll"
+        ))
+        .is_err()
+    );
     for (image, namespace) in [
         (
             include_bytes!("fixtures/cli-owned-bases/OwnedBases.dll").as_slice(),
@@ -5753,13 +5830,14 @@ fn implicit_owned_core_bases_preserve_type_semantics() {
                 .unwrap()
                 .is_reference_type
         );
-        assert!(app
-            .types
-            .iter()
-            .find(|t| t.name == "Example.Choice")
-            .unwrap()
-            .enum_info
-            .is_some());
+        assert!(
+            app.types
+                .iter()
+                .find(|t| t.name == "Example.Choice")
+                .unwrap()
+                .enum_info
+                .is_some()
+        );
         let host = fixture::owned_root_consumer(&app, namespace);
         let program =
             LoadedProgram::with_modules_and_object_root(&host, &seed, &[app], &root).unwrap();
@@ -5809,9 +5887,13 @@ fn owned_string_casts_preserve_null_and_failure_semantics() {
             } else {
                 format!("{namespace}.{name}")
             };
-            let program =
-                LoadedProgram::with_modules_and_object_root(&host, &seed, &[app.clone()], &root)
-                    .unwrap();
+            let program = LoadedProgram::with_modules_and_object_root(
+                &host,
+                &seed,
+                std::slice::from_ref(&app),
+                &root,
+            )
+            .unwrap();
             program.verify().unwrap();
             let entry = program
                 .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
@@ -5836,25 +5918,41 @@ fn self_property_requires_interface_owner() {
         "fixtures/cli-self-interfaces/InvalidPropertyOwner.dll"
     ))
     .unwrap_err();
-    assert!(error.to_string().contains("Self property requires interface owner"));
+    assert!(
+        error
+            .to_string()
+            .contains("Self property requires interface owner")
+    );
 }
 
 #[test]
 fn array_constructed_members_execute() {
     let (app, seed, core, root) = fixture::context(include_bytes!(
-        "fixtures/cli-array-members/ArrayMembers.dll"));
+        "fixtures/cli-array-members/ArrayMembers.dll"
+    ));
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    let entry = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-    assert_eq!(entry.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    let entry = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        entry.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 
     let (app, seed, root) = fixture::owned_root_context(include_bytes!(
-        "fixtures/cli-array-members/RavenArrayMembers.dll"));
+        "fixtures/cli-array-members/RavenArrayMembers.dll"
+    ));
     let host = fixture::owned_root_consumer(&app, "System");
     let program = LoadedProgram::with_modules_and_object_root(&host, &seed, &[app], &root).unwrap();
     program.verify().unwrap();
-    let entry = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-    assert_eq!(entry.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    let entry = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        entry.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
@@ -5866,7 +5964,8 @@ fn array_backing_metadata_rejects_invalid_selection_and_storage() {
         assert!(metadata_container::decode(image).is_err());
     }
     let (app, seed, core, root) = fixture::context(include_bytes!(
-        "fixtures/cli-array-members/PublicBackingStorage.dll"));
+        "fixtures/cli-array-members/PublicBackingStorage.dll"
+    ));
     assert!(LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).is_err());
 }
 
@@ -5876,16 +5975,35 @@ mod pointer_equality_fixture;
 #[test]
 fn pointer_equality_and_branches_preserve_address_semantics() {
     for (image, prefix) in [
-        (include_bytes!("fixtures/cli-pointers/Pointers.dll").as_slice(), ""),
-        (include_bytes!("fixtures/cli-pointers/RavenPointers.dll").as_slice(), "Example."),
+        (
+            include_bytes!("fixtures/cli-pointers/Pointers.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-pointers/RavenPointers.dll").as_slice(),
+            "Example.",
+        ),
     ] {
         let (library, seed, core, root) = fixture::context(image);
         for name in ["Equal", "BranchEqual", "BranchNotEqual"] {
             let host = pointer_equality_fixture::caller(&library, prefix, name);
-            let program = LoadedProgram::with_modules_and_object_root(&host, &seed, &[core.clone(), library.clone()], &root).unwrap();
+            let program = LoadedProgram::with_modules_and_object_root(
+                &host,
+                &seed,
+                &[core.clone(), library.clone()],
+                &root,
+            )
+            .unwrap();
             program.verify().unwrap();
-            let main = program.resolve_function(&neoclr::assembler::parse_function_ref("PointerHostMain()").unwrap()).unwrap();
-            assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+            let main = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref("PointerHostMain()").unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                main.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
         }
     }
 }
@@ -5894,19 +6012,43 @@ fn pointer_equality_and_branches_preserve_address_semantics() {
 fn imported_generic_class_and_struct_signatures_resolve() {
     let provider = include_bytes!("fixtures/cli-imported-generics/GenericProvider.dll").as_slice();
     for (consumer, entry) in [
-        (include_bytes!("fixtures/cli-imported-generics/GenericForward.dll").as_slice(), "Main"),
-        (include_bytes!("fixtures/cli-imported-generics/RavenGenericForward.dll").as_slice(), "GenericConsumer.Main"),
+        (
+            include_bytes!("fixtures/cli-imported-generics/GenericForward.dll").as_slice(),
+            "Main",
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-generics/RavenGenericForward.dll").as_slice(),
+            "GenericConsumer.Main",
+        ),
     ] {
         for images in [[consumer, provider], [provider, consumer]] {
             let modules = metadata_container::decode_modules(&images).unwrap();
-            let app = modules.iter().find(|m| m.name != "GenericProvider").unwrap();
+            let app = modules
+                .iter()
+                .find(|m| m.name != "GenericProvider")
+                .unwrap();
             let (_, seed, core, root) = fixture::context(provider);
-            let mut dependencies = modules.iter().filter(|m| m.name == "GenericProvider").cloned().collect::<Vec<_>>();
+            let mut dependencies = modules
+                .iter()
+                .filter(|m| m.name == "GenericProvider")
+                .cloned()
+                .collect::<Vec<_>>();
             dependencies.push(core);
-            let program = LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root).unwrap();
+            let program =
+                LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root)
+                    .unwrap();
             program.verify().unwrap();
-            assert_eq!(program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{entry}()")).unwrap()).unwrap()
-                .invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+            assert_eq!(
+                program
+                    .resolve_function(
+                        &neoclr::assembler::parse_function_ref(&format!("{entry}()")).unwrap()
+                    )
+                    .unwrap()
+                    .invoke(vec![], Limits::default())
+                    .unwrap()
+                    .value,
+                Value::Int32(42)
+            );
         }
         assert!(metadata_container::decode_modules(&[consumer]).is_err());
     }
@@ -5925,29 +6067,52 @@ fn malformed_imported_generic_signatures_are_rejected() {
 
 #[test]
 fn imported_constructed_methods_execute() {
-    let provider = include_bytes!("fixtures/cli-imported-methods/ConstructedProvider.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-imported-methods/ConstructedProvider.dll").as_slice();
     for (consumer, prefix) in [
-        (include_bytes!("fixtures/cli-imported-methods/ConstructedConsumer.dll").as_slice(), ""),
-        (include_bytes!("fixtures/cli-imported-methods/RavenConstructedConsumer.dll").as_slice(), "ImportedMethods."),
+        (
+            include_bytes!("fixtures/cli-imported-methods/ConstructedConsumer.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-methods/RavenConstructedConsumer.dll").as_slice(),
+            "ImportedMethods.",
+        ),
     ] {
         let (_, seed, core, root) = fixture::context(provider);
         let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
         let app = modules.remove(0);
         modules.push(core);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
         program.verify().unwrap();
         for entry in ["Main", "InstanceMain"] {
-            assert_eq!(program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{prefix}{entry}()")).unwrap()).unwrap()
-                .invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+            assert_eq!(
+                program
+                    .resolve_function(
+                        &neoclr::assembler::parse_function_ref(&format!("{prefix}{entry}()"))
+                            .unwrap()
+                    )
+                    .unwrap()
+                    .invoke(vec![], Limits::default())
+                    .unwrap()
+                    .value,
+                Value::Int32(42)
+            );
         }
     }
 }
 
 #[test]
 fn imported_constructed_method_requires_matching_provider_member() {
-    let provider = include_bytes!("fixtures/cli-imported-methods/ConstructedProvider.dll").as_slice();
-    let mut consumer = include_bytes!("fixtures/cli-imported-methods/ConstructedConsumer.dll").to_vec();
-    let name = consumer.windows(9).position(|bytes| bytes == b"Identity\0").unwrap();
+    let provider =
+        include_bytes!("fixtures/cli-imported-methods/ConstructedProvider.dll").as_slice();
+    let mut consumer =
+        include_bytes!("fixtures/cli-imported-methods/ConstructedConsumer.dll").to_vec();
+    let name = consumer
+        .windows(9)
+        .position(|bytes| bytes == b"Identity\0")
+        .unwrap();
     consumer[name..name + 8].copy_from_slice(b"Missingx");
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[&consumer, provider]).unwrap();
@@ -5964,10 +6129,18 @@ fn imported_nominal_field_storage_executes() {
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
-    assert_eq!(program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap()
-        .invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    assert_eq!(
+        program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+            .unwrap()
+            .invoke(vec![], Limits::default())
+            .unwrap()
+            .value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
@@ -6026,8 +6199,7 @@ fn imported_field_members_reject_changed_provider_contracts() {
         ),
     ] {
         let error = metadata_container::decode_modules(&[consumer, provider])
-            .err()
-            .expect("invalid field contract admitted");
+            .expect_err("invalid field contract admitted");
         assert!(error.to_string().contains(expected), "{error}");
     }
 }
@@ -6128,8 +6300,7 @@ fn imported_nongeneric_constructors_require_instance_void_signature() {
         include_bytes!("fixtures/cli-imported-constructors/ReturningConstructor.dll").as_slice(),
     ] {
         let error = metadata_container::decode_modules(&[malformed, provider])
-            .err()
-            .expect("invalid constructor accepted");
+            .expect_err("invalid constructor accepted");
         assert!(
             error
                 .to_string()
@@ -6370,13 +6541,15 @@ fn imported_runtime_type_handles_execute() {
     let provider = include_bytes!("fixtures/cli-type-handle/TypeHandleBinding.dll").as_slice();
     let consumer = include_bytes!("fixtures/cli-type-handle/ImportedTypeHandles.dll").as_slice();
     assert!(metadata_container::decode_modules(&[consumer]).is_err());
-    let wrong = include_bytes!("fixtures/cli-type-handle/ImportedHandleWrongCategory.dll").as_slice();
+    let wrong =
+        include_bytes!("fixtures/cli-type-handle/ImportedHandleWrongCategory.dll").as_slice();
     assert!(metadata_container::decode_modules(&[wrong, provider]).is_err());
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
     let function = program
         .resolve_function(&neoclr::assembler::parse_function_ref("ImportedMain()").unwrap())
@@ -6389,21 +6562,38 @@ fn imported_runtime_type_handles_execute() {
 
 #[test]
 fn ordinary_parameter_attributes_preserve_imported_enums() {
-    let provider = include_bytes!("fixtures/cli-parameter-attributes/ParameterAttributeProvider.dll").as_slice();
-    let consumer = include_bytes!("fixtures/cli-parameter-attributes/ParameterAttributeConsumer.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-parameter-attributes/ParameterAttributeProvider.dll")
+            .as_slice();
+    let consumer =
+        include_bytes!("fixtures/cli-parameter-attributes/ParameterAttributeConsumer.dll")
+            .as_slice();
     let wrong = include_bytes!("fixtures/cli-parameter-attributes/NonEnumProvider.dll").as_slice();
     assert!(metadata_container::decode_modules(&[consumer, wrong]).is_err());
     assert!(metadata_container::decode_modules(&[consumer]).is_err());
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
-    let annotated = app.functions.iter().find(|f| f.name == "Annotated").unwrap();
+    let annotated = app
+        .functions
+        .iter()
+        .find(|f| f.name == "Annotated")
+        .unwrap();
     let attribute = &annotated.custom_attributes[0];
-    assert_eq!(attribute.target_token, Some(annotated.origin.as_ref().unwrap().parameter_tokens[0]));
-    assert_eq!(attribute.arguments, vec![neoclr::metadata::AttributeArgument::Int32(42)]);
-    assert!(matches!(&attribute.constructor.parameters[0], neoclr::metadata::Type::Scoped { name, .. } if name == "Example.Choice"));
+    assert_eq!(
+        attribute.target_token,
+        Some(annotated.origin.as_ref().unwrap().parameter_tokens[0])
+    );
+    assert_eq!(
+        attribute.arguments,
+        vec![neoclr::metadata::AttributeArgument::Int32(42)]
+    );
+    assert!(
+        matches!(&attribute.constructor.parameters[0], neoclr::metadata::Type::Scoped { name, .. } if name == "Example.Choice")
+    );
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
     let main = program
         .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
@@ -6416,22 +6606,38 @@ fn ordinary_parameter_attributes_preserve_imported_enums() {
 
 #[test]
 fn generic_virtual_methodspec_preserves_dispatch() {
-    assert!(metadata_container::decode(include_bytes!("fixtures/cli-generic-virtual/StaticCallvirt.dll")).is_err());
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-generic-virtual/StaticCallvirt.dll"
+        ))
+        .is_err()
+    );
     let image = include_bytes!("fixtures/cli-generic-virtual/GenericVirtual.dll");
     let (app, seed, core, root) = fixture::context(image);
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
     for name in ["Main", "Direct"] {
-        let function = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-        assert_eq!(function.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        let function = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            function.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
-    let function = program.resolve_function(&neoclr::assembler::parse_function_ref("Null()").unwrap()).unwrap();
-    assert_eq!(function.invoke(vec![], Limits::default()).unwrap_err().code, neoclr::FaultCode::NullReference);
+    let function = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Null()").unwrap())
+        .unwrap();
+    assert_eq!(
+        function.invoke(vec![], Limits::default()).unwrap_err().code,
+        neoclr::FaultCode::NullReference
+    );
 }
 
 #[test]
 fn imported_generic_global_calls_execute() {
-    let provider = include_bytes!("fixtures/cli-imported-generic-calls/GenericCallProvider.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-imported-generic-calls/GenericCallProvider.dll").as_slice();
     for invalid in [
         include_bytes!("fixtures/cli-imported-generic-calls/MissingMethodSpec.dll").as_slice(),
         include_bytes!("fixtures/cli-imported-generic-calls/WrongArity.dll").as_slice(),
@@ -6439,27 +6645,50 @@ fn imported_generic_global_calls_execute() {
         assert!(metadata_container::decode_modules(&[invalid, provider]).is_err());
     }
     for (consumer, entries) in [
-        (include_bytes!("fixtures/cli-imported-generic-calls/GenericCallConsumer.dll").as_slice(), &["Main", "Direct"][..]),
-        (include_bytes!("fixtures/cli-imported-generic-calls/RavenGenericCalls.dll").as_slice(), &["ImportedGenericCalls.Main"][..]),
+        (
+            include_bytes!("fixtures/cli-imported-generic-calls/GenericCallConsumer.dll")
+                .as_slice(),
+            &["Main", "Direct"][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-generic-calls/RavenGenericCalls.dll").as_slice(),
+            &["ImportedGenericCalls.Main"][..],
+        ),
     ] {
         let (_, seed, core, root) = fixture::context(provider);
         let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
         let app = modules.remove(0);
         modules.push(core);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
         program.verify().unwrap();
         for name in entries {
-            let function = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-            assert_eq!(function.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+            let function = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                function.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
         }
         if let Some(index) = app.functions.iter().position(|f| f.name == "Direct") {
             let mut mismatched = app.clone();
-            let target = mismatched.functions[index].body.iter_mut().find_map(|op| match op {
-                neoclr::metadata::Instruction::Call(target) if target.import.is_some() => Some(target),
-                _ => None,
-            }).unwrap();
+            let target = mismatched.functions[index]
+                .body
+                .iter_mut()
+                .find_map(|op| match op {
+                    neoclr::metadata::Instruction::Call(target) if target.import.is_some() => {
+                        Some(target)
+                    }
+                    _ => None,
+                })
+                .unwrap();
             target.import.as_mut().unwrap().returns = neoclr::metadata::Type::Boolean;
-            if let Ok(program) = LoadedProgram::with_modules_and_object_root(&mismatched, &seed, &modules, &root) {
+            if let Ok(program) =
+                LoadedProgram::with_modules_and_object_root(&mismatched, &seed, &modules, &root)
+            {
                 assert!(program.verify().is_err());
             }
         }
@@ -6468,7 +6697,9 @@ fn imported_generic_global_calls_execute() {
 
 #[test]
 fn imported_generic_interface_calls_execute() {
-    let provider = include_bytes!("fixtures/cli-imported-generic-interface/GenericInterfaceProvider.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-imported-generic-interface/GenericInterfaceProvider.dll")
+            .as_slice();
     for invalid in [
         include_bytes!("fixtures/cli-imported-generic-interface/MissingMethodSpec.dll").as_slice(),
         include_bytes!("fixtures/cli-imported-generic-interface/WrongArity.dll").as_slice(),
@@ -6476,31 +6707,62 @@ fn imported_generic_interface_calls_execute() {
         assert!(metadata_container::decode_modules(&[invalid, provider]).is_err());
     }
     for (consumer, entries) in [
-        (include_bytes!("fixtures/cli-imported-generic-interface/GenericInterfaceConsumer.dll").as_slice(), &["Main", "Direct"][..]),
-        (include_bytes!("fixtures/cli-imported-generic-interface/RavenGenericInterface.dll").as_slice(), &["ImportedGenericInterface.Main"][..]),
+        (
+            include_bytes!("fixtures/cli-imported-generic-interface/GenericInterfaceConsumer.dll")
+                .as_slice(),
+            &["Main", "Direct"][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-generic-interface/RavenGenericInterface.dll")
+                .as_slice(),
+            &["ImportedGenericInterface.Main"][..],
+        ),
     ] {
         let (_, seed, core, root) = fixture::context(provider);
         let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
         let app = modules.remove(0);
         modules.push(core);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
         program.verify().unwrap();
         for name in entries {
-            let function = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-            assert_eq!(function.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+            let function = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                function.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
         }
         if entries.contains(&"Direct") {
-            let function = program.resolve_function(&neoclr::assembler::parse_function_ref("Null()").unwrap()).unwrap();
-            assert_eq!(function.invoke(vec![], Limits::default()).unwrap_err().code, neoclr::FaultCode::NullReference);
+            let function = program
+                .resolve_function(&neoclr::assembler::parse_function_ref("Null()").unwrap())
+                .unwrap();
+            assert_eq!(
+                function.invoke(vec![], Limits::default()).unwrap_err().code,
+                neoclr::FaultCode::NullReference
+            );
         }
         if let Some(index) = app.functions.iter().position(|f| f.name == "Direct") {
             let mut mismatched = app.clone();
-            let target = mismatched.functions[index].body.iter_mut().find_map(|op| match op {
-                neoclr::metadata::Instruction::CallVirtual(target) if target.import.is_some() => Some(target),
-                _ => None,
-            }).unwrap();
+            let target = mismatched.functions[index]
+                .body
+                .iter_mut()
+                .find_map(|op| match op {
+                    neoclr::metadata::Instruction::CallVirtual(target)
+                        if target.import.is_some() =>
+                    {
+                        Some(target)
+                    }
+                    _ => None,
+                })
+                .unwrap();
             target.import.as_mut().unwrap().returns = neoclr::metadata::Type::Boolean;
-            if let Ok(program) = LoadedProgram::with_modules_and_object_root(&mismatched, &seed, &modules, &root) {
+            if let Ok(program) =
+                LoadedProgram::with_modules_and_object_root(&mismatched, &seed, &modules, &root)
+            {
                 assert!(program.verify().is_err());
             }
         }
@@ -6509,7 +6771,8 @@ fn imported_generic_interface_calls_execute() {
 
 #[test]
 fn imported_generic_class_calls_execute() {
-    let provider = include_bytes!("fixtures/cli-imported-generic-class/GenericClassProvider.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-imported-generic-class/GenericClassProvider.dll").as_slice();
     for invalid in [
         include_bytes!("fixtures/cli-imported-generic-class/MissingMethodSpec.dll").as_slice(),
         include_bytes!("fixtures/cli-imported-generic-class/WrongArity.dll").as_slice(),
@@ -6517,31 +6780,61 @@ fn imported_generic_class_calls_execute() {
         assert!(metadata_container::decode_modules(&[invalid, provider]).is_err());
     }
     for (consumer, entries) in [
-        (include_bytes!("fixtures/cli-imported-generic-class/GenericClassConsumer.dll").as_slice(), &["Main", "Direct", "Static", "DirectCall", "Final"][..]),
-        (include_bytes!("fixtures/cli-imported-generic-class/RavenGenericClass.dll").as_slice(), &["ImportedGenericClass.Main"][..]),
+        (
+            include_bytes!("fixtures/cli-imported-generic-class/GenericClassConsumer.dll")
+                .as_slice(),
+            &["Main", "Direct", "Static", "DirectCall", "Final"][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-generic-class/RavenGenericClass.dll").as_slice(),
+            &["ImportedGenericClass.Main"][..],
+        ),
     ] {
         let (_, seed, core, root) = fixture::context(provider);
         let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
         let app = modules.remove(0);
         modules.push(core);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
         program.verify().unwrap();
         for name in entries {
-            let function = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-            assert_eq!(function.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+            let function = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                function.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
         }
         if entries.contains(&"Direct") {
-            let function = program.resolve_function(&neoclr::assembler::parse_function_ref("Null()").unwrap()).unwrap();
-            assert_eq!(function.invoke(vec![], Limits::default()).unwrap_err().code, neoclr::FaultCode::NullReference);
+            let function = program
+                .resolve_function(&neoclr::assembler::parse_function_ref("Null()").unwrap())
+                .unwrap();
+            assert_eq!(
+                function.invoke(vec![], Limits::default()).unwrap_err().code,
+                neoclr::FaultCode::NullReference
+            );
         }
         if let Some(index) = app.functions.iter().position(|f| f.name == "Direct") {
             let mut mismatched = app.clone();
-            let target = mismatched.functions[index].body.iter_mut().find_map(|op| match op {
-                neoclr::metadata::Instruction::CallVirtual(target) if target.import.is_some() => Some(target),
-                _ => None,
-            }).unwrap();
+            let target = mismatched.functions[index]
+                .body
+                .iter_mut()
+                .find_map(|op| match op {
+                    neoclr::metadata::Instruction::CallVirtual(target)
+                        if target.import.is_some() =>
+                    {
+                        Some(target)
+                    }
+                    _ => None,
+                })
+                .unwrap();
             target.import.as_mut().unwrap().returns = neoclr::metadata::Type::Boolean;
-            if let Ok(program) = LoadedProgram::with_modules_and_object_root(&mismatched, &seed, &modules, &root) {
+            if let Ok(program) =
+                LoadedProgram::with_modules_and_object_root(&mismatched, &seed, &modules, &root)
+            {
                 assert!(program.verify().is_err());
             }
         }
@@ -6550,7 +6843,9 @@ fn imported_generic_class_calls_execute() {
 
 #[test]
 fn constructed_generic_method_scopes_execute() {
-    let provider = include_bytes!("fixtures/cli-constructed-generic-methods/ConstructedMethodProvider.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-constructed-generic-methods/ConstructedMethodProvider.dll")
+            .as_slice();
     for invalid in [
         include_bytes!("fixtures/cli-constructed-generic-methods/MissingMethodSpec.dll").as_slice(),
         include_bytes!("fixtures/cli-constructed-generic-methods/WrongArity.dll").as_slice(),
@@ -6558,139 +6853,271 @@ fn constructed_generic_method_scopes_execute() {
         assert!(metadata_container::decode_modules(&[invalid, provider]).is_err());
     }
     for (consumer, entries) in [
-        (include_bytes!("fixtures/cli-constructed-generic-methods/ConstructedMethodConsumer.dll").as_slice(), &["Pick", "Choose", "Echo", "Local"][..]),
-        (include_bytes!("fixtures/cli-constructed-generic-methods/RavenConstructedMethods.dll").as_slice(), &["ConstructedGenericMethods.Main"][..]),
+        (
+            include_bytes!(
+                "fixtures/cli-constructed-generic-methods/ConstructedMethodConsumer.dll"
+            )
+            .as_slice(),
+            &["Pick", "Choose", "Echo", "Local"][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-constructed-generic-methods/RavenConstructedMethods.dll")
+                .as_slice(),
+            &["ConstructedGenericMethods.Main"][..],
+        ),
     ] {
         let (_, seed, core, root) = fixture::context(provider);
         let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
         let app = modules.remove(0);
         modules.push(core);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
         program.verify().unwrap();
         for name in entries {
-            let function = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-            assert_eq!(function.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+            let function = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                function.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
         }
     }
 }
 
 #[test]
 fn constructed_generic_interface_dispatch_execute() {
-    let provider = include_bytes!("fixtures/cli-constructed-generic-interfaces/ConstructedInterfaceProvider.dll").as_slice();
+    let provider = include_bytes!(
+        "fixtures/cli-constructed-generic-interfaces/ConstructedInterfaceProvider.dll"
+    )
+    .as_slice();
     for invalid in [
-        include_bytes!("fixtures/cli-constructed-generic-interfaces/MissingMethodSpec.dll").as_slice(),
+        include_bytes!("fixtures/cli-constructed-generic-interfaces/MissingMethodSpec.dll")
+            .as_slice(),
         include_bytes!("fixtures/cli-constructed-generic-interfaces/WrongArity.dll").as_slice(),
     ] {
         assert!(metadata_container::decode_modules(&[invalid, provider]).is_err());
     }
     for (consumer, entries) in [
-        (include_bytes!("fixtures/cli-constructed-generic-interfaces/ConstructedInterfaceConsumer.dll").as_slice(), &["Pick", "Choose", "Local"][..]),
-        (include_bytes!("fixtures/cli-constructed-generic-interfaces/RavenConstructedInterfaces.dll").as_slice(), &["ConstructedGenericInterfaces.Main"][..]),
+        (
+            include_bytes!(
+                "fixtures/cli-constructed-generic-interfaces/ConstructedInterfaceConsumer.dll"
+            )
+            .as_slice(),
+            &["Pick", "Choose", "Local"][..],
+        ),
+        (
+            include_bytes!(
+                "fixtures/cli-constructed-generic-interfaces/RavenConstructedInterfaces.dll"
+            )
+            .as_slice(),
+            &["ConstructedGenericInterfaces.Main"][..],
+        ),
     ] {
         let (_, seed, core, root) = fixture::context(provider);
         let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
         let app = modules.remove(0);
         modules.push(core);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
         program.verify().unwrap();
         if entries.contains(&"Local") {
-            let function = program.resolve_function(&neoclr::assembler::parse_function_ref("Null()").unwrap()).unwrap();
-            assert_eq!(function.invoke(vec![], Limits::default()).unwrap_err().code, neoclr::FaultCode::NullReference);
+            let function = program
+                .resolve_function(&neoclr::assembler::parse_function_ref("Null()").unwrap())
+                .unwrap();
+            assert_eq!(
+                function.invoke(vec![], Limits::default()).unwrap_err().code,
+                neoclr::FaultCode::NullReference
+            );
         }
         for name in entries {
-            let function = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-            assert_eq!(function.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+            let function = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                function.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
         }
     }
 }
 
 #[test]
 fn imported_generic_value_receivers_execute() {
-    let provider = include_bytes!("fixtures/cli-generic-value-receivers/GenericValueProvider.dll").as_slice();
-    let invalid = include_bytes!("fixtures/cli-generic-value-receivers/ValueInsteadOfAddress.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-generic-value-receivers/GenericValueProvider.dll").as_slice();
+    let invalid =
+        include_bytes!("fixtures/cli-generic-value-receivers/ValueInsteadOfAddress.dll").as_slice();
     assert!(metadata_container::decode_modules(&[invalid, provider]).is_err());
     for (consumer, entries) in [
-        (include_bytes!("fixtures/cli-generic-value-receivers/GenericValueConsumer.dll").as_slice(), &["Main", "Generic"][..]),
-        (include_bytes!("fixtures/cli-generic-value-receivers/RavenGenericValues.dll").as_slice(), &["GenericValueReceivers.Main"][..]),
+        (
+            include_bytes!("fixtures/cli-generic-value-receivers/GenericValueConsumer.dll")
+                .as_slice(),
+            &["Main", "Generic"][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-generic-value-receivers/RavenGenericValues.dll")
+                .as_slice(),
+            &["GenericValueReceivers.Main"][..],
+        ),
     ] {
         let (_, seed, core, root) = fixture::context(provider);
         let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
         let app = modules.remove(0);
         modules.push(core);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
         program.verify().unwrap();
         for name in entries {
-            let function = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-            assert_eq!(function.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+            let function = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                function.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
         }
     }
 }
 
 #[test]
 fn imported_constructed_type_tokens_preserve_identity() {
-    let provider = include_bytes!("fixtures/cli-imported-constructed-tokens/ConstructedTokenProvider.dll").as_slice();
-    let consumer = include_bytes!("fixtures/cli-imported-constructed-tokens/ConstructedTokenConsumer.dll").as_slice();
-    let bad = include_bytes!("fixtures/cli-imported-constructed-tokens/MissingTypeSpec.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-imported-constructed-tokens/ConstructedTokenProvider.dll")
+            .as_slice();
+    let consumer =
+        include_bytes!("fixtures/cli-imported-constructed-tokens/ConstructedTokenConsumer.dll")
+            .as_slice();
+    let bad =
+        include_bytes!("fixtures/cli-imported-constructed-tokens/MissingTypeSpec.dll").as_slice();
     assert!(metadata_container::decode_modules(&[bad, provider]).is_err());
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
-    let app = modules.remove(0); modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let app = modules.remove(0);
+    modules.push(core);
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
     let mut identities = Vec::new();
     for name in ["BoxInt", "BoxDouble", "CellInt", "Closed"] {
-        let function = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-        let Value::RuntimeTypeHandle(descriptor) = function.invoke(vec![], Limits::default()).unwrap().value else { panic!("expected type handle"); };
-        let neoclr::TypeIdentity::Definition { definition, arguments } = &descriptor.identity else { panic!("expected nominal identity"); };
+        let function = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        let Value::RuntimeTypeHandle(descriptor) =
+            function.invoke(vec![], Limits::default()).unwrap().value
+        else {
+            panic!("expected type handle");
+        };
+        let neoclr::TypeIdentity::Definition {
+            definition,
+            arguments,
+        } = &descriptor.identity
+        else {
+            panic!("expected nominal identity");
+        };
         assert_eq!(definition.module, "ConstructedTokenProvider");
         assert_eq!(arguments.len(), 1);
-        if name == "Closed" { assert_eq!(descriptor.identity, identities[0]); }
-        else { assert!(!identities.contains(&descriptor.identity)); }
+        if name == "Closed" {
+            assert_eq!(descriptor.identity, identities[0]);
+        } else {
+            assert!(!identities.contains(&descriptor.identity));
+        }
         identities.push(descriptor.identity.clone());
     }
 }
 
 #[test]
 fn imported_constructed_value_isinst_preserves_box_identity() {
-    let provider = include_bytes!("fixtures/cli-imported-constructed-isinst/ConstructedIsinstProvider.dll").as_slice();
-    let bad = include_bytes!("fixtures/cli-imported-constructed-isinst/MissingTypeSpec.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-imported-constructed-isinst/ConstructedIsinstProvider.dll")
+            .as_slice();
+    let bad =
+        include_bytes!("fixtures/cli-imported-constructed-isinst/MissingTypeSpec.dll").as_slice();
     assert!(metadata_container::decode_modules(&[bad, provider]).is_err());
     for (consumer, entries) in [
-        (include_bytes!("fixtures/cli-imported-constructed-isinst/ImportedConstructedIsinst.dll").as_slice(), &["Main", "Null", "Mismatch"][..]),
-        (include_bytes!("fixtures/cli-imported-constructed-isinst/RavenImportedIsinst.dll").as_slice(), &["ImportedConstructedIsinst.Main", "ImportedConstructedIsinst.Null", "ImportedConstructedIsinst.Mismatch"][..]),
+        (
+            include_bytes!(
+                "fixtures/cli-imported-constructed-isinst/ImportedConstructedIsinst.dll"
+            )
+            .as_slice(),
+            &["Main", "Null", "Mismatch"][..],
+        ),
+        (
+            include_bytes!("fixtures/cli-imported-constructed-isinst/RavenImportedIsinst.dll")
+                .as_slice(),
+            &[
+                "ImportedConstructedIsinst.Main",
+                "ImportedConstructedIsinst.Null",
+                "ImportedConstructedIsinst.Mismatch",
+            ][..],
+        ),
     ] {
         let (_, seed, core, root) = fixture::context(provider);
         let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
-        let app = modules.remove(0); modules.push(core);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+        let app = modules.remove(0);
+        modules.push(core);
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
         program.verify().unwrap();
         for name in entries {
-            let function = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-            assert_eq!(function.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+            let function = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                function.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
         }
     }
 }
 
 #[test]
 fn ordinary_return_attributes_preserve_imported_enums() {
-    let provider = include_bytes!("fixtures/cli-return-attributes/ReturnAttributeProvider.dll").as_slice();
-    let consumer = include_bytes!("fixtures/cli-return-attributes/ReturnAttributeConsumer.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-return-attributes/ReturnAttributeProvider.dll").as_slice();
+    let consumer =
+        include_bytes!("fixtures/cli-return-attributes/ReturnAttributeConsumer.dll").as_slice();
     let wrong = include_bytes!("fixtures/cli-return-attributes/NonEnumProvider.dll").as_slice();
     assert!(metadata_container::decode_modules(&[consumer, wrong]).is_err());
     assert!(metadata_container::decode_modules(&[consumer]).is_err());
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
-    let annotated = app.functions.iter().find(|f| f.name == "Annotated").unwrap();
+    let annotated = app
+        .functions
+        .iter()
+        .find(|f| f.name == "Annotated")
+        .unwrap();
     let origin = annotated.origin.as_ref().unwrap();
     assert_eq!(annotated.custom_attributes.len(), 2);
-    for (token, value) in [(origin.return_token.unwrap(), 7), (origin.parameter_tokens[0], 42)] {
-        let attribute = annotated.custom_attributes.iter().find(|a| a.target_token == Some(token)).unwrap();
-        assert_eq!(attribute.arguments, vec![neoclr::metadata::AttributeArgument::Int32(value)]);
-        assert!(matches!(&attribute.constructor.parameters[0], neoclr::metadata::Type::Scoped { name, .. } if name == "Example.Choice"));
+    for (token, value) in [
+        (origin.return_token.unwrap(), 7),
+        (origin.parameter_tokens[0], 42),
+    ] {
+        let attribute = annotated
+            .custom_attributes
+            .iter()
+            .find(|a| a.target_token == Some(token))
+            .unwrap();
+        assert_eq!(
+            attribute.arguments,
+            vec![neoclr::metadata::AttributeArgument::Int32(value)]
+        );
+        assert!(
+            matches!(&attribute.constructor.parameters[0], neoclr::metadata::Type::Scoped { name, .. } if name == "Example.Choice")
+        );
     }
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
     let main = program
         .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
@@ -6703,24 +7130,46 @@ fn ordinary_return_attributes_preserve_imported_enums() {
 
 #[test]
 fn ordinary_field_attributes_preserve_imported_enums() {
-    let provider = include_bytes!("fixtures/cli-field-attributes/FieldAttributeProvider.dll").as_slice();
-    let consumer = include_bytes!("fixtures/cli-field-attributes/FieldAttributeConsumer.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-field-attributes/FieldAttributeProvider.dll").as_slice();
+    let consumer =
+        include_bytes!("fixtures/cli-field-attributes/FieldAttributeConsumer.dll").as_slice();
     let wrong = include_bytes!("fixtures/cli-field-attributes/NonEnumProvider.dll").as_slice();
-    assert!(metadata_container::decode_modules(&[include_bytes!("fixtures/cli-field-attributes/NilFieldParent.dll").as_slice(), provider]).is_err());
+    assert!(
+        metadata_container::decode_modules(&[
+            include_bytes!("fixtures/cli-field-attributes/NilFieldParent.dll").as_slice(),
+            provider
+        ])
+        .is_err()
+    );
     assert!(metadata_container::decode_modules(&[consumer, wrong]).is_err());
     assert!(metadata_container::decode_modules(&[consumer]).is_err());
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
-    let holder = app.types.iter().find(|t| t.name == "Example.Holder").unwrap();
+    let holder = app
+        .types
+        .iter()
+        .find(|t| t.name == "Example.Holder")
+        .unwrap();
     assert_eq!(holder.custom_attributes.len(), 2);
     for (token, value) in [(0x04000001, 7), (0x04000002, 42)] {
-        let attribute = holder.custom_attributes.iter().find(|a| a.target_token == Some(token)).unwrap();
-        assert_eq!(attribute.arguments, vec![neoclr::metadata::AttributeArgument::Int32(value)]);
-        assert!(matches!(&attribute.constructor.parameters[0], neoclr::metadata::Type::Scoped { name, .. } if name == "Example.Choice"));
+        let attribute = holder
+            .custom_attributes
+            .iter()
+            .find(|a| a.target_token == Some(token))
+            .unwrap();
+        assert_eq!(
+            attribute.arguments,
+            vec![neoclr::metadata::AttributeArgument::Int32(value)]
+        );
+        assert!(
+            matches!(&attribute.constructor.parameters[0], neoclr::metadata::Type::Scoped { name, .. } if name == "Example.Choice")
+        );
     }
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
     let main = program
         .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
@@ -6733,28 +7182,57 @@ fn ordinary_field_attributes_preserve_imported_enums() {
 
 #[test]
 fn ordinary_property_attributes_preserve_imported_enums() {
-    let provider = include_bytes!("fixtures/cli-property-attributes/PropertyAttributeProvider.dll").as_slice();
-    let consumer = include_bytes!("fixtures/cli-property-attributes/PropertyAttributeConsumer.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-property-attributes/PropertyAttributeProvider.dll").as_slice();
+    let consumer =
+        include_bytes!("fixtures/cli-property-attributes/PropertyAttributeConsumer.dll").as_slice();
     let wrong = include_bytes!("fixtures/cli-property-attributes/NonEnumProvider.dll").as_slice();
-    assert!(metadata_container::decode_modules(&[include_bytes!("fixtures/cli-property-attributes/NilPropertyParent.dll").as_slice(), provider]).is_err());
+    assert!(
+        metadata_container::decode_modules(&[
+            include_bytes!("fixtures/cli-property-attributes/NilPropertyParent.dll").as_slice(),
+            provider
+        ])
+        .is_err()
+    );
     assert!(metadata_container::decode_modules(&[consumer, wrong]).is_err());
     assert!(metadata_container::decode_modules(&[consumer]).is_err());
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
-    let holder = app.types.iter().find(|t| t.name == "Example.Holder").unwrap();
+    let holder = app
+        .types
+        .iter()
+        .find(|t| t.name == "Example.Holder")
+        .unwrap();
     assert_eq!(holder.custom_attributes.len(), 2);
     for (token, value) in [(0x17000001, 7), (0x17000002, 42)] {
-        let attribute = holder.custom_attributes.iter().find(|a| a.target_token == Some(token)).unwrap();
-        assert_eq!(attribute.arguments, vec![neoclr::metadata::AttributeArgument::Int32(value)]);
-        assert!(matches!(&attribute.constructor.parameters[0], neoclr::metadata::Type::Scoped { name, .. } if name == "Example.Choice"));
+        let attribute = holder
+            .custom_attributes
+            .iter()
+            .find(|a| a.target_token == Some(token))
+            .unwrap();
+        assert_eq!(
+            attribute.arguments,
+            vec![neoclr::metadata::AttributeArgument::Int32(value)]
+        );
+        assert!(
+            matches!(&attribute.constructor.parameters[0], neoclr::metadata::Type::Scoped { name, .. } if name == "Example.Choice")
+        );
     }
-    let getter = app.functions.iter().find(|f| f.name.ends_with("get_Item")).unwrap();
+    let getter = app
+        .functions
+        .iter()
+        .find(|f| f.name.ends_with("get_Item"))
+        .unwrap();
     assert_eq!(getter.custom_attributes.len(), 1);
     assert_eq!(getter.custom_attributes[0].target_token, None);
-    assert_eq!(getter.custom_attributes[0].arguments, vec![neoclr::metadata::AttributeArgument::Int32(99)]);
+    assert_eq!(
+        getter.custom_attributes[0].arguments,
+        vec![neoclr::metadata::AttributeArgument::Int32(99)]
+    );
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
     let main = program
         .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
@@ -6767,25 +7245,61 @@ fn ordinary_property_attributes_preserve_imported_enums() {
 
 #[test]
 fn generic_parameter_attributes_preserve_imported_enums() {
-    let provider = include_bytes!("fixtures/cli-generic-parameter-attributes/GenericParameterAttributeProvider.dll").as_slice();
-    let consumer = include_bytes!("fixtures/cli-generic-parameter-attributes/GenericParameterAttributeConsumer.dll").as_slice();
-    let wrong = include_bytes!("fixtures/cli-generic-parameter-attributes/NonEnumProvider.dll").as_slice();
-    assert!(metadata_container::decode_modules(&[include_bytes!("fixtures/cli-generic-parameter-attributes/NilGenericParameterParent.dll").as_slice(), provider]).is_err());
+    let provider = include_bytes!(
+        "fixtures/cli-generic-parameter-attributes/GenericParameterAttributeProvider.dll"
+    )
+    .as_slice();
+    let consumer = include_bytes!(
+        "fixtures/cli-generic-parameter-attributes/GenericParameterAttributeConsumer.dll"
+    )
+    .as_slice();
+    let wrong =
+        include_bytes!("fixtures/cli-generic-parameter-attributes/NonEnumProvider.dll").as_slice();
+    assert!(
+        metadata_container::decode_modules(&[
+            include_bytes!(
+                "fixtures/cli-generic-parameter-attributes/NilGenericParameterParent.dll"
+            )
+            .as_slice(),
+            provider
+        ])
+        .is_err()
+    );
     assert!(metadata_container::decode_modules(&[consumer, wrong]).is_err());
     assert!(metadata_container::decode_modules(&[consumer]).is_err());
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
-    let holder = app.types.iter().find(|t| t.name.starts_with("Example.Holder")).unwrap();
+    let holder = app
+        .types
+        .iter()
+        .find(|t| t.name.starts_with("Example.Holder"))
+        .unwrap();
     let echo = app.functions.iter().find(|f| f.name == "Echo").unwrap();
-    for (origin, attributes, value) in [(holder.origin.as_ref().unwrap(), &holder.custom_attributes, 7), (echo.origin.as_ref().unwrap(), &echo.custom_attributes, 42)] {
+    for (origin, attributes, value) in [
+        (
+            holder.origin.as_ref().unwrap(),
+            &holder.custom_attributes,
+            7,
+        ),
+        (echo.origin.as_ref().unwrap(), &echo.custom_attributes, 42),
+    ] {
         assert_eq!(attributes.len(), 1);
-        assert_eq!(attributes[0].target_token, Some(origin.generic_parameter_tokens[0]));
-        assert_eq!(attributes[0].arguments, vec![neoclr::metadata::AttributeArgument::Int32(value)]);
-        assert!(matches!(&attributes[0].constructor.parameters[0], neoclr::metadata::Type::Scoped { name, .. } if name == "Example.Choice"));
+        assert_eq!(
+            attributes[0].target_token,
+            Some(origin.generic_parameter_tokens[0])
+        );
+        assert_eq!(
+            attributes[0].arguments,
+            vec![neoclr::metadata::AttributeArgument::Int32(value)]
+        );
+        assert!(
+            matches!(&attributes[0].constructor.parameters[0], neoclr::metadata::Type::Scoped { name, .. } if name == "Example.Choice")
+        );
     }
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
     let main = program
         .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
@@ -6801,7 +7315,10 @@ fn type_valued_attributes_preserve_nominal_shapes() {
     let provider = include_bytes!("fixtures/cli-type-values/TypeValueProvider.dll").as_slice();
     let consumer = include_bytes!("fixtures/cli-type-values/TypeValueConsumer.dll").as_slice();
     assert!(metadata_container::decode_modules(&[consumer]).is_err());
-    for invalid in [include_bytes!("fixtures/cli-type-values/MissingType.dll").as_slice(), include_bytes!("fixtures/cli-type-values/WrongScope.dll").as_slice()] {
+    for invalid in [
+        include_bytes!("fixtures/cli-type-values/MissingType.dll").as_slice(),
+        include_bytes!("fixtures/cli-type-values/WrongScope.dll").as_slice(),
+    ] {
         assert!(metadata_container::decode_modules(&[invalid, provider]).is_err());
     }
     let (_, seed, core, root) = fixture::context(provider);
@@ -6809,20 +7326,41 @@ fn type_valued_attributes_preserve_nominal_shapes() {
     let app = modules.remove(0);
     for name in ["Local", "Nested", "Vector", "Constructed", "ImportedNested"] {
         let method = app.functions.iter().find(|m| m.name == name).unwrap();
-        let neoclr::metadata::AttributeArgument::Type(ty) = &method.custom_attributes[0].arguments[0] else { panic!("type constant lost") };
+        let neoclr::metadata::AttributeArgument::Type(ty) =
+            &method.custom_attributes[0].arguments[0]
+        else {
+            panic!("type constant lost")
+        };
         match name {
             "Local" => assert_eq!(ty, &neoclr::metadata::Type::Named("Example.Local".into())),
-            "Nested" => assert!(matches!(ty, neoclr::metadata::Type::Named(name) if name.contains("Nested"))),
-            "Vector" => assert_eq!(ty, &neoclr::metadata::Type::ArrayRef(Box::new(neoclr::metadata::Type::Named("Example.Local".into())))),
-            "Constructed" => assert!(matches!(ty, neoclr::metadata::Type::Scoped { module, arguments, .. } if module == "TypeValueProvider" && arguments == &[neoclr::metadata::Type::Named("Example.Local".into())])),
-            _ => assert!(matches!(ty, neoclr::metadata::Type::Scoped { module, name, .. } if module == "TypeValueProvider" && name.contains("Nested"))),
+            "Nested" => assert!(
+                matches!(ty, neoclr::metadata::Type::Named(name) if name.contains("Nested"))
+            ),
+            "Vector" => assert_eq!(
+                ty,
+                &neoclr::metadata::Type::ArrayRef(Box::new(neoclr::metadata::Type::Named(
+                    "Example.Local".into()
+                )))
+            ),
+            "Constructed" => assert!(
+                matches!(ty, neoclr::metadata::Type::Scoped { module, arguments, .. } if module == "TypeValueProvider" && arguments == &[neoclr::metadata::Type::Named("Example.Local".into())])
+            ),
+            _ => assert!(
+                matches!(ty, neoclr::metadata::Type::Scoped { module, name, .. } if module == "TypeValueProvider" && name.contains("Nested"))
+            ),
         }
     }
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
-    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
@@ -6832,40 +7370,68 @@ fn imported_reference_upcasts_follow_transitive_ancestry() {
     let invalid = include_bytes!("fixtures/cli-reference-upcasts/InvalidDowncast.dll").as_slice();
     assert!(metadata_container::decode_modules(&[consumer]).is_err());
     let error = metadata_container::decode_modules(&[invalid, provider]).unwrap_err();
-    assert!(error.to_string().contains("evaluation stack type mismatch"), "{error}");
+    assert!(
+        error.to_string().contains("evaluation stack type mismatch"),
+        "{error}"
+    );
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
-    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
 fn structural_attribute_constants_preserve_typespec_shapes() {
     let image = include_bytes!("fixtures/cli-structural-attributes/Consumer.dll").as_slice();
-    for invalid in [include_bytes!("fixtures/cli-structural-attributes/MissingFeature.dll").as_slice(), include_bytes!("fixtures/cli-structural-attributes/InvalidToken.dll").as_slice(), include_bytes!("fixtures/cli-structural-attributes/NonStructural.dll").as_slice(), include_bytes!("fixtures/cli-structural-attributes/OpenType.dll").as_slice()] {
+    for invalid in [
+        include_bytes!("fixtures/cli-structural-attributes/MissingFeature.dll").as_slice(),
+        include_bytes!("fixtures/cli-structural-attributes/InvalidToken.dll").as_slice(),
+        include_bytes!("fixtures/cli-structural-attributes/NonStructural.dll").as_slice(),
+        include_bytes!("fixtures/cli-structural-attributes/OpenType.dll").as_slice(),
+    ] {
         assert!(metadata_container::decode_modules(&[invalid]).is_err());
     }
     let (app, seed, core, root) = fixture::context(image);
     for name in ["Tuple", "Vector", "Union", "Intersection", "Function"] {
-        let attribute = &app.functions.iter().find(|f| f.name == name).unwrap().custom_attributes[0];
-        let neoclr::metadata::AttributeArgument::Type(ty) = &attribute.arguments[0] else { panic!("type constant lost") };
+        let attribute = &app
+            .functions
+            .iter()
+            .find(|f| f.name == name)
+            .unwrap()
+            .custom_attributes[0];
+        let neoclr::metadata::AttributeArgument::Type(ty) = &attribute.arguments[0] else {
+            panic!("type constant lost")
+        };
         use neoclr::metadata::Type;
         assert!(match name {
             "Tuple" => matches!(ty, Type::Tuple(parts) if parts.len() == 2),
-            "Vector" => matches!(ty, Type::ArrayRef(element) if matches!(element.as_ref(), Type::Tuple(_))),
+            "Vector" =>
+                matches!(ty, Type::ArrayRef(element) if matches!(element.as_ref(), Type::Tuple(_))),
             "Union" => matches!(ty, Type::Union(parts) if parts.len() == 2),
             "Intersection" => matches!(ty, Type::Intersection(parts) if parts.len() == 2),
-            _ => matches!(ty, Type::Function(shape) if matches!(&shape.parameters[0], Type::Tuple(_))),
+            _ =>
+                matches!(ty, Type::Function(shape) if matches!(&shape.parameters[0], Type::Tuple(_))),
         });
     }
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
@@ -6880,16 +7446,32 @@ fn dependent_method_signatures_preserve_public_shape_and_boxed_body() {
     ] {
         assert!(metadata_container::decode(image).is_err());
     }
-    for image in [include_bytes!("fixtures/cli-dependent-signatures/Abstract.dll").as_slice(), include_bytes!("fixtures/cli-dependent-signatures/Consumer.dll").as_slice()] {
+    for image in [
+        include_bytes!("fixtures/cli-dependent-signatures/Abstract.dll").as_slice(),
+        include_bytes!("fixtures/cli-dependent-signatures/Consumer.dll").as_slice(),
+    ] {
         let (app, seed, core, root) = fixture::context(image);
-        let method = app.functions.iter().find(|f| f.name.ends_with(".Invoke")).unwrap();
-        assert_eq!(method.function_type, Some(neoclr::metadata::Type::TypeParameter(0)));
+        let method = app
+            .functions
+            .iter()
+            .find(|f| f.name.ends_with(".Invoke"))
+            .unwrap();
+        assert_eq!(
+            method.function_type,
+            Some(neoclr::metadata::Type::TypeParameter(0))
+        );
         assert_eq!(method.boxed_arguments.is_some(), !method.is_abstract);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
         if !method.is_abstract {
-            let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-            assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+            let main = program
+                .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+                .unwrap();
+            assert_eq!(
+                main.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42)
+            );
         }
     }
 }
@@ -6902,74 +7484,142 @@ fn imported_unit_binding_preserves_values_and_requires_scoped_provider() {
     assert!(metadata_container::decode(consumer).is_err());
     assert!(metadata_container::decode_modules(&[bad, provider]).is_err());
     let mut wrong_scope = consumer.to_vec();
-    let offset = wrong_scope.windows(12).position(|b| b == b"UnitBinding\0").unwrap();
+    let offset = wrong_scope
+        .windows(12)
+        .position(|b| b == b"UnitBinding\0")
+        .unwrap();
     wrong_scope[offset..offset + 11].copy_from_slice(b"UnitMissing");
     assert!(metadata_container::decode_modules(&[&wrong_scope, provider]).is_err());
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
-    let echo = app.functions.iter().find(|f| f.name == "ImportedEcho").unwrap();
+    let echo = app
+        .functions
+        .iter()
+        .find(|f| f.name == "ImportedEcho")
+        .unwrap();
     assert_eq!(echo.returns, neoclr::metadata::Type::Void);
     assert!(!echo.no_result);
     modules.push(core);
     let serialized = serde_json::to_vec(&app).unwrap();
     let app: neoclr::metadata::Module = serde_json::from_slice(&serialized).unwrap();
     let mut wrong_result = app.clone();
-    let import = wrong_result.functions.iter_mut().flat_map(|f| &mut f.body).find_map(|instruction| {
-        if let neoclr::metadata::Instruction::Call(target) = instruction {
-            target.import.as_mut().filter(|import| import.module == "UnitBinding")
-        } else { None }
-    }).unwrap();
+    let import = wrong_result
+        .functions
+        .iter_mut()
+        .flat_map(|f| &mut f.body)
+        .find_map(|instruction| {
+            if let neoclr::metadata::Instruction::Call(target) = instruction {
+                target
+                    .import
+                    .as_mut()
+                    .filter(|import| import.module == "UnitBinding")
+            } else {
+                None
+            }
+        })
+        .unwrap();
     assert_eq!(import.returns, neoclr::metadata::Type::Void);
     assert_eq!(import.no_result, Some(false));
     import.no_result = Some(true);
-    assert!(LoadedProgram::with_modules_and_object_root(&wrong_result, &seed, &modules, &root).is_err());
+    assert!(
+        LoadedProgram::with_modules_and_object_root(&wrong_result, &seed, &modules, &root).is_err()
+    );
     let mut legacy = app.clone();
-    let legacy_import = legacy.functions.iter_mut().flat_map(|f| &mut f.body).find_map(|instruction| {
-        if let neoclr::metadata::Instruction::Call(target) = instruction {
-            if target.name == "NoResult" { return target.import.as_mut(); }
-        }
-        None
-    }).unwrap();
+    let legacy_import = legacy
+        .functions
+        .iter_mut()
+        .flat_map(|f| &mut f.body)
+        .find_map(|instruction| {
+            if let neoclr::metadata::Instruction::Call(target) = instruction {
+                if target.name == "NoResult" {
+                    return target.import.as_mut();
+                }
+            }
+            None
+        })
+        .unwrap();
     assert_eq!(legacy_import.no_result, Some(true));
     legacy_import.no_result = None;
-    LoadedProgram::with_modules_and_object_root(&legacy, &seed, &modules, &root).unwrap().verify().unwrap();
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    LoadedProgram::with_modules_and_object_root(&legacy, &seed, &modules, &root)
+        .unwrap()
+        .verify()
+        .unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
-    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("ImportedMain()").unwrap()).unwrap();
-    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("ImportedMain()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
 fn internal_owners_keep_assembly_identity_and_source_names() {
     let provider = include_bytes!("fixtures/cli-internal-owners/InternalProvider.dll").as_slice();
     let consumer = include_bytes!("fixtures/cli-internal-owners/InternalConsumer.dll").as_slice();
-    assert!(metadata_container::decode(include_bytes!("fixtures/cli-internal-owners/InvalidDuplicate.dll")).is_err());
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-internal-owners/InvalidDuplicate.dll"
+        ))
+        .is_err()
+    );
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
     let local = &app.types[0];
     let external = &modules[0].types[0];
     assert_ne!(local.name, external.name);
-    assert_ne!(local.origin.as_ref().unwrap().assembly, external.origin.as_ref().unwrap().assembly);
+    assert_ne!(
+        local.origin.as_ref().unwrap().assembly,
+        external.origin.as_ref().unwrap().assembly
+    );
     for ty in [local, external] {
         assert_eq!(ty.origin.as_ref().unwrap().name, "Example.Helper");
-        assert_eq!(ty.origin.as_ref().unwrap().full_name.as_deref(), Some("Example.Helper"));
+        assert_eq!(
+            ty.origin.as_ref().unwrap().full_name.as_deref(),
+            Some("Example.Helper")
+        );
     }
-    let nested = app.types.iter().find(|ty| ty.origin.as_ref().unwrap().name == "Example.Helper.Nested").unwrap();
+    let nested = app
+        .types
+        .iter()
+        .find(|ty| ty.origin.as_ref().unwrap().name == "Example.Helper.Nested")
+        .unwrap();
     assert!(nested.declaring_type.is_some());
     let nested_type = neoclr::metadata::Type::Named(nested.name.clone());
     let local_type = neoclr::metadata::Type::Named(local.name.clone());
     let external_type = neoclr::metadata::Type::Named(external.name.clone());
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
-    assert_ne!(program.resolve_type_identity(&local_type).unwrap(), program.resolve_type_identity(&external_type).unwrap());
-    assert_eq!(program.describe_type(&local_type).unwrap().name, "Example.Helper");
-    assert_eq!(program.describe_type(&external_type).unwrap().name, "Example.Helper");
-    assert_eq!(program.describe_type(&nested_type).unwrap().name, "Example.Helper.Nested");
-    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    assert_ne!(
+        program.resolve_type_identity(&local_type).unwrap(),
+        program.resolve_type_identity(&external_type).unwrap()
+    );
+    assert_eq!(
+        program.describe_type(&local_type).unwrap().name,
+        "Example.Helper"
+    );
+    assert_eq!(
+        program.describe_type(&external_type).unwrap().name,
+        "Example.Helper"
+    );
+    assert_eq!(
+        program.describe_type(&nested_type).unwrap().name,
+        "Example.Helper.Nested"
+    );
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
@@ -6979,12 +7629,25 @@ fn unit_boxes_preserve_value_and_exact_type_checks() {
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
     for name in ["Main", "Identity"] {
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
-    for (name, code) in [("Mismatch", neoclr::FaultCode::InvalidCast), ("Null", neoclr::FaultCode::NullReference)] {
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+    for (name, code) in [
+        ("Mismatch", neoclr::FaultCode::InvalidCast),
+        ("Null", neoclr::FaultCode::NullReference),
+    ] {
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap_err().code,
+            code
+        );
     }
 }
 
@@ -6992,14 +7655,23 @@ fn unit_boxes_preserve_value_and_exact_type_checks() {
 fn dependent_arities_preserve_source_transport_metadata() {
     let image = include_bytes!("fixtures/cli-dependent-arities/Arities.dll");
     let (app, seed, core, root) = fixture::context(image);
-    let template = app.functions.iter().find(|f| f.name.ends_with(".Invoke")).unwrap();
+    let template = app
+        .functions
+        .iter()
+        .find(|f| f.name.ends_with(".Invoke"))
+        .unwrap();
     assert_eq!(template.parameters.len(), 1);
     assert_eq!(template.origin.as_ref().unwrap().parameter_tokens, vec![0]);
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
     for name in ["Arity0", "Arity2"] {
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
 }
 
@@ -7021,20 +7693,35 @@ fn imported_init_setters_preserve_required_modifiers() {
     }
     let ordinary = include_bytes!("fixtures/cli-imported-init/OrdinaryProvider.dll").as_slice();
     let missing = include_bytes!("fixtures/cli-imported-init/MissingModifier.dll").as_slice();
-    for images in [vec![consumer, ordinary], vec![missing, provider], vec![provider, missing]] {
+    for images in [
+        vec![consumer, ordinary],
+        vec![missing, provider],
+        vec![provider, missing],
+    ] {
         let error = metadata_container::decode_modules(&images).unwrap_err();
-        assert!(error.to_string().contains("imported init modifier mismatch"), "{error}");
+        assert!(
+            error
+                .to_string()
+                .contains("imported init modifier mismatch"),
+            "{error}"
+        );
     }
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
     assert!(modules[0].types.iter().all(|t| t.properties[0].init_only));
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
     for name in ["PlainMain", "GenericMain"] {
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
 }
 
@@ -7046,11 +7733,17 @@ fn symbol_authored_init_setters_preserve_required_modifiers() {
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
     for name in ["PlainMain", "GenericMain"] {
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
 }
 
@@ -7062,16 +7755,27 @@ fn imported_enums_preserve_nominal_storage_and_cli_i4_stack() {
     let decoy = include_bytes!("fixtures/cli-imported-enums/Decoy.dll").as_slice();
     for inputs in [vec![consumer, wrong], vec![consumer, wrong, decoy]] {
         let error = metadata_container::decode_modules(&inputs).unwrap_err();
-        assert!(error.to_string().contains("CLI evaluation stack type mismatch"), "{error}");
+        assert!(
+            error
+                .to_string()
+                .contains("CLI evaluation stack type mismatch"),
+            "{error}"
+        );
     }
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
-    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
@@ -7080,15 +7784,26 @@ fn imported_enum_addresses_preserve_identity_and_copy_semantics() {
     let consumer = include_bytes!("fixtures/cli-imported-enum-storage/Consumer.dll").as_slice();
     let wrong = include_bytes!("fixtures/cli-imported-enum-storage/WrongAddress.dll").as_slice();
     let error = metadata_container::decode_modules(&[wrong, provider]).unwrap_err();
-    assert!(error.to_string().contains("CLI evaluation stack type mismatch"), "{error}");
+    assert!(
+        error
+            .to_string()
+            .contains("CLI evaluation stack type mismatch"),
+        "{error}"
+    );
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
-    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
@@ -7099,15 +7814,30 @@ fn imported_enum_boxes_preserve_nominal_identity() {
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
     for name in ["Main", "TypeTests"] {
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
-    for (name, code) in [("Mismatch", neoclr::FaultCode::InvalidCast), ("Null", neoclr::FaultCode::NullReference), ("OtherUnbox", neoclr::FaultCode::InvalidCast)] {
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+    for (name, code) in [
+        ("Mismatch", neoclr::FaultCode::InvalidCast),
+        ("Null", neoclr::FaultCode::NullReference),
+        ("OtherUnbox", neoclr::FaultCode::InvalidCast),
+    ] {
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap_err().code,
+            code
+        );
     }
 }
 #[test]
@@ -7118,15 +7848,30 @@ fn imported_enum_arrays_preserve_values_and_faults() {
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
-    for name in ["Main"] {
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    {
+        let name = "Main";
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
-    for (name, code) in [("Bounds", neoclr::FaultCode::IndexOutOfRange), ("Null", neoclr::FaultCode::NullReference)] {
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+    for (name, code) in [
+        ("Bounds", neoclr::FaultCode::IndexOutOfRange),
+        ("Null", neoclr::FaultCode::NullReference),
+    ] {
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap_err().code,
+            code
+        );
     }
 }
 #[test]
@@ -7137,43 +7882,90 @@ fn array_addresses_preserve_typed_mutation_and_faults() {
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
     for name in ["Main", "Scalar"] {
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
-    for (name, code) in [("Bounds", neoclr::FaultCode::IndexOutOfRange), ("Null", neoclr::FaultCode::NullReference)] {
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+    for (name, code) in [
+        ("Bounds", neoclr::FaultCode::IndexOutOfRange),
+        ("Null", neoclr::FaultCode::NullReference),
+    ] {
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap_err().code,
+            code
+        );
     }
 }
 #[test]
 fn compact_i4_array_operations_preserve_storage() {
-    for image in [include_bytes!("fixtures/cli-compact-arrays/Int32.dll").as_slice(), include_bytes!("fixtures/cli-compact-arrays/UInt32.dll").as_slice()] {
+    for image in [
+        include_bytes!("fixtures/cli-compact-arrays/Int32.dll").as_slice(),
+        include_bytes!("fixtures/cli-compact-arrays/UInt32.dll").as_slice(),
+    ] {
         let (app, seed, core, root) = fixture::context(image);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
-    let error = metadata_container::decode_modules(&[include_bytes!("fixtures/cli-compact-arrays/WrongWidth.dll").as_slice()]).unwrap_err();
-    assert!(error.to_string().contains("I4 array operation requires Int32 storage"), "{error}");
+    let error = metadata_container::decode_modules(&[include_bytes!(
+        "fixtures/cli-compact-arrays/WrongWidth.dll"
+    )
+    .as_slice()])
+    .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("I4 array operation requires Int32 storage"),
+        "{error}"
+    );
     let provider = include_bytes!("fixtures/cli-compact-arrays/Provider.dll").as_slice();
     let consumer = include_bytes!("fixtures/cli-compact-arrays/Consumer.dll").as_slice();
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
-    for name in ["Main"] {
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    {
+        let name = "Main";
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
-    for (name, code) in [("Bounds", neoclr::FaultCode::IndexOutOfRange), ("Null", neoclr::FaultCode::NullReference)] {
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+    for (name, code) in [
+        ("Bounds", neoclr::FaultCode::IndexOutOfRange),
+        ("Null", neoclr::FaultCode::NullReference),
+    ] {
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap_err().code,
+            code
+        );
     }
 }
 
@@ -7186,13 +7978,29 @@ fn compact_wide_array_operations_preserve_storage() {
         include_bytes!("fixtures/cli-wide-compact-arrays/Double.dll").as_slice(),
     ] {
         let (app, seed, core, root) = fixture::context(image);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
-        for (name, code) in [("Bounds", neoclr::FaultCode::IndexOutOfRange), ("Null", neoclr::FaultCode::NullReference)] {
-            let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-            assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+        for (name, code) in [
+            ("Bounds", neoclr::FaultCode::IndexOutOfRange),
+            ("Null", neoclr::FaultCode::NullReference),
+        ] {
+            let method = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                method.invoke(vec![], Limits::default()).unwrap_err().code,
+                code
+            );
         }
     }
 }
@@ -7209,13 +8017,29 @@ fn compact_narrow_array_operations_preserve_storage() {
         include_bytes!("fixtures/cli-narrow-compact-arrays/UInt16Signed.dll").as_slice(),
     ] {
         let (app, seed, core, root) = fixture::context(image);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
-        for (name, code) in [("Bounds", neoclr::FaultCode::IndexOutOfRange), ("Null", neoclr::FaultCode::NullReference)] {
-            let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-            assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+        for (name, code) in [
+            ("Bounds", neoclr::FaultCode::IndexOutOfRange),
+            ("Null", neoclr::FaultCode::NullReference),
+        ] {
+            let method = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                method.invoke(vec![], Limits::default()).unwrap_err().code,
+                code
+            );
         }
     }
 }
@@ -7227,13 +8051,29 @@ fn compact_native_array_operations_preserve_storage() {
         include_bytes!("fixtures/cli-native-compact-arrays/UInt32.dll").as_slice(),
     ] {
         let (app, seed, core, root) = fixture::context(image);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
-        for (name, code) in [("Bounds", neoclr::FaultCode::IndexOutOfRange), ("Null", neoclr::FaultCode::NullReference)] {
-            let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-            assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+        for (name, code) in [
+            ("Bounds", neoclr::FaultCode::IndexOutOfRange),
+            ("Null", neoclr::FaultCode::NullReference),
+        ] {
+            let method = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                method.invoke(vec![], Limits::default()).unwrap_err().code,
+                code
+            );
         }
     }
 }
@@ -7247,23 +8087,46 @@ fn compact_reference_array_operations_preserve_storage() {
         include_bytes!("fixtures/cli-reference-compact-arrays/Jagged.dll").as_slice(),
     ] {
         let (app, seed, core, root) = fixture::context(image);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
-        for (name, code) in [("Bounds", neoclr::FaultCode::IndexOutOfRange), ("Null", neoclr::FaultCode::NullReference)] {
-            let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-            assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+        for (name, code) in [
+            ("Bounds", neoclr::FaultCode::IndexOutOfRange),
+            ("Null", neoclr::FaultCode::NullReference),
+        ] {
+            let method = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                method.invoke(vec![], Limits::default()).unwrap_err().code,
+                code
+            );
         }
     }
 }
 
 #[test]
 fn compact_reference_array_operations_reject_scalar_storage() {
-    let error = metadata_container::decode_modules(&[
-        include_bytes!("fixtures/cli-reference-compact-arrays/InvalidScalar.dll").as_slice()
-    ]).unwrap_err();
-    assert!(error.to_string().contains("reference array operation requires reference element storage"), "{error}");
+    let error = metadata_container::decode_modules(&[include_bytes!(
+        "fixtures/cli-reference-compact-arrays/InvalidScalar.dll"
+    )
+    .as_slice()])
+    .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("reference array operation requires reference element storage"),
+        "{error}"
+    );
 }
 
 #[test]
@@ -7273,13 +8136,29 @@ fn compact_boolean_arrays_preserve_noncanonical_bytes() {
         include_bytes!("fixtures/cli-boolean-compact-arrays/BooleanUnsigned.dll").as_slice(),
     ] {
         let (app, seed, core, root) = fixture::context(image);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
-        for (name, code) in [("Bounds", neoclr::FaultCode::IndexOutOfRange), ("Null", neoclr::FaultCode::NullReference)] {
-            let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-            assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+        for (name, code) in [
+            ("Bounds", neoclr::FaultCode::IndexOutOfRange),
+            ("Null", neoclr::FaultCode::NullReference),
+        ] {
+            let method = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                method.invoke(vec![], Limits::default()).unwrap_err().code,
+                code
+            );
         }
     }
 }
@@ -7288,20 +8167,57 @@ fn compact_boolean_arrays_preserve_noncanonical_bytes() {
 #[cfg(target_pointer_width = "64")]
 fn native_array_indices_preserve_high_bits() {
     for (image, address) in [
-        (include_bytes!("fixtures/cli-native-indices/Int32Typed.dll").as_slice(), true),
-        (include_bytes!("fixtures/cli-native-indices/Int32Compact.dll").as_slice(), true),
-        (include_bytes!("fixtures/cli-native-indices/StringTyped.dll").as_slice(), false),
-        (include_bytes!("fixtures/cli-native-indices/StringCompact.dll").as_slice(), false),
+        (
+            include_bytes!("fixtures/cli-native-indices/Int32Typed.dll").as_slice(),
+            true,
+        ),
+        (
+            include_bytes!("fixtures/cli-native-indices/Int32Compact.dll").as_slice(),
+            true,
+        ),
+        (
+            include_bytes!("fixtures/cli-native-indices/StringTyped.dll").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/cli-native-indices/StringCompact.dll").as_slice(),
+            false,
+        ),
     ] {
         let (app, seed, core, root) = fixture::context(image);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
-        for operation in if address { vec!["Read", "Write", "Address"] } else { vec!["Read", "Write"] } {
-            for (suffix, code) in [("High", neoclr::FaultCode::IndexOutOfRange), ("Negative", neoclr::FaultCode::IndexOutOfRange), ("Null", neoclr::FaultCode::NullReference), ("NegativeNull", neoclr::FaultCode::NullReference), ("HighNull", neoclr::FaultCode::NullReference), ("NegativeI4Null", neoclr::FaultCode::NullReference)] {
-                let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{operation}{suffix}()")).unwrap()).unwrap();
-                assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
+        for operation in if address {
+            vec!["Read", "Write", "Address"]
+        } else {
+            vec!["Read", "Write"]
+        } {
+            for (suffix, code) in [
+                ("High", neoclr::FaultCode::IndexOutOfRange),
+                ("Negative", neoclr::FaultCode::IndexOutOfRange),
+                ("Null", neoclr::FaultCode::NullReference),
+                ("NegativeNull", neoclr::FaultCode::NullReference),
+                ("HighNull", neoclr::FaultCode::NullReference),
+                ("NegativeI4Null", neoclr::FaultCode::NullReference),
+            ] {
+                let method = program
+                    .resolve_function(
+                        &neoclr::assembler::parse_function_ref(&format!("{operation}{suffix}()"))
+                            .unwrap(),
+                    )
+                    .unwrap();
+                assert_eq!(
+                    method.invoke(vec![], Limits::default()).unwrap_err().code,
+                    code
+                );
             }
         }
     }
@@ -7315,10 +8231,16 @@ fn compact_literal_null_arrays_do_not_require_object_scope() {
         include_bytes!("fixtures/cli-null-reference-arrays/NullArrayReturn.dll").as_slice(),
     ] {
         let (app, seed, core, root) = fixture::context(image);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
-        let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-        assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, neoclr::FaultCode::NullReference);
+        let method = program
+            .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+            .unwrap();
+        assert_eq!(
+            method.invoke(vec![], Limits::default()).unwrap_err().code,
+            neoclr::FaultCode::NullReference
+        );
     }
 }
 
@@ -7332,26 +8254,50 @@ fn native_array_lengths_preserve_high_bits() {
         include_bytes!("fixtures/cli-native-lengths/Jagged.dll").as_slice(),
     ] {
         let (app, seed, core, root) = fixture::context(image);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
         for (name, expected) in [("Main", 42), ("Zero", 0), ("FromLength", 42)] {
-            let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-            assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(expected));
+            let method = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                method.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(expected)
+            );
         }
-        for (name, code) in [("Negative", neoclr::FaultCode::RuntimeError), ("High", neoclr::FaultCode::ArrayLimitExceeded)] {
-            let method = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-            assert_eq!(method.invoke(vec![], Limits::default()).unwrap_err().code, code);
+        for (name, code) in [
+            ("Negative", neoclr::FaultCode::RuntimeError),
+            ("High", neoclr::FaultCode::ArrayLimitExceeded),
+        ] {
+            let method = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                method.invoke(vec![], Limits::default()).unwrap_err().code,
+                code
+            );
         }
     }
 }
 
 #[test]
 fn raw_native_stack_flows_preserve_storage_signatures() {
-    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-native-stack/Consumer.dll"));
+    let (app, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-native-stack/Consumer.dll"));
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    let method = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-    assert_eq!(method.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    let method = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        method.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
@@ -7359,23 +8305,39 @@ fn imported_class_bases_preserve_storage_and_dispatch() {
     let provider = include_bytes!("fixtures/cli-external-bases/Provider.dll").as_slice();
     let consumer = include_bytes!("fixtures/cli-external-bases/Consumer.dll").as_slice();
     let missing = metadata_container::decode_modules(&[consumer]).unwrap_err();
-    assert!(missing.to_string().contains("missing exact dependency assembly"), "{missing}");
+    assert!(
+        missing
+            .to_string()
+            .contains("missing exact dependency assembly"),
+        "{missing}"
+    );
     for invalid in [
         include_bytes!("fixtures/cli-external-bases/SealedProvider.dll").as_slice(),
         include_bytes!("fixtures/cli-external-bases/InterfaceProvider.dll").as_slice(),
         include_bytes!("fixtures/cli-external-bases/ValueProvider.dll").as_slice(),
     ] {
         let error = metadata_container::decode_modules(&[consumer, invalid]).unwrap_err();
-        assert!(error.to_string().contains("imported base must be a nonsealed reference class with matching arity"), "{error}");
+        assert!(
+            error
+                .to_string()
+                .contains("imported base must be a nonsealed reference class with matching arity"),
+            "{error}"
+        );
     }
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
-    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
@@ -7386,11 +8348,19 @@ fn imported_abstract_class_methods_dispatch_and_check_null() {
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
-    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
-    let null = program.resolve_function(&neoclr::assembler::parse_function_ref("Null()").unwrap()).unwrap();
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+    let null = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Null()").unwrap())
+        .unwrap();
     let error = null.invoke(vec![], Limits::default()).unwrap_err();
     assert!(error.to_string().contains("NullReference"), "{error}");
 }
@@ -7404,11 +8374,17 @@ fn constructed_class_bases_preserve_generic_storage_and_dispatch() {
     ] {
         assert!(metadata_container::decode_modules(&[bad]).is_err());
     }
-    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-constructed-base/Consumer.dll"));
+    let (app, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-constructed-base/Consumer.dll"));
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
@@ -7416,60 +8392,88 @@ fn imported_constructed_class_bases_preserve_provider_layout() {
     let provider = include_bytes!("fixtures/cli-imported-constructed-base/Provider.dll").as_slice();
     let consumer = include_bytes!("fixtures/cli-imported-constructed-base/Consumer.dll").as_slice();
     assert!(metadata_container::decode_modules(&[consumer]).is_err());
-    assert!(metadata_container::decode_modules(&[
-        include_bytes!("fixtures/cli-imported-constructed-base/OutOfScope.dll").as_slice(), provider,
-    ]).is_err());
+    assert!(
+        metadata_container::decode_modules(&[
+            include_bytes!("fixtures/cli-imported-constructed-base/OutOfScope.dll").as_slice(),
+            provider,
+        ])
+        .is_err()
+    );
     for invalid in [
         include_bytes!("fixtures/cli-imported-constructed-base/InterfaceProvider.dll").as_slice(),
         include_bytes!("fixtures/cli-imported-constructed-base/ValueProvider.dll").as_slice(),
     ] {
         assert!(metadata_container::decode_modules(&[consumer, invalid]).is_err());
     }
-    let sealed = metadata_container::decode_modules(&[consumer,
+    let sealed = metadata_container::decode_modules(&[
+        consumer,
         include_bytes!("fixtures/cli-imported-constructed-base/SealedProvider.dll").as_slice(),
-    ]).unwrap_err();
-    assert!(sealed.to_string().contains("nonsealed reference class"), "{sealed}");
+    ])
+    .unwrap_err();
+    assert!(
+        sealed.to_string().contains("nonsealed reference class"),
+        "{sealed}"
+    );
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
-    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
 fn static_interface_helpers_import_without_instance_obligations() {
     let provider = include_bytes!("fixtures/cli-static-interface-helper/Provider.dll").as_slice();
     let consumer = include_bytes!("fixtures/cli-static-interface-helper/Consumer.dll").as_slice();
-    let invalid = include_bytes!("fixtures/cli-static-interface-helper/InvalidProvider.dll").as_slice();
+    let invalid =
+        include_bytes!("fixtures/cli-static-interface-helper/InvalidProvider.dll").as_slice();
     assert!(metadata_container::decode_modules(&[invalid]).is_err());
     let (_, seed, core, root) = fixture::context(provider);
     let mut modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
     let app = modules.remove(0);
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
-    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
 fn extended_checked_arithmetic_preserves_width_signedness_and_faults() {
-    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/cli-checked-arithmetic");
-    let cases: serde_json::Value = serde_json::from_str(include_str!("fixtures/cli-checked-arithmetic/cases.json")).unwrap();
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/cli-checked-arithmetic");
+    let cases: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/cli-checked-arithmetic/cases.json")).unwrap();
     assert_eq!(cases.as_array().unwrap().len(), 108);
     for case in cases.as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
         let image = std::fs::read(folder.join(format!("{name}.dll"))).unwrap();
         let (app, seed, core, root) = fixture::context(&image);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
         let result = program.run(Limits::default());
         if case["overflow"].as_bool().unwrap() {
             let error = result.unwrap_err();
-            assert!(error.to_string().contains("ArithmeticOverflow"), "{name}: {error}");
+            assert!(
+                error.to_string().contains("ArithmeticOverflow"),
+                "{name}: {error}"
+            );
         } else {
             assert_eq!(result.unwrap().value, Value::Int32(42), "{name}");
         }
@@ -7479,11 +8483,20 @@ fn extended_checked_arithmetic_preserves_width_signedness_and_faults() {
 #[test]
 fn extended_checked_arithmetic_rejects_floating_operands_and_underflow() {
     let image = include_bytes!("fixtures/cli-checked-arithmetic/Int32-Add_Ovf-valid.dll");
-    let error = metadata_container::decode(include_bytes!("fixtures/cli-checked-arithmetic/InvalidFloat.dll")).unwrap_err();
-    assert!(error.to_string().contains("arithmetic operand type"), "{error}");
+    let error = metadata_container::decode(include_bytes!(
+        "fixtures/cli-checked-arithmetic/InvalidFloat.dll"
+    ))
+    .unwrap_err();
+    assert!(
+        error.to_string().contains("arithmetic operand type"),
+        "{error}"
+    );
     let sequence = [0xfe, 9, 0, 0, 0xfe, 9, 1, 0, 0xd6, 0x2a];
-    let offsets: Vec<_> = image.windows(sequence.len()).enumerate()
-        .filter_map(|(i, bytes)| (bytes == sequence).then_some(i)).collect();
+    let offsets: Vec<_> = image
+        .windows(sequence.len())
+        .enumerate()
+        .filter_map(|(i, bytes)| (bytes == sequence).then_some(i))
+        .collect();
     assert_eq!(offsets.len(), 1);
     let mut bad = image.to_vec();
     bad[offsets[0]..offsets[0] + 4].fill(0);
@@ -7492,19 +8505,25 @@ fn extended_checked_arithmetic_rejects_floating_operands_and_underflow() {
 
 #[test]
 fn extended_checked_conversions_preserve_results_and_overflow() {
-    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/cli-checked-conversions");
-    let cases: serde_json::Value = serde_json::from_str(include_str!("fixtures/cli-checked-conversions/cases.json")).unwrap();
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/cli-checked-conversions");
+    let cases: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/cli-checked-conversions/cases.json")).unwrap();
     assert_eq!(cases.as_array().unwrap().len(), 852);
     for case in cases.as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
         let image = std::fs::read(folder.join(format!("{name}.dll"))).unwrap();
         let (app, seed, core, root) = fixture::context(&image);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
         let result = program.run(Limits::default());
         if case["overflow"].as_bool().unwrap() {
             let error = result.unwrap_err();
-            assert!(error.to_string().contains("ArithmeticOverflow"), "{name}: {error}");
+            assert!(
+                error.to_string().contains("ArithmeticOverflow"),
+                "{name}: {error}"
+            );
         } else {
             assert_eq!(result.unwrap().value, Value::Int32(42), "{name}");
         }
@@ -7515,56 +8534,93 @@ fn extended_checked_conversions_preserve_results_and_overflow() {
 fn extended_checked_conversions_reject_reference_operands_and_underflow() {
     let image = include_bytes!("fixtures/cli-checked-conversions/Conv_Ovf_I4-Int32-0.dll");
     let sequence = [0x20, 0, 0, 0, 0, 0xb7];
-    let offsets: Vec<_> = image.windows(sequence.len()).enumerate()
-        .filter_map(|(i, bytes)| (bytes == sequence).then_some(i)).collect();
+    let offsets: Vec<_> = image
+        .windows(sequence.len())
+        .enumerate()
+        .filter_map(|(i, bytes)| (bytes == sequence).then_some(i))
+        .collect();
     assert_eq!(offsets.len(), 1);
     let mut invalid = image.to_vec();
     invalid[offsets[0]] = 0x14; // ldnull, followed by four nops.
     let error = metadata_container::decode(&invalid).unwrap_err();
-    assert!(error.to_string().contains("checked conversion requires"), "{error}");
+    assert!(
+        error.to_string().contains("checked conversion requires"),
+        "{error}"
+    );
     invalid[offsets[0]] = 0; // No operand remains for conv.ovf.i4.
     assert!(metadata_container::decode(&invalid).is_err());
 }
 
 #[test]
 fn extended_constrained_calls_preserve_value_mutation_and_copies() {
-    for image in [include_bytes!("fixtures/cli-constrained/Authored.dll").as_slice(),
-                  include_bytes!("fixtures/cli-constrained/Convenience.dll").as_slice(),
-                  include_bytes!("fixtures/cli-constrained/Static.dll").as_slice(),
-                  include_bytes!("fixtures/cli-constrained/Self.dll").as_slice()] {
+    for image in [
+        include_bytes!("fixtures/cli-constrained/Authored.dll").as_slice(),
+        include_bytes!("fixtures/cli-constrained/Convenience.dll").as_slice(),
+        include_bytes!("fixtures/cli-constrained/Static.dll").as_slice(),
+        include_bytes!("fixtures/cli-constrained/Self.dll").as_slice(),
+    ] {
         let (app, seed, core, root) = fixture::context(image);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
-        assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+        assert_eq!(
+            program.run(Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
 }
 
 #[test]
 fn extended_constrained_calls_reject_target_mode_mismatch() {
     let image = include_bytes!("fixtures/cli-constrained/Authored.dll");
-    let offsets: Vec<_> = image.windows(7).enumerate()
+    let offsets: Vec<_> = image
+        .windows(7)
+        .enumerate()
         .filter_map(|(i, bytes)| (bytes[..2] == [0xfe, 0x16] && bytes[6] == 0x6f).then_some(i))
         .collect();
     assert_eq!(offsets.len(), 3);
     let mut invalid = image.to_vec();
     invalid[offsets[0] + 6] = 0x28;
     let error = metadata_container::decode(&invalid).unwrap_err();
-    assert!(error.to_string().contains("constrained call target mode mismatch"), "{error}");
+    assert!(
+        error
+            .to_string()
+            .contains("constrained call target mode mismatch"),
+        "{error}"
+    );
 }
 
 #[test]
 fn extended_tuple_stores_preserve_copies_and_nested_values() {
-    for image in [include_bytes!("fixtures/cli-tuple-stores/TupleStores.dll").as_slice(),
-                  include_bytes!("fixtures/cli-tuple-stores/TupleStores.neox").as_slice()] {
-        let (mut app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-tuple-stores/TupleStores.dll"));
-        if !image.starts_with(b"MZ") { app = metadata_container::decode_envelope(image).unwrap(); }
-        let names = app.functions.iter().map(|f| f.name.clone()).collect::<Vec<_>>();
+    for image in [
+        include_bytes!("fixtures/cli-tuple-stores/TupleStores.dll").as_slice(),
+        include_bytes!("fixtures/cli-tuple-stores/TupleStores.neox").as_slice(),
+    ] {
+        let (mut app, seed, core, root) =
+            fixture::context(include_bytes!("fixtures/cli-tuple-stores/TupleStores.dll"));
+        if !image.starts_with(b"MZ") {
+            app = metadata_container::decode_envelope(image).unwrap();
+        }
+        let names = app
+            .functions
+            .iter()
+            .map(|f| f.name.clone())
+            .collect::<Vec<_>>();
         assert_eq!(names.len(), 2);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
         for name in names {
-            let entry = program.resolve_function(&neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap()).unwrap();
-            assert_eq!(entry.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42), "{name}");
+            let entry = program
+                .resolve_function(
+                    &neoclr::assembler::parse_function_ref(&format!("{name}()")).unwrap(),
+                )
+                .unwrap();
+            assert_eq!(
+                entry.invoke(vec![], Limits::default()).unwrap().value,
+                Value::Int32(42),
+                "{name}"
+            );
         }
     }
 }
@@ -7572,26 +8628,43 @@ fn extended_tuple_stores_preserve_copies_and_nested_values() {
 #[test]
 fn extended_tuple_stores_require_an_addressed_receiver() {
     let image = include_bytes!("fixtures/cli-tuple-stores/TupleStores.dll");
-    let offset = image.windows(9).position(|bytes|
-        bytes[..2] == [0xfe, 0x0d] && bytes[4..6] == [0xfe, 0x0c] && bytes[8] == 0x7d
-    ).unwrap();
+    let offset = image
+        .windows(9)
+        .position(|bytes| {
+            bytes[..2] == [0xfe, 0x0d] && bytes[4..6] == [0xfe, 0x0c] && bytes[8] == 0x7d
+        })
+        .unwrap();
     let mut invalid = image.to_vec();
     invalid[offset + 1] = 0x0c; // ldloc instead of ldloca before stfld.
     let error = metadata_container::decode(&invalid).unwrap_err();
-    assert!(error.to_string().contains("requires addressed receiver"), "{error}");
+    assert!(
+        error.to_string().contains("requires addressed receiver"),
+        "{error}"
+    );
 }
 
 #[test]
 fn extended_pointer_casts_preserve_address_values() {
     for (image, prefix) in [
-        (include_bytes!("fixtures/cli-pointer-casts/PointerCasts.dll").as_slice(), ""),
-        (include_bytes!("fixtures/cli-pointer-casts/RavenPointerCasts.dll").as_slice(), "PointerCasts."),
+        (
+            include_bytes!("fixtures/cli-pointer-casts/PointerCasts.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("fixtures/cli-pointer-casts/RavenPointerCasts.dll").as_slice(),
+            "PointerCasts.",
+        ),
     ] {
         let (library, seed, core, root) = fixture::context(image);
         let host = pointer_equality_fixture::caller(&library, prefix, "Equal");
-        let program = LoadedProgram::with_modules_and_object_root(&host, &seed, &[core, library], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&host, &seed, &[core, library], &root)
+                .unwrap();
         program.verify().unwrap();
-        assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+        assert_eq!(
+            program.run(Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
 }
 
@@ -7599,11 +8672,17 @@ fn extended_pointer_casts_preserve_address_values() {
 fn extended_pointer_casts_do_not_fabricate_pointers_from_integers() {
     let image = include_bytes!("fixtures/cli-pointer-casts/PointerCasts.dll");
     let sequence = [0xfe, 9, 0, 0, 0xe0];
-    let offset = image.windows(sequence.len()).position(|bytes| bytes == sequence).unwrap();
+    let offset = image
+        .windows(sequence.len())
+        .position(|bytes| bytes == sequence)
+        .unwrap();
     let mut invalid = image.to_vec();
     invalid[offset..offset + 4].copy_from_slice(&[0x16, 0, 0, 0]);
     let error = metadata_container::decode(&invalid).unwrap_err();
-    assert!(error.to_string().contains("evaluation stack type mismatch"), "{error}");
+    assert!(
+        error.to_string().contains("evaluation stack type mismatch"),
+        "{error}"
+    );
 }
 
 #[test]
@@ -7614,11 +8693,19 @@ fn imported_nominal_method_constraints_preserve_provider_identity() {
         let modules = metadata_container::decode_modules(&images).unwrap();
         let app = modules.iter().find(|m| m.name == "BoundConsumer").unwrap();
         let (_, seed, core, root) = fixture::context(provider);
-        let mut dependencies = modules.iter().filter(|m| m.name != "BoundConsumer").cloned().collect::<Vec<_>>();
+        let mut dependencies = modules
+            .iter()
+            .filter(|m| m.name != "BoundConsumer")
+            .cloned()
+            .collect::<Vec<_>>();
         dependencies.push(core);
-        let program = LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root).unwrap();
         program.verify().unwrap();
-        assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+        assert_eq!(
+            program.run(Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
 }
 
@@ -7627,95 +8714,160 @@ fn imported_nominal_constraints_reject_value_type_providers() {
     let consumer = include_bytes!("fixtures/cli-imported-constraints/BoundConsumer.dll").as_slice();
     let provider = include_bytes!("fixtures/cli-imported-constraints/ValueProvider.dll").as_slice();
     let error = metadata_container::decode_modules(&[consumer, provider]).unwrap_err();
-    assert!(error.to_string().contains("requires nongeneric reference constraint"), "{error}");
+    assert!(
+        error
+            .to_string()
+            .contains("requires nongeneric reference constraint"),
+        "{error}"
+    );
     assert!(metadata_container::decode_modules(&[consumer]).is_err());
 }
 
 #[test]
 fn multiple_nominal_method_constraints_preserve_all_requirements() {
-    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-multiple-constraints/MultipleBounds.dll"));
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-multiple-constraints/MultipleBounds.dll"
+    ));
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
-    assert!(metadata_container::decode(include_bytes!("fixtures/cli-multiple-constraints/DuplicateBound.dll")).is_err());
+    assert_eq!(
+        program.run(Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-multiple-constraints/DuplicateBound.dll"
+        ))
+        .is_err()
+    );
 }
 
 #[test]
 fn multiple_nominal_constraints_reject_conflicting_and_unsatisfied_bounds() {
-    assert!(metadata_container::decode(include_bytes!("fixtures/cli-multiple-constraints/MultipleClasses.dll")).is_err());
-    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-multiple-constraints/Violated.dll"));
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-multiple-constraints/MultipleClasses.dll"
+        ))
+        .is_err()
+    );
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-multiple-constraints/Violated.dll"
+    ));
     let accepted = match LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root) {
         Ok(program) => program.verify().is_ok(),
         Err(_) => false,
     };
-    assert!(!accepted, "class argument missing both interface bounds was admitted");
+    assert!(
+        !accepted,
+        "class argument missing both interface bounds was admitted"
+    );
 }
 
 #[test]
 fn structural_method_constraints_preserve_union_and_intersection_requirements() {
-    for image in [include_bytes!("fixtures/cli-structural-constraints/Union.dll").as_slice(),
-                  include_bytes!("fixtures/cli-structural-constraints/Intersection.dll").as_slice()] {
+    for image in [
+        include_bytes!("fixtures/cli-structural-constraints/Union.dll").as_slice(),
+        include_bytes!("fixtures/cli-structural-constraints/Intersection.dll").as_slice(),
+    ] {
         let (app, seed, core, root) = fixture::context(image);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
-        assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+        assert_eq!(
+            program.run(Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
-    for image in [include_bytes!("fixtures/cli-structural-constraints/UnionViolated.dll").as_slice(),
-                  include_bytes!("fixtures/cli-structural-constraints/IntersectionViolated.dll").as_slice()] {
+    for image in [
+        include_bytes!("fixtures/cli-structural-constraints/UnionViolated.dll").as_slice(),
+        include_bytes!("fixtures/cli-structural-constraints/IntersectionViolated.dll").as_slice(),
+    ] {
         let (app, seed, core, root) = fixture::context(image);
-        let accepted = match LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root) {
-            Ok(program) => program.verify().is_ok(),
-            Err(_) => false,
-        };
-        assert!(!accepted, "unrelated argument satisfied structural constraint");
+        let accepted =
+            match LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root) {
+                Ok(program) => program.verify().is_ok(),
+                Err(_) => false,
+            };
+        assert!(
+            !accepted,
+            "unrelated argument satisfied structural constraint"
+        );
     }
 }
 
 #[test]
 fn structural_method_constraints_reject_nil_targets_and_special_categories() {
-    for image in [include_bytes!("fixtures/cli-structural-constraints/UnionNil.dll").as_slice(),
-                  include_bytes!("fixtures/cli-structural-constraints/IntersectionNil.dll").as_slice(),
-                  include_bytes!("fixtures/cli-structural-constraints/UnionSpecial.dll").as_slice(),
-                  include_bytes!("fixtures/cli-structural-constraints/IntersectionSpecial.dll").as_slice()] {
+    for image in [
+        include_bytes!("fixtures/cli-structural-constraints/UnionNil.dll").as_slice(),
+        include_bytes!("fixtures/cli-structural-constraints/IntersectionNil.dll").as_slice(),
+        include_bytes!("fixtures/cli-structural-constraints/UnionSpecial.dll").as_slice(),
+        include_bytes!("fixtures/cli-structural-constraints/IntersectionSpecial.dll").as_slice(),
+    ] {
         assert!(metadata_container::decode(image).is_err());
     }
 }
 
 #[test]
 fn imported_structural_method_constraints_preserve_provider_identity() {
-    let provider = include_bytes!("fixtures/cli-imported-structural-constraints/Provider.dll").as_slice();
-    let consumer = include_bytes!("fixtures/cli-imported-structural-constraints/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-imported-structural-constraints/Provider.dll").as_slice();
+    let consumer =
+        include_bytes!("fixtures/cli-imported-structural-constraints/Consumer.dll").as_slice();
     for images in [[consumer, provider], [provider, consumer]] {
         let modules = metadata_container::decode_modules(&images).unwrap();
-        let app = modules.iter().find(|m| m.name == "StructuralConsumer").unwrap();
+        let app = modules
+            .iter()
+            .find(|m| m.name == "StructuralConsumer")
+            .unwrap();
         let (_, seed, core, root) = fixture::context(provider);
-        let mut dependencies = modules.iter().filter(|m| m.name != "StructuralConsumer").cloned().collect::<Vec<_>>();
+        let mut dependencies = modules
+            .iter()
+            .filter(|m| m.name != "StructuralConsumer")
+            .cloned()
+            .collect::<Vec<_>>();
         dependencies.push(core);
-        let program = LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root).unwrap();
         program.verify().unwrap();
-        assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+        assert_eq!(
+            program.run(Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
 }
 
 #[test]
 fn imported_structural_constraints_reject_value_type_providers() {
-    let consumer = include_bytes!("fixtures/cli-imported-structural-constraints/Consumer.dll").as_slice();
-    let provider = include_bytes!("fixtures/cli-imported-structural-constraints/ValueProvider.dll").as_slice();
+    let consumer =
+        include_bytes!("fixtures/cli-imported-structural-constraints/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-imported-structural-constraints/ValueProvider.dll").as_slice();
     assert!(metadata_container::decode_modules(&[consumer, provider]).is_err());
     assert!(metadata_container::decode_modules(&[consumer]).is_err());
 }
 
-
 #[test]
 fn imported_structural_intersection_rejects_sealed_dependency_even_when_unused() {
-    let provider = include_bytes!("fixtures/cli-imported-structural-constraints/SealedProvider.dll").as_slice();
-    let consumer = include_bytes!("fixtures/cli-imported-structural-constraints/UnusedConsumer.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-imported-structural-constraints/SealedProvider.dll")
+            .as_slice();
+    let consumer =
+        include_bytes!("fixtures/cli-imported-structural-constraints/UnusedConsumer.dll")
+            .as_slice();
     let modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
-    let app = modules.iter().find(|m| m.name == "UnusedStructuralBound").unwrap();
+    let app = modules
+        .iter()
+        .find(|m| m.name == "UnusedStructuralBound")
+        .unwrap();
     let (_, seed, core, root) = fixture::context(provider);
-    let mut dependencies = modules.iter().filter(|m| m.name != app.name).cloned().collect::<Vec<_>>();
+    let mut dependencies = modules
+        .iter()
+        .filter(|m| m.name != app.name)
+        .cloned()
+        .collect::<Vec<_>>();
     dependencies.push(core);
-    let error = match LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root) {
+    let error = match LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root)
+    {
         Ok(program) => program.verify().unwrap_err(),
         Err(error) => error,
     };
@@ -7724,39 +8876,66 @@ fn imported_structural_intersection_rejects_sealed_dependency_even_when_unused()
 
 #[test]
 fn constructed_structural_method_constraints_preserve_provider_identity() {
-    let provider = include_bytes!("fixtures/cli-constructed-structural-constraints/Provider.dll").as_slice();
-    let consumer = include_bytes!("fixtures/cli-constructed-structural-constraints/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-constructed-structural-constraints/Provider.dll").as_slice();
+    let consumer =
+        include_bytes!("fixtures/cli-constructed-structural-constraints/Consumer.dll").as_slice();
     for images in [[consumer, provider], [provider, consumer]] {
         let modules = metadata_container::decode_modules(&images).unwrap();
-        let app = modules.iter().find(|m| m.name == "ConstructedConsumer").unwrap();
+        let app = modules
+            .iter()
+            .find(|m| m.name == "ConstructedConsumer")
+            .unwrap();
         let (_, seed, core, root) = fixture::context(provider);
-        let mut dependencies = modules.iter().filter(|m| m.name != "ConstructedConsumer").cloned().collect::<Vec<_>>();
+        let mut dependencies = modules
+            .iter()
+            .filter(|m| m.name != "ConstructedConsumer")
+            .cloned()
+            .collect::<Vec<_>>();
         dependencies.push(core);
-        let program = LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root).unwrap();
         program.verify().unwrap();
-        assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+        assert_eq!(
+            program.run(Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
 }
 
 #[test]
 fn constructed_structural_constraints_reject_value_type_providers() {
-    let consumer = include_bytes!("fixtures/cli-constructed-structural-constraints/Consumer.dll").as_slice();
-    let provider = include_bytes!("fixtures/cli-constructed-structural-constraints/ValueProvider.dll").as_slice();
+    let consumer =
+        include_bytes!("fixtures/cli-constructed-structural-constraints/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-constructed-structural-constraints/ValueProvider.dll")
+            .as_slice();
     assert!(metadata_container::decode_modules(&[consumer, provider]).is_err());
     assert!(metadata_container::decode_modules(&[consumer]).is_err());
 }
 
-
 #[test]
 fn constructed_structural_intersection_rejects_sealed_dependency_even_when_unused() {
-    let provider = include_bytes!("fixtures/cli-constructed-structural-constraints/SealedProvider.dll").as_slice();
-    let consumer = include_bytes!("fixtures/cli-constructed-structural-constraints/UnusedConsumer.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-constructed-structural-constraints/SealedProvider.dll")
+            .as_slice();
+    let consumer =
+        include_bytes!("fixtures/cli-constructed-structural-constraints/UnusedConsumer.dll")
+            .as_slice();
     let modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
-    let app = modules.iter().find(|m| m.name == "UnusedConstructedBound").unwrap();
+    let app = modules
+        .iter()
+        .find(|m| m.name == "UnusedConstructedBound")
+        .unwrap();
     let (_, seed, core, root) = fixture::context(provider);
-    let mut dependencies = modules.iter().filter(|m| m.name != app.name).cloned().collect::<Vec<_>>();
+    let mut dependencies = modules
+        .iter()
+        .filter(|m| m.name != app.name)
+        .cloned()
+        .collect::<Vec<_>>();
     dependencies.push(core);
-    let error = match LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root) {
+    let error = match LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root)
+    {
         Ok(program) => program.verify().unwrap_err(),
         Err(error) => error,
     };
@@ -7765,14 +8944,25 @@ fn constructed_structural_intersection_rejects_sealed_dependency_even_when_unuse
 
 #[test]
 fn constructed_structural_bounds_preserve_invariant_arguments() {
-    let provider = include_bytes!("fixtures/cli-constructed-structural-constraints/WrongArgumentProvider.dll").as_slice();
-    let consumer = include_bytes!("fixtures/cli-constructed-structural-constraints/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("fixtures/cli-constructed-structural-constraints/WrongArgumentProvider.dll")
+            .as_slice();
+    let consumer =
+        include_bytes!("fixtures/cli-constructed-structural-constraints/Consumer.dll").as_slice();
     let modules = metadata_container::decode_modules(&[consumer, provider]).unwrap();
-    let app = modules.iter().find(|m| m.name == "ConstructedConsumer").unwrap();
+    let app = modules
+        .iter()
+        .find(|m| m.name == "ConstructedConsumer")
+        .unwrap();
     let (_, seed, core, root) = fixture::context(provider);
-    let mut dependencies = modules.iter().filter(|m| m.name != app.name).cloned().collect::<Vec<_>>();
+    let mut dependencies = modules
+        .iter()
+        .filter(|m| m.name != app.name)
+        .cloned()
+        .collect::<Vec<_>>();
     dependencies.push(core);
-    let error = match LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root) {
+    let error = match LoadedProgram::with_modules_and_object_root(app, &seed, &dependencies, &root)
+    {
         Ok(program) => program.verify().unwrap_err(),
         Err(error) => error,
     };
@@ -7781,15 +8971,27 @@ fn constructed_structural_bounds_preserve_invariant_arguments() {
 
 #[test]
 fn mixed_structural_constraints_preserve_grouping_and_conformance() {
-    for image in [include_bytes!("fixtures/cli-mixed-structural-constraints/MixedContracts.dll").as_slice(),
-                  include_bytes!("fixtures/cli-mixed-structural-constraints/MixedContracts.neox").as_slice()] {
-        let (mut app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-mixed-structural-constraints/MixedContracts.dll"));
-        if !image.starts_with(b"MZ") { app = metadata_container::decode_envelope(image).unwrap(); }
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+    for image in [
+        include_bytes!("fixtures/cli-mixed-structural-constraints/MixedContracts.dll").as_slice(),
+        include_bytes!("fixtures/cli-mixed-structural-constraints/MixedContracts.neox").as_slice(),
+    ] {
+        let (mut app, seed, core, root) = fixture::context(include_bytes!(
+            "fixtures/cli-mixed-structural-constraints/MixedContracts.dll"
+        ));
+        if !image.starts_with(b"MZ") {
+            app = metadata_container::decode_envelope(image).unwrap();
+        }
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
-        assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+        assert_eq!(
+            program.run(Limits::default()).unwrap().value,
+            Value::Int32(42)
+        );
     }
-    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-mixed-structural-constraints/Violated.dll"));
+    let (app, seed, core, root) = fixture::context(include_bytes!(
+        "fixtures/cli-mixed-structural-constraints/Violated.dll"
+    ));
     let error = match LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root) {
         Ok(program) => program.verify().unwrap_err(),
         Err(error) => error,
@@ -7799,23 +9001,55 @@ fn mixed_structural_constraints_preserve_grouping_and_conformance() {
 
 #[test]
 fn mixed_structural_constraints_reject_scalars_nested_under_intersection() {
-    assert!(metadata_container::decode(include_bytes!("fixtures/cli-mixed-structural-constraints/ScalarIntersection.dll")).is_err());
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-mixed-structural-constraints/ScalarIntersection.dll"
+        ))
+        .is_err()
+    );
 }
 
 #[test]
 fn composition_casts_preserve_native_success_null_and_failure_behavior() {
     for (extended, native, fails) in [
-        (include_bytes!("fixtures/cli-composition-casts/Narrow.dll").as_slice(), include_bytes!("fixtures/cli-composition-casts/Narrow.neox").as_slice(), false),
-        (include_bytes!("fixtures/cli-composition-casts/Test.dll").as_slice(), include_bytes!("fixtures/cli-composition-casts/Test.neox").as_slice(), false),
-        (include_bytes!("fixtures/cli-composition-casts/Mismatch.dll").as_slice(), include_bytes!("fixtures/cli-composition-casts/Mismatch.neox").as_slice(), false),
-        (include_bytes!("fixtures/cli-composition-casts/NullCast.dll").as_slice(), include_bytes!("fixtures/cli-composition-casts/NullCast.neox").as_slice(), false),
-        (include_bytes!("fixtures/cli-composition-casts/NullTest.dll").as_slice(), include_bytes!("fixtures/cli-composition-casts/NullTest.neox").as_slice(), false),
-        (include_bytes!("fixtures/cli-composition-casts/FailedCast.dll").as_slice(), include_bytes!("fixtures/cli-composition-casts/FailedCast.neox").as_slice(), true),
+        (
+            include_bytes!("fixtures/cli-composition-casts/Narrow.dll").as_slice(),
+            include_bytes!("fixtures/cli-composition-casts/Narrow.neox").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/cli-composition-casts/Test.dll").as_slice(),
+            include_bytes!("fixtures/cli-composition-casts/Test.neox").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/cli-composition-casts/Mismatch.dll").as_slice(),
+            include_bytes!("fixtures/cli-composition-casts/Mismatch.neox").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/cli-composition-casts/NullCast.dll").as_slice(),
+            include_bytes!("fixtures/cli-composition-casts/NullCast.neox").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/cli-composition-casts/NullTest.dll").as_slice(),
+            include_bytes!("fixtures/cli-composition-casts/NullTest.neox").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/cli-composition-casts/FailedCast.dll").as_slice(),
+            include_bytes!("fixtures/cli-composition-casts/FailedCast.neox").as_slice(),
+            true,
+        ),
     ] {
         for native_format in [false, true] {
             let (mut app, seed, core, root) = fixture::context(extended);
-            if native_format { app = metadata_container::decode_envelope(native).unwrap(); }
-            let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+            if native_format {
+                app = metadata_container::decode_envelope(native).unwrap();
+            }
+            let program =
+                LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
             program.verify().unwrap();
             let result = program.run(Limits::default());
             if fails {
@@ -7838,29 +9072,55 @@ fn structural_literal_null_cgt_un_inverts_the_null_test() {
         include_bytes!("fixtures/cli-function-casts/NullCast.dll").as_slice(),
     ] {
         let mut image = original.to_vec();
-        let offsets: Vec<_> = image.windows(3).enumerate()
-            .filter_map(|(i, bytes)| (bytes == [0x14, 0xfe, 0x01]).then_some(i)).collect();
+        let offsets: Vec<_> = image
+            .windows(3)
+            .enumerate()
+            .filter_map(|(i, bytes)| (bytes == [0x14, 0xfe, 0x01]).then_some(i))
+            .collect();
         assert_eq!(offsets.len(), 1, "expected one canonical ldnull; ceq");
         image[offsets[0] + 2] = 0x03; // cgt.un, unchanged operand/stack shape.
         let (app, seed, core, root) = fixture::context(&image);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
-        assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(0));
+        assert_eq!(
+            program.run(Limits::default()).unwrap().value,
+            Value::Int32(0)
+        );
     }
 }
 
 #[test]
 fn function_casts_preserve_signature_checks_nulls_and_invocation() {
     for (image, fails) in [
-        (include_bytes!("fixtures/cli-function-casts/Cast.dll").as_slice(), false),
-        (include_bytes!("fixtures/cli-function-casts/Test.dll").as_slice(), false),
-        (include_bytes!("fixtures/cli-function-casts/Mismatch.dll").as_slice(), false),
-        (include_bytes!("fixtures/cli-function-casts/NullCast.dll").as_slice(), false),
-        (include_bytes!("fixtures/cli-function-casts/NullTest.dll").as_slice(), false),
-        (include_bytes!("fixtures/cli-function-casts/FailedCast.dll").as_slice(), true),
+        (
+            include_bytes!("fixtures/cli-function-casts/Cast.dll").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/cli-function-casts/Test.dll").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/cli-function-casts/Mismatch.dll").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/cli-function-casts/NullCast.dll").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/cli-function-casts/NullTest.dll").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/cli-function-casts/FailedCast.dll").as_slice(),
+            true,
+        ),
     ] {
         let (app, seed, core, root) = fixture::context(image);
-        let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+        let program =
+            LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
         program.verify().unwrap();
         let result = program.run(Limits::default());
         if fails {
@@ -7874,17 +9134,44 @@ fn function_casts_preserve_signature_checks_nulls_and_invocation() {
 #[test]
 fn function_union_signatures_preserve_nested_values_receivers_and_narrowing() {
     for (extended, native, fails) in [
-        (include_bytes!("fixtures/cli-function-unions/RoundTrip.dll").as_slice(), include_bytes!("fixtures/cli-function-unions/RoundTrip.neox").as_slice(), false),
-        (include_bytes!("fixtures/cli-function-unions/Nested.dll").as_slice(), include_bytes!("fixtures/cli-function-unions/Nested.neox").as_slice(), false),
-        (include_bytes!("fixtures/cli-function-unions/Bound.dll").as_slice(), include_bytes!("fixtures/cli-function-unions/Bound.neox").as_slice(), false),
-        (include_bytes!("fixtures/cli-function-unions/Null.dll").as_slice(), include_bytes!("fixtures/cli-function-unions/Null.neox").as_slice(), false),
-        (include_bytes!("fixtures/cli-function-unions/Mismatch.dll").as_slice(), include_bytes!("fixtures/cli-function-unions/Mismatch.neox").as_slice(), false),
-        (include_bytes!("fixtures/cli-function-unions/FailedCast.dll").as_slice(), include_bytes!("fixtures/cli-function-unions/FailedCast.neox").as_slice(), true),
+        (
+            include_bytes!("fixtures/cli-function-unions/RoundTrip.dll").as_slice(),
+            include_bytes!("fixtures/cli-function-unions/RoundTrip.neox").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/cli-function-unions/Nested.dll").as_slice(),
+            include_bytes!("fixtures/cli-function-unions/Nested.neox").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/cli-function-unions/Bound.dll").as_slice(),
+            include_bytes!("fixtures/cli-function-unions/Bound.neox").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/cli-function-unions/Null.dll").as_slice(),
+            include_bytes!("fixtures/cli-function-unions/Null.neox").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/cli-function-unions/Mismatch.dll").as_slice(),
+            include_bytes!("fixtures/cli-function-unions/Mismatch.neox").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/cli-function-unions/FailedCast.dll").as_slice(),
+            include_bytes!("fixtures/cli-function-unions/FailedCast.neox").as_slice(),
+            true,
+        ),
     ] {
         for native_format in [false, true] {
             let (mut app, seed, core, root) = fixture::context(extended);
-            if native_format { app = metadata_container::decode_envelope(native).unwrap(); }
-            let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
+            if native_format {
+                app = metadata_container::decode_envelope(native).unwrap();
+            }
+            let program =
+                LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
             program.verify().unwrap();
             let result = program.run(Limits::default());
             if fails {
@@ -7894,30 +9181,57 @@ fn function_union_signatures_preserve_nested_values_receivers_and_narrowing() {
             }
         }
     }
-    assert!(metadata_container::decode(include_bytes!("fixtures/cli-function-unions/InvalidIntersection.dll")).is_err());
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-function-unions/InvalidIntersection.dll"
+        ))
+        .is_err()
+    );
 }
 
 #[test]
 fn function_union_signatures_preserve_generic_scope_and_reject_invalid_indices() {
     use neoclr::metadata::Type;
-    let module = metadata_container::decode(include_bytes!("fixtures/cli-open-function-unions/OpenSignature.dll")).unwrap();
+    let module = metadata_container::decode(include_bytes!(
+        "fixtures/cli-open-function-unions/OpenSignature.dll"
+    ))
+    .unwrap();
     let echo = module.functions.iter().find(|f| f.name == "Echo").unwrap();
-    let Type::Union(parts) = &echo.returns else { panic!("expected union"); };
+    let Type::Union(parts) = &echo.returns else {
+        panic!("expected union");
+    };
     assert!(parts.iter().any(|part| matches!(part, Type::Function(shape)
         if shape.returns == Type::MethodTypeParameter(0)
             && shape.parameters == [Type::MethodTypeParameter(0)])));
-    assert_eq!(echo.parameters, [echo.returns.clone()]);
-    assert!(metadata_container::decode(include_bytes!("fixtures/cli-open-function-unions/InvalidOpenScope.dll")).is_err());
+    assert_eq!(
+        echo.parameters.as_slice(),
+        std::slice::from_ref(&echo.returns)
+    );
+    assert!(
+        metadata_container::decode(include_bytes!(
+            "fixtures/cli-open-function-unions/InvalidOpenScope.dll"
+        ))
+        .is_err()
+    );
 }
 
 #[test]
 fn nominal_value_unions_bind_constructed_ancestry_before_validation() {
-    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-value-unions/Raven.dll"));
+    let (app, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-value-unions/Raven.dll"));
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
-    let (mut invalid, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-value-unions/Raven.dll"));
-    let payload = invalid.types.iter_mut().find(|t| t.name == "Payload").unwrap();
+    assert_eq!(
+        program.run(Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
+    let (mut invalid, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-value-unions/Raven.dll"));
+    let payload = invalid
+        .types
+        .iter_mut()
+        .find(|t| t.name == "Payload")
+        .unwrap();
     let Some(neoclr::metadata::Type::Scoped { module, .. }) = &mut payload.base else {
         panic!("fixture must retain a scoped ValueType base");
     };
@@ -7927,74 +9241,120 @@ fn nominal_value_unions_bind_constructed_ancestry_before_validation() {
 
 #[test]
 fn tuple_fields_preserve_value_copies_when_replaced() {
-    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-tuple-fields/Raven.dll"));
-    assert!(app.types.iter().any(|ty| ty
-        .fields
-        .iter()
-        .any(|field| matches!(field.ty, neoclr::metadata::Type::Tuple(_)))));
+    let (app, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-tuple-fields/Raven.dll"));
+    assert!(app.types.iter().any(|ty| {
+        ty.fields
+            .iter()
+            .any(|field| matches!(field.ty, neoclr::metadata::Type::Tuple(_)))
+    }));
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+    assert_eq!(
+        program.run(Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
 fn union_fields_preserve_saved_values_when_replaced() {
-    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-union-fields/Raven.dll"));
-    assert!(app.types.iter().any(|ty| ty
-        .fields
-        .iter()
-        .any(|field| matches!(field.ty, neoclr::metadata::Type::Union(_)))));
+    let (app, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-union-fields/Raven.dll"));
+    assert!(app.types.iter().any(|ty| {
+        ty.fields
+            .iter()
+            .any(|field| matches!(field.ty, neoclr::metadata::Type::Union(_)))
+    }));
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+    assert_eq!(
+        program.run(Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
 fn intersection_fields_preserve_reference_conformance() {
-    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-intersection-fields/Raven.dll"));
-    assert!(app.types.iter().any(|ty| ty
-        .fields
-        .iter()
-        .any(|field| matches!(field.ty, neoclr::metadata::Type::Intersection(_)))));
+    let (app, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-intersection-fields/Raven.dll"));
+    assert!(app.types.iter().any(|ty| {
+        ty.fields
+            .iter()
+            .any(|field| matches!(field.ty, neoclr::metadata::Type::Intersection(_)))
+    }));
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+    assert_eq!(
+        program.run(Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
 fn projected_fields_reduce_after_function_owner_substitution() {
-    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-projected-fields/Raven.dll"));
-    assert!(app.types.iter().any(|ty| ty
-        .fields
-        .iter()
-        .any(|field| matches!(field.ty, neoclr::metadata::Type::FunctionReturn(_)))));
+    let (app, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-projected-fields/Raven.dll"));
+    assert!(app.types.iter().any(|ty| {
+        ty.fields
+            .iter()
+            .any(|field| matches!(field.ty, neoclr::metadata::Type::FunctionReturn(_)))
+    }));
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+    assert_eq!(
+        program.run(Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
 fn scoped_intersections_preserve_owner_and_method_parameters() {
     use neoclr::metadata::{Instruction, Type};
-    let module = metadata_container::decode(include_bytes!("fixtures/cli-open-intersections/ScopedIntersections.dll")).unwrap();
-    let holder = module.types.iter().find(|ty| ty.name.ends_with("Holder")).unwrap();
-    let Type::Intersection(parts) = &holder.fields[0].ty else { panic!("expected intersection field"); };
-    assert!(parts.iter().any(|part| matches!(part, Type::Constructed { arguments, .. } | Type::Scoped { arguments, .. }
-        if arguments == &[Type::TypeParameter(0)])));
+    let module = metadata_container::decode(include_bytes!(
+        "fixtures/cli-open-intersections/ScopedIntersections.dll"
+    ))
+    .unwrap();
+    let holder = module
+        .types
+        .iter()
+        .find(|ty| ty.name.ends_with("Holder"))
+        .unwrap();
+    let Type::Intersection(parts) = &holder.fields[0].ty else {
+        panic!("expected intersection field");
+    };
+    assert!(parts.iter().any(
+        |part| matches!(part, Type::Constructed { arguments, .. } | Type::Scoped { arguments, .. }
+        if arguments == &[Type::TypeParameter(0)])
+    ));
     let echo = module.functions.iter().find(|f| f.name == "Echo").unwrap();
-    let Type::Intersection(parts) = &echo.returns else { panic!("expected intersection result"); };
-    assert!(parts.iter().any(|part| matches!(part, Type::Constructed { arguments, .. } | Type::Scoped { arguments, .. }
-        if arguments == &[Type::MethodTypeParameter(0)])));
-    assert_eq!(echo.parameters, [echo.returns.clone()]);
-    assert!(echo.body.iter().any(|op| matches!(op, Instruction::CastClass(ty) if ty == &echo.returns)));
+    let Type::Intersection(parts) = &echo.returns else {
+        panic!("expected intersection result");
+    };
+    assert!(parts.iter().any(
+        |part| matches!(part, Type::Constructed { arguments, .. } | Type::Scoped { arguments, .. }
+        if arguments == &[Type::MethodTypeParameter(0)])
+    ));
+    assert_eq!(
+        echo.parameters.as_slice(),
+        std::slice::from_ref(&echo.returns)
+    );
+    assert!(
+        echo.body
+            .iter()
+            .any(|op| matches!(op, Instruction::CastClass(ty) if ty == &echo.returns))
+    );
 }
 
 #[test]
 fn scoped_intersection_fields_and_functions_execute_after_substitution() {
-    let (app, seed, core, root) = fixture::context(include_bytes!("fixtures/cli-open-intersections/Raven.dll"));
+    let (app, seed, core, root) =
+        fixture::context(include_bytes!("fixtures/cli-open-intersections/Raven.dll"));
     let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &[core], &root).unwrap();
     program.verify().unwrap();
-    assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+    assert_eq!(
+        program.run(Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
 }
 
 #[test]
@@ -8011,16 +9371,28 @@ fn imported_explicit_interfaces_preserve_dispatch_and_provider_validation() {
     core.revision = Some(revision.clone());
     core.assemblies[0].name = name.clone();
     core.assemblies[0].full_name = assembly.clone();
-    for ty in &mut core.types { ty.definition = None; }
-    for function in &mut core.functions { function.definition = None; }
+    for ty in &mut core.types {
+        ty.definition = None;
+    }
+    for function in &mut core.functions {
+        function.definition = None;
+    }
     root.module = name.clone();
     root.revision = Some(revision.clone());
-    assert!(LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone()], &root).is_err());
+    assert!(
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &[core.clone()], &root).is_err()
+    );
     modules.push(core);
-    let program = LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
+    let program =
+        LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).unwrap();
     program.verify().unwrap();
-    let main = program.resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap()).unwrap();
-    assert_eq!(main.invoke(vec![], Limits::default()).unwrap().value, Value::Int32(42));
+    let main = program
+        .resolve_function(&neoclr::assembler::parse_function_ref("Main()").unwrap())
+        .unwrap();
+    assert_eq!(
+        main.invoke(vec![], Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
     modules[0].functions.retain(|f| !f.name.ends_with(".Read"));
     assert!(LoadedProgram::with_modules_and_object_root(&app, &seed, &modules, &root).is_err());
 }
@@ -8033,9 +9405,15 @@ fn imported_explicit_interfaces_reject_malformed_mappings() {
         include_bytes!("fixtures/cli-imported-explicit/WrongReturn.dll").as_slice(),
     ] {
         let error = metadata_container::decode_modules(&[
-            invalid, include_bytes!("fixtures/cli-imported-explicit/Provider.dll").as_slice(),
-        ]).unwrap_err();
-        assert!(error.to_string().contains("MethodImpl") || error.to_string().contains("explicit interface"), "{error}");
+            invalid,
+            include_bytes!("fixtures/cli-imported-explicit/Provider.dll").as_slice(),
+        ])
+        .unwrap_err();
+        assert!(
+            error.to_string().contains("MethodImpl")
+                || error.to_string().contains("explicit interface"),
+            "{error}"
+        );
     }
 }
 

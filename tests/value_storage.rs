@@ -182,7 +182,8 @@ fn copied_erased_records_are_independent_values() {
 #[test]
 fn erasure_does_not_grant_native_layout_or_implicit_host_conversion() {
     assert!(
-        assemble(".module App\n.function Main() -> Int32\nsizeof System.Runtime.Value\nret\n.end").is_err()
+        assemble(".module App\n.function Main() -> Int32\nsizeof System.Runtime.Value\nret\n.end")
+            .is_err()
     );
     let module = assemble(
         ".module App\n.function Echo(System.Runtime.Value input) -> System.Runtime.Value\nldarg input\nret\n.end",

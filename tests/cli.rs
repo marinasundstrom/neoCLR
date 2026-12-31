@@ -388,22 +388,15 @@ fn cli_execution_selection_is_explicit_and_rejects_incompatible_options() {
         .output()
         .unwrap();
     assert!(explicit.status.success());
-    if cfg!(any(
-        all(target_os = "macos", target_arch = "aarch64"),
-        all(target_os = "windows", target_arch = "x86_64")
-    )) {
-        assert!(!ordinary.status.success());
-        assert!(String::from_utf8_lossy(&ordinary.stderr).contains("JIT"));
-        assert!(ordinary.stdout.is_empty());
-    } else {
-        assert_eq!(ordinary.stdout, explicit.stdout);
-        assert_eq!(ordinary.status.code(), explicit.status.code());
-    }
+    // This test uses the bare CLI without an installed JIT backend or SDK.
+    assert!(!ordinary.status.success());
+    assert!(!ordinary.stderr.is_empty());
+    assert!(ordinary.stdout.is_empty());
     for options in [
         vec!["--execution", "unknown"],
         vec!["--execution", "interpreter", "--execution", "jit"],
         vec!["--jit-host", "unselected-host"],
-        vec!["--execution", "jit", "--instructions", "100"],
+        vec!["--execution", "closed-jit", "--instructions", "100"],
     ] {
         let output = Command::new(binary)
             .args(["run", "examples/hello.neoil"])

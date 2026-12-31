@@ -180,11 +180,14 @@ impl<'a> Profile<'a> {
             return Err("invalid private byte-array backing projection".into());
         }
         for &i in reference_backings {
-            let valid = input.types.get(i).is_some_and(|t| t.is_reference_type
-                && t.representation == Representation::Record && t.fields.len() == 1
-                && t.generic_parameters.is_empty()
-                && matches!(&t.fields[0].ty, Type::ArrayRef(element)
-                    if crate::selection::supports_array_backing(input, element)));
+            let valid = input.types.get(i).is_some_and(|t| {
+                t.is_reference_type
+                    && t.representation == Representation::Record
+                    && t.fields.len() == 1
+                    && t.generic_parameters.is_empty()
+                    && matches!(&t.fields[0].ty, Type::ArrayRef(element)
+                    if crate::selection::supports_array_backing(input, element))
+            });
             if !references || !valid {
                 return Err("invalid private reference-array backing projection".into());
             }
@@ -347,7 +350,8 @@ impl<'a> Profile<'a> {
                     Ok(())
                 }
                 dependencies(p, &ty, states)?;
-                if matches!(ty, Ty::ValueUnion(_, _)) && p.lanes(&ty) > crate::limits::INLINE_LANES {
+                if matches!(ty, Ty::ValueUnion(_, _)) && p.lanes(&ty) > crate::limits::INLINE_LANES
+                {
                     return Err("value union exceeds flattened inline lane limit".into());
                 }
                 p.layouts[i].push(width);
@@ -387,7 +391,10 @@ impl<'a> Profile<'a> {
                 let receivers = receivers.get_or_insert_with(|| {
                     let reached = (0..input.functions.len()).collect();
                     crate::selection::DispatchReceivers::scan(
-                        input, &reached, array_backing, reference_backings,
+                        input,
+                        &reached,
+                        array_backing,
+                        reference_backings,
                     )
                 });
                 p.dispatch.insert(
@@ -739,13 +746,17 @@ impl<'a> Profile<'a> {
 
     pub fn union_signatures<'t>(&self, ty: &'t Ty) -> Option<&'t [Type]> {
         match ty {
-            Ty::ScalarUnion(types) | Ty::ValueUnion(_, types) | Ty::MixedUnion(_, types) => Some(types),
+            Ty::ScalarUnion(types) | Ty::ValueUnion(_, types) | Ty::MixedUnion(_, types) => {
+                Some(types)
+            }
             _ => None,
         }
     }
 
     pub fn widens_union(&self, source: &Ty, target: &Ty) -> bool {
-        if let (Some(from), Some(to)) = (self.union_signatures(source), self.union_signatures(target)) {
+        if let (Some(from), Some(to)) =
+            (self.union_signatures(source), self.union_signatures(target))
+        {
             return from.iter().all(|part| to.contains(part));
         }
         match (self.union_parts(source), self.union_parts(target)) {
@@ -852,7 +863,11 @@ impl<'a> Profile<'a> {
                 if self.references
                     && matches!(
                         **t,
-                        Type::Value | Type::Tuple(_) | Type::Union(_) | Type::Intersection(_) | Type::ArrayRef(_)
+                        Type::Value
+                            | Type::Tuple(_)
+                            | Type::Union(_)
+                            | Type::Intersection(_)
+                            | Type::ArrayRef(_)
                     ) =>
             {
                 let element = self.ty(t)?;
@@ -1526,7 +1541,9 @@ impl<'a> Profile<'a> {
                     continue;
                 }
                 Op::New(t) => {
-                    let count = self.value_constructor_arity(t).expect("verified value constructor");
+                    let count = self
+                        .value_constructor_arity(t)
+                        .expect("verified value constructor");
                     state.stack.truncate(state.stack.len() - count);
                     state.stack.push(None);
                 }
@@ -1629,7 +1646,11 @@ impl<'a> Profile<'a> {
                 }
                 Op::Load(n) | Op::Store(n) | Op::LocalAddress(n) if *n < self.locals[i].len() => (),
                 _ if crate::checked_conversion::spec(op).is_some() => (),
-                Op::PointerFromInt(target) | Op::PointerCast(target) if crate::scalar_abi::pointer_target(target) => (),
+                Op::PointerFromInt(target) | Op::PointerCast(target)
+                    if crate::scalar_abi::pointer_target(target) =>
+                {
+                    ()
+                }
                 Op::Int(_)
                 | Op::Int64(_)
                 | Op::Float64 { .. }
@@ -1720,7 +1741,8 @@ impl<'a> Profile<'a> {
                 | Op::StoreArrayElement(t)
                     if self.references && crate::selection::scalar_array_element(t) => {}
                 Op::ArrayAddress(t)
-                    if self.references && crate::selection::primitive_array_storage(self.input, t) => {}
+                    if self.references
+                        && crate::selection::primitive_array_storage(self.input, t) => {}
                 Op::NewArray(Type::String | Type::Char)
                 | Op::ReserveArray(Type::String | Type::Char)
                 | Op::ArrayElement(Type::String | Type::Char)
@@ -1741,7 +1763,9 @@ impl<'a> Profile<'a> {
                 | Op::ArrayAddress(Type::Byte)
                 | Op::ArrayLength
                     if self.references => {}
-                Op::NewArray(t) if self.references && matches!(t, Type::Value | Type::ArrayRef(_)) => {
+                Op::NewArray(t)
+                    if self.references && matches!(t, Type::Value | Type::ArrayRef(_)) =>
+                {
                     self.ty(t)?;
                 }
                 Op::NewArray(t)
@@ -2099,7 +2123,9 @@ impl<'a> Profile<'a> {
                     stack.push(self.ty(t)?);
                 }
                 Op::IsInstance(t) | Op::CastClass(t) => {
-                    if matches!(op, Op::IsInstance(_)) && matches!(self.ty(t)?, Ty::ValueUnion(_, _)) {
+                    if matches!(op, Op::IsInstance(_))
+                        && matches!(self.ty(t)?, Ty::ValueUnion(_, _))
+                    {
                         return Err(fail(
                             pc,
                             "value union target tests require structural result lowering",
@@ -2222,7 +2248,11 @@ impl<'a> Profile<'a> {
                 Op::ReserveArray(t)
                     if matches!(
                         t,
-                        Type::Value | Type::Tuple(_) | Type::Union(_) | Type::Intersection(_) | Type::ArrayRef(_)
+                        Type::Value
+                            | Type::Tuple(_)
+                            | Type::Union(_)
+                            | Type::Intersection(_)
+                            | Type::ArrayRef(_)
                     ) =>
                 {
                     take(&mut stack, &Ty::Int)?;
@@ -2253,9 +2283,7 @@ impl<'a> Profile<'a> {
                     take(&mut stack, &self.ty(&Type::ArrayRef(Box::new(t.clone())))?)?;
                     stack.push(Self::stack_type(&self.ty(t)?));
                 }
-                Op::ArrayAddress(t)
-                    if crate::selection::primitive_array_storage(self.input, t) =>
-                {
+                Op::ArrayAddress(t) if crate::selection::primitive_array_storage(self.input, t) => {
                     take_index(&mut stack)?;
                     take(&mut stack, &self.ty(&Type::ArrayRef(Box::new(t.clone())))?)?;
                     stack.push(self.ty(t)?.address());
@@ -2677,9 +2705,14 @@ fn leading_base_initializer(
             Op::Dup => (1, 2),
             Op::CastClass(_) | Op::NewArray(_) | Op::ConvertUInt8 => (1, 1),
             Op::StoreArrayElement(_) => (3, 0),
-            Op::Construct(target) if target.instance && target.name.ends_with("..ctor")
-                && no_result(target)? => (target.parameters.len(), 1),
-            Op::Call(target) if !target.instance && !no_result(target)? => (target.parameters.len(), 1),
+            Op::Construct(target)
+                if target.instance && target.name.ends_with("..ctor") && no_result(target)? =>
+            {
+                (target.parameters.len(), 1)
+            }
+            Op::Call(target) if !target.instance && !no_result(target)? => {
+                (target.parameters.len(), 1)
+            }
             _ => return None,
         };
         depth = depth.checked_sub(pop)? + push;
@@ -2978,9 +3011,13 @@ ret
     #[test]
     fn base_initializer_accepts_wide_numeric_field_defaults() {
         let base = Type::Named("Base".into());
-        let call = Op::Call(neoclr::assembler::parse_function_ref("instance Base::.ctor()").unwrap());
+        let call =
+            Op::Call(neoclr::assembler::parse_function_ref("instance Base::.ctor()").unwrap());
         let body = [Op::Int64(0), Op::Store(0), Op::Arg(0), call];
-        assert_eq!(leading_base_initializer(&body, &base, &|_| Some(true)), Some(3));
+        assert_eq!(
+            leading_base_initializer(&body, &base, &|_| Some(true)),
+            Some(3)
+        );
     }
 
     #[test]
@@ -3034,12 +3071,32 @@ ret
         // operand from the uninitialized receiver.
         for missing in [0, 5] {
             let mut invalid = input.clone();
-            let ctor = invalid.functions.iter_mut().find(|f| f.name == "View..ctor").unwrap();
+            let ctor = invalid
+                .functions
+                .iter_mut()
+                .find(|f| f.name == "View..ctor")
+                .unwrap();
             ctor.body.remove(missing);
-            let error = Profile::new(&invalid, true, None, None, &[], None, None, None, None, false)
-                .err()
-                .expect("missing value operand");
-            assert!(error.to_string().contains("unconditional leading base initializer"), "{error}");
+            let error = Profile::new(
+                &invalid,
+                true,
+                None,
+                None,
+                &[],
+                None,
+                None,
+                None,
+                None,
+                false,
+            )
+            .err()
+            .expect("missing value operand");
+            assert!(
+                error
+                    .to_string()
+                    .contains("unconditional leading base initializer"),
+                "{error}"
+            );
         }
     }
 
@@ -3165,13 +3222,26 @@ ret
         let base = Type::Named("Base".into());
         let target = neoclr::assembler::parse_function_ref("instance Base::.ctor()").unwrap();
         let mut body = vec![
-            Op::Int(1), Op::NewArray(Type::Byte), Op::Dup, Op::Int(0),
-            Op::Int(42), Op::ConvertUInt8, Op::StoreArrayElement(Type::Byte),
-            Op::Store(0), Op::Arg(0), Op::Call(target),
+            Op::Int(1),
+            Op::NewArray(Type::Byte),
+            Op::Dup,
+            Op::Int(0),
+            Op::Int(42),
+            Op::ConvertUInt8,
+            Op::StoreArrayElement(Type::Byte),
+            Op::Store(0),
+            Op::Arg(0),
+            Op::Call(target),
         ];
-        assert_eq!(leading_base_initializer(&body, &base, &|_| Some(true)), Some(9));
+        assert_eq!(
+            leading_base_initializer(&body, &base, &|_| Some(true)),
+            Some(9)
+        );
         body[4] = Op::Arg(0);
-        assert_eq!(leading_base_initializer(&body, &base, &|_| Some(true)), None);
+        assert_eq!(
+            leading_base_initializer(&body, &base, &|_| Some(true)),
+            None
+        );
     }
 
     #[test]
@@ -3179,13 +3249,22 @@ ret
         let base = Type::Named("Base".into());
         let target = neoclr::assembler::parse_function_ref("instance Base::.ctor()").unwrap();
         let mut body = vec![
-            Op::LocalAddress(2), Op::InitializeObject(Type::Int32),
-            Op::Load(2), Op::Store(0),
-            Op::Arg(0), Op::Call(target),
+            Op::LocalAddress(2),
+            Op::InitializeObject(Type::Int32),
+            Op::Load(2),
+            Op::Store(0),
+            Op::Arg(0),
+            Op::Call(target),
         ];
-        assert_eq!(leading_base_initializer(&body, &base, &|_| Some(true)), Some(5));
+        assert_eq!(
+            leading_base_initializer(&body, &base, &|_| Some(true)),
+            Some(5)
+        );
         body[2] = Op::Load(1);
-        assert_eq!(leading_base_initializer(&body, &base, &|_| Some(true)), None);
+        assert_eq!(
+            leading_base_initializer(&body, &base, &|_| Some(true)),
+            None
+        );
     }
 
     #[test]

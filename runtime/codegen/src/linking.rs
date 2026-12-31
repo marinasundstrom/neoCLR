@@ -78,9 +78,9 @@ fn reuse_selected_host_roots(
             return Ok(false);
         }
         super::specialization::validate_host_root(joined, source)?;
-        let Ok(i) = functions.binary_search_by_key(&(source as u64), |row| {
-            row["sourceIndex"].as_u64().unwrap()
-        }) else {
+        let Ok(i) = functions
+            .binary_search_by_key(&(source as u64), |row| row["sourceIndex"].as_u64().unwrap())
+        else {
             return Ok(false);
         };
         let row = &functions[i];
@@ -166,8 +166,9 @@ pub fn prepare(
     // a scoped TypeRef is not a different owner from its resolved definition.
     joined = neoclr::native_metadata::normalize_scoped_types(&source_metadata, &joined)
         .map_err(|e| e.to_string())?;
-    source_metadata = neoclr::native_metadata::normalize_scoped_types(&source_metadata, &source_metadata)
-        .map_err(|e| e.to_string())?;
+    source_metadata =
+        neoclr::native_metadata::normalize_scoped_types(&source_metadata, &source_metadata)
+            .map_err(|e| e.to_string())?;
     let method_id = |i| MemberId {
         module: app.name.clone(),
         revision: app.revision.clone(),
@@ -198,9 +199,13 @@ pub fn prepare(
             if target.import.is_some() {
                 let resolved = neoclr::native_metadata::function_target(&source_metadata, target)
                     .map_err(|e| e.to_string())?;
-                let id = resolved.definition.as_ref()
+                let id = resolved
+                    .definition
+                    .as_ref()
                     .ok_or("explicit mapping has no declaration identity")?;
-                let index = methods.iter().position(|candidate| candidate == id)
+                let index = methods
+                    .iter()
+                    .position(|candidate| candidate == id)
                     .ok_or("explicit mapping targets an unsupplied definition")?;
                 target.definition = Some(method_id(index));
                 target.import = None;
@@ -669,8 +674,7 @@ pub fn prepare(
                 f.name.as_str(),
                 "neoCLR.Runtime.ReflectionArrayCreate" | "neoCLR.Runtime.ReflectionArrayAllocate"
             )
-        })
-    {
+        }) {
         let getter = super::reflection_arrays::support_root(&joined)?;
         let mut roots: Vec<_> = report["hostRoots"]
             .as_array()
@@ -789,7 +793,9 @@ pub fn prepare(
     }
     let mut verified_relationships = vec![];
     for row in report["types"].as_array().unwrap() {
-        if row["lexicalOnly"] == true { continue; }
+        if row["lexicalOnly"] == true {
+            continue;
+        }
         let index = row["sourceIndex"].as_u64().unwrap() as usize;
         if relationships[index].is_empty() {
             continue;
@@ -2379,9 +2385,18 @@ mod explicit_retention_analysis_tests {
 }
 
 pub(crate) fn verified_inputs<'a>(
-    app: &'a neoclr::Module, dependencies: &'a [neoclr::Module], root: &str,
+    app: &'a neoclr::Module,
+    dependencies: &'a [neoclr::Module],
+    root: &str,
     context: Option<&'a RuntimeContext>,
-) -> Result<(neoclr::LoadedProgram, Vec<&'a neoclr::Module>, &'a neoclr::Module), Error> {
+) -> Result<
+    (
+        neoclr::LoadedProgram,
+        Vec<&'a neoclr::Module>,
+        &'a neoclr::Module,
+    ),
+    Error,
+> {
     #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
     neoclr::framework_facts::start_validation();
     if dependencies.is_empty() {

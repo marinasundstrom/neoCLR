@@ -409,9 +409,16 @@ pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
         {
             return Err(Fault::new(format!(
                 "metadata origin does not match its definition or assembly: {} (token {:#010x}, fields {}/{}, properties {}/{}, parameters {}/{}, generic parameters {}/{})",
-                origin.full_name.as_deref().unwrap_or(&origin.name), origin.token,
-                origin.field_tokens.len(), fields, origin.property_tokens.len(), properties,
-                origin.parameter_tokens.len(), parameters, origin.generic_parameter_tokens.len(), generic_parameters
+                origin.full_name.as_deref().unwrap_or(&origin.name),
+                origin.token,
+                origin.field_tokens.len(),
+                fields,
+                origin.property_tokens.len(),
+                properties,
+                origin.parameter_tokens.len(),
+                parameters,
+                origin.generic_parameter_tokens.len(),
+                generic_parameters
             )));
         }
         if table != 0x02 && origin.publicly_visible.is_some()

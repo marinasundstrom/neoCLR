@@ -186,7 +186,10 @@ pub(super) fn prepare_managed(
         #[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
         Err(std::env::VarError::NotPresent) => lazy::prepare(input, root, details, host, target),
         #[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
-        Ok("0") => Err("EagerJIT is retired; unset NEOCLR_JIT_LAZY for closed-image first-use compilation".into()),
+        Ok("0") => Err(
+            "EagerJIT is retired; unset NEOCLR_JIT_LAZY for closed-image first-use compilation"
+                .into(),
+        ),
         _ => Err("NEOCLR_JIT_LAZY must be 0 or 1".into()),
     }
 }

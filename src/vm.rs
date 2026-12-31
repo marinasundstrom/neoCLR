@@ -3977,13 +3977,7 @@ fn interpret_instructions_with_dispatch(
                 FrameService::Bound(call) => Some(call),
                 _ => None,
             };
-            let op = match operation {
-                FrameService::Instruction(op) => op,
-                #[cfg(feature = "experimental-entry-tier")]
-                FrameService::Bound(call) => &call.instruction,
-                #[cfg(feature = "experimental-entry-tier")]
-                FrameService::PopCondition => return Ok(Some(Value::Boolean(branch_condition(frame)?))),
-            };
+            let FrameService::Instruction(op) = operation;
             match op {
                 Op::Unaligned(_) => (),
                 Op::Int(n) => frame.stack.push(Value::Int32(*n)),
@@ -5751,7 +5745,8 @@ fn interpret_instructions_with_dispatch(
                                 ));
                             }
                             let adapter =
-                                if let crate::native::Binding::ReflectionProperty(setter, exact) = binding
+                                if let crate::native::Binding::ReflectionProperty(setter, exact) =
+                                    binding
                                 {
                                     crate::reflection_properties::adapter(
                                         module, &callee, &mut args, setter, exact,
@@ -5782,8 +5777,15 @@ fn interpret_instructions_with_dispatch(
                                 {
                                     let shapes = match &args[0] {
                                         Value::Function(function) => vec![function.ty.clone()],
-                                        Value::ObjectReference(reference) if module.type_definition(&reference.concrete_type())
-                                            .is_some_and(|owner| owner.callable_signature.is_some()) => vec![reference.concrete_type()],
+                                        Value::ObjectReference(reference)
+                                            if module
+                                                .type_definition(&reference.concrete_type())
+                                                .is_some_and(|owner| {
+                                                    owner.callable_signature.is_some()
+                                                }) =>
+                                        {
+                                            vec![reference.concrete_type()]
+                                        }
                                         _ => vec![],
                                     };
                                     crate::function_invocation::lower(module, &callee, &shapes)?
@@ -6875,7 +6877,7 @@ fn interpret_instructions_with_dispatch(
                             Err(fault) => result = Err(fault),
                             _ => unreachable!(),
                         }
-                    },
+                    }
                 }
                 0
             });
@@ -7492,7 +7494,9 @@ mod declaring_identity_tests {
 
     #[test]
     fn symbolic_internal_call_prefers_its_declaring_module() {
-        let mut m = crate::assemble(".module Test\n.function Service(Int32) -> Int32\nldarg 0\nret\n.end").unwrap();
+        let mut m =
+            crate::assemble(".module Test\n.function Service(Int32) -> Int32\nldarg 0\nret\n.end")
+                .unwrap();
         m.normalize_definition_ids().unwrap();
         m.functions[0].impl_flags = 4096;
         let local = m.functions[0].definition.clone().unwrap();

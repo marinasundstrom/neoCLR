@@ -1502,9 +1502,14 @@ pub fn enum_conversion_plan(
 
 /// Nominal case declaration snapshots; does not inspect or invoke union payload code.
 pub fn union_cases(module: &Module, owner: &Type) -> Result<Value, Fault> {
-    crate::reflection::Query::UnionCases.invoke_profile(module,
-        &[Value::RuntimeTypeHandle(Box::new(crate::type_identity::describe_loaded(module, owner)?))],
-        &Limits::default(), true)
+    crate::reflection::Query::UnionCases.invoke_profile(
+        module,
+        &[Value::RuntimeTypeHandle(Box::new(
+            crate::type_identity::describe_loaded(module, owner)?,
+        ))],
+        &Limits::default(),
+        true,
+    )
 }
 
 #[cfg(test)]

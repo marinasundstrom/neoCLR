@@ -317,14 +317,26 @@ impl Types {
         })
     }
     fn class_base(&self, coded: usize, arity: usize) -> Result<Type, Fault> {
-        if coded & 3 != 2 { return self.resolve(coded); }
-        let ty = self.specifications.get((coded >> 2).wrapping_sub(1))
+        if coded & 3 != 2 {
+            return self.resolve(coded);
+        }
+        let ty = self
+            .specifications
+            .get((coded >> 2).wrapping_sub(1))
             .ok_or_else(|| invalid("invalid class base TypeSpec"))?;
-        if !matches!(ty, Type::Constructed { arguments, .. } | Type::Scoped { arguments, .. } if !arguments.is_empty()) || ty.contains_self() {
-            return Err(invalid("class base TypeSpec requires a nominal construction"));
+        if !matches!(ty, Type::Constructed { arguments, .. } | Type::Scoped { arguments, .. } if !arguments.is_empty())
+            || ty.contains_self()
+        {
+            return Err(invalid(
+                "class base TypeSpec requires a nominal construction",
+            ));
         }
         ty.substitute_method_parameters(&[])?;
-        ty.substitute_type_parameters(&(0..arity).map(|i| Type::TypeParameter(i as u16)).collect::<Vec<_>>())
+        ty.substitute_type_parameters(
+            &(0..arity)
+                .map(|i| Type::TypeParameter(i as u16))
+                .collect::<Vec<_>>(),
+        )
     }
 
     fn cast_target(&self, token: u32) -> Result<Type, Fault> {
@@ -332,9 +344,19 @@ impl Types {
             let ty = self.value_specification(token as usize & 0xffffff)?;
             if !matches!(
                 ty,
-                Type::Boolean | Type::SByte | Type::Byte | Type::Int16 | Type::UInt16
-                    | Type::Int32 | Type::UInt32 | Type::Int64 | Type::UInt64
-                    | Type::IntPtr | Type::UIntPtr | Type::Single | Type::Double
+                Type::Boolean
+                    | Type::SByte
+                    | Type::Byte
+                    | Type::Int16
+                    | Type::UInt16
+                    | Type::Int32
+                    | Type::UInt32
+                    | Type::Int64
+                    | Type::UInt64
+                    | Type::IntPtr
+                    | Type::UIntPtr
+                    | Type::Single
+                    | Type::Double
                     | Type::Constructed { .. }
                     | Type::Scoped { .. }
                     | Type::ArrayRef(_)
@@ -408,7 +430,9 @@ impl Types {
             0 => row
                 .and_then(|r| self.definitions.get(r))
                 .map(|d| d.name.as_str()),
-            1 => row.and_then(|r| self.references.get(r)).map(|r| r.name.as_str()),
+            1 => row
+                .and_then(|r| self.references.get(r))
+                .map(|r| r.name.as_str()),
             _ => None,
         };
         if marker_name != Some("System.Runtime.CompilerServices.IsExternalInit")
@@ -489,15 +513,21 @@ impl Types {
                 }
                 let (arity, value) = match coded & 3 {
                     0 => {
-                        let definition = self.definitions.get(row)
+                        let definition = self
+                            .definitions
+                            .get(row)
                             .ok_or_else(|| invalid("invalid GENERICINST definition"))?;
                         (definition.generic_parameters.len(), self.values[row])
                     }
                     1 => {
-                        let reference = self.references.get(row)
+                        let reference = self
+                            .references
+                            .get(row)
                             .ok_or_else(|| invalid("invalid GENERICINST reference"))?;
-                        let value = self.imported_values.get(&row).copied()
-                            .ok_or_else(|| invalid("GENERICINST requires resolved dependency"))?;
+                        let value =
+                            self.imported_values.get(&row).copied().ok_or_else(|| {
+                                invalid("GENERICINST requires resolved dependency")
+                            })?;
                         (reference.arity, value)
                     }
                     _ => return Err(invalid("invalid GENERICINST definition token")),
@@ -514,8 +544,15 @@ impl Types {
                     arguments.push(self.signature_depth(c, false, depth + 1)?);
                 }
                 match self.resolve(coded)? {
-                    Type::Named(definition) => Ok(Type::Constructed { definition, arguments }),
-                    Type::Scoped { module, name, .. } => Ok(Type::Scoped { module, name, arguments }),
+                    Type::Named(definition) => Ok(Type::Constructed {
+                        definition,
+                        arguments,
+                    }),
+                    Type::Scoped { module, name, .. } => Ok(Type::Scoped {
+                        module,
+                        name,
+                        arguments,
+                    }),
                     _ => Err(invalid("GENERICINST requires nominal definition")),
                 }
             }
@@ -753,32 +790,67 @@ impl Types {
         }
     }
     fn imported_reference(&self, ty: &Type) -> bool {
-        let Type::Scoped { module, name, arguments } = ty else { return false; };
-        self.references.iter().enumerate().any(|(index, reference)| {
-            self.imported_values.get(&index) == Some(&false)
-                && reference.name == *name && reference.arity == arguments.len()
-                && self.assemblies.get(reference.scope).is_some_and(|assembly| assembly.name == *module)
-        })
+        let Type::Scoped {
+            module,
+            name,
+            arguments,
+        } = ty
+        else {
+            return false;
+        };
+        self.references
+            .iter()
+            .enumerate()
+            .any(|(index, reference)| {
+                self.imported_values.get(&index) == Some(&false)
+                    && reference.name == *name
+                    && reference.arity == arguments.len()
+                    && self
+                        .assemblies
+                        .get(reference.scope)
+                        .is_some_and(|assembly| assembly.name == *module)
+            })
     }
     fn value(&self, ty: &Type) -> bool {
-        matches!(ty, Type::Boolean | Type::SByte | Type::Byte | Type::Int16 | Type::UInt16
-            | Type::Int32 | Type::UInt32 | Type::Int64 | Type::UInt64
-            | Type::IntPtr | Type::UIntPtr | Type::Single | Type::Double)
-            || self.imported_values.iter().any(|(index, value)| {
-                *value
-                    && self
-                        .resolve(((index + 1) << 2) | 1)
-                        .as_ref()
-                        .is_ok_and(|resolved| match (resolved, ty) {
-                            (Type::Scoped { module, name, .. }, Type::Scoped { module: actual_module, name: actual_name, arguments }) =>
-                                module == actual_module && name == actual_name && self.references[*index].arity == arguments.len(),
-                            _ => resolved == ty,
-                        })
-            })
-            || self
-                .primitives
-                .values()
-                .any(|(kind, _)| kind != &Type::String && kind == ty)
+        matches!(
+            ty,
+            Type::Boolean
+                | Type::SByte
+                | Type::Byte
+                | Type::Int16
+                | Type::UInt16
+                | Type::Int32
+                | Type::UInt32
+                | Type::Int64
+                | Type::UInt64
+                | Type::IntPtr
+                | Type::UIntPtr
+                | Type::Single
+                | Type::Double
+        ) || self.imported_values.iter().any(|(index, value)| {
+            *value
+                && self
+                    .resolve(((index + 1) << 2) | 1)
+                    .as_ref()
+                    .is_ok_and(|resolved| match (resolved, ty) {
+                        (
+                            Type::Scoped { module, name, .. },
+                            Type::Scoped {
+                                module: actual_module,
+                                name: actual_name,
+                                arguments,
+                            },
+                        ) => {
+                            module == actual_module
+                                && name == actual_name
+                                && self.references[*index].arity == arguments.len()
+                        }
+                        _ => resolved == ty,
+                    })
+        }) || self
+            .primitives
+            .values()
+            .any(|(kind, _)| kind != &Type::String && kind == ty)
             || self.definitions.iter().zip(&self.values).any(|(d, v)| {
                 *v && match ty {
                     Type::Named(name) => name == &d.name && d.generic_parameters.is_empty(),
@@ -847,6 +919,7 @@ fn owned_ranges(starts: &[usize], count: usize) -> Result<Vec<usize>, Fault> {
     Ok(owners)
 }
 
+#[allow(clippy::too_many_arguments)] // The metadata tables share the lifetime of the input image.
 pub(super) fn collect<'a, 'image>(
     image: &'a pe::Image<'image>,
     heaps: &Heaps<'image>,
@@ -863,33 +936,63 @@ pub(super) fn collect<'a, 'image>(
     // fit in two bytes. Heap widths still follow the CLI flags.
     let mut raw_references = vec![];
     for _ in 0..rows[1] {
-        raw_references.push((c.u16()? as usize, heaps.string(c.index(s)?)?, heaps.string(c.index(s)?)?));
+        raw_references.push((
+            c.u16()? as usize,
+            heaps.string(c.index(s)?)?,
+            heaps.string(c.index(s)?)?,
+        ));
     }
-    fn reference_at(raw: &[(usize, String, String)], index: usize, depth: usize, extended: bool) -> Result<Reference, Fault> {
-        if depth >= 16 { return Err(invalid("cyclic/deep nested TypeRef scope")); }
-        let (scope, name, ns) = raw.get(index).ok_or_else(|| invalid("invalid TypeRef scope"))?;
+    fn reference_at(
+        raw: &[(usize, String, String)],
+        index: usize,
+        depth: usize,
+        extended: bool,
+    ) -> Result<Reference, Fault> {
+        if depth >= 16 {
+            return Err(invalid("cyclic/deep nested TypeRef scope"));
+        }
+        let (scope, name, ns) = raw
+            .get(index)
+            .ok_or_else(|| invalid("invalid TypeRef scope"))?;
         if scope >> 2 == 0 || !matches!(scope & 3, 2 | 3) || scope & 3 == 3 && !extended {
-            return Err(invalid("TypeRef requires AssemblyRef-rooted ResolutionScope"));
+            return Err(invalid(
+                "TypeRef requires AssemblyRef-rooted ResolutionScope",
+            ));
         }
         let (simple, arity) = if let Some((simple, suffix)) = name.split_once('`') {
-            let arity = suffix.parse::<usize>().map_err(|_| invalid("invalid TypeRef arity"))?;
+            let arity = suffix
+                .parse::<usize>()
+                .map_err(|_| invalid("invalid TypeRef arity"))?;
             if !extended || !(1..=32).contains(&arity) || suffix != arity.to_string() {
                 return Err(invalid("invalid TypeRef arity"));
             }
             (simple.to_owned(), arity)
-        } else { (name.clone(), 0) };
+        } else {
+            (name.clone(), 0)
+        };
         let local = qualified(ns.clone(), simple)?;
         if scope & 3 == 3 {
-            if !ns.is_empty() { return Err(invalid("nested TypeRef requires empty namespace")); }
+            if !ns.is_empty() {
+                return Err(invalid("nested TypeRef requires empty namespace"));
+            }
             let parent = reference_at(raw, (scope >> 2) - 1, depth + 1, extended)?;
             Ok(Reference {
-                arity, scope: parent.scope,
+                arity,
+                scope: parent.scope,
                 name: format!("{}.{}", parent.full_name.replace('+', "."), local),
                 full_name: format!("{}+{name}", parent.full_name),
             })
         } else {
-            Ok(Reference { arity, scope: (scope >> 2) - 1, name: local,
-                full_name: if ns.is_empty() { name.clone() } else { format!("{ns}.{name}") } })
+            Ok(Reference {
+                arity,
+                scope: (scope >> 2) - 1,
+                name: local,
+                full_name: if ns.is_empty() {
+                    name.clone()
+                } else {
+                    format!("{ns}.{name}")
+                },
+            })
         }
     }
     let references = (0..raw_references.len())
@@ -1181,7 +1284,12 @@ pub(super) fn collect<'a, 'image>(
             || body >> 1 == 0
             || body >> 1 > methods.len()
             || declaration >> 1 == 0
-            || declaration >> 1 > if declaration & 1 == 0 { methods.len() } else { members.len() }
+            || declaration >> 1
+                > if declaration & 1 == 0 {
+                    methods.len()
+                } else {
+                    members.len()
+                }
             || !explicit_slots.insert((owner, declaration))
         {
             return Err(invalid("invalid/duplicate MethodImpl"));
@@ -1339,12 +1447,22 @@ pub(super) fn collect<'a, 'image>(
     for _ in 0..rows[43] {
         let method = c.u16()? as usize;
         let blob = c.index(b)?;
-        if extensions.is_none() || method >> 1 == 0 ||
-            method >> 1 > if method & 1 == 0 { methods.len() } else { members.len() }
+        if extensions.is_none()
+            || method >> 1 == 0
+            || method >> 1
+                > if method & 1 == 0 {
+                    methods.len()
+                } else {
+                    members.len()
+                }
         {
             return Err(invalid("invalid MethodSpec method"));
         }
-        let token = (if method & 1 == 0 { 0x06000000 } else { 0x0a000000 }) | (method >> 1);
+        let token = (if method & 1 == 0 {
+            0x06000000
+        } else {
+            0x0a000000
+        }) | (method >> 1);
         method_spec_blobs.push((token, blob));
     }
     let mut nominal_bounds = Vec::new();
@@ -1430,17 +1548,21 @@ pub(super) fn collect<'a, 'image>(
     };
     let mut private_roots = HashSet::new();
     for (index, definition) in definitions.iter().enumerate().skip(1) {
-        if definition.declaring.is_none() && definition.flags & 7 == 0
-            && !extensions.as_ref().is_some_and(|e|
-                e.primitives.contains_key(&(0x02000001 + index as u32)) ||
-                e.memory_views.contains_key(&(0x02000001 + index as u32)))
+        if definition.declaring.is_none()
+            && definition.flags & 7 == 0
+            && !extensions.as_ref().is_some_and(|e| {
+                e.primitives.contains_key(&(0x02000001 + index as u32))
+                    || e.memory_views.contains_key(&(0x02000001 + index as u32))
+            })
         {
             private_roots.insert(index);
         }
     }
     for index in 1..definitions.len() {
         let mut root = index;
-        while let Some(parent) = definitions[root].declaring { root = parent; }
+        while let Some(parent) = definitions[root].declaring {
+            root = parent;
+        }
         if private_roots.contains(&root) {
             definitions[index].name = format!("{private_prefix}{}", definitions[index].name);
         }
@@ -1513,7 +1635,10 @@ pub(super) fn collect<'a, 'image>(
     if extensions.is_some() {
         for member in &members {
             if member.parent & 7 == 1
-                && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x10 | 0x20 | 0x30 | 6))
+                && matches!(
+                    heaps.blob(member.signature)?.first(),
+                    Some(0 | 0x10 | 0x20 | 0x30 | 6)
+                )
             {
                 nominal_member_types.insert((member.parent >> 3).wrapping_sub(1));
             }
@@ -1529,7 +1654,8 @@ pub(super) fn collect<'a, 'image>(
     // validated below, including owner generic scope and resolved interface kind.
     for (_, target) in &interface_edges {
         if target & 3 == 2 {
-            let blob = *spec_blobs.get((target >> 2).wrapping_sub(1))
+            let blob = *spec_blobs
+                .get((target >> 2).wrapping_sub(1))
                 .ok_or_else(|| invalid("invalid interface TypeSpec"))?;
             let mut signature = Cursor::new(heaps.blob(blob)?);
             if signature.u8()? == 0x15 && signature.u8()? == 0x12 {
@@ -1544,7 +1670,8 @@ pub(super) fn collect<'a, 'image>(
         if definition.base & 3 == 1 {
             nominal_member_types.insert((definition.base >> 2).wrapping_sub(1));
         } else if definition.base & 3 == 2 {
-            let blob = *spec_blobs.get((definition.base >> 2).wrapping_sub(1))
+            let blob = *spec_blobs
+                .get((definition.base >> 2).wrapping_sub(1))
                 .ok_or_else(|| invalid("invalid class base TypeSpec"))?;
             let mut signature = Cursor::new(heaps.blob(blob)?);
             if signature.u8()? == 0x15 && signature.u8()? == 0x12 {
@@ -1556,7 +1683,9 @@ pub(super) fn collect<'a, 'image>(
         }
     }
     for (scope, _, _) in &raw_references {
-        if scope & 3 == 3 { nominal_member_types.insert((scope >> 2) - 1); }
+        if scope & 3 == 3 {
+            nominal_member_types.insert((scope >> 2) - 1);
+        }
     }
     for (index, r) in types.references.iter().enumerate() {
         if let Some(catalog) = catalog {
@@ -1566,21 +1695,39 @@ pub(super) fn collect<'a, 'image>(
                 .ok_or_else(|| invalid("invalid dependency scope"))?;
             if catalog.providers.contains_key(assembly.full.as_str()) {
                 let metadata_name = &r.full_name;
-                let resolved = catalog.resolve(&assembly.full, &metadata_name)?;
+                let resolved = catalog.resolve(&assembly.full, metadata_name)?;
                 if resolved.definition.generic_parameters.len() != r.arity {
                     return Err(invalid("imported TypeRef arity disagrees with declaration"));
                 }
                 let scalar = resolved.storage.filter(|storage| {
-                    matches!(storage,
-                        Type::Boolean | Type::SByte | Type::Byte | Type::Int16 | Type::UInt16 |
-                        Type::Int32 | Type::UInt32 | Type::Int64 | Type::UInt64 |
-                        Type::IntPtr | Type::UIntPtr | Type::Single | Type::Double)
+                    matches!(
+                        storage,
+                        Type::Boolean
+                            | Type::SByte
+                            | Type::Byte
+                            | Type::Int16
+                            | Type::UInt16
+                            | Type::Int32
+                            | Type::UInt32
+                            | Type::Int64
+                            | Type::UInt64
+                            | Type::IntPtr
+                            | Type::UIntPtr
+                            | Type::Single
+                            | Type::Double
+                    )
                 });
-                if scalar.is_none() && resolved.storage.is_some_and(|storage|
-                    !matches!(storage, Type::String | Type::Char | Type::RuntimeTypeHandle | Type::Void))
+                if scalar.is_none()
+                    && resolved.storage.is_some_and(|storage| {
+                        !matches!(
+                            storage,
+                            Type::String | Type::Char | Type::RuntimeTypeHandle | Type::Void
+                        )
+                    })
                 {
                     return Err(invalid(format!(
-                        "imported primitive storage requires binding admission: {}", r.full_name
+                        "imported primitive storage requires binding admission: {}",
+                        r.full_name
                     )));
                 }
                 if let Some(storage) = scalar {
@@ -1588,8 +1735,7 @@ pub(super) fn collect<'a, 'image>(
                     types.imported_value_storage.insert(index);
                 }
                 types.imported_values.insert(index, resolved.is_value_type);
-                if resolved.definition.generic_parameters.is_empty()
-                {
+                if resolved.definition.generic_parameters.is_empty() {
                     types.imported_generic_owners.insert(index);
                 }
                 if resolved.definition.enum_info.is_some() {
@@ -1630,7 +1776,10 @@ pub(super) fn collect<'a, 'image>(
                 && !nominal_member_types.contains(&index)
                 && !types.imported_values.contains_key(&index)
         {
-            return Err(invalid(format!("unsupported external type in nominal profile: {}", r.full_name)));
+            return Err(invalid(format!(
+                "unsupported external type in nominal profile: {}",
+                r.full_name
+            )));
         }
     }
     let mut imported_base_fields = BTreeMap::new();
@@ -1639,17 +1788,26 @@ pub(super) fn collect<'a, 'image>(
             continue;
         }
         let index = (definition.base >> 2).wrapping_sub(1);
-        let reference = types.references.get(index)
+        let reference = types
+            .references
+            .get(index)
             .ok_or_else(|| invalid("invalid class base reference"))?;
-        if matches!(reference.name.as_str(), "System.Object" | "System.ValueType" | "System.Enum" | "System.Attribute") {
+        if matches!(
+            reference.name.as_str(),
+            "System.Object" | "System.ValueType" | "System.Enum" | "System.Attribute"
+        ) {
             continue;
         }
         if reference.arity != 0 {
-            return Err(invalid("imported generic base requires constructed signature"));
+            return Err(invalid(
+                "imported generic base requires constructed signature",
+            ));
         }
-        let catalog = catalog.ok_or_else(|| invalid("imported class base requires dependency declarations"))?;
+        let catalog = catalog
+            .ok_or_else(|| invalid("imported class base requires dependency declarations"))?;
         let assembly = &types.assemblies[reference.scope].full;
-        let count = catalog.class_base_fields(assembly, &reference.full_name, 0, &mut HashSet::new())?;
+        let count =
+            catalog.class_base_fields(assembly, &reference.full_name, 0, &mut HashSet::new())?;
         imported_base_fields.insert(definition.base, count);
     }
     let mut type_names = HashSet::new();
@@ -1720,7 +1878,8 @@ pub(super) fn collect<'a, 'image>(
             return Err(invalid("unsupported nominal TypeDef flags/name/layout"));
         }
         if d.flags & 0x20 != 0 {
-            if types.features & 8 == 0 || d.flags & !0xa1 != 0 || d.flags & 0x80 == 0 || d.base != 0 {
+            if types.features & 8 == 0 || d.flags & !0xa1 != 0 || d.flags & 0x80 == 0 || d.base != 0
+            {
                 return Err(invalid("unsupported interface declaration"));
             }
             continue;
@@ -1746,12 +1905,21 @@ pub(super) fn collect<'a, 'image>(
             continue;
         }
         let base = types.resolve(d.base)?;
-        if imported_base_fields.contains_key(&d.base) && primitive.is_none() && memory_view.is_none() {
+        if imported_base_fields.contains_key(&d.base)
+            && primitive.is_none()
+            && memory_view.is_none()
+        {
             continue;
         }
         let name = match base {
             Type::Named(name)
-                if matches!(name.as_str(), "System.ValueType" | "System.Object" | "System.Enum") => name,
+                if matches!(
+                    name.as_str(),
+                    "System.ValueType" | "System.Object" | "System.Enum"
+                ) =>
+            {
+                name
+            }
             Type::Named(_) if primitive.is_none() && d.name != "System.Enum" => continue,
             Type::Scoped { name, .. } => name,
             _ => return Err(invalid("nominal profile requires class or core ancestry")),
@@ -1805,7 +1973,10 @@ pub(super) fn collect<'a, 'image>(
             .skip(1)
             .filter(|d| d.declaring.is_none())
         {
-            let namespace = definition.full_name.rsplit_once('.').map_or("", |(ns, _)| ns);
+            let namespace = definition
+                .full_name
+                .rsplit_once('.')
+                .map_or("", |(ns, _)| ns);
             if !manifest.names.iter().any(|name| name == namespace) {
                 return Err(invalid("missing declaration module owner"));
             }
@@ -1821,10 +1992,16 @@ pub(super) fn collect<'a, 'image>(
         let (bound_type, interface) = if target & 3 == 0 {
             let index = (target >> 2) - 1;
             let bound = &types.definitions[index];
-            if types.values[index] || !bound.generic_parameters.is_empty() || bound.flags & 0x180 == 0x180 {
+            if types.values[index]
+                || !bound.generic_parameters.is_empty()
+                || bound.flags & 0x180 == 0x180
+            {
                 return Err(invalid("requires nongeneric class/interface bound"));
             }
-            (Type::Named(bound.name.clone()), Some(bound.flags & 0x20 != 0))
+            (
+                Type::Named(bound.name.clone()),
+                Some(bound.flags & 0x20 != 0),
+            )
         } else {
             let index = (target >> 2) - 1;
             let reference = &types.references[index];
@@ -1836,11 +2013,21 @@ pub(super) fn collect<'a, 'image>(
                 let resolved = catalog.resolve(&assembly.full, &reference.full_name)?;
                 let provider = catalog.providers[assembly.full.as_str()];
                 let row = &provider.types.definitions[(resolved.token & 0xffffff) as usize - 1];
-                if resolved.is_value_type || !resolved.definition.generic_parameters.is_empty() || row.flags & 0x180 == 0x180 {
-                    return Err(invalid("imported constraint must resolve to a nongeneric class/interface"));
+                if resolved.is_value_type
+                    || !resolved.definition.generic_parameters.is_empty()
+                    || row.flags & 0x180 == 0x180
+                {
+                    return Err(invalid(
+                        "imported constraint must resolve to a nongeneric class/interface",
+                    ));
                 }
-                Some(resolved.definition.representation == crate::metadata::Representation::Interface)
-            } else { None };
+                Some(
+                    resolved.definition.representation
+                        == crate::metadata::Representation::Interface,
+                )
+            } else {
+                None
+            };
             types.imported_values.insert(index, false);
             (types.resolve(target)?, interface)
         };
@@ -1923,12 +2110,18 @@ pub(super) fn collect<'a, 'image>(
                         && d.generic_parameters.is_empty()
                         && d.flags & 0x180 != 0x180
                 }),
-                Type::Constructed { definition, arguments } => !crate::constraints::symbolic(ty)
-                    && types.definitions.iter().enumerate().any(|(i, d)| {
-                        &d.name == definition && !types.values[i]
-                            && d.generic_parameters.len() == arguments.len()
-                            && d.flags & 0x180 != 0x180
-                    }),
+                Type::Constructed {
+                    definition,
+                    arguments,
+                } => {
+                    !crate::constraints::symbolic(ty)
+                        && types.definitions.iter().enumerate().any(|(i, d)| {
+                            &d.name == definition
+                                && !types.values[i]
+                                && d.generic_parameters.len() == arguments.len()
+                                && d.flags & 0x180 != 0x180
+                        })
+                }
                 // Signature decoding checks CLASS/category and arity against the
                 // dependency catalog when available. Linked validation checks the
                 // complete composition after resolving scoped names.
@@ -1936,7 +2129,9 @@ pub(super) fn collect<'a, 'image>(
                 _ => false,
             }
         }
-        if !matches!(bound, Type::Union(_) | Type::Intersection(_)) || !reference_parts(&bound, &types) {
+        if !matches!(bound, Type::Union(_) | Type::Intersection(_))
+            || !reference_parts(&bound, &types)
+        {
             return Err(invalid(
                 "structural method constraint requires closed reference union/intersection",
             ));
@@ -1945,18 +2140,25 @@ pub(super) fn collect<'a, 'image>(
             .iter_mut()
             .find(|m| m.generic_tokens.contains(&parameter_token))
             .ok_or_else(|| invalid("structural constraint requires method parameter"))?;
-        let parameter = method.generic_tokens.iter()
-            .position(|t| *t == parameter_token).unwrap() as u16;
+        let parameter = method
+            .generic_tokens
+            .iter()
+            .position(|t| *t == parameter_token)
+            .unwrap() as u16;
         if method.generic_constraints.iter().any(|c| {
             c.parameter == parameter
                 && !matches!(c.kind, crate::metadata::ConstraintKind::TypeBound(_))
         }) {
-            return Err(invalid("structural constraint conflicts with special constraint"));
+            return Err(invalid(
+                "structural constraint conflicts with special constraint",
+            ));
         }
-        method.generic_constraints.push(crate::metadata::GenericConstraint {
-            parameter,
-            kind: crate::metadata::ConstraintKind::TypeBound(bound),
-        });
+        method
+            .generic_constraints
+            .push(crate::metadata::GenericConstraint {
+                parameter,
+                kind: crate::metadata::ConstraintKind::TypeBound(bound),
+            });
     }
     let mut inherited_fields = vec![0; types.definitions.len()];
     for (i, d) in types.definitions.iter().enumerate().skip(1) {
@@ -1973,26 +2175,51 @@ pub(super) fn collect<'a, 'image>(
             let index = if constructed {
                 let base = types.class_base(parent, arity)?;
                 if matches!(base, Type::Scoped { .. }) {
-                    let catalog = catalog.ok_or_else(|| invalid("imported class base requires dependency declarations"))?;
-                    inherited_fields[i] += catalog.scoped_base_fields(&types, &base, &mut HashSet::new())?;
+                    let catalog = catalog.ok_or_else(|| {
+                        invalid("imported class base requires dependency declarations")
+                    })?;
+                    inherited_fields[i] +=
+                        catalog.scoped_base_fields(&types, &base, &mut HashSet::new())?;
                     break;
                 }
-                let Type::Constructed { definition, arguments } = base else { unreachable!() };
-                types.definitions.iter().position(|t| t.name == definition && t.generic_parameters.len() == arguments.len())
+                let Type::Constructed {
+                    definition,
+                    arguments,
+                } = base
+                else {
+                    unreachable!()
+                };
+                types
+                    .definitions
+                    .iter()
+                    .position(|t| {
+                        t.name == definition && t.generic_parameters.len() == arguments.len()
+                    })
                     .ok_or_else(|| invalid("missing constructed class base"))?
             } else if parent & 3 == 0 {
                 (parent >> 2).wrapping_sub(1)
             } else {
                 return Err(invalid("invalid class base token"));
             };
-            let base = types.definitions.get(index).ok_or_else(|| invalid("invalid class base"))?;
-            if index == 0 || !seen.insert(index) || seen.len() > 63 || types.values[index]
-                || base.flags & 0x120 != 0 || !constructed && !base.generic_parameters.is_empty()
+            let base = types
+                .definitions
+                .get(index)
+                .ok_or_else(|| invalid("invalid class base"))?;
+            if index == 0
+                || !seen.insert(index)
+                || seen.len() > 63
+                || types.values[index]
+                || base.flags & 0x120 != 0
+                || !constructed && !base.generic_parameters.is_empty()
             {
                 return Err(invalid("invalid/cyclic/deep/sealed class ancestry"));
             }
-            let end = types.definitions.get(index + 1).map_or(fields.len() + 1, |d| d.fields);
-            let range = fields.get(base.fields - 1..end - 1)
+            let end = types
+                .definitions
+                .get(index + 1)
+                .map_or(fields.len() + 1, |d| d.fields);
+            let range = fields
+                .get(base.fields - 1..end - 1)
                 .ok_or_else(|| invalid("invalid inherited field range"))?;
             inherited_fields[i] += range.iter().filter(|f| f.flags & 0x10 == 0).count();
             parent = base.base;
@@ -2027,11 +2254,21 @@ pub(super) fn collect<'a, 'image>(
                 .map(|i| Type::TypeParameter(i as u16))
                 .collect::<Vec<_>>(),
         )?;
-        if let Type::Scoped { module, name, arguments } = &signature {
-            let reference = types.references.iter().find(|r| {
-                r.name == *name && r.arity == arguments.len()
-                    && types.assemblies[r.scope].name == *module
-            }).ok_or_else(|| invalid("missing imported interface reference"))?;
+        if let Type::Scoped {
+            module,
+            name,
+            arguments,
+        } = &signature
+        {
+            let reference = types
+                .references
+                .iter()
+                .find(|r| {
+                    r.name == *name
+                        && r.arity == arguments.len()
+                        && types.assemblies[r.scope].name == *module
+                })
+                .ok_or_else(|| invalid("missing imported interface reference"))?;
             if reference.arity != arguments.len()
                 || interface_signatures[owner - 1].len() >= 256
                 || interface_signatures[owner - 1].contains(&signature)
@@ -2041,8 +2278,9 @@ pub(super) fn collect<'a, 'image>(
             if let Some(catalog) = catalog {
                 let assembly = &types.assemblies[reference.scope];
                 let metadata_name = &reference.full_name;
-                let resolved = catalog.resolve(&assembly.full, &metadata_name)?;
-                if resolved.definition.representation != crate::metadata::Representation::Interface {
+                let resolved = catalog.resolve(&assembly.full, metadata_name)?;
+                if resolved.definition.representation != crate::metadata::Representation::Interface
+                {
                     return Err(invalid("imported base must resolve to an interface"));
                 }
             }
@@ -2107,15 +2345,26 @@ pub(super) fn collect<'a, 'image>(
             let mut signature = Cursor::new(heaps.blob(member.signature)?);
             let convention = signature.u8()?;
             let global = member.parent & 7 == 5 && convention == 0x10;
-            let nominal = member.parent & 7 == 1 && matches!(convention, 0x10 | 0x30)
-                && types.imported_generic_owners.contains(&((member.parent >> 3).wrapping_sub(1)));
-            let constructed = member.parent & 7 == 4 && matches!(convention, 0x10 | 0x30)
-                && matches!(types.value_specification(member.parent >> 3)?, Type::Constructed { .. } | Type::Scoped { .. });
+            let nominal = member.parent & 7 == 1
+                && matches!(convention, 0x10 | 0x30)
+                && types
+                    .imported_generic_owners
+                    .contains(&((member.parent >> 3).wrapping_sub(1)));
+            let constructed = member.parent & 7 == 4
+                && matches!(convention, 0x10 | 0x30)
+                && matches!(
+                    types.value_specification(member.parent >> 3)?,
+                    Type::Constructed { .. } | Type::Scoped { .. }
+                );
             if !global && !nominal && !constructed {
-                return Err(invalid("imported MethodSpec requires a generic global or nominal-owner MemberRef"));
+                return Err(invalid(
+                    "imported MethodSpec requires a generic global or nominal-owner MemberRef",
+                ));
             }
             let arity = signature.compressed()?;
-            if arity == 0 || arity > 32 { return Err(invalid("invalid imported method arity")); }
+            if arity == 0 || arity > 32 {
+                return Err(invalid("invalid imported method arity"));
+            }
             arity
         };
         if arity == 0 || !seen_method_specs.insert((method, bytes)) {
@@ -2165,14 +2414,21 @@ pub(super) fn collect<'a, 'image>(
             value_type_references: vec![],
             native_module_bindings: vec![],
             native_type_bindings: vec![],
-            array_backing: extensions.as_ref().and_then(|e| e.array_backing).map(|token| crate::metadata::TypeDefId {
-                module: a.name.clone(),
-                revision: Some(a.version.clone()),
-                index: (token & 0xffffff) - 2,
-            }),
+            array_backing: extensions
+                .as_ref()
+                .and_then(|e| e.array_backing)
+                .map(|token| crate::metadata::TypeDefId {
+                    module: a.name.clone(),
+                    revision: Some(a.version.clone()),
+                    index: (token & 0xffffff) - 2,
+                }),
             constants: vec![],
         }],
-        format: if types.features & (8192 | 65536) != 0 { 6 } else { 5 },
+        format: if types.features & (8192 | 65536) != 0 {
+            6
+        } else {
+            5
+        },
         name: a.name.clone(),
         revision: Some(a.version.clone()),
         references: Some(
@@ -2396,15 +2652,22 @@ pub(super) fn collect<'a, 'image>(
         }) {
             return Err(invalid("invalid primitive members"));
         }
-        if matches!(d.name.as_str(), "System.Object" | "System.ValueType" | "System.Enum")
-            && (!actual_fields.is_empty() || !static_fields.is_empty())
+        if matches!(
+            d.name.as_str(),
+            "System.Object" | "System.ValueType" | "System.Enum"
+        ) && (!actual_fields.is_empty() || !static_fields.is_empty())
         {
-            return Err(invalid("Object/ValueType/Enum foundation must be fieldless"));
+            return Err(invalid(
+                "Object/ValueType/Enum foundation must be fieldless",
+            ));
         }
         if !d.generic_parameters.is_empty()
             && (primitive.is_some()
                 || types.enums[i]
-                || matches!(d.name.as_str(), "System.Object" | "System.ValueType" | "System.Enum"))
+                || matches!(
+                    d.name.as_str(),
+                    "System.Object" | "System.ValueType" | "System.Enum"
+                ))
         {
             return Err(invalid("generic intrinsic/enum declaration unsupported"));
         }
@@ -2581,7 +2844,9 @@ pub(super) fn collect<'a, 'image>(
         // A base method may implement an interface introduced only by a derived class.
         let final_virtual_newslot = flags & !0x80 == 0x166 || explicit_implementation;
         if explicit_bodies.contains(&i) && !explicit_implementation {
-            return Err(invalid("explicit MethodImpl body requires private final virtual newslot flags"));
+            return Err(invalid(
+                "explicit MethodImpl body requires private final virtual newslot flags",
+            ));
         }
         if m.impl_flags == 0x1000 && (owner != 0 || instance || abstract_method || m.rva != 0) {
             return Err(invalid("internal call requires a bodyless global function"));
@@ -2790,13 +3055,12 @@ pub(super) fn collect<'a, 'image>(
                 o.parameter_tokens[sequence - 1] = 0x08000001 + row as u32;
                 parameter_names[sequence - 1] = (!name.is_empty()).then(|| name.clone());
             }
-            if parameter_arrays.remove(&row) {
-                if *sequence == 0
+            if parameter_arrays.remove(&row)
+                && (*sequence == 0
                     || *sequence != parameters.len()
-                    || !matches!(parameters[sequence - 1], Type::ArrayRef(_))
-                {
-                    return Err(invalid("parameter-array requires final by-value vector"));
-                }
+                    || !matches!(parameters[sequence - 1], Type::ArrayRef(_)))
+            {
+                return Err(invalid("parameter-array requires final by-value vector"));
             }
             if let Some(annotation) = nullable_parameters.remove(&row) {
                 o.nullable_annotations.push(annotation);
@@ -2825,7 +3089,8 @@ pub(super) fn collect<'a, 'image>(
                     .generic_constraints
                     .iter()
                     .any(|c| {
-                        c.parameter == *index && c.kind == crate::metadata::ConstraintKind::FunctionType
+                        c.parameter == *index
+                            && c.kind == crate::metadata::ConstraintKind::FunctionType
                     }),
                 Type::MethodTypeParameter(index) => m.generic_constraints.iter().any(|c| {
                     c.parameter == *index && c.kind == crate::metadata::ConstraintKind::FunctionType
@@ -2875,7 +3140,8 @@ pub(super) fn collect<'a, 'image>(
                 Some(Type::Constructed {
                     definition: module.types[owner - 1].name.clone(),
                     arguments: (0..types.definitions[owner].generic_parameters.len())
-                        .map(|i| Type::TypeParameter(i as u16)).collect(),
+                        .map(|i| Type::TypeParameter(i as u16))
+                        .collect(),
                 })
             },
             instance,
@@ -3032,13 +3298,17 @@ pub(super) fn collect<'a, 'image>(
             || matches!(member.parent & 7, 1 | 4) && matches!(convention, 0x10 | 0x30)
         {
             let arity = signature.compressed()?;
-            if arity == 0 || arity > 32 { return Err(invalid("invalid imported method arity")); }
+            if arity == 0 || arity > 32 {
+                return Err(invalid("invalid imported method arity"));
+            }
             types.imported_method_arities.insert(index, arity);
             if member.parent & 7 == 4 {
                 let owner = types.value_specification(member.parent >> 3)?;
                 match owner {
                     Type::Constructed { arguments, .. } | Type::Scoped { arguments, .. } => {
-                        types.constructed_method_arguments.insert(index, arguments.clone());
+                        types
+                            .constructed_method_arguments
+                            .insert(index, arguments.clone());
                     }
                     _ => return Err(invalid("generic constructed member requires nominal owner")),
                 }
@@ -3049,10 +3319,13 @@ pub(super) fn collect<'a, 'image>(
     let attribute_enum = |coded: usize, descriptor: bool| {
         if descriptor {
             let ty = types.resolve(coded)?;
-            if matches!(&ty, Type::Named(name) | Type::Scoped { name, .. } if matches!(name.as_str(), "System.Type" | "System.Introspection.TypeInfo")) {
+            if matches!(&ty, Type::Named(name) | Type::Scoped { name, .. } if matches!(name.as_str(), "System.Type" | "System.Introspection.TypeInfo"))
+            {
                 return Ok(ty);
             }
-            return Err(invalid("attribute CLASS parameter requires a type descriptor"));
+            return Err(invalid(
+                "attribute CLASS parameter requires a type descriptor",
+            ));
         }
         let row = (coded >> 2).wrapping_sub(1);
         let valid = match coded & 3 {
@@ -3061,7 +3334,9 @@ pub(super) fn collect<'a, 'image>(
             _ => false,
         };
         if !valid {
-            return Err(invalid("attribute parameter requires an admitted Int32 enum"));
+            return Err(invalid(
+                "attribute parameter requires an admitted Int32 enum",
+            ));
         }
         types.resolve(coded)
     };
@@ -3086,9 +3361,13 @@ pub(super) fn collect<'a, 'image>(
             }
             let method_arity = if convention == 0x10 {
                 let arity = sig.compressed()?;
-                if arity == 0 || arity > 32 { return Err(invalid("invalid imported method arity")); }
+                if arity == 0 || arity > 32 {
+                    return Err(invalid("invalid imported method arity"));
+                }
                 arity
-            } else { 0 };
+            } else {
+                0
+            };
             let count = sig.compressed()?;
             if count > 256 {
                 return Err(invalid("too many import parameters"));
@@ -3160,10 +3439,17 @@ pub(super) fn collect<'a, 'image>(
                     .ok_or_else(|| invalid("missing imported field assembly"))?;
                 let catalog = catalog
                     .ok_or_else(|| invalid("imported field requires dependency declarations"))?;
-                let metadata_name = &types.references.iter().find(|r| r.name == *name && r.arity == arguments.len()
-                    && types.assemblies[r.scope].name == *assembly_name)
-                    .ok_or_else(|| invalid("missing imported field reference"))?.full_name;
-                let resolved = catalog.resolve(&assembly.full, &metadata_name)?;
+                let metadata_name = &types
+                    .references
+                    .iter()
+                    .find(|r| {
+                        r.name == *name
+                            && r.arity == arguments.len()
+                            && types.assemblies[r.scope].name == *assembly_name
+                    })
+                    .ok_or_else(|| invalid("missing imported field reference"))?
+                    .full_name;
+                let resolved = catalog.resolve(&assembly.full, metadata_name)?;
                 let provider = catalog.providers[&assembly.full.as_str()];
                 let definition_row = (resolved.token & 0xffffff) as usize - 1;
                 let mut signature = Cursor::new(heaps.blob(member.signature)?);
@@ -3270,7 +3556,11 @@ pub(super) fn collect<'a, 'image>(
             external.push(None);
             continue;
         }
-        if member.parent & 7 == 4 && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x10 | 0x20 | 0x30))
+        if member.parent & 7 == 4
+            && matches!(
+                heaps.blob(member.signature)?.first(),
+                Some(0 | 0x10 | 0x20 | 0x30)
+            )
         {
             let owner = types.value_specification(member.parent >> 3)?.clone();
             if let Type::Tuple(elements) = &owner {
@@ -3302,38 +3592,81 @@ pub(super) fn collect<'a, 'image>(
                 )));
                 continue;
             }
-            if let Type::Scoped { module: assembly_name, name: owner_name, arguments } = &owner {
-                if arguments.is_empty() || member.name.is_empty() || member.name.contains('.') && member.name != ".ctor" {
-                    return Err(invalid("unsupported imported constructed method name/owner"));
+            if let Type::Scoped {
+                module: assembly_name,
+                name: owner_name,
+                arguments,
+            } = &owner
+            {
+                if arguments.is_empty()
+                    || member.name.is_empty()
+                    || member.name.contains('.') && member.name != ".ctor"
+                {
+                    return Err(invalid(
+                        "unsupported imported constructed method name/owner",
+                    ));
                 }
-                let assembly = types.assemblies.iter().find(|a| &a.name == assembly_name)
+                let assembly = types
+                    .assemblies
+                    .iter()
+                    .find(|a| &a.name == assembly_name)
                     .ok_or_else(|| invalid("missing constructed member assembly"))?;
                 let mut signature = Cursor::new(heaps.blob(member.signature)?);
                 let convention = signature.u8()?;
                 let instance = convention & 0x20 != 0;
-                let method_arity = if convention & 0x10 != 0 { signature.compressed()? } else { 0 };
-                if method_arity != 0 && member.name == ".ctor" { return Err(invalid("generic constructor")); }
+                let method_arity = if convention & 0x10 != 0 {
+                    signature.compressed()?
+                } else {
+                    0
+                };
+                if method_arity != 0 && member.name == ".ctor" {
+                    return Err(invalid("generic constructor"));
+                }
                 let count = signature.compressed()?;
-                if count > 256 { return Err(invalid("too many constructed method parameters")); }
+                if count > 256 {
+                    return Err(invalid("too many constructed method parameters"));
+                }
                 let init = types.init_modifier(&mut signature)?;
-                if init && method_arity != 0 { return Err(invalid("generic init setter")); }
+                if init && method_arity != 0 {
+                    return Err(invalid("generic init setter"));
+                }
                 let no_result = signature.data.get(signature.offset) == Some(&1);
-                let returns = types.signature_method(&mut signature, true, arguments.len(), method_arity)?;
-                let returns = if method_arity == 0 { returns.substitute_type_parameters(arguments)? } else { returns };
+                let returns =
+                    types.signature_method(&mut signature, true, arguments.len(), method_arity)?;
+                let returns = if method_arity == 0 {
+                    returns.substitute_type_parameters(arguments)?
+                } else {
+                    returns
+                };
                 let mut parameters = Vec::with_capacity(count);
                 for _ in 0..count {
-                    let parameter = types.parameter_signature(&mut signature, arguments.len(), method_arity, false)?;
-                    parameters.push(if method_arity == 0 { parameter.substitute_type_parameters(arguments)? } else { parameter });
+                    let parameter = types.parameter_signature(
+                        &mut signature,
+                        arguments.len(),
+                        method_arity,
+                        false,
+                    )?;
+                    parameters.push(if method_arity == 0 {
+                        parameter.substitute_type_parameters(arguments)?
+                    } else {
+                        parameter
+                    });
                 }
                 signature.end()?;
                 let reference = FunctionRef {
                     import: Some(crate::metadata::FunctionImport {
                         no_result: Some(no_result),
-                        module: assembly.name.clone(), revision: assembly.version.clone(),
-                        namespace: String::new(), returns: returns.clone(),
+                        module: assembly.name.clone(),
+                        revision: assembly.version.clone(),
+                        namespace: String::new(),
+                        returns: returns.clone(),
                     }),
-                    definition: None, name: format!("{owner_name}.{}", member.name),
-                    owner: Some(owner.clone()), instance, generic_arguments: vec![], parameters,
+                    definition: None,
+                    name: format!("{owner_name}.{}", member.name),
+                    owner: Some(owner.clone()),
+                    instance,
+                    generic_arguments: vec![],
+                    parameters,
                 };
                 validate_imported_init(&types, catalog, assembly, &reference, init)?;
                 external.push(Some((reference, (!no_result).then_some(returns))));
@@ -3347,15 +3680,22 @@ pub(super) fn collect<'a, 'image>(
                 let mut signature = Cursor::new(heaps.blob(member.signature)?);
                 let convention = signature.u8()?;
                 let instance = convention & 0x20 != 0;
-                let method_arity = if convention & 0x10 != 0 { signature.compressed()? } else { 0 };
-                if method_arity != 0 && member.name == ".ctor" { return Err(invalid("generic constructor")); }
+                let method_arity = if convention & 0x10 != 0 {
+                    signature.compressed()?
+                } else {
+                    0
+                };
+                if method_arity != 0 && member.name == ".ctor" {
+                    return Err(invalid("generic constructor"));
+                }
                 let count = signature.compressed()?;
                 if count > 256 {
                     return Err(invalid("too many constructed method parameters"));
                 }
                 let init = types.init_modifier(&mut signature)?;
                 let no_result = signature.data.get(signature.offset) == Some(&1);
-                let returns = types.signature_method(&mut signature, true, arguments.len(), method_arity)?;
+                let returns =
+                    types.signature_method(&mut signature, true, arguments.len(), method_arity)?;
                 let mut parameters = vec![];
                 for _ in 0..count {
                     parameters.push(types.parameter_signature(
@@ -3412,9 +3752,19 @@ pub(super) fn collect<'a, 'image>(
                 });
                 reference.parameters = parameters
                     .iter()
-                    .map(|p| if method_arity == 0 { p.substitute_type_parameters(arguments) } else { Ok(p.clone()) })
+                    .map(|p| {
+                        if method_arity == 0 {
+                            p.substitute_type_parameters(arguments)
+                        } else {
+                            Ok(p.clone())
+                        }
+                    })
                     .collect::<Result<_, _>>()?;
-                let result = if method_arity == 0 { returns.substitute_type_parameters(arguments)? } else { returns };
+                let result = if method_arity == 0 {
+                    returns.substitute_type_parameters(arguments)?
+                } else {
+                    returns
+                };
                 reference.owner = reference
                     .owner
                     .as_ref()
@@ -3478,8 +3828,12 @@ pub(super) fn collect<'a, 'image>(
         let owner_row = (member.parent >> 3) - 1;
         let owner = types.reference_identity(owner_row)?;
         if extensions.is_some()
-            && !(member.name == ".ctor" && matches!(&owner, Type::Scoped { name, .. } if name == "System.Object" || name == "System.Attribute"))
-            && matches!(heaps.blob(member.signature)?.first(), Some(0 | 0x10 | 0x20 | 0x30))
+            && !(member.name == ".ctor"
+                && matches!(&owner, Type::Scoped { name, .. } if name == "System.Object" || name == "System.Attribute"))
+            && matches!(
+                heaps.blob(member.signature)?.first(),
+                Some(0 | 0x10 | 0x20 | 0x30)
+            )
         {
             let Type::Scoped {
                 module: assembly_name,
@@ -3501,17 +3855,27 @@ pub(super) fn collect<'a, 'image>(
             let convention = sig.u8()?;
             let instance = convention & 0x20 != 0;
             let arity = if convention & 0x10 != 0 {
-                if member.name == ".ctor" || !types.imported_generic_owners.contains(&((member.parent >> 3) - 1)) {
-                    return Err(invalid("generic nominal import requires a nongeneric nominal owner"));
+                if member.name == ".ctor"
+                    || !types
+                        .imported_generic_owners
+                        .contains(&((member.parent >> 3) - 1))
+                {
+                    return Err(invalid(
+                        "generic nominal import requires a nongeneric nominal owner",
+                    ));
                 }
                 sig.compressed()?
-            } else { 0 };
+            } else {
+                0
+            };
             let count = sig.compressed()?;
             if count > 256 {
                 return Err(invalid("too many member parameters"));
             }
             let init = types.init_modifier(&mut sig)?;
-            if init && arity != 0 { return Err(invalid("generic init setter")); }
+            if init && arity != 0 {
+                return Err(invalid("generic init setter"));
+            }
             let no_result = sig.data.get(sig.offset) == Some(&1);
             let returns = types.signature_method(&mut sig, true, 0, arity)?;
             if member.name == ".ctor" && (!instance || !no_result) {
@@ -3668,13 +4032,21 @@ pub(super) fn collect<'a, 'image>(
             let token = 0x2a000000 + (parent >> 5) as u32;
             attribute.target_token = Some(token);
             if let Some(index) = module.functions.iter().position(|f| {
-                f.origin.as_ref().is_some_and(|o| o.generic_parameter_tokens.contains(&token))
+                f.origin
+                    .as_ref()
+                    .is_some_and(|o| o.generic_parameter_tokens.contains(&token))
             }) {
                 &mut module.functions[index].custom_attributes
             } else {
-                let index = module.types.iter().position(|t| {
-                    t.origin.as_ref().is_some_and(|o| o.generic_parameter_tokens.contains(&token))
-                }).ok_or_else(|| invalid("missing generic parameter attribute owner"))?;
+                let index = module
+                    .types
+                    .iter()
+                    .position(|t| {
+                        t.origin
+                            .as_ref()
+                            .is_some_and(|o| o.generic_parameter_tokens.contains(&token))
+                    })
+                    .ok_or_else(|| invalid("missing generic parameter attribute owner"))?;
                 &mut module.types[index].custom_attributes
             }
         } else if parent == 46 {
@@ -3760,7 +4132,8 @@ pub(super) fn collect<'a, 'image>(
                 return Err(invalid("MethodImpl interface closure exceeds limit"));
             }
             let Some(definition) = module.type_definition(&current) else {
-                external_ancestry |= matches!(&current, Type::Scoped { module: scope, .. } if scope != &module.name);
+                external_ancestry |=
+                    matches!(&current, Type::Scoped { module: scope, .. } if scope != &module.name);
                 continue;
             };
             for edge in &definition.implements {
@@ -3776,16 +4149,25 @@ pub(super) fn collect<'a, 'image>(
         }
         // Imported ancestry and interface ownership are validated when providers bind.
         if !(implemented || declaration_index.is_none() && external_ancestry)
-            || !resolved_slots.insert((owner, contract_owner.clone(), mapping.name.clone(), mapping.parameters.clone()))
+            || !resolved_slots.insert((
+                owner,
+                contract_owner.clone(),
+                mapping.name.clone(),
+                mapping.parameters.clone(),
+            ))
             || method_owners[body] != owner
             || types.definitions[owner].flags & 0x20 != 0
             || implementation.visibility != Visibility::Private
             || !implementation.instance
             || implementation.is_abstract
             || !implementation.generic_parameters.is_empty()
-            || declaration_index.is_some_and(|index| method_owners[index] == 0
-                || types.definitions[method_owners[index]].flags & 0x20 == 0)
-            || contract.is_some_and(|contract| !contract.instance || !contract.generic_parameters.is_empty())
+            || declaration_index.is_some_and(|index| {
+                method_owners[index] == 0
+                    || types.definitions[method_owners[index]].flags & 0x20 == 0
+            })
+            || contract.is_some_and(|contract| {
+                !contract.instance || !contract.generic_parameters.is_empty()
+            })
             || !mapping.instance
             || !mapping.generic_arguments.is_empty()
             || implementation.parameters != mapping.parameters
@@ -3881,6 +4263,7 @@ pub(super) struct DeclarationCatalog<'catalog, 'pe, 'image> {
 }
 
 pub(super) struct ResolvedDeclaration<'a> {
+    #[cfg(test)]
     pub(super) assembly: &'a str,
     pub(super) definition: &'a TypeDef,
     pub(super) token: u32,
@@ -3918,18 +4301,34 @@ impl<'catalog, 'pe, 'image> DeclarationCatalog<'catalog, 'pe, 'image> {
         base: &Type,
         seen: &mut HashSet<(String, String)>,
     ) -> Result<usize, Fault> {
-        let Type::Scoped { module, name, arguments } = base else {
+        let Type::Scoped {
+            module,
+            name,
+            arguments,
+        } = base
+        else {
             return Err(invalid("imported class base requires scoped identity"));
         };
-        let mut references = types.references.iter().filter(|r|
-            r.name == *name && r.arity == arguments.len() && types.assemblies[r.scope].name == *module);
-        let reference = references.next().ok_or_else(|| invalid("missing imported class base reference"))?;
-        if references.any(|other| other.full_name != reference.full_name
-            || types.assemblies[other.scope].full != types.assemblies[reference.scope].full)
-        {
+        let mut references = types.references.iter().filter(|r| {
+            r.name == *name
+                && r.arity == arguments.len()
+                && types.assemblies[r.scope].name == *module
+        });
+        let reference = references
+            .next()
+            .ok_or_else(|| invalid("missing imported class base reference"))?;
+        if references.any(|other| {
+            other.full_name != reference.full_name
+                || types.assemblies[other.scope].full != types.assemblies[reference.scope].full
+        }) {
             return Err(invalid("ambiguous imported class base reference"));
         }
-        self.class_base_fields(&types.assemblies[reference.scope].full, &reference.full_name, arguments.len(), seen)
+        self.class_base_fields(
+            &types.assemblies[reference.scope].full,
+            &reference.full_name,
+            arguments.len(),
+            seen,
+        )
     }
 
     // Layout stays provider-owned. Count its declared instance fields through
@@ -3951,7 +4350,9 @@ impl<'catalog, 'pe, 'image> DeclarationCatalog<'catalog, 'pe, 'image> {
             || definition.representation == crate::metadata::Representation::Interface
             || definition.generic_parameters.len() != arity
         {
-            return Err(invalid("imported base must be a nonsealed reference class with matching arity"));
+            return Err(invalid(
+                "imported base must be a nonsealed reference class with matching arity",
+            ));
         }
         let provider = self.providers[assembly];
         let row = &provider.types.definitions[(resolved.token & 0xffffff) as usize - 1];
@@ -3959,34 +4360,60 @@ impl<'catalog, 'pe, 'image> DeclarationCatalog<'catalog, 'pe, 'image> {
         let inherited = match row.base & 3 {
             _ if row.base == 0 => 0,
             0 => {
-                let parent = provider.types.definitions.get((row.base >> 2).wrapping_sub(1))
+                let parent = provider
+                    .types
+                    .definitions
+                    .get((row.base >> 2).wrapping_sub(1))
                     .ok_or_else(|| invalid("invalid dependency base"))?;
                 self.class_base_fields(assembly, &parent.full_name, 0, seen)?
             }
             1 => {
-                let parent = provider.types.references.get((row.base >> 2).wrapping_sub(1))
+                let parent = provider
+                    .types
+                    .references
+                    .get((row.base >> 2).wrapping_sub(1))
                     .ok_or_else(|| invalid("invalid dependency base reference"))?;
                 // Canonical roots have no instance fields and are validated by
                 // the selected object-root contract during ordinary linking.
                 if parent.name == "System.Object" {
                     0
                 } else {
-                    self.class_base_fields(&provider.types.assemblies[parent.scope].full, &parent.full_name, 0, seen)?
+                    self.class_base_fields(
+                        &provider.types.assemblies[parent.scope].full,
+                        &parent.full_name,
+                        0,
+                        seen,
+                    )?
                 }
             }
-            2 => match provider.types.class_base(row.base, definition.generic_parameters.len())? {
-                Type::Constructed { definition, arguments } => {
-                    let parent = provider.types.definitions.iter().find(|d|
-                        d.name == definition && d.generic_parameters.len() == arguments.len())
+            2 => match provider
+                .types
+                .class_base(row.base, definition.generic_parameters.len())?
+            {
+                Type::Constructed {
+                    definition,
+                    arguments,
+                } => {
+                    let parent = provider
+                        .types
+                        .definitions
+                        .iter()
+                        .find(|d| {
+                            d.name == definition && d.generic_parameters.len() == arguments.len()
+                        })
                         .ok_or_else(|| invalid("missing dependency constructed base"))?;
                     self.class_base_fields(assembly, &parent.full_name, arguments.len(), seen)?
                 }
-                scoped @ Type::Scoped { .. } => self.scoped_base_fields(&provider.types, &scoped, seen)?,
+                scoped @ Type::Scoped { .. } => {
+                    self.scoped_base_fields(&provider.types, &scoped, seen)?
+                }
                 _ => return Err(invalid("invalid dependency base construction")),
             },
             _ => return Err(invalid("invalid dependency base token")),
         };
-        count.checked_add(inherited).ok_or_else(|| invalid("inherited field count overflow"))
+        count
+            .checked_add(inherited)
+            .ok_or_else(|| invalid("inherited field count overflow"))
     }
 
     pub(super) fn resolve(
@@ -4024,6 +4451,7 @@ impl<'catalog, 'pe, 'image> DeclarationCatalog<'catalog, 'pe, 'image> {
         }
         let token = 0x02000001 + index as u32;
         Ok(ResolvedDeclaration {
+            #[cfg(test)]
             assembly: provider.module.assemblies[0].full_name.as_str(),
             definition: &provider.module.types[index - 1],
             token,
@@ -4120,6 +4548,7 @@ fn validate_imported_init(
 }
 
 impl Declarations<'_, '_> {
+    #[cfg(test)]
     pub(super) fn resolve_reference<'catalog>(
         &self,
         token: u32,
@@ -4212,7 +4641,9 @@ impl Declarations<'_, '_> {
                     .clone(),
                 None => vec![],
             };
-            let arity = module.functions[i].owner.as_ref()
+            let arity = module.functions[i]
+                .owner
+                .as_ref()
                 .map_or(0, |owner| owner.generic_arguments().len());
             let arguments = (0..arity)
                 .map(|n| Type::TypeParameter(n as u16))
@@ -4324,7 +4755,9 @@ fn literal_null() -> Type {
 // Runtime nulls have a storage type; materialize into a private reference slot and
 // adapt to the consumer's reference type without allocating an object.
 fn object_operand(module: &Module, types: &Types, ty: &Type) -> bool {
-    *ty == literal_null() || (!matches!(ty, Type::Union(_)) && (cli_object_reference(module, ty) || types.imported_reference(ty)))
+    *ty == literal_null()
+        || (!matches!(ty, Type::Union(_))
+            && (cli_object_reference(module, ty) || types.imported_reference(ty)))
 }
 fn null_storage() -> Type {
     Type::ArrayRef(Box::new(Type::Int32))
@@ -4457,7 +4890,8 @@ impl StackLowering<'_> {
             if *a != stack_type(module, self.types, r)
                 && !reference_upcast(module, self.types, a, r)
                 && !matches!((a, r), (Type::Ptr(_), Type::Ptr(_)))
-                && !(*a == literal_null() && *r != literal_null()
+                && !(*a == literal_null()
+                    && *r != literal_null()
                     && (object_operand(module, self.types, r) || matches!(r, Type::Union(_))))
             {
                 return Err(invalid(format!(
@@ -4491,8 +4925,10 @@ impl StackLowering<'_> {
                 code.push(Instruction::Pop);
                 code.push(Instruction::Load(self.slot(usize::MAX, r.clone())?));
             }
-            if a != r && let (Type::Ptr(_), Type::Ptr(target)) = (a, r) {
-                code.push(Instruction::PointerCast((**target).clone()));
+            if a != r {
+                if let (Type::Ptr(_), Type::Ptr(target)) = (a, r) {
+                    code.push(Instruction::PointerCast((**target).clone()));
+                }
             }
             if is_enum(module, self.types, r) {
                 code.push(Instruction::New(r.clone()));
@@ -4532,7 +4968,9 @@ impl StackLowering<'_> {
     }
 }
 fn array_index_type(stack: &[Type], store: bool) -> Result<Type, Fault> {
-    let position = stack.len().checked_sub(if store { 2 } else { 1 })
+    let position = stack
+        .len()
+        .checked_sub(if store { 2 } else { 1 })
         .ok_or_else(|| invalid("array index stack underflow"))?;
     match &stack[position] {
         Type::Int32 | Type::IntPtr => Ok(stack[position].clone()),
@@ -4543,6 +4981,7 @@ fn array_index_type(stack: &[Type], store: bool) -> Result<Type, Fault> {
 fn reference_equality(code: &mut Vec<Instruction>) {
     code.push(Instruction::ReferenceEqual);
 }
+#[allow(clippy::too_many_arguments)] // Lowering consumes the declarations and scope validated for this image.
 fn lower_nominal(
     module: &Module,
     index: usize,
@@ -4559,7 +4998,9 @@ fn lower_nominal(
     literal_bytes: &mut usize,
 ) -> Result<(Vec<Instruction>, Vec<Type>), Fault> {
     let f = &module.functions[index];
-    let type_arguments = f.owner.as_ref()
+    let type_arguments = f
+        .owner
+        .as_ref()
         .map_or_else(Vec::new, |owner| owner.generic_arguments().to_vec());
     let specification = |token: u32| -> Result<Type, Fault> {
         if token >> 24 != 0x1b {
@@ -4764,7 +5205,12 @@ fn lower_nominal(
             None
         };
         let token = spec.map_or(token, |(method, _)| *method as u32);
-        if token >> 24 == 10 && spec.is_none() && types.imported_method_arities.contains_key(&((token as usize & 0xffffff) - 1)) {
+        if token >> 24 == 10
+            && spec.is_none()
+            && types
+                .imported_method_arities
+                .contains_key(&((token as usize & 0xffffff) - 1))
+        {
             return Err(invalid("generic import call requires MethodSpec"));
         }
         let (mut reference, mut result) = if token >> 24 == 6 {
@@ -4807,8 +5253,11 @@ fn lower_nominal(
                 .collect::<Result<Vec<_>, Fault>>()?;
             // Substitute declaration VAR/MVAR together: an owner argument may itself
             // contain a caller MVAR, which must not be rebound as a callee parameter.
-            let owners = types.constructed_method_arguments.get(&((token as usize & 0xffffff) - 1))
-                .filter(|_| token >> 24 == 10).map(Vec::as_slice);
+            let owners = types
+                .constructed_method_arguments
+                .get(&((token as usize & 0xffffff) - 1))
+                .filter(|_| token >> 24 == 10)
+                .map(Vec::as_slice);
             reference.parameters = reference
                 .parameters
                 .iter()
@@ -4818,7 +5267,9 @@ fn lower_nominal(
                 .map(|t| t.substitute_parameters(owners, Some(&arguments)))
                 .transpose()?;
             if let Some(import) = &mut reference.import {
-                import.returns = import.returns.substitute_parameters(owners, Some(&arguments))?;
+                import.returns = import
+                    .returns
+                    .substitute_parameters(owners, Some(&arguments))?;
             }
             reference.generic_arguments = arguments;
         }
@@ -4982,7 +5433,8 @@ fn lower_nominal(
     for instruction in &mut instructions {
         if let cil::Operation::Call(token) = instruction.operation {
             let (target, _) = resolve(token)?;
-            if target.name == "$Function.Invoke" && matches!(target.owner, Some(Type::Function(_))) {
+            if target.name == "$Function.Invoke" && matches!(target.owner, Some(Type::Function(_)))
+            {
                 instruction.operation = cil::Operation::CallVirtual(token);
             }
         }
@@ -5050,10 +5502,17 @@ fn lower_nominal(
             | cil::Operation::InitializeObject(token) => {
                 initialization_type(token)?;
             }
-            cil::Operation::ConstrainedCall { implementing_type, method, instance } => {
+            cil::Operation::ConstrainedCall {
+                implementing_type,
+                method,
+                instance,
+            } => {
                 runtime_type(implementing_type)?;
                 let (target, _) = resolve(method)?;
-                if target.instance != instance || target.owner.is_none() || target.name.ends_with("..ctor") {
+                if target.instance != instance
+                    || target.owner.is_none()
+                    || target.name.ends_with("..ctor")
+                {
                     return Err(invalid("constrained call target mode mismatch"));
                 }
             }
@@ -5114,7 +5573,9 @@ fn lower_nominal(
                         && !matches!(
                             target.owner,
                             Some(Type::Constructed { .. } | Type::Tuple(_))
-                        ) && !(target.import.is_some() && matches!(&target.owner, Some(Type::Scoped { .. }))))
+                        )
+                        && !(target.import.is_some()
+                            && matches!(&target.owner, Some(Type::Scoped { .. }))))
                 {
                     return Err(invalid("newobj requires a supported constructor"));
                 }
@@ -5126,7 +5587,10 @@ fn lower_nominal(
             | cil::Operation::StoreStaticField(t) => {
                 let field = field_operand(t)?;
                 if matches!(field.owner, Type::Tuple(_)) {
-                    if !matches!(ins.operation, cil::Operation::LoadField(_) | cil::Operation::StoreField(_)) {
+                    if !matches!(
+                        ins.operation,
+                        cil::Operation::LoadField(_) | cil::Operation::StoreField(_)
+                    ) {
                         return Err(invalid("tuple field requires ldfld or stfld"));
                     }
                     continue;
@@ -5214,13 +5678,22 @@ fn lower_nominal(
                 code.push(Instruction::ConvertNativeInt);
                 stack.push(Type::IntPtr);
             }
-            operation @ (cil::Operation::LoadArrayInt32 | cil::Operation::StoreArrayInt32
-                | cil::Operation::LoadArrayInt8 | cil::Operation::LoadArrayUInt8 | cil::Operation::StoreArrayInt8
-                | cil::Operation::LoadArrayInt16 | cil::Operation::LoadArrayUInt16 | cil::Operation::StoreArrayInt16
-                | cil::Operation::LoadArrayInt64 | cil::Operation::StoreArrayInt64
-                | cil::Operation::LoadArrayNativeInt | cil::Operation::StoreArrayNativeInt
-                | cil::Operation::LoadArraySingle | cil::Operation::StoreArraySingle
-                | cil::Operation::LoadArrayDouble | cil::Operation::StoreArrayDouble) => {
+            operation @ (cil::Operation::LoadArrayInt32
+            | cil::Operation::StoreArrayInt32
+            | cil::Operation::LoadArrayInt8
+            | cil::Operation::LoadArrayUInt8
+            | cil::Operation::StoreArrayInt8
+            | cil::Operation::LoadArrayInt16
+            | cil::Operation::LoadArrayUInt16
+            | cil::Operation::StoreArrayInt16
+            | cil::Operation::LoadArrayInt64
+            | cil::Operation::StoreArrayInt64
+            | cil::Operation::LoadArrayNativeInt
+            | cil::Operation::StoreArrayNativeInt
+            | cil::Operation::LoadArraySingle
+            | cil::Operation::StoreArraySingle
+            | cil::Operation::LoadArrayDouble
+            | cil::Operation::StoreArrayDouble) => {
                 let (store, storage) = match operation {
                     cil::Operation::LoadArrayInt8 => (false, Type::SByte),
                     cil::Operation::LoadArrayUInt8 => (false, Type::Byte),
@@ -5241,7 +5714,9 @@ fn lower_nominal(
                     _ => unreachable!(),
                 };
                 let depth = if store { 3 } else { 2 };
-                let position = stack.len().checked_sub(depth)
+                let position = stack
+                    .len()
+                    .checked_sub(depth)
                     .ok_or_else(|| invalid("evaluation stack underflow"))?;
                 let array = &stack[position];
                 let element = if *array == literal_null() {
@@ -5249,12 +5724,19 @@ fn lower_nominal(
                 } else if let Type::ArrayRef(element) = array {
                     element.as_ref().clone()
                 } else {
-                    return Err(invalid("compact array operation requires an array reference"));
+                    return Err(invalid(
+                        "compact array operation requires an array reference",
+                    ));
                 };
                 let compatible = match storage {
-                    Type::SByte | Type::Byte => matches!(element, Type::SByte | Type::Byte | Type::Boolean),
+                    Type::SByte | Type::Byte => {
+                        matches!(element, Type::SByte | Type::Byte | Type::Boolean)
+                    }
                     Type::Int16 | Type::UInt16 => matches!(element, Type::Int16 | Type::UInt16),
-                    Type::Int32 => matches!(element, Type::Int32 | Type::UInt32) || is_enum(module, types, &element),
+                    Type::Int32 => {
+                        matches!(element, Type::Int32 | Type::UInt32)
+                            || is_enum(module, types, &element)
+                    }
                     Type::Int64 => matches!(element, Type::Int64 | Type::UInt64),
                     Type::IntPtr => matches!(element, Type::IntPtr | Type::UIntPtr),
                     _ => element == storage,
@@ -5266,7 +5748,10 @@ fn lower_nominal(
                         "compact array operation has incompatible element storage"
                     }));
                 }
-                let mut operands = vec![Type::ArrayRef(Box::new(element.clone())), array_index_type(&stack, store)?];
+                let mut operands = vec![
+                    Type::ArrayRef(Box::new(element.clone())),
+                    array_index_type(&stack, store)?,
+                ];
                 if store {
                     operands.push(element.clone());
                 }
@@ -5288,16 +5773,22 @@ fn lower_nominal(
                     stack.push(stack_type(module, types, &element));
                 }
             }
-            operation @ (cil::Operation::LoadArrayReference | cil::Operation::StoreArrayReference) => {
+            operation @ (cil::Operation::LoadArrayReference
+            | cil::Operation::StoreArrayReference) => {
                 let store = matches!(operation, cil::Operation::StoreArrayReference);
-                let position = stack.len().checked_sub(if store { 3 } else { 2 })
+                let position = stack
+                    .len()
+                    .checked_sub(if store { 3 } else { 2 })
                     .ok_or_else(|| invalid("evaluation stack underflow"))?;
                 let null_array = stack[position] == literal_null();
                 let element = if null_array {
                     // A literal-null array has no element contract. Preserve the
                     // stored reference category so null faults do not require an upcast.
-                    if store && stack.last().is_some_and(|value| *value != literal_null()
-                        && object_operand(module, types, value)) {
+                    if store
+                        && stack.last().is_some_and(|value| {
+                            *value != literal_null() && object_operand(module, types, value)
+                        })
+                    {
                         stack.last().unwrap().clone()
                     } else {
                         // A definitely-null receiver cannot yield an element. Use
@@ -5307,12 +5798,19 @@ fn lower_nominal(
                 } else if let Type::ArrayRef(element) = &stack[position] {
                     element.as_ref().clone()
                 } else {
-                    return Err(invalid("reference array operation requires an array reference"));
+                    return Err(invalid(
+                        "reference array operation requires an array reference",
+                    ));
                 };
                 if !cli_object_reference(module, &element) && !types.imported_reference(&element) {
-                    return Err(invalid("reference array operation requires reference element storage"));
+                    return Err(invalid(
+                        "reference array operation requires reference element storage",
+                    ));
                 }
-                let mut operands = vec![Type::ArrayRef(Box::new(element.clone())), array_index_type(&stack, store)?];
+                let mut operands = vec![
+                    Type::ArrayRef(Box::new(element.clone())),
+                    array_index_type(&stack, store)?,
+                ];
                 if store {
                     operands.push(element.clone());
                 }
@@ -5346,7 +5844,10 @@ fn lower_nominal(
                     _ => unreachable!(),
                 };
                 let element = initialization_type(token)?;
-                let mut operands = vec![Type::ArrayRef(Box::new(element.clone())), array_index_type(&stack, store)?];
+                let mut operands = vec![
+                    Type::ArrayRef(Box::new(element.clone())),
+                    array_index_type(&stack, store)?,
+                ];
                 if store {
                     operands.push(element.clone());
                 }
@@ -5361,7 +5862,12 @@ fn lower_nominal(
             }
             cil::Operation::InitializeObject(token) => {
                 let ty = initialization_type(token)?;
-                expect(module, types, &mut stack, &Type::ByRef(Box::new(ty.clone())))?;
+                expect(
+                    module,
+                    types,
+                    &mut stack,
+                    &Type::ByRef(Box::new(ty.clone())),
+                )?;
                 code.push(Instruction::InitializeObject(ty));
             }
             operation @ (cil::Operation::LoadObject(_) | cil::Operation::StoreObject(_)) => {
@@ -5380,7 +5886,12 @@ fn lower_nominal(
                     )?;
                     code.push(Instruction::StoreObject(ty));
                 } else {
-                    expect(module, types, &mut stack, &Type::ByRef(Box::new(ty.clone())))?;
+                    expect(
+                        module,
+                        types,
+                        &mut stack,
+                        &Type::ByRef(Box::new(ty.clone())),
+                    )?;
                     stack.push(stack_type(module, types, &ty));
                     code.push(Instruction::LoadObject(ty.clone()));
                     load_stack_value(module, types, &ty, &mut code);
@@ -5388,7 +5899,7 @@ fn lower_nominal(
             }
             cil::Operation::BoxValue(token) => {
                 let ty = boxing_type(token)?;
-                lowering.consume(module, &mut stack, &[ty.clone()], &mut code)?;
+                lowering.consume(module, &mut stack, std::slice::from_ref(&ty), &mut code)?;
                 code.push(Instruction::BoxValue(ty));
                 stack.push(types.object_type()?);
             }
@@ -5396,7 +5907,9 @@ fn lower_nominal(
                 let ty = boxing_type(token)?;
                 let source = pop(&mut stack)?;
                 if !object_operand(module, types, &source) && !matches!(source, Type::Union(_)) {
-                    return Err(invalid("unbox.any requires object reference or union storage"));
+                    return Err(invalid(
+                        "unbox.any requires object reference or union storage",
+                    ));
                 }
                 if source == literal_null() {
                     code.extend(lowering.adapt(module, &[source], &[types.object_type()?])?);
@@ -5409,9 +5922,9 @@ fn lower_nominal(
                 stack.push(stack_type(module, types, &ty));
                 load_stack_value(module, types, &ty, &mut code);
             }
-            operation @ (cil::Operation::CastClass(token) | cil::Operation::IsInstance(token)) => {
+            cil::Operation::CastClass(token) | cil::Operation::IsInstance(token) => {
                 let ty = types.cast_target(token)?;
-                let value_test = matches!(operation, cil::Operation::IsInstance(_))
+                let value_test = matches!(ins.operation, cil::Operation::IsInstance(_))
                     && (types.value(&ty)
                         || matches!(ty, Type::TypeParameter(_) | Type::MethodTypeParameter(_)));
                 let result = if value_test {
@@ -5419,17 +5932,25 @@ fn lower_nominal(
                 } else {
                     ty.clone()
                 };
-                if !value_test && !cli_object_reference(module, &ty) && !types.imported_reference(&ty) {
+                if !value_test
+                    && !cli_object_reference(module, &ty)
+                    && !types.imported_reference(&ty)
+                {
                     return Err(invalid("castclass requires class/interface target"));
                 }
                 let source = pop(&mut stack)?;
                 if source == literal_null() {
-                    code.extend(lowering.adapt(module, &[source], &[result.clone()])?);
+                    code.extend(lowering.adapt(
+                        module,
+                        &[source],
+                        std::slice::from_ref(&result),
+                    )?);
                 } else {
-                    if !cli_object_reference(module, &source) && !types.imported_reference(&source) {
+                    if !cli_object_reference(module, &source) && !types.imported_reference(&source)
+                    {
                         return Err(invalid("castclass requires class/interface receiver"));
                     }
-                    code.push(if matches!(operation, cil::Operation::IsInstance(_)) {
+                    code.push(if matches!(ins.operation, cil::Operation::IsInstance(_)) {
                         Instruction::IsInstance(ty.clone())
                     } else {
                         Instruction::CastClass(ty.clone())
@@ -5487,8 +6008,13 @@ fn lower_nominal(
             | cil::Operation::CheckedUInt64Unsigned
             | cil::Operation::CheckedNativeIntUnsigned
             | cil::Operation::CheckedNativeUIntUnsigned) => {
-                if !matches!(pop(&mut stack)?, Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double) {
-                    return Err(invalid("checked conversion requires I4, I8, native int or F"));
+                if !matches!(
+                    pop(&mut stack)?,
+                    Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double
+                ) {
+                    return Err(invalid(
+                        "checked conversion requires I4, I8, native int or F",
+                    ));
                 }
                 let (result, instruction) = match operation {
                     cil::Operation::CheckedInt8 => (Type::Int32, Instruction::CheckedInt8),
@@ -5499,23 +6025,50 @@ fn lower_nominal(
                     cil::Operation::CheckedUInt32 => (Type::Int32, Instruction::CheckedUInt32),
                     cil::Operation::CheckedInt64 => (Type::Int64, Instruction::CheckedInt64),
                     cil::Operation::CheckedUInt64 => (Type::Int64, Instruction::CheckedUInt64),
-                    cil::Operation::CheckedNativeInt => (Type::IntPtr, Instruction::CheckedNativeInt),
-                    cil::Operation::CheckedNativeUInt => (Type::IntPtr, Instruction::CheckedNativeUInt),
-                    cil::Operation::CheckedInt8Unsigned => (Type::Int32, Instruction::CheckedInt8Unsigned),
-                    cil::Operation::CheckedUInt8Unsigned => (Type::Int32, Instruction::CheckedUInt8Unsigned),
-                    cil::Operation::CheckedInt16Unsigned => (Type::Int32, Instruction::CheckedInt16Unsigned),
-                    cil::Operation::CheckedUInt16Unsigned => (Type::Int32, Instruction::CheckedUInt16Unsigned),
-                    cil::Operation::CheckedInt32Unsigned => (Type::Int32, Instruction::CheckedInt32Unsigned),
-                    cil::Operation::CheckedUInt32Unsigned => (Type::Int32, Instruction::CheckedUInt32Unsigned),
-                    cil::Operation::CheckedInt64Unsigned => (Type::Int64, Instruction::CheckedInt64Unsigned),
-                    cil::Operation::CheckedUInt64Unsigned => (Type::Int64, Instruction::CheckedUInt64Unsigned),
-                    cil::Operation::CheckedNativeIntUnsigned => (Type::IntPtr, Instruction::CheckedNativeIntUnsigned),
-                    cil::Operation::CheckedNativeUIntUnsigned => (Type::IntPtr, Instruction::CheckedNativeUIntUnsigned),
+                    cil::Operation::CheckedNativeInt => {
+                        (Type::IntPtr, Instruction::CheckedNativeInt)
+                    }
+                    cil::Operation::CheckedNativeUInt => {
+                        (Type::IntPtr, Instruction::CheckedNativeUInt)
+                    }
+                    cil::Operation::CheckedInt8Unsigned => {
+                        (Type::Int32, Instruction::CheckedInt8Unsigned)
+                    }
+                    cil::Operation::CheckedUInt8Unsigned => {
+                        (Type::Int32, Instruction::CheckedUInt8Unsigned)
+                    }
+                    cil::Operation::CheckedInt16Unsigned => {
+                        (Type::Int32, Instruction::CheckedInt16Unsigned)
+                    }
+                    cil::Operation::CheckedUInt16Unsigned => {
+                        (Type::Int32, Instruction::CheckedUInt16Unsigned)
+                    }
+                    cil::Operation::CheckedInt32Unsigned => {
+                        (Type::Int32, Instruction::CheckedInt32Unsigned)
+                    }
+                    cil::Operation::CheckedUInt32Unsigned => {
+                        (Type::Int32, Instruction::CheckedUInt32Unsigned)
+                    }
+                    cil::Operation::CheckedInt64Unsigned => {
+                        (Type::Int64, Instruction::CheckedInt64Unsigned)
+                    }
+                    cil::Operation::CheckedUInt64Unsigned => {
+                        (Type::Int64, Instruction::CheckedUInt64Unsigned)
+                    }
+                    cil::Operation::CheckedNativeIntUnsigned => {
+                        (Type::IntPtr, Instruction::CheckedNativeIntUnsigned)
+                    }
+                    cil::Operation::CheckedNativeUIntUnsigned => {
+                        (Type::IntPtr, Instruction::CheckedNativeUIntUnsigned)
+                    }
                     _ => unreachable!(),
                 };
                 stack.push(result);
                 code.push(instruction);
-                if matches!(operation, cil::Operation::CheckedNativeUInt | cil::Operation::CheckedNativeUIntUnsigned) {
+                if matches!(
+                    operation,
+                    cil::Operation::CheckedNativeUInt | cil::Operation::CheckedNativeUIntUnsigned
+                ) {
                     code.push(Instruction::ConvertNativeInt);
                 }
             }
@@ -5533,7 +6086,10 @@ fn lower_nominal(
             | cil::Operation::ConvertUInt16
             | cil::Operation::ConvertNativeInt
             | cil::Operation::ConvertNativeUInt) => {
-                if !matches!(pop(&mut stack)?, Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double) {
+                if !matches!(
+                    pop(&mut stack)?,
+                    Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double
+                ) {
                     return Err(invalid(
                         "integer conversion requires I4, I8, native int or F",
                     ));
@@ -5667,9 +6223,14 @@ fn lower_nominal(
             | cil::Operation::LessUnsigned
             | cil::Operation::GreaterUnsigned) => {
                 let ty = pop(&mut stack)?;
-                if ty == literal_null() && stack.last().is_some_and(|left|
-                    matches!(left, Type::Union(_)) || object_operand(module, types, left))
-                    && matches!(operation, cil::Operation::Equal | cil::Operation::GreaterUnsigned)
+                if ty == literal_null()
+                    && stack.last().is_some_and(|left| {
+                        matches!(left, Type::Union(_)) || object_operand(module, types, left)
+                    })
+                    && matches!(
+                        operation,
+                        cil::Operation::Equal | cil::Operation::GreaterUnsigned
+                    )
                 {
                     // Preserve native null tests, including the boxed result of isinst.
                     // This does not admit general union reference equality.
@@ -5697,9 +6258,12 @@ fn lower_nominal(
                     }
                 } else {
                     if !matches!(ty, Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double)
-                        && !(matches!(ty, Type::Ptr(_)) && matches!(operation, cil::Operation::Equal))
+                        && !(matches!(ty, Type::Ptr(_))
+                            && matches!(operation, cil::Operation::Equal))
                     {
-                        return Err(invalid("comparison requires numeric operands or matching pointers for ceq"));
+                        return Err(invalid(
+                            "comparison requires numeric operands or matching pointers for ceq",
+                        ));
                     }
                     expect(module, types, &mut stack, &ty)?;
                     code.push(match operation {
@@ -5734,7 +6298,12 @@ fn lower_nominal(
                             .owner
                             .as_ref()
                             .ok_or_else(|| invalid("bound instance lacks owner"))?;
-                        lowering.consume(module, &mut stack, &[receiver.clone()], &mut code)?;
+                        lowering.consume(
+                            module,
+                            &mut stack,
+                            std::slice::from_ref(receiver),
+                            &mut code,
+                        )?;
                     }
                     stack.push(function_type.clone());
                     code.push(Instruction::BindFunction {
@@ -5782,7 +6351,7 @@ fn lower_nominal(
                 let ty = args
                     .get(i as usize)
                     .ok_or_else(|| invalid("invalid argument index"))?;
-                lowering.consume(module, &mut stack, &[ty.clone()], &mut code)?;
+                lowering.consume(module, &mut stack, std::slice::from_ref(ty), &mut code)?;
                 code.push(Instruction::StoreArg(i as usize));
             }
             cil::Operation::LoadArgument(i) => {
@@ -5805,7 +6374,7 @@ fn lower_nominal(
                     .locals
                     .get(i as usize)
                     .ok_or_else(|| invalid("invalid local index"))?;
-                lowering.consume(module, &mut stack, &[ty.clone()], &mut code)?;
+                lowering.consume(module, &mut stack, std::slice::from_ref(ty), &mut code)?;
                 code.push(Instruction::Store(i as usize));
             }
             cil::Operation::Dup => {
@@ -5821,10 +6390,17 @@ fn lower_nominal(
                 pop(&mut stack)?;
                 code.push(Instruction::Pop);
             }
-            cil::Operation::ConstrainedCall { implementing_type, method, instance } => {
+            cil::Operation::ConstrainedCall {
+                implementing_type,
+                method,
+                instance,
+            } => {
                 let self_type = runtime_type(implementing_type)?;
                 let (target, result) = resolve(method)?;
-                if target.instance != instance || target.owner.is_none() || target.name.ends_with("..ctor") {
+                if target.instance != instance
+                    || target.owner.is_none()
+                    || target.name.ends_with("..ctor")
+                {
                     return Err(invalid("constrained call target mode mismatch"));
                 }
                 let mut required = Vec::new();
@@ -5835,7 +6411,11 @@ fn lower_nominal(
                     required.push(parameter.substitute_self(&self_type)?);
                 }
                 lowering.consume(module, &mut stack, &required, &mut code)?;
-                code.push(Instruction::CallSelf { borrowed: instance, self_type: self_type.clone(), target });
+                code.push(Instruction::CallSelf {
+                    borrowed: instance,
+                    self_type: self_type.clone(),
+                    target,
+                });
                 if let Some(result) = result {
                     let result = result.substitute_self(&self_type)?;
                     stack.push(stack_type(module, types, &result));
@@ -5847,17 +6427,19 @@ fn lower_nominal(
                 let callable = target.name == "$Function.Invoke"
                     && matches!(target.owner, Some(Type::Function(_)));
                 let imported_reference = target.import.is_some()
-                    && target.owner.as_ref().is_some_and(|owner| types.imported_reference(owner));
+                    && target
+                        .owner
+                        .as_ref()
+                        .is_some_and(|owner| types.imported_reference(owner));
                 if !callable
                     && ((!matches!(t >> 24, 6 | 0x2b)
                         && !matches!(target.owner, Some(Type::Constructed { .. }))
                         && !imported_reference)
                         || !target.instance
                         || target.name.ends_with("..ctor")
-                        || !target
-                            .owner
-                            .as_ref()
-                            .is_some_and(|owner| module.is_object_reference_type(owner) || imported_reference))
+                        || !target.owner.as_ref().is_some_and(|owner| {
+                            module.is_object_reference_type(owner) || imported_reference
+                        }))
                 {
                     return Err(invalid(
                         "callvirt requires a resolved class/interface instance or structural Invoke",
@@ -5892,7 +6474,9 @@ fn lower_nominal(
                             && !matches!(
                                 target.owner,
                                 Some(Type::Constructed { .. } | Type::Tuple(_))
-                            ) && !(target.import.is_some() && matches!(&target.owner, Some(Type::Scoped { .. })))))
+                            )
+                            && !(target.import.is_some()
+                                && matches!(&target.owner, Some(Type::Scoped { .. })))))
                 {
                     return Err(invalid("newobj requires a supported constructor"));
                 }
@@ -6016,8 +6600,7 @@ fn lower_nominal(
                     .checked_sub(width)
                     .ok_or_else(|| invalid("field evaluation stack underflow"))?;
                 let mut required = stack[start..].to_vec();
-                if required[0] == literal_null() || field.is_enum && required[0] == Type::Int32
-                {
+                if required[0] == literal_null() || field.is_enum && required[0] == Type::Int32 {
                     required[0] = field_ty.clone();
                 }
                 if store {
@@ -6066,7 +6649,7 @@ fn lower_nominal(
             }
             cil::Operation::PackValue(token) => {
                 let ty = initialization_type(token)?;
-                lowering.consume(module, &mut stack, &[ty.clone()], &mut code)?;
+                lowering.consume(module, &mut stack, std::slice::from_ref(&ty), &mut code)?;
                 code.push(Instruction::PackValue(ty));
                 stack.push(Type::Value);
             }
@@ -6084,7 +6667,12 @@ fn lower_nominal(
             }
             cil::Operation::Return => {
                 if !f.no_result {
-                    lowering.consume(module, &mut stack, &[f.returns.clone()], &mut code)?;
+                    lowering.consume(
+                        module,
+                        &mut stack,
+                        std::slice::from_ref(&f.returns),
+                        &mut code,
+                    )?;
                 }
                 if !stack.is_empty() {
                     return Err(invalid("return stack mismatch"));
@@ -6108,10 +6696,15 @@ fn lower_nominal(
                     reference_equality(&mut code);
                 } else {
                     if !matches!(ty, Type::Int32 | Type::Int64 | Type::IntPtr | Type::Double)
-                        && !(matches!(ty, Type::Ptr(_)) && matches!(comparison,
-                            cil::Comparison::Equal | cil::Comparison::NotEqual))
+                        && !(matches!(ty, Type::Ptr(_))
+                            && matches!(
+                                comparison,
+                                cil::Comparison::Equal | cil::Comparison::NotEqual
+                            ))
                     {
-                        return Err(invalid("comparison branch requires numeric operands or matching pointers for beq/bne.un"));
+                        return Err(invalid(
+                            "comparison branch requires numeric operands or matching pointers for beq/bne.un",
+                        ));
                     }
                     expect(module, types, &mut stack, &ty)?;
                     use cil::Comparison::*;
@@ -6218,7 +6811,9 @@ fn lower_nominal(
                         if *previous == literal_null() && object_operand(module, types, current) {
                             *previous = current.clone();
                             changed = true;
-                        } else if *current != literal_null() || !object_operand(module, types, previous) {
+                        } else if *current != literal_null()
+                            || !object_operand(module, types, previous)
+                        {
                             return Err(invalid("incompatible evaluation stacks at branch join"));
                         }
                     }
@@ -6355,40 +6950,6 @@ fn terminal_failures(code: Vec<cil::Instruction>) -> Result<Vec<cil::Instruction
     Ok(result)
 }
 
-#[cfg(test)]
-mod terminal_failure_tests {
-    use super::*;
-    use cil::Operation as Op;
-    fn ins(offset: usize, operation: Op) -> cil::Instruction {
-        cil::Instruction { offset, operation }
-    }
-    #[test]
-    fn literal_throw_is_terminal_and_preserves_diagnostic_token() {
-        let result =
-            terminal_failures(vec![ins(0, Op::LoadString(0x70000001)), ins(5, Op::Throw)]).unwrap();
-        assert_eq!(result, vec![ins(0, Op::Fail(0x70000001))]);
-    }
-    #[test]
-    fn reject_nonliteral_throw_and_entry_into_the_pair() {
-        for code in [
-            vec![ins(0, Op::Throw)],
-            vec![ins(0, Op::LoadNull), ins(1, Op::Throw)],
-            vec![
-                ins(0, Op::Branch(10)),
-                ins(5, Op::LoadString(0x70000001)),
-                ins(10, Op::Throw),
-            ],
-            vec![
-                ins(0, Op::Switch(vec![14])),
-                ins(9, Op::LoadString(0x70000001)),
-                ins(14, Op::Throw),
-            ],
-        ] {
-            assert!(terminal_failures(code).is_err());
-        }
-    }
-}
-
 // CLI constants preserve the existing optional-argument metadata contract; callers
 // still supply every argument. Floating defaults retain their exact bit patterns.
 fn parameter_constant(
@@ -6449,4 +7010,38 @@ fn parameter_constant(
         kind: kind.into(),
         value,
     })
+}
+
+#[cfg(test)]
+mod terminal_failure_tests {
+    use super::*;
+    use cil::Operation as Op;
+    fn ins(offset: usize, operation: Op) -> cil::Instruction {
+        cil::Instruction { offset, operation }
+    }
+    #[test]
+    fn literal_throw_is_terminal_and_preserves_diagnostic_token() {
+        let result =
+            terminal_failures(vec![ins(0, Op::LoadString(0x70000001)), ins(5, Op::Throw)]).unwrap();
+        assert_eq!(result, vec![ins(0, Op::Fail(0x70000001))]);
+    }
+    #[test]
+    fn reject_nonliteral_throw_and_entry_into_the_pair() {
+        for code in [
+            vec![ins(0, Op::Throw)],
+            vec![ins(0, Op::LoadNull), ins(1, Op::Throw)],
+            vec![
+                ins(0, Op::Branch(10)),
+                ins(5, Op::LoadString(0x70000001)),
+                ins(10, Op::Throw),
+            ],
+            vec![
+                ins(0, Op::Switch(vec![14])),
+                ins(9, Op::LoadString(0x70000001)),
+                ins(14, Op::Throw),
+            ],
+        ] {
+            assert!(terminal_failures(code).is_err());
+        }
+    }
 }

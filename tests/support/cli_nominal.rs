@@ -1,3 +1,4 @@
+#![allow(dead_code)] // Each integration-test crate uses a subset of this shared fixture.
 use neoclr::{Module, metadata::TypeDefId};
 pub const IMAGE: &[u8] = include_bytes!("../fixtures/cli-authoritative/nominal.dll");
 pub fn report() -> serde_json::Value {

@@ -1165,8 +1165,21 @@ mod cli_extended_fixture;
 fn extended_cli_namespace_tuple_imports_execute_natively() {
     let dir = Temp::new();
     let host = cli_extended_fixture::wrapper();
-    let result = invoke(&dir, &encode(&host), &[cli_extended_fixture::CONSUMER.to_vec(), cli_extended_fixture::LIBRARY.to_vec()], "@entry", false);
-    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    let result = invoke(
+        &dir,
+        &encode(&host),
+        &[
+            cli_extended_fixture::CONSUMER.to_vec(),
+            cli_extended_fixture::LIBRARY.to_vec(),
+        ],
+        "@entry",
+        false,
+    );
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     native(&dir, 84);
 }
@@ -1344,7 +1357,11 @@ fn raven_explicit_module_tuple_forwarder_executes_natively() {
         "@entry",
         false,
     );
-    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     native(&dir, 84);
 }
@@ -1840,7 +1857,10 @@ mod cli_finally_fixture;
 fn raven_finally_imports_execute_natively() {
     for (consumer, library) in [
         (cli_finally_fixture::CONSUMER, cli_finally_fixture::LIBRARY),
-        (cli_finally_fixture::AUTHORED_CONSUMER, cli_finally_fixture::AUTHORED_LIBRARY),
+        (
+            cli_finally_fixture::AUTHORED_CONSUMER,
+            cli_finally_fixture::AUTHORED_LIBRARY,
+        ),
     ] {
         for (name, input, expected) in cli_finally_fixture::cases() {
             let host = cli_finally_fixture::host(name, input);
@@ -2649,17 +2669,7 @@ fn floating_arithmetic_boundaries_execute_natively() {
         let (app, seed, core, _) = cli_nominal_extended_fixture::context(image);
         // The authoring fixture defines Main last; legacy persistence mangles names.
         let main = &app.functions.last().unwrap().name;
-        run_cli_nominal_with_dependencies(
-            image,
-            &seed,
-            &core,
-            main,
-            42,
-            None,
-            &[],
-            &[],
-            None,
-        );
+        run_cli_nominal_with_dependencies(image, &seed, &core, main, 42, None, &[], &[], None);
     }
 }
 
@@ -4358,8 +4368,7 @@ fn cli_method_scoped_constructed_owner_executes_natively() {
 fn cli_source_owned_object_boxing_executes_natively() {
     for (image, namespace) in [
         (
-            include_bytes!("../../../tests/fixtures/cli-owned-boxes/OwnedBoxes.dll")
-                .as_slice(),
+            include_bytes!("../../../tests/fixtures/cli-owned-boxes/OwnedBoxes.dll").as_slice(),
             "",
         ),
         (
@@ -4391,8 +4400,7 @@ fn cli_source_owned_object_boxing_executes_natively() {
 fn cli_implicit_owned_core_bases_execute_natively() {
     for (image, namespace) in [
         (
-            include_bytes!("../../../tests/fixtures/cli-owned-bases/OwnedBases.dll")
-                .as_slice(),
+            include_bytes!("../../../tests/fixtures/cli-owned-bases/OwnedBases.dll").as_slice(),
             "",
         ),
         (
@@ -4469,7 +4477,9 @@ fn cli_array_constructed_members_execute_natively() {
 
     let image = include_bytes!("../../../tests/fixtures/cli-array-members/RavenArrayMembers.dll");
     let (root, seed, _) = cli_nominal_extended_fixture::owned_root_context(image);
-    let host = encode(&cli_nominal_extended_fixture::owned_root_consumer(&root, "System"));
+    let host = encode(&cli_nominal_extended_fixture::owned_root_consumer(
+        &root, "System",
+    ));
     run_cli_nominal_with_dependencies(&host, &seed, &root, "Main", 42, None, &[], &[], Some(image));
 }
 
@@ -4480,13 +4490,29 @@ mod pointer_equality_fixture;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn cli_pointer_equality_executes_natively() {
     for (image, prefix) in [
-        (include_bytes!("../../../tests/fixtures/cli-pointers/Pointers.dll").as_slice(), ""),
-        (include_bytes!("../../../tests/fixtures/cli-pointers/RavenPointers.dll").as_slice(), "Example."),
+        (
+            include_bytes!("../../../tests/fixtures/cli-pointers/Pointers.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-pointers/RavenPointers.dll").as_slice(),
+            "Example.",
+        ),
     ] {
         let (library, seed, core, _) = cli_nominal_extended_fixture::context(image);
         for name in ["Equal", "BranchEqual", "BranchNotEqual"] {
             let host = encode(&pointer_equality_fixture::caller(&library, prefix, name));
-            run_cli_nominal_with_dependencies(&host, &seed, &core, "PointerHostMain", 42, None, &[image], &[], None);
+            run_cli_nominal_with_dependencies(
+                &host,
+                &seed,
+                &core,
+                "PointerHostMain",
+                42,
+                None,
+                &[image],
+                &[],
+                None,
+            );
         }
     }
 }
@@ -4494,13 +4520,33 @@ fn cli_pointer_equality_executes_natively() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_generic_signature_forwarding_executes_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-imported-generics/GenericProvider.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-imported-generics/GenericProvider.dll")
+            .as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     for (consumer, entry) in [
-        (include_bytes!("../../../tests/fixtures/cli-imported-generics/GenericForward.dll").as_slice(), "Main"),
-        (include_bytes!("../../../tests/fixtures/cli-imported-generics/RavenGenericForward.dll").as_slice(), "GenericConsumer.Main"),
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-generics/GenericForward.dll")
+                .as_slice(),
+            "Main",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-generics/RavenGenericForward.dll")
+                .as_slice(),
+            "GenericConsumer.Main",
+        ),
     ] {
-        run_cli_nominal_with_dependencies(consumer, &seed, &core, entry, 42, None, &[provider], &[], None);
+        run_cli_nominal_with_dependencies(
+            consumer,
+            &seed,
+            &core,
+            entry,
+            42,
+            None,
+            &[provider],
+            &[],
+            None,
+        );
     }
 }
 
@@ -4514,14 +4560,36 @@ fn initialized_reference_local_after_null_branch_executes_natively() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_constructed_methods_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-imported-methods/ConstructedProvider.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-imported-methods/ConstructedProvider.dll")
+            .as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     for (consumer, prefix) in [
-        (include_bytes!("../../../tests/fixtures/cli-imported-methods/ConstructedConsumer.dll").as_slice(), ""),
-        (include_bytes!("../../../tests/fixtures/cli-imported-methods/RavenConstructedConsumer.dll").as_slice(), "ImportedMethods."),
+        (
+            include_bytes!("../../../tests/fixtures/cli-imported-methods/ConstructedConsumer.dll")
+                .as_slice(),
+            "",
+        ),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-imported-methods/RavenConstructedConsumer.dll"
+            )
+            .as_slice(),
+            "ImportedMethods.",
+        ),
     ] {
         for entry in ["Main", "InstanceMain"] {
-            run_cli_nominal_with_dependencies(consumer, &seed, &core, &format!("{prefix}{entry}"), 42, None, &[provider], &[], None);
+            run_cli_nominal_with_dependencies(
+                consumer,
+                &seed,
+                &core,
+                &format!("{prefix}{entry}"),
+                42,
+                None,
+                &[provider],
+                &[],
+                None,
+            );
         }
     }
 }
@@ -4529,11 +4597,23 @@ fn imported_constructed_methods_execute_natively() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_nominal_field_storage_executes_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-imported-generics/GenericProvider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-imported-storage/ImportedStorage.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-imported-generics/GenericProvider.dll")
+            .as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-imported-storage/ImportedStorage.dll")
+            .as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(
-        consumer, &seed, &core, "Main", 42, None, &[provider], &[], None,
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
     );
 }
 
@@ -4781,7 +4861,8 @@ fn imported_interface_dispatch_and_null_execute_natively() {
 fn imported_interface_relationships_execute_natively() {
     let provider = include_bytes!(
         "../../../tests/fixtures/cli-imported-interface-edges/InterfaceEdgeProvider.dll"
-    ).as_slice();
+    )
+    .as_slice();
     for (consumer, entries) in [
         (
             include_bytes!("../../../tests/fixtures/cli-imported-interface-edges/InterfaceEdgeConsumer.dll").as_slice(),
@@ -4872,22 +4953,47 @@ fn imported_nested_types_execute_natively() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_runtime_type_handles_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-type-handle/TypeHandleBinding.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-type-handle/ImportedTypeHandles.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-type-handle/TypeHandleBinding.dll").as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-type-handle/ImportedTypeHandles.dll")
+            .as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(
-        consumer, &seed, &core, "ImportedMain", 42, None, &[provider], &[], None,
+        consumer,
+        &seed,
+        &core,
+        "ImportedMain",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
     );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn ordinary_parameter_attributes_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-parameter-attributes/ParameterAttributeProvider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-parameter-attributes/ParameterAttributeConsumer.dll").as_slice();
+    let provider = include_bytes!(
+        "../../../tests/fixtures/cli-parameter-attributes/ParameterAttributeProvider.dll"
+    )
+    .as_slice();
+    let consumer = include_bytes!(
+        "../../../tests/fixtures/cli-parameter-attributes/ParameterAttributeConsumer.dll"
+    )
+    .as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(
-        consumer, &seed, &core, "Main", 42, None, &[provider], &[], None,
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
     );
 }
 
@@ -4896,21 +5002,48 @@ fn ordinary_parameter_attributes_execute_natively() {
 fn generic_virtual_methodspec_executes_natively() {
     let image = include_bytes!("../../../tests/fixtures/cli-generic-virtual/GenericVirtual.dll");
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
-    for name in ["Main", "Direct"] { run_cli_nominal(image, &seed, &core, name); }
+    for name in ["Main", "Direct"] {
+        run_cli_nominal(image, &seed, &core, name);
+    }
     run_cli_nominal_outcome(image, &seed, &core, "Null", 1, Some("NullReference"));
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_generic_global_calls_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-imported-generic-calls/GenericCallProvider.dll").as_slice();
+    let provider = include_bytes!(
+        "../../../tests/fixtures/cli-imported-generic-calls/GenericCallProvider.dll"
+    )
+    .as_slice();
     for (consumer, entries) in [
-        (include_bytes!("../../../tests/fixtures/cli-imported-generic-calls/GenericCallConsumer.dll").as_slice(), &["Main", "Direct"][..]),
-        (include_bytes!("../../../tests/fixtures/cli-imported-generic-calls/RavenGenericCalls.dll").as_slice(), &["ImportedGenericCalls.Main"][..]),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-imported-generic-calls/GenericCallConsumer.dll"
+            )
+            .as_slice(),
+            &["Main", "Direct"][..],
+        ),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-imported-generic-calls/RavenGenericCalls.dll"
+            )
+            .as_slice(),
+            &["ImportedGenericCalls.Main"][..],
+        ),
     ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
         for name in entries {
-            run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+            run_cli_nominal_with_dependencies(
+                consumer,
+                &seed,
+                &core,
+                name,
+                42,
+                None,
+                &[provider],
+                &[],
+                None,
+            );
         }
     }
 }
@@ -4918,7 +5051,10 @@ fn imported_generic_global_calls_execute_natively() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_generic_interface_calls_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-imported-generic-interface/GenericInterfaceProvider.dll").as_slice();
+    let provider = include_bytes!(
+        "../../../tests/fixtures/cli-imported-generic-interface/GenericInterfaceProvider.dll"
+    )
+    .as_slice();
     for (consumer, entries) in [
         (include_bytes!("../../../tests/fixtures/cli-imported-generic-interface/GenericInterfaceConsumer.dll").as_slice(), &["Main", "Direct"][..]),
         (include_bytes!("../../../tests/fixtures/cli-imported-generic-interface/RavenGenericInterface.dll").as_slice(), &["ImportedGenericInterface.Main"][..]),
@@ -4936,17 +5072,52 @@ fn imported_generic_interface_calls_execute_natively() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_generic_class_calls_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-imported-generic-class/GenericClassProvider.dll").as_slice();
+    let provider = include_bytes!(
+        "../../../tests/fixtures/cli-imported-generic-class/GenericClassProvider.dll"
+    )
+    .as_slice();
     for (consumer, entries) in [
-        (include_bytes!("../../../tests/fixtures/cli-imported-generic-class/GenericClassConsumer.dll").as_slice(), &["Main", "Direct", "Static", "DirectCall", "Final"][..]),
-        (include_bytes!("../../../tests/fixtures/cli-imported-generic-class/RavenGenericClass.dll").as_slice(), &["ImportedGenericClass.Main"][..]),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-imported-generic-class/GenericClassConsumer.dll"
+            )
+            .as_slice(),
+            &["Main", "Direct", "Static", "DirectCall", "Final"][..],
+        ),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-imported-generic-class/RavenGenericClass.dll"
+            )
+            .as_slice(),
+            &["ImportedGenericClass.Main"][..],
+        ),
     ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
         if entries.contains(&"Direct") {
-            run_cli_nominal_with_dependencies(consumer, &seed, &core, "Null", 1, Some("NullReference"), &[provider], &[], None);
+            run_cli_nominal_with_dependencies(
+                consumer,
+                &seed,
+                &core,
+                "Null",
+                1,
+                Some("NullReference"),
+                &[provider],
+                &[],
+                None,
+            );
         }
         for name in entries {
-            run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+            run_cli_nominal_with_dependencies(
+                consumer,
+                &seed,
+                &core,
+                name,
+                42,
+                None,
+                &[provider],
+                &[],
+                None,
+            );
         }
     }
 }
@@ -4954,7 +5125,10 @@ fn imported_generic_class_calls_execute_natively() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn constructed_generic_method_scopes_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-constructed-generic-methods/ConstructedMethodProvider.dll").as_slice();
+    let provider = include_bytes!(
+        "../../../tests/fixtures/cli-constructed-generic-methods/ConstructedMethodProvider.dll"
+    )
+    .as_slice();
     for (consumer, entries) in [
         (include_bytes!("../../../tests/fixtures/cli-constructed-generic-methods/ConstructedMethodConsumer.dll").as_slice(), &["Pick", "Choose", "Echo", "Local"][..]),
         (include_bytes!("../../../tests/fixtures/cli-constructed-generic-methods/RavenConstructedMethods.dll").as_slice(), &["ConstructedGenericMethods.Main"][..]),
@@ -4987,14 +5161,39 @@ fn constructed_generic_interface_dispatch_execute_natively() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_generic_value_receivers_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-generic-value-receivers/GenericValueProvider.dll").as_slice();
+    let provider = include_bytes!(
+        "../../../tests/fixtures/cli-generic-value-receivers/GenericValueProvider.dll"
+    )
+    .as_slice();
     for (consumer, entries) in [
-        (include_bytes!("../../../tests/fixtures/cli-generic-value-receivers/GenericValueConsumer.dll").as_slice(), &["Main", "Generic"][..]),
-        (include_bytes!("../../../tests/fixtures/cli-generic-value-receivers/RavenGenericValues.dll").as_slice(), &["GenericValueReceivers.Main"][..]),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-generic-value-receivers/GenericValueConsumer.dll"
+            )
+            .as_slice(),
+            &["Main", "Generic"][..],
+        ),
+        (
+            include_bytes!(
+                "../../../tests/fixtures/cli-generic-value-receivers/RavenGenericValues.dll"
+            )
+            .as_slice(),
+            &["GenericValueReceivers.Main"][..],
+        ),
     ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
         for name in entries {
-            run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+            run_cli_nominal_with_dependencies(
+                consumer,
+                &seed,
+                &core,
+                name,
+                42,
+                None,
+                &[provider],
+                &[],
+                None,
+            );
         }
     }
 }
@@ -5002,16 +5201,35 @@ fn imported_generic_value_receivers_execute_natively() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_constructed_type_tokens_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-imported-constructed-tokens/ConstructedTokenProvider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-imported-constructed-tokens/ConstructedTokenConsumer.dll").as_slice();
+    let provider = include_bytes!(
+        "../../../tests/fixtures/cli-imported-constructed-tokens/ConstructedTokenProvider.dll"
+    )
+    .as_slice();
+    let consumer = include_bytes!(
+        "../../../tests/fixtures/cli-imported-constructed-tokens/ConstructedTokenConsumer.dll"
+    )
+    .as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
-    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+    run_cli_nominal_with_dependencies(
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
+    );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_constructed_value_isinst_executes_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-imported-constructed-isinst/ConstructedIsinstProvider.dll").as_slice();
+    let provider = include_bytes!(
+        "../../../tests/fixtures/cli-imported-constructed-isinst/ConstructedIsinstProvider.dll"
+    )
+    .as_slice();
     for (consumer, entries) in [
         (include_bytes!("../../../tests/fixtures/cli-imported-constructed-isinst/ImportedConstructedIsinst.dll").as_slice(), &["Main", "Null", "Mismatch"][..]),
         (include_bytes!("../../../tests/fixtures/cli-imported-constructed-isinst/RavenImportedIsinst.dll").as_slice(), &["ImportedConstructedIsinst.Main", "ImportedConstructedIsinst.Null", "ImportedConstructedIsinst.Mismatch"][..]),
@@ -5026,33 +5244,71 @@ fn imported_constructed_value_isinst_executes_natively() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn ordinary_return_attributes_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-return-attributes/ReturnAttributeProvider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-return-attributes/ReturnAttributeConsumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-return-attributes/ReturnAttributeProvider.dll")
+            .as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-return-attributes/ReturnAttributeConsumer.dll")
+            .as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(
-        consumer, &seed, &core, "Main", 42, None, &[provider], &[], None,
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
     );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn ordinary_field_attributes_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-field-attributes/FieldAttributeProvider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-field-attributes/FieldAttributeConsumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-field-attributes/FieldAttributeProvider.dll")
+            .as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-field-attributes/FieldAttributeConsumer.dll")
+            .as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(
-        consumer, &seed, &core, "Main", 42, None, &[provider], &[], None,
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
     );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn ordinary_property_attributes_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-property-attributes/PropertyAttributeProvider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-property-attributes/PropertyAttributeConsumer.dll").as_slice();
+    let provider = include_bytes!(
+        "../../../tests/fixtures/cli-property-attributes/PropertyAttributeProvider.dll"
+    )
+    .as_slice();
+    let consumer = include_bytes!(
+        "../../../tests/fixtures/cli-property-attributes/PropertyAttributeConsumer.dll"
+    )
+    .as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(
-        consumer, &seed, &core, "Main", 42, None, &[provider], &[], None,
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
     );
 }
 
@@ -5063,32 +5319,65 @@ fn generic_parameter_attributes_execute_natively() {
     let consumer = include_bytes!("../../../tests/fixtures/cli-generic-parameter-attributes/GenericParameterAttributeConsumer.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     run_cli_nominal_with_dependencies(
-        consumer, &seed, &core, "Main", 42, None, &[provider], &[], None,
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
     );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn type_valued_attributes_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-type-values/TypeValueProvider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-type-values/TypeValueConsumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-type-values/TypeValueProvider.dll").as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-type-values/TypeValueConsumer.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
-    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+    run_cli_nominal_with_dependencies(
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
+    );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_reference_upcasts_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-reference-upcasts/Provider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-reference-upcasts/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-reference-upcasts/Provider.dll").as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-reference-upcasts/Consumer.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
-    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+    run_cli_nominal_with_dependencies(
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
+    );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn structural_attribute_constants_execute_natively() {
-    let image = include_bytes!("../../../tests/fixtures/cli-structural-attributes/Consumer.dll").as_slice();
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-structural-attributes/Consumer.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
     run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
 }
@@ -5096,7 +5385,8 @@ fn structural_attribute_constants_execute_natively() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn dependent_method_signatures_execute_natively() {
-    let image = include_bytes!("../../../tests/fixtures/cli-dependent-signatures/Consumer.dll").as_slice();
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-dependent-signatures/Consumer.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
     run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
 }
@@ -5104,19 +5394,45 @@ fn dependent_method_signatures_execute_natively() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_unit_binding_executes_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-unit-binding/UnitBinding.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-unit-binding/ImportedUnit.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-unit-binding/UnitBinding.dll").as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-unit-binding/ImportedUnit.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
-    run_cli_nominal_with_dependencies(consumer, &seed, &core, "ImportedMain", 42, None, &[provider], &[], None);
+    run_cli_nominal_with_dependencies(
+        consumer,
+        &seed,
+        &core,
+        "ImportedMain",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
+    );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn internal_owners_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-internal-owners/InternalProvider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-internal-owners/InternalConsumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-internal-owners/InternalProvider.dll")
+            .as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-internal-owners/InternalConsumer.dll")
+            .as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
-    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+    run_cli_nominal_with_dependencies(
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
+    );
 }
 
 #[test]
@@ -5143,97 +5459,240 @@ fn dependent_arities_execute_natively() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_init_setters_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-imported-init/Provider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-imported-init/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-imported-init/Provider.dll").as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-imported-init/Consumer.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     for name in ["PlainMain", "GenericMain"] {
-        run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+        run_cli_nominal_with_dependencies(
+            consumer,
+            &seed,
+            &core,
+            name,
+            42,
+            None,
+            &[provider],
+            &[],
+            None,
+        );
     }
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn symbol_authored_init_setters_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-symbol-init/Provider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-symbol-init/SymbolConsumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-symbol-init/Provider.dll").as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-symbol-init/SymbolConsumer.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     for name in ["PlainMain", "GenericMain"] {
-        run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+        run_cli_nominal_with_dependencies(
+            consumer,
+            &seed,
+            &core,
+            name,
+            42,
+            None,
+            &[provider],
+            &[],
+            None,
+        );
     }
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_enums_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-imported-enums/Provider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-imported-enums/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-imported-enums/Provider.dll").as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-imported-enums/Consumer.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
-    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+    run_cli_nominal_with_dependencies(
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
+    );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_enum_storage_executes_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-imported-enum-storage/Provider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-imported-enum-storage/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-imported-enum-storage/Provider.dll").as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-imported-enum-storage/Consumer.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
-    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+    run_cli_nominal_with_dependencies(
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
+    );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_enum_boxes_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-imported-enum-boxes/Provider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-imported-enum-boxes/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-imported-enum-boxes/Provider.dll").as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-imported-enum-boxes/Consumer.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     for name in ["Main", "TypeTests"] {
-        run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+        run_cli_nominal_with_dependencies(
+            consumer,
+            &seed,
+            &core,
+            name,
+            42,
+            None,
+            &[provider],
+            &[],
+            None,
+        );
     }
-    for (name, code) in [("Mismatch", "InvalidCast"), ("Null", "NullReference"), ("OtherUnbox", "InvalidCast")] {
-        run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 1, Some(code), &[provider], &[], None);
+    for (name, code) in [
+        ("Mismatch", "InvalidCast"),
+        ("Null", "NullReference"),
+        ("OtherUnbox", "InvalidCast"),
+    ] {
+        run_cli_nominal_with_dependencies(
+            consumer,
+            &seed,
+            &core,
+            name,
+            1,
+            Some(code),
+            &[provider],
+            &[],
+            None,
+        );
     }
 }
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_enum_arrays_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-imported-enum-arrays/Provider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-imported-enum-arrays/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-imported-enum-arrays/Provider.dll").as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-imported-enum-arrays/Consumer.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     for name in ["Main"] {
-        run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+        run_cli_nominal_with_dependencies(
+            consumer,
+            &seed,
+            &core,
+            name,
+            42,
+            None,
+            &[provider],
+            &[],
+            None,
+        );
     }
     for (name, code) in [("Bounds", "IndexOutOfRange"), ("Null", "NullReference")] {
-        run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 1, Some(code), &[provider], &[], None);
+        run_cli_nominal_with_dependencies(
+            consumer,
+            &seed,
+            &core,
+            name,
+            1,
+            Some(code),
+            &[provider],
+            &[],
+            None,
+        );
     }
 }
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn array_addresses_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-array-addresses/Provider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-array-addresses/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-array-addresses/Provider.dll").as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-array-addresses/Consumer.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     for name in ["Main", "Scalar"] {
-        run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+        run_cli_nominal_with_dependencies(
+            consumer,
+            &seed,
+            &core,
+            name,
+            42,
+            None,
+            &[provider],
+            &[],
+            None,
+        );
     }
     for (name, code) in [("Bounds", "IndexOutOfRange"), ("Null", "NullReference")] {
-        run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 1, Some(code), &[provider], &[], None);
+        run_cli_nominal_with_dependencies(
+            consumer,
+            &seed,
+            &core,
+            name,
+            1,
+            Some(code),
+            &[provider],
+            &[],
+            None,
+        );
     }
 }
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn compact_i4_arrays_execute_natively() {
-    for image in [include_bytes!("../../../tests/fixtures/cli-compact-arrays/Int32.dll").as_slice(), include_bytes!("../../../tests/fixtures/cli-compact-arrays/UInt32.dll").as_slice()] {
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-compact-arrays/Int32.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-compact-arrays/UInt32.dll").as_slice(),
+    ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
         run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
     }
-    let provider = include_bytes!("../../../tests/fixtures/cli-compact-arrays/Provider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-compact-arrays/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-compact-arrays/Provider.dll").as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-compact-arrays/Consumer.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
     for name in ["Main"] {
-        run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 42, None, &[provider], &[], None);
+        run_cli_nominal_with_dependencies(
+            consumer,
+            &seed,
+            &core,
+            name,
+            42,
+            None,
+            &[provider],
+            &[],
+            None,
+        );
     }
     for (name, code) in [("Bounds", "IndexOutOfRange"), ("Null", "NullReference")] {
-        run_cli_nominal_with_dependencies(consumer, &seed, &core, name, 1, Some(code), &[provider], &[], None);
+        run_cli_nominal_with_dependencies(
+            consumer,
+            &seed,
+            &core,
+            name,
+            1,
+            Some(code),
+            &[provider],
+            &[],
+            None,
+        );
     }
 }
 
@@ -5249,7 +5708,17 @@ fn compact_wide_arrays_execute_natively() {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
         run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
         for (name, code) in [("Bounds", "IndexOutOfRange"), ("Null", "NullReference")] {
-            run_cli_nominal_with_dependencies(image, &seed, &core, name, 1, Some(code), &[], &[], None);
+            run_cli_nominal_with_dependencies(
+                image,
+                &seed,
+                &core,
+                name,
+                1,
+                Some(code),
+                &[],
+                &[],
+                None,
+            );
         }
     }
 }
@@ -5257,19 +5726,37 @@ fn compact_wide_arrays_execute_natively() {
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn compact_narrow_arrays_execute_natively() {
     for image in [
-        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/SByteUnsigned.dll").as_slice(),
-        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/SByteSigned.dll").as_slice(),
-        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/ByteUnsigned.dll").as_slice(),
-        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/ByteSigned.dll").as_slice(),
-        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/Int16Unsigned.dll").as_slice(),
-        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/Int16Signed.dll").as_slice(),
-        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/UInt16Unsigned.dll").as_slice(),
-        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/UInt16Signed.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/SByteUnsigned.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/SByteSigned.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/ByteUnsigned.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/ByteSigned.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/Int16Unsigned.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/Int16Signed.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/UInt16Unsigned.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-narrow-compact-arrays/UInt16Signed.dll")
+            .as_slice(),
     ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
         run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
         for (name, code) in [("Bounds", "IndexOutOfRange"), ("Null", "NullReference")] {
-            run_cli_nominal_with_dependencies(image, &seed, &core, name, 1, Some(code), &[], &[], None);
+            run_cli_nominal_with_dependencies(
+                image,
+                &seed,
+                &core,
+                name,
+                1,
+                Some(code),
+                &[],
+                &[],
+                None,
+            );
         }
     }
 }
@@ -5284,7 +5771,17 @@ fn compact_native_arrays_execute_natively() {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
         run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
         for (name, code) in [("Bounds", "IndexOutOfRange"), ("Null", "NullReference")] {
-            run_cli_nominal_with_dependencies(image, &seed, &core, name, 1, Some(code), &[], &[], None);
+            run_cli_nominal_with_dependencies(
+                image,
+                &seed,
+                &core,
+                name,
+                1,
+                Some(code),
+                &[],
+                &[],
+                None,
+            );
         }
     }
 }
@@ -5294,14 +5791,27 @@ fn compact_native_arrays_execute_natively() {
 fn compact_reference_arrays_execute_natively() {
     for image in [
         include_bytes!("../../../tests/fixtures/cli-reference-compact-arrays/Class.dll").as_slice(),
-        include_bytes!("../../../tests/fixtures/cli-reference-compact-arrays/Object.dll").as_slice(),
-        include_bytes!("../../../tests/fixtures/cli-reference-compact-arrays/String.dll").as_slice(),
-        include_bytes!("../../../tests/fixtures/cli-reference-compact-arrays/Jagged.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-reference-compact-arrays/Object.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-reference-compact-arrays/String.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-reference-compact-arrays/Jagged.dll")
+            .as_slice(),
     ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
         run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
         for (name, code) in [("Bounds", "IndexOutOfRange"), ("Null", "NullReference")] {
-            run_cli_nominal_with_dependencies(image, &seed, &core, name, 1, Some(code), &[], &[], None);
+            run_cli_nominal_with_dependencies(
+                image,
+                &seed,
+                &core,
+                name,
+                1,
+                Some(code),
+                &[],
+                &[],
+                None,
+            );
         }
     }
 }
@@ -5310,13 +5820,25 @@ fn compact_reference_arrays_execute_natively() {
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn compact_boolean_arrays_execute_natively() {
     for image in [
-        include_bytes!("../../../tests/fixtures/cli-boolean-compact-arrays/BooleanSigned.dll").as_slice(),
-        include_bytes!("../../../tests/fixtures/cli-boolean-compact-arrays/BooleanUnsigned.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-boolean-compact-arrays/BooleanSigned.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-boolean-compact-arrays/BooleanUnsigned.dll")
+            .as_slice(),
     ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
         run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
         for (name, code) in [("Bounds", "IndexOutOfRange"), ("Null", "NullReference")] {
-            run_cli_nominal_with_dependencies(image, &seed, &core, name, 1, Some(code), &[], &[], None);
+            run_cli_nominal_with_dependencies(
+                image,
+                &seed,
+                &core,
+                name,
+                1,
+                Some(code),
+                &[],
+                &[],
+                None,
+            );
         }
     }
 }
@@ -5325,16 +5847,51 @@ fn compact_boolean_arrays_execute_natively() {
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn native_array_indices_execute_without_truncation() {
     for (image, address) in [
-        (include_bytes!("../../../tests/fixtures/cli-native-indices/Int32Typed.dll").as_slice(), true),
-        (include_bytes!("../../../tests/fixtures/cli-native-indices/Int32Compact.dll").as_slice(), true),
-        (include_bytes!("../../../tests/fixtures/cli-native-indices/StringTyped.dll").as_slice(), false),
-        (include_bytes!("../../../tests/fixtures/cli-native-indices/StringCompact.dll").as_slice(), false),
+        (
+            include_bytes!("../../../tests/fixtures/cli-native-indices/Int32Typed.dll").as_slice(),
+            true,
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-native-indices/Int32Compact.dll")
+                .as_slice(),
+            true,
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-native-indices/StringTyped.dll").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-native-indices/StringCompact.dll")
+                .as_slice(),
+            false,
+        ),
     ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
         run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
-        for operation in if address { vec!["Read", "Write", "Address"] } else { vec!["Read", "Write"] } {
-            for (suffix, code) in [("High", "IndexOutOfRange"), ("Negative", "IndexOutOfRange"), ("Null", "NullReference"), ("NegativeNull", "NullReference"), ("HighNull", "NullReference"), ("NegativeI4Null", "NullReference")] {
-                run_cli_nominal_with_dependencies(image, &seed, &core, &format!("{operation}{suffix}"), 1, Some(code), &[], &[], None);
+        for operation in if address {
+            vec!["Read", "Write", "Address"]
+        } else {
+            vec!["Read", "Write"]
+        } {
+            for (suffix, code) in [
+                ("High", "IndexOutOfRange"),
+                ("Negative", "IndexOutOfRange"),
+                ("Null", "NullReference"),
+                ("NegativeNull", "NullReference"),
+                ("HighNull", "NullReference"),
+                ("NegativeI4Null", "NullReference"),
+            ] {
+                run_cli_nominal_with_dependencies(
+                    image,
+                    &seed,
+                    &core,
+                    &format!("{operation}{suffix}"),
+                    1,
+                    Some(code),
+                    &[],
+                    &[],
+                    None,
+                );
             }
         }
     }
@@ -5344,12 +5901,25 @@ fn native_array_indices_execute_without_truncation() {
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn compact_literal_null_arrays_fault_natively_without_object_scope() {
     for image in [
-        include_bytes!("../../../tests/fixtures/cli-null-reference-arrays/NullArrayLoad.dll").as_slice(),
-        include_bytes!("../../../tests/fixtures/cli-null-reference-arrays/NullArrayStore.dll").as_slice(),
-        include_bytes!("../../../tests/fixtures/cli-null-reference-arrays/NullArrayReturn.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-null-reference-arrays/NullArrayLoad.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-null-reference-arrays/NullArrayStore.dll")
+            .as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-null-reference-arrays/NullArrayReturn.dll")
+            .as_slice(),
     ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
-        run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 1, Some("NullReference"), &[], &[], None);
+        run_cli_nominal_with_dependencies(
+            image,
+            &seed,
+            &core,
+            "Main",
+            1,
+            Some("NullReference"),
+            &[],
+            &[],
+            None,
+        );
     }
 }
 
@@ -5364,10 +5934,30 @@ fn native_array_lengths_execute_without_truncation() {
     ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
         for (name, expected) in [("Main", 42), ("Zero", 0), ("FromLength", 42)] {
-            run_cli_nominal_with_dependencies(image, &seed, &core, name, expected, None, &[], &[], None);
+            run_cli_nominal_with_dependencies(
+                image,
+                &seed,
+                &core,
+                name,
+                expected,
+                None,
+                &[],
+                &[],
+                None,
+            );
         }
         for (name, code) in [("Negative", "RuntimeError"), ("High", "ArrayLimitExceeded")] {
-            run_cli_nominal_with_dependencies(image, &seed, &core, name, 1, Some(code), &[], &[], None);
+            run_cli_nominal_with_dependencies(
+                image,
+                &seed,
+                &core,
+                name,
+                1,
+                Some(code),
+                &[],
+                &[],
+                None,
+            );
         }
     }
 }
@@ -5383,26 +5973,61 @@ fn raw_native_stack_flows_execute_natively() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_class_bases_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-external-bases/Provider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-external-bases/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-external-bases/Provider.dll").as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-external-bases/Consumer.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
-    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+    run_cli_nominal_with_dependencies(
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
+    );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_abstract_class_methods_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-abstract-bases/Provider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-abstract-bases/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-abstract-bases/Provider.dll").as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-abstract-bases/Consumer.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
-    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
-    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Null", 1, Some("NullReference"), &[provider], &[], None);
+    run_cli_nominal_with_dependencies(
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
+    );
+    run_cli_nominal_with_dependencies(
+        consumer,
+        &seed,
+        &core,
+        "Null",
+        1,
+        Some("NullReference"),
+        &[provider],
+        &[],
+        None,
+    );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn constructed_class_bases_execute_natively() {
-    let image = include_bytes!("../../../tests/fixtures/cli-constructed-base/Consumer.dll").as_slice();
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-constructed-base/Consumer.dll").as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
     run_cli_nominal_with_dependencies(image, &seed, &core, "Main", 42, None, &[], &[], None);
 }
@@ -5410,87 +6035,151 @@ fn constructed_class_bases_execute_natively() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_constructed_class_bases_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-imported-constructed-base/Provider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-imported-constructed-base/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-imported-constructed-base/Provider.dll")
+            .as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-imported-constructed-base/Consumer.dll")
+            .as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
-    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+    run_cli_nominal_with_dependencies(
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
+    );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn static_interface_helpers_execute_natively() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-static-interface-helper/Provider.dll").as_slice();
-    let consumer = include_bytes!("../../../tests/fixtures/cli-static-interface-helper/Consumer.dll").as_slice();
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-static-interface-helper/Provider.dll")
+            .as_slice();
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-static-interface-helper/Consumer.dll")
+            .as_slice();
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
-    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+    run_cli_nominal_with_dependencies(
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
+    );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn extended_checked_arithmetic_executes_natively() {
-    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/cli-checked-arithmetic");
-    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../tests/fixtures/cli-checked-arithmetic/cases.json")).unwrap();
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/fixtures/cli-checked-arithmetic");
+    let cases: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../tests/fixtures/cli-checked-arithmetic/cases.json"
+    ))
+    .unwrap();
     for case in cases.as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
         let image = fs::read(folder.join(format!("{name}.dll"))).unwrap();
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(&image);
         let overflow = case["overflow"].as_bool().unwrap();
         eprintln!("checked arithmetic case: {name}");
-        run_cli_nominal_outcome(&image, &seed, &core, "Main", if overflow { 1 } else { 42 },
-            overflow.then_some("ArithmeticOverflow"));
+        run_cli_nominal_outcome(
+            &image,
+            &seed,
+            &core,
+            "Main",
+            if overflow { 1 } else { 42 },
+            overflow.then_some("ArithmeticOverflow"),
+        );
     }
 }
 
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn check_extended_conversion_source(source: &str) {
-    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/cli-checked-conversions");
-    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../tests/fixtures/cli-checked-conversions/cases.json")).unwrap();
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/fixtures/cli-checked-conversions");
+    let cases: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../tests/fixtures/cli-checked-conversions/cases.json"
+    ))
+    .unwrap();
     let mut count = 0;
     for case in cases.as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
-        if !name.contains(&format!("-{source}-")) { continue; }
+        if !name.contains(&format!("-{source}-")) {
+            continue;
+        }
         count += 1;
         let image = fs::read(folder.join(format!("{name}.dll"))).unwrap();
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(&image);
         let overflow = case["overflow"].as_bool().unwrap();
         eprintln!("checked conversion case: {name}");
-        run_cli_nominal_outcome(&image, &seed, &core, "Main", if overflow { 1 } else { 42 },
-            overflow.then_some("ArithmeticOverflow"));
+        run_cli_nominal_outcome(
+            &image,
+            &seed,
+            &core,
+            "Main",
+            if overflow { 1 } else { 42 },
+            overflow.then_some("ArithmeticOverflow"),
+        );
     }
     assert!(count > 0);
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-fn extended_checked_conversion_int32() { check_extended_conversion_source("Int32"); }
+fn extended_checked_conversion_int32() {
+    check_extended_conversion_source("Int32");
+}
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-fn extended_checked_conversion_int64() { check_extended_conversion_source("Int64"); }
+fn extended_checked_conversion_int64() {
+    check_extended_conversion_source("Int64");
+}
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-fn extended_checked_conversion_intptr() { check_extended_conversion_source("IntPtr"); }
+fn extended_checked_conversion_intptr() {
+    check_extended_conversion_source("IntPtr");
+}
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-fn extended_checked_conversion_uintptr() { check_extended_conversion_source("UIntPtr"); }
+fn extended_checked_conversion_uintptr() {
+    check_extended_conversion_source("UIntPtr");
+}
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-fn extended_checked_conversion_single() { check_extended_conversion_source("Single"); }
+fn extended_checked_conversion_single() {
+    check_extended_conversion_source("Single");
+}
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-fn extended_checked_conversion_double() { check_extended_conversion_source("Double"); }
+fn extended_checked_conversion_double() {
+    check_extended_conversion_source("Double");
+}
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn extended_constrained_calls_preserve_value_mutation_and_copies() {
-    for image in [include_bytes!("../../../tests/fixtures/cli-constrained/Authored.dll").as_slice(),
-                  include_bytes!("../../../tests/fixtures/cli-constrained/Convenience.dll").as_slice(),
-                  include_bytes!("../../../tests/fixtures/cli-constrained/Static.dll").as_slice(),
-                  include_bytes!("../../../tests/fixtures/cli-constrained/Self.dll").as_slice()] {
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-constrained/Authored.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-constrained/Convenience.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-constrained/Static.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-constrained/Self.dll").as_slice(),
+    ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
         run_cli_nominal_outcome(image, &seed, &core, "Main", 42, None);
     }
@@ -5499,9 +6188,13 @@ fn extended_constrained_calls_preserve_value_mutation_and_copies() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn extended_tuple_stores_preserve_copies_and_nested_values() {
-    for image in [include_bytes!("../../../tests/fixtures/cli-tuple-stores/TupleStores.dll").as_slice(),
-                  include_bytes!("../../../tests/fixtures/cli-tuple-stores/TupleStores.neox").as_slice()] {
-        let (_, seed, core, _) = cli_nominal_extended_fixture::context(include_bytes!("../../../tests/fixtures/cli-tuple-stores/TupleStores.dll"));
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-tuple-stores/TupleStores.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-tuple-stores/TupleStores.neox").as_slice(),
+    ] {
+        let (_, seed, core, _) = cli_nominal_extended_fixture::context(include_bytes!(
+            "../../../tests/fixtures/cli-tuple-stores/TupleStores.dll"
+        ));
         let app = if image.starts_with(b"MZ") {
             neoclr::metadata_container::decode(image).unwrap()
         } else {
@@ -5518,28 +6211,58 @@ fn extended_tuple_stores_preserve_copies_and_nested_values() {
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn extended_pointer_casts_preserve_address_values() {
     for (image, prefix) in [
-        (include_bytes!("../../../tests/fixtures/cli-pointer-casts/PointerCasts.dll").as_slice(), ""),
-        (include_bytes!("../../../tests/fixtures/cli-pointer-casts/RavenPointerCasts.dll").as_slice(), "PointerCasts."),
+        (
+            include_bytes!("../../../tests/fixtures/cli-pointer-casts/PointerCasts.dll").as_slice(),
+            "",
+        ),
+        (
+            include_bytes!("../../../tests/fixtures/cli-pointer-casts/RavenPointerCasts.dll")
+                .as_slice(),
+            "PointerCasts.",
+        ),
     ] {
         let (library, seed, core, _) = cli_nominal_extended_fixture::context(image);
         let host = encode(&pointer_equality_fixture::caller(&library, prefix, "Equal"));
-        run_cli_nominal_with_dependencies(&host, &seed, &core, "PointerHostMain", 42, None, &[image], &[], None);
+        run_cli_nominal_with_dependencies(
+            &host,
+            &seed,
+            &core,
+            "PointerHostMain",
+            42,
+            None,
+            &[image],
+            &[],
+            None,
+        );
     }
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_nominal_method_constraints_preserve_provider_identity() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-imported-constraints/BoundProvider.dll");
-    let consumer = include_bytes!("../../../tests/fixtures/cli-imported-constraints/BoundConsumer.dll");
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-imported-constraints/BoundProvider.dll");
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-imported-constraints/BoundConsumer.dll");
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
-    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+    run_cli_nominal_with_dependencies(
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
+    );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn multiple_nominal_method_constraints_preserve_all_requirements() {
-    let image = include_bytes!("../../../tests/fixtures/cli-multiple-constraints/MultipleBounds.dll");
+    let image =
+        include_bytes!("../../../tests/fixtures/cli-multiple-constraints/MultipleBounds.dll");
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
     run_cli_nominal(image, &seed, &core, "Main");
 }
@@ -5547,8 +6270,11 @@ fn multiple_nominal_method_constraints_preserve_all_requirements() {
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn structural_method_constraints_preserve_union_and_intersection_requirements() {
-    for image in [include_bytes!("../../../tests/fixtures/cli-structural-constraints/Union.dll").as_slice(),
-                  include_bytes!("../../../tests/fixtures/cli-structural-constraints/Intersection.dll").as_slice()] {
+    for image in [
+        include_bytes!("../../../tests/fixtures/cli-structural-constraints/Union.dll").as_slice(),
+        include_bytes!("../../../tests/fixtures/cli-structural-constraints/Intersection.dll")
+            .as_slice(),
+    ] {
         let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
         run_cli_nominal(image, &seed, &core, "Main");
     }
@@ -5557,25 +6283,53 @@ fn structural_method_constraints_preserve_union_and_intersection_requirements() 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn imported_structural_method_constraints_preserve_provider_identity() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-imported-structural-constraints/Provider.dll");
-    let consumer = include_bytes!("../../../tests/fixtures/cli-imported-structural-constraints/Consumer.dll");
+    let provider =
+        include_bytes!("../../../tests/fixtures/cli-imported-structural-constraints/Provider.dll");
+    let consumer =
+        include_bytes!("../../../tests/fixtures/cli-imported-structural-constraints/Consumer.dll");
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
-    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+    run_cli_nominal_with_dependencies(
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
+    );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn constructed_structural_method_constraints_preserve_provider_identity() {
-    let provider = include_bytes!("../../../tests/fixtures/cli-constructed-structural-constraints/Provider.dll");
-    let consumer = include_bytes!("../../../tests/fixtures/cli-constructed-structural-constraints/Consumer.dll");
+    let provider = include_bytes!(
+        "../../../tests/fixtures/cli-constructed-structural-constraints/Provider.dll"
+    );
+    let consumer = include_bytes!(
+        "../../../tests/fixtures/cli-constructed-structural-constraints/Consumer.dll"
+    );
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(provider);
-    run_cli_nominal_with_dependencies(consumer, &seed, &core, "Main", 42, None, &[provider], &[], None);
+    run_cli_nominal_with_dependencies(
+        consumer,
+        &seed,
+        &core,
+        "Main",
+        42,
+        None,
+        &[provider],
+        &[],
+        None,
+    );
 }
 
 #[test]
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn mixed_structural_constraints_preserve_grouping_and_conformance() {
-    let image = include_bytes!("../../../tests/fixtures/cli-mixed-structural-constraints/MixedContracts.dll");
+    let image = include_bytes!(
+        "../../../tests/fixtures/cli-mixed-structural-constraints/MixedContracts.dll"
+    );
     let (_, seed, core, _) = cli_nominal_extended_fixture::context(image);
     run_cli_nominal(image, &seed, &core, "Main");
 }

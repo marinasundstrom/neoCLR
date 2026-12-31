@@ -93,6 +93,8 @@ pub(crate) fn query(module: &Module, f: &Function, pc: usize) -> bool {
 // for instruction-boundary mapping. It cannot observe or consume the test result.
 pub(crate) fn followed_by_null_test(f: &Function, pc: usize) -> bool {
     matches!(f.body.get(pc + 1), Some(Op::ReferenceIsNull))
-        || matches!(f.body.get(pc + 1..pc + 4),
-            Some([Op::Load(_), Op::Pop, Op::ReferenceIsNull]))
+        || matches!(
+            f.body.get(pc + 1..pc + 4),
+            Some([Op::Load(_), Op::Pop, Op::ReferenceIsNull])
+        )
 }

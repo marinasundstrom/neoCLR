@@ -454,7 +454,9 @@ pub(super) fn run(
             admissions: Vec::new(),
             code: Rc::new(CodeArena(
                 RefCell::new(Some(code)),
-                std::cell::Cell::new(trace || std::env::var_os("NEOCLR_PUBLICATION_COUNTS").is_some()),
+                std::cell::Cell::new(
+                    trace || std::env::var_os("NEOCLR_PUBLICATION_COUNTS").is_some(),
+                ),
             )),
             descriptors: HashMap::new(),
             bodies: HashMap::new(),
@@ -477,7 +479,11 @@ pub(super) fn run(
             .map(|s| s.to_str().map(str::to_owned))
             .collect::<Result<_, _>>()?,
         limits: neoclr::Limits {
-            instructions: 100_000_000,
+            instructions: match std::env::var("NEOCLR_JIT_INSTRUCTION_LIMIT") {
+                Ok(value) => value.parse::<std::num::NonZeroUsize>()?.get(),
+                Err(std::env::VarError::NotPresent) => 100_000_000,
+                Err(error) => return Err(error.into()),
+            },
             ..Default::default()
         },
         console: Some(std::sync::Arc::new(neoclr::StdioConsole)),

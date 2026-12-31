@@ -1,7 +1,12 @@
-use neoclr::{Module, metadata::{FunctionImport, FunctionRef, Instruction, ModuleReference, Type}};
+use neoclr::{
+    Module,
+    metadata::{FunctionImport, FunctionRef, Instruction, ModuleReference, Type},
+};
 
 pub fn caller(library: &Module, prefix: &str, name: &str) -> Module {
-    let mut source = String::from(".module PointerEqualityHost\n.entry PointerHostMain\n.function PointerHostMain() -> Int32\n");
+    let mut source = String::from(
+        ".module PointerEqualityHost\n.entry PointerHostMain\n.function PointerHostMain() -> Int32\n",
+    );
     for (left, right) in [(0, 0), (1, 1), (1, 2), (0, 1), (1, 0)] {
         let expected = (left == right) != (name == "BranchNotEqual");
         source.push_str(&format!("ldc.i4 {left}\nconv.u\nptr.fromint Int32\nldc.i4 {right}\nconv.u\nptr.fromint Int32\nceq\n{} fail\n",

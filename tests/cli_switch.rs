@@ -77,7 +77,7 @@ fn native_switch_authoring_preserves_table_behavior() {
         let program = LoadedProgram::with_modules(
             &fixture::host(fixture::NATIVE_LIBRARY, name, input),
             neoclr::library::system().unwrap(),
-            &[module.clone()],
+            std::slice::from_ref(&module),
         )
         .unwrap();
         program.verify().unwrap();

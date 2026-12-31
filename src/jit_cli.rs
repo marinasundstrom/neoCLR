@@ -21,6 +21,7 @@ pub(crate) fn run(
     compiler: Option<&str>,
     reflection_roots: Option<&str>,
     garbage_collector: Option<neoclr::GarbageCollector>,
+    instruction_limit: Option<usize>,
     arguments: &[String],
 ) -> Result<i32, String> {
     let windows = cfg!(all(target_os = "windows", target_arch = "x86_64"));
@@ -79,6 +80,10 @@ pub(crate) fn run(
         }
     }
     let mut command = Command::new(&compiler);
+    command.env_remove("NEOCLR_JIT_INSTRUCTION_LIMIT");
+    if let Some(limit) = instruction_limit {
+        command.env("NEOCLR_JIT_INSTRUCTION_LIMIT", limit.to_string());
+    }
     command.args([
         "--jit-run",
         "--closed-world",

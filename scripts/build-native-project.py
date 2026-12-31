@@ -389,6 +389,10 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         selection = catalog.get('assemblyNames', [])
         if 'System.Diagnostics.Process' in selection:
             core_assemblies.insert(1, 'System.Diagnostics.Process')
+        # Formatting extensions are optional trailing SDK libraries in build order.
+        for optional in ('Neo.Humanizer', 'Neo.Units'):
+            if selection and selection[-1] == optional:
+                selection = selection[:-1]
         options = ('Neo.Options.Abstractions', 'Neo.Options', 'Neo.Options.Configuration')
         if any(name in selection for name in options):
             if any(selection.count(name) != 1 for name in options) or not all(

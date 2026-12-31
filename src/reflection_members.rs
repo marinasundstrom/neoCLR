@@ -137,6 +137,7 @@ fn validate_target(
     crate::access::check_signature(module, None, f).map_err(|_| Error::Access)
 }
 
+#[cfg(feature = "native-metadata")]
 pub(crate) fn candidate_status(
     module: &Module,
     owner: &Type,

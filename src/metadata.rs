@@ -1294,7 +1294,8 @@ impl Module {
                 .is_some_and(|origin| {
                     origin.name == "System.Never"
                         && self.assemblies.iter().any(|assembly| {
-                            assembly.full_name == origin.assembly && assembly.name == "System.Runtime"
+                            assembly.full_name == origin.assembly
+                                && assembly.name == "System.Runtime"
                         })
                 })
     }
@@ -1841,7 +1842,10 @@ impl Module {
 #[serde(untagged, deny_unknown_fields)]
 pub enum ModuleReference {
     Name(String),
-    Exact { name: String, revision: String },
+    Exact {
+        name: String,
+        revision: String,
+    },
     /// CLI identity requirement; the supplied module must retain this assembly manifest.
     Assembly {
         name: String,

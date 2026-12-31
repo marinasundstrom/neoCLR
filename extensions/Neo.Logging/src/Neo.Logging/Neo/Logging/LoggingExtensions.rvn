@@ -18,17 +18,19 @@ public extension LoggingServices for ServiceCollection {
     /// The default factory has no providers. Resolve LoggerFactory and configure it at startup.
     func AddLogging() -> Result<unit, InvalidServiceRegistrationError> {
         _ = self.TryAdd(ServiceDescriptor(typeof(LoggerFactory), ServiceSource.Constructor(typeof(DefaultLoggerFactory)), ServiceLifetime.Singleton))?
-        return self.RegisterTypedLoggers()
+        return TypedLoggerRegistration.Register(self)
     }
 
     /// Registers a caller-owned factory and singleton typed loggers; preserves existing overrides.
     func AddLogging(factory: LoggerFactory) -> Result<unit, InvalidServiceRegistrationError> {
         _ = self.TryAdd(ServiceDescriptor(typeof(LoggerFactory), ServiceSource.Instance(factory), ServiceLifetime.Singleton))?
-        return self.RegisterTypedLoggers()
+        return TypedLoggerRegistration.Register(self)
     }
+}
 
-    private func RegisterTypedLoggers() -> Result<unit, InvalidServiceRegistrationError> {
-        _ = self.TryAdd(ServiceDescriptor(typeof(Logger<>), ServiceSource.Constructor(typeof(DefaultLogger<>)), ServiceLifetime.Singleton))?
+internal static class TypedLoggerRegistration {
+    static func Register(services: ServiceCollection) -> Result<unit, InvalidServiceRegistrationError> {
+        _ = services.TryAdd(ServiceDescriptor(typeof(Logger<>), ServiceSource.Constructor(typeof(DefaultLogger<>)), ServiceLifetime.Singleton))?
         return Ok(())
     }
 }

@@ -217,11 +217,22 @@ fn ordinary_and_checked_arithmetic_decode_standard_opcodes() {
             Operation::Negate
         ]
     );
-    let checked: Vec<_> = decode(&[0xd6, 0xd7, 0xd8, 0xd9, 0xda, 0xdb]).unwrap()
-        .into_iter().map(|i| i.operation).collect();
-    assert_eq!(checked, vec![Operation::AddChecked, Operation::AddCheckedUnsigned,
-        Operation::MultiplyChecked, Operation::MultiplyCheckedUnsigned,
-        Operation::SubtractChecked, Operation::SubtractCheckedUnsigned]);
+    let checked: Vec<_> = decode(&[0xd6, 0xd7, 0xd8, 0xd9, 0xda, 0xdb])
+        .unwrap()
+        .into_iter()
+        .map(|i| i.operation)
+        .collect();
+    assert_eq!(
+        checked,
+        vec![
+            Operation::AddChecked,
+            Operation::AddCheckedUnsigned,
+            Operation::MultiplyChecked,
+            Operation::MultiplyCheckedUnsigned,
+            Operation::SubtractChecked,
+            Operation::SubtractCheckedUnsigned
+        ]
+    );
 }
 
 #[test]
@@ -448,13 +459,20 @@ fn leave_forms_preserve_targets_and_endfinally() {
 
 #[test]
 fn callable_instructions_preserve_standard_tokens() {
-    let code = decode(&[0x14, 0xfe, 6, 1, 0, 0, 6, 0x73, 1, 0, 0, 10, 0x6f, 2, 0, 0, 10, 0x2a]).unwrap();
-    assert_eq!(code.iter().map(|i| i.offset).collect::<Vec<_>>(), [0, 1, 7, 12, 17]);
+    let code = decode(&[
+        0x14, 0xfe, 6, 1, 0, 0, 6, 0x73, 1, 0, 0, 10, 0x6f, 2, 0, 0, 10, 0x2a,
+    ])
+    .unwrap();
+    assert_eq!(
+        code.iter().map(|i| i.offset).collect::<Vec<_>>(),
+        [0, 1, 7, 12, 17]
+    );
     assert_eq!(code[1].operation, Op::LoadFunction(0x06000001));
     assert_eq!(code[3].operation, Op::CallVirtual(0x0a000002));
     for token in [0x06000000u32, 0x04000001, 0x2b000000] {
         for opcode in [&[0xfe, 6][..], &[0x6f][..]] {
-            let mut bytes = opcode.to_vec(); bytes.extend(token.to_le_bytes());
+            let mut bytes = opcode.to_vec();
+            bytes.extend(token.to_le_bytes());
             assert!(decode(&bytes).is_err());
         }
     }
@@ -546,18 +564,30 @@ fn typed_storage_opcodes_preserve_tokens_and_reject_truncation() {
 #[test]
 fn isinst_requires_a_complete_non_nil_type_token() {
     for table in [1, 2, 0x1b] {
-        assert_eq!(decode(&[0x75, 2, 0, 0, table]).unwrap()[0].operation,
-            Op::IsInstance(((table as u32) << 24) | 2));
+        assert_eq!(
+            decode(&[0x75, 2, 0, 0, table]).unwrap()[0].operation,
+            Op::IsInstance(((table as u32) << 24) | 2)
+        );
     }
-    for bytes in [&[0x75, 2, 0, 0][..], &[0x75, 0, 0, 0, 2], &[0x75, 1, 0, 0, 6]] {
+    for bytes in [
+        &[0x75, 2, 0, 0][..],
+        &[0x75, 0, 0, 0, 2],
+        &[0x75, 1, 0, 0, 6],
+    ] {
         assert!(decode(bytes).is_err());
     }
 }
 
 #[test]
 fn boxing_opcodes_require_non_nil_type_tokens() {
-    assert_eq!(decode(&[0x8c, 2, 0, 0, 2]).unwrap()[0].operation, Op::BoxValue(0x02000002));
-    assert_eq!(decode(&[0xa5, 2, 0, 0, 2]).unwrap()[0].operation, Op::UnboxAny(0x02000002));
+    assert_eq!(
+        decode(&[0x8c, 2, 0, 0, 2]).unwrap()[0].operation,
+        Op::BoxValue(0x02000002)
+    );
+    assert_eq!(
+        decode(&[0xa5, 2, 0, 0, 2]).unwrap()[0].operation,
+        Op::UnboxAny(0x02000002)
+    );
     for opcode in [0x8c, 0xa5] {
         assert!(decode(&[opcode, 2, 0, 0]).is_err());
         assert!(decode(&[opcode, 0, 0, 0, 2]).is_err());
@@ -596,26 +626,86 @@ fn floating_conversion_opcodes_decode() {
 #[test]
 fn checked_conversion_opcodes_preserve_target_and_source_signedness() {
     use neoclr::cil::{Operation, decode};
-    assert_eq!(decode(&[0xb3]).unwrap()[0].operation, Operation::CheckedInt8);
-    assert_eq!(decode(&[0xb4]).unwrap()[0].operation, Operation::CheckedUInt8);
-    assert_eq!(decode(&[0xb5]).unwrap()[0].operation, Operation::CheckedInt16);
-    assert_eq!(decode(&[0xb6]).unwrap()[0].operation, Operation::CheckedUInt16);
-    assert_eq!(decode(&[0xb7]).unwrap()[0].operation, Operation::CheckedInt32);
-    assert_eq!(decode(&[0xb8]).unwrap()[0].operation, Operation::CheckedUInt32);
-    assert_eq!(decode(&[0xb9]).unwrap()[0].operation, Operation::CheckedInt64);
-    assert_eq!(decode(&[0xba]).unwrap()[0].operation, Operation::CheckedUInt64);
-    assert_eq!(decode(&[0xd4]).unwrap()[0].operation, Operation::CheckedNativeInt);
-    assert_eq!(decode(&[0xd5]).unwrap()[0].operation, Operation::CheckedNativeUInt);
-    assert_eq!(decode(&[0x82]).unwrap()[0].operation, Operation::CheckedInt8Unsigned);
-    assert_eq!(decode(&[0x86]).unwrap()[0].operation, Operation::CheckedUInt8Unsigned);
-    assert_eq!(decode(&[0x83]).unwrap()[0].operation, Operation::CheckedInt16Unsigned);
-    assert_eq!(decode(&[0x87]).unwrap()[0].operation, Operation::CheckedUInt16Unsigned);
-    assert_eq!(decode(&[0x84]).unwrap()[0].operation, Operation::CheckedInt32Unsigned);
-    assert_eq!(decode(&[0x88]).unwrap()[0].operation, Operation::CheckedUInt32Unsigned);
-    assert_eq!(decode(&[0x85]).unwrap()[0].operation, Operation::CheckedInt64Unsigned);
-    assert_eq!(decode(&[0x89]).unwrap()[0].operation, Operation::CheckedUInt64Unsigned);
-    assert_eq!(decode(&[0x8a]).unwrap()[0].operation, Operation::CheckedNativeIntUnsigned);
-    assert_eq!(decode(&[0x8b]).unwrap()[0].operation, Operation::CheckedNativeUIntUnsigned);
+    assert_eq!(
+        decode(&[0xb3]).unwrap()[0].operation,
+        Operation::CheckedInt8
+    );
+    assert_eq!(
+        decode(&[0xb4]).unwrap()[0].operation,
+        Operation::CheckedUInt8
+    );
+    assert_eq!(
+        decode(&[0xb5]).unwrap()[0].operation,
+        Operation::CheckedInt16
+    );
+    assert_eq!(
+        decode(&[0xb6]).unwrap()[0].operation,
+        Operation::CheckedUInt16
+    );
+    assert_eq!(
+        decode(&[0xb7]).unwrap()[0].operation,
+        Operation::CheckedInt32
+    );
+    assert_eq!(
+        decode(&[0xb8]).unwrap()[0].operation,
+        Operation::CheckedUInt32
+    );
+    assert_eq!(
+        decode(&[0xb9]).unwrap()[0].operation,
+        Operation::CheckedInt64
+    );
+    assert_eq!(
+        decode(&[0xba]).unwrap()[0].operation,
+        Operation::CheckedUInt64
+    );
+    assert_eq!(
+        decode(&[0xd4]).unwrap()[0].operation,
+        Operation::CheckedNativeInt
+    );
+    assert_eq!(
+        decode(&[0xd5]).unwrap()[0].operation,
+        Operation::CheckedNativeUInt
+    );
+    assert_eq!(
+        decode(&[0x82]).unwrap()[0].operation,
+        Operation::CheckedInt8Unsigned
+    );
+    assert_eq!(
+        decode(&[0x86]).unwrap()[0].operation,
+        Operation::CheckedUInt8Unsigned
+    );
+    assert_eq!(
+        decode(&[0x83]).unwrap()[0].operation,
+        Operation::CheckedInt16Unsigned
+    );
+    assert_eq!(
+        decode(&[0x87]).unwrap()[0].operation,
+        Operation::CheckedUInt16Unsigned
+    );
+    assert_eq!(
+        decode(&[0x84]).unwrap()[0].operation,
+        Operation::CheckedInt32Unsigned
+    );
+    assert_eq!(
+        decode(&[0x88]).unwrap()[0].operation,
+        Operation::CheckedUInt32Unsigned
+    );
+    assert_eq!(
+        decode(&[0x85]).unwrap()[0].operation,
+        Operation::CheckedInt64Unsigned
+    );
+    assert_eq!(
+        decode(&[0x89]).unwrap()[0].operation,
+        Operation::CheckedUInt64Unsigned
+    );
+    assert_eq!(
+        decode(&[0x8a]).unwrap()[0].operation,
+        Operation::CheckedNativeIntUnsigned
+    );
+    assert_eq!(
+        decode(&[0x8b]).unwrap()[0].operation,
+        Operation::CheckedNativeUIntUnsigned
+    );
 }
 
 #[test]
@@ -623,15 +713,22 @@ fn constrained_calls_preserve_atomic_prefix_boundaries() {
     for opcode in [0x28, 0x6f] {
         let bytes = [0xfe, 0x16, 1, 0, 0, 0x1b, opcode, 1, 0, 0, 6, 0x2a];
         let body = decode(&bytes).unwrap();
-        assert_eq!(body[0].operation, Op::ConstrainedCall {
-            implementing_type: 0x1b000001, method: 0x06000001, instance: opcode == 0x6f,
-        });
+        assert_eq!(
+            body[0].operation,
+            Op::ConstrainedCall {
+                implementing_type: 0x1b000001,
+                method: 0x06000001,
+                instance: opcode == 0x6f,
+            }
+        );
         assert_eq!(body[1].offset, 11);
         let mut branch = vec![0x2b, 6]; // Targets call inside prefix, not its start.
         branch.extend_from_slice(&bytes);
         assert!(decode(&branch).is_err());
 
-        for end in 1..11 { assert!(decode(&bytes[..end]).is_err()); }
+        for end in 1..11 {
+            assert!(decode(&bytes[..end]).is_err());
+        }
         let mut invalid = bytes;
         invalid[6] = 0; // A prefix cannot be separated from its call.
         assert!(decode(&invalid).is_err());

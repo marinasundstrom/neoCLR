@@ -16,7 +16,7 @@ fn raven_unsigned_branches_preserve_integer_ordering() {
             let program = LoadedProgram::with_modules(
                 &host,
                 neoclr::library::system().unwrap(),
-                &[consumer.clone()],
+                std::slice::from_ref(&consumer),
             )
             .unwrap();
             program.verify().unwrap();

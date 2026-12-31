@@ -16,7 +16,7 @@ fn raven_shifts_preserve_native_output_semantics() {
             let program = LoadedProgram::with_modules(
                 &host,
                 neoclr::library::system().unwrap(),
-                &[consumer.clone()],
+                std::slice::from_ref(&consumer),
             )
             .unwrap();
             program.verify().unwrap();

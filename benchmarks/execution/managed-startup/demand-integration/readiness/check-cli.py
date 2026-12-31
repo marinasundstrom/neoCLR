@@ -24,6 +24,13 @@ for name,path,status,output,policy in [
     if (p.returncode,p.stdout,p.stderr)!=(status,output,""):
         raise ValueError((name,p.returncode,p.stdout,p.stderr))
     print(name,status,flush=True)
+for budget, expected_status in [(1, 1), (1000, 42)]:
+    result=subprocess.run([args.cli, "run", Path(__file__).with_name("gc.neoil"),
+                           *flags, "--instructions", str(budget)], env=env,
+                          capture_output=True, text=True, timeout=60)
+    if result.returncode != expected_status or (budget == 1 and "instruction limit exceeded" not in result.stderr):
+        raise ValueError(("invocation budget", budget, result.returncode, result.stderr))
+print("JIT instruction budget enforced across the call")
 bad=subprocess.run([args.cli,"run",Path(__file__).with_name("malformed.neoil"),*flags],
                    env={**env,"NEOCLR_DEMAND_TRACE":"1"},capture_output=True,text=True,timeout=60)
 if bad.returncode!=1 or bad.stdout or 'expected storage String' not in bad.stderr or 'ENTRY_PUBLISHED' in bad.stderr:

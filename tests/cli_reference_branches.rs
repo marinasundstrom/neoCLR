@@ -15,7 +15,7 @@ fn raven_reference_branches_preserve_identity_and_null_behavior() {
             let program = LoadedProgram::with_modules(
                 &host,
                 neoclr::library::system().unwrap(),
-                &[consumer.clone()],
+                std::slice::from_ref(&consumer),
             )
             .unwrap();
             program.verify().unwrap();

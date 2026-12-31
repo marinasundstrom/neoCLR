@@ -16,7 +16,7 @@ fn raven_floating_branches_preserve_ordered_and_unordered_semantics() {
             let program = LoadedProgram::with_modules(
                 &host,
                 neoclr::library::system().unwrap(),
-                &[consumer.clone()],
+                std::slice::from_ref(&consumer),
             )
             .unwrap();
             program.verify().unwrap();

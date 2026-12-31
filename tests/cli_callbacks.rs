@@ -65,14 +65,14 @@ fn malformed_callback_sequences_and_members_are_rejected() {
         cases.push(bytes);
     }
     for (position, value) in [
-        (bind, 0x00),       // escaped ldftn without null receiver
-        (bind + 3, 2),      // well-formed target token with mismatched result
-        (bind + 3, 0xff),   // nonexistent target
-        (bind + 7, 0x28),   // constructor called instead of newobj
-        (invoke + 1, 1),    // invoking .ctor rather than Invoke
+        (bind, 0x00),                       // escaped ldftn without null receiver
+        (bind + 3, 2),                      // well-formed target token with mismatched result
+        (bind + 3, 0xff),                   // nonexistent target
+        (bind + 7, 0x28),                   // constructor called instead of newobj
+        (invoke + 1, 1),                    // invoking .ctor rather than Invoke
         (offset("InvokeSignature") + 3, 8), // Invoke result differs from owner
-        (offset("MaxStack"), 1), // insufficient transient binding stack
-        (signature + 1, 0), // constructor lacking HASTHIS
+        (offset("MaxStack"), 1),            // insufficient transient binding stack
+        (signature + 1, 0),                 // constructor lacking HASTHIS
     ] {
         let mut bytes = original.to_vec();
         bytes[position] = value;

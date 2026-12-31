@@ -107,8 +107,9 @@ pub(crate) fn link_modules_with_object_root(
         .chain(object_root.map(|_| &library))
     {
         #[cfg(all(feature = "experimental-framework-facts", target_os = "macos"))]
-        if let Some(mode) = std::env::var("NEOCLR_SOURCE_ROWS").ok().or_else(||
-            std::env::var_os("NEOCLR_DEMAND_ASYNC_ENTRY").map(|_| String::from("borrow"))) {
+        if let Some(mode) = std::env::var("NEOCLR_SOURCE_ROWS").ok().or_else(|| {
+            std::env::var_os("NEOCLR_DEMAND_ASYNC_ENTRY").map(|_| String::from("borrow"))
+        }) {
             crate::scope::validate_source_rows(&linked, source, &mode)?;
             continue;
         }

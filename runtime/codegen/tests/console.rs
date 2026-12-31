@@ -3102,7 +3102,10 @@ fn nominal_reference_array_views_preserve_exact_dispatch_aliases_and_faults() {
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn record_array_views_dispatch_and_retain_distinct_element_identity() {
     let source = include_str!("../../../docs/experiments/aot-console/reference-array-views.neoil")
-        .replace(".type class OtherCounter", ".type OtherCounter\n.field Extra Int32");
+        .replace(
+            ".type class OtherCounter",
+            ".type OtherCounter\n.field Extra Int32",
+        );
     check_array_views(array_views_source(&source), true);
 }
 
@@ -6320,13 +6323,23 @@ fn native_record_arrays_reject_element_borrows() {
 fn native_record_arrays_reject_nonzero_or_undefined_defaults() {
     let seed = neoclr::assemble(".module System\n.references ()\n").unwrap();
     for field in ["Char", "Value", "union<Int32,Int64>"] {
-        let source = format!(".module UnsupportedDefault\n.type Cell\n.field Item {field}\n.end\n.function Calculate() -> Int32\nldc.i4 1\nnewarr Cell\npop\nldc.i4 42\nret\n.end");
+        let source = format!(
+            ".module UnsupportedDefault\n.type Cell\n.field Item {field}\n.end\n.function Calculate() -> Int32\nldc.i4 1\nnewarr Cell\npop\nldc.i4 42\nret\n.end"
+        );
         let dir = Temp::new();
-        let result = compile_source(&dir, &seed, &source,
-            &["--compile-system", "--reference-arena", "--native-gc"], false);
+        let result = compile_source(
+            &dir,
+            &seed,
+            &source,
+            &["--compile-system", "--reference-arena", "--native-gc"],
+            false,
+        );
         assert!(!result.status.success());
-        assert!(String::from_utf8_lossy(&result.stderr).contains("unsupported value instruction"),
-                "{}", String::from_utf8_lossy(&result.stderr));
+        assert!(
+            String::from_utf8_lossy(&result.stderr).contains("unsupported value instruction"),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
     }
 }
 
@@ -13730,11 +13743,23 @@ fn callable_equality_distinguishes_identity_targets_receivers_and_nulls() {
     let app = neoclr::assemble(source).unwrap();
     let program = neoclr::LoadedProgram::with_library(&app, &seed).unwrap();
     program.verify().unwrap();
-    assert_eq!(program.run(neoclr::Limits::default()).unwrap().value, neoclr::Value::Int32(42));
+    assert_eq!(
+        program.run(neoclr::Limits::default()).unwrap().value,
+        neoclr::Value::Int32(42)
+    );
     let dir = Temp::new();
-    let output = compile_source(&dir, &seed, source,
-        &["--compile-system", "--reference-arena", "--native-gc"], false);
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let output = compile_source(
+        &dir,
+        &seed,
+        source,
+        &["--compile-system", "--reference-arena", "--native-gc"],
+        false,
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
 }
 
 #[test]

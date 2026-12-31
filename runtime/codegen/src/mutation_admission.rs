@@ -270,7 +270,10 @@ pub(crate) fn root_providers(module: &impl Module) -> Vec<(&'static str, Signatu
             make(&[I64, I32, I32, I64], &[I32]),
         ),
         ("neoclr_timer_start_v1", make(&[I32, I64, I64, I64], &[I32])),
-        ("neoclr_timer_try_start_v1", make(&[I32, I64, I64, I64], &[I32])),
+        (
+            "neoclr_timer_try_start_v1",
+            make(&[I32, I64, I64, I64], &[I32]),
+        ),
         ("neoclr_timer_cancel_v1", make(&[I64, I64, I64], &[I32])),
         ("neoclr_task_queue_host_read_v1", make(&[I64, I64], &[I32])),
         ("experiment_gc_prepare_entry_v1", make(&[I64], &[I32])),
@@ -318,8 +321,14 @@ pub(crate) fn root_providers(module: &impl Module) -> Vec<(&'static str, Signatu
             "neoclr_input_file_position_v1",
             make(&[I32, I64, I64], &[I32]),
         ),
-        ("neoclr_input_file_open_length_v1", make(&[I32, I64, I64], &[I32])),
-        ("neoclr_input_file_open_modified_v1", make(&[I32, I64, I64], &[I32])),
+        (
+            "neoclr_input_file_open_length_v1",
+            make(&[I32, I64, I64], &[I32]),
+        ),
+        (
+            "neoclr_input_file_open_modified_v1",
+            make(&[I32, I64, I64], &[I32]),
+        ),
         ("neoclr_input_file_close_v1", make(&[I32, I64, I64], &[I32])),
         ("neoclr_storage_kind_v1", make(&[I64, I64, I64], &[I32])),
         (

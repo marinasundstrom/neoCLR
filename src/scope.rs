@@ -160,12 +160,12 @@ fn canonical_array(context: &Module, ty: Type) -> Result<Type, Fault> {
     {
         if definition == "System.Array"
             && arguments.len() == 1
-            && context
-                .type_definition(&ty)
-                .is_some_and(|d| {
-                    d.is_reference_type
-                        && !context.array_backing().is_some_and(|backing| std::ptr::eq(backing, d))
-                })
+            && context.type_definition(&ty).is_some_and(|d| {
+                d.is_reference_type
+                    && !context
+                        .array_backing()
+                        .is_some_and(|backing| std::ptr::eq(backing, d))
+            })
         {
             return Ok(Type::ArrayRef(Box::new(arguments[0].clone())));
         }
@@ -203,6 +203,7 @@ pub(crate) fn normalize_module(context: &Module, source: &Module) -> Result<Modu
     normalize_module_profile(context, source, false)
 }
 
+#[cfg(feature = "native-metadata")]
 pub(crate) fn normalize_nominal_scopes(context: &Module, source: &Module) -> Result<Module, Fault> {
     normalize_module_profile(context, source, true)
 }
@@ -509,7 +510,9 @@ pub(crate) fn validate_source_rows(
     let policy = match std::env::var("NEOCLR_REFERENCE_IDENTITY").as_deref() {
         Ok("project") => IdentityPolicy::Project,
         Ok("audit") => IdentityPolicy::Audit,
-        Err(_) if std::env::var_os("NEOCLR_DEMAND_ASYNC_ENTRY").is_some() => IdentityPolicy::Project,
+        Err(_) if std::env::var_os("NEOCLR_DEMAND_ASYNC_ENTRY").is_some() => {
+            IdentityPolicy::Project
+        }
         _ => IdentityPolicy::Full,
     };
     let validation = crate::framework_facts::with_identity_policy(policy, &source.name, || {
@@ -543,7 +546,9 @@ mod source_row_tests {
             ".module App\n.references ()\n.function First() -> Int32\ncall Missing()\nret\n.end\n.function Last() -> Int32\nldc.i4 1\nret\n.end",
         ).unwrap();
         source.functions[1].returns = Type::Scoped {
-            module: "Nonexistent".into(), name: "MissingOwner".into(), arguments: vec![],
+            module: "Nonexistent".into(),
+            name: "MissingOwner".into(),
+            arguments: vec![],
         };
         let expected = normalize_module(&source, &source).unwrap_err();
         assert!(expected.message.contains("unknown scoped type"));

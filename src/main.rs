@@ -306,11 +306,11 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
         if gc_stats
             || gc_events
             || show_result
-            || instruction_limit.is_some()
+            || (execution == "closed-jit" && instruction_limit.is_some())
             || array_element_limit.is_some()
             || array_byte_limit.is_some()
         {
-            return Err("JIT does not support interpreter diagnostics or instruction/array limits; select --execution interpreter for these options".into());
+            return Err("This execution policy does not support the requested diagnostics or limits; use --interpreter for array limits and --instructions with JIT or interpreter".into());
         }
         *exit_status = jit_cli::run(
             execution != "closed-jit",
@@ -322,6 +322,7 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
             jit_compiler,
             reflection_roots,
             garbage_collector,
+            instruction_limit,
             &guest_arguments[1..],
         )?;
         return Ok(Vec::new());

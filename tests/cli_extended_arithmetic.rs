@@ -10,7 +10,7 @@ fn raven_int32_arithmetic_preserves_order_and_wraps() {
         let program = LoadedProgram::with_modules(
             &host,
             neoclr::library::system().unwrap(),
-            &[consumer.clone()],
+            std::slice::from_ref(&consumer),
         )
         .unwrap();
         program.verify().unwrap();

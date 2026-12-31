@@ -545,7 +545,9 @@ pub(crate) fn decode_extended(
             0xfe => match read(1)?[0] {
                 0x16 => {
                     let implementing_type = u32::from_le_bytes(read(4)?.try_into().unwrap());
-                    if !matches!(implementing_type >> 24, 1 | 2 | 0x1b) || implementing_type & 0xffffff == 0 {
+                    if !matches!(implementing_type >> 24, 1 | 2 | 0x1b)
+                        || implementing_type & 0xffffff == 0
+                    {
                         return Err(error("constrained. requires a non-nil type token"));
                     }
                     let call = read(1)?[0];
@@ -556,7 +558,11 @@ pub(crate) fn decode_extended(
                     if !matches!(method >> 24, 6 | 10 | 0x2b) || method & 0xffffff == 0 {
                         return Err(error("constrained. requires a non-nil method token"));
                     }
-                    Operation::ConstrainedCall { implementing_type, method, instance: call == 0x6f }
+                    Operation::ConstrainedCall {
+                        implementing_type,
+                        method,
+                        instance: call == 0x6f,
+                    }
                 }
                 0x15 => {
                     let token = u32::from_le_bytes(read(4)?.try_into().unwrap());
@@ -583,7 +589,7 @@ pub(crate) fn decode_extended(
                 0x02 => Operation::Greater,
                 0x03 => Operation::GreaterUnsigned,
                 0x05 => Operation::LessUnsigned,
-                op @ (0x09 | 0x0a | 0x0b | 0x0c | 0x0d | 0x0e) => {
+                op @ (0x09..=0x0e) => {
                     let index = u16::from_le_bytes(read(2)?.try_into().unwrap());
                     match op {
                         0x09 => Operation::LoadArgument(index),
@@ -696,9 +702,12 @@ mod array_token_tests {
     #[test]
     fn compact_wide_array_operations_have_no_token_operand() {
         for (opcode, expected) in [
-            (0x96, Operation::LoadArrayInt64), (0x9f, Operation::StoreArrayInt64),
-            (0x98, Operation::LoadArraySingle), (0xa0, Operation::StoreArraySingle),
-            (0x99, Operation::LoadArrayDouble), (0xa1, Operation::StoreArrayDouble),
+            (0x96, Operation::LoadArrayInt64),
+            (0x9f, Operation::StoreArrayInt64),
+            (0x98, Operation::LoadArraySingle),
+            (0xa0, Operation::StoreArraySingle),
+            (0x99, Operation::LoadArrayDouble),
+            (0xa1, Operation::StoreArrayDouble),
         ] {
             let instructions = decode(&[opcode, 0x2a]).unwrap();
             assert_eq!(instructions[0].operation, expected);
@@ -709,9 +718,12 @@ mod array_token_tests {
     #[test]
     fn compact_narrow_array_operations_have_no_token_operand() {
         for (opcode, expected) in [
-            (0x90, Operation::LoadArrayInt8), (0x91, Operation::LoadArrayUInt8),
-            (0x92, Operation::LoadArrayInt16), (0x93, Operation::LoadArrayUInt16),
-            (0x9c, Operation::StoreArrayInt8), (0x9d, Operation::StoreArrayInt16),
+            (0x90, Operation::LoadArrayInt8),
+            (0x91, Operation::LoadArrayUInt8),
+            (0x92, Operation::LoadArrayInt16),
+            (0x93, Operation::LoadArrayUInt16),
+            (0x9c, Operation::StoreArrayInt8),
+            (0x9d, Operation::StoreArrayInt16),
         ] {
             let instructions = decode(&[opcode, 0x2a]).unwrap();
             assert_eq!(instructions[0].operation, expected);

@@ -1,8 +1,6 @@
 //! Experimental, private macOS qualification path for one frozen framework dependency.
 //! Keep source binding and constructor discovery in the ordinary loader.
-use crate::{
-    LoadedProgram, metadata::Function,
-};
+use crate::{LoadedProgram, metadata::Function};
 use sha2::{Digest, Sha256};
 use std::{
     alloc::{GlobalAlloc, Layout, System},
@@ -69,14 +67,20 @@ pub(crate) fn scalar_progress(blocks: usize, instructions: usize, callbacks: usi
 /// thread is enabled only in the standalone profiling executable.
 pub fn start_sampling() {
     let sample = std::env::var_os("NEOCLR_QUALIFY").is_some();
-    COUNT.store(sample || std::env::var_os("NEOCLR_FLOW_ALLOC").is_some(), Relaxed);
+    COUNT.store(
+        sample || std::env::var_os("NEOCLR_FLOW_ALLOC").is_some(),
+        Relaxed,
+    );
     if sample {
         let mut signals = unsafe { std::mem::zeroed() };
         unsafe {
             libc::sigemptyset(&mut signals);
             libc::sigaddset(&mut signals, libc::SIGUSR1);
             // Set the mask before the runtime creates any worker threads.
-            assert_eq!(libc::pthread_sigmask(libc::SIG_BLOCK, &signals, std::ptr::null_mut()), 0);
+            assert_eq!(
+                libc::pthread_sigmask(libc::SIG_BLOCK, &signals, std::ptr::null_mut()),
+                0
+            );
         }
         std::thread::spawn(move || {
             loop {
@@ -128,12 +132,16 @@ unsafe impl GlobalAlloc for Allocator {
         unsafe { System.alloc_zeroed(l) }
     }
     unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
-        if COUNT.load(Relaxed) { FREED.fetch_add(l.size() as u64, Relaxed); }
+        if COUNT.load(Relaxed) {
+            FREED.fetch_add(l.size() as u64, Relaxed);
+        }
         count(n);
         unsafe { System.realloc(p, l, n) }
     }
     unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
-        if COUNT.load(Relaxed) { FREED.fetch_add(l.size() as u64, Relaxed); }
+        if COUNT.load(Relaxed) {
+            FREED.fetch_add(l.size() as u64, Relaxed);
+        }
         unsafe { System.dealloc(p, l) }
     }
 }
@@ -177,7 +185,9 @@ impl Meter {
 thread_local! { static LOADER:RefCell<Option<Meter>>=const{RefCell::new(None)}; }
 pub struct Session;
 impl Drop for Session {
-    fn drop(&mut self) { LOADER.take(); }
+    fn drop(&mut self) {
+        LOADER.take();
+    }
 }
 
 pub fn start_validation() {

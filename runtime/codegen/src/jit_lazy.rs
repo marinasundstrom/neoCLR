@@ -523,7 +523,11 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
                     stats.compiled += 1;
                     if qualify {
                         eprintln!("LAZY_COMPILED {} {}", stats.compiled, stats.total);
-                        if stats.compiled == 2 { eprintln!("MANAGED_ENTRY first managed caller reached its first cold callee"); }
+                        if stats.compiled == 2 {
+                            eprintln!(
+                                "MANAGED_ENTRY first managed caller reached its first cold callee"
+                            );
+                        }
                     }
                     stats.seconds += started.elapsed().as_secs_f64();
                     stats.lowering_seconds += lowering_seconds;

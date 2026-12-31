@@ -60,6 +60,24 @@ def build(path: Path) -> str:
     if path == ROOT / 'runtime/legacy/bootstrap/System/Collections/Iterable.neoil':
         return build(ROOT / 'runtime/legacy/raven/Iterable.neoil')
     text = path.read_text()
+    if path.name in ('ReflectionMembers.neoil', 'Descriptors.helpers.neoil'):
+        # The archived descriptors predate the boxed/exact reflection split.
+        # Older field calls supply a zero/one-element argument array.
+        text = re.sub(r'(neoCLR\.Runtime\.Reflection(?:ConstructorInvoke|Invoke))(?=Check\(|\()', r'\1Boxed', text)
+        for setter in (False, True):
+            operation = 'ReflectionFieldSet' if setter else 'ReflectionFieldGet'
+            for check in ('Check', ''):
+                name = 'neoCLR.Runtime.' + operation + check
+                boxed = 'neoCLR.Runtime.' + operation + 'Boxed' + check
+                text = text.replace('call ' + name + '(System.RuntimeTypeHandle,Int32,System.Object,arrayref<System.Object>)',
+                    ('ldc.i4 0\nldelem System.Object\n' if setter else 'pop\n') +
+                    'call ' + boxed + '(System.RuntimeTypeHandle,Int32,System.Object' +
+                    (',System.Object)' if setter else ')'))
+                old_result = 'Int32' if check else 'System.Object'
+                text = text.replace('.function ' + name + '(System.RuntimeTypeHandle owner, Int32 index, System.Object receiver, arrayref<System.Object> arguments) -> ' + old_result,
+                    '.function ' + boxed + '(System.RuntimeTypeHandle owner, Int32 index, System.Object receiver' +
+                    (', System.Object value)' if setter else ')') + ' -> ' +
+                    ('Int32' if setter or check else 'System.Object'))
     if path == ROOT / 'runtime/legacy/raven/generated/Descriptors.helpers.neoil':
         # Archived CLI snapshots predate the native field-reflection payload.
         # Adapt this test-only profile's storage without rewriting its generated

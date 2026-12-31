@@ -132,7 +132,9 @@ fn widen_union(
                             matches!(candidate, Ty::Reference(_) | Ty::Interface(_))
                         } else {
                             match (identity, p.union_signatures(target)) {
-                                (Some(original), Some(types)) => types[candidate_index] == *original,
+                                (Some(original), Some(types)) => {
+                                    types[candidate_index] == *original
+                                }
                                 _ => candidate == part,
                             }
                         }
@@ -176,7 +178,9 @@ fn array_count(
     let negative = b.ins().icmp_imm(IntCC::SignedLessThan, count, 0);
     let status = b.ins().iconst(types::I32, 3);
     return_if_detailed(b, negative, status, site);
-    let too_large = b.ins().icmp_imm(IntCC::UnsignedGreaterThan, count, i32::MAX as i64);
+    let too_large = b
+        .ins()
+        .icmp_imm(IntCC::UnsignedGreaterThan, count, i32::MAX as i64);
     let status = b.ins().iconst(types::I32, 7);
     return_if_detailed(b, too_large, status, site);
     b.ins().ireduce(types::I32, count)
@@ -958,9 +962,11 @@ fn compile_with_driver<M: Module>(
             })
         }) {
             let mut sig = module.make_signature();
-            sig.params.extend([AbiParam::new(lane), AbiParam::new(lane)]);
+            sig.params
+                .extend([AbiParam::new(lane), AbiParam::new(lane)]);
             sig.returns.push(AbiParam::new(lane));
-            floating_remainder[slot] = Some(module.declare_function(symbol, Linkage::Import, &sig)?);
+            floating_remainder[slot] =
+                Some(module.declare_function(symbol, Linkage::Import, &sig)?);
         }
     }
 
@@ -1716,8 +1722,18 @@ fn compile_with_driver<M: Module>(
             (
                 &d.try_write_floating,
                 "neoclr_try_write_floating_v1",
-                vec![types::I64, types::F64, types::I32, types::I32, types::I32, types::I32,
-                     types::I32, types::I64, types::I32, types::I64],
+                vec![
+                    types::I64,
+                    types::F64,
+                    types::I32,
+                    types::I32,
+                    types::I32,
+                    types::I32,
+                    types::I32,
+                    types::I64,
+                    types::I32,
+                    types::I64,
+                ],
             ),
             (
                 &d.try_copy_utf8,
@@ -4980,7 +4996,9 @@ fn compile_with_driver<M: Module>(
                                     .iter()
                                     .enumerate()
                                     .position(|(index, part)| match top() {
-                                        Ty::PendingUnionScalar(original) => identities[index] == *original,
+                                        Ty::PendingUnionScalar(original) => {
+                                            identities[index] == *original
+                                        }
                                         _ => *part == payload_type,
                                     })
                                     .expect("admitted exact payload");
@@ -5135,11 +5153,19 @@ fn compile_with_driver<M: Module>(
                             );
                             let cast_status = b.ins().iconst(types::I32, 11);
                             return_if_detailed(&mut b, mismatch, cast_status, site.as_ref());
-                            stack.push(if matches!(target, neoclr::metadata::Type::Int64 | neoclr::metadata::Type::UInt64 | neoclr::metadata::Type::IntPtr | neoclr::metadata::Type::UIntPtr) {
-                                payload
-                            } else {
-                                b.ins().ireduce(types::I32, payload)
-                            });
+                            stack.push(
+                                if matches!(
+                                    target,
+                                    neoclr::metadata::Type::Int64
+                                        | neoclr::metadata::Type::UInt64
+                                        | neoclr::metadata::Type::IntPtr
+                                        | neoclr::metadata::Type::UIntPtr
+                                ) {
+                                    payload
+                                } else {
+                                    b.ins().ireduce(types::I32, payload)
+                                },
+                            );
                         }
                         Op::IsInstance(target) | Op::CastClass(target) => {
                             let (value, record_tag) = if let Ty::ValueUnion(parts, _) = top() {
@@ -5668,10 +5694,9 @@ fn compile_with_driver<M: Module>(
                                 // Keep tagged single-slot references distinct from wide
                                 // records in the collector's descriptor validation.
                                 let kind = if lanes > 1 { 0x80000007 } else { 0x80000005 };
-                                let tag = b.ins().iconst(
-                                    types::I64,
-                                    (((index as u64 + 1) << 32) | kind) as i64,
-                                );
+                                let tag = b
+                                    .ins()
+                                    .iconst(types::I64, (((index as u64 + 1) << 32) | kind) as i64);
                                 b.ins().store(MemFlags::new(), tag, array, 0);
                             }
                             stack.push(array);
@@ -5764,18 +5789,20 @@ fn compile_with_driver<M: Module>(
                             // Int32-bounded array layout and runtime store helpers.
                             let index = if b.func.dfg.value_type(index) == types::I64 {
                                 let wide_length = b.ins().uextend(types::I64, length);
-                                let outside = b.ins().icmp(IntCC::UnsignedGreaterThanOrEqual, index, wide_length);
+                                let outside = b.ins().icmp(
+                                    IntCC::UnsignedGreaterThanOrEqual,
+                                    index,
+                                    wide_length,
+                                );
                                 let status = b.ins().iconst(types::I32, 8);
                                 return_if_detailed(&mut b, outside, status, site.as_ref());
                                 b.ins().ireduce(types::I32, index)
                             } else {
                                 index
                             };
-                            let outside = b.ins().icmp(
-                                IntCC::UnsignedGreaterThanOrEqual,
-                                index,
-                                length,
-                            );
+                            let outside =
+                                b.ins()
+                                    .icmp(IntCC::UnsignedGreaterThanOrEqual, index, length);
                             let status = b.ins().iconst(types::I32, 8);
                             return_if_detailed(&mut b, outside, status, site.as_ref());
                             let index = b.ins().uextend(types::I64, index);
@@ -5810,7 +5837,11 @@ fn compile_with_driver<M: Module>(
                             // Int32-bounded array layout and runtime store helpers.
                             let index = if b.func.dfg.value_type(index) == types::I64 {
                                 let wide_length = b.ins().uextend(types::I64, length);
-                                let outside = b.ins().icmp(IntCC::UnsignedGreaterThanOrEqual, index, wide_length);
+                                let outside = b.ins().icmp(
+                                    IntCC::UnsignedGreaterThanOrEqual,
+                                    index,
+                                    wide_length,
+                                );
                                 let status = b.ins().iconst(types::I32, 8);
                                 return_if_detailed(&mut b, outside, status, site.as_ref());
                                 b.ins().ireduce(types::I32, index)
@@ -5833,7 +5864,9 @@ fn compile_with_driver<M: Module>(
                             if let Some(value) = value {
                                 // Publish initialization only after the complete snapshot is stored.
                                 // There is no collector boundary between these instructions.
-                                if live_stores && !crate::selection::primitive_array_storage(input, t) {
+                                if live_stores
+                                    && !crate::selection::primitive_array_storage(input, t)
+                                {
                                     let snapshot = slot(&mut b, (width * 8) as u32);
                                     let source = b.ins().stack_addr(types::I64, snapshot, 0);
                                     // Narrow lanes must not copy uninitialized stack padding.
@@ -5936,7 +5969,11 @@ fn compile_with_driver<M: Module>(
                             // Int32-bounded array layout and runtime store helpers.
                             let index = if b.func.dfg.value_type(index) == types::I64 {
                                 let wide_length = b.ins().uextend(types::I64, length);
-                                let outside = b.ins().icmp(IntCC::UnsignedGreaterThanOrEqual, index, wide_length);
+                                let outside = b.ins().icmp(
+                                    IntCC::UnsignedGreaterThanOrEqual,
+                                    index,
+                                    wide_length,
+                                );
                                 let status = b.ins().iconst(types::I32, 8);
                                 return_if_detailed(&mut b, outside, status, site.as_ref());
                                 b.ins().ireduce(types::I32, index)
@@ -6568,7 +6605,12 @@ fn compile_with_driver<M: Module>(
                         Op::Switch(targets) => {
                             let index = pop(&mut stack);
                             super::emit_switch(
-                                &mut b, index, targets, &blocks, pc + 1, &args(&stack),
+                                &mut b,
+                                index,
+                                targets,
+                                &blocks,
+                                pc + 1,
+                                &args(&stack),
                             );
                             continue;
                         }

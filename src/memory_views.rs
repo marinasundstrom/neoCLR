@@ -767,10 +767,7 @@ mod tests {
         assert_eq!(value, value.clone());
         assert_ne!(value, readonly);
         assert_eq!(value.ty(), view_type("System.Span", Type::Int32));
-        assert_eq!(
-            readonly.ty(),
-            view_type("System.ReadOnlySpan", Type::Int32)
-        );
+        assert_eq!(readonly.ty(), view_type("System.ReadOnlySpan", Type::Int32));
         assert!(readonly.for_storage(&value.ty()).is_err());
         let memory = Value::MemoryView(MemoryView::persistent(
             Memory::new(&heap, owner, 0, 5).unwrap(),

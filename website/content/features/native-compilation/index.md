@@ -40,6 +40,8 @@ bin/neoclr/publish/osx-arm64/Echo "hello world" café
 AOT publishing links the compiled assembly into a native executable. Use `-o <directory>` for a different output location, or `--profile http` for a server. The Windows target is `win-x64` and requires a Windows x64 MSVC build host. These commands apply to current development builds. For released kits, use the workflow supplied with the kit.
 [Build kit instructions and Windows workflow](https://github.com/marinasundstrom/neoCLR/blob/main/docs/native-poc-bundle.md)
 
+For a long development session, `neoclr run App.dll --instructions 500000000` raises the JIT instruction budget. The default is 100 million instructions shared by the whole application invocation. A published native service has no VM instruction budget.
+
 ## Keep application code asynchronous
 
 Choose the HTTP profile for a server that needs sockets and a task pump.

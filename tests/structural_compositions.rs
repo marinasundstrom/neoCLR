@@ -1516,7 +1516,10 @@ fn generic_union_fields_validate_against_their_declaring_scope() {
     let module = assemble(source).unwrap();
     let program = LoadedProgram::new(&module).unwrap();
     program.verify().unwrap();
-    assert_eq!(program.run(Limits::default()).unwrap().value, Value::Int32(42));
+    assert_eq!(
+        program.run(Limits::default()).unwrap().value,
+        Value::Int32(42)
+    );
     let mut invalid = module.clone();
     let holder = invalid
         .types
@@ -1530,5 +1533,9 @@ fn generic_union_fields_validate_against_their_declaring_scope() {
         },
         Type::Int32,
     ]);
-    assert!(LoadedProgram::new(&invalid).and_then(|program| program.verify()).is_err());
+    assert!(
+        LoadedProgram::new(&invalid)
+            .and_then(|program| program.verify())
+            .is_err()
+    );
 }

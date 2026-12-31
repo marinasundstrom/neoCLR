@@ -2,15 +2,14 @@
 //! Interpreter-only builds do not depend on this crate.
 mod bindings;
 mod boxing;
-mod union_objects;
 mod checked_conversion;
-mod floating_conversion;
 mod class_dispatch;
 mod compiler;
 mod demand_entry;
 mod enum_queries;
 mod erased_values;
 mod fault_details;
+mod floating_conversion;
 mod function_invocation;
 mod inlining;
 mod inspection;
@@ -20,6 +19,7 @@ mod limits;
 mod linking;
 mod load_context;
 mod memory_views;
+mod union_objects;
 // Qualified in focused consumers; not wired into ordinary compilation yet.
 mod frame_cleanup;
 #[allow(dead_code)]
@@ -33,10 +33,10 @@ mod native_layout;
 mod native_memory_profile;
 mod native_raven;
 mod reflection_arrays;
-mod reflection_enums;
 mod reflection_collections;
 mod reflection_construction;
 mod reflection_constructors;
+mod reflection_enums;
 mod reflection_fields;
 mod reflection_metadata;
 mod reflection_properties;
@@ -213,9 +213,7 @@ fn run_internal(
         if args.iter().filter(|a| *a == "--jit-demand").count() != 1
             || !args.iter().any(|a| a == "--jit-run")
         {
-            return Err(
-                "--jit-demand requires a single policy flag with --jit-run".into(),
-            );
+            return Err("--jit-demand requires a single policy flag with --jit-run".into());
         }
         args.retain(|a| a != "--jit-demand");
     }
@@ -716,7 +714,10 @@ fn run_internal(
         return Err("--bind-file-watch requires --reference-arena".into());
     }
     if bind_storage
-        && !(compile_system && native_gc && reference_arena && target == compiler::Target::MacosArm64)
+        && !(compile_system
+            && native_gc
+            && reference_arena
+            && target == compiler::Target::MacosArm64)
     {
         return Err("--bind-storage requires the macOS ARM64 managed storage host, --compile-system, --native-gc and --reference-arena".into());
     }

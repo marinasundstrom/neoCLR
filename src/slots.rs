@@ -1020,7 +1020,7 @@ mod tests {
                 &heap,
                 &crate::Limits {
                     array_elements: 0,
-                    ..limits.clone()
+                    ..limits
                 }
             )
             .is_err()
@@ -1032,7 +1032,7 @@ mod tests {
                 &heap,
                 &crate::Limits {
                     array_elements: 1,
-                    ..limits.clone()
+                    ..limits
                 }
             )
             .is_err()
