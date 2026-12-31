@@ -44,6 +44,15 @@ neoclr run bin/neoclr/Trip.dll
 
 The program prints `10 m/s`. The runtime finds Neo.Units in the installed SDK. Explore the [units guide](../features/units/) for other conversions and display formats.
 
+## Choose a project or assembly reference
+
+| What you have | What to put in the app project | What Raven does when you build |
+| --- | --- | --- |
+| The library’s source and its `.rvnproj` | `ProjectReference` to the project file | Builds the library and uses its output to compile your app. |
+| A compiled assembly such as `ParcelTools.dll` | `Reference` with a `HintPath` to the DLL | Reads the assembly’s public types and members. The library supplier provides the build. |
+
+Choose one reference for each private library. Your Raven source uses the same namespace and types either way. When you launch the app, pass the compiled DLL to `neoclr run --module` in both cases. The examples below show the paths for each layout.
+
 ## Reference a third-party DLL
 
 Choose a managed library built for neoCLR or verified to work with its supported assembly format and APIs. A DLL built for .NET can depend on runtime features or libraries outside that profile.
