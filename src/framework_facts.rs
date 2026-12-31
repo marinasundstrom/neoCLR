@@ -21,8 +21,13 @@ static CALLS: AtomicU64 = AtomicU64::new(0);
 static BYTES: AtomicU64 = AtomicU64::new(0);
 // Diagnostic scopes are thread-local. Nested scopes charge only the innermost site.
 thread_local! {static SITE: std::cell::Cell<usize> = const {std::cell::Cell::new(0)};}
-static SITE_CALLS: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
-static SITE_BYTES: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
+thread_local! {static IDENTITY_ALLOC: std::cell::Cell<(u64,u64)> = const {std::cell::Cell::new((0,0))};}
+pub(crate) fn identity_allocations() -> (u64, u64) {
+    IDENTITY_ALLOC.get()
+}
+const SITES: usize = 8;
+static SITE_CALLS: [AtomicU64; SITES] = [const { AtomicU64::new(0) }; SITES];
+static SITE_BYTES: [AtomicU64; SITES] = [const { AtomicU64::new(0) }; SITES];
 static BLOCKS: AtomicU64 = AtomicU64::new(0);
 static INSTRUCTIONS: AtomicU64 = AtomicU64::new(0);
 static CALLBACKS: AtomicU64 = AtomicU64::new(0);
@@ -36,6 +41,18 @@ impl Drop for Scope {
 }
 pub(crate) fn allocation_scope(site: usize) -> Scope {
     Scope(COUNT.load(Relaxed).then(|| SITE.replace(site)))
+}
+// Keep the coarse allocation groups recoverable by subdividing only their own scopes.
+pub(crate) fn allocation_subscope(parent: usize, child: usize) -> Scope {
+    static DETAIL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if COUNT.load(Relaxed)
+        && *DETAIL.get_or_init(|| std::env::var_os("NEOCLR_WARM_ALLOC_DETAIL").is_some())
+        && SITE.get() == parent
+    {
+        Scope(Some(SITE.replace(child)))
+    } else {
+        Scope(None)
+    }
 }
 pub(crate) fn scalar_progress(blocks: usize, instructions: usize, callbacks: usize) {
     if COUNT.load(Relaxed) {
@@ -67,6 +84,7 @@ pub fn start_sampling() {
                 if unsafe { libc::sigwait(&signals, &mut signal) } != 0 {
                     break;
                 }
+                crate::identity_audit::snapshot();
                 crate::warm_profile::snapshot();
                 eprintln!(
                     "SCALAR_PROGRESS {} {} {}",
@@ -74,7 +92,7 @@ pub fn start_sampling() {
                     INSTRUCTIONS.load(Relaxed),
                     CALLBACKS.load(Relaxed)
                 );
-                for i in 0..4 {
+                for i in 0..SITES {
                     eprintln!(
                         "ALLOC_SITE {i} {} {}",
                         SITE_CALLS[i].load(Relaxed),
@@ -90,6 +108,10 @@ pub struct Allocator;
 fn count(n: usize) {
     if COUNT.load(Relaxed) {
         let site = SITE.try_with(|v| v.get()).unwrap_or(0);
+        if site == 1 {
+            let (calls, bytes) = IDENTITY_ALLOC.get();
+            IDENTITY_ALLOC.set((calls + 1, bytes + n as u64));
+        }
         SITE_CALLS[site].fetch_add(1, Relaxed);
         SITE_BYTES[site].fetch_add(n as u64, Relaxed);
         CALLS.fetch_add(1, Relaxed);
@@ -268,6 +290,7 @@ impl Drop for CloneScope {
     }
 }
 pub(crate) fn clone_for_mapping(row: &Function) -> Function {
+    let _scope = allocation_subscope(3, 4);
     identity_result(3);
     if CLONE_DETAIL.get() {
         record_operation(2, || row.clone())

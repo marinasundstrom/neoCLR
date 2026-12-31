@@ -392,7 +392,7 @@ fn resolve_candidates<'m, const BORROW: bool>(
     }
     #[cfg(feature = "experimental-entry-tier")]
     if let Some(MethodView::Owned(method)) = &found {
-        crate::entry_tier::materialized(method);
+        crate::entry_tier::materialized(method, "resolve");
     }
     found.ok_or_else(|| {
         Fault::new(format!(
@@ -2210,6 +2210,8 @@ impl Frame {
         start: usize,
         slots: &mut crate::slots::FrameSlotPool,
     ) -> Result<Self, Fault> {
+        #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+        let _scope = crate::framework_facts::allocation_subscope(0, 5);
         let args = &mut operands[start..];
         if function.is_abstract {
             return Err(Fault::new("cannot invoke an abstract method body"));
@@ -2959,6 +2961,8 @@ impl CallTargets {
         if self.checked.contains_key(target) {
             return Ok(());
         }
+        #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+        let _scope = crate::framework_facts::allocation_subscope(0, 6);
         callee.map_type_uses(|ty, is_token| {
             if is_token {
                 crate::type_identity::describe_token(module, ty)?;
@@ -3906,6 +3910,16 @@ fn interpret_instructions_with_dispatch(
         let mut suspension = false;
         #[cfg(feature = "experimental-entry-tier")]
         let native_body = {
+            #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+            if frames.last().unwrap().native_body.is_none() {
+                crate::identity_audit::site(
+                    frames
+                        .iter()
+                        .rev()
+                        .nth(1)
+                        .map(|p| (&*p.function, p.trace_pc)),
+                );
+            }
             let frame = frames.last_mut().unwrap();
             if frame.native_body.is_none() {
                 frame.native_body = Some(crate::entry_tier::prepare(module, &function)?);
@@ -4981,7 +4995,7 @@ fn interpret_instructions_with_dispatch(
                     let callee = call_targets.constructor(module, target)?;
                     #[cfg(feature = "experimental-entry-tier")]
                     if let Some(call) = descriptor {
-                        call.check(&callee)?;
+                        call.check_resolved(&callee, &function, pc)?;
                     }
                     crate::access::check_call(module, Some(&function), &callee)?;
                     let owner = callee
@@ -5125,7 +5139,7 @@ fn interpret_instructions_with_dispatch(
                     call_targets.validate(module, target, &callee)?;
                     #[cfg(feature = "experimental-entry-tier")]
                     if let Some(call) = descriptor {
-                        call.check(&callee)?;
+                        call.check_resolved(&callee, &function, pc)?;
                     }
                     if callee.receiver_byref && callee.name.ends_with("..ctor") {
                         check_constructor_body(module, target, &callee)?;
@@ -5782,7 +5796,7 @@ fn interpret_instructions_with_dispatch(
                             #[cfg(feature = "experimental-entry-tier")]
                             let adapter_frame = {
                                 let mut frame = adapter_frame;
-                                crate::entry_tier::materialized(&frame.function);
+                                crate::entry_tier::materialized(&frame.function, "adapter");
                                 frame.native_body = Some(None);
                                 frame
                             };

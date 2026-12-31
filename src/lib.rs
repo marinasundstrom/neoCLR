@@ -115,6 +115,8 @@ pub mod entry_tier;
 #[cfg(all(feature = "experimental-framework-facts", target_os = "macos"))]
 #[doc(hidden)]
 pub mod framework_facts;
+#[cfg(all(feature = "experimental-framework-facts", target_os = "macos"))]
+mod identity_audit;
 mod workers;
 
 pub use type_identity::{

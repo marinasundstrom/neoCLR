@@ -1,0 +1,2253 @@
+{
+  "fingerprints": {
+    "inputs": {
+      "ShippingQuotes.dll": "fecc5191981c1cea73e6ee188a1143922507e74cfd8e3942673b20c78ec21485",
+      "neoclr-jit-host.dylib": "29c475a2e3ee6652f27ef400c9c41dfab15d507d7ea451e3497838c51606c5c5",
+      "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+      "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+      "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+      "System.Data.PostgreSql.dll": "c97f08d2826bfeae1b28e65a9cc4ee369f3bf7a7b34bbc82d0a1faff5266875c",
+      "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+      "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+      "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+      "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+      "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+      "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+      "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+      "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+      "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+      "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+      "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+      "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+      "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+      "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+      "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+      "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+      "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+      "Neo.Units.dll": "60eefa59d120237133834fbdafb095abfd7100f5dde12fb8b2b53a1bae130872",
+      "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+      "ShippingQuotes.reflection.json": "604136a0c430c386c6e68f8b508fc804c480511cf3c2f74efe9d6104c7f8ed82"
+    },
+    "assets": {
+      "quote.html": "db80502050dc57a50045cd5b7c0a7db0217d5c36f8106b35e07dae93e645674d",
+      "resources/en.json": "5b3b189160971f96eb6eebf4559f5357a70cd7808a587cec326bcd8dc0fd8ae4",
+      "resources/sv.json": "ed45de1af81f29c83ea62bb6c080a7577284e711a453e046c105bd6bb0f645a6",
+      "public/shipping.css": "a9a46047c5622f884d3e27001d224dfa8880fdb7f110a3cdb58a8cc17a872294",
+      "account/login.html": "811a4bd8a2385a4fb955618c8821695ba7422b4644105639f0619132515e6c39",
+      "account/account.html": "8132082867dd75ae45fb116c434419eb13e877e8df4b3b31223089134c2a6991"
+    }
+  },
+  "runs": {
+    "cont-control-audit-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 808.125,
+      "process_cpu_s": 20.493164999999998,
+      "sustained_cpu_s": null,
+      "sustained_requests": 6,
+      "requests_per_s": 1.7496859232844735,
+      "warm_home_ms": 310.26970799999987,
+      "warm_quote_ms": 820.0864580000004,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.909999999999998,
+      "batch_elapsed_s": 4.924181084000002,
+      "concurrent_seconds": [
+        0.40264758400000034,
+        2.103207417,
+        0.8475127919999998,
+        2.175094083000001
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.249552041,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 7.061935375,
+          "compiled": 1304
+        },
+        "listener_announcement": {
+          "seconds": 7.061939083,
+          "compiled": 1304
+        },
+        "first_page": {
+          "seconds": 7.804274416,
+          "compiled": 1870
+        },
+        "first_quote": {
+          "seconds": 8.99181825,
+          "compiled": 2488
+        },
+        "repeat_page": {
+          "seconds": 9.2990265,
+          "compiled": 2489
+        },
+        "repeat_quote": {
+          "seconds": 10.151202374999999,
+          "compiled": 2489
+        },
+        "sustained": {
+          "seconds": 13.5810385,
+          "compiled": 2489
+        },
+        "route_start": {
+          "seconds": 13.581588291,
+          "compiled": 2489
+        },
+        "route_end": {
+          "seconds": 18.513949916,
+          "compiled": 2489
+        }
+      },
+      "batch_allocations": [
+        31851572,
+        5634554135
+      ],
+      "batch_identity_audit": {
+        "adapter": {
+          "requests": 12,
+          "distinct": 2,
+          "generic_requests": 0,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 36,
+          "requested_bytes": 10752,
+          "serialization_thread_cpu_ns": 6500
+        },
+        "check": {
+          "requests": 183621,
+          "distinct": 1443,
+          "generic_requests": 81903,
+          "located": 183621,
+          "distinct_site_target": 3147,
+          "allocation_calls": 610745,
+          "requested_bytes": 240405838,
+          "serialization_thread_cpu_ns": 128114429
+        },
+        "dispatch": {
+          "requests": 18828,
+          "distinct": 131,
+          "generic_requests": 17292,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 59430,
+          "requested_bytes": 20872062,
+          "serialization_thread_cpu_ns": 11599024
+        },
+        "prepare": {
+          "requests": 188226,
+          "distinct": 1547,
+          "generic_requests": 90014,
+          "located": 188094,
+          "distinct_site_target": 3341,
+          "allocation_calls": 631371,
+          "requested_bytes": 250629627,
+          "serialization_thread_cpu_ns": 120620872
+        },
+        "prepare-materialized": {
+          "requests": 188226,
+          "distinct": 1547,
+          "generic_requests": 90014,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 631371,
+          "requested_bytes": 250629627,
+          "serialization_thread_cpu_ns": 116677798
+        },
+        "resolve": {
+          "requests": 63258,
+          "distinct": 1637,
+          "generic_requests": 47288,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 240698,
+          "requested_bytes": 110724793,
+          "serialization_thread_cpu_ns": 52674128
+        }
+      },
+      "batch_allocator_sites": {
+        "0": [
+          23613599,
+          3397738905
+        ],
+        "1": [
+          2173758,
+          873320056
+        ],
+        "2": [
+          0,
+          0
+        ],
+        "3": [
+          6064176,
+          1363488146
+        ]
+      }
+    },
+    "direct-control-alloc-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 737.859375,
+      "process_cpu_s": 21.248833,
+      "sustained_cpu_s": 3.459999999999999,
+      "sustained_requests": 6,
+      "requests_per_s": 1.6894798063518235,
+      "warm_home_ms": 323.27370800000034,
+      "warm_quote_ms": 852.8041250000005,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.83,
+      "batch_elapsed_s": 4.957073833999999,
+      "concurrent_seconds": [
+        0.7825212919999984,
+        2.671941209,
+        1.4731218750000004,
+        2.7549900830000027
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.6159849170000005,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 7.324551292000001,
+          "compiled": 1304
+        },
+        "listener_announcement": {
+          "seconds": 7.324555500000001,
+          "compiled": 1304
+        },
+        "first_page": {
+          "seconds": 8.129432207999999,
+          "compiled": 1870
+        },
+        "first_quote": {
+          "seconds": 9.615521832999999,
+          "compiled": 2488
+        },
+        "repeat_page": {
+          "seconds": 9.924239292,
+          "compiled": 2489
+        },
+        "repeat_quote": {
+          "seconds": 10.6718995,
+          "compiled": 2489
+        },
+        "sustained": {
+          "seconds": 14.227287417,
+          "compiled": 2489
+        },
+        "route_start": {
+          "seconds": 14.23156875,
+          "compiled": 2489
+        },
+        "route_end": {
+          "seconds": 19.196738208,
+          "compiled": 2489
+        }
+      },
+      "batch_allocations": [
+        30332823,
+        5563725453
+      ],
+      "batch_allocator_sites": {
+        "0": [
+          22098302,
+          3329821691
+        ],
+        "1": [
+          2172461,
+          872698402
+        ],
+        "2": [
+          3180,
+          320544
+        ],
+        "3": [
+          6058864,
+          1360877050
+        ]
+      }
+    },
+    "direct-control-audit-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 810.921875,
+      "process_cpu_s": 20.326929000000003,
+      "sustained_cpu_s": null,
+      "sustained_requests": 6,
+      "requests_per_s": 1.7600030718389628,
+      "warm_home_ms": 318.5674999999986,
+      "warm_quote_ms": 824.7089999999986,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.899999999999999,
+      "batch_elapsed_s": 4.926301000000002,
+      "concurrent_seconds": [
+        0.5894695829999996,
+        2.267248582999997,
+        1.2713479579999998,
+        2.3371752500000014
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.192023292,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 6.796037625,
+          "compiled": 1304
+        },
+        "listener_announcement": {
+          "seconds": 6.796041125,
+          "compiled": 1304
+        },
+        "first_page": {
+          "seconds": 7.483065584,
+          "compiled": 1870
+        },
+        "first_quote": {
+          "seconds": 8.648455584,
+          "compiled": 2488
+        },
+        "repeat_page": {
+          "seconds": 8.946745917,
+          "compiled": 2489
+        },
+        "repeat_quote": {
+          "seconds": 9.772001709,
+          "compiled": 2489
+        },
+        "sustained": {
+          "seconds": 13.181689834,
+          "compiled": 2489
+        },
+        "route_start": {
+          "seconds": 13.182279,
+          "compiled": 2489
+        },
+        "route_end": {
+          "seconds": 18.116958584,
+          "compiled": 2489
+        }
+      },
+      "batch_allocations": [
+        31850319,
+        5633955035
+      ],
+      "batch_identity_audit": {
+        "adapter": {
+          "requests": 12,
+          "distinct": 2,
+          "generic_requests": 0,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 36,
+          "requested_bytes": 10752,
+          "serialization_thread_cpu_ns": 6540
+        },
+        "check": {
+          "requests": 183627,
+          "distinct": 1443,
+          "generic_requests": 81909,
+          "located": 183627,
+          "distinct_site_target": 3147,
+          "allocation_calls": 610769,
+          "requested_bytes": 240418044,
+          "serialization_thread_cpu_ns": 130503350
+        },
+        "dispatch": {
+          "requests": 18828,
+          "distinct": 131,
+          "generic_requests": 17292,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 59430,
+          "requested_bytes": 20872062,
+          "serialization_thread_cpu_ns": 11680417
+        },
+        "prepare": {
+          "requests": 188233,
+          "distinct": 1547,
+          "generic_requests": 90020,
+          "located": 188101,
+          "distinct_site_target": 3341,
+          "allocation_calls": 631398,
+          "requested_bytes": 250642783,
+          "serialization_thread_cpu_ns": 121572503
+        },
+        "prepare-materialized": {
+          "requests": 188233,
+          "distinct": 1547,
+          "generic_requests": 90020,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 631398,
+          "requested_bytes": 250642783,
+          "serialization_thread_cpu_ns": 117352971
+        },
+        "resolve": {
+          "requests": 63259,
+          "distinct": 1637,
+          "generic_requests": 47288,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 240701,
+          "requested_bytes": 110725743,
+          "serialization_thread_cpu_ns": 54547231
+        }
+      },
+      "batch_allocator_sites": {
+        "0": [
+          23608740,
+          3396666650
+        ],
+        "1": [
+          2173851,
+          873362032
+        ],
+        "2": [
+          3180,
+          320544
+        ],
+        "3": [
+          6064580,
+          1363606494
+        ]
+      }
+    },
+    "direct-control-clean-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 806.671875,
+      "process_cpu_s": 19.408011,
+      "sustained_cpu_s": 3.110000000000001,
+      "sustained_requests": 6,
+      "requests_per_s": 1.8691166137603081,
+      "warm_home_ms": 316.2744590000006,
+      "warm_quote_ms": 745.7469169999999,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.329999999999998,
+      "batch_elapsed_s": 4.3576105,
+      "concurrent_seconds": [
+        0.36442095900000027,
+        1.8463429579999975,
+        1.0071454160000002,
+        1.9229077089999969
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.8633753340000005,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 7.336828499999999,
+          "compiled": 1304
+        },
+        "listener_announcement": {
+          "seconds": 7.336832417,
+          "compiled": 1304
+        },
+        "first_page": {
+          "seconds": 8.079710209,
+          "compiled": 1870
+        },
+        "first_quote": {
+          "seconds": 9.285794625,
+          "compiled": 2488
+        },
+        "repeat_page": {
+          "seconds": 9.594968125,
+          "compiled": 2489
+        },
+        "repeat_quote": {
+          "seconds": 10.373710667,
+          "compiled": 2489
+        },
+        "sustained": {
+          "seconds": 13.59699125,
+          "compiled": 2489
+        },
+        "route_start": {
+          "seconds": 13.601512375,
+          "compiled": 2489
+        },
+        "route_end": {
+          "seconds": 17.966815,
+          "compiled": 2489
+        }
+      }
+    },
+    "direct-control-home-home": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 760.0,
+      "process_cpu_s": 24.32517,
+      "sustained_cpu_s": 3.4899999999999984,
+      "sustained_requests": 6,
+      "requests_per_s": 1.7013841382955213,
+      "warm_home_ms": 330.80650000000134,
+      "warm_quote_ms": 848.5191249999992,
+      "batch_requests": 6,
+      "batch_cpu_s": 1.7199999999999989,
+      "batch_elapsed_s": 1.737549125000001,
+      "concurrent_seconds": [
+        0.46713733300000015,
+        2.1943850000000005,
+        1.1891965000000013,
+        2.2699765419999984
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 9.878333917,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 15.59564725,
+          "compiled": 1304
+        },
+        "listener_announcement": {
+          "seconds": 15.59565625,
+          "compiled": 1304
+        },
+        "first_page": {
+          "seconds": 17.531776417,
+          "compiled": 1870
+        },
+        "first_quote": {
+          "seconds": 21.123450792,
+          "compiled": 2488
+        },
+        "repeat_page": {
+          "seconds": 21.92248225,
+          "compiled": 2489
+        },
+        "repeat_quote": {
+          "seconds": 23.894385375,
+          "compiled": 2489
+        },
+        "sustained": {
+          "seconds": 27.42974925,
+          "compiled": 2489
+        },
+        "route_start": {
+          "seconds": 27.435729959,
+          "compiled": 2489
+        },
+        "route_end": {
+          "seconds": 29.182161542,
+          "compiled": 2489
+        }
+      }
+    },
+    "direct-control-quote-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 790.28125,
+      "process_cpu_s": 25.635493,
+      "sustained_cpu_s": 4.75,
+      "sustained_requests": 6,
+      "requests_per_s": 0.7350024134741379,
+      "warm_home_ms": 447.7589169999998,
+      "warm_quote_ms": 2216.558667000001,
+      "batch_requests": 6,
+      "batch_cpu_s": 6.710000000000001,
+      "batch_elapsed_s": 8.314554584,
+      "concurrent_seconds": [
+        1.0260130409999988,
+        9.118894290999997,
+        4.10633125,
+        9.296617874999999
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 5.438203584,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 7.929371125,
+          "compiled": 1304
+        },
+        "listener_announcement": {
+          "seconds": 7.929375083999999,
+          "compiled": 1304
+        },
+        "first_page": {
+          "seconds": 8.70052725,
+          "compiled": 1870
+        },
+        "first_quote": {
+          "seconds": 9.884966042,
+          "compiled": 2488
+        },
+        "repeat_page": {
+          "seconds": 10.178465459000002,
+          "compiled": 2489
+        },
+        "repeat_quote": {
+          "seconds": 11.133274709,
+          "compiled": 2489
+        },
+        "sustained": {
+          "seconds": 19.30214025,
+          "compiled": 2489
+        },
+        "route_start": {
+          "seconds": 19.321995417,
+          "compiled": 2489
+        },
+        "route_end": {
+          "seconds": 27.66437825,
+          "compiled": 2489
+        }
+      }
+    },
+    "direct-control-repeat-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 805.109375,
+      "process_cpu_s": 20.062448999999997,
+      "sustained_cpu_s": 3.3100000000000005,
+      "sustained_requests": 6,
+      "requests_per_s": 1.7612035048890238,
+      "warm_home_ms": 298.95729200000073,
+      "warm_quote_ms": 829.3860829999993,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.570000000000002,
+      "batch_elapsed_s": 4.652515333,
+      "concurrent_seconds": [
+        0.7178230419999991,
+        2.1654531250000026,
+        1.0416937500000003,
+        2.229394666000001
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.750445792,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 7.384880459,
+          "compiled": 1304
+        },
+        "listener_announcement": {
+          "seconds": 7.38488375,
+          "compiled": 1304
+        },
+        "first_page": {
+          "seconds": 8.115983834,
+          "compiled": 1870
+        },
+        "first_quote": {
+          "seconds": 9.328158708999998,
+          "compiled": 2488
+        },
+        "repeat_page": {
+          "seconds": 9.648910249999998,
+          "compiled": 2489
+        },
+        "repeat_quote": {
+          "seconds": 10.567815542,
+          "compiled": 2489
+        },
+        "sustained": {
+          "seconds": 13.979477042,
+          "compiled": 2489
+        },
+        "route_start": {
+          "seconds": 13.984196958999998,
+          "compiled": 2489
+        },
+        "route_end": {
+          "seconds": 18.645639792,
+          "compiled": 2489
+        }
+      }
+    },
+    "direct-reuse-alloc-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 638.625,
+      "process_cpu_s": 34.346319,
+      "sustained_cpu_s": 5.41,
+      "sustained_requests": 6,
+      "requests_per_s": 0.5220247119973352,
+      "warm_home_ms": 1264.942374999997,
+      "warm_quote_ms": 3063.661207999999,
+      "batch_requests": 6,
+      "batch_cpu_s": 8.630000000000003,
+      "batch_elapsed_s": 20.863222082999997,
+      "concurrent_seconds": [
+        2.980211957999998,
+        9.695418290999996,
+        5.9666951669999975,
+        9.890855291999998
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 25.038991958,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 42.80836075,
+          "compiled": 1304
+        },
+        "listener_announcement": {
+          "seconds": 42.808386417,
+          "compiled": 1304
+        },
+        "first_page": {
+          "seconds": 44.366988042,
+          "compiled": 1870
+        },
+        "first_quote": {
+          "seconds": 46.728445,
+          "compiled": 2486
+        },
+        "repeat_page": {
+          "seconds": 47.181365750000005,
+          "compiled": 2487
+        },
+        "repeat_quote": {
+          "seconds": 49.201457292,
+          "compiled": 2489
+        },
+        "sustained": {
+          "seconds": 60.705041042000005,
+          "compiled": 2489
+        },
+        "route_start": {
+          "seconds": 60.719092542,
+          "compiled": 2489
+        },
+        "route_end": {
+          "seconds": 81.59759625,
+          "compiled": 2489
+        }
+      },
+      "batch_allocations": [
+        28717679,
+        4945026395
+      ],
+      "batch_allocator_sites": {
+        "0": [
+          22075100,
+          3325945581
+        ],
+        "1": [
+          585162,
+          259172190
+        ],
+        "2": [
+          3180,
+          320544
+        ],
+        "3": [
+          6054237,
+          1359588080
+        ]
+      }
+    },
+    "direct-reuse-audit-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 818.109375,
+      "process_cpu_s": 17.921389,
+      "sustained_cpu_s": 2.880000000000001,
+      "sustained_requests": 6,
+      "requests_per_s": 2.0839687759347316,
+      "warm_home_ms": 273.1385829999997,
+      "warm_quote_ms": 689.703999999999,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.140000000000001,
+      "batch_elapsed_s": 4.145984792,
+      "concurrent_seconds": [
+        0.3724690839999987,
+        1.8424560829999983,
+        1.0435542079999998,
+        1.907265332999998
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.131782959000001,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 6.303655709,
+          "compiled": 1304
+        },
+        "listener_announcement": {
+          "seconds": 6.303658834,
+          "compiled": 1304
+        },
+        "first_page": {
+          "seconds": 6.999179584,
+          "compiled": 1870
+        },
+        "first_quote": {
+          "seconds": 8.071740542,
+          "compiled": 2488
+        },
+        "repeat_page": {
+          "seconds": 8.350966042,
+          "compiled": 2489
+        },
+        "repeat_quote": {
+          "seconds": 9.056551042,
+          "compiled": 2489
+        },
+        "sustained": {
+          "seconds": 11.9399275,
+          "compiled": 2489
+        },
+        "route_start": {
+          "seconds": 11.944039459,
+          "compiled": 2489
+        },
+        "route_end": {
+          "seconds": 16.098457125,
+          "compiled": 2489
+        }
+      },
+      "batch_allocations": [
+        29311675,
+        4974552405
+      ],
+      "batch_identity_audit": {
+        "adapter": {
+          "requests": 12,
+          "distinct": 2,
+          "generic_requests": 0,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 36,
+          "requested_bytes": 10752,
+          "serialization_thread_cpu_ns": 6540
+        },
+        "check": {
+          "requests": 18029,
+          "distinct": 1443,
+          "generic_requests": 13983,
+          "located": 18029,
+          "distinct_site_target": 1952,
+          "allocation_calls": 74600,
+          "requested_bytes": 36971827,
+          "serialization_thread_cpu_ns": 14802340
+        },
+        "dispatch": {
+          "requests": 18828,
+          "distinct": 131,
+          "generic_requests": 17292,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 59430,
+          "requested_bytes": 20872062,
+          "serialization_thread_cpu_ns": 11882612
+        },
+        "prepare": {
+          "requests": 56529,
+          "distinct": 1547,
+          "generic_requests": 40682,
+          "located": 56397,
+          "distinct_site_target": 2762,
+          "allocation_calls": 203319,
+          "requested_bytes": 87100999,
+          "serialization_thread_cpu_ns": 43531650
+        },
+        "resolve": {
+          "requests": 63227,
+          "distinct": 1637,
+          "generic_requests": 47261,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 240582,
+          "requested_bytes": 110670704,
+          "serialization_thread_cpu_ns": 53608315
+        }
+      },
+      "batch_allocator_sites": {
+        "0": [
+          22669026,
+          3355907543
+        ],
+        "1": [
+          577978,
+          255631362
+        ],
+        "2": [
+          3180,
+          320544
+        ],
+        "3": [
+          6061447,
+          1362686115
+        ]
+      }
+    },
+    "direct-reuse-clean-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 801.609375,
+      "process_cpu_s": 19.438556,
+      "sustained_cpu_s": 3.2700000000000014,
+      "sustained_requests": 6,
+      "requests_per_s": 1.5120829124173336,
+      "warm_home_ms": 294.9650409999993,
+      "warm_quote_ms": 752.9042920000002,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.8100000000000005,
+      "batch_elapsed_s": 4.947910541000002,
+      "concurrent_seconds": [
+        1.037371750000002,
+        1.9604814580000003,
+        0.7168129999999984,
+        2.022286790999999
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.175504791,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 6.413158833,
+          "compiled": 1304
+        },
+        "listener_announcement": {
+          "seconds": 6.413162915999999,
+          "compiled": 1304
+        },
+        "first_page": {
+          "seconds": 7.165600124999999,
+          "compiled": 1870
+        },
+        "first_quote": {
+          "seconds": 8.385631666,
+          "compiled": 2488
+        },
+        "repeat_page": {
+          "seconds": 8.810436125,
+          "compiled": 2489
+        },
+        "repeat_quote": {
+          "seconds": 9.637344333,
+          "compiled": 2489
+        },
+        "sustained": {
+          "seconds": 13.609806666,
+          "compiled": 2489
+        },
+        "route_start": {
+          "seconds": 13.614452958000001,
+          "compiled": 2489
+        },
+        "route_end": {
+          "seconds": 18.570651374999997,
+          "compiled": 2489
+        }
+      }
+    },
+    "direct-reuse-detail-quote": {
+      "executable": "bb95b39211911a7ef2f2e2ca0f199e904156b5956f6a53164888cc2e1e1256ac",
+      "peak_mib": 822.25,
+      "process_cpu_s": 17.565094000000002,
+      "sustained_cpu_s": 2.75,
+      "sustained_requests": 6,
+      "requests_per_s": 2.1803845131927915,
+      "warm_home_ms": 254.96466599999934,
+      "warm_quote_ms": 660.4501670000004,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.08,
+      "batch_elapsed_s": 4.0999947080000005,
+      "concurrent_seconds": [
+        0.9830764169999995,
+        1.8053164580000018,
+        0.3546903340000007,
+        1.8674443749999998
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.160467125,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 6.429062084,
+          "compiled": 1304
+        },
+        "listener_announcement": {
+          "seconds": 6.4290655,
+          "compiled": 1304
+        },
+        "first_page": {
+          "seconds": 7.083215417,
+          "compiled": 1870
+        },
+        "first_quote": {
+          "seconds": 8.111972417,
+          "compiled": 2488
+        },
+        "repeat_page": {
+          "seconds": 8.368999959,
+          "compiled": 2489
+        },
+        "repeat_quote": {
+          "seconds": 9.03181925,
+          "compiled": 2489
+        },
+        "sustained": {
+          "seconds": 11.787428375,
+          "compiled": 2489
+        },
+        "route_start": {
+          "seconds": 11.791064875,
+          "compiled": 2489
+        },
+        "route_end": {
+          "seconds": 15.898169667,
+          "compiled": 2489
+        }
+      },
+      "batch_allocations": [
+        28716906,
+        4937690742
+      ],
+      "batch_allocator_sites": {
+        "0": [
+          16489122,
+          2633590609
+        ],
+        "1": [
+          553363,
+          246107937
+        ],
+        "2": [
+          3180,
+          320544
+        ],
+        "3": [
+          3260806,
+          519533385
+        ],
+        "4": [
+          2798462,
+          841523324
+        ],
+        "5": [
+          1093275,
+          91700379
+        ],
+        "6": [
+          1385596,
+          282029734
+        ],
+        "7": [
+          3133304,
+          322895712
+        ]
+      }
+    },
+    "direct-reuse-home-home": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 733.875,
+      "process_cpu_s": 21.956844,
+      "sustained_cpu_s": 4.290000000000001,
+      "sustained_requests": 6,
+      "requests_per_s": 1.0803886508455178,
+      "warm_home_ms": 633.671542,
+      "warm_quote_ms": 1567.0027500000003,
+      "batch_requests": 6,
+      "batch_cpu_s": 2.460000000000001,
+      "batch_elapsed_s": 3.4845904169999997,
+      "concurrent_seconds": [
+        0.9059880420000006,
+        4.354623708999998,
+        1.895484917000001,
+        4.46993625
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 5.001630459,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 7.700925375,
+          "compiled": 1304
+        },
+        "listener_announcement": {
+          "seconds": 7.700928917,
+          "compiled": 1304
+        },
+        "first_page": {
+          "seconds": 8.584938459,
+          "compiled": 1870
+        },
+        "first_quote": {
+          "seconds": 11.531648042,
+          "compiled": 2488
+        },
+        "repeat_page": {
+          "seconds": 12.253587417,
+          "compiled": 2495
+        },
+        "repeat_quote": {
+          "seconds": 14.2339485,
+          "compiled": 2495
+        },
+        "sustained": {
+          "seconds": 19.803324542,
+          "compiled": 2495
+        },
+        "route_start": {
+          "seconds": 19.814748167,
+          "compiled": 2495
+        },
+        "route_end": {
+          "seconds": 23.31517875,
+          "compiled": 2495
+        }
+      }
+    },
+    "direct-reuse-quote-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 818.734375,
+      "process_cpu_s": 20.73685,
+      "sustained_cpu_s": 3.120000000000001,
+      "sustained_requests": 6,
+      "requests_per_s": 1.7978692548929893,
+      "warm_home_ms": 284.14358300000055,
+      "warm_quote_ms": 766.3500420000009,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.270000000000001,
+      "batch_elapsed_s": 4.382292291000001,
+      "concurrent_seconds": [
+        0.6593781249999999,
+        2.291673124999999,
+        1.2102610000000027,
+        2.3546843330000016
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 5.577297958,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 8.389809333,
+          "compiled": 1304
+        },
+        "listener_announcement": {
+          "seconds": 8.389813250000001,
+          "compiled": 1304
+        },
+        "first_page": {
+          "seconds": 9.288364333,
+          "compiled": 1870
+        },
+        "first_quote": {
+          "seconds": 10.767490666,
+          "compiled": 2488
+        },
+        "repeat_page": {
+          "seconds": 11.101979958000001,
+          "compiled": 2489
+        },
+        "repeat_quote": {
+          "seconds": 11.896837041000001,
+          "compiled": 2489
+        },
+        "sustained": {
+          "seconds": 15.244656458000001,
+          "compiled": 2489
+        },
+        "route_start": {
+          "seconds": 15.248879333000001,
+          "compiled": 2489
+        },
+        "route_end": {
+          "seconds": 19.639635457999997,
+          "compiled": 2489
+        }
+      }
+    },
+    "direct-reuse-repeat-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 735.5,
+      "process_cpu_s": 20.144457,
+      "sustained_cpu_s": 3.3099999999999987,
+      "sustained_requests": 6,
+      "requests_per_s": 1.6811856507331375,
+      "warm_home_ms": 323.3641250000012,
+      "warm_quote_ms": 892.6258750000002,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.400000000000002,
+      "batch_elapsed_s": 4.514499707999999,
+      "concurrent_seconds": [
+        1.0456201249999992,
+        1.9734876670000006,
+        0.6479183749999997,
+        2.0402218330000004
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.848970542,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 7.243535875,
+          "compiled": 1304
+        },
+        "listener_announcement": {
+          "seconds": 7.243539583,
+          "compiled": 1304
+        },
+        "first_page": {
+          "seconds": 8.150798292000001,
+          "compiled": 1870
+        },
+        "first_quote": {
+          "seconds": 9.687473583000001,
+          "compiled": 2488
+        },
+        "repeat_page": {
+          "seconds": 10.108085333,
+          "compiled": 2489
+        },
+        "repeat_quote": {
+          "seconds": 10.944100833,
+          "compiled": 2489
+        },
+        "sustained": {
+          "seconds": 14.518276167000002,
+          "compiled": 2489
+        },
+        "route_start": {
+          "seconds": 14.522280042,
+          "compiled": 2489
+        },
+        "route_end": {
+          "seconds": 19.044253417,
+          "compiled": 2489
+        }
+      }
+    },
+    "src-control-alloc-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 746.1875,
+      "process_cpu_s": 18.089238,
+      "sustained_cpu_s": 2.860000000000001,
+      "sustained_requests": 6,
+      "requests_per_s": 2.0874491909691777,
+      "warm_home_ms": 259.38075000000003,
+      "warm_quote_ms": 680.7713329999991,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.089999999999998,
+      "batch_elapsed_s": 4.198896458,
+      "concurrent_seconds": [
+        0.6749597499999993,
+        1.781578624999998,
+        0.9678262920000016,
+        1.8488379580000007
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 5.5117136669999995,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 8.053264792,
+          "compiled": 23
+        },
+        "listener_announcement": {
+          "seconds": 8.053284958,
+          "compiled": 23
+        },
+        "first_page": {
+          "seconds": 8.350660625,
+          "compiled": 37
+        },
+        "first_quote": {
+          "seconds": 9.092224625,
+          "compiled": 67
+        },
+        "repeat_page": {
+          "seconds": 9.349854583,
+          "compiled": 67
+        },
+        "repeat_quote": {
+          "seconds": 10.065225208000001,
+          "compiled": 67
+        },
+        "sustained": {
+          "seconds": 12.943773083,
+          "compiled": 67
+        },
+        "route_start": {
+          "seconds": 12.947971333,
+          "compiled": 67
+        },
+        "route_end": {
+          "seconds": 17.153800458,
+          "compiled": 67
+        }
+      },
+      "batch_allocations": [
+        29732975,
+        5327446615
+      ],
+      "batch_allocator_sites": {
+        "0": [
+          22106231,
+          3331301310
+        ],
+        "1": [
+          1567700,
+          635136526
+        ],
+        "2": [
+          0,
+          0
+        ],
+        "3": [
+          6059157,
+          1361025109
+        ]
+      }
+    },
+    "src-control-audit-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 744.9375,
+      "process_cpu_s": 17.605292,
+      "sustained_cpu_s": null,
+      "sustained_requests": 6,
+      "requests_per_s": 1.9624683103479197,
+      "warm_home_ms": 274.32579199999907,
+      "warm_quote_ms": 738.5523339999995,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.41,
+      "batch_elapsed_s": 4.421207749999999,
+      "concurrent_seconds": [
+        0.37188216600000246,
+        1.8741481249999978,
+        1.018339790999999,
+        1.9405445420000014
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.7580779589999995,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 6.554255625,
+          "compiled": 23
+        },
+        "listener_announcement": {
+          "seconds": 6.554258584,
+          "compiled": 23
+        },
+        "first_page": {
+          "seconds": 6.852214375,
+          "compiled": 37
+        },
+        "first_quote": {
+          "seconds": 7.646068959,
+          "compiled": 67
+        },
+        "repeat_page": {
+          "seconds": 7.920414291999999,
+          "compiled": 67
+        },
+        "repeat_quote": {
+          "seconds": 8.697444459000002,
+          "compiled": 67
+        },
+        "sustained": {
+          "seconds": 11.755256125,
+          "compiled": 67
+        },
+        "route_start": {
+          "seconds": 11.756080792,
+          "compiled": 67
+        },
+        "route_end": {
+          "seconds": 16.187672209,
+          "compiled": 67
+        }
+      },
+      "batch_allocations": [
+        30520032,
+        5366202817
+      ],
+      "batch_identity_audit": {
+        "adapter": {
+          "requests": 12,
+          "distinct": 2,
+          "generic_requests": 0,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 36,
+          "requested_bytes": 10752,
+          "serialization_thread_cpu_ns": 9043
+        },
+        "check": {
+          "requests": 1782,
+          "distinct": 135,
+          "generic_requests": 510,
+          "located": 1782,
+          "distinct_site_target": 182,
+          "allocation_calls": 5646,
+          "requested_bytes": 2685888,
+          "serialization_thread_cpu_ns": 1318751
+        },
+        "dispatch": {
+          "requests": 18828,
+          "distinct": 131,
+          "generic_requests": 17292,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 59430,
+          "requested_bytes": 20872062,
+          "serialization_thread_cpu_ns": 11563771
+        },
+        "prepare": {
+          "requests": 188229,
+          "distinct": 1547,
+          "generic_requests": 90018,
+          "located": 188097,
+          "distinct_site_target": 3341,
+          "allocation_calls": 631384,
+          "requested_bytes": 250636752,
+          "serialization_thread_cpu_ns": 131408267
+        },
+        "prepare-materialized": {
+          "requests": 188229,
+          "distinct": 1547,
+          "generic_requests": 90018,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 631384,
+          "requested_bytes": 250636752,
+          "serialization_thread_cpu_ns": 117567389
+        },
+        "resolve": {
+          "requests": 63257,
+          "distinct": 1637,
+          "generic_requests": 47288,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 240695,
+          "requested_bytes": 110723699,
+          "serialization_thread_cpu_ns": 53150181
+        }
+      },
+      "batch_allocator_sites": {
+        "0": [
+          22887169,
+          3367152745
+        ],
+        "1": [
+          1568630,
+          635591991
+        ],
+        "2": [
+          0,
+          0
+        ],
+        "3": [
+          6064196,
+          1363447361
+        ]
+      }
+    },
+    "src-control-clean-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 743.921875,
+      "process_cpu_s": 16.298959,
+      "sustained_cpu_s": 2.8000000000000007,
+      "sustained_requests": 6,
+      "requests_per_s": 2.015935494999169,
+      "warm_home_ms": 249.939083000001,
+      "warm_quote_ms": 747.8212909999993,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.02,
+      "batch_elapsed_s": 4.027022375,
+      "concurrent_seconds": [
+        0.3450117079999995,
+        1.8395991670000011,
+        0.9958801669999993,
+        1.9032952090000013
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.2974689580000005,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 5.814353417,
+          "compiled": 23
+        },
+        "listener_announcement": {
+          "seconds": 5.814357042,
+          "compiled": 23
+        },
+        "first_page": {
+          "seconds": 6.07478375,
+          "compiled": 37
+        },
+        "first_quote": {
+          "seconds": 6.7449664170000005,
+          "compiled": 67
+        },
+        "repeat_page": {
+          "seconds": 7.020328708,
+          "compiled": 67
+        },
+        "repeat_quote": {
+          "seconds": 7.694967125000001,
+          "compiled": 67
+        },
+        "sustained": {
+          "seconds": 10.674941792,
+          "compiled": 67
+        },
+        "route_start": {
+          "seconds": 10.678732,
+          "compiled": 67
+        },
+        "route_end": {
+          "seconds": 14.713393208,
+          "compiled": 67
+        }
+      }
+    },
+    "src-control-home-home": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 744.8125,
+      "process_cpu_s": 14.478895,
+      "sustained_cpu_s": null,
+      "sustained_requests": 6,
+      "requests_per_s": 1.870268634735514,
+      "warm_home_ms": 306.9176669999987,
+      "warm_quote_ms": 753.382375000001,
+      "batch_requests": 6,
+      "batch_cpu_s": 1.5399999999999991,
+      "batch_elapsed_s": 1.5398321670000001,
+      "concurrent_seconds": [
+        0.3727480829999994,
+        1.9900594170000012,
+        1.0485149170000003,
+        2.0582874580000006
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.515972917,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 6.107034208,
+          "compiled": 23
+        },
+        "listener_announcement": {
+          "seconds": 6.107037625,
+          "compiled": 23
+        },
+        "first_page": {
+          "seconds": 6.365862417,
+          "compiled": 37
+        },
+        "first_quote": {
+          "seconds": 7.05134125,
+          "compiled": 67
+        },
+        "repeat_page": {
+          "seconds": 7.313404542,
+          "compiled": 67
+        },
+        "repeat_quote": {
+          "seconds": 7.987447541999999,
+          "compiled": 67
+        },
+        "sustained": {
+          "seconds": 11.195560292000001,
+          "compiled": 67
+        },
+        "route_start": {
+          "seconds": 11.195564167,
+          "compiled": 67
+        },
+        "route_end": {
+          "seconds": 12.744638458,
+          "compiled": 67
+        }
+      }
+    },
+    "src-control-quote-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 750.5625,
+      "process_cpu_s": 16.5582,
+      "sustained_cpu_s": 2.9399999999999995,
+      "sustained_requests": 6,
+      "requests_per_s": 2.003852517344432,
+      "warm_home_ms": 257.70916700000157,
+      "warm_quote_ms": 735.388459000001,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.140000000000001,
+      "batch_elapsed_s": 4.207686791,
+      "concurrent_seconds": [
+        0.33081349999999965,
+        1.7465618340000013,
+        0.714327625000001,
+        1.809846167
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.424711958,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 5.964846333,
+          "compiled": 23
+        },
+        "listener_announcement": {
+          "seconds": 5.9648505,
+          "compiled": 23
+        },
+        "first_page": {
+          "seconds": 6.226578208,
+          "compiled": 37
+        },
+        "first_quote": {
+          "seconds": 6.898096041,
+          "compiled": 67
+        },
+        "repeat_page": {
+          "seconds": 7.149247708,
+          "compiled": 67
+        },
+        "repeat_quote": {
+          "seconds": 7.910866291,
+          "compiled": 67
+        },
+        "sustained": {
+          "seconds": 10.908475208,
+          "compiled": 67
+        },
+        "route_start": {
+          "seconds": 10.912666708,
+          "compiled": 67
+        },
+        "route_end": {
+          "seconds": 15.127978624999999,
+          "compiled": 67
+        }
+      }
+    },
+    "src-control-repeat-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 749.3125,
+      "process_cpu_s": 17.63826,
+      "sustained_cpu_s": 3.08,
+      "sustained_requests": 6,
+      "requests_per_s": 1.8643263442488567,
+      "warm_home_ms": 299.09454100000056,
+      "warm_quote_ms": 716.9564579999985,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.420000000000002,
+      "batch_elapsed_s": 4.5004979999999986,
+      "concurrent_seconds": [
+        0.5448593750000015,
+        1.9443695000000005,
+        1.0236396660000011,
+        2.0046676249999997
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.538818083,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 6.259284875,
+          "compiled": 23
+        },
+        "listener_announcement": {
+          "seconds": 6.259288832999999,
+          "compiled": 23
+        },
+        "first_page": {
+          "seconds": 6.559391,
+          "compiled": 37
+        },
+        "first_quote": {
+          "seconds": 7.4857352079999995,
+          "compiled": 67
+        },
+        "repeat_page": {
+          "seconds": 7.744264208,
+          "compiled": 67
+        },
+        "repeat_quote": {
+          "seconds": 8.594206332999999,
+          "compiled": 67
+        },
+        "sustained": {
+          "seconds": 11.816507999999999,
+          "compiled": 67
+        },
+        "route_start": {
+          "seconds": 11.821675625,
+          "compiled": 67
+        },
+        "route_end": {
+          "seconds": 16.330685833,
+          "compiled": 67
+        }
+      }
+    },
+    "src-reuse-alloc-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 742.25,
+      "process_cpu_s": 17.176607,
+      "sustained_cpu_s": 2.8200000000000003,
+      "sustained_requests": 6,
+      "requests_per_s": 2.118598060105685,
+      "warm_home_ms": 279.71058299999993,
+      "warm_quote_ms": 668.2064580000002,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.15,
+      "batch_elapsed_s": 4.1996290420000015,
+      "concurrent_seconds": [
+        0.3583524579999988,
+        1.7732074580000017,
+        0.9802595420000024,
+        1.8333506249999978
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.57861675,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 6.1338933330000005,
+          "compiled": 23
+        },
+        "listener_announcement": {
+          "seconds": 6.133896708,
+          "compiled": 23
+        },
+        "first_page": {
+          "seconds": 6.4043315000000005,
+          "compiled": 37
+        },
+        "first_quote": {
+          "seconds": 7.098245167,
+          "compiled": 67
+        },
+        "repeat_page": {
+          "seconds": 7.382269417,
+          "compiled": 67
+        },
+        "repeat_quote": {
+          "seconds": 9.015862457999999,
+          "compiled": 67
+        },
+        "sustained": {
+          "seconds": 11.854802332999999,
+          "compiled": 67
+        },
+        "route_start": {
+          "seconds": 11.858795333,
+          "compiled": 67
+        },
+        "route_end": {
+          "seconds": 16.065938125,
+          "compiled": 67
+        }
+      },
+      "batch_allocations": [
+        28640425,
+        4901536549
+      ],
+      "batch_allocator_sites": {
+        "0": [
+          22103684,
+          3330934493
+        ],
+        "1": [
+          477725,
+          209601083
+        ],
+        "2": [
+          0,
+          0
+        ],
+        "3": [
+          6059016,
+          1360971982
+        ]
+      }
+    },
+    "src-reuse-audit-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 751.171875,
+      "process_cpu_s": 16.498384,
+      "sustained_cpu_s": 2.8099999999999996,
+      "sustained_requests": 6,
+      "requests_per_s": 2.11511076033425,
+      "warm_home_ms": 261.9653749999991,
+      "warm_quote_ms": 665.9214169999998,
+      "batch_requests": 6,
+      "batch_cpu_s": 3.99,
+      "batch_elapsed_s": 4.069360541,
+      "concurrent_seconds": [
+        0.9775488340000003,
+        1.7515793749999986,
+        0.34794358400000114,
+        1.8146411249999996
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.388419916999999,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 6.003834875,
+          "compiled": 23
+        },
+        "listener_announcement": {
+          "seconds": 6.0038382089999995,
+          "compiled": 23
+        },
+        "first_page": {
+          "seconds": 6.2899932089999995,
+          "compiled": 37
+        },
+        "first_quote": {
+          "seconds": 7.002337958999999,
+          "compiled": 67
+        },
+        "repeat_page": {
+          "seconds": 7.2714775419999995,
+          "compiled": 67
+        },
+        "repeat_quote": {
+          "seconds": 7.969835459,
+          "compiled": 67
+        },
+        "sustained": {
+          "seconds": 10.810945125,
+          "compiled": 67
+        },
+        "route_start": {
+          "seconds": 10.815026625,
+          "compiled": 67
+        },
+        "route_end": {
+          "seconds": 14.8915485,
+          "compiled": 67
+        }
+      },
+      "batch_allocations": [
+        29166128,
+        4935551960
+      ],
+      "batch_identity_audit": {
+        "adapter": {
+          "requests": 12,
+          "distinct": 2,
+          "generic_requests": 0,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 36,
+          "requested_bytes": 10752,
+          "serialization_thread_cpu_ns": 9000
+        },
+        "check": {
+          "requests": 835,
+          "distinct": 135,
+          "generic_requests": 448,
+          "located": 835,
+          "distinct_site_target": 144,
+          "allocation_calls": 3321,
+          "requested_bytes": 1993997,
+          "serialization_thread_cpu_ns": 765120
+        },
+        "dispatch": {
+          "requests": 18828,
+          "distinct": 131,
+          "generic_requests": 17292,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 59430,
+          "requested_bytes": 20872062,
+          "serialization_thread_cpu_ns": 11734825
+        },
+        "prepare": {
+          "requests": 56480,
+          "distinct": 1547,
+          "generic_requests": 37939,
+          "located": 56348,
+          "distinct_site_target": 2777,
+          "allocation_calls": 202919,
+          "requested_bytes": 86823084,
+          "serialization_thread_cpu_ns": 43966485
+        },
+        "resolve": {
+          "requests": 63214,
+          "distinct": 1637,
+          "generic_requests": 47248,
+          "located": 0,
+          "distinct_site_target": 0,
+          "allocation_calls": 240532,
+          "requested_bytes": 110647792,
+          "serialization_thread_cpu_ns": 53866170
+        }
+      },
+      "batch_allocator_sites": {
+        "0": [
+          22598842,
+          3352636309
+        ],
+        "1": [
+          506267,
+          220361734
+        ],
+        "2": [
+          0,
+          0
+        ],
+        "3": [
+          6061008,
+          1362554302
+        ]
+      }
+    },
+    "src-reuse-clean-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 752.6875,
+      "process_cpu_s": 17.277863,
+      "sustained_cpu_s": 2.9700000000000006,
+      "sustained_requests": 6,
+      "requests_per_s": 1.847351735523822,
+      "warm_home_ms": 272.9017499999991,
+      "warm_quote_ms": 767.636125000001,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.34,
+      "batch_elapsed_s": 4.549738416999999,
+      "concurrent_seconds": [
+        0.3643065830000012,
+        1.861889166000001,
+        0.7739319170000023,
+        1.929773375
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.706589125,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 6.297679375,
+          "compiled": 23
+        },
+        "listener_announcement": {
+          "seconds": 6.297682833,
+          "compiled": 23
+        },
+        "first_page": {
+          "seconds": 6.587141833,
+          "compiled": 37
+        },
+        "first_quote": {
+          "seconds": 7.307680541,
+          "compiled": 67
+        },
+        "repeat_page": {
+          "seconds": 7.57794275,
+          "compiled": 67
+        },
+        "repeat_quote": {
+          "seconds": 8.323697083,
+          "compiled": 67
+        },
+        "sustained": {
+          "seconds": 11.575425833,
+          "compiled": 67
+        },
+        "route_start": {
+          "seconds": 11.579401541,
+          "compiled": 67
+        },
+        "route_end": {
+          "seconds": 16.137242,
+          "compiled": 67
+        }
+      }
+    },
+    "src-reuse-detail-quote": {
+      "executable": "bb95b39211911a7ef2f2e2ca0f199e904156b5956f6a53164888cc2e1e1256ac",
+      "peak_mib": 751.15625,
+      "process_cpu_s": 15.560418,
+      "sustained_cpu_s": 2.6100000000000003,
+      "sustained_requests": 6,
+      "requests_per_s": 2.3064660014131664,
+      "warm_home_ms": 244.2804160000005,
+      "warm_quote_ms": 628.4603329999995,
+      "batch_requests": 6,
+      "batch_cpu_s": 3.76,
+      "batch_elapsed_s": 3.7661430420000013,
+      "concurrent_seconds": [
+        0.32328170799999967,
+        1.6554967080000011,
+        0.9123983330000005,
+        1.7155994170000017
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.7767117919999995,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 6.247175083999999,
+          "compiled": 23
+        },
+        "listener_announcement": {
+          "seconds": 6.2471784999999995,
+          "compiled": 23
+        },
+        "first_page": {
+          "seconds": 6.510875625,
+          "compiled": 37
+        },
+        "first_quote": {
+          "seconds": 7.16191875,
+          "compiled": 67
+        },
+        "repeat_page": {
+          "seconds": 7.405414917,
+          "compiled": 67
+        },
+        "repeat_quote": {
+          "seconds": 8.051784875000001,
+          "compiled": 67
+        },
+        "sustained": {
+          "seconds": 10.657145459,
+          "compiled": 67
+        },
+        "route_start": {
+          "seconds": 10.660721709,
+          "compiled": 67
+        },
+        "route_end": {
+          "seconds": 14.434001917,
+          "compiled": 67
+        }
+      },
+      "batch_allocations": [
+        28641235,
+        4901333716
+      ],
+      "batch_allocator_sites": {
+        "0": [
+          16494065,
+          2634662625
+        ],
+        "1": [
+          475867,
+          208997136
+        ],
+        "2": [
+          0,
+          0
+        ],
+        "3": [
+          3260782,
+          519526544
+        ],
+        "4": [
+          2798508,
+          841509350
+        ],
+        "5": [
+          1093171,
+          91690434
+        ],
+        "6": [
+          1385874,
+          282098117
+        ],
+        "7": [
+          3133043,
+          322865257
+        ]
+      }
+    },
+    "src-reuse-home-home": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 737.265625,
+      "process_cpu_s": 20.213646,
+      "sustained_cpu_s": 4.409999999999998,
+      "sustained_requests": 6,
+      "requests_per_s": 1.0808225356722663,
+      "warm_home_ms": 600.2586250000004,
+      "warm_quote_ms": 1339.238332999999,
+      "batch_requests": 6,
+      "batch_cpu_s": 2.3900000000000006,
+      "batch_elapsed_s": 3.407521750000001,
+      "concurrent_seconds": [
+        0.8957529999999991,
+        4.502230749999999,
+        2.5465061670000004,
+        4.638482541999998
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.53210775,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 6.93976375,
+          "compiled": 23
+        },
+        "listener_announcement": {
+          "seconds": 6.939770833,
+          "compiled": 23
+        },
+        "first_page": {
+          "seconds": 7.741173375,
+          "compiled": 37
+        },
+        "first_quote": {
+          "seconds": 9.606087582999999,
+          "compiled": 67
+        },
+        "repeat_page": {
+          "seconds": 10.266418917,
+          "compiled": 67
+        },
+        "repeat_quote": {
+          "seconds": 12.227862208,
+          "compiled": 67
+        },
+        "sustained": {
+          "seconds": 17.788440917,
+          "compiled": 67
+        },
+        "route_start": {
+          "seconds": 17.80132975,
+          "compiled": 67
+        },
+        "route_end": {
+          "seconds": 21.233882042,
+          "compiled": 67
+        }
+      }
+    },
+    "src-reuse-quote-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 743.625,
+      "process_cpu_s": 16.170489,
+      "sustained_cpu_s": 2.710000000000001,
+      "sustained_requests": 6,
+      "requests_per_s": 2.2062753789994174,
+      "warm_home_ms": 258.9907499999988,
+      "warm_quote_ms": 650.8353749999998,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.0,
+      "batch_elapsed_s": 4.037161208000001,
+      "concurrent_seconds": [
+        0.3390625000000007,
+        1.841878084000001,
+        0.7388795829999992,
+        1.7776967920000004
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.34505325,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 5.81044625,
+          "compiled": 23
+        },
+        "listener_announcement": {
+          "seconds": 5.810449417,
+          "compiled": 23
+        },
+        "first_page": {
+          "seconds": 6.069980583,
+          "compiled": 37
+        },
+        "first_quote": {
+          "seconds": 6.7368721250000005,
+          "compiled": 67
+        },
+        "repeat_page": {
+          "seconds": 6.994481125,
+          "compiled": 67
+        },
+        "repeat_quote": {
+          "seconds": 7.650920792,
+          "compiled": 67
+        },
+        "sustained": {
+          "seconds": 10.374752625,
+          "compiled": 67
+        },
+        "route_start": {
+          "seconds": 10.379310541999999,
+          "compiled": 67
+        },
+        "route_end": {
+          "seconds": 14.424578083,
+          "compiled": 67
+        }
+      }
+    },
+    "src-reuse-repeat-quote": {
+      "executable": "d35ce3c73017d50dfe25d9941c61b2ad07bc13dc612c058532769bdc4b3d1fe6",
+      "peak_mib": 750.765625,
+      "process_cpu_s": 17.48525,
+      "sustained_cpu_s": 3.1400000000000006,
+      "sustained_requests": 6,
+      "requests_per_s": 1.8262939758371566,
+      "warm_home_ms": 295.9177920000009,
+      "warm_quote_ms": 785.2974590000006,
+      "batch_requests": 6,
+      "batch_cpu_s": 4.379999999999999,
+      "batch_elapsed_s": 4.563545209000001,
+      "concurrent_seconds": [
+        0.5344475840000023,
+        2.0285344579999993,
+        1.2045457500000012,
+        2.096177625000003
+      ],
+      "milestones": {
+        "managed_entry_witness": {
+          "seconds": 4.637786833,
+          "compiled": 1
+        },
+        "first_application_log": {
+          "seconds": 6.27673725,
+          "compiled": 23
+        },
+        "listener_announcement": {
+          "seconds": 6.276741167000001,
+          "compiled": 23
+        },
+        "first_page": {
+          "seconds": 6.583107500000001,
+          "compiled": 37
+        },
+        "first_quote": {
+          "seconds": 7.300138333,
+          "compiled": 67
+        },
+        "repeat_page": {
+          "seconds": 7.566378458000001,
+          "compiled": 67
+        },
+        "repeat_quote": {
+          "seconds": 8.249815416999999,
+          "compiled": 67
+        },
+        "sustained": {
+          "seconds": 11.539473832999999,
+          "compiled": 67
+        },
+        "route_start": {
+          "seconds": 11.544555041999999,
+          "compiled": 67
+        },
+        "route_end": {
+          "seconds": 16.117805125,
+          "compiled": 67
+        }
+      }
+    }
+  }
+}

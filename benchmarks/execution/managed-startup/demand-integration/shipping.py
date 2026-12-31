@@ -76,6 +76,12 @@ def run(args):
         env["NEOCLR_DIRECT_SCALAR"] = "1"
     if args.nonleaf:
         env["NEOCLR_WARM_NONLEAF"] = "1"
+    if args.allocation_detail:
+        env["NEOCLR_WARM_ALLOC_DETAIL"] = "1"
+    if args.identity_audit:
+        env["NEOCLR_IDENTITY_AUDIT"]="1"
+    if args.reuse_identity:
+        env["NEOCLR_REUSE_IDENTITY"]="1"
     if args.method_profile:
         env["NEOCLR_WARM_PROFILE"] = "1"
     args.dest.mkdir()
@@ -205,6 +211,9 @@ if __name__ == "__main__":
     parser.add_argument("--stack-sample", action="store_true")
     parser.add_argument("--method-profile", action="store_true")
     parser.add_argument("--publication-counts", action="store_true")
+    parser.add_argument("--allocation-detail", action="store_true")
+    parser.add_argument("--identity-audit", action="store_true")
+    parser.add_argument("--reuse-identity",action="store_true")
     parser.add_argument("--direct-scalar", action="store_true")
     parser.add_argument("--nonleaf", action="store_true")
     parser.add_argument("--promote", type=int)
@@ -217,6 +226,10 @@ if __name__ == "__main__":
         parser.error("--method-profile needs --counters to collect snapshots")
     if args.mode == "interpreter" and args.counters:
         parser.error("The standalone interpreter has no SIGUSR1 sampling hook")
+    if args.allocation_detail and not args.counters:
+        parser.error("--allocation-detail requires --counters")
+    if args.identity_audit and not args.counters:
+        parser.error("--identity-audit requires --counters")
     if args.direct_scalar and args.mode != "demand":
         parser.error("--direct-scalar needs --mode demand")
     if args.nonleaf and not args.promote:

@@ -252,6 +252,7 @@ mod tests {
             app: image.name.clone(),
             state: RefCell::new(State {
                 trace: false,
+                admissions: Vec::new(),
                 code: Rc::new(CodeArena(RefCell::new(Some(module)), Cell::new(false))),
                 direct_scalar: true,
                 promotion_after: Some(1),

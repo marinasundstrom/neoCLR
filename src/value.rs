@@ -276,6 +276,8 @@ impl Value {
     }
 
     pub fn ty(&self) -> Type {
+        #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+        let _scope = crate::framework_facts::allocation_subscope(0, 7);
         match self {
             Self::Uninitialized(ty) => ty.clone(),
             Self::Function(d) => d.view.as_ref().unwrap_or(&d.ty).clone(),

@@ -49,7 +49,7 @@ fn enter(f: &Function) -> Arc<Row> {
     method.row.clone()
 }
 
-fn cpu_ns() -> u64 {
+pub(crate) fn cpu_ns() -> u64 {
     let mut t = libc::timespec {
         tv_sec: 0,
         tv_nsec: 0,

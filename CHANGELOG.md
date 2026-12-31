@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
+- Audited warm method identity and ABI construction on Shipping, added opt-in reuse of an exact admitted method and attributed remaining allocator traffic. [Identity qualification](benchmarks/execution/managed-startup/demand-integration/identity/README.md).
+
 - Added explicit experimental macOS ARM64 `--execution demand-jit` selection, opt-in publication diagnostics and a GC-root/CLI regression fixture. [Execution policies](docs/jit-execution.md) and [main-integration assessment](benchmarks/execution/managed-startup/demand-integration/readiness/README.md).
 
 - Added opt-in direct I4 blocks to the demand-driven JIT experiment and compared their instruction transitions, allocation traffic and warm Shipping performance with both execution controls. [Qualification](benchmarks/execution/managed-startup/demand-integration/scalar/README.md)

@@ -107,8 +107,11 @@ impl Body for Published {
     }
 }
 
+/// One admission belongs to an exact immutable resolved function in this load.
+type FrameAdmission = (std::rc::Weak<Function>, Option<Rc<dyn Body>>);
 struct State {
     trace: bool,
+    admissions: Vec<Option<FrameAdmission>>,
     code: Rc<CodeArena>,
     bodies: HashMap<Vec<u8>, Option<Rc<dyn Body>>>,
     descriptors: HashMap<Vec<u8>, Rc<BoundCall>>,
@@ -121,6 +124,14 @@ struct State {
     materialized: HashSet<Vec<u8>>,
 }
 impl State {
+    fn admission_slot(&mut self, f: &Rc<Function>) -> &mut Option<FrameAdmission> {
+        if self.admissions.is_empty() {
+            self.admissions.resize_with(1024, || None);
+        }
+        let address = Rc::as_ptr(f) as usize;
+        let slot = ((address >> 4) ^ (address >> 14)) & 1023;
+        &mut self.admissions[slot]
+    }
     fn snapshot(&self) {
         if !self.trace {
             return;
@@ -293,11 +304,27 @@ struct EntryTier {
     app: String,
     state: RefCell<State>,
 }
-use neoclr::entry_tier::{BoundCall, identity_and_abi as key};
+use neoclr::entry_tier::{BoundCall, identity_for};
 impl Tier for EntryTier {
-    fn prepare(&self, module: &Module, f: &Function) -> Result<Option<Rc<dyn Body>>, String> {
-        let key = key(f);
-        self.materialized(f);
+    fn prepare(&self, module: &Module, f: &Rc<Function>) -> Result<Option<Rc<dyn Body>>, String> {
+        let reuse = neoclr::entry_tier::reuse_identities();
+        if reuse {
+            if let Some((weak, body)) = self.state.borrow_mut().admission_slot(f) {
+                if weak.as_ptr() == Rc::as_ptr(f) {
+                    return Ok(body.clone());
+                }
+            }
+        }
+        let key = identity_for("prepare", f);
+        if reuse {
+            let mut s = self.state.borrow_mut();
+            if !s.materialized.contains(&key) {
+                s.materialized.insert(key.clone());
+                s.snapshot();
+            }
+        } else {
+            self.materialized(f, "prepare-materialized");
+        }
         let app = f
             .definition
             .as_ref()
@@ -311,8 +338,11 @@ impl Tier for EntryTier {
                 }
                 state.warming.remove(&key);
                 true
-            } else if let Some(body) = state.bodies.get(&key) {
-                return Ok(body.clone());
+            } else if let Some(body) = state.bodies.get(&key).cloned() {
+                if reuse {
+                    *state.admission_slot(f) = Some((Rc::downgrade(f), body.clone()));
+                }
+                return Ok(body);
             } else if app {
                 !f.body.is_empty()
             } else if let Some(after) = state
@@ -370,13 +400,17 @@ impl Tier for EntryTier {
             None
         };
         let mut state = self.state.borrow_mut();
+        // Countdown entries must keep observing calls until publication.
+        if reuse && !state.warming.contains_key(&key) {
+            *state.admission_slot(f) = Some((Rc::downgrade(f), body.clone()));
+        }
         state.bodies.insert(key, body.clone());
         state.snapshot();
         Ok(body)
     }
-    fn materialized(&self, method: &Function) {
+    fn materialized(&self, method: &Function, operation: &'static str) {
         let mut state = self.state.borrow_mut();
-        if state.materialized.insert(key(method)) {
+        if state.materialized.insert(identity_for(operation, method)) {
             state.snapshot();
         }
     }
@@ -384,7 +418,7 @@ impl Tier for EntryTier {
         let mut state = self.state.borrow_mut();
         if state
             .dispatch
-            .insert((contract.clone(), key(implementation)))
+            .insert((contract.clone(), identity_for("dispatch", implementation)))
         {
             state.snapshot();
         }
@@ -417,6 +451,7 @@ pub(super) fn run(
         app: app.name.clone(),
         state: RefCell::new(State {
             trace,
+            admissions: Vec::new(),
             code: Rc::new(CodeArena(
                 RefCell::new(Some(code)),
                 std::cell::Cell::new(trace || std::env::var_os("NEOCLR_PUBLICATION_COUNTS").is_some()),
