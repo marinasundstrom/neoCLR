@@ -125,8 +125,8 @@ def main():
         parser.error('--packaged-tools requires --bundle')
     out = args.output.resolve(); out.mkdir(parents=True, exist_ok=False)
     report = dict(passed=False, platform=platform.platform(), commands=[], cases=[])
-    def run(command, name):
-        result = subprocess.run(list(map(str, command)), cwd=ROOT, capture_output=True, timeout=600)
+    def run(command, name, *, timeout=600):
+        result = subprocess.run(list(map(str, command)), cwd=ROOT, capture_output=True, timeout=timeout)
         (out / (name + '.stdout.log')).write_bytes(result.stdout)
         (out / (name + '.stderr.log')).write_bytes(result.stderr)
         report['commands'].append(dict(command=result.args, exitCode=result.returncode))

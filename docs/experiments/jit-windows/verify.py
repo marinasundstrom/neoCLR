@@ -37,9 +37,9 @@ def main():
     http = load('http_prerequisite', ROOT/'scripts/validate-native-http-project.py')
     report = dict(passed=False, scope='scheduler-wait-benchmark' if args.benchmark_waits else 'root-observation-benchmark' if args.benchmark_roots else 'http-and-ssl-streams' if args.http_focus else 'full', commands=[])
 
-    def run(command, name):
+    def run(command, name, *, timeout=1200):
         print('START '+name, flush=True)
-        result = subprocess.run(list(map(str, command)), cwd=ROOT, capture_output=True, timeout=1200)
+        result = subprocess.run(list(map(str, command)), cwd=ROOT, capture_output=True, timeout=timeout)
         (out/(name+'.stdout.log')).write_bytes(result.stdout)
         (out/(name+'.stderr.log')).write_bytes(result.stderr)
         report['commands'].append(dict(command=result.args, exitCode=result.returncode))

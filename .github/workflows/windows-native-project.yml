@@ -102,8 +102,8 @@ jobs:
         run: |
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           if (!$vs) { throw 'MSVC x64 tools not found' }
-          $clientTools = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '--packaged-tools' } else { '' }
-          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && python scripts/validate-native-client-project.py --bundle target/qualified/neoclr-native-poc $clientTools --output target/windows-client-validation"
+          $clientTools = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '--bundle target/qualified/neoclr-native-poc --packaged-tools' } else { '' }
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && python scripts/validate-native-client-project.py $clientTools --output target/windows-client-validation"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Qualify changed library consumers with packaged tools
         shell: pwsh
