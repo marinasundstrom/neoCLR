@@ -14,7 +14,7 @@ competitive with Go and modern JavaScript runtimes in simplicity, productivity a
 speed. These are goals to validate; Raven is the current frontend, with other languages
 and workloads intended later. See the [product direction](docs/platform-direction.md#product-direction-clarified-2026-10-11).
 
-In a macOS ARM64 development bundle, `neoclr run app.dll` starts the [JIT](docs/jit-execution.md). It verifies the load set and prepares application methods on demand. Use `--execution interpreter` for standalone interpretation or `--execution closed-jit` for the native closed-image backend. Windows x64 retains its previous native host as an explicit compatibility option. AOT remains the preferred publishing target.
+In a macOS ARM64 development bundle, `neoclr run app.dll` starts the [JIT](docs/jit-execution.md). It verifies the load set and prepares application methods on demand. Use `neoclr run --interpreter app.dll` for standalone interpretation or `--execution closed-jit` for the native closed-image backend. Windows x64 retains its previous native host as an explicit compatibility option. Use `neoclr publish -r osx-arm64 app.dll` for native publication. Raven owns the managed build. Pass application arguments after `--` with either run mode.
 
 neoCLR is a managed, type-safe virtual machine with garbage-collected heap storage.
 The current Raven target follows familiar CLR value/reference type categories:

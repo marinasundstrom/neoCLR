@@ -1,4 +1,17 @@
-# Lazy JIT and GC under application load
+# JIT startup and warm execution
+
+The Shipping application calculates a PostgreSQL-backed parcel quote. Each local run served the same home page and returned the same **SEK 120.00** quote for 2.5 kg to Sweden. The December 31 comparison used identical application assemblies and assets on an Apple M1.
+
+| Engine | First log and listener | First verified quote from launch | Warm quote | Alternating home and quote requests/s |
+| --- | ---: | ---: | ---: | ---: |
+| JIT | 5.52–5.73 s | 6.43–6.64 s | 654–704 ms | 2.04–2.22 |
+| Interpreter | 7.43–7.60 s | 8.36–8.46 s | 579–618 ms | 2.32–2.46 |
+| JIT with experimental framework scalar lowering | 6.28–6.86 s | 8.01–8.80 s | 699–761 ms | 1.93–2.03 |
+| Closed-image JIT | 243.39 s | 255.64 s | 22 ms | 67.85 |
+
+Each range covers two fresh processes. Closed-image JIT has one reference run. The JIT reached the first quote earliest. Once native publication stabilized, the interpreter served warm quotes faster than experimental scalar execution. Closed-image JIT had the highest warm throughput. The timings are workload-specific. [Inputs, publication counts and measurement boundaries](https://github.com/marinasundstrom/neoCLR/blob/86a3d918f/benchmarks/execution/managed-startup/demand-integration/readiness/shipping.md)
+
+## Earlier closed-image experiments
 
 These October 2026 development runs ask whether compiling a method on its
 first call lets a server respond sooner. A server can be ready to accept

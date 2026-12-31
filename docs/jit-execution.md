@@ -2,6 +2,28 @@
 
 In a current macOS ARM64 development bundle, `neoclr run app.dll` starts the JIT. Original-scope verification runs before application code, including checks on unused bodies. As execution reaches application methods, the JIT admits their exact closed identities and publishes native continuations. Framework methods run on the source host by default. Both tiers use traced managed frames.
 
+## Build, run and publish
+
+Build the managed executable with Raven and keep the path Raven prints.
+
+```sh
+rvnc neoclr --project Echo.rvnproj
+neoclr run bin/neoclr/Echo.dll -- "two words" "" café
+neoclr run --interpreter bin/neoclr/Echo.dll -- "two words" "" café
+neoclr publish -r osx-arm64 bin/neoclr/Echo.dll
+bin/neoclr/publish/osx-arm64/Echo "two words" "" café
+```
+
+Everything after the first `--` in a run command is passed to the application, including an empty argument, another `--`, or an option name such as `--interpreter`. The shell handles quoting. The published executable accepts arguments directly.
+
+**Framework references.** For a compiled application in an installed SDK, both engines locate `lib/bundle.json` relative to the runtime executable. The catalog supplies `runtimeSeed` and `assemblyNames`; the load set includes `System.Runtime.dll` as its Object library. This is a shared installation contract. Raven's project build resolves references during compilation. The standalone runtime has no per-application dependency manifest or version roll-forward policy. Pass a private application dependency using `--module path/to/Library.dll` before the guest argument separator. Both engines accept explicit load-set flags for development and diagnostic work.
+
+**Native publishing.** `-r` selects `osx-arm64` or `win-x64` and requires the corresponding native build host. Use a matching current native build kit and Python 3 plus Xcode command-line tools or Windows MSVC build tools. Set `NEOCLR_NATIVE_BUILD_KIT` to the kit directory when it is installed separately. A CLI inside the kit discovers it automatically. For a source build, the variable can point to the source checkout when the CLI has a matching adjacent code generator and SDK libraries. Publishing starts from the compiled assembly, verifies the load set, emits a native object and links its runtime services. It never invokes the Raven compiler.
+
+The executable goes in `publish/<RID>/` beside the input assembly. Use `-o <directory>` to select its destination, `--module` for private dependencies, and `--profile http` for the HTTP host. The publisher accepts an adjacent `<assembly>.reflection.json` or explicit `--reflection-roots <file>` for closed-image reflection. A successful republish replaces the native executable atomically. Stage application assets and configuration alongside the published program as needed.
+
+## Execution policies
+
 | CLI selection | Execution policy |
 | --- | --- |
 | Default on macOS ARM64, or `--execution jit` | On-demand admission and mixed execution. `demand-jit` remains a compatibility spelling. |

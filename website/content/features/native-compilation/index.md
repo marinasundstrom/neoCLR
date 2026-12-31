@@ -16,21 +16,28 @@ compilation happens and which tools the person running the program needs.
 
 > **Preview availability** — The native project examples use the matching development build kit. JIT bundles select JIT by default. AOT uses a separate build workflow.
 
-## Build a native application
+## Build once, then run or publish
 
-From the extracted macOS ARM64 native build kit, compile and run its console greeting:
+The Echo sample prints its command-line arguments. With a current development SDK, Raven builds the managed executable. Use the path printed by the compiler in the following commands. [Echo source and project](https://github.com/marinasundstrom/neoCLR/tree/integration/demand-driven-jit/samples/cli-arguments)
 
 ```sh
-python3 scripts/build-native-project.py \
-  --project samples/hello/App.rvnproj --output ../hello-native
-../hello-native/app
+rvnc neoclr --project Echo.rvnproj
+neoclr run bin/neoclr/Echo.dll -- "hello world" café
+neoclr run --interpreter bin/neoclr/Echo.dll -- "hello world" café
 ```
 
-Use a new output directory. The first command builds the Raven assembly, lowers
-its code and links the console executable. The second runs that executable,
-which prints `Hello, Café 🌍`. Building requires Python, the compiler’s .NET SDKs
-and Apple’s native build tools. The resulting program runs without installing
-those tools or neoCLR on the target Mac.
+The first run uses the JIT. The second runs the same assembly through the interpreter. Everything after `--` goes to the application. An echo program that prints one argument per line will print `hello world` and `café` on separate lines.
+
+Both engines find shared framework assemblies through `lib/bundle.json` in the installed SDK. Supply a private assembly with `--module path/to/Library.dll`. The application output folder can contain just the executable when all its dependencies are supplied by the SDK.
+
+To publish on an Apple silicon Mac, install the matching native build kit and Xcode command-line tools. Set `NEOCLR_NATIVE_BUILD_KIT` to the kit directory if installed separately.
+
+```sh
+neoclr publish -r osx-arm64 bin/neoclr/Echo.dll
+bin/neoclr/publish/osx-arm64/Echo "hello world" café
+```
+
+AOT publishing links the compiled assembly into a native executable. Use `-o <directory>` for a different output location, or `--profile http` for a server. The Windows target is `win-x64` and requires a Windows x64 MSVC build host. These commands apply to current development builds. For released kits, use the workflow supplied with the kit.
 [Build kit instructions and Windows workflow](https://github.com/marinasundstrom/neoCLR/blob/main/docs/native-poc-bundle.md)
 
 ## Keep application code asynchronous
@@ -73,7 +80,7 @@ flows can supply some requirements automatically. The current development CLI ac
 
 ## JIT execution
 
-In a current macOS ARM64 development bundle, run `neoclr run app.dll` to start the JIT. It verifies the supplied assemblies before entry and prepares application methods when execution reaches them. Use `--execution closed-jit` to compare a fully linked native workload. Measure first response and warm requests separately. Published previews retain the execution policy shipped with each release.
+In a current macOS ARM64 development bundle, run `neoclr run app.dll` to start the JIT. It verifies the supplied assemblies before entry and prepares application methods when execution reaches them. Use `--execution closed-jit` to compare a fully linked native workload. Compare first response and warm requests separately in the [Shipping benchmarks](/benchmarks/lazy-jit/). Published previews retain the execution policy shipped with each release.
 
 <a id="development-default-method-inlining"></a>
 <a id="default-method-inlining"></a>
