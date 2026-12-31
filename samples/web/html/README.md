@@ -26,7 +26,7 @@ The current Raven compiler is written in C# and runs on .NET. It loads the sampl
 
 At request time, the generated code runs on neoCLR. The home page takes its post order and link labels from the `posts` mapping in `pages/index.md`. Change an entry and refresh to see it. The app reuses rendered bytes for up to eight pages and checks the Markdown source before each reuse.
 
-Open `Main.rvn` at the `html!` block. Hover over `post.Title`, or invoke completion after `post.` to explore the model. **Show Macro Expansion** displays the generated writer calls.
+Open `Main.rvn` at the `template!` block. Hover over `post.Title`, or invoke completion after `post.` to explore the model. **Show Macro Expansion** displays the generated writer calls.
 
 ### Running the native executable on macOS ARM64
 

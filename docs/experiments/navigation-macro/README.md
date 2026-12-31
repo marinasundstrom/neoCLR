@@ -14,11 +14,11 @@ rvnc neoclr --project NavigationDemo.rvnproj --run "$NeoClrBundleRoot/bin/neoclr
 
 The application and the [Markdown sample](../../../samples/web/html) reference the
 same [Raven macro project](../../../samples/web/html/macros/Navigation.rvn).
-The current C# implementation of the Raven compiler hosts the macro on .NET. The macro uses Raven’s .NET compiler API to emit syntax that the compiler checks and compiles for neoCLR. The bootstrap project is porting the compiler to run natively on neoCLR. The inline `html! { … }` template compiles to a block of statements using the local
+The current C# implementation of the Raven compiler hosts the macro on .NET. The macro uses Raven’s .NET compiler API to emit syntax that the compiler checks and compiles for neoCLR. The bootstrap project is porting the compiler to run natively on neoCLR. The inline `template! { … }` template compiles to a block of statements using the local
 `html: HtmlWriter` and propagating writer errors with `?`. The enclosing function
 must be able to propagate `StreamError`. The prototype accepts `h1`, `h2`, `ul`,
 `li`, `a`, a bound `href`, literal text, `{name.member}` and
-`{[for item in items => html! { … }]}`. The prototype streams each iteration to
+`{[for item in items => template! { … }]}`. The prototype streams each iteration to
 the same writer. It accepts a named collection and a single iteration variable. Whitespace-only text between elements is ignored.
 The macro checks matching tags and loops. Raven binds the generated identifiers
 and checks member and argument types. See the [inline CMS template](../../../samples/web/html/Main.rvn).

@@ -16,6 +16,6 @@ Use `json!` to construct a JSON object or `xml!` to construct an XML element. Th
 
 ## Application and provider macros
 
-The Field Notes application defines `html!` to emit writer calls for its post list. [HTML template example](/raven/#macros-in-raven)
+The Field Notes application defines `template!` to emit writer calls for its post list. [HTML template example](/raven/#macros-in-raven)
 
 The PostgreSQL `sql!` prototype accepts a SELECT projection and emits a [SqlStatement](/docs/api/System/Data/Sql/SqlStatement/) with positional values. Each braced value expression supplies a parameter. The SQL grammar and scope belong to the provider.

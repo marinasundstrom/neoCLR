@@ -8,14 +8,14 @@ import Raven.CodeAnalysis.Macros.*
 import Raven.CodeAnalysis.Syntax.SyntaxFactory.*
 import Raven.CodeAnalysis.Text.TextSpan
 
-[assembly: RavenCompilerPlugin(typeof(HtmlMacro))]
+[assembly: RavenCompilerPlugin(typeof(TemplateMacro))]
 
-public class HtmlMacro : IMacroDefinition, IMacroCompletionProvider, IMacroFragmentProvider, IMacroEmbeddedLanguageProvider, IMacroTokenClassifier {
-    val Name: string => "html"
+public class TemplateMacro : IMacroDefinition, IMacroCompletionProvider, IMacroFragmentProvider, IMacroEmbeddedLanguageProvider, IMacroTokenClassifier {
+    val Name: string => "template"
     val InvocationTargets: MacroInvocationTargets => MacroInvocationTargets.Statement
 
     private static val tokens = Regex(
-        "\\G(?:\\{\\s*\\[\\s*for\\s+(?<item>[A-Za-z_]\\w*)\\s+in\\s+(?<items>[A-Za-z_]\\w*)\\s*=>\\s*html!\\s*\\{" +
+        "\\G(?:\\{\\s*\\[\\s*for\\s+(?<item>[A-Za-z_]\\w*)\\s+in\\s+(?<items>[A-Za-z_]\\w*)\\s*=>\\s*template!\\s*\\{" +
         "|(?<end>\\}\\s*\\]\\s*\\})" +
         "|</(?<close>h1|h2|ul|li|a)>" +
         "|<(?<open>h1|h2|ul|li|a)(?:\\s+href=\\{(?<href>[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*)\\})?>" +
@@ -25,7 +25,7 @@ public class HtmlMacro : IMacroDefinition, IMacroCompletionProvider, IMacroFragm
 
     // Also recognize incomplete member access while the user is typing.
     private static val bindings = Regex(
-        "\\{\\s*\\[\\s*for\\s+(?<item>[A-Za-z_]\\w*)\\s+in\\s+(?<items>[A-Za-z_]\\w*)\\s*=>\\s*html!\\s*\\{" +
+        "\\{\\s*\\[\\s*for\\s+(?<item>[A-Za-z_]\\w*)\\s+in\\s+(?<items>[A-Za-z_]\\w*)\\s*=>\\s*template!\\s*\\{" +
         "|(?<end>\\}\\s*\\]\\s*\\})|\\{(?<value>[A-Za-z_]\\w*(?:\\.\\w*)*)\\}?"
     )
 
@@ -86,7 +86,7 @@ public class HtmlMacro : IMacroDefinition, IMacroCompletionProvider, IMacroFragm
         if start > 0 && (body[start - 1] == '<' || body[start - 1] == '/') && token.Kind == SyntaxKind.IdentifierToken {
             return MacroTokenClassification.Keyword
         }
-        if token.ValueText == "for" || token.ValueText == "in" || token.ValueText == "html" { return MacroTokenClassification.Keyword }
+        if token.ValueText == "for" || token.ValueText == "in" || token.ValueText == "template" { return MacroTokenClassification.Keyword }
         if token.Kind == SyntaxKind.IdentifierToken { return MacroTokenClassification.Identifier }
         return MacroTokenClassification.Default
     }

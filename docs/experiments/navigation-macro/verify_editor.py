@@ -68,8 +68,8 @@ try:
         'uri': sibling.as_uri(), 'languageId': 'raven', 'version': 1, 'text': sibling.read_text()
     }})
     lines=text.splitlines()
-    line=next(i for i,s in enumerate(lines) if 'html! {' in s)
-    col=lines[line].index('html!')
+    line=next(i for i,s in enumerate(lines) if 'template! {' in s)
+    col=lines[line].index('template!')
     def position(needle, after):
         num=next(i for i,s in enumerate(lines) if needle in s)
         return {'line':num,'character':lines[num].index(needle)+after}
@@ -82,8 +82,8 @@ try:
     request('textDocument/documentSymbol', {})
     request('textDocument/inlayHint', {'range': scope})
     request('textDocument/semanticTokens/full', {})
-    macro_hover = request('textDocument/hover', {'position': position('html! {', 2)})
-    assert 'html!' in macro_hover['contents']['value'], macro_hover
+    macro_hover = request('textDocument/hover', {'position': position('template! {', 2)})
+    assert 'template!' in macro_hover['contents']['value'], macro_hover
 
     def wait_for_semantic_diagnostics(version, missing=None):
         deadline = time.monotonic() + 90
