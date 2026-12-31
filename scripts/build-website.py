@@ -215,6 +215,18 @@ def register_manual_api_routes():
     path.write_text(json.dumps(xrefs, indent=2) + '\n')
 
 
+def register_native_indexer_routes(audit):
+    """CoreProbe omits the extension indexer. Both overloads share a native page."""
+    target = 'docs/api/System/Collections/SequenceAccess/indexer_Item.html'
+    if not (audit / 'site' / target).is_file():
+        raise ValueError('Missing native SequenceAccess indexer: ' + target)
+    path = OUTPUT / 'xref-map.json'
+    xrefs = json.loads(path.read_text())
+    xrefs['P:System.Collections.SequenceAccess.Item'] = target
+    xrefs['M:System.Collections.SequenceAccess.get_Item'] = target
+    path.write_text(json.dumps(xrefs, indent=2) + '\n')
+
+
 def register_manual_member_routes():
     path = OUTPUT / 'xref-map.json'
     xrefs = json.loads(path.read_text())
@@ -805,6 +817,8 @@ def main():
             raise ValueError('Guide sidebar or current-page entry missing: ' + str(relative))
     register_manual_api_routes()
     register_manual_member_routes()
+    if audit is not None:
+        register_native_indexer_routes(audit)
     check_api_coverage()
     write_legacy_routes()
     # All site links must work at the domain root and under a Pages project prefix.

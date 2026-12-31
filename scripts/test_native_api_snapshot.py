@@ -9,6 +9,25 @@ from native_api_snapshot import extract_snapshot, validate_source_links, SOURCE_
 
 
 class NativeApiSnapshot(unittest.TestCase):
+    def test_reference_uses_declared_names_and_separate_operator_pages(self):
+        docs = Path(__file__).resolve().parents[1] / 'api-docs'
+        manifest = json.loads((docs / 'native-reference.json').read_text())
+        with zipfile.ZipFile(docs / manifest['archive']) as archive:
+            def page(path):
+                return archive.read('site/docs/api/' + path).decode()
+
+            self.assertIn('class Object', page('System/Object/index.html'))
+            self.assertIn('struct Decimal', page('System/Decimal/index.html'))
+            self.assertFalse(any(name.endswith('/method__Clone__.html') for name in archive.namelist()))
+            for owner in ('System/ConsoleKeyInfo', 'System/Collections/KeyValuePair`2', 'Neo/Units/Rate`2'):
+                for name, token in [('Equality', '=='), ('Inequality', '!=')]:
+                    filename = 'operator_op_' + name + '.html'
+                    self.assertIn(f'href="{filename}"', page(owner + '/index.html'))
+                    self.assertIn(f'<h1>operator {token}</h1>', page(owner + '/' + filename))
+            indexer = page('System/Collections/SequenceAccess/indexer_Item.html')
+            self.assertIn('self[index: Index]', indexer)
+            self.assertIn('self[range: Range]', indexer)
+
     def test_publisher_indexes_checked_declaration_files(self):
         site = Path(__file__).resolve().parents[1] / 'website/site.json'
         repository = json.loads(site.read_text())['sourceRepository']

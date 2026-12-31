@@ -3,7 +3,7 @@
   "inputs": {
     "api-docs/NeoCLR.CoreProbe.xml": "e1a071a37169d4d4ce65c39ce805ce342543f895a4b68727ec5e5c34053f75e3",
     "api-docs/exclusions.json": "6db7c6aec46747670780265928a48f3e08fd7f5a21cf423d1966f81e1eac10b6",
-    "api-docs/manual-members.json": "7540b94d614bf5da20f0b56fded42057667318d865c8ebb42beccec72ace29aa",
+    "api-docs/manual-members.json": "7835215e76f5bfc3d447a726edc88c74dd99d008ad47f7db656d4541f2641854",
     "api-docs/manual-types.json": "d3eb42cb1f8deed8e136e9b3cd1d77349b2e6adfe71eb1bf4e6ed2ffd6e31ca5",
     "api-docs/types.json": "6b521f5188c969cb3008a881eabb8e9bbe5cf06df67e1b40535d64b392f47cb4",
     "docs/experiments/raven-target/ApplicationImport.cs": "66855a52e0d43532222cdbae0530de57ce13f25a00cd7e7d0cd791da7bf2607a",

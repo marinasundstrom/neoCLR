@@ -12,7 +12,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - The Field Notes writer macro is now named `template!`, including nested list templates. The shared Raven macro project provides `html!` to construct a queryable `HtmlElement` from HTML with escaped text and attribute splices. Standard tags now have concrete types under `System.Web.Html.Elements`, with a fallback for unknown names. `HtmlElement.Create` validates construction, and `HtmlWriter.WriteNode` streams a complete subtree. A [storage design note](docs/design/html-processing.md) compares selective tokenization, compact node tables and lazy DOM views and defines Shipping workloads for evaluating them. It also describes how component frameworks can combine streaming with optional subtrees. A [website guide](website/content/features/html/index.md) shows how to stream a Shipping menu, insert a component and query the rendered options.
 
-- Fixed 610 missing website cross-reference destinations for property and indexer accessors. The website build now verifies every cross-reference path and fragment before replacing the published output.
+- Fixed 610 missing website cross-reference destinations for property and indexer accessors. Refreshed the native API reference with RavenDoc `e243cc3b9`. Operator pages now show distinct signatures, type declarations preserve names such as `Object`, and compiler-generated clone helpers stay out of member lists. The website build now verifies every cross-reference path and fragment before replacing the published output.
 
 - The website keeps **Browse** and **On this page** below the header as you scroll on small screens. Browse opens the guide or API tree, and On this page highlights the section you are reading.
 

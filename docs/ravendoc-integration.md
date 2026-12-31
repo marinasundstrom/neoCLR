@@ -6,12 +6,26 @@ assembly/XML snapshot, content, styling and site configuration. The portable
 compiler checkout or full runtime release build. See the
 [build procedure](../api-docs/README.md#build-and-refresh).
 
+## Native reference refresh
+
+RavenDoc `e243cc3b9` rendered 6,230 HTML pages from 24 native assemblies.
+The [manifest](../api-docs/native-reference.json) records the input bundles,
+assembly hashes and declaration revision. The refresh used matching declaration
+sidecars for the HTML elements, web authentication APIs and PostgreSQL deadline
+errors. Check source hashes against the intended revision when combining builds.
+
+Use the generated operator routes. Equality and inequality have distinct pages
+even when their display names differ only by punctuation. The native audit
+excludes synthesized `<Clone>$` helpers from the public surface.
+
 ## Cross-reference targets
 
 RavenDoc indexes property and event accessors by their method IDs. Use the
 owning member page for each accessor. For example, both
 `M:System.Collections.SequenceAccess.get_Item` and
 `P:System.Collections.SequenceAccess.Item` lead to `indexer_Item.html`.
+CoreProbe omits those IDs from the staging map. The website build requires
+the native page for the `Index` and `Range` overloads before registering both IDs.
 A manual override for a property should also cover its published accessors.
 See `MethodInfo.FunctionType` in [manual member routes](../api-docs/manual-members.json).
 

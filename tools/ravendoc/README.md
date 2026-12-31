@@ -30,13 +30,11 @@ code signatures keep Raven aliases.
 
 ## Publisher compatibility
 
-Revision `5665d4d7f` adds accessor links to the `ravendoc/neoclr-mobile-navigation`
-build. Keep the indexer and its getter in the cross-reference map. Both
-resolve to the indexer page. Moving directly to
-Raven `5d2a67499` lost `P:System.Collections.SequenceAccess.Item` and
-`M:System.Collections.SequenceAccess.get_Item` in the generated CoreProbe
-cross-reference map. Check both routes and run the website coverage checks
-before switching back to a mainline build.
+The portable publisher and native reference use Raven main at `e243cc3b9`.
+CoreProbe omits the extension indexer from the generated map. The website
+build registers the property and getter against the native page for both
+overloads. Check these routes and the distinct equality and inequality
+pages when updating the publisher.
 
 ## Updating
 
