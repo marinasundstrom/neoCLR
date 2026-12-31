@@ -1,28 +1,24 @@
-# Development JIT execution and readiness
+# JIT execution
 
-2026-10-12 development behavior: installed JIT bundles default to JIT on macOS
-ARM64 and Windows x64. Other hosts retain interpreter execution.
+In a current macOS ARM64 development bundle, `neoclr run app.dll` starts the JIT. Original-scope verification runs before application code, including checks on unused bodies. As execution reaches application methods, the JIT admits their exact closed identities and publishes native continuations. Framework methods run on the source host by default. Both tiers use traced managed frames.
 
-```sh
-neoclr run app.dll -- --filter collection
-neoclr run app.dll --execution interpreter --system lib/System.runtime.neox \
-  --module lib/System.Runtime.dll --object-root lib/System.Runtime.dll
-```
-
-### Experimental demand-driven execution on macOS ARM64
-
-The integration build accepts `neoclr run app.dll --execution demand-jit`. Use a matching CLI and code generator. Each load verifies the original assemblies, including unused bodies, before entering the application. Reached application methods publish native continuations over traced managed frames. Framework execution uses the source host by default.
-
-| Selection | Preparation and execution |
+| CLI selection | Execution policy |
 | --- | --- |
-| `--execution interpreter` | Standalone interpreter with runtime instruction services |
-| `--execution jit`, `NEOCLR_JIT_LAZY=0` | Closed-image linking followed by eager native compilation |
-| `--execution jit`, `NEOCLR_JIT_LAZY=1` | Closed-image linking followed by native compilation on first use |
-| `--execution demand-jit` | Original-load verification followed by demand-driven admission and mixed execution |
+| Default on macOS ARM64, or `--execution jit` | On-demand admission and mixed execution. `demand-jit` remains a compatibility spelling. |
+| `--execution interpreter` | Standalone interpreter. Select explicitly on hosts awaiting JIT qualification, including Windows x64. |
+| `--execution closed-jit` | Closed-image preparation with native method compilation on first use on macOS ARM64. On Windows x64 this selects the qualified compatibility backend. |
 
-For experiments, `NEOCLR_WARM_PROMOTE=1` publishes eligible framework leaves on first use. A positive integer selects the call threshold. `NEOCLR_WARM_NONLEAF=1` includes ordinary closed non-leaf framework methods. Independently, `NEOCLR_DIRECT_SCALAR=1` lowers eligible scalar sequences in methods already published by the chosen policy. Leave these variables unset for the mixed baseline. Demand execution retains full loaded reflection metadata and rejects the closed-image `--reflection-roots` option. Ordinary launches inherit the application's console. `NEOCLR_DEMAND_TRACE=1` enables diagnostic publication messages.
+### Choosing a policy
 
-The experimental entry uses a 100-million-instruction invocation budget, the managed mark-sweep collector and a thread-local publication arena. Native import and child-process execution have separate host contracts. See the [integration assessment](../benchmarks/execution/managed-startup/demand-integration/readiness/README.md) for qualification and limits.
+For an interactive launch, use the default. On frozen Shipping inputs the JIT reached the first verified PostgreSQL quote in 6.43–6.64 seconds. The closed-image native reference took 255.64 seconds but served warm quotes in 22 ms. The interpreter also outperformed experimental scalar publication once publication stabilized. [Four-policy comparison](../benchmarks/execution/managed-startup/demand-integration/readiness/shipping.md)
+
+The JIT retains loaded reflection metadata. The earlier `NEOCLR_JIT_LAZY` switch applies only to the closed-image backend. A caller that requires a reflection retention manifest should explicitly select `closed-jit`. The current JIT uses an invocation-wide 100-million-instruction budget, the managed mark-sweep collector and a thread-local publication arena. Native imports and child-process host contracts need further qualification. These limits matter for long-running services. Native AOT remains the deployment target.
+
+Framework promotion and direct lowering remain independent experiments. Set `NEOCLR_WARM_PROMOTE` to a positive call threshold to publish eligible framework leaves. `NEOCLR_WARM_NONLEAF=1` includes ordinary closed non-leaf methods. `NEOCLR_DIRECT_SCALAR=1` lowers eligible scalar sequences in published methods. Leave these variables unset for default behavior. `NEOCLR_DEMAND_TRACE=1` records publication diagnostics.
+
+### Eager JIT retirement
+
+The last macOS eager implementation, runner and evidence are preserved at [archive/eager-jit-20261231](https://github.com/marinasundstrom/neoCLR/tree/archive/eager-jit-20261231). The macOS managed closed-image backend now always compiles on first use and rejects the former eager selector. Cranelift lowering, import binding, host lifetime, stack maps and AOT object emission retain their existing consumers. Windows x64 still needs the eager host adapter for explicit compatibility until its replacement passes the Windows CLI, HTTP and framework gates. Release packages retain their published policies.
 
 ### Closed-image JIT installation
 
@@ -37,7 +33,7 @@ are errors, with no silent interpreter fallback.
 Development JIT runs can supply an explicit metadata-retention policy:
 
 ```sh
-neoclr run app.dll --reflection-roots roots.json -- --filter collection
+neoclr run app.dll --execution closed-jit --reflection-roots roots.json -- --filter collection
 ```
 
 `--reflection-roots` is a single file path relative to the calling directory (quote
@@ -104,7 +100,11 @@ budgets, array budgets, GC diagnostics and `--show-result` are rejected with JIT
 than ignored. Native execution retains the current host's bounded heap/operation
 limits and has no instruction quota. AOT project builds remain separate.
 
-## Additional library qualification
+## Historical closed-image qualification
+
+The remaining sections describe the dated closed-image development and release gates. Use the policy table above for current launch commands.
+
+### Additional library qualification
 
 The macOS development CLI passes all 16 JSON DOM and 12 JSON stream tests in JIT
 and AOT ([evidence](experiments/jit-cli/json-validation.json)), plus eight

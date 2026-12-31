@@ -66,20 +66,14 @@ DI sample includes this entry in its project retention file:
 
 Place `<project>.retention.json` next to the `.rvnproj` file. Retain
 `properties` for object mapping or `methods` for inspection. Annotated type
-flows can supply some requirements automatically. The development JIT accepts
-explicit roots through `--reflection-roots`.
+flows can supply some requirements automatically. The current development CLI accepts explicit roots with `--execution closed-jit --reflection-roots`.
 [Project retention contract](https://github.com/marinasundstrom/neoCLR/blob/main/docs/native-retention.md)
 
 <a id="development-lazy-jit"></a>
 
-## Lazy JIT
+## JIT execution
 
-> **Preview availability** — Lazy JIT requires a source build newer than Preview 18.
-
-Eager JIT prepares the selected methods before execution. With
-`NEOCLR_JIT_LAZY=1`, verification still happens up front, but each method is
-compiled on first call. Compare startup and first-request latency separately
-when choosing between them. [Matched measurements](/benchmarks/http/)
+In a current macOS ARM64 development bundle, run `neoclr run app.dll` to start the JIT. It verifies the supplied assemblies before entry and prepares application methods when execution reaches them. Use `--execution closed-jit` to compare a fully linked native workload. Measure first response and warm requests separately. Published previews retain the execution policy shipped with each release.
 
 <a id="development-default-method-inlining"></a>
 <a id="default-method-inlining"></a>

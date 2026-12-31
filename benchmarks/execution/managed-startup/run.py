@@ -68,13 +68,14 @@ def command(args, name, policy, port, diagnostic=False):
                 '--bind-cryptography --bind-tls --bind-task-queue --bind-scheduler --bind-timers '
                 '--bind-socket-listener --bind-socket-accept --bind-socket-transfer --bind-socket-client '
                 '--bind-runtime-async --bind-file-watch --bind-paths --bind-file-input --bind-file-output').split())
-    if policy == "demand":
+    if policy in ('demand', 'jit'):
         cmd.append("--jit-demand")
     if name in WEB:
-        if policy != 'demand':
+        if policy not in ('demand', 'jit'):
             cmd.extend(['--reflection-roots', str(case/'bin/neoclr'/(name+'.reflection.json'))])
         cmd.extend(['--jit-entry-argument', str(port)])
-    env['NEOCLR_JIT_LAZY'] = '1' if policy == 'lazy' else '0'
+    if policy in ('closed-jit', 'lazy'):
+        env['NEOCLR_JIT_LAZY'] = '1'
     return cmd, env
 
 def response(name, port):
@@ -110,7 +111,7 @@ def run_one(args, name, policy, diagnostic=False):
         marks = {}
         try:
             if name in WEB:
-                marker = f'LISTENING {port}' if policy in ('lazy','eager','demand') else f'Now listening on: http://127.0.0.1:{port}'
+                marker = f'LISTENING {port}' if policy in ('closed-jit','jit','lazy','demand') else f'Now listening on: http://127.0.0.1:{port}'
                 while marker.encode() not in os.pread(log.fileno(), min(os.fstat(log.fileno()).st_size, 65536), 0):
                     if p.poll() is not None or time.monotonic()-start > 1200:
                         raise RuntimeError(os.pread(log.fileno(), 5000, 0).decode())
@@ -147,7 +148,7 @@ def parser():
     for key in ('out','sdk','codegen','host','results'):
         p.add_argument('--'+key,type=Path,required=True)
     p.add_argument('--cases',nargs='+',choices=CASES,default=CASES)
-    p.add_argument('--policies',nargs='+',choices=[*POLICIES,'lazy','eager','demand'],default=[*POLICIES,'lazy','eager'])
+    p.add_argument('--policies',nargs='+',choices=[*POLICIES,'jit','closed-jit','lazy','demand'],default=[*POLICIES,'jit','closed-jit'])
     p.add_argument('--rounds',type=int,default=2)
     return p
 

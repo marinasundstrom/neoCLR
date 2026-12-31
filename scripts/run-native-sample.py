@@ -97,7 +97,7 @@ def reflection_roots(runtime, assembly, names, run, constructors=False, methods=
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('sample')
-    parser.add_argument('--execution', choices=('jit', 'interpreter'),
+    parser.add_argument('--execution', choices=('jit', 'closed-jit', 'interpreter'),
                         help='Explicit execution mode; otherwise use the bundle default')
     parser.add_argument('--bundle', type=Path, default=Path(__file__).resolve().parent.parent)
     parser.epilog = 'Pass program arguments after --, for example: http-json-client -- http://127.0.0.1:8080/'
@@ -115,9 +115,14 @@ def main():
         return subprocess.run(list(map(str, command)), cwd=folder, check=True)
     run(['dotnet', root / 'sdk/tools/rvnc/rvnc.dll', 'neoclr', '--project', folder / 'App.rvnproj'])
     assembly = folder / 'bin/neoclr/App.dll'
-    if args.execution == 'jit' or (args.execution is None and manifest.get('jit', {}).get('default')):
-        context = ['--execution', 'jit', *reflection_roots(
-            runtime, assembly, manifest['samples'][args.sample].get('reflectionTypes', []), run, json_mapping=True)]
+    jit = manifest.get('jit', {})
+    policy = args.execution or ('jit' if jit.get('default') else 'interpreter')
+    if policy in ('jit', 'closed-jit'):
+        context = ['--execution', policy]
+        if policy == 'closed-jit' or jit.get('jitPolicy') != 'on-demand':
+            context += reflection_roots(runtime, assembly,
+                                        manifest['samples'][args.sample].get('reflectionTypes', []),
+                                        run, json_mapping=True)
     else:
         context = ['--execution', 'interpreter', '--system', root / manifest['runtimeSeed'],
                    '--instructions', '100000000']

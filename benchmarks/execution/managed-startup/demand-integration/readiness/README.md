@@ -1,5 +1,7 @@
 # Main-integration assessment
 
+This assessment records the candidate before the author selected it as the development default. For the subsequent decision, host coverage and migration, see [JIT execution](../../../../../docs/jit-execution.md).
+
 **Scope.** Make the macOS ARM64 demand-driven runtime available as an explicit development experiment. The opt-in mode can ship on main with the documented boundaries below. Sub-second startup and native throughput are separate performance milestones. The release default continues to select the existing closed-image backend.
 
 ## Architecture review

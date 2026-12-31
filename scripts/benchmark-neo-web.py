@@ -120,8 +120,7 @@ def main():
             if mode == 'interpreter':
                 base += ['--instructions', '1000000000']
             else:
-                base += ['--jit-compiler', str(codegen), '--jit-host', str(bundle / 'bin/neoclr-jit-host.dylib'),
-                         '--reflection-roots', str(build / 'app.reflection.json')]
+                base += ['--jit-compiler', str(codegen), '--jit-host', str(bundle / 'bin/neoclr-jit-host.dylib')]
             for module in manifest['modules']:
                 base += ['--module', str(bundle / module)]
             for dependency in build_report.get('projectModules', []):

@@ -12,7 +12,7 @@ const USAGE: &str = "Usage:
   neoclr disassemble <metadata-input> [output]
   neoclr emit-il <source.neo> [output.neoil]
   neoclr assemble <source.neoil> <output> [--format json|neox] [--module <input>]... [--system <input>]
-  neoclr run <input> [--execution interpreter|jit|demand-jit] [--jit-host <library>] [--jit-compiler <tool>] [--reflection-roots <file.json>] [System.neo.json] [--module <input>]... [--system <input>] [--gc mark-sweep] [--gc-stats] [--gc-events] [--show-result] [--instructions <positive-count>] [--array-elements <positive-count>] [--array-bytes <positive-count>] [-- <guest-argument>...]
+  neoclr run <input> [--execution interpreter|jit|closed-jit] [--jit-host <library>] [--jit-compiler <tool>] [--reflection-roots <file.json>] [System.neo.json] [--module <input>]... [--system <input>] [--gc mark-sweep] [--gc-stats] [--gc-events] [--show-result] [--instructions <positive-count>] [--array-elements <positive-count>] [--array-bytes <positive-count>] [-- <guest-argument>...]
   neoclr debug <input> [--module <input>]... [--system <input>] [-- <guest-argument>...]
   neoclr check <input> [--module <input>]... [--system <input>]
   neoclr verify <input> [--module <input>]... [--system <input>]
@@ -164,9 +164,9 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
                     options
                         .next()
                         .filter(|value| {
-                            matches!(value.as_str(), "interpreter" | "jit" | "demand-jit")
+                            matches!(value.as_str(), "interpreter" | "jit" | "closed-jit" | "demand-jit")
                         })
-                        .ok_or("Expected --execution interpreter, jit or demand-jit")?
+                        .ok_or("Expected --execution interpreter, jit or closed-jit")?
                         .as_str(),
                 );
             }
@@ -270,8 +270,8 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
         }
     }
 
-    let execution = execution_mode.unwrap_or(jit_cli::default_execution());
-    if command == "run" && matches!(execution, "jit" | "demand-jit") {
+    let execution = execution_mode.unwrap_or("jit");
+    if command == "run" && matches!(execution, "jit" | "closed-jit" | "demand-jit") {
         if gc_stats
             || gc_events
             || show_result
@@ -282,7 +282,7 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
             return Err("JIT does not support interpreter diagnostics or instruction/array limits; select --execution interpreter for these options".into());
         }
         *exit_status = jit_cli::run(
-            execution == "demand-jit",
+            execution != "closed-jit",
             &args[1],
             &paths[1..],
             system_path,

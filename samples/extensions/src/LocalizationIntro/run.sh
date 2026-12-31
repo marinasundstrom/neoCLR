@@ -14,7 +14,7 @@ for name in System.Runtime System.Data Neo.Localization.Abstractions Neo.Depende
     modules+=(--module "$lib/$name.dll")
 done
 execution=(--execution "$engine")
-if [[ $engine == jit ]]; then
+if [[ $engine == closed-jit ]]; then
     python3 - "$runtime" "$orders" <<'PYROOTS'
 from pathlib import Path
 import runpy

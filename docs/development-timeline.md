@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-31 — Name the on-demand engine JIT
+
+After comparing the interpreter, mixed and scalar execution, and the closed-image native reference, Robert directed that on-demand execution become the default and asked whether EagerJIT still had a reason to exist. The assistant archived the last qualified eager revision and removed eager managed execution from macOS builds. Windows x64 retains its qualified adapter behind an explicit compatibility choice pending on-demand qualification. [Execution policy](jit-execution.md)
+
 ## 2026-12-31 — Qualify demand-driven execution for main
 
 Robert asked for an explicit experimental launch policy and a direct comparison with the standalone interpreter. He separated eligibility for main from the longer-term sub-second startup and native throughput goals. The assistant exposed the CLI selection and qualified console, collection, reflection, DI, HTTP, database and GC behavior. The [assessment](../benchmarks/execution/managed-startup/demand-integration/readiness/README.md) records the release boundary and performance evidence.

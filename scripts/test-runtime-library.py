@@ -921,14 +921,18 @@ unsafe extern func Identity(buffer: Ptr<int>) -> Ptr<int>;
                     jit = interpreter[:interpreter.index('--instructions')] + [
                         '--jit-host', args.jit_host.resolve(),
                         '--jit-compiler', args.aot.resolve()]
-                    if name == "json-streams":
-                        jit += ["--reflection-roots", json_roots]
-                    if name == "dependency-injection":
-                        jit += ["--reflection-roots", di_roots]
-                    if name == "method-state":
-                        jit += ["--reflection-roots", method_roots]
-                    if name in ("localization", "logging"):
-                        jit += ["--reflection-roots", service_adapter_roots]
+                    if os.name == 'nt':
+                        jit += ['--execution', 'closed-jit']
+                        if name == "json-streams":
+                            jit += ["--reflection-roots", json_roots]
+                        if name == "dependency-injection":
+                            jit += ["--reflection-roots", di_roots]
+                        if name == "method-state":
+                            jit += ["--reflection-roots", method_roots]
+                        if name in ("localization", "logging"):
+                            jit += ["--reflection-roots", service_adapter_roots]
+                    else:
+                        jit += ['--execution', 'jit']
                     executions.append((mode, jit, isolated if name in ('localization', 'configuration', 'logging') else ROOT, None))
             if name == 'configuration':
                 fixture = {

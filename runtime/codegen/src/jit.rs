@@ -176,11 +176,19 @@ pub(super) fn prepare_managed(
     target: crate::compiler::Target,
 ) -> Result<PreparedManaged, Error> {
     match std::env::var("NEOCLR_JIT_LAZY").as_deref() {
-        Ok("1") => return lazy::prepare(input, root, details, host, target),
-        Ok("0") | Err(_) => {}
-        _ => return Err("NEOCLR_JIT_LAZY must be 0 or 1".into()),
+        Ok("1") => lazy::prepare(input, root, details, host, target),
+        // The Windows x64 native host was qualified with eager publication.
+        // Retain that implementation only for explicit closed-image compatibility.
+        #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+        Ok("0") | Err(std::env::VarError::NotPresent) => {
+            prepare_windows_compatibility(input, root, details, host, target)
+        }
+        #[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
+        Err(std::env::VarError::NotPresent) => lazy::prepare(input, root, details, host, target),
+        #[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
+        Ok("0") => Err("EagerJIT is retired; unset NEOCLR_JIT_LAZY for closed-image first-use compilation".into()),
+        _ => Err("NEOCLR_JIT_LAZY must be 0 or 1".into()),
     }
-    prepare_inner(input, root, details, host, target)
 }
 
 fn new_managed_module(
@@ -306,7 +314,8 @@ fn finalize_entry(module: &mut JITModule) -> Result<(*const u8, i32), Error> {
     Ok((entry, with_args))
 }
 
-fn prepare_inner(
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+fn prepare_windows_compatibility(
     input: &neoclr::Module,
     root: &str,
     details: &crate::fault_details::Options,

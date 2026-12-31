@@ -10,14 +10,17 @@ for flag in ("cli","backend","sdk","host","suite"):
 args=parser.parse_args()
 env={k:v for k,v in os.environ.items() if not k.startswith("NEOCLR_")}
 lib=args.sdk/"lib"
-flags=["--execution","demand-jit","--jit-compiler",args.backend,"--jit-host",args.host,
+flags=["--jit-compiler",args.backend,"--jit-host",args.host,
        "--system",lib/"System.runtime.neox","--module",lib/"System.Runtime.dll",
        "--object-root",lib/"System.Runtime.dll"]
-for name,path,status,output in [
-    ("hello",args.suite/"hello/bin/neoclr/hello.dll",0,"Hello, World!\n"),
-    ("gc",Path(__file__).with_name("gc.neoil"),42,"")
+for name,path,status,output,policy in [
+    ("hello",args.suite/"hello/bin/neoclr/hello.dll",0,"Hello, World!\n",[]),
+    ("explicit JIT",args.suite/"hello/bin/neoclr/hello.dll",0,"Hello, World!\n",["--execution","jit"]),
+    ("legacy spelling",args.suite/"hello/bin/neoclr/hello.dll",0,"Hello, World!\n",["--execution","demand-jit"]),
+    ("closed JIT",args.suite/"hello/bin/neoclr/hello.dll",0,"Hello, World!\n",["--execution","closed-jit"]),
+    ("gc",Path(__file__).with_name("gc.neoil"),42,"",[])
 ]:
-    p=subprocess.run([args.cli,"run",path,*flags],env=env,capture_output=True,text=True,timeout=60)
+    p=subprocess.run([args.cli,"run",path,*policy,*flags],env=env,capture_output=True,text=True,timeout=60)
     if (p.returncode,p.stdout,p.stderr)!=(status,output,""):
         raise ValueError((name,p.returncode,p.stdout,p.stderr))
     print(name,status,flush=True)
@@ -31,3 +34,9 @@ with_roots=subprocess.run([args.cli,"run",path,*flags,"--reflection-roots",args.
 if with_roots.returncode!=1 or with_roots.stdout or "retains loaded metadata" not in with_roots.stderr:
     raise ValueError(('explicit retention policy',with_roots.returncode,with_roots.stdout,with_roots.stderr))
 print("closed-image policy rejected")
+retired=subprocess.run([args.cli,"run",args.suite/"hello/bin/neoclr/hello.dll",
+                        "--execution","closed-jit",*flags],env={**env,"NEOCLR_JIT_LAZY":"0"},
+                       capture_output=True,text=True,timeout=60)
+if retired.returncode!=1 or retired.stdout or "EagerJIT is retired" not in retired.stderr:
+    raise ValueError(("retired eager selector",retired.returncode,retired.stdout,retired.stderr))
+print("retired eager selector rejected")

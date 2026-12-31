@@ -214,7 +214,7 @@ fn run_internal(
             || !args.iter().any(|a| a == "--jit-run")
         {
             return Err(
-                "--jit-demand requires a single experimental policy flag with --jit-run".into(),
+                "--jit-demand requires a single policy flag with --jit-run".into(),
             );
         }
         args.retain(|a| a != "--jit-demand");
@@ -916,7 +916,7 @@ fn run_internal(
             return Err("--jit-demand retains loaded reflection metadata; --reflection-roots applies to closed-image JIT".into());
         }
         if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-            return Err("Experimental demand-jit execution currently requires macOS ARM64".into());
+            return Err("JIT execution currently requires macOS ARM64".into());
         }
         let trace = !demand_flag || std::env::var_os("NEOCLR_DEMAND_TRACE").is_some();
         return demand_entry::run(

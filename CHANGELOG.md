@@ -10,13 +10,14 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Audited warm method identity and ABI construction on Shipping, added opt-in reuse of an exact admitted method and attributed remaining allocator traffic. [Identity qualification](benchmarks/execution/managed-startup/demand-integration/identity/README.md).
 
-- Added explicit experimental macOS ARM64 `--execution demand-jit` selection, opt-in publication diagnostics and a GC-root/CLI regression fixture. [Execution policies](docs/jit-execution.md), [four-policy Shipping comparison](benchmarks/execution/managed-startup/demand-integration/readiness/shipping.md) and [main-integration assessment](benchmarks/execution/managed-startup/demand-integration/readiness/README.md).
+- Made on-demand execution the macOS ARM64 development JIT default. Archived EagerJIT, preserved `demand-jit` as a CLI alias and added explicit `closed-jit` for native closed-image execution. Other platforms require an explicit interpreter selection until JIT qualification. Windows x64 retains its explicit compatibility host. Added opt-in publication diagnostics and a GC-root/CLI regression fixture. [Execution policies](docs/jit-execution.md), [four-policy Shipping comparison](benchmarks/execution/managed-startup/demand-integration/readiness/shipping.md) and [main-integration assessment](benchmarks/execution/managed-startup/demand-integration/readiness/README.md).
 
 - Added opt-in direct I4 blocks to the demand-driven JIT experiment and compared their instruction transitions, allocation traffic and warm Shipping performance with both execution controls. [Qualification](benchmarks/execution/managed-startup/demand-integration/scalar/README.md)
 
 - Profiled warm Shipping routes on the demand-driven integration branch. Opt-in framework publication now distinguishes stable closed methods from argument-dependent reflection adapters. [Warm execution qualification](benchmarks/execution/managed-startup/demand-integration/warm/README.md) compares first-use and frequency-based publication with the application-only baseline.
 
 - Consolidated demand-driven managed entry on an integration branch and qualified the mixed application/framework tier against the frozen PostgreSQL Shipping workload. See the [qualification record](benchmarks/execution/managed-startup/demand-integration/README.md).
+
 - Fixed 610 missing website cross-reference destinations for property and indexer accessors. The website build now verifies every cross-reference path and fragment before replacing the published output.
 
 - The website keeps **Browse** and **On this page** below the header as you scroll on small screens. Browse opens the guide or API tree, and On this page highlights the section you are reading.

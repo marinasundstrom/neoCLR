@@ -69,7 +69,7 @@ def main():
             if not assembly.is_file():
                 raise RuntimeError('Missing native sample output: ' + name)
             roots = sample.get('reflectionTypes', [])
-            if execution == 'default' and roots:
+            if execution == 'default' and roots and manifest.get('jit', {}).get('jitPolicy') != 'on-demand':
                 prepare = runpy.run_path(str(root / 'tools/run-native-sample.py'))['reflection_roots']
                 reflection[name] = prepare(runtime, assembly, roots, run, json_mapping=True)[1]
             if sample.get('expected') is not None:

@@ -25,14 +25,14 @@ pub(crate) fn run(
 ) -> Result<i32, String> {
     let windows = cfg!(all(target_os = "windows", target_arch = "x86_64"));
     if demand && !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-        return Err("Experimental demand-jit execution currently requires macOS ARM64".into());
+        return Err("JIT execution currently requires macOS ARM64; select interpreter or the Windows x64 closed-jit compatibility backend".into());
     }
     if !windows && !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         return Err("JIT execution currently requires macOS ARM64 or Windows x64".into());
     }
     if demand && reflection_roots.is_some() {
         return Err(
-            "--reflection-roots applies to closed-image JIT; demand-jit retains loaded metadata"
+            "--reflection-roots requires --execution closed-jit; JIT retains loaded metadata"
                 .into(),
         );
     }
@@ -136,6 +136,8 @@ pub(crate) fn run(
     ]);
     if demand {
         command.arg("--jit-demand");
+    } else {
+        command.env_remove("NEOCLR_DEMAND_ASYNC_ENTRY");
     }
     for module in modules {
         command.arg("--module").arg(module);
@@ -202,17 +204,4 @@ pub(crate) fn run(
     status
         .code()
         .ok_or_else(|| "JIT compiler terminated without an exit status".into())
-}
-
-/// Platforms with a qualified native JIT backend. Unsupported hosts retain the
-/// interpreter default; explicit JIT requests still diagnose unsupported targets.
-pub(crate) fn default_execution() -> &'static str {
-    if cfg!(any(
-        all(target_os = "macos", target_arch = "aarch64"),
-        all(target_os = "windows", target_arch = "x86_64")
-    )) {
-        "jit"
-    } else {
-        "interpreter"
-    }
 }

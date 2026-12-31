@@ -25,7 +25,7 @@ done
 execution=(--execution "$engine")
 if [[ $engine == interpreter ]]; then
     execution+=(--instructions 1000000000)
-elif [[ $engine == jit ]]; then
+elif [[ $engine == closed-jit ]]; then
     python3 - "${NEOCLR:-neoclr}" "$project" "$output.dll" <<'PYROOTS'
 from pathlib import Path
 import runpy

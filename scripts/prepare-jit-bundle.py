@@ -213,10 +213,11 @@ try:
     if a.libraries:
         manifest['modules'] = ['lib/' + name + '.dll' for name in catalog['assemblyNames']]
     manifest['baseManifestProvenance'] = original_metadata
-    manifest['developmentComposition'] = 'Installed default JIT; binaries and compiler/library inputs identified by file hashes'
+    manifest['developmentComposition'] = 'Installed development runtime; binaries and compiler/library inputs identified by file hashes'
     manifest['platform'] = platform.platform()
     manifest['runtime'] = 'bin/neoclr' + suffix
-    manifest['jit'] = dict(default=True, compiler='bin/neoclr-codegen' + suffix,
+    manifest['jit'] = dict(default=True,
+                           jitPolicy='windows-compatibility' if windows else 'on-demand', compiler='bin/neoclr-codegen' + suffix,
                            host='bin/' + helper_name, runtimeAsync=True, cryptography=True, tlsOwnership=True,
                            heapBytes=a.heap_bytes, byteArrayLimit=a.byte_array_limit,
                            heapOwnership='exclusive-thread' if a.owned_heap else 'external')
