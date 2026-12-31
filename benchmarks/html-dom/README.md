@@ -35,7 +35,7 @@ The allocation counts were identical in every round. Timings varied: parse sampl
 | Document root | 224 | 6 |
 | Selected option alone | 8 | 6 |
 
-Both processes produced the same retention counts. The eager option retains its own subtree. The option façade keeps the entire table and original string reachable, even though its retained **object count** is small. The input string was already live in this benchmark. The counters do not report retained bytes, the capacity of the backing arrays, or GC pause time. A large document with one long-lived selection is the next workload to measure before choosing a storage model for the library.
+Both processes produced the same retention counts. The eager option retains its own subtree. The option façade keeps the entire table and original string reachable, even though its retained **object count** is small. The input string was already live in this benchmark. The counters do not report retained bytes, the capacity of the backing arrays, or GC pause time. The [selected-option retention benchmark](retention/README.md) measures bytes on larger Shipping forms and also tests detaching the option.
 
 The baseline source revision was `67c6108184`. SHA-256 fingerprints of the input and measured binaries:
 
