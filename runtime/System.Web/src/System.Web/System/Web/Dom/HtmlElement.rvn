@@ -62,7 +62,7 @@ internal class HtmlElementFactory {
             HtmlNavigation.CopyNode(tree, child)
         }
         tree.Finish(row)
-        return Ok(HtmlElementFactory.Typed(tree, row))
+        return Ok(HtmlElementFactory.Typed(HtmlDomTree(tree), row))
     }
 
     private static func ValidName(name: string, tag: bool) -> bool {
@@ -80,8 +80,8 @@ internal class HtmlElementFactory {
 
 
     // Dispatch by initial to bound string comparisons on normalized tag names.
-    internal static func Typed(tree: HtmlTree, row: int) -> HtmlElement {
-        let name = tree.Name(row)
+    internal static func Typed(tree: HtmlDomTree, row: int) -> HtmlElement {
+        let name = tree.Storage.Name(row)
         match (int)name.Utf8Bytes[0] {
             97 => match name {
                 "a" => HtmlAnchorElement(tree, row)

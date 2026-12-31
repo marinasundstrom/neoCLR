@@ -6,11 +6,13 @@ import System.Optional.*
 
 /// Preorder rows. End is the exclusive subtree boundary. Each row records the
 /// attribute cursor on entry, including text rows, so adjacent starts bound a tag’s attributes.
-internal record struct HtmlRow(val Content: string, val IsElement: bool, val FirstAttribute: int, val End: int)
+internal record struct HtmlRow(val Content: string, val IsElement: bool, val FirstAttribute: int, val End: int, val Parent: int)
 
 internal class HtmlTree {
     private val rows: ArrayList<HtmlRow>
     private val attributes: ArrayList<HtmlAttribute>
+
+    private var openRow = -1
 
     init(nodeCapacity: int = 0, attributeCapacity: int = 0) {
         rows = ArrayList<HtmlRow>(nodeCapacity)
@@ -24,14 +26,16 @@ internal class HtmlTree {
 
     func Start(name: string) -> int {
         let row = rows.Count
-        rows.Add(HtmlRow(name, true, attributes.Count, row + 1))
+        rows.Add(HtmlRow(name, true, attributes.Count, row + 1, openRow))
+        openRow = row
         return row
     }
 
-    func AddText(value: string) { rows.Add(HtmlRow(value, false, attributes.Count, rows.Count + 1)) }
+    func AddText(value: string) { rows.Add(HtmlRow(value, false, attributes.Count, rows.Count + 1, openRow)) }
     func Finish(row: int) {
         let start = rows[row]
-        rows[row] = HtmlRow(start.Content, true, start.FirstAttribute, rows.Count)
+        rows[row] = HtmlRow(start.Content, true, start.FirstAttribute, rows.Count, start.Parent)
+        openRow = start.Parent
     }
 
     // Attributes are appended while the start tag is open, before any child row.
@@ -47,6 +51,8 @@ internal class HtmlTree {
     func IsElement(row: int) -> bool => rows[row].IsElement
     func End(row: int) -> int => rows[row].End
 
+    func Parent(row: int) -> int => rows[row].Parent
+
     func Detach(row: int) -> HtmlTree {
         let end = End(row)
         let firstAttribute = rows[row].FirstAttribute
@@ -56,7 +62,7 @@ internal class HtmlTree {
         // Rebase both indices so navigation uses only the new tables.
         for i in row..end {
             let item = rows[i]
-            copy.rows.Add(HtmlRow(item.Content, item.IsElement, item.FirstAttribute - firstAttribute, item.End - row))
+            copy.rows.Add(HtmlRow(item.Content, item.IsElement, item.FirstAttribute - firstAttribute, item.End - row, if i == row { -1 } else { item.Parent - row }))
         }
         for i in firstAttribute..lastAttribute { copy.attributes.Add(attributes[i]) }
         return copy

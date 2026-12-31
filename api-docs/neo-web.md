@@ -955,7 +955,7 @@ Created. Request binding, manual results and other formatters keep their own rul
 
 ## The HTML DOM (development)
 
-`HtmlNode` represents an item in the document tree. A document exposes its root element, an element contains ordered elements and text, and a text node holds decoded character data. Use `Nodes()` when mixed content matters and `Elements()` when you only need child elements.
+`HtmlNode` represents an item in the document tree. A document exposes its root element, an element contains ordered elements and text, and a text node holds decoded character data. Use `ParentElement` for the containing element and `ParentNode` to navigate from the root element to its owning document. Both properties return `None` on a detached root. Use `Nodes()` when mixed content matters and `Elements()` when you only need child elements.
 
 `System.Web.Html.HtmlParser.Parse(source)` returns an `HtmlSyntaxTree` for inspecting tag names, attributes and text. `System.Web.Dom.HtmlDocument.FromSyntax(tree)` projects it into the DOM without reparsing. For direct DOM access, `System.Web.Dom.HtmlDocument.Parse(source)` returns a document or an `HtmlParseError` with a UTF-8 byte offset and diagnostic message. The read-only tree follows the XML node API. Use `Root`, `Nodes()`, `Element(name)`, `Elements(name)`, `Attributes()`, `AttributeValue(name)` and `Value`. Child sequences preserve document order. An absent attribute returns `None`. A boolean attribute returns an empty string. Use `HasAttribute(name)` to check its presence.
 

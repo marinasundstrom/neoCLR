@@ -8,21 +8,50 @@ import System.Result.*
 
 /// An ordered node in a parsed HTML tree.
 public sealed interface HtmlNode permits HtmlText, HtmlElement, HtmlDocument {
+    /// The containing element, or the document for its root.
+    val ParentNode: Optional<HtmlNode> { get }
+    /// The containing element, when the parent is an element.
+    val ParentElement: Optional<HtmlElement> { get }
     func Nodes() -> Sequence<HtmlNode>
 }
 
 /// Decoded character data.
 public class HtmlText : HtmlNode {
     val Value: string
-    init(value: string) { Value = value }
+    private val context: HtmlDomTree?
+    private val row: int
+    init(value: string) {
+        Value = value
+        context = null
+        row = -1
+    }
+    internal init(tree: HtmlDomTree, row: int) {
+        context = tree
+        self.row = row
+        Value = tree.Storage.Name(row)
+    }
+    val ParentNode: Optional<HtmlNode> {
+        get {
+            if context is HtmlDomTree tree { return tree.ParentNode(row) }
+            return None
+        }
+    }
+    val ParentElement: Optional<HtmlElement> {
+        get {
+            if context is HtmlDomTree tree { return tree.ParentElement(row) }
+            return None
+        }
+    }
     func Nodes() -> Sequence<HtmlNode> => ArrayList<HtmlNode>()
 }
 
 /// Reads an explicitly nested HTML document with one root element.
 public class HtmlDocument : HtmlNode {
-    private val tree: HtmlTree
+    private val tree: HtmlDomTree
+    val ParentNode: Optional<HtmlNode> => None
+    val ParentElement: Optional<HtmlElement> => None
     val Root: HtmlElement => HtmlElementFactory.Typed(tree, 0)
-    internal init(tree: HtmlTree) { self.tree = tree }
+    internal init(tree: HtmlTree) { self.tree = HtmlDomTree(tree, self) }
     func Nodes() -> Sequence<HtmlNode> {
         let result = ArrayList<HtmlNode>()
         result.Add(Root)

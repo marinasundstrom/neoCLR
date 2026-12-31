@@ -31,25 +31,28 @@ public sealed class HtmlElementView : HtmlElement permits HtmlAnchorElement, Htm
     HtmlTemplateElement, HtmlTextAreaElement, HtmlTFootElement, HtmlThElement, HtmlTHeadElement,
     HtmlTimeElement, HtmlTitleElement, HtmlTrElement, HtmlTrackElement, HtmlUElement,
     HtmlUlElement, HtmlVarElement, HtmlVideoElement, HtmlWbrElement, HtmlUnknownElement {
-    private val tree: HtmlTree
+    private val tree: HtmlDomTree
     private val row: int
-    internal init(tree: HtmlTree, row: int) {
+    internal init(tree: HtmlDomTree, row: int) {
         self.tree = tree
         self.row = row
     }
     internal init(name: string) {
-        tree = HtmlTree()
-        row = tree.Start(name)
+        tree = HtmlDomTree(HtmlTree())
+        row = tree.Storage.Start(name)
     }
 
-    func Detach() -> HtmlElement => HtmlElementFactory.Typed(tree.Detach(row), 0)
+    val ParentNode: Optional<HtmlNode> => tree.ParentNode(row)
+    val ParentElement: Optional<HtmlElement> => tree.ParentElement(row)
 
-    val Name: string => tree.Name(row)
-    val Value: string => tree.Value(row)
+    func Detach() -> HtmlElement => HtmlElementFactory.Typed(HtmlDomTree(tree.Storage.Detach(row)), 0)
+
+    val Name: string => tree.Storage.Name(row)
+    val Value: string => tree.Storage.Value(row)
     val IsVoid: bool => HtmlTree.IsVoidName(Name)
     func Nodes() -> Sequence<HtmlNode> => HtmlNavigation.Nodes(tree, row)
-    func Attributes() -> Sequence<HtmlAttribute> => tree.Attributes(row)
-    func AttributeValue(name: string) -> Optional<string> => tree.AttributeValue(row, name.ToLowerInvariant())
+    func Attributes() -> Sequence<HtmlAttribute> => tree.Storage.Attributes(row)
+    func AttributeValue(name: string) -> Optional<string> => tree.Storage.AttributeValue(row, name.ToLowerInvariant())
     func HasAttribute(name: string) -> bool => AttributeValue(name) is Some(_)
     func Element(name: string) -> Optional<HtmlElement> => HtmlNavigation.FirstChild(tree, row, name.ToLowerInvariant())
     func Elements(name: string? = null) -> Sequence<HtmlElement> => HtmlNavigation.Elements(tree, row, name, false)

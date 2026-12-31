@@ -4,6 +4,7 @@ import System.*
 import System.Optional.*
 import System.Result.*
 import System.Web.Dom.*
+import System.Web.Dom.Elements.*
 import System.Web.Html.*
 import NeoClr.Testing.*
 
@@ -39,4 +40,24 @@ func `ID lookup includes the root and returns the first exact match`() -> Result
     Assert.True(page.GetElementById("root") is None, "ID lookup is case sensitive")?
     Assert.True(page.GetElementById("") is None, "An empty ID matches no element")?
     return Assert.Equal("first", page.GetElementById("unit")!.Value)
+}
+
+[Test]
+func `Parent navigation follows the owning document and stops at a detached root`() -> Result<unit, TestFailure> {
+    let source = HtmlParser.Parse("<form><input><select><option selected>lb</option></select></form>")!
+    let document = HtmlDocument.FromSyntax(source)
+    let other = HtmlDocument.FromSyntax(source)
+    let select = document.Root.Element("select")!
+    let option = select.Element("option")!
+    Assert.True((option.ParentElement!) is HtmlSelectElement, "The option has a typed select parent")?
+    Assert.True((select.ParentNode!) is HtmlFormElement, "The preceding void input is a sibling")?
+    Assert.True((option.Nodes()[0].ParentElement!) is HtmlOptionElement, "Text belongs to its option")?
+    Assert.True(document.Root.ParentElement is None, "A document is not an element")?
+    Assert.True(Object.ReferenceEquals(document.Root.ParentNode!, document) && Object.ReferenceEquals(other.Root.ParentNode!, other), "Each projection owns its root")?
+    Assert.True(document.ParentNode is None && document.ParentElement is None, "The document has no parent")?
+    let copy = select.Detach()
+    Assert.True(copy.ParentNode is None && copy.ParentElement is None, "The detached root has no parent")?
+    Assert.True(copy.Nodes()[0].ParentElement!.ParentNode is None, "The detached child's parent belongs to the copy")?
+    Assert.True(HtmlText("lb").ParentNode is None, "Standalone text has no parent")?
+    return Assert.True(HtmlSelectElement().ParentNode is None, "A constructed element has no parent")
 }

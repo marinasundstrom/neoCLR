@@ -85,7 +85,10 @@ internal class HtmlReader {
             let attribute = ReadAttribute()?
             _ = tree.AddAttribute(element, attribute)
         }
-        if empty { return Ok(element) }
+        if empty {
+            tree.Finish(element)
+            return Ok(element)
+        }
         while Peek() >= 0 {
             if Take("</") {
                 let close = Name()
