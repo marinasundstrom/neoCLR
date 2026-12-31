@@ -334,6 +334,20 @@ class PublicApiCoverage(unittest.TestCase):
         (docs / 'NeoCLR.CoreProbe.xml').write_text('<doc><members /></doc>')
         (build.OUTPUT / 'xref-map.json').write_text(json.dumps({'T:Example.Public': 'public.html'}))
 
+    def test_native_indexer_and_getter_resolve_to_the_same_verified_page(self):
+        audit = self.root / 'native'
+        target = 'docs/api/System/Collections/SequenceAccess/indexer_Item.html'
+        with self.assertRaisesRegex(ValueError, 'Missing native SequenceAccess indexer'):
+            build.register_native_indexer_routes(audit)
+        page = audit / 'site' / target
+        page.parent.mkdir(parents=True)
+        page.write_text('<h1>Item</h1>')
+        build.register_native_indexer_routes(audit)
+        xrefs = json.loads((build.OUTPUT / 'xref-map.json').read_text())
+        self.assertEqual(target, xrefs['P:System.Collections.SequenceAccess.Item'])
+        self.assertEqual(target, xrefs['M:System.Collections.SequenceAccess.get_Item'])
+        self.assertEqual('public.html', xrefs['T:Example.Public'])
+
     def test_manual_member_routes_require_existing_page_and_anchor(self):
         import json
         manifest = self.root / 'api-docs/manual-members.json'

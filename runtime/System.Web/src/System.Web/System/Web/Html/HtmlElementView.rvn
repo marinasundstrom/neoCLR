@@ -1,0 +1,58 @@
+module System.Web.Html
+
+import System.*
+import System.Collections.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Html.Elements.*
+
+/// Shared implementation of the built-in element views.
+public sealed class HtmlElementView : HtmlElement permits HtmlAnchorElement, HtmlAbbreviationElement, HtmlAddressElement, HtmlAreaElement,
+    HtmlArticleElement, HtmlAsideElement, HtmlAudioElement, HtmlBElement, HtmlBaseElement,
+    HtmlBdiElement, HtmlBdoElement, HtmlBlockQuoteElement, HtmlBodyElement, HtmlBrElement,
+    HtmlButtonElement, HtmlCanvasElement, HtmlCaptionElement, HtmlCiteElement, HtmlCodeElement,
+    HtmlColElement, HtmlColGroupElement, HtmlDataElement, HtmlDataListElement, HtmlDdElement,
+    HtmlDelElement, HtmlDetailsElement, HtmlDfnElement, HtmlDialogElement, HtmlDivElement,
+    HtmlDlElement, HtmlDtElement, HtmlEmElement, HtmlEmbedElement, HtmlFieldSetElement,
+    HtmlFigCaptionElement, HtmlFigureElement, HtmlFooterElement, HtmlFormElement, HtmlH1Element,
+    HtmlH2Element, HtmlH3Element, HtmlH4Element, HtmlH5Element, HtmlH6Element,
+    HtmlHeadElement, HtmlHeaderElement, HtmlHGroupElement, HtmlHrElement, HtmlHtmlElement,
+    HtmlIElement, HtmlIFrameElement, HtmlImageElement, HtmlInputElement, HtmlInsElement,
+    HtmlKbdElement, HtmlLabelElement, HtmlLegendElement, HtmlLiElement, HtmlLinkElement,
+    HtmlMainElement, HtmlMapElement, HtmlMarkElement, HtmlMenuElement, HtmlMetaElement,
+    HtmlMeterElement, HtmlNavElement, HtmlNoScriptElement, HtmlObjectElement, HtmlOlElement,
+    HtmlOptGroupElement, HtmlOptionElement, HtmlOutputElement, HtmlParagraphElement, HtmlPictureElement,
+    HtmlPreElement, HtmlProgressElement, HtmlQElement, HtmlRpElement, HtmlRtElement,
+    HtmlRubyElement, HtmlSElement, HtmlSampElement, HtmlScriptElement, HtmlSearchElement,
+    HtmlSectionElement, HtmlSelectElement, HtmlSelectedContentElement, HtmlSlotElement, HtmlSmallElement,
+    HtmlSourceElement, HtmlSpanElement, HtmlStrongElement, HtmlStyleElement, HtmlSubElement,
+    HtmlSummaryElement, HtmlSupElement, HtmlTableElement, HtmlTBodyElement, HtmlTdElement,
+    HtmlTemplateElement, HtmlTextAreaElement, HtmlTFootElement, HtmlThElement, HtmlTHeadElement,
+    HtmlTimeElement, HtmlTitleElement, HtmlTrElement, HtmlTrackElement, HtmlUElement,
+    HtmlUlElement, HtmlVarElement, HtmlVideoElement, HtmlWbrElement, HtmlUnknownElement {
+    private val tree: HtmlTree
+    private val row: int
+    internal init(tree: HtmlTree, row: int) {
+        self.tree = tree
+        self.row = row
+    }
+    internal init(name: string) {
+        tree = HtmlTree()
+        row = tree.Start(name)
+    }
+
+    val Name: string => tree.Name(row)
+    val Value: string => tree.Value(row)
+    val IsVoid: bool => HtmlElementFactory.IsVoidName(Name)
+    func Nodes() -> Sequence<HtmlNode> => tree.Nodes(row)
+    func Attributes() -> Sequence<HtmlAttribute> => tree.Attributes(row)
+    func AttributeValue(name: string) -> Optional<string> => tree.AttributeValue(row, name.ToLowerInvariant())
+    func HasAttribute(name: string) -> bool => AttributeValue(name) is Some(_)
+    func Element(name: string) -> Optional<HtmlElement> => tree.FirstChild(row, name.ToLowerInvariant())
+    func Elements(name: string? = null) -> Sequence<HtmlElement> => tree.Elements(row, name, false)
+    func Descendants(name: string? = null) -> Sequence<HtmlElement> => tree.Elements(row, name, true)
+    func QuerySelector(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError> =>
+        tree.FindFirst(row, selector, false)
+    func QuerySelectorAll(selector: string) -> Result<Sequence<HtmlElement>, HtmlSelectorError> =>
+        tree.FindAll(row, selector, false)
+}

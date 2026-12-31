@@ -14,6 +14,9 @@ func `Parsed standard tags have distinct types and unknown tags retain their nam
     Assert.True(root is HtmlFormElement, "Case-insensitive form tag")?
     Assert.True(root.Element("h1")! is HtmlH1Element, "First-level heading")?
     Assert.True(root.Element("h2")! is HtmlH2Element, "Second-level heading")?
+    Assert.True(root.Nodes()[0] is HtmlH1Element, "Node traversal resolves the child type")?
+    Assert.True(root.Descendants("H2")[0] is HtmlH2Element, "Tag queries resolve the result type")?
+    Assert.True((root.QuerySelector("h1")!)! is HtmlH1Element, "Selectors return typed views")?
     let custom = root.Element("parcel-unit")!
     Assert.True(custom is HtmlUnknownElement, "Custom element fallback")?
     return Assert.Equal("parcel-unit", custom.Name)

@@ -9,50 +9,55 @@ import System.Web.Html.Elements.*
 /// A construction error identifying the invalid tag or attribute.
 public record class HtmlConstructionError(val Name: string, val Message: string)
 
-/// A parsed element with ASCII-lowercase tag and attribute names.
-public sealed class HtmlElement : HtmlNode permits HtmlAnchorElement, HtmlAbbreviationElement, HtmlAddressElement, HtmlAreaElement,
-    HtmlArticleElement, HtmlAsideElement, HtmlAudioElement, HtmlBElement, HtmlBaseElement,
-    HtmlBdiElement, HtmlBdoElement, HtmlBlockQuoteElement, HtmlBodyElement, HtmlBrElement,
-    HtmlButtonElement, HtmlCanvasElement, HtmlCaptionElement, HtmlCiteElement, HtmlCodeElement,
-    HtmlColElement, HtmlColGroupElement, HtmlDataElement, HtmlDataListElement, HtmlDdElement,
-    HtmlDelElement, HtmlDetailsElement, HtmlDfnElement, HtmlDialogElement, HtmlDivElement,
-    HtmlDlElement, HtmlDtElement, HtmlEmElement, HtmlEmbedElement, HtmlFieldSetElement,
-    HtmlFigCaptionElement, HtmlFigureElement, HtmlFooterElement, HtmlFormElement, HtmlH1Element,
-    HtmlH2Element, HtmlH3Element, HtmlH4Element, HtmlH5Element, HtmlH6Element, HtmlHeadElement,
-    HtmlHeaderElement, HtmlHGroupElement, HtmlHrElement, HtmlHtmlElement, HtmlIElement,
-    HtmlIFrameElement, HtmlImageElement, HtmlInputElement, HtmlInsElement, HtmlKbdElement,
-    HtmlLabelElement, HtmlLegendElement, HtmlLiElement, HtmlLinkElement, HtmlMainElement,
-    HtmlMapElement, HtmlMarkElement, HtmlMenuElement, HtmlMetaElement, HtmlMeterElement,
-    HtmlNavElement, HtmlNoScriptElement, HtmlObjectElement, HtmlOlElement, HtmlOptGroupElement,
-    HtmlOptionElement, HtmlOutputElement, HtmlParagraphElement, HtmlPictureElement, HtmlPreElement,
-    HtmlProgressElement, HtmlQElement, HtmlRpElement, HtmlRtElement, HtmlRubyElement, HtmlSElement,
-    HtmlSampElement, HtmlScriptElement, HtmlSearchElement, HtmlSectionElement, HtmlSelectElement,
-    HtmlSelectedContentElement, HtmlSlotElement, HtmlSmallElement, HtmlSourceElement,
-    HtmlSpanElement, HtmlStrongElement, HtmlStyleElement, HtmlSubElement, HtmlSummaryElement,
-    HtmlSupElement, HtmlTableElement, HtmlTBodyElement, HtmlTdElement, HtmlTemplateElement,
-    HtmlTextAreaElement, HtmlTFootElement, HtmlThElement, HtmlTHeadElement, HtmlTimeElement,
-    HtmlTitleElement, HtmlTrElement, HtmlTrackElement, HtmlUElement, HtmlUlElement, HtmlVarElement,
-    HtmlVideoElement, HtmlWbrElement, HtmlUnknownElement {
-    val Name: string
-    private val children = ArrayList<HtmlNode>()
-    private val attributes = ArrayList<HtmlAttribute>()
-    internal init(name: string) { Name = name }
+/// A read-only view over an element in an HTML tree.
+public sealed interface HtmlElement : HtmlNode permits HtmlElementView {
+    /// Gets the normalized tag name.
+    val Name: string { get }
+    /// Indicates whether the reader treats this tag as void, including legacy param.
+    val IsVoid: bool { get }
+    /// Concatenates decoded descendant text in document order.
+    val Value: string { get }
+    /// Returns attributes in source order.
+    func Attributes() -> Sequence<HtmlAttribute>
+    /// Looks up a decoded attribute value by case-insensitive name.
+    func AttributeValue(name: string) -> Optional<string>
+    /// Tests for an attribute, including a boolean or empty-valued attribute.
+    func HasAttribute(name: string) -> bool
+    /// Returns the first direct child element with this tag name.
+    func Element(name: string) -> Optional<HtmlElement>
+    /// Returns direct child elements in order, optionally filtered by tag.
+    func Elements(name: string? = null) -> Sequence<HtmlElement>
+    /// Returns descendant elements in document order, optionally filtered by tag.
+    func Descendants(name: string? = null) -> Sequence<HtmlElement>
+    /// Finds the first matching descendant. The receiver can match an ancestor step.
+    func QuerySelector(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError>
+    /// Returns all matching descendants in document order.
+    func QuerySelectorAll(selector: string) -> Result<Sequence<HtmlElement>, HtmlSelectorError>
+
+    /// Builds a typed element from decoded attributes and ordered child nodes in its own tree.
+    static func Create(name: string, attributes: HtmlAttribute[], children: HtmlNode[]) -> Result<HtmlElement, HtmlConstructionError> =>
+        HtmlElementFactory.Create(name, attributes, children)
+}
+
+internal class HtmlElementFactory {
     /// Constructs an element from decoded attributes and ordered child nodes.
     static func Create(name: string, attributes: HtmlAttribute[], children: HtmlNode[]) -> Result<HtmlElement, HtmlConstructionError> {
         if !ValidName(name, true) { return Failure(HtmlConstructionError(name, "Invalid element name")) }
-        let element = FromName(name.ToLowerInvariant())
-        if children.Length > 0 && element.IsVoid { return Failure(HtmlConstructionError(name, "Void elements cannot have children")) }
+        let tree = HtmlTree()
+        let normalized = name.ToLowerInvariant()
+        let row = tree.Start(normalized)
+        if children.Length > 0 && IsVoidName(normalized) { return Failure(HtmlConstructionError(name, "Void elements cannot have children")) }
         for attribute in attributes {
             if !ValidName(attribute.Name, false) { return Failure(HtmlConstructionError(attribute.Name, "Invalid attribute name")) }
             let key = attribute.Name.ToLowerInvariant()
-            if element.HasAttribute(key) { return Failure(HtmlConstructionError(key, "Duplicate attribute")) }
-            element.AppendAttribute(HtmlAttribute(key, attribute.Value))
+            if !tree.AddAttribute(row, HtmlAttribute(key, attribute.Value)) { return Failure(HtmlConstructionError(key, "Duplicate attribute")) }
         }
         for child in children {
             if child is HtmlDocument { return Failure(HtmlConstructionError(name, "A document cannot be an element child")) }
-            element.Append(child)
+            tree.CopyNode(child)
         }
-        return Ok(element)
+        tree.Finish(row)
+        return Ok(tree.ElementView(row))
     }
 
     private static func ValidName(name: string, tag: bool) -> bool {
@@ -68,307 +73,193 @@ public sealed class HtmlElement : HtmlNode permits HtmlAnchorElement, HtmlAbbrev
         return true
     }
 
-    /// Indicates whether the HTML reader treats this tag as void, including legacy param.
-    val IsVoid: bool => IsVoidName(Name)
-
     internal static func IsVoidName(name: string) -> bool => match name {
         "area" or "base" or "br" or "col" or "embed" or "hr" or "img" or "input" or "link" or "meta" or "param" or "source" or "track" or "wbr" => true
         _ => false
     }
 
-    // Both callers supply a nonempty normalized name. Dispatch by initial to bound string comparisons.
-    internal static func FromName(name: string) -> HtmlElement {
+    // Dispatch by initial to bound string comparisons on normalized tag names.
+    internal static func Typed(tree: HtmlTree, row: int) -> HtmlElement {
+        let name = tree.Name(row)
         match (int)name.Utf8Bytes[0] {
             97 => match name {
-                "a" => HtmlAnchorElement()
-                "abbr" => HtmlAbbreviationElement()
-                "address" => HtmlAddressElement()
-                "area" => HtmlAreaElement()
-                "article" => HtmlArticleElement()
-                "aside" => HtmlAsideElement()
-                "audio" => HtmlAudioElement()
-                _ => HtmlUnknownElement(name)
+                "a" => HtmlAnchorElement(tree, row)
+                "abbr" => HtmlAbbreviationElement(tree, row)
+                "address" => HtmlAddressElement(tree, row)
+                "area" => HtmlAreaElement(tree, row)
+                "article" => HtmlArticleElement(tree, row)
+                "aside" => HtmlAsideElement(tree, row)
+                "audio" => HtmlAudioElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             98 => match name {
-                "b" => HtmlBElement()
-                "base" => HtmlBaseElement()
-                "bdi" => HtmlBdiElement()
-                "bdo" => HtmlBdoElement()
-                "blockquote" => HtmlBlockQuoteElement()
-                "body" => HtmlBodyElement()
-                "br" => HtmlBrElement()
-                "button" => HtmlButtonElement()
-                _ => HtmlUnknownElement(name)
+                "b" => HtmlBElement(tree, row)
+                "base" => HtmlBaseElement(tree, row)
+                "bdi" => HtmlBdiElement(tree, row)
+                "bdo" => HtmlBdoElement(tree, row)
+                "blockquote" => HtmlBlockQuoteElement(tree, row)
+                "body" => HtmlBodyElement(tree, row)
+                "br" => HtmlBrElement(tree, row)
+                "button" => HtmlButtonElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             99 => match name {
-                "canvas" => HtmlCanvasElement()
-                "caption" => HtmlCaptionElement()
-                "cite" => HtmlCiteElement()
-                "code" => HtmlCodeElement()
-                "col" => HtmlColElement()
-                "colgroup" => HtmlColGroupElement()
-                _ => HtmlUnknownElement(name)
+                "canvas" => HtmlCanvasElement(tree, row)
+                "caption" => HtmlCaptionElement(tree, row)
+                "cite" => HtmlCiteElement(tree, row)
+                "code" => HtmlCodeElement(tree, row)
+                "col" => HtmlColElement(tree, row)
+                "colgroup" => HtmlColGroupElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             100 => match name {
-                "data" => HtmlDataElement()
-                "datalist" => HtmlDataListElement()
-                "dd" => HtmlDdElement()
-                "del" => HtmlDelElement()
-                "details" => HtmlDetailsElement()
-                "dfn" => HtmlDfnElement()
-                "dialog" => HtmlDialogElement()
-                "div" => HtmlDivElement()
-                "dl" => HtmlDlElement()
-                "dt" => HtmlDtElement()
-                _ => HtmlUnknownElement(name)
+                "data" => HtmlDataElement(tree, row)
+                "datalist" => HtmlDataListElement(tree, row)
+                "dd" => HtmlDdElement(tree, row)
+                "del" => HtmlDelElement(tree, row)
+                "details" => HtmlDetailsElement(tree, row)
+                "dfn" => HtmlDfnElement(tree, row)
+                "dialog" => HtmlDialogElement(tree, row)
+                "div" => HtmlDivElement(tree, row)
+                "dl" => HtmlDlElement(tree, row)
+                "dt" => HtmlDtElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             101 => match name {
-                "em" => HtmlEmElement()
-                "embed" => HtmlEmbedElement()
-                _ => HtmlUnknownElement(name)
+                "em" => HtmlEmElement(tree, row)
+                "embed" => HtmlEmbedElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             102 => match name {
-                "fieldset" => HtmlFieldSetElement()
-                "figcaption" => HtmlFigCaptionElement()
-                "figure" => HtmlFigureElement()
-                "footer" => HtmlFooterElement()
-                "form" => HtmlFormElement()
-                _ => HtmlUnknownElement(name)
+                "fieldset" => HtmlFieldSetElement(tree, row)
+                "figcaption" => HtmlFigCaptionElement(tree, row)
+                "figure" => HtmlFigureElement(tree, row)
+                "footer" => HtmlFooterElement(tree, row)
+                "form" => HtmlFormElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             104 => match name {
-                "h1" => HtmlH1Element()
-                "h2" => HtmlH2Element()
-                "h3" => HtmlH3Element()
-                "h4" => HtmlH4Element()
-                "h5" => HtmlH5Element()
-                "h6" => HtmlH6Element()
-                "head" => HtmlHeadElement()
-                "header" => HtmlHeaderElement()
-                "hgroup" => HtmlHGroupElement()
-                "hr" => HtmlHrElement()
-                "html" => HtmlHtmlElement()
-                _ => HtmlUnknownElement(name)
+                "h1" => HtmlH1Element(tree, row)
+                "h2" => HtmlH2Element(tree, row)
+                "h3" => HtmlH3Element(tree, row)
+                "h4" => HtmlH4Element(tree, row)
+                "h5" => HtmlH5Element(tree, row)
+                "h6" => HtmlH6Element(tree, row)
+                "head" => HtmlHeadElement(tree, row)
+                "header" => HtmlHeaderElement(tree, row)
+                "hgroup" => HtmlHGroupElement(tree, row)
+                "hr" => HtmlHrElement(tree, row)
+                "html" => HtmlHtmlElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             105 => match name {
-                "i" => HtmlIElement()
-                "iframe" => HtmlIFrameElement()
-                "img" => HtmlImageElement()
-                "input" => HtmlInputElement()
-                "ins" => HtmlInsElement()
-                _ => HtmlUnknownElement(name)
+                "i" => HtmlIElement(tree, row)
+                "iframe" => HtmlIFrameElement(tree, row)
+                "img" => HtmlImageElement(tree, row)
+                "input" => HtmlInputElement(tree, row)
+                "ins" => HtmlInsElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             107 => match name {
-                "kbd" => HtmlKbdElement()
-                _ => HtmlUnknownElement(name)
+                "kbd" => HtmlKbdElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             108 => match name {
-                "label" => HtmlLabelElement()
-                "legend" => HtmlLegendElement()
-                "li" => HtmlLiElement()
-                "link" => HtmlLinkElement()
-                _ => HtmlUnknownElement(name)
+                "label" => HtmlLabelElement(tree, row)
+                "legend" => HtmlLegendElement(tree, row)
+                "li" => HtmlLiElement(tree, row)
+                "link" => HtmlLinkElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             109 => match name {
-                "main" => HtmlMainElement()
-                "map" => HtmlMapElement()
-                "mark" => HtmlMarkElement()
-                "menu" => HtmlMenuElement()
-                "meta" => HtmlMetaElement()
-                "meter" => HtmlMeterElement()
-                _ => HtmlUnknownElement(name)
+                "main" => HtmlMainElement(tree, row)
+                "map" => HtmlMapElement(tree, row)
+                "mark" => HtmlMarkElement(tree, row)
+                "menu" => HtmlMenuElement(tree, row)
+                "meta" => HtmlMetaElement(tree, row)
+                "meter" => HtmlMeterElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             110 => match name {
-                "nav" => HtmlNavElement()
-                "noscript" => HtmlNoScriptElement()
-                _ => HtmlUnknownElement(name)
+                "nav" => HtmlNavElement(tree, row)
+                "noscript" => HtmlNoScriptElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             111 => match name {
-                "object" => HtmlObjectElement()
-                "ol" => HtmlOlElement()
-                "optgroup" => HtmlOptGroupElement()
-                "option" => HtmlOptionElement()
-                "output" => HtmlOutputElement()
-                _ => HtmlUnknownElement(name)
+                "object" => HtmlObjectElement(tree, row)
+                "ol" => HtmlOlElement(tree, row)
+                "optgroup" => HtmlOptGroupElement(tree, row)
+                "option" => HtmlOptionElement(tree, row)
+                "output" => HtmlOutputElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             112 => match name {
-                "p" => HtmlParagraphElement()
-                "picture" => HtmlPictureElement()
-                "pre" => HtmlPreElement()
-                "progress" => HtmlProgressElement()
-                _ => HtmlUnknownElement(name)
+                "p" => HtmlParagraphElement(tree, row)
+                "picture" => HtmlPictureElement(tree, row)
+                "pre" => HtmlPreElement(tree, row)
+                "progress" => HtmlProgressElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             113 => match name {
-                "q" => HtmlQElement()
-                _ => HtmlUnknownElement(name)
+                "q" => HtmlQElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             114 => match name {
-                "rp" => HtmlRpElement()
-                "rt" => HtmlRtElement()
-                "ruby" => HtmlRubyElement()
-                _ => HtmlUnknownElement(name)
+                "rp" => HtmlRpElement(tree, row)
+                "rt" => HtmlRtElement(tree, row)
+                "ruby" => HtmlRubyElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             115 => match name {
-                "s" => HtmlSElement()
-                "samp" => HtmlSampElement()
-                "script" => HtmlScriptElement()
-                "search" => HtmlSearchElement()
-                "section" => HtmlSectionElement()
-                "select" => HtmlSelectElement()
-                "selectedcontent" => HtmlSelectedContentElement()
-                "slot" => HtmlSlotElement()
-                "small" => HtmlSmallElement()
-                "source" => HtmlSourceElement()
-                "span" => HtmlSpanElement()
-                "strong" => HtmlStrongElement()
-                "style" => HtmlStyleElement()
-                "sub" => HtmlSubElement()
-                "summary" => HtmlSummaryElement()
-                "sup" => HtmlSupElement()
-                _ => HtmlUnknownElement(name)
+                "s" => HtmlSElement(tree, row)
+                "samp" => HtmlSampElement(tree, row)
+                "script" => HtmlScriptElement(tree, row)
+                "search" => HtmlSearchElement(tree, row)
+                "section" => HtmlSectionElement(tree, row)
+                "select" => HtmlSelectElement(tree, row)
+                "selectedcontent" => HtmlSelectedContentElement(tree, row)
+                "slot" => HtmlSlotElement(tree, row)
+                "small" => HtmlSmallElement(tree, row)
+                "source" => HtmlSourceElement(tree, row)
+                "span" => HtmlSpanElement(tree, row)
+                "strong" => HtmlStrongElement(tree, row)
+                "style" => HtmlStyleElement(tree, row)
+                "sub" => HtmlSubElement(tree, row)
+                "summary" => HtmlSummaryElement(tree, row)
+                "sup" => HtmlSupElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             116 => match name {
-                "table" => HtmlTableElement()
-                "tbody" => HtmlTBodyElement()
-                "td" => HtmlTdElement()
-                "template" => HtmlTemplateElement()
-                "textarea" => HtmlTextAreaElement()
-                "tfoot" => HtmlTFootElement()
-                "th" => HtmlThElement()
-                "thead" => HtmlTHeadElement()
-                "time" => HtmlTimeElement()
-                "title" => HtmlTitleElement()
-                "tr" => HtmlTrElement()
-                "track" => HtmlTrackElement()
-                _ => HtmlUnknownElement(name)
+                "table" => HtmlTableElement(tree, row)
+                "tbody" => HtmlTBodyElement(tree, row)
+                "td" => HtmlTdElement(tree, row)
+                "template" => HtmlTemplateElement(tree, row)
+                "textarea" => HtmlTextAreaElement(tree, row)
+                "tfoot" => HtmlTFootElement(tree, row)
+                "th" => HtmlThElement(tree, row)
+                "thead" => HtmlTHeadElement(tree, row)
+                "time" => HtmlTimeElement(tree, row)
+                "title" => HtmlTitleElement(tree, row)
+                "tr" => HtmlTrElement(tree, row)
+                "track" => HtmlTrackElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             117 => match name {
-                "u" => HtmlUElement()
-                "ul" => HtmlUlElement()
-                _ => HtmlUnknownElement(name)
+                "u" => HtmlUElement(tree, row)
+                "ul" => HtmlUlElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             118 => match name {
-                "var" => HtmlVarElement()
-                "video" => HtmlVideoElement()
-                _ => HtmlUnknownElement(name)
+                "var" => HtmlVarElement(tree, row)
+                "video" => HtmlVideoElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
             119 => match name {
-                "wbr" => HtmlWbrElement()
-                _ => HtmlUnknownElement(name)
+                "wbr" => HtmlWbrElement(tree, row)
+                _ => HtmlUnknownElement(tree, row)
             }
-            _ => HtmlUnknownElement(name)
+            _ => HtmlUnknownElement(tree, row)
         }
     }
 
-    internal val ChildNodes: Sequence<HtmlNode> => children
-    internal val OrderedAttributes: Sequence<HtmlAttribute> => attributes
-
-    internal func Append(node: HtmlNode) { children.Add(node) }
-    internal func AppendAttribute(attribute: HtmlAttribute) { attributes.Add(attribute) }
-    func Nodes() -> Sequence<HtmlNode> => children.Copy()
-    func Attributes() -> Sequence<HtmlAttribute> => attributes.Copy()
-
-    func AttributeValue(name: string) -> Optional<string> {
-        let key = name.ToLowerInvariant()
-        for attribute in attributes {
-            if attribute.Name == key { return Some(attribute.Value) }
-        }
-        return None
-    }
-
-    /// Tests for an attribute by name, including boolean and empty-valued attributes.
-    func HasAttribute(name: string) -> bool => AttributeValue(name) is Some(_)
-
-    internal func FindById(id: string) -> Optional<HtmlElement> {
-        if AttributeValue("id") is Some(let value) && value == id { return Some(self) }
-        for node in children {
-            if node is HtmlElement child && child.FindById(id) is Some(let found) { return Some(found) }
-        }
-        return None
-    }
-
-    /// Returns matching descendants in document order, excluding this element.
-    func Descendants(name: string? = null) -> Sequence<HtmlElement> {
-        let result = ArrayList<HtmlElement>()
-        var key: string? = null
-        if name is string tag { key = tag.ToLowerInvariant() }
-        CollectDescendants(key, result)
-        return result
-    }
-
-    private func CollectDescendants(key: string?, result: ArrayList<HtmlElement>) {
-        for node in children {
-            if node is HtmlElement child {
-                if key is null || child.Name == key { result.Add(child) }
-                child.CollectDescendants(key, result)
-            }
-        }
-    }
-
-    /// Finds the first matching descendant. The receiver can match an ancestor step.
-    func QuerySelector(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError> =>
-        FindFirst(selector, false)
-
-    /// Returns all matching descendants in document order.
-    func QuerySelectorAll(selector: string) -> Result<Sequence<HtmlElement>, HtmlSelectorError> =>
-        FindAll(selector, false)
-
-    internal func FindFirst(selector: string, includeSelf: bool) -> Result<Optional<HtmlElement>, HtmlSelectorError> {
-        let steps = HtmlSelectorReader(selector).Read()?
-        let matches = ArrayList<HtmlElement>()
-        if CollectMatches(steps, 0, includeSelf, matches, true) { return Ok(Some(matches[0])) }
-        return Ok(None)
-    }
-
-    internal func FindAll(selector: string, includeSelf: bool) -> Result<Sequence<HtmlElement>, HtmlSelectorError> {
-        let steps = HtmlSelectorReader(selector).Read()?
-        let matches = ArrayList<HtmlElement>()
-        _ = CollectMatches(steps, 0, includeSelf, matches, false)
-        return Ok(matches)
-    }
-
-    private func CollectMatches(steps: ArrayList<HtmlSelectorStep>, index: int, includeSelf: bool,
-        matches: ArrayList<HtmlElement>, firstOnly: bool) -> bool {
-        var next = index
-        if steps[index].Matches(self) {
-            if index + 1 < steps.Count { next += 1 }
-            else if includeSelf {
-                matches.Add(self)
-                if firstOnly { return true }
-            }
-        }
-        for node in children {
-            if node is HtmlElement child && child.CollectMatches(steps, next, true, matches, firstOnly) { return true }
-        }
-        return false
-    }
-
-    func Element(name: string) -> Optional<HtmlElement> {
-        let key = name.ToLowerInvariant()
-        for node in children {
-            if node is HtmlElement child && child.Name == key { return Some(child) }
-        }
-        return None
-    }
-
-    func Elements(name: string? = null) -> Sequence<HtmlElement> {
-        let result = ArrayList<HtmlElement>()
-        for node in children {
-            if node is HtmlElement child && (name is null || child.Name == name!.ToLowerInvariant()) {
-                result.Add(child)
-            }
-        }
-        return result
-    }
-
-    /// Concatenates descendant text in document order.
-    val Value: string {
-        get {
-            var value = ""
-            for node in children {
-                if node is HtmlText text { value += text.Value }
-                else if node is HtmlElement child { value += child.Value }
-            }
-            return value
-        }
-    }
 }

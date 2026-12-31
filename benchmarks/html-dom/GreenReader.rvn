@@ -1,0 +1,155 @@
+import System.Web.Html.*
+
+import System.*
+import System.Collections.*
+import System.Result.*
+
+class GreenReader {
+    private val source: string
+    private var position = 0
+    private val nodes = ArrayList<NodeRow>()
+    private val attributes = ArrayList<AttributeRow>()
+
+    private init(source: string) { self.source = source }
+
+    private func AddAttribute(start: int, length: int, valueStart: int, valueLength: int) {
+        attributes.Add(AttributeRow(start, length, valueStart, valueLength))
+    }
+
+    private func AddNode(start: int, length: int, first: int, count: int) -> int {
+        let row = nodes.Count
+        nodes.Add(NodeRow(start, length, first, count, row + 1))
+        return row
+    }
+
+    private func Close(row: int) {
+        let n = nodes[row]
+        nodes[row] = NodeRow(n.Start, n.Length, n.FirstAttribute, n.AttributeCount, nodes.Count)
+    }
+
+    private func Peek() -> int {
+        let bytes = source.Utf8Bytes
+        return if position < bytes.Length { (int)bytes[position] } else { -1 }
+    }
+    private func At(token: string) -> bool {
+        let bytes = source.Utf8Bytes
+        let expected = token.Utf8Bytes
+        if position + expected.Length > bytes.Length { return false }
+        for i in 0..expected.Length {
+            if bytes[position + i] != expected[i] { return false }
+        }
+        return true
+    }
+    private func Take(token: string) -> bool {
+        if !At(token) { return false }
+        position += token.GetUtf8ByteCount()
+        return true
+    }
+    private func Slice(start: int) -> string => source.SliceUtf8(start, position - start)!
+    private func Space(b: int) -> bool => b == 32 || (b >= 9 && b <= 13 && b != 11)
+    private func SkipSpace() { while Space(Peek()) { position += 1 } }
+    private func SkipName() {
+        while true {
+            let b = Peek()
+            if !((b >= 65 && b <= 90) || (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b == 45 || b == 58 || b == 95) { break }
+            position += 1
+        }
+    }
+    private func Name() -> string {
+        let start = position
+        SkipName()
+        return Slice(start).ToLowerInvariant()
+    }
+    private func Comment() -> Result<unit, HtmlParseError> {
+        while Peek() >= 0 {
+            if Take("-->") { return Ok(()) }
+            position += 1
+        }
+        return Failure(HtmlParseError(position, "Unclosed comment"))
+    }
+
+    private func ReadAttribute() -> Result<unit, HtmlParseError> {
+        let start = position
+        SkipName()
+        let length = position - start
+        if length == 0 { return Failure(HtmlParseError(position, "Expected attribute name")) }
+        SkipSpace()
+        if !Take("=") {
+            AddAttribute(start, length, position, 0)
+            return Ok(())
+        }
+        SkipSpace()
+        let quote = Peek()
+        if quote == 34 || quote == 39 {
+            position += 1
+            let valueStart = position
+            while Peek() >= 0 && Peek() != quote { position += 1 }
+            if Peek() < 0 { return Failure(HtmlParseError(position, "Unclosed attribute")) }
+            AddAttribute(start, length, valueStart, position - valueStart)
+            position += 1
+        } else {
+            let valueStart = position
+            while Peek() >= 0 && !Space(Peek()) && Peek() != 62 { position += 1 }
+            if position == valueStart { return Failure(HtmlParseError(position, "Expected attribute value")) }
+            AddAttribute(start, length, valueStart, position - valueStart)
+        }
+        return Ok(())
+    }
+
+    private func ReadElement(depth: int) -> Result<unit, HtmlParseError> {
+        if depth > 64 { return Failure(HtmlParseError(position, "Element nesting exceeds 64")) }
+        let start = position
+        let name = Name()
+        let length = position - start
+        if name.IsEmpty { return Failure(HtmlParseError(position, "Expected element name")) }
+        let first = attributes.Count
+        let empty = match name {
+            "area" or "base" or "br" or "col" or "embed" or "hr" or "img" or "input" or "link" or "meta" or "param" or "source" or "track" or "wbr" => true
+            _ => false
+        }
+        while true {
+            SkipSpace()
+            if Take(">") || (empty && Take("/>")) { break }
+            ReadAttribute()?
+        }
+        let row = AddNode(start, length, first, attributes.Count - first)
+        if empty { return Ok(()) }
+        while Peek() >= 0 {
+            if Take("</") {
+                let close = Name()
+                SkipSpace()
+                if close != name || !Take(">") { return Failure(HtmlParseError(position, "Expected closing tag for " + name)) }
+                Close(row)
+                return Ok(())
+            } else if Take("<!--") {
+                Comment()?
+            } else if Take("<") {
+                ReadElement(depth + 1)?
+            } else {
+                let textStart = position
+                while Peek() >= 0 && Peek() != 60 { position += 1 }
+                _ = AddNode(textStart, position - textStart, -1, 0)
+            }
+        }
+        return Failure(HtmlParseError(position, "Unclosed " + name))
+    }
+
+    static func Parse(source: string) -> Result<GreenDocument, HtmlParseError> => GreenReader(source).Read()
+
+    private func Read() -> Result<GreenDocument, HtmlParseError> {
+        SkipSpace()
+        if Take("<!") {
+            let declaration = Name()
+            SkipSpace()
+            let kind = Name()
+            SkipSpace()
+            if declaration != "doctype" || kind != "html" || !Take(">") { return Failure(HtmlParseError(position, "Expected HTML doctype")) }
+            SkipSpace()
+        }
+        if !Take("<") { return Failure(HtmlParseError(position, "Expected root element")) }
+        ReadElement(1)?
+        SkipSpace()
+        if Peek() >= 0 { return Failure(HtmlParseError(position, "Unexpected content after root")) }
+        return Ok(GreenDocument(source, nodes, attributes))
+    }
+}

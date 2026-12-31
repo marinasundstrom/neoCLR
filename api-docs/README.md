@@ -2761,12 +2761,7 @@ key acquisition/read failures are documented in the console guide.
 
 Native record synthesis now emits typed/Object Equals, GetHashCode, == and != for
 ConsoleKeyInfo, including Optional<int> case/payload comparison. Both reference inputs
-and authored XML cover these members. The pinned native renderer collapses equality
-and inequality to `operator_operator___.html`, where inequality overwrites equality.
-`manual-members.json` records the exact two IDs and links their complete signatures
-at `/docs/console.html#key-value-equality`; the native type page links that reference.
-No type or other member is excluded. A general RavenDoc route fix remains a Raven
-main candidate to validate independently and carry deliberately to the neoCLR line.
+and authored XML cover these members. RavenDoc links each operator to its own declaration. The [console guide](console.md#key-value-equality) describes how key values compare.
 
 ### Automatic ConsoleKeyInfo equality interface — 2026-10-20
 
@@ -2787,9 +2782,7 @@ existing hashes. The reference declarations, XML summaries and native snapshot a
 refreshed from generic-record-libraries-final. Generic formatting and unsupported
 component adapters remain gaps; current generic comparisons allocate boxes and type
 descriptors. `/docs/key-value-pair.html` covers full signatures, errors and limits.
-`manual-members.json` records both pair operator IDs because pinned RavenDoc gives
-them the same generated route. The native type page links the manual entry; no pair
-type or other pair member is omitted. See record-generics for three-engine evidence.
+The generated reference includes separate equality and inequality pages. See record-generics for three-engine evidence.
 
 
 ### Declared-type compiler service — 2026-10-20
@@ -2936,9 +2929,7 @@ test measures repeated equality; public GC counters remain unsupported by native
 bindings, so that test does not establish native allocation counts or throughput.
 
 Development (2026-12-20). `System.Ptr<T>` is selected in
-the native reference, including its struct constraint and pointer getter. RavenDoc
-sanitizes both equality operators to `operator_operator___.html`, so the generated
-type page links the complete [manual pointer reference](typed-pointers.md).
+the native reference, including its struct constraint and pointer getter. The generated type page links to each equality operator and the [manual pointer reference](typed-pointers.md).
 No public type is excluded. The manual also clarifies inherited value hashing,
 which the generic Object summary does not describe accurately for this struct.
 The historical CLI CoreProbe inventory is unchanged; the native renderer selects
@@ -3264,12 +3255,7 @@ covered in the linked experimental-metadata manual, not guest type selection.
 ## GUID/UUID values (development 2026-11-13)
 
 The native reference includes System.Guid, GuidParseError and its InvalidFormat
-case with public members and source documentation. RavenDoc currently maps both
-Guid equality operators to `operator_operator___.html`, leaving only `!=` on that
-member page. The linked [Guid type reference](/docs/api/System/Guid/index.html) and
-[manual contract](guid.md) explicitly cover `static func ==(left: Guid, right: Guid)
--> bool` and `!=`. No type-selection exclusion is added; this exact renderer
-collision remains a coverage gap until RavenDoc produces distinct operator routes.
+case with public members and source documentation. The [Guid type reference](/docs/api/System/Guid/index.html) links to the `==` and `!=` declarations separately.
 The [GUID guide](guid.md) records the .NET/RFC comparison, byte
 order, failure contract and remaining overload/format/version gaps. The legacy
 aggregate CLI reference does not project this native-only addition; its source
@@ -4191,7 +4177,7 @@ Neo.Units uses [Rate](/docs/api/Neo/Units/Rate%602/) for a quoted numerator and 
 [MoneyRates](/docs/api/Neo/Units/MoneyRates/) defines prices per mass or duration.
 [MassRates](/docs/api/Neo/Units/MassRates/) defines signed mass changes per duration. For a single-unit denominator, the division overloads accept [TimeUnit](/docs/api/Neo/Units/TimeUnit/) or, for mass-based prices, [MassUnit](/docs/api/Neo/Units/MassUnit/).
 The nullable static [Quantity.Info](/docs/api/Neo/Units/Quantity%601/property_Info.html) exposes the catalogue to generic consumers. [Length.Info](/docs/api/Neo/Units/Length/property_Info.html) and [Mass.Info](/docs/api/Neo/Units/Mass/property_Info.html) expose [QuantityInfo](/docs/api/Neo/Units/QuantityInfo%601/) with a name, base unit and read-only unit catalogue. [Convert](/docs/api/Neo/Units/QuantityInfo%601/method_Convert.html) converts a decimal value between two selectors using the catalogue factors. [Mass.UnitInfos](/docs/api/Neo/Units/Mass/property_UnitInfos.html) returns [UnitInfo](/docs/api/Neo/Units/UnitInfo%601/) entries with a selector, symbol, base unit and decimal conversion factor. Use [MassPriceFormatting](/docs/api/Neo/Units/MassPriceFormatting/) to display a monetary rate per gram, kilogram or pound. Multiplication by the denominator quantity returns the numerator type. The original terms determine equality.
-The snapshot uses a distinct `operator_Equality.html` route because RavenDoc maps `==` and `!=` to the same filename.
+RavenDoc generates separate equality and inequality pages for `Rate<TNumerator, TDenominator>`.
 
 [HumanizedInstant](/docs/api/Neo/Humanizer/HumanizedInstant/) and [HumanizedDuration](/docs/api/Neo/Humanizer/HumanizedDuration/) let a resource select elapsed-time wording or a standard timestamp or duration format.
 

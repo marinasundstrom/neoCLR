@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Parcel quote · Northline Shipping</title>
+  <link rel="stylesheet" href="/shipping.css">
+</head>
+<body>
+  <header>
+    <div class="topbar"><a class="brand" href="/"><span class="mark" aria-hidden="true">↗</span> Northline Shipping</a></div>
+  </header>
+  <main>
+    <h1>Parcel quote</h1>
+    <p class="intro">Find the price of sending your parcel by destination and weight.</p>
+    <form action="/quote" method="post">
+      <label for="country">Destination country</label>
+      <select id="country" name="country">
+        <option value="SE" selected>Sweden</option>
+        <option value="FR" >France</option>
+        <option value="US" >United States</option>
+      </select>
+      <label for="weight">Parcel weight (kg)</label>
+      <input id="weight" name="weight" type="number" min="0.001" max="1000" step="0.001" value="" required>
+      <label for="priceUnit">Display price per</label>
+      <select id="priceUnit" name="priceUnit"><option value="kg">kilogram</option><option value="lb" selected>pound</option></select>
+      <button type="submit">Calculate quote</button>
+    </form>
+    <section class="result" aria-label="Your quote">Enter a weight from 0.001 to 1,000 kg, in whole grams.</section>
+  </main>
+</body>
+</html>

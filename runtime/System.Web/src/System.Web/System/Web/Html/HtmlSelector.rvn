@@ -29,17 +29,17 @@ internal class HtmlSelectorStep {
         return false
     }
 
-    func Matches(element: HtmlElement) -> bool {
-        if Tag is string tag && element.Name != tag { return false }
+    func Matches(tree: HtmlTree, row: int) -> bool {
+        if Tag is string tag && tree.Name(row) != tag { return false }
         for id in Ids {
-            let Some(value) = element.AttributeValue("id") else { return false }
+            let Some(value) = tree.AttributeValue(row, "id") else { return false }
             if value != id { return false }
         }
         for name in Attributes {
-            if !element.HasAttribute(name) { return false }
+            if tree.AttributeValue(row, name) is None { return false }
         }
         if Classes.Count > 0 {
-            let Some(value) = element.AttributeValue("class") else { return false }
+            let Some(value) = tree.AttributeValue(row, "class") else { return false }
             for token in Classes {
                 if !HasClass(value, token) { return false }
             }
@@ -94,7 +94,7 @@ internal class HtmlSelectorReader {
                 else {
                     if Peek() != 93 { return Failure(HtmlSelectorError(position, "Expected closing attribute bracket")) }
                     position += 1
-                    step.Attributes.Add(name)
+                    step.Attributes.Add(name.ToLowerInvariant())
                 }
             }
             if start == position || (Peek() >= 0 && !HtmlSelectorStep.Space(Peek())) {

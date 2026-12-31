@@ -77,7 +77,7 @@ var config = provider.Load(Path.Combine(bundle, "Docs.rvnproj"), "Documentation"
 var compilation = Compilation.Create("Documentation", syntaxTrees: [], references: config.References.ToArray(), options: config.Options);
 var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
 if (errors.Length != 0) throw new Exception(string.Join("\n", errors.Select(d => d.ToString())));
-var assemblies = config.References.OfType<NeoClrMetadataReference>().Select(r => (IAssemblySymbol)compilation.GetAssemblyOrModuleSymbol(r)!).ToArray();
+var assemblies = config.References.OfType<NeoClrMetadataReference>().Select(r => (AssemblySymbol)compilation.GetAssemblyOrModuleSymbol(r)!).ToArray();
 if (args.Length >= 3)
 {
     // Recover reviewed XML help only when its canonical ID matches a real native
@@ -94,7 +94,7 @@ if (args.Length >= 3)
         var xml = System.Xml.Linq.XDocument.Load(xmlPath);
         var members = xml.Root!.Element("members")!;
         var existing = members.Elements("member").Select(element => element.Attribute("name")!.Value).ToHashSet();
-        void Recover(ISymbol symbol)
+        void Recover(Symbol symbol)
         {
             object?[] arguments = [symbol, null];
             if ((bool)idBuilder.Invoke(null, arguments)! && arguments[1] is string id &&
@@ -105,7 +105,7 @@ if (args.Length >= 3)
                 members.Add(copy);
                 restored.Add(new { assembly = assembly.Name, id, sourceId = comment.Attribute("name")!.Value });
             }
-            if (symbol is INamespaceOrTypeSymbol owner)
+            if (symbol is NamespaceOrTypeSymbol owner)
                 foreach (var child in owner.GetMembers()) Recover(child);
         }
         Recover(assembly.GlobalNamespace);
@@ -117,7 +117,7 @@ if (args.Length >= 3)
     compilation = Compilation.Create("Documentation", syntaxTrees: [], references: config.References.ToArray(), options: config.Options);
     errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
     if (errors.Length != 0) throw new InvalidDataException(string.Join("\n", errors.Select(d => d.ToString())));
-    assemblies = config.References.OfType<NeoClrMetadataReference>().Select(r => (IAssemblySymbol)compilation.GetAssemblyOrModuleSymbol(r)!).ToArray();
+    assemblies = config.References.OfType<NeoClrMetadataReference>().Select(r => (AssemblySymbol)compilation.GetAssemblyOrModuleSymbol(r)!).ToArray();
 }
 File.WriteAllText(Path.Combine(output, "constants.json"), JsonSerializer.Serialize(
     config.References.OfType<NeoClrMetadataReference>().Select(reference => new
@@ -126,12 +126,16 @@ File.WriteAllText(Path.Combine(output, "constants.json"), JsonSerializer.Seriali
         constants = reference.Definition.MainModule.Constants.Select(constant => new { constant.Namespace, constant.Name, constant.Value, visibility = constant.Visibility.ToString() })
     }), new JsonSerializerOptions { WriteIndented = true }));
 var inventory = new List<object>();
-void Visit(INamespaceOrTypeSymbol owner)
+var recordHelpers = new List<string>();
+void Visit(NamespaceOrTypeSymbol owner)
 {
     foreach (var member in owner.GetMembers())
     {
-        if (member is INamespaceSymbol ns) Visit(ns);
-        else if (member is INamedTypeSymbol type && type.DeclaredAccessibility == Accessibility.Public)
+        // The compiler emits this record copy helper without a callable Raven name.
+        if (member is MethodSymbol { Name: "<Clone>$", ContainingType: { } containing })
+            recordHelpers.Add($"M:{containing.ToFullyQualifiedMetadataName().Replace('+', '.')}.<Clone>$");
+        else if (member is NamespaceSymbol ns) Visit(ns);
+        else if (member is NamedTypeSymbol type && type.DeclaredAccessibility == Accessibility.Public)
         {
             inventory.Add(new { name = type.ToDisplayString(), assembly = type.ContainingAssembly.Name, kind = type.TypeKind.ToString() }); Visit(type);
         }
@@ -141,7 +145,7 @@ foreach (var assembly in assemblies) Visit(assembly.GlobalNamespace);
 File.WriteAllText(Path.Combine(output, "types.json"), JsonSerializer.Serialize(inventory, new JsonSerializerOptions { WriteIndented = true }));
 var site = Path.Combine(output, "site");
 var apiOutput = site;
-var options = new DocumentationSiteOptions([], ExtensionNamespaces: ["System", "System.Collections", "System.Linq", "System.Runtime.Reflection", "System.Concurrency.Tasks"]);
+var options = new DocumentationSiteOptions([], ExcludedMembers: recordHelpers, ExtensionNamespaces: ["System", "System.Collections", "System.Linq", "System.Runtime.Reflection", "System.Concurrency.Tasks"]);
 if (args.Length >= 3)
 {
     var repository = Path.GetFullPath(args[2]);

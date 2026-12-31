@@ -2,6 +2,26 @@
 
 Shipping reads an HTTP response, locates a select element and checks which option carries the selected attribute. That operation needs tree order, tag names and a few attributes. It needs a decoded string only for the values it inspects. The public node and element types let us express those requirements independently of the parser's storage model.
 
+## Architecture decision
+
+Use one document-owned tree with overlapping node and element views. The parser owns the representation. It can change the layout of its rows, strings and attribute storage independently of the public DOM. The library stores parsed or constructed content in preorder rows with a separate attribute table. The earlier source-span implementation remains available as a benchmark prototype.
+
+Prefer read-only interfaces for the public contracts. In the public API, `HtmlElement` extends `HtmlNode`, so a writer or component that accepts a node can also accept an element. An element-specific contract such as `HtmlOptionElement` extends the element contract. Keep the built-in façade implementations closed and the row types concrete and internal. Factories, builders and the parser choose implementations. A component can depend on the smallest interface it needs.
+
+| View | What a caller can do |
+| --- | --- |
+| Node | Walk children and siblings in document order, including interleaved text and elements. A node representing an element can project to an element view. |
+| Element | Read the tag and attributes, run element queries and return to the same node. Traversing children or filtering by tag can operate directly on the storage. |
+| Typed element | Pattern-match the returned view for tag-specific behavior, such as reading an option's selected state. Standard types belong under `System.Web.Html.Elements`. Custom and unknown tags still support the generic element API. |
+
+A view identifies a node by its owning document and its position within that document. Projecting an option to a node and back preserves that identity. Callers need no guarantee that successive projections reuse the same wrapper object. Parsing records the tag name in the row. When navigation or a query returns an element, it creates the corresponding standard view by default. A query can inspect the tag and attributes of rows it passes without creating views for them.
+
+Ownership is part of the API. A retained view keeps its document alive. Detaching a subtree should copy its descendants, attributes and text into independently owned storage so the source can be collected. The [selected-option benchmark](../../benchmarks/html-dom/retention/README.md) exercises the difference for one option. A writer should be able to consume either a view or a detached subtree in document order, while direct writer calls continue to support pages that need no tree.
+
+## Query evaluation
+
+Typed results and evaluation order are separate API choices. `Nodes()` walks direct children and creates a view as each child is accessed. `QuerySelector` stops at the first matching row. `QuerySelectorAll` scans its scope and returns a snapshot of typed matches in document order.
+
 ## Rendering from a component framework
 
 A server-rendered component can accept a writer and emit its part of a page. Its parent owns the surrounding markup and destination. Components can also return or accept a subtree when callers need to inspect, compose or reuse content. Both operations can occur in the same response. For example, given an open writer and an option supplied by a child component:
@@ -28,7 +48,9 @@ For an interactive framework, component identity, stable keys, event subscriptio
 
 ## First experiment
 
-Keep the current reader as the baseline. It eagerly constructs each concrete element and initializes child and attribute lists, including on leaves. Its first-match selector already stops the traversal at a match. Its all-match query returns a snapshot. Preserve those observable behaviors when comparing representations.
+The [Shipping node-table prototype](../../benchmarks/html-dom/README.md) implements this comparison with lazy element and option façades. Its harness checks both readers on the same captured response and measures allocation, retention and query time.
+
+The original baseline reader eagerly constructed each concrete element and initialized child and attribute lists, including on leaves. Its first-match selector already stops the traversal at a match. Its all-match query returns a snapshot. Preserve those observable behaviors when comparing representations.
 
 Prototype a document that owns UTF-8 input plus tables of nodes and attributes. Record node kind, tag ID or unknown name, navigation indices and value ranges. Let selectors inspect the rows directly. Decode an entity-containing value when requested. A typed option view can read its selected attribute from the same row. Define how a caller detaches a small result, since a retained view may keep the entire input alive.
 

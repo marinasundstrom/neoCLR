@@ -1,0 +1,72 @@
+diff --git a/runtime/codegen/src/demand_entry.rs b/runtime/codegen/src/demand_entry.rs
+index 491f204a6..96aced6e3 100644
+--- a/runtime/codegen/src/demand_entry.rs
++++ b/runtime/codegen/src/demand_entry.rs
+@@ -480,4 +480,8 @@ pub(super) fn run(
+             .collect::<Result<_, _>>()?,
+         limits: neoclr::Limits {
++            // Benchmark budgets shared by all form sizes and representations.
++            heap_objects: 32_768,
++            array_elements: 1_048_576,
++            array_bytes: 256 * 1024 * 1024,
+             instructions: match std::env::var("NEOCLR_JIT_INSTRUCTION_LIMIT") {
+                 Ok(value) => value.parse::<std::num::NonZeroUsize>()?.get(),
+diff --git a/src/gc.rs b/src/gc.rs
+index 77db0f6c3..50ecd4ac8 100644
+--- a/src/gc.rs
++++ b/src/gc.rs
+@@ -313,5 +313,10 @@ impl ManagedHeap {
+         }
+         let before = self.len();
++        let freed = crate::retain_probe::freed();
+         self.objects.retain(|identity, _| live.contains(identity));
++        if reason == CollectionReason::ExplicitRequest {
++            let bytes = crate::retain_probe::freed().wrapping_sub(freed);
++            eprintln!("retention-sweep {} {}", before - self.len(), bytes);
++        }
+         if self.len() != before {
+             self.arrays_dirty
+diff --git a/src/lib.rs b/src/lib.rs
+index 3d81df845..347db10c7 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -268,2 +268,3 @@ pub mod function_interop;
+ #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+ mod warm_profile;
++mod retain_probe;
+diff --git a/src/retain_probe.rs b/src/retain_probe.rs
+new file mode 100644
+index 000000000..c602a835c
+--- /dev/null
++++ b/src/retain_probe.rs
+@@ -0,0 +1,30 @@
++use std::alloc::{GlobalAlloc, Layout, System};
++use std::cell::Cell;
++
++thread_local! {
++    static FREED: Cell<usize> = const { Cell::new(0) };
++}
++
++struct Probe;
++
++#[global_allocator]
++static ALLOCATOR: Probe = Probe;
++
++unsafe impl GlobalAlloc for Probe {
++    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
++        unsafe { System.alloc(layout) }
++    }
++
++    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
++        let _ = FREED.try_with(|n| n.set(n.get().wrapping_add(layout.size())));
++        unsafe { System.dealloc(ptr, layout) }
++    }
++
++    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, size: usize) -> *mut u8 {
++        unsafe { System.realloc(ptr, layout, size) }
++    }
++}
++
++pub fn freed() -> usize {
++    FREED.with(Cell::get)
++}
