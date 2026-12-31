@@ -6,6 +6,8 @@ After comparing the interpreter, mixed and scalar execution, and the closed-imag
 
 Robert specified the user-facing boundary: Raven builds a managed executable, `neoclr run` selects JIT, `run --interpreter` selects the interpreter, and `publish -r` produces a native application. He wanted both engines to forward the arguments after `--` and asked how the host finds shared framework libraries. The [CLI guide](jit-execution.md) distinguishes installed SDK discovery from application-private dependencies. The [Echo sample](../samples/cli-arguments/) exercises the same arguments in all three modes.
 
+Robert asked to include published AOT in the Shipping comparison and identified container deployment as a later demonstration. The macOS qualification measures the published HTTP executable. Robert then placed Linux targeting after JIT integration. A Linux container demonstration would need that target and its native host.
+
 ## 2026-12-31 — Qualify demand-driven execution for main
 
 Robert asked for an explicit experimental launch policy and a direct comparison with the standalone interpreter. He separated eligibility for main from the longer-term sub-second startup and native throughput goals. The assistant exposed the CLI selection and qualified console, collection, reflection, DI, HTTP, database and GC behavior. The [assessment](../benchmarks/execution/managed-startup/demand-integration/readiness/README.md) records the release boundary and performance evidence.

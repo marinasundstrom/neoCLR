@@ -39,7 +39,10 @@ def run(args):
                    for item in command]
     command[0] = str(args.binary.resolve())
     host_index = next(i for i, value in enumerate(command) if value.endswith(".dylib"))
-    command[host_index] = str(args.host.resolve())
+    if args.mode == "aot":
+        del command[host_index]
+    else:
+        command[host_index] = str(args.host.resolve())
     inputs = {Path(p).name: digest(p) for p in command[1:] if Path(p).is_file()}
     frozen_inputs = {k: v for k, v in control["inputs"].items() if not k.endswith(".dylib")}
     if {k: v for k, v in inputs.items() if not k.endswith(".dylib")} != frozen_inputs:
@@ -49,6 +52,14 @@ def run(args):
         reserve.bind(("127.0.0.1", 0))
         port = reserve.getsockname()[1]
     command[-3] = str(port)
+    if args.mode == "aot":
+        report = json.loads(args.native_build_report.read_text())
+        if not report["passed"] or report["artifacts"]["app"] != digest(args.binary):
+            raise ValueError("Native executable differs from its successful build report")
+        built = {Path(path).name: fingerprint for path, fingerprint in report["inputs"].items()}
+        if any(built.get(name) != fingerprint for name, fingerprint in frozen_inputs.items()):
+            raise ValueError("Native build inputs differ from the frozen workload")
+        command = [command[0], str(port), command[-1]]
     if args.mode == "interpreter":
         # The CLI consumes the same explicit load set. Reflection metadata is
         # retained by construction; the native host and roots file are JIT inputs.
@@ -92,7 +103,7 @@ def run(args):
                                stderr=subprocess.STDOUT, text=True)
     ready = threading.Event()
     sampled = threading.Event()
-    counts = {}
+    counts = {"compiled": 0} if args.mode == "aot" else {}
     allocations = None
 
     def mark(name):
@@ -201,9 +212,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--command", type=Path, default=Path(__file__).with_name("command.json"))
     parser.add_argument("--input-dir", type=Path, help="directory containing the frozen load set")
-    for name in ("binary", "host", "assets", "dest"):
+    for name in ("binary", "assets", "dest"):
         parser.add_argument("--" + name, type=Path, required=True)
-    parser.add_argument("--mode", choices=("production", "demand", "interpreter"), required=True)
+    parser.add_argument("--host", type=Path)
+    parser.add_argument("--native-build-report", type=Path, help="successful native build.json for the AOT executable")
+    parser.add_argument("--mode", choices=("production", "demand", "interpreter", "aot"), required=True)
     parser.add_argument("--requests", type=int, default=32)
     parser.add_argument("--counters", action="store_true")
     parser.add_argument("--warm-route", choices=("home", "quote"))
@@ -218,6 +231,12 @@ if __name__ == "__main__":
     parser.add_argument("--nonleaf", action="store_true")
     parser.add_argument("--promote", type=int)
     args = parser.parse_args()
+    if args.mode == "aot" and not args.native_build_report:
+        parser.error("--mode aot requires --native-build-report")
+    if args.mode != "aot" and not args.host:
+        parser.error("--host is required for the managed comparison")
+    if args.mode == "aot" and args.counters:
+        parser.error("The AOT executable has no SIGUSR1 sampling hook")
     if args.requests < 0 or args.batch_size < 1:
         parser.error("Request counts must be nonnegative and batch size must be positive")
     if args.stack_sample and not args.warm_route:

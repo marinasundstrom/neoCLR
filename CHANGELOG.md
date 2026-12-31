@@ -8,9 +8,11 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
+- Compared two macOS AOT HTTP hosts using the same frozen Shipping executable inputs as the JIT and interpreter. Added build fingerprint verification and recorded Linux targeting after JIT integration on the roadmap.
+
 - Audited warm method identity and ABI construction on Shipping, added opt-in reuse of an exact admitted method and attributed remaining allocator traffic. [Identity qualification](benchmarks/execution/managed-startup/demand-integration/identity/README.md).
 
-- Made on-demand execution the macOS ARM64 development JIT default. Archived EagerJIT, preserved `demand-jit` as a CLI alias and added explicit `closed-jit` for native closed-image execution. Other platforms require an explicit interpreter selection until JIT qualification. Windows x64 retains its explicit compatibility host. Added `neoclr run --interpreter <app>` with installed SDK library discovery and `neoclr publish -r <RID> <app>` for an already-built assembly. Both run forms accept application arguments after `--`. [Execution policies](docs/jit-execution.md), [four-policy Shipping comparison](benchmarks/execution/managed-startup/demand-integration/readiness/shipping.md) and [main-integration assessment](benchmarks/execution/managed-startup/demand-integration/readiness/README.md).
+- Made on-demand execution the macOS ARM64 development JIT default. Archived EagerJIT, preserved `demand-jit` as a CLI alias and added explicit `closed-jit` for native closed-image execution. Other platforms require an explicit interpreter selection until JIT qualification. Windows x64 retains its explicit compatibility host. Added `neoclr run --interpreter <app>` with installed SDK library discovery and `neoclr publish -r <RID> <app>` for an already-built assembly. Both run forms accept application arguments after `--`. [Execution policies](docs/jit-execution.md), [Shipping comparison including published AOT](benchmarks/execution/managed-startup/demand-integration/readiness/shipping.md) and [main-integration assessment](benchmarks/execution/managed-startup/demand-integration/readiness/README.md).
 
 - Added opt-in direct I4 blocks to the demand-driven JIT experiment and compared their instruction transitions, allocation traffic and warm Shipping performance with both execution controls. [Qualification](benchmarks/execution/managed-startup/demand-integration/scalar/README.md)
 

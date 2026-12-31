@@ -4,6 +4,8 @@
 
 The current [demand-driven integration baseline](../benchmarks/execution/managed-startup/demand-integration/README.md) qualifies the unmodified Shipping application on loopback. It keeps the production closed-image path available for comparison. Further work should use this broader workload to evaluate startup and warm throughput together. The [integration-readiness assessment](../benchmarks/execution/managed-startup/demand-integration/readiness/README.md) records the original opt-in gate. The author subsequently selected on-demand execution as the macOS ARM64 development JIT default and retired EagerJIT there. [Execution policies and archive](jit-execution.md).
 
+**Next platform target (author direction, 2026-12-31).** Complete JIT integration first, then target Linux. A subsequent Shipping container demonstration can use a Linux AOT executable and verify its PostgreSQL quote. Linux RID and host qualification are future work.
+
 The [warm Shipping comparison](../benchmarks/execution/managed-startup/demand-integration/warm/README.md) qualifies framework publication but retains the existing default. The next proposed experiment is direct native lowering of checked scalar and field operations within a basic block.
 
 **Preview 22 (2026-12-28)** packages the macOS ARM64 interpreter, JIT, SDK, editor and macro samples. See the [release notes](preview-22-release-notes.md).

@@ -2,7 +2,7 @@
 
 This assessment records the candidate before the author selected it as the development default. For the subsequent decision, host coverage and migration, see [JIT execution](../../../../../docs/jit-execution.md).
 
-**Scope.** Make the macOS ARM64 demand-driven runtime available as an explicit development experiment. The opt-in mode can ship on main with the documented boundaries below. Sub-second startup and native throughput are separate performance milestones. The release default continues to select the existing closed-image backend.
+**Initial assessment.** Make the macOS ARM64 demand-driven runtime available as an explicit development experiment. The opt-in mode can ship on main with the documented boundaries below. Sub-second startup and native throughput are separate performance milestones. The release default continues to select the existing closed-image backend.
 
 ## Architecture review
 
@@ -25,6 +25,6 @@ The new policy deliberately exposes full loaded reflection metadata. The CLI rej
 
 The mixed path starts a managed execution with an invocation-wide fuel limit. Long-lived services need a suitable budget policy before this could become a general development default. External native imports and child-process capabilities also require explicit host integration and separate qualification. macOS ARM64 is the qualified platform. The closed JIT supports additional deployment/host configurations.
 
-**Decision.** Integrate as opt-in on main after ordinary branch review and CI. The load/verification and GC boundaries required for this bounded policy have executable coverage. These results do not qualify a new default, a Windows implementation, shared publication across native worker threads or a sustained production service. Keep eager and lazy closed-image execution available for native throughput.
+**Initial recommendation.** Integrate as opt-in on main after ordinary branch review and CI. The load/verification and GC boundaries required for this bounded policy have executable coverage. These results do not qualify a new default, a Windows implementation, shared publication across native worker threads or a sustained production service. Keep eager and lazy closed-image execution available for native throughput.
 
-The [four-policy Shipping comparison](shipping.md) measures the integration candidate against both the standalone interpreter and production LazyJIT after publication stabilizes.
+Robert subsequently selected the on-demand JIT as the macOS ARM64 development default and AOT as the deployment target. The integration candidate retains closed-image JIT as a reference. The invocation budget and platform limits above still apply. See the [current CLI policies](../../../../../docs/jit-execution.md) and [Shipping comparison](shipping.md).
