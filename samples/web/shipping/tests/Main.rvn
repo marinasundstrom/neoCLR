@@ -1,146 +1,30 @@
-import Neo.Units.*
 import System.*
-import System.Collections.*
 import System.Concurrency.Tasks.*
-import System.Data.Sql.*
-import System.Globalization.*
-import System.Optional.*
 import System.Result.*
-import System.Web.Http.*
-import Neo.DependencyInjection.*
-import Neo.Web.*
-import NeoClr.WebTests.*
 import NeoClr.Testing.*
-
-// A test owns the rates and can observe the lookup without opening a database.
-class TestShippingRates : ShippingRates {
-    var Lookups = 0
-    var LastCountry = ""
-    var Unavailable = false
-
-    func Find(country: string) -> Task<Result<Optional<Rate<Money, Mass>>, SqlError>> {
-        Lookups += 1
-        LastCountry = country
-        if Unavailable {
-            return Task.FromResult<Result<Optional<Rate<Money, Mass>>, SqlError>>(Result<Optional<Rate<Money, Mass>>, SqlError>.Failure(SqlError.InvalidState("test outage")))
-        }
-        let rate: Optional<Rate<Money, Mass>> = match country {
-            "SE" => Some(Money(24m, Currency.SEK) / Mass.FromGrams(500m))
-            "US" => Some(Money(6m, Currency.USD) / Mass(1m))
-            "FR" => Some(Money(5.2m, Currency.EUR) / Mass(1m))
-            _ => None
-        }
-        return Task.FromResult<Result<Optional<Rate<Money, Mass>>, SqlError>>(Result<Optional<Rate<Money, Mass>>, SqlError>.Ok(rate))
-    }
-}
-
-func Form(data: string) -> HttpStringContent =>
-    HttpStringContent.Create(data, MediaType.Parse("application/x-www-form-urlencoded")!)!
-
-func FormRequest(data: string) -> HttpServerRequest =>
-    HttpServerRequest.Create(HttpMethod.Post, "/quote", "test.local",
-        [HttpHeader("Content-Type", "application/x-www-form-urlencoded")], Form(data))!
-
-async func DirectQuote(views: QuoteViews) -> Task<Result<unit, TestFailure>> {
-    let rates = TestShippingRates()
-    use request = FormRequest("country=se&weight=2.5")
-    let page = await Calculate(request, rates, views)
-    Assert.Equal(200, page.StatusCode)?
-    let QuoteContent.Priced(_, unitPrice, price) = page.Content else {
-        return Failure(TestFailure("Expected a priced parcel", "Priced", "other"))
-    }
-    Assert.True(unitPrice * Mass.One(MassUnit.Kilograms) == Money(48m, Currency.SEK), "500-gram tariff displayed per kilogram")?
-    Assert.True(price.Amount == 120m, "2.5 kg at 48 SEK/kg costs 120 SEK")?
-    Assert.Equal("SEK", price.Currency.Code)?
-    Assert.Equal(1, rates.Lookups)?
-    return Assert.Equal("SE", rates.LastCountry)
-}
-
-async func FailedQuotes(views: QuoteViews) -> Task<Result<unit, TestFailure>> {
-    let rates = TestShippingRates()
-    use invalid = FormRequest("country=SE&weight=0")
-    let invalidPage = await Calculate(invalid, rates, views)
-    Assert.Equal(400, invalidPage.StatusCode)?
-    Assert.Equal(0, rates.Lookups)?
-    rates.Unavailable = true
-    use offline = FormRequest("country=SE&weight=2.5")
-    let offlinePage = await Calculate(offline, rates, views)
-    return Assert.Equal(503, offlinePage.StatusCode)
-}
-
-async func Expect(client: HttpClient, data: string, status: int, fragment: string) -> Task<Result<unit, TestFailure>> {
-    use body: HttpContent = Form(data)
-    return await ExpectContent(client, body, status, fragment)
-}
-
-async func ExpectContent(client: HttpClient, body: HttpContent, status: int, fragment: string) -> Task<Result<unit, TestFailure>> {
-    use response = (await client.Post("/quote", body))!
-    Assert.Equal(status, (int)response.StatusCode)?
-    let html = (await HttpStringContent.Read(response.Content))!
-    return Assert.True(html.Replace(" ", " ").ContainsOrdinal(fragment), "Expected " + fragment)
-}
-
-async func CheckForms(client: HttpClient) -> Task<Result<unit, TestFailure>> {
-    (await Expect(client, "country=SE&weight=2.5", 200, "<strong>SEK 120.00</strong>"))?
-    (await Expect(client, "country=US&weight=2.5", 200, "<strong>USD 15.00</strong>"))?
-    (await Expect(client, "country=SE&weight=2.5&priceUnit=kg", 200, "48 SEK/kg"))?
-    (await Expect(client, "country=SE&weight=2.5&priceUnit=lb", 200, "21.77243376 SEK/lb"))?
-    (await Expect(client, "country=SE&weight=2.5&priceUnit=lb", 200, "<strong>SEK 120.00</strong>"))?
-    (await Expect(client, "country=SE&weight=0&priceUnit=lb", 400, "value=\"lb\" selected"))?
-    (await Expect(client, "country=SE&weight=2.5&priceUnit=g", 400, "Choose a kilogram or pound"))?
-    client.DefaultRequestHeaders = [HttpHeader("Accept-Language", "es")]
-    (await Expect(client, "country=SE&weight=2.5", 200, "<strong>SEK 120.00</strong>"))?
-    (await Expect(client, "country=SE&weight=2.5", 200, "lang=\"es\""))?
-    client.DefaultRequestHeaders = [HttpHeader("Accept-Language", "es-MX")]
-    (await Expect(client, "country=SE&weight=2.5", 200, "Precio de tu envío"))?
-    (await Expect(client, "country=SE&weight=0&priceUnit=lb", 400, "Introduce un peso"))?
-    (await Expect(client, "country=SE&weight=0&priceUnit=lb", 400, "selected>libra"))?
-    client.DefaultRequestHeaders = [HttpHeader("Accept-Language", "sv-SE")]
-    (await Expect(client, "country=%53%45&weight=2%2E5", 200, "<strong>120,00 SEK</strong>"))?
-    (await Expect(client, "country=FR&weight=2.5", 200, "<strong>13,00 EUR</strong>"))?
-    (await Expect(client, "country=XX&weight=1", 404, "den här destinationen"))?
-    (await Expect(client, "country=SE&weight=0", 400, "Ange en vikt"))?
-    (await Expect(client, "country=SE&weight=%ZZ", 400, "ett destinationsland"))?
-    (await Expect(client, "country=SE&weight=1&weight=2", 400, "ett destinationsland"))?
-    use json: HttpContent = HttpStringContent.Create("{}", MediaType.Parse("application/json")!)!
-    (await ExpectContent(client, json, 415, "Skicka paketformuläret"))?
-    let multipart = MediaType.Parse("multipart/form-data; boundary=parcel")!
-    let fields = "--parcel\r\nContent-Disposition: form-data; name=\"country\"\r\n\r\nSE\r\n--parcel\r\nContent-Disposition: form-data; name=\"weight\"\r\n\r\n2.5\r\n"
-    use simple: HttpContent = HttpStringContent.Create(fields + "--parcel--\r\n", multipart)!
-    (await ExpectContent(client, simple, 200, "<strong>120,00 SEK</strong>"))?
-    let file = "--parcel\r\nContent-Disposition: form-data; name=\"label\"; filename=\"label.txt\"\r\n\r\nlabel\r\n--parcel--\r\n"
-    use withFile: HttpContent = HttpStringContent.Create(fields + file, multipart)!
-    return await ExpectContent(client, withFile, 400, "ett destinationsland")
-}
-
-async func Pipeline(views: QuoteViews) -> Task<Result<unit, TestFailure>> {
-    let server = InProcessServer()
-    use builder = WebApplication.CreateBuilder()
-    builder.Services.AddSingleton<WebServer>(server)!
-    builder.Services.AddSingleton<ShippingRates>(TestShippingRates())!
-    builder.Services.AddSingleton<QuoteViews>(views)!
-    use app = builder.Build()!
-    UseShippingLocalization(app)
-    MapQuotePages(app)
-    let lifetime = app.RunAsync()
-    use client = server.CreateClient()
-    let outcome = await CheckForms(client)
-    app.Stop()
-    (await lifetime)!
-    return outcome
-}
 
 async func Main() -> Task<int> {
     let views = LoadQuoteViews()!
-    let direct = DirectQuote(views)
+    let direct = `The quote handler prices the parcel using the supplied rate service`(views)
     _ = await direct
-    let failures = FailedQuotes(views)
-    _ = await failures
-    let pipeline = Pipeline(views)
+    let invalid = `The quote handler rejects zero weight before looking up a rate`(views)
+    _ = await invalid
+    let offline = `The quote handler returns 503 when the rate service is unavailable`(views)
+    _ = await offline
+    let factory = ShippingFactory(views)
+    use shopper = factory.CreateClient()
+    let form = `The rendered quote form submits a parcel and displays its price`(shopper)
+    _ = await form
+    use client = factory.CreateClient()
+    let pipeline = `Posting a quote renders localized prices and validation errors`(client)
     _ = await pipeline
+    (await factory.StopAsync())!
     let suite = TestSuite()
-    suite.Add("shipping.quote", "Handler prices the parcel using the supplied rate service", () => direct.GetResult())
-    suite.Add("shipping.failures", "Handler rejects invalid weights and reports rate outages", () => failures.GetResult())
-    suite.Add("shipping.forms", "POST /quote binds the form and renders localized prices and errors", () => pipeline.GetResult())
+    suite.Add("shipping.html", "HTML nodes preserve mixed text and form attributes", `HTML nodes preserve mixed text and form attributes`)
+    suite.Add("shipping.quote", "The quote handler prices the parcel using the supplied rate service", () => direct.GetResult())
+    suite.Add("shipping.failures", "The quote handler rejects zero weight before looking up a rate", () => invalid.GetResult())
+    suite.Add("shipping.rates.unavailable", "The quote handler returns 503 when the rate service is unavailable", () => offline.GetResult())
+    suite.Add("shipping.form.roundtrip", "The rendered quote form submits a parcel and displays its price", () => form.GetResult())
+    suite.Add("shipping.forms", "Posting a quote renders localized prices and validation errors", () => pipeline.GetResult())
     return TestRunner.Run(suite, [])
 }

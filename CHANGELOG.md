@@ -22,6 +22,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Consolidated demand-driven managed entry on an integration branch and qualified the mixed application/framework tier against the frozen PostgreSQL Shipping workload. See the [qualification record](benchmarks/execution/managed-startup/demand-integration/README.md).
 
+- Shipping opens and submits its quote form through an in-process web application factory. The new read-only HTML node API in `System.Web.Html` exposes ordered children, decoded text and attribute lookup. The Neo.Web guide compares direct handler calls, in-process HTTP, live-server checks and browser tests with runnable Shipping examples.
+
 - Fixed 610 missing website cross-reference destinations for property and indexer accessors. The website build now verifies every cross-reference path and fragment before replacing the published output.
 
 - The website keeps **Browse** and **On this page** below the header as you scroll on small screens. Browse opens the guide or API tree, and On this page highlights the section you are reading.

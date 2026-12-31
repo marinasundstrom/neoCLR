@@ -1,0 +1,33 @@
+import System.*
+import System.Concurrency.Tasks.*
+import System.Globalization.*
+import System.Data.Sql.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Http.*
+import Neo.Units.*
+
+// A test owns the rates and can observe the lookup without opening a database.
+class TestShippingRates : ShippingRates {
+    var Lookups = 0
+    var LastCountry = ""
+    var Unavailable = false
+
+    func Find(country: string) -> Task<Result<Optional<Rate<Money, Mass>>, SqlError>> {
+        Lookups += 1
+        LastCountry = country
+        if Unavailable {
+            return Task.FromResult<Result<Optional<Rate<Money, Mass>>, SqlError>>(Result<Optional<Rate<Money, Mass>>, SqlError>.Failure(SqlError.InvalidState("test outage")))
+        }
+        let rate: Optional<Rate<Money, Mass>> = match country {
+            "SE" => Some(Money(24m, Currency.SEK) / Mass.FromGrams(500m))
+            "US" => Some(Money(6m, Currency.USD) / Mass(1m))
+            "FR" => Some(Money(5.2m, Currency.EUR) / Mass(1m))
+            _ => None
+        }
+        return Task.FromResult<Result<Optional<Rate<Money, Mass>>, SqlError>>(Result<Optional<Rate<Money, Mass>>, SqlError>.Ok(rate))
+    }
+}
+
+func Form(data: string) -> HttpStringContent =>
+    HttpStringContent.Create(data, MediaType.Parse("application/x-www-form-urlencoded")!)!

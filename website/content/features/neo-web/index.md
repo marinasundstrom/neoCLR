@@ -175,6 +175,8 @@ access rule. A denied user receives 403.
 The [shipping sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/shipping#sign-in-to-the-customer-account) shows a public parcel quote that carries its destination and weight through form login. The customer confirms the shipment on a protected page and sees it in their account history.
 [Authentication contract](/docs/neo-web.html#request-authentication)
 
+The Basic authentication fixture uses `HttpClient` to call `GET /private`. Missing credentials produce `401` with a `WWW-Authenticate` challenge. Valid credentials produce `200` with the body `customer-42`. Shipping’s browser test follows a customer through cookie-based sign-in and logout. [HttpClient fixture](https://github.com/marinasundstrom/neoCLR/blob/main/extensions/Neo.Web/test/Authentication/Main.rvn) · [Shipping account test](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/check-account.py)
+
 ## Routing and lifetime
 
 A literal route such as `/hello/world` wins over `/hello/{name}`. If no route
@@ -194,7 +196,7 @@ close connections before in-flight responses finish.
 
 To test a handler directly, call it with ordinary arguments and match its
 returned result. See [how Neo.Web maps results](#map-handler-values-to-http-responses)
-for a handler with more than one possible response.
+for a handler with more than one possible response. For examples at each level, see [Choose how to test a web application](#choose-how-to-test-a-web-application).
 
 <a id="pipeline-foundation"></a>
 
@@ -348,13 +350,59 @@ callbacks in registration order. `Build()` captures the validated settings.
 To move a running listener, stop the app and start it with the new settings.
 [Server options API](/docs/neo-web.html#webserveroptions)
 
-## Server selection and pipeline testing
+<a id="server-selection-and-pipeline-testing"></a>
 
-To test a route without opening a socket, replace the default `WebServer`
-through dependency injection. Send an in-process request through the same
-middleware and routing rules, then check the response. Each request still
-gets its own scope. See the [provider API](/docs/neo-web.html#server-providers-development-2026-11-14)
-and [in-process example](https://github.com/marinasundstrom/neoCLR/blob/main/extensions/Neo.Web/test/Neo.Web.Tests/ServerProviderTests.rvn).
+## Choose how to test a web application
+
+A quote can have the right price even when the form posts to the wrong route. Choose the test by the failure you want it to catch.
+
+| Approach | Shipping scenario | What it exercises | Setup and limits |
+| --- | --- | --- | --- |
+| Direct handler call | Does zero weight return `400` before the first rate lookup? | Call `Calculate` with a counting rate service. Inspect the returned page and lookup count. | Needs only the handler’s inputs. Route registration and HTML rendering are checked separately. |
+| In-process HTTP | Does posting to the form’s action return the expected price element? | Send requests through the configured routes, middleware and view with `HttpClient`. | The factory starts the app without binding a socket. Host setup and any configured external services still have a cost. |
+| HTTP against a running server | Does `GET /api/weight?grams=1250` return 1.25 kg when the client requests XML? | An independent client checks the status, headers and body over a socket. | Requires a running listener. The client constructs the request itself, so a broken form can go undetected. |
+| Browser end to end | Can a Swedish-speaking customer fill in the form, click the submit button and see `120,00 SEK`? | Playwright drives Chromium’s controls and follows the resulting navigation. | Requires a running app and a browser. Failures can span the page, server and data. |
+
+**Choose dependencies separately.** A fixed rate makes a price assertion repeatable. When the question is whether two simultaneous submissions with the same key create one shipment, use a disposable, seeded PostgreSQL database and count the stored rows. [Concurrent submission test](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/check-submission.py)
+
+**Choose what each case shares.** The factory registers an in-memory `WebServer` through dependency injection. Several clients can share it, so the suite starts the host once. Each request gets its own service scope. Clients have separate default headers but share the app’s singletons. Create a fresh factory when a case needs independent singleton state. [Server provider contract](/docs/neo-web.html#server-providers-development-2026-11-14) · [In-process server tests](https://github.com/marinasundstrom/neoCLR/blob/main/extensions/Neo.Web/test/Neo.Web.Tests/ServerProviderTests.rvn)
+
+For authentication, an HTTP client can check the challenge header. A browser can check that the session survives navigation after sign-in. [Authentication example](#read-the-authenticated-user) · [Live HTTP format checks](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/check-api.py) · [Browser quote test](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/check.py)
+
+### Test a Shipping endpoint handler directly
+
+To check when the quote handler looks up a rate, call `Calculate` with a form request and a rate service that counts lookups. A parcel with zero weight should return `400` and leave the count at zero.
+
+```raven
+{{SHIPPING_INVALID_WEIGHT_TEST}}
+```
+
+A separate case supplies a valid weight and makes the rate service unavailable. That request reaches the service and returns `503`. To check the route, posted fields and rendered response together, send the request through the factory.
+
+### Test the rendered Shipping quote form
+
+Configure the factory with Shipping’s quote routes, localization middleware and a fixed rate of 48 SEK per kilogram. A 2.5 kg parcel to Sweden should produce a price of `SEK 120.00`.
+
+```raven
+{{SHIPPING_TEST_FACTORY}}
+```
+
+Call `factory.CreateClient()` to send requests to this host. The test opens the page, reads the form’s method and action, then posts the parcel to that action. It reads the price from the response’s `strong` element, treating a nonbreaking space as an ordinary space.
+
+```raven
+{{SHIPPING_RENDERED_FORM_TEST}}
+```
+
+After the last request, await `factory.StopAsync()` to stop the host and release its services. The HTML reader accepts explicitly nested markup and HTML void elements such as `input`. [HTML node API](/docs/api/System/Web/Html/index.html)
+
+With a development SDK containing the HTML node API, run the suite from the repository root:
+
+```sh
+cd samples/web/shipping
+./run.sh test interpreter
+```
+
+The runner reports `PASS The rendered quote form submits a parcel and displays its price`. [Shipping test source](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/tests/QuoteIntegrationTests.rvn)
 
 
 <a id="result-mapping-development"></a>
