@@ -1,6 +1,8 @@
 # JIT execution
 
-In a current macOS ARM64 development bundle, `neoclr run app.dll` starts the JIT. Original-scope verification runs before application code, including checks on unused bodies. As execution reaches application methods, the JIT admits their exact closed identities and publishes native continuations. Framework methods run on the source host by default. Both tiers use traced managed frames.
+In a current macOS ARM64, GNU/Linux x64 or Windows x64 development bundle, `neoclr run app.dll` starts the JIT. Original-scope verification runs before application code, including checks on unused bodies. As execution reaches application methods, the JIT admits their exact closed identities and publishes native continuations. Framework methods run on the source host by default. Both tiers use traced managed frames.
+
+For clean-install instructions, see [GNU/Linux x64](linux-x64-jit.md) and [Windows x64](windows-x64-jit.md).
 
 ## Build, run and publish
 
@@ -26,7 +28,7 @@ The executable goes in `publish/<RID>/` beside the input assembly. Use `-o <dire
 
 | CLI selection | Execution policy |
 | --- | --- |
-| Default on macOS ARM64, or `--execution jit` | On-demand admission and mixed execution. `demand-jit` remains a compatibility spelling. |
+| Default in a supported JIT bundle, or `--execution jit` | On-demand admission and mixed execution. `demand-jit` remains a compatibility spelling. |
 | `--execution interpreter` | Standalone interpreter. Select explicitly on hosts awaiting JIT qualification, including Windows x64. |
 | `--execution closed-jit` | Closed-image preparation with native method compilation on first use on macOS ARM64. On Windows x64 this selects the qualified compatibility backend. |
 

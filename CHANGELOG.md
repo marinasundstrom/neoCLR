@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
-- Enabled Windows x64 MSVC for the default JIT. Added a Windows development SDK and a clean-install Echo qualification. Explicit closed-image execution retains its Windows host bindings.
+- Enabled Windows x64 MSVC for the default JIT. Qualified the [Windows development SDK](docs/windows-x64-jit.md) on a fresh Windows Server 2022 x64 runner with the Preview 23 Echo project and native-entry tracing. The Linux packaging command remains compatible. Explicit closed-image execution retains its Windows host bindings.
 
 - Added a development SDK for the default JIT on GNU/Linux x64. The CLI discovers the Cranelift backend and framework beside the installation. [Build the SDK and run Echo](docs/linux-x64-jit.md).
 
