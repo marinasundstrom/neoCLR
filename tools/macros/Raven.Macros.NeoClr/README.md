@@ -14,7 +14,7 @@ See the [stopwatch demo](../../../samples/stopwatch/Main.rvn).
 [JsonMacroDemo](../../../samples/json-macro/) uses `json!` to construct a
 `System.Data.Json.JsonObject`. Use `$name` or `${expression}` in a value
 position to map a supported value to a node, or inside a quoted value to interpolate
-text. JSON property names are literal. The expansion constructs objects and arrays directly. Splicing an existing JSON node preserves its identity.
+text. JSON property names are literal. The expansion constructs objects and arrays directly. Numeric literals are validated by the compiler and keep their original spelling in `JsonNumber.Text`. Splicing an existing JSON node preserves its identity.
 
 [XmlMacroDemo](../../../samples/xml-macro/) uses `xml!` to construct a
 `System.Data.Xml.XmlElement` from a single root. Attributes

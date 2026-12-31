@@ -138,13 +138,20 @@ class JsonDslParser : MarkupDslParser {
         if Consume("null") { return MarkupCode("System.Data.Json.JsonNull()", []) }
         while !IsEnd() && "-0123456789.eE+".Contains(Current()) { _position += 1 }
         let number = _source.Substring(start, _position - start)
+        if number.Length == 0 {
+            ErrorAt(start, 0, "Expected a JSON value.")
+            return MarkupCode("", [])
+        }
         try {
             let document = JsonDocument.Parse(number)
             let kind = document.RootElement.ValueKind
             document.Dispose()
             if kind != JsonValueKind.Number { ErrorAt(start, number.Length, "Expected a JSON number.") }
-        } catch (JsonException exception) { ErrorAt(start, number.Length, "Expected a JSON value.") }
-        return MarkupCode("System.Data.Json.JsonNumber.Parse(\"" + number + "\")!", [])
+        } catch (JsonException exception) {
+            ErrorAt(start, number.Length, "Invalid JSON number literal.")
+            return MarkupCode("", [])
+        }
+        return MarkupCode("System.Data.Json.JsonNumber.FromValidatedLiteralUnchecked(\"" + number + "\")", [])
     }
 
     private func ReadString(interpolate: bool) -> MarkupCode {

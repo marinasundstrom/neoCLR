@@ -282,7 +282,7 @@
     "runtime/System.Data/src/System.Data/System/Data/Json/JsonTokenErrors.rvn": "382e181d842cfc24cb93bae05f8b3366e6cab51bbedce680291a6b23b4e2d739",
     "runtime/System.Data/src/System.Data/System/Data/Json/JsonUnionContract.rvn": "fddde9d9257089fef553102bf3da809ceef05561549643bbc108213ea76e294c",
     "runtime/System.Data/src/System.Data/System/Data/Json/JsonUnsupportedArrayItemError.rvn": "d7588dec53093b3332a89f1befdae57fd7f67da9ee8eac0306c49d3bf98cfc65",
-    "runtime/System.Data/src/System.Data/System/Data/Json/JsonValue.rvn": "1b5538d405d6c045d2b0e697368f1a5d15fdd7b3f059b16f54553f38e54cab8b",
+    "runtime/System.Data/src/System.Data/System/Data/Json/JsonValue.rvn": "a4c9804688e573321df6b0aaf56fd0cd393325130ec71bfaf9c30e1e68b6831a",
     "runtime/System.Data/src/System.Data/System/Data/Json/JsonWriteLimitError.rvn": "664aeff1e3fa94a7a4faa79a2f89e441457051e8e0a20ffaa803f2e7f40ab07f",
     "runtime/System.Data/src/System.Data/System/Data/Json/ObjectMapper.rvn": "83831ce2a59cedab884a81260621ccb4035c52aae2a58c1eeae67c21d427345d",
     "runtime/System.Data/src/System.Data/System/Data/Json/StringMapReader.rvn": "7a0bf5486ee9660d71dbfdd55bbbcf63b46e162d033e19a117100bc468de95c6",

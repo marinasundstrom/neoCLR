@@ -10,6 +10,11 @@ func Main() -> int {
         "visits": [$count, ${count + 1}]
     }
     let fragment = json! { "raw": [-0.20e+3, true, null], "escaped": "\u003c" }
+    let raw = (JsonArray)fragment["raw"]
+    if ((JsonNumber)raw[0]).Text != "-0.20e+3" { return 5 }
+    let extremes = json! { "negativeZero": -0, "large": 123456789012345678901234567890E-00999 }
+    if ((JsonNumber)extremes["negativeZero"]).Text != "-0" { return 6 }
+    if ((JsonNumber)extremes["large"]).Text != "123456789012345678901234567890E-00999" { return 7 }
     let envelope = json! { "fragment": $fragment }
     if !Object.ReferenceEquals(envelope["fragment"], fragment) { return 3 }
     if fragment["escaped"] is JsonString escaped && escaped.Value != "<" { return 4 }

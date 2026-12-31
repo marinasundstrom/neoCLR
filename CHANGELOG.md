@@ -10,7 +10,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Shipping opens and submits its quote form through an in-process web application factory. The new read-only HTML node API in `System.Web.Html` exposes ordered children, decoded text and attribute lookup. Shipping uses `GetElementById`, `Descendants` and `HasAttribute` to verify that pounds remain the only selected price unit after a validation error. Scoped `QuerySelector` and `QuerySelectorAll` support compound and descendant selectors. Shipping locates the rendered price with `.result strong`. The dedicated HTML unit test project covers parsing, element queries and writing. The Neo.Web guide compares direct handler calls, in-process HTTP, live-server checks and browser tests with runnable Shipping examples.
 
-- The `json!` and `html!` macros now construct nodes directly from compile-time checked literals. JSON value splices can reuse nodes.
+- The `json!` and `html!` macros now construct nodes directly from compile-time checked literals. JSON value splices can reuse nodes. Numeric literals retain their original spelling and are validated once, during expansion.
 
 - DOM nodes expose `ParentElement` and `ParentNode`. A parsed root can navigate to its owning document, and detached roots have no parent.
 
