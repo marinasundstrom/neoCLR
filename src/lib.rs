@@ -112,6 +112,9 @@ mod vm;
 #[cfg(feature = "experimental-entry-tier")]
 #[doc(hidden)]
 pub mod entry_tier;
+#[cfg(all(feature = "experimental-framework-facts", target_os = "macos"))]
+#[doc(hidden)]
+pub mod framework_facts;
 mod workers;
 
 pub use type_identity::{

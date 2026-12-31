@@ -1,0 +1,2821 @@
+{
+  "inputs_sha256": {
+    "neo-facts-final-profile": "c9df78e0928faf218df73148987cdd75d2af0f3b0c19b08441adeda20d8b064d",
+    "http.dll": "86ff692d4e092f06a2d5f8f2d821232d2f450dfa342127dd7087bd3824a678c4",
+    "neoclr-jit-host.dylib": "29c475a2e3ee6652f27ef400c9c41dfab15d507d7ea451e3497838c51606c5c5",
+    "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
+    "System.Runtime.dll": "147cd4d234b25203040cf279b38942b7ba2949e42d5a2848d1ee1469b828e8ab",
+    "Neo.DependencyInjection.Abstractions.dll": "01dbd675133ea2a727475b059fc5c371b47f77a04451e9ffa5523231d958a7ea",
+    "Neo.DependencyInjection.dll": "40597abda65ec645fe4a30e8f6ca72d12073f580ac55a14642c6a1594dd96b59",
+    "System.Data.dll": "fb2e89bc2e4fdfd67dd309f93f150b5590a6a4eb367b7b30fc07a5ce9841245f",
+    "System.Networking.dll": "16f270b303e4e9113986fd5c3cea4b9625d8fa991c1b33f50d1c5fa227f257fe",
+    "System.Web.dll": "40fc598335191f53a6ed939423ede9fda3ecaf97ffa0d9daa8d81782f6b3f493",
+    "Neo.Configuration.Abstractions.dll": "a799db677579815c0aeb3a6456ddea97b1ef8781b8ab892e4245cf6909ec785b",
+    "Neo.Configuration.dll": "200afeaff2c8de6ab1079b8eec48ecf72c59466cffa247638636b00164af0d18",
+    "Neo.Configuration.Json.dll": "ecd0c6a927422e06bb0b6b959c8497ac4f9592d9b2efa3fc22b7f6dc333418b6",
+    "Neo.Configuration.Toml.dll": "fdd6fdbb635636ebc43c0c0229fe0ee6e963bbd2868e35cfed4e510df50bc063",
+    "Neo.Configuration.EnvironmentVariables.dll": "1e93bb2bf676c2b3dae86c9d151491d217a82e2964fb67747812cad301d418a9",
+    "Neo.Options.Abstractions.dll": "ab39c2222ec80606c2d4e2729d6eedaf9dcd0d2ff318e0c899d842c3679bceb3",
+    "Neo.Options.dll": "a4215b57c2421726d6734f90db22a33036e1de4c00ec3ae47b97cc6aa4c12be2",
+    "Neo.Options.Configuration.dll": "a53f8e8b6e7f6e51d57971a5c90c7418c90c9e0c6f661ff42d4ed7fde039a5c6",
+    "Neo.Logging.Abstractions.dll": "494220615847885000196b4b86a4cbebc4f425dd16d1c13ae0d5d3c11e43a7eb",
+    "Neo.Logging.dll": "a399f941884e0cc04c96e5d7f0791433c2cf70c8e1e64d843f56086f77b0680c",
+    "Neo.Logging.Configuration.dll": "fa1abf1e2c201c367b6859d3cfb6a24d9631c4c99a80c80d6559e460d0a34c31",
+    "Neo.Localization.Abstractions.dll": "7ba91edab99b9358d9e7726b7e177d44231d929d01049a7378fd97441401c7aa",
+    "Neo.Localization.dll": "8c3effcddc7e22942b4e1a9a1f87b7cf212030e527259a268eaa3cca09c753e6",
+    "Neo.Web.dll": "2fd1b077238221ca9f5e9eb4036754396b6f513ff95129acf6dba006f7d87022",
+    "http.reflection.json": "1fdacee04d1928eb4eed80383b247a9299caefbbe323718e3772c9d5169f9564"
+  },
+  "variant_sha256": {
+    "binding/http/bin/neoclr/http.dll": "55ce67b89d04565c038607dd738bff4623374ffd4f2efe1e2d843ff9104c259f",
+    "body/http/bin/neoclr/http.dll": "32b22be1539664928ba50825af9650a1e5ea31874411560831864b2f79e46b0b",
+    "competing-errors/http/bin/neoclr/http.dll": "51c8ec5327f85e6ca695237e8d96b07369b2be5b9c7a1b4f573ba6d046e4b7e2",
+    "constructor/http/bin/neoclr/http.dll": "e5c4cee6b4e12397f46e54ad6043005427cededef785a277983ea47e94619e5d",
+    "multiple/http/bin/neoclr/http.dll": "019fa8ba018b26242d0a0207f5805689ef4906996a86963acd8ed64fac7c6338",
+    "sdk/lib/System.Runtime.dll": "8207fec8f67570b53dd0c2a3aab32678debeb574740504ff70c96b3cc6ab69ac",
+    "shifted/http/bin/neoclr/http.dll": "7cb8bd9e995c02a24c4a571d325a0beb15aa600b0653181c0b94305ce057564e",
+    "transitive-body/http/bin/neoclr/http.dll": "92702023070c9bb9b2201d0c24fb53ed83a836b98c08e78849f092bba6b6329b",
+    "typed-error/http/bin/neoclr/http.dll": "c1b3f3015d94446a298ef95b0743594dc849c6f8be1c8d3a8943ebb8d298a70f",
+    "untaken-target/http/bin/neoclr/http.dll": "d6f8fa56456bacbe4e47cca85860144238abe9db35ad7421215a58a7c4987d79",
+    "unused-substitution/http/bin/neoclr/http.dll": "2c4e22c26e3c41d49f9ae06e3898bfede71929036176abdf6621a42dc593dc9e"
+  },
+  "receipt_bytes": 3136,
+  "rows": [
+    {
+      "row": 10,
+      "name": "Abs",
+      "kind": "forwarder"
+    },
+    {
+      "row": 11,
+      "name": "Sqrt",
+      "kind": "forwarder"
+    },
+    {
+      "row": 12,
+      "name": "Floor",
+      "kind": "forwarder"
+    },
+    {
+      "row": 13,
+      "name": "Ceiling",
+      "kind": "forwarder"
+    },
+    {
+      "row": 14,
+      "name": "Truncate",
+      "kind": "forwarder"
+    },
+    {
+      "row": 15,
+      "name": "Round",
+      "kind": "forwarder"
+    },
+    {
+      "row": 16,
+      "name": "Exp",
+      "kind": "forwarder"
+    },
+    {
+      "row": 17,
+      "name": "Log",
+      "kind": "forwarder"
+    },
+    {
+      "row": 18,
+      "name": "Log10",
+      "kind": "forwarder"
+    },
+    {
+      "row": 19,
+      "name": "Sin",
+      "kind": "forwarder"
+    },
+    {
+      "row": 20,
+      "name": "Cos",
+      "kind": "forwarder"
+    },
+    {
+      "row": 21,
+      "name": "Tan",
+      "kind": "forwarder"
+    },
+    {
+      "row": 22,
+      "name": "Pow",
+      "kind": "forwarder"
+    },
+    {
+      "row": 23,
+      "name": "Min",
+      "kind": "forwarder"
+    },
+    {
+      "row": 24,
+      "name": "Max",
+      "kind": "forwarder"
+    },
+    {
+      "row": 386,
+      "name": "get_NewLine",
+      "kind": "forwarder"
+    },
+    {
+      "row": 448,
+      "name": "get_DefaultDecimalDigits",
+      "kind": "leaf"
+    },
+    {
+      "row": 571,
+      "name": "get_DatabaseVersion",
+      "kind": "forwarder"
+    },
+    {
+      "row": 1151,
+      "name": "WriteLine",
+      "kind": "forwarder"
+    },
+    {
+      "row": 1179,
+      "name": "WriteLine",
+      "kind": "forwarder"
+    },
+    {
+      "row": 1885,
+      "name": "get_Plus",
+      "kind": "leaf"
+    },
+    {
+      "row": 1886,
+      "name": "get_Minus",
+      "kind": "leaf"
+    },
+    {
+      "row": 2323,
+      "name": "Combine",
+      "kind": "forwarder"
+    },
+    {
+      "row": 2324,
+      "name": "GetFileName",
+      "kind": "forwarder"
+    },
+    {
+      "row": 2612,
+      "name": "DrainEntryTasks",
+      "kind": "forwarder"
+    },
+    {
+      "row": 2758,
+      "name": "get_Zero",
+      "kind": "leaf"
+    },
+    {
+      "row": 2759,
+      "name": "get_One",
+      "kind": "leaf"
+    },
+    {
+      "row": 2765,
+      "name": "get_MinValue",
+      "kind": "leaf"
+    },
+    {
+      "row": 2766,
+      "name": "get_MaxValue",
+      "kind": "leaf"
+    },
+    {
+      "row": 2930,
+      "name": "Intern",
+      "kind": "forwarder"
+    },
+    {
+      "row": 2931,
+      "name": "Concat",
+      "kind": "forwarder"
+    },
+    {
+      "row": 2934,
+      "name": "op_Equality",
+      "kind": "forwarder"
+    },
+    {
+      "row": 2942,
+      "name": "Compare",
+      "kind": "forwarder"
+    },
+    {
+      "row": 2944,
+      "name": "CompareOrdinalIgnoreCase",
+      "kind": "forwarder"
+    },
+    {
+      "row": 2945,
+      "name": "CompareOrdinal",
+      "kind": "forwarder"
+    },
+    {
+      "row": 3056,
+      "name": "get_CollectionCount",
+      "kind": "forwarder"
+    },
+    {
+      "row": 3057,
+      "name": "get_AllocatedObjectCount",
+      "kind": "forwarder"
+    },
+    {
+      "row": 3058,
+      "name": "get_HeapObjectCount",
+      "kind": "forwarder"
+    },
+    {
+      "row": 3059,
+      "name": "get_PeakHeapObjectCount",
+      "kind": "forwarder"
+    },
+    {
+      "row": 3060,
+      "name": "get_ReclaimedObjectCount",
+      "kind": "forwarder"
+    },
+    {
+      "row": 3061,
+      "name": "get_HeapObjectLimit",
+      "kind": "forwarder"
+    },
+    {
+      "row": 3062,
+      "name": "Collect",
+      "kind": "forwarder"
+    }
+  ],
+  "cost_columns": [
+    "elapsed_ns",
+    "process_cpu_ns",
+    "requested_allocations",
+    "requested_bytes"
+  ],
+  "runs": [
+    {
+      "case": "base",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {
+        "STARTING": 4.198156666,
+        "ROUTES": 5.141685666,
+        "LISTENING": 5.231238208,
+        "first_response": 5.524387791,
+        "other": 5.7437693329999995,
+        "edit_response": 5.949734208
+      },
+      "cost": {
+        "identity": [
+          2917,
+          3000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2724630417,
+          2724108000,
+          0,
+          0
+        ],
+        "load": [
+          1000,
+          1000,
+          0,
+          0
+        ],
+        "typed": [
+          896377208,
+          894585000,
+          0,
+          0
+        ],
+        "publish": [
+          1541,
+          1000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "direct",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "base",
+      "mode": "build",
+      "alloc": false,
+      "stages": {
+        "STARTING": 6.874430042,
+        "ROUTES": 7.832511625,
+        "LISTENING": 7.917149416999999,
+        "first_response": 8.214840208,
+        "other": 8.66190125,
+        "edit_response": 9.025827625
+      },
+      "cost": {
+        "dependency_hash": [
+          34758000,
+          34758000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          67604708,
+          67605000,
+          0,
+          0
+        ],
+        "identity": [
+          102402250,
+          102400000,
+          0,
+          0
+        ],
+        "original_scope": [
+          5415168917,
+          4339081000,
+          0,
+          0
+        ],
+        "load": [
+          66375,
+          66000,
+          0,
+          0
+        ],
+        "typed": [
+          1121152625,
+          1074790000,
+          0,
+          0
+        ],
+        "publish": [
+          400916,
+          401000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "absent",
+        "0",
+        "0",
+        "42",
+        "42",
+        "4608",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "base",
+      "mode": "reuse",
+      "alloc": false,
+      "stages": {
+        "STARTING": 7.371005375000001,
+        "ROUTES": 9.244295750000001,
+        "LISTENING": 9.359858707999999,
+        "first_response": 9.672209874999998,
+        "other": 9.896138208000002,
+        "edit_response": 10.100072666
+      },
+      "cost": {
+        "dependency_hash": [
+          35745458,
+          35746000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          74677583,
+          74671000,
+          0,
+          0
+        ],
+        "identity": [
+          110570250,
+          110474000,
+          0,
+          0
+        ],
+        "original_scope": [
+          5244101875,
+          4292294000,
+          0,
+          0
+        ],
+        "load": [
+          174125,
+          174000,
+          0,
+          0
+        ],
+        "typed": [
+          1727451709,
+          1450245000,
+          0,
+          0
+        ],
+        "publish": [
+          5958,
+          6000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "compatible",
+        "7",
+        "35",
+        "0",
+        "42",
+        "9216",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "body",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {
+        "STARTING": 5.5189052919999995,
+        "ROUTES": 6.506003124999999,
+        "LISTENING": 6.594517249999999,
+        "first_response": 6.863674041999996,
+        "other": 7.080297708999996,
+        "edit_response": 7.280636583999996
+      },
+      "cost": {
+        "identity": [
+          3209,
+          3000,
+          0,
+          0
+        ],
+        "original_scope": [
+          3563294625,
+          3144066000,
+          0,
+          0
+        ],
+        "load": [
+          1042,
+          1000,
+          0,
+          0
+        ],
+        "typed": [
+          1681730792,
+          1301750000,
+          0,
+          0
+        ],
+        "publish": [
+          2959,
+          2000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "direct",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "body",
+      "mode": "reuse",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.9022275829999984,
+        "ROUTES": 4.803159291,
+        "LISTENING": 4.884044416000002,
+        "first_response": 5.142004083000003,
+        "other": 5.347999541,
+        "edit_response": 5.5649249160000025
+      },
+      "cost": {
+        "dependency_hash": [
+          34647958,
+          34648000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          67524750,
+          67525000,
+          0,
+          0
+        ],
+        "identity": [
+          102205541,
+          102206000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2719358667,
+          2676807000,
+          0,
+          0
+        ],
+        "load": [
+          130750,
+          131000,
+          0,
+          0
+        ],
+        "typed": [
+          853199625,
+          853169000,
+          0,
+          0
+        ],
+        "publish": [
+          1000,
+          2000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "compatible",
+        "7",
+        "35",
+        "0",
+        "42",
+        "9216",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "constructor",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.6454970409999987,
+        "ROUTES": 4.5503289580000015,
+        "LISTENING": 4.631328957999997,
+        "first_response": 4.88854525,
+        "other": 5.094948791,
+        "edit_response": 5.288448332999998
+      },
+      "cost": {
+        "identity": [
+          2583,
+          3000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2521203500,
+          2513857000,
+          0,
+          0
+        ],
+        "load": [
+          917,
+          1000,
+          0,
+          0
+        ],
+        "typed": [
+          899172167,
+          896123000,
+          0,
+          0
+        ],
+        "publish": [
+          916,
+          1000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1384",
+        "true"
+      ],
+      "report": "0afaa2f14ba0a145f8187680584d64561fd0b0073de696266f6927bf3daa930d",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "direct",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "constructor",
+      "mode": "reuse",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.696840334000001,
+        "ROUTES": 4.610588125,
+        "LISTENING": 4.704839458999999,
+        "first_response": 4.961670334000004,
+        "other": 5.168138167000002,
+        "edit_response": 5.360271042000001
+      },
+      "cost": {
+        "dependency_hash": [
+          34072375,
+          34072000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          66497042,
+          66498000,
+          0,
+          0
+        ],
+        "identity": [
+          100601334,
+          100600000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2515917166,
+          2511969000,
+          0,
+          0
+        ],
+        "load": [
+          129583,
+          129000,
+          0,
+          0
+        ],
+        "typed": [
+          856243167,
+          856186000,
+          0,
+          0
+        ],
+        "publish": [
+          1084,
+          2000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1384",
+        "true"
+      ],
+      "report": "0afaa2f14ba0a145f8187680584d64561fd0b0073de696266f6927bf3daa930d",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "compatible",
+        "7",
+        "35",
+        "0",
+        "42",
+        "9216",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "binding",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.5783679589999977,
+        "ROUTES": 4.476554166999996,
+        "LISTENING": 4.557341833999999,
+        "first_response": 4.8156220839999975,
+        "other": 5.021970083999996,
+        "edit_response": 5.213733083999998
+      },
+      "cost": {
+        "identity": [
+          2875,
+          3000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2496436958,
+          2496037000,
+          0,
+          0
+        ],
+        "load": [
+          917,
+          1000,
+          0,
+          0
+        ],
+        "typed": [
+          857455250,
+          857301000,
+          0,
+          0
+        ],
+        "publish": [
+          1291,
+          2000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "direct",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "72"
+      ],
+      "publication_count": 24,
+      "publication_digest": "88ea89156c22858a8b1c6c09d03187f647e3c808d774ee362d9ec5be45658319"
+    },
+    {
+      "case": "binding",
+      "mode": "reuse",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.6984610410000016,
+        "ROUTES": 4.6198345830000065,
+        "LISTENING": 4.700856375000001,
+        "first_response": 4.9581190000000035,
+        "other": 5.166949875,
+        "edit_response": 5.358768416000004
+      },
+      "cost": {
+        "dependency_hash": [
+          34037958,
+          34039000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          66260833,
+          66257000,
+          0,
+          0
+        ],
+        "identity": [
+          100331375,
+          100328000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2505623708,
+          2504111000,
+          0,
+          0
+        ],
+        "load": [
+          164833,
+          166000,
+          0,
+          0
+        ],
+        "typed": [
+          857609500,
+          857484000,
+          0,
+          0
+        ],
+        "publish": [
+          1083,
+          1000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "compatible",
+        "7",
+        "35",
+        "0",
+        "42",
+        "9216",
+        "72"
+      ],
+      "publication_count": 24,
+      "publication_digest": "88ea89156c22858a8b1c6c09d03187f647e3c808d774ee362d9ec5be45658319"
+    },
+    {
+      "case": "shifted",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.57801525,
+        "ROUTES": 4.480911166999995,
+        "LISTENING": 4.5618263750000025,
+        "first_response": 4.820565999999992,
+        "other": 5.041646792000002,
+        "edit_response": 5.234600457999996
+      },
+      "cost": {
+        "identity": [
+          2917,
+          3000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2497620542,
+          2497431000,
+          0,
+          0
+        ],
+        "load": [
+          1000,
+          2000,
+          0,
+          0
+        ],
+        "typed": [
+          855490125,
+          855466000,
+          0,
+          0
+        ],
+        "publish": [
+          1125,
+          1000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "6c6ea67ae0eaa55d29d62f89d3b961128e8d9e4069ba0d4dda133b685bcdfe3f",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "direct",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "shifted",
+      "mode": "reuse",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.6957185419999945,
+        "ROUTES": 4.595034499999997,
+        "LISTENING": 4.675990791999993,
+        "first_response": 4.931818542000002,
+        "other": 5.1400184589999895,
+        "edit_response": 5.3318215839999965
+      },
+      "cost": {
+        "dependency_hash": [
+          34112750,
+          34110000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          66288667,
+          66289000,
+          0,
+          0
+        ],
+        "identity": [
+          100436208,
+          100434000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2489540666,
+          2489191000,
+          0,
+          0
+        ],
+        "load": [
+          127917,
+          128000,
+          0,
+          0
+        ],
+        "typed": [
+          881877375,
+          867270000,
+          0,
+          0
+        ],
+        "publish": [
+          834,
+          1000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "6c6ea67ae0eaa55d29d62f89d3b961128e8d9e4069ba0d4dda133b685bcdfe3f",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "compatible",
+        "7",
+        "35",
+        "0",
+        "42",
+        "9216",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "dependency",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.6029862080000044,
+        "ROUTES": 4.565431458000006,
+        "LISTENING": 4.646899542,
+        "first_response": 4.904301583000006,
+        "other": 5.114740792000006,
+        "edit_response": 5.309015917000011
+      },
+      "cost": {
+        "identity": [
+          2709,
+          4000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2518592125,
+          2518352000,
+          0,
+          0
+        ],
+        "load": [
+          1125,
+          2000,
+          0,
+          0
+        ],
+        "typed": [
+          860518583,
+          860361000,
+          0,
+          0
+        ],
+        "publish": [
+          1125,
+          1000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "direct",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "dependency",
+      "mode": "reuse",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.710070708999993,
+        "ROUTES": 4.614878666999999,
+        "LISTENING": 4.695813000000001,
+        "first_response": 4.952941209000002,
+        "other": 5.159696667000006,
+        "edit_response": 5.351462959000003
+      },
+      "cost": {
+        "dependency_hash": [
+          34130333,
+          34131000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          66641292,
+          66641000,
+          0,
+          0
+        ],
+        "identity": [
+          100803625,
+          100804000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2521773542,
+          2516707000,
+          0,
+          0
+        ],
+        "load": [
+          140500,
+          142000,
+          0,
+          0
+        ],
+        "typed": [
+          861254167,
+          861230000,
+          0,
+          0
+        ],
+        "publish": [
+          458000,
+          458000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "incompatible",
+        "0",
+        "0",
+        "42",
+        "42",
+        "4608",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "typed-error",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {},
+      "cost": {
+        "identity": [
+          3041,
+          2000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2491743000,
+          2491398000,
+          0,
+          0
+        ],
+        "load": [
+          875,
+          0,
+          0,
+          0
+        ],
+        "typed": [
+          47455708,
+          47456000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "error": "neoclr-codegen: Fault: verification: expected storage String, got Exact(Int32) [code=InvalidProgram] at NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_556E76697369746564:1",
+      "publication_count": 0,
+      "publication_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "case": "typed-error",
+      "mode": "reuse",
+      "alloc": false,
+      "stages": {},
+      "cost": {
+        "dependency_hash": [
+          34051000,
+          34051000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          66449125,
+          66449000,
+          0,
+          0
+        ],
+        "identity": [
+          100534500,
+          100535000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2520577875,
+          2517023000,
+          0,
+          0
+        ],
+        "load": [
+          136834,
+          138000,
+          0,
+          0
+        ],
+        "typed": [
+          47844208,
+          47842000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "error": "neoclr-codegen: Fault: verification: expected storage String, got Exact(Int32) [code=InvalidProgram] at NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_556E76697369746564:1",
+      "publication_count": 0,
+      "publication_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "case": "competing-errors",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {},
+      "cost": {
+        "identity": [
+          2625,
+          2000,
+          0,
+          0
+        ]
+      },
+      "error": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "publication_count": 0,
+      "publication_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "case": "competing-errors",
+      "mode": "reuse",
+      "alloc": false,
+      "stages": {},
+      "cost": {
+        "dependency_hash": [
+          34083500,
+          34084000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          66606625,
+          66603000,
+          0,
+          0
+        ],
+        "identity": [
+          100722500,
+          100720000,
+          0,
+          0
+        ]
+      },
+      "error": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "publication_count": 0,
+      "publication_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "case": "untaken-target",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {},
+      "cost": {
+        "identity": [
+          2792,
+          3000,
+          0,
+          0
+        ]
+      },
+      "error": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_43686F6F73654C61737X([MethodTypeParameter(0), MethodTypeParameter(0)]) [code=RuntimeError]",
+      "publication_count": 0,
+      "publication_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "case": "untaken-target",
+      "mode": "reuse",
+      "alloc": false,
+      "stages": {},
+      "cost": {
+        "dependency_hash": [
+          33777458,
+          33777000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          65332625,
+          65333000,
+          0,
+          0
+        ],
+        "identity": [
+          99143375,
+          99143000,
+          0,
+          0
+        ]
+      },
+      "error": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_43686F6F73654C61737X([MethodTypeParameter(0), MethodTypeParameter(0)]) [code=RuntimeError]",
+      "publication_count": 0,
+      "publication_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "case": "unused-substitution",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {},
+      "cost": {
+        "identity": [
+          2834,
+          3000,
+          0,
+          0
+        ]
+      },
+      "error": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_466F7277617264([Int32, Int32, Boolean]) [code=RuntimeError]",
+      "publication_count": 0,
+      "publication_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "case": "unused-substitution",
+      "mode": "reuse",
+      "alloc": false,
+      "stages": {},
+      "cost": {
+        "dependency_hash": [
+          34108417,
+          34108000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          66435625,
+          66434000,
+          0,
+          0
+        ],
+        "identity": [
+          100575500,
+          100576000,
+          0,
+          0
+        ]
+      },
+      "error": "neoclr-codegen: Fault: unknown function overload NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_466F7277617264([Int32, Int32, Boolean]) [code=RuntimeError]",
+      "publication_count": 0,
+      "publication_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "case": "transitive-body",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {},
+      "cost": {
+        "identity": [
+          2917,
+          2000,
+          0,
+          0
+        ]
+      },
+      "error": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "publication_count": 0,
+      "publication_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "case": "transitive-body",
+      "mode": "reuse",
+      "alloc": false,
+      "stages": {},
+      "cost": {
+        "dependency_hash": [
+          33749000,
+          33749000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          66057250,
+          66043000,
+          0,
+          0
+        ],
+        "identity": [
+          99843667,
+          99829000,
+          0,
+          0
+        ]
+      },
+      "error": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "publication_count": 0,
+      "publication_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "case": "multiple",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {},
+      "cost": {
+        "identity": [
+          2666,
+          2000,
+          0,
+          0
+        ]
+      },
+      "error": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "publication_count": 0,
+      "publication_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "case": "multiple",
+      "mode": "reuse",
+      "alloc": false,
+      "stages": {},
+      "cost": {
+        "dependency_hash": [
+          33494542,
+          33494000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          65309084,
+          65309000,
+          0,
+          0
+        ],
+        "identity": [
+          98837042,
+          98837000,
+          0,
+          0
+        ]
+      },
+      "error": "neoclr-codegen: Fault: argument index outside signature [code=RuntimeError]",
+      "publication_count": 0,
+      "publication_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "case": "typed-error",
+      "mode": "unavailable",
+      "alloc": false,
+      "stages": {},
+      "cost": {
+        "dependency_hash": [
+          34107292,
+          34108000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          66578875,
+          66579000,
+          0,
+          0
+        ],
+        "identity": [
+          100717667,
+          100717000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2510986333,
+          2507491000,
+          0,
+          0
+        ],
+        "load": [
+          52708,
+          52000,
+          0,
+          0
+        ],
+        "typed": [
+          47438291,
+          47438000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "error": "neoclr-codegen: Fault: verification: expected storage String, got Exact(Int32) [code=InvalidProgram] at NeoMetadata_1CA575488F0F7FF27841EE8D05BFD11D4A1568F3BC6189236D95D5F044E8CEB4.F_556E76697369746564:1",
+      "publication_count": 0,
+      "publication_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "case": "base",
+      "mode": "unavailable",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.694988707999997,
+        "ROUTES": 4.597617041999996,
+        "LISTENING": 4.6782598329999985,
+        "first_response": 4.934706042000002,
+        "other": 5.1412004999999965,
+        "edit_response": 5.336048124999991
+      },
+      "cost": {
+        "dependency_hash": [
+          33585250,
+          33585000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          65515167,
+          65512000,
+          0,
+          0
+        ],
+        "identity": [
+          99137958,
+          99133000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2514622208,
+          2507622000,
+          0,
+          0
+        ],
+        "load": [
+          48541,
+          48000,
+          0,
+          0
+        ],
+        "typed": [
+          857177375,
+          857093000,
+          0,
+          0
+        ],
+        "publish": [
+          1125,
+          2000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "unavailable",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "base",
+      "mode": "bad-report",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.705280208000005,
+        "ROUTES": 4.605390999999997,
+        "LISTENING": 4.686170375000003,
+        "first_response": 4.942577125,
+        "other": 5.149125874999996,
+        "edit_response": 5.340589541
+      },
+      "cost": {
+        "dependency_hash": [
+          34227334,
+          34227000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          66626542,
+          66627000,
+          0,
+          0
+        ],
+        "identity": [
+          100918958,
+          100890000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2520378917,
+          2515079000,
+          0,
+          0
+        ],
+        "load": [
+          125459,
+          125000,
+          0,
+          0
+        ],
+        "typed": [
+          856421375,
+          856337000,
+          0,
+          0
+        ],
+        "publish": [
+          369834,
+          369000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "compatible",
+        "7",
+        "34",
+        "1",
+        "42",
+        "9216",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "base",
+      "mode": "truncated",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.7071785420000083,
+        "ROUTES": 4.608689583,
+        "LISTENING": 4.6905832919999995,
+        "first_response": 4.947125833000001,
+        "other": 5.156384583000005,
+        "edit_response": 5.348667000000006
+      },
+      "cost": {
+        "dependency_hash": [
+          34613667,
+          34609000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          80042000,
+          69883000,
+          0,
+          0
+        ],
+        "identity": [
+          114691209,
+          104527000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2508294625,
+          2505199000,
+          0,
+          0
+        ],
+        "load": [
+          111166,
+          112000,
+          0,
+          0
+        ],
+        "typed": [
+          857272125,
+          857173000,
+          0,
+          0
+        ],
+        "publish": [
+          454084,
+          454000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "invalid",
+        "0",
+        "0",
+        "42",
+        "42",
+        "4608",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "base",
+      "mode": "checksum",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.724092749999997,
+        "ROUTES": 4.62654195799999,
+        "LISTENING": 4.707352749999998,
+        "first_response": 4.964288707999998,
+        "other": 5.171115833000002,
+        "edit_response": 5.363549332999995
+      },
+      "cost": {
+        "dependency_hash": [
+          34010875,
+          34012000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          66168000,
+          66169000,
+          0,
+          0
+        ],
+        "identity": [
+          100215959,
+          100216000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2539397708,
+          2530087000,
+          0,
+          0
+        ],
+        "load": [
+          153000,
+          153000,
+          0,
+          0
+        ],
+        "typed": [
+          858496083,
+          858406000,
+          0,
+          0
+        ],
+        "publish": [
+          473833,
+          474000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "invalid",
+        "0",
+        "0",
+        "42",
+        "42",
+        "4608",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "base",
+      "mode": "runtime",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.7010549999999967,
+        "ROUTES": 4.604046667000006,
+        "LISTENING": 4.684565125000006,
+        "first_response": 4.941043167000004,
+        "other": 5.147295249999999,
+        "edit_response": 5.339246959000008
+      },
+      "cost": {
+        "dependency_hash": [
+          34097458,
+          34098000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          66579875,
+          66580000,
+          0,
+          0
+        ],
+        "identity": [
+          100714250,
+          100714000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2501538250,
+          2501326000,
+          0,
+          0
+        ],
+        "load": [
+          139500,
+          139000,
+          0,
+          0
+        ],
+        "typed": [
+          858624166,
+          858403000,
+          0,
+          0
+        ],
+        "publish": [
+          469042,
+          469000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "incompatible",
+        "0",
+        "0",
+        "42",
+        "42",
+        "4608",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "base",
+      "mode": "verifier",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.731931166999999,
+        "ROUTES": 4.633647208999989,
+        "LISTENING": 4.714484334000005,
+        "first_response": 4.997169333999992,
+        "other": 5.20550575,
+        "edit_response": 5.397042249999984
+      },
+      "cost": {
+        "dependency_hash": [
+          34050459,
+          34051000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          66682791,
+          66683000,
+          0,
+          0
+        ],
+        "identity": [
+          100768292,
+          100768000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2544721333,
+          2539718000,
+          0,
+          0
+        ],
+        "load": [
+          141375,
+          145000,
+          0,
+          0
+        ],
+        "typed": [
+          861259375,
+          860799000,
+          0,
+          0
+        ],
+        "publish": [
+          450292,
+          450000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "incompatible",
+        "0",
+        "0",
+        "42",
+        "42",
+        "4608",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "base",
+      "mode": "executable",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.698459541999995,
+        "ROUTES": 4.602382250000005,
+        "LISTENING": 4.683693875000017,
+        "first_response": 4.941712375000009,
+        "other": 5.149412459000018,
+        "edit_response": 5.343122375000007
+      },
+      "cost": {
+        "dependency_hash": [
+          33611042,
+          33611000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          65317333,
+          65318000,
+          0,
+          0
+        ],
+        "identity": [
+          98961750,
+          98961000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2510562416,
+          2504686000,
+          0,
+          0
+        ],
+        "load": [
+          126792,
+          126000,
+          0,
+          0
+        ],
+        "typed": [
+          862160375,
+          861976000,
+          0,
+          0
+        ],
+        "publish": [
+          426917,
+          427000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "incompatible",
+        "0",
+        "0",
+        "42",
+        "42",
+        "4608",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "base",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.6054471249999835,
+        "ROUTES": 4.523832124999984,
+        "LISTENING": 4.605029124999987,
+        "first_response": 4.862202083,
+        "other": 5.0698321249999765,
+        "edit_response": 5.262547624999996
+      },
+      "cost": {
+        "identity": [
+          2667,
+          3000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2510713834,
+          2508156000,
+          0,
+          0
+        ],
+        "load": [
+          833,
+          0,
+          0,
+          0
+        ],
+        "typed": [
+          870227750,
+          870220000,
+          0,
+          0
+        ],
+        "publish": [
+          1708,
+          2000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "direct",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "base",
+      "mode": "reuse",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.713592833000007,
+        "ROUTES": 4.618376500000011,
+        "LISTENING": 4.699603666999991,
+        "first_response": 4.9679644580000115,
+        "other": 5.182926207999998,
+        "edit_response": 5.377208082999999
+      },
+      "cost": {
+        "dependency_hash": [
+          33497542,
+          33497000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          65796250,
+          65775000,
+          0,
+          0
+        ],
+        "identity": [
+          99327125,
+          99305000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2527940750,
+          2518008000,
+          0,
+          0
+        ],
+        "load": [
+          118958,
+          120000,
+          0,
+          0
+        ],
+        "typed": [
+          860600750,
+          860307000,
+          0,
+          0
+        ],
+        "publish": [
+          1291,
+          2000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "compatible",
+        "7",
+        "35",
+        "0",
+        "42",
+        "9216",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "base",
+      "mode": "reuse",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.693567791999982,
+        "ROUTES": 4.593496166999984,
+        "LISTENING": 4.674074708999996,
+        "first_response": 4.930458208999994,
+        "other": 5.1366897919999985,
+        "edit_response": 5.328946958999978
+      },
+      "cost": {
+        "dependency_hash": [
+          34112250,
+          34112000,
+          0,
+          0
+        ],
+        "verifier_hash": [
+          66623375,
+          66623000,
+          0,
+          0
+        ],
+        "identity": [
+          100769250,
+          100769000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2498423542,
+          2498250000,
+          0,
+          0
+        ],
+        "load": [
+          137542,
+          138000,
+          0,
+          0
+        ],
+        "typed": [
+          868760583,
+          863537000,
+          0,
+          0
+        ],
+        "publish": [
+          1041,
+          1000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "compatible",
+        "7",
+        "35",
+        "0",
+        "42",
+        "9216",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "base",
+      "mode": "direct",
+      "alloc": false,
+      "stages": {
+        "STARTING": 3.5952395409999838,
+        "ROUTES": 4.510755125000003,
+        "LISTENING": 4.5917612499999905,
+        "first_response": 4.851323957999995,
+        "other": 5.057989499999991,
+        "edit_response": 5.2500097909999965
+      },
+      "cost": {
+        "identity": [
+          2833,
+          3000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2505471166,
+          2505259000,
+          0,
+          0
+        ],
+        "load": [
+          833,
+          0,
+          0,
+          0
+        ],
+        "typed": [
+          864574000,
+          864472000,
+          0,
+          0
+        ],
+        "publish": [
+          917,
+          0,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "direct",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "base",
+      "mode": "direct",
+      "alloc": true,
+      "stages": {
+        "STARTING": 3.6236184579999815,
+        "ROUTES": 4.531844707999994,
+        "LISTENING": 4.612809791999979,
+        "first_response": 4.869191957999988,
+        "other": 5.0751487499999826,
+        "edit_response": 5.266303291999975
+      },
+      "cost": {
+        "identity": [
+          3166,
+          4000,
+          0,
+          0
+        ],
+        "original_scope": [
+          2515449125,
+          2515026000,
+          24915022,
+          8695730697
+        ],
+        "load": [
+          1125,
+          1000,
+          0,
+          0
+        ],
+        "typed": [
+          883129542,
+          877557000,
+          13299209,
+          2792913708
+        ],
+        "publish": [
+          1083,
+          1000,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "direct",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "base",
+      "mode": "build",
+      "alloc": true,
+      "stages": {
+        "STARTING": 3.7066464170000017,
+        "ROUTES": 4.616802917000001,
+        "LISTENING": 4.700517791999999,
+        "first_response": 4.9586053749999905,
+        "other": 5.165186250000005,
+        "edit_response": 5.35626479199999
+      },
+      "cost": {
+        "dependency_hash": [
+          33520792,
+          33520000,
+          1,
+          48
+        ],
+        "verifier_hash": [
+          66068834,
+          66067000,
+          3,
+          22270589
+        ],
+        "identity": [
+          99626166,
+          99623000,
+          7,
+          22270725
+        ],
+        "original_scope": [
+          2502507000,
+          2502296000,
+          24915022,
+          8695730697
+        ],
+        "load": [
+          44042,
+          44000,
+          2,
+          135
+        ],
+        "typed": [
+          864873625,
+          863990000,
+          13299950,
+          2793105106
+        ],
+        "publish": [
+          641542,
+          603000,
+          12,
+          10444
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        1632461,
+        1617000,
+        736,
+        182431
+      ],
+      "eligible_analysis": [
+        113000,
+        113000,
+        2091,
+        170092
+      ],
+      "facts": [
+        "absent",
+        "0",
+        "0",
+        "42",
+        "42",
+        "4608",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    },
+    {
+      "case": "base",
+      "mode": "reuse",
+      "alloc": true,
+      "stages": {
+        "STARTING": 3.719719916999992,
+        "ROUTES": 4.622296541999987,
+        "LISTENING": 4.703327000000002,
+        "first_response": 4.961583707999978,
+        "other": 5.167646749999989,
+        "edit_response": 5.357946083000002
+      },
+      "cost": {
+        "dependency_hash": [
+          33520666,
+          33516000,
+          1,
+          48
+        ],
+        "verifier_hash": [
+          65460292,
+          65460000,
+          3,
+          22270589
+        ],
+        "identity": [
+          99018541,
+          99015000,
+          7,
+          22270725
+        ],
+        "original_scope": [
+          2528092292,
+          2520301000,
+          24915022,
+          8695730697
+        ],
+        "load": [
+          163959,
+          164000,
+          15,
+          17223
+        ],
+        "typed": [
+          864101750,
+          863913000,
+          13298026,
+          2792948333
+        ],
+        "publish": [
+          833,
+          0,
+          0,
+          0
+        ]
+      },
+      "constructors": [
+        "1383",
+        "false"
+      ],
+      "report": "b1cf83fe4ce2f5a5af5dfb685ff7f9fc58482e8b31fb743214546902418d88d7",
+      "witness": [
+        1584328,
+        1635000,
+        736,
+        182431
+      ],
+      "eligible_analysis": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "facts": [
+        "compatible",
+        "7",
+        "35",
+        "0",
+        "42",
+        "9216",
+        "72"
+      ],
+      "publication_count": 26,
+      "publication_digest": "6b4cef56930126b71d14396c34dc7265613f3ac0d0214fefadce49d20f16b978"
+    }
+  ]
+}

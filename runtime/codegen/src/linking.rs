@@ -107,6 +107,8 @@ pub(crate) fn verified_inputs<'a>(
     app: &'a neoclr::Module, dependencies: &'a [neoclr::Module], root: &str,
     context: Option<&'a RuntimeContext>,
 ) -> Result<(neoclr::LoadedProgram, Vec<&'a neoclr::Module>, &'a neoclr::Module), Error> {
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    neoclr::framework_facts::start_validation();
     if dependencies.is_empty() {
         return Err("explicit load sets require at least one dependency".into());
     }
@@ -145,6 +147,9 @@ pub(crate) fn verified_inputs<'a>(
         neoclr::LoadedProgram::with_modules(app, system, dependencies)
     };
     let program = program.map_err(|e| e.to_string())?;
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    neoclr::framework_facts::verify(&program)?;
+    #[cfg(not(all(target_os = "macos", feature = "experimental-framework-facts")))]
     program.verify().map_err(|e| e.to_string())?;
     Ok((program, inputs, system))
 }

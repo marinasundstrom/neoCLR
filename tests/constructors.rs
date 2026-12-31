@@ -204,3 +204,24 @@ fn ordinary_constructor_calls_keep_value_receiver_semantics() {
     };
     assert_eq!(fields, [Value::Int32(9)]);
 }
+
+#[test]
+fn unused_application_call_adds_a_framework_constructor_obligation() {
+    let library = ".module Models\n.type Cell\n.field Stored Int32\n.method public instance .ctor(Int32 value) -> Void\nldvoid\nret\n.end\n.end";
+    let app = ".module App\n.references (Models)\n.entry Main\n.function Main() -> Int32\nldc.i4 0\nret\n.end";
+    let verify = |app: &str| {
+        let modules = neoclr::assembler::assemble_modules(&[app, library]).unwrap();
+        LoadedProgram::with_modules(
+            &modules[0],
+            neoclr::library::system().unwrap(),
+            &modules[1..],
+        )
+        .unwrap()
+        .verify()
+    };
+
+    verify(app).unwrap();
+    let changed = format!("{app}\n.function NeverCalled() -> Cell\n{MAIN}\n.end");
+    let fault = verify(&changed).unwrap_err();
+    assert!(fault.message.contains("not initialized"), "{fault}");
+}

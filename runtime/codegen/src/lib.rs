@@ -106,6 +106,8 @@ fn run_internal(
     let _session = HOST
         .lock()
         .map_err(|_| "backend hosting session poisoned")?;
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    let _fact_session = neoclr::framework_facts::Session;
     let mut args = arguments;
     let native_import_count = args.iter().filter(|a| *a == "--native-imports").count();
     if native_import_count > 1 {
@@ -1126,6 +1128,14 @@ fn read_modules(paths: &[&Path]) -> Result<Vec<neoclr::Module>, Box<dyn std::err
         .iter()
         .map(|path| read_module_bytes(path))
         .collect::<Result<Vec<_>, _>>()?;
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    if std::env::var_os("NEOCLR_DEMAND_ASYNC_ENTRY").is_some() {
+        for (path, image) in paths.iter().zip(&bytes) {
+            if path.file_name().is_some_and(|n| n == "System.Runtime.dll") {
+                neoclr::framework_facts::begin(image);
+            }
+        }
+    }
     let images = bytes
         .iter()
         .filter(|bytes| bytes.starts_with(b"MZ"))

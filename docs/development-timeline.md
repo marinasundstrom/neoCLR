@@ -8,6 +8,8 @@ The author asked whether collecting the managed heap contributed to the delay an
 
 The assistant then compared the verifier’s instruction effects on the real HTTP entry, authored Main and the method containing the first log, using a private original-scope snapshot with every callee body erased. All three matched the reference pass. A same-signature wrong-target test established that publication also needs to preserve the original bound identity. The experiment now checks relocated direct call sites against that identity before native publication. [Dependencies, obligations and execution boundary](../benchmarks/execution/managed-startup/forwarding-descriptors/entry-obligations.md)
 
+The author asked which framework validation facts survive edits to the application, including edits that change a binding or introduce a constructor call. The assistant isolated ordinary typed-flow proofs for scalar leaves and forwarding methods in System.Runtime, keyed by their producer identities. Application binding and constructor discovery still run in the current load set. The [validation experiment](../benchmarks/execution/managed-startup/framework-flow/README.md) records the costs and which obligations remain on the path to the first application log.
+
 ## 2026-12-31 — API contracts for application developers
 
 The author asked to separate application documentation from contributor

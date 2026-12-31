@@ -5,6 +5,9 @@ edition = "2024"
 publish = false
 license = "MIT"
 
+[features]
+experimental-framework-facts = ["neoclr/experimental-framework-facts"]
+
 # Shared runtime workspace; compiler dependencies stay out of interpreter-only builds.
 [dependencies]
 neoclr = { path = "../..", features = ["native-metadata", "experimental-entry-tier"] }
