@@ -655,6 +655,7 @@ fn prepare_with_catalog<'a, 'image>(
             value_default_slot: None,
             projects_callable_binding: false,
             identity_descriptor: false,
+            jit_declaration: false,
             namespace: String::new(),
             sequence_points: vec![],
             visibility: method.visibility,

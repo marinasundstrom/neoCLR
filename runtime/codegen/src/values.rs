@@ -814,8 +814,17 @@ fn compile_with_driver<M: Module>(
         }
     }
     let flows: Vec<_> = (0..input.functions.len())
-        .map(|i| p.analyze(i))
+        .map(|i| if input.functions[i].is_jit_declaration() {
+            if !details.and_then(|d| d.admission.as_ref()).is_some_and(|plan| plan.contains(i)) || lazy.is_none() {
+                return Err("missing JIT publication recipe".into());
+            }
+            Ok(Vec::new())
+        } else { p.analyze(i) })
         .collect::<Result<_, _>>()?;
+    if std::env::var_os("NEOCLR_FIRST_CALL_COUNTS").is_some() {
+        let descriptors = input.functions.iter().filter(|f| f.is_jit_declaration()).count();
+        eprintln!("JIT_PREP rows={} flow_requests={} abi_only={}", flows.len(), flows.len() - descriptors, descriptors);
+    }
     let string_variance = p.dispatch.iter().any(|(contract, targets)| {
         targets.iter().any(|(_, target)| {
             p.args[*contract]
@@ -2487,6 +2496,7 @@ fn compile_with_driver<M: Module>(
     let lower_methods = |module: &mut M,
                          selected: Option<usize>,
                          resolved_leaf: Option<&neoclr::metadata::Function>,
+                         late: Option<(&profile::Stacks, &Option<gc_probe::Probes>)>,
                          live_bodies: &mut Vec<(
         cranelift_module::FuncId,
         cranelift_codegen::Context,
@@ -2497,6 +2507,8 @@ fn compile_with_driver<M: Module>(
                 continue;
             }
             let f = resolved_leaf.unwrap_or(f);
+            let method_flow = late.map_or(&flows[i], |(flow, _)| flow);
+            let root_probes = late.map_or(&root_probes, |(_, probes)| probes);
             let mut context = module.make_context();
             context.func.signature = module
                 .declarations()
@@ -4800,7 +4812,7 @@ fn compile_with_driver<M: Module>(
                     return_if_detailed(&mut b, failed, status, site.as_ref());
                 }
                 let blocks: Vec<_> = f.body.iter().map(|_| b.create_block()).collect();
-                for (pc, stack) in flows[i].iter().enumerate() {
+                for (pc, stack) in method_flow.iter().enumerate() {
                     if let Some(stack) = stack {
                         for t in stack {
                             for lane in lanes(&p, t) {
@@ -4811,7 +4823,7 @@ fn compile_with_driver<M: Module>(
                 }
                 b.ins().jump(blocks[0], &[]);
                 for (pc, op) in f.body.iter().enumerate() {
-                    let Some(shape) = &flows[i][pc] else {
+                    let Some(shape) = &method_flow[pc] else {
                         continue;
                     };
                     b.switch_to_block(blocks[pc]);
@@ -6643,7 +6655,7 @@ fn compile_with_driver<M: Module>(
         Ok(())
     };
     if lazy.is_none() {
-        lower_methods(module, None, None, &mut live_bodies)?;
+        lower_methods(module, None, None, None, &mut live_bodies)?;
     }
     if live_stores {
         if lazy.is_none() && live_bodies.len() != ids.len() + initialization_guards.len() {
@@ -7039,7 +7051,19 @@ fn compile_with_driver<M: Module>(
                 Some(plan) => plan.materialize(index, &input.functions[index])?,
                 None => None,
             };
-            lower_methods(module, Some(index), resolved.as_ref(), &mut bodies)?;
+            if let Some(plan) = details.and_then(|d| d.admission.as_ref()).filter(|plan| plan.contains(index)) {
+                let body = plan.materialize(input, index)?;
+                neoclr::native_metadata::verify_jit_body(input, &body).map_err(|e| e.to_string())?;
+                let flow = p.analyze_body(index, &body)?;
+                plan.trace("analysis", index);
+                let probes = if details.is_some_and(|d| d.probe_stack_roots) {
+                    Some(gc_probe::Probes::prepare_one(module, &p, details, index, &body, &flow)?)
+                } else { None };
+                plan.trace("frame", index);
+                lower_methods(module, Some(index), Some(&body), Some((&flow, &probes)), &mut bodies)?;
+            } else {
+                lower_methods(module, Some(index), resolved.as_ref(), None, &mut bodies)?;
+            }
             if live_stores {
                 if bodies.len() != 1 || bodies[0].0 != ids[index] {
                     return Err("lazy live lowering did not supply the requested body".into());

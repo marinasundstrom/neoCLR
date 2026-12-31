@@ -2861,6 +2861,7 @@ pub(super) fn collect<'a, 'image>(
             value_default_slot: None,
             projects_callable_binding: false,
             identity_descriptor: false,
+            jit_declaration: false,
             namespace,
             sequence_points: vec![],
             visibility,

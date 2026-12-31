@@ -29,6 +29,12 @@ pub fn inspect_frontier_caller(module: &Module, index: usize) -> Result<usize, F
         .map(|effects| effects.iter().flatten().count())
 }
 
+/// Typed stack and argument-flow verification before private JIT publication.
+#[doc(hidden)]
+pub fn verify_jit_body(module: &Module, function: &crate::metadata::Function) -> Result<(), Fault> {
+    crate::verifier::instruction_effects(module, function).map(|_| ())
+}
+
 /// Whether constructor overload resolution considers this declaration.
 pub fn constructor_search_candidate(
     module: &Module,
@@ -1165,6 +1171,7 @@ pub fn restore_interface_proofs(
         // payload access. This capability is never read from serialized input.
         target.projects_callable_binding = original.projects_callable_binding;
         target.identity_descriptor = original.identity_descriptor;
+        target.jit_declaration = original.jit_declaration;
         target.native_interface_slot = original.native_interface_slot.clone();
     }
     Ok(())

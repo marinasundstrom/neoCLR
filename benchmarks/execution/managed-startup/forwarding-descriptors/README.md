@@ -1,5 +1,7 @@
 # Where a generic call can stop discovery
 
+The [callable admission follow-up](admission.md) tests this boundary on both branches of the running HTTP application.
+
 This local HTTP application has two closed uses of a conditional forwarding method. `Forward<string>` handles requests. The registered, unvisited route uses `Forward<int>`. Each arm calls a different generic method. Both callees call `Pick<T>`, which chooses between two different input values. The test visits one string branch twice and then the other. The expected responses are `Hello, Ada!`, `Hello, Ada!` and `Hello, other!`. [Raven application](Main.rvn)
 
 ## Four points at which to stop

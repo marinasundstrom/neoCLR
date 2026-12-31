@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-31 — Separate JIT admission from AOT closure
+
+The author made demand-driven JIT admission an architectural priority. They specified an HTTP acceptance case in which the first response succeeds while the other branch still lacks closed IL. The assistant retained shared original-scope verification and gave a bounded family of generic methods stable callable slots backed by open recipes. The local HTTP application exercised both branches twice. Only four string implementations materialized. Each of four malformed applications failed before Main with the same first diagnostic as the control. Dynamic slot growth and admission of ordinary framework methods remain open. [Experiment and matched measurements](../benchmarks/execution/managed-startup/forwarding-descriptors/admission.md)
+
 ## 2026-12-31 — API contracts for application developers
 
 The author asked to separate application documentation from contributor

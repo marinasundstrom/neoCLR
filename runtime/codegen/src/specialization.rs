@@ -2111,7 +2111,10 @@ fn expand_validated(
     }
     separate_static_overloads(&mut expanded, &visited);
     if std::env::var_os("NEOCLR_FIRST_CALL_COUNTS").is_some() {
-        let descriptors = visited.iter().filter(|&&i| expanded.functions[i].is_identity_descriptor()).count();
+        let descriptors = visited.iter().filter(|&&i| {
+            let f = &expanded.functions[i];
+            f.is_identity_descriptor() || f.is_jit_declaration()
+        }).count();
         let generic = context.instances.iter().filter(|i| !i.methods.is_empty() || !i.types.is_empty()).count();
         eprintln!("LINK_COUNTS resolutions={} visited={} generic={} full={} descriptors={}", context.resolve_requests, visited.len(), generic, visited.len()-descriptors, descriptors);
     }

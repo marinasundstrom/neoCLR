@@ -372,7 +372,10 @@ pub(super) fn point_at(
     pc: usize,
     stack: &[Ty],
 ) -> Result<Option<Value>, Error> {
-    let f = &p.input.functions[function];
+    point_for_body(p, &p.input.functions[function], pc, stack)
+}
+
+pub(super) fn point_for_body(p: &Profile<'_>, f: &neoclr::metadata::Function, pc: usize, stack: &[Ty]) -> Result<Option<Value>, Error> {
     let mut plan = point(p, &f.body[pc], stack)?;
     if pc == 0
         && let Some(cctor) = crate::type_initialization::entry_owner(p.input, f)

@@ -100,6 +100,14 @@ pub fn prepare(
     root: &str,
     context: Option<&RuntimeContext>,
 ) -> Result<(neoclr::Module, Value), Error> {
+    prepare_with_admission(app, dependencies, root, context, None)
+}
+
+pub(crate) fn prepare_with_admission(
+    app: &neoclr::Module, dependencies: &[neoclr::Module], root: &str,
+    context: Option<&RuntimeContext>,
+    admission: Option<&mut Option<crate::jit_admission::Blueprint>>,
+) -> Result<(neoclr::Module, Value), Error> {
     if dependencies.is_empty() {
         return Err("explicit load sets require at least one dependency".into());
     }
@@ -584,6 +592,16 @@ pub fn prepare(
             revision: app.revision.clone(),
             index: (index - default_start) as u32,
         });
+    }
+    if let Some(slot) = admission {
+        let blueprint = crate::jit_admission::Blueprint::from_verified_source(app)?;
+        for (f, id) in joined.functions.iter_mut().zip(&methods) {
+            if blueprint.contains(id) {
+                f.detach_jit_recipe().ok_or("linked forwarding method outside the publication profile")?;
+                f.sequence_points.clear();
+            }
+        }
+        *slot = Some(blueprint);
     }
     let source_conformance = joined.clone();
     let relationships: Vec<_> = joined

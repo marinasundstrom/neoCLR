@@ -580,6 +580,8 @@ pub struct Function {
     // Load-local evidence, derived only from the actual open declaration.
     #[serde(skip)]
     pub(crate) identity_descriptor: bool,
+    #[serde(skip)]
+    pub(crate) jit_declaration: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub origin: Option<crate::metadata_origin::MetadataOrigin>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -780,6 +782,50 @@ impl Function {
         } else {
             &self.body
         }
+    }
+
+    /// Trusted in-process linker projection. The original source must pass
+    /// load-set verification before its open forwarding recipe is detached.
+    #[doc(hidden)]
+    pub fn detach_jit_recipe(&mut self) -> Option<Vec<Instruction>> {
+        let t = Type::MethodTypeParameter(0);
+        if self.owner.is_some() || self.instance || self.is_abstract || self.is_virtual
+            || self.is_override || self.receiver_byref || self.receiver_readonly
+            || self.function_type.is_some() || self.boxed_arguments.is_some()
+            || self.pinvoke.is_some() || self.impl_flags != 0 || self.no_result
+            || !self.interface_implementations.is_empty() || !self.generic_constraints.is_empty()
+            || !self.generic_arguments.is_empty() || !self.out_parameters.is_empty()
+            || !self.out_when_true.is_empty() || !self.readonly_parameters.is_empty()
+            || !self.locals.is_empty() || self.generic_parameters.len() != 1
+            || self.returns != t || self.parameters.len() > 4
+            || self.parameters.iter().any(|p| p != &t && p != &Type::Boolean)
+            || self.body.is_empty() || self.body.len() > 64
+            || !self.body.iter().all(|op| match op {
+                Instruction::Arg(i) => *i < self.parameters.len(),
+                Instruction::Bool(_) | Instruction::Return => true,
+                Instruction::Branch(i) | Instruction::BranchFalse(i) | Instruction::BranchTrue(i) => *i < self.body.len(),
+                Instruction::Call(c) => !c.instance && c.import.is_none() && c.owner.is_none()
+                    && c.generic_arguments == [Type::MethodTypeParameter(0)]
+                    && c.parameters.iter().all(|p| p == &t || p == &Type::Boolean),
+                _ => false,
+            })
+        {
+            return None;
+        }
+        self.jit_declaration = true;
+        Some(std::mem::take(&mut self.body))
+    }
+
+    #[doc(hidden)]
+    pub fn is_jit_declaration(&self) -> bool { self.jit_declaration }
+
+    #[doc(hidden)]
+    pub fn with_jit_body(&self, body: Vec<Instruction>) -> Self {
+        assert!(self.jit_declaration && self.body.is_empty() && !body.is_empty());
+        let mut f = self.clone();
+        f.jit_declaration = false;
+        f.body = body;
+        f
     }
 
     pub fn is_identity_descriptor(&self) -> bool {

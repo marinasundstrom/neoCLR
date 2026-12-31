@@ -1595,7 +1595,9 @@ impl<'a> Profile<'a> {
         Ok(())
     }
     pub fn analyze(&self, i: usize) -> Result<Stacks, Error> {
-        let f = &self.input.functions[i];
+        self.analyze_body(i, &self.input.functions[i])
+    }
+    pub(super) fn analyze_body(&self, i: usize, f: &neoclr::metadata::Function) -> Result<Stacks, Error> {
         let fail =
             |pc, message| -> Error { format!("{} instruction {pc}: {message}", f.name).into() };
         if self.dispatch.contains_key(&i) {

@@ -47,6 +47,18 @@ impl Probes {
         flows: &[Stacks],
         details: Option<&crate::fault_details::Options>,
     ) -> Result<Self, Error> {
+        Self::prepare_impl(module, p, flows, details, None)
+    }
+
+    pub(super) fn prepare_one(module: &mut impl Module, p: &Profile<'_>,
+        details: Option<&crate::fault_details::Options>, index: usize,
+        body: &neoclr::metadata::Function, flow: &Stacks) -> Result<Self, Error> {
+        Self::prepare_impl(module, p, &[], details, Some((index, body, flow)))
+    }
+
+    fn prepare_impl(module: &mut impl Module, p: &Profile<'_>, flows: &[Stacks],
+        details: Option<&crate::fault_details::Options>,
+        one: Option<(usize, &neoclr::metadata::Function, &Stacks)>) -> Result<Self, Error> {
         let gc = details.is_some_and(|d| d.native_gc);
         let workers = details.is_some_and(|d| d.native_worker_safepoints);
         let state_handle = gc && !workers;
@@ -175,7 +187,9 @@ impl Probes {
         let mut transient = HashMap::new();
         let mut points = HashMap::new();
         let mut storage = HashMap::new();
-        for (i, f) in p.input.functions.iter().enumerate() {
+        for i in one.map_or(0..p.input.functions.len(), |(i, _, _)| i..i+1) {
+            let (f, flow) = one.map_or_else(|| (&p.input.functions[i], &flows[i]), |(_, f, flow)| (f, flow));
+            if f.is_jit_declaration() { continue; }
             let native = gc_points::native_body(p, i, details);
             let mut lanes = vec![];
             let mut entries = vec![];
@@ -227,10 +241,10 @@ impl Probes {
                 continue;
             }
             for (pc, op) in f.body.iter().enumerate() {
-                let Some(stack) = &flows[i][pc] else {
+                let Some(stack) = &flow[pc] else {
                     continue;
                 };
-                let candidate = gc_points::point_at(p, i, pc, stack)?;
+                let candidate = gc_points::point_for_body(p, f, pc, stack)?;
                 let exclusive = gc_points::worker_exclusive(op, candidate.is_some());
                 let plan = if let Some(plan) = candidate {
                     plan
@@ -348,6 +362,9 @@ impl Probes {
                     },
                 );
             }
+        }
+        if let Some((index, _, _)) = one {
+            eprintln!("JIT_GC {index} root_lanes={} points={}", storage[&index].lanes.len(), points.len());
         }
         Ok(Self {
             workers,

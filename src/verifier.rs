@@ -49,6 +49,7 @@ fn analyze_indexed(module: &Module) -> Result<Verification, Fault> {
     let mut functions = Vec::new();
     for (index, function) in module.functions.iter().enumerate() {
         if crate::function_objects::is_contract(module, function)
+            || function.is_jit_declaration()
             || function.is_abstract
             || function.is_internal_call()
             || function.pinvoke.is_some()

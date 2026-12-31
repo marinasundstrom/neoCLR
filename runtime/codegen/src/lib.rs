@@ -11,6 +11,7 @@ mod enum_queries;
 mod erased_values;
 mod fault_details;
 mod first_call;
+mod jit_admission;
 mod function_invocation;
 mod inlining;
 mod inspection;
@@ -906,11 +907,20 @@ fn run_internal(
         return Ok(0);
     }
     let selection_started = std::time::Instant::now();
-    let selection = if closed {
+    let demand = std::env::var_os("NEOCLR_DEMAND_METHODS").is_some();
+    if demand && (!closed || dependencies.is_empty() || managed_jit != 1 || !fault_details
+        || std::env::var("NEOCLR_JIT_LAZY").as_deref() != Ok("1")
+        || std::env::var_os("NEOCLR_FORWARD_FRONTIER").is_some()
+        || std::env::var_os("NEOCLR_EXPERIMENT_FIRST_CALL").is_some()) {
+        return Err("method admission requires an isolated, closed-load-set LazyJIT host".into());
+    }
+    let mut blueprint = None;
+    let mut selection = if closed {
         Some(if dependencies.is_empty() {
             selection::prepare(&input, root)?
         } else {
-            linking::prepare(&input, &dependencies, root, context.as_ref())?
+            linking::prepare_with_admission(&input, &dependencies, root, context.as_ref(),
+                demand.then_some(&mut blueprint))?
         })
     } else {
         None
@@ -931,10 +941,15 @@ fn run_internal(
             }
         }
     }
+    let admission = if let Some(blueprint) = blueprint {
+        let (module, report) = selection.as_mut().ok_or("missing selected image")?;
+        Some(std::sync::Arc::new(blueprint.install(module, report)?))
+    } else { None };
     let selection_seconds = selection_started.elapsed().as_secs_f64();
     let compile_input = selection.as_ref().map_or(&input, |(module, _)| module);
     let mut details = fault_details
         .then(|| fault_details::Options::from_report(selection.as_ref().map(|(_, r)| r)));
+    if let Some(d) = &mut details { d.admission = admission; }
     if let Ok(names) = std::env::var("NEOCLR_EXPERIMENT_FIRST_CALL") {
         if managed_jit != 1 || std::env::var("NEOCLR_JIT_LAZY").as_deref() != Ok("1") {
             return Err("first-call experiment requires LazyJIT".into());

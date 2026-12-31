@@ -1145,6 +1145,9 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
             flags if flags & !crate::metadata::INLINING_FLAGS == 0 => (),
             _ => return Err(Fault::new("unsupported method implementation flags")),
         }
+        if function.is_jit_declaration() && function.body.is_empty() {
+            continue;
+        }
         if function.inspected_instructions().is_empty() {
             return Err(Fault::new("empty function body"));
         }

@@ -1,5 +1,7 @@
 # neoCLR platform roadmap
 
+**Demand-driven JIT admission (author direction, 2026-12-31).** Treat time to the first observable managed action, listener and verified response as architectural milestones. The isolated [conditional HTTP experiment](../benchmarks/execution/managed-startup/forwarding-descriptors/admission.md) tests separate JIT and AOT preparation policies over shared load-time validation.
+
 **Preview 22 (2026-12-28)** packages the macOS ARM64 interpreter, JIT, SDK, editor and macro samples. See the [release notes](preview-22-release-notes.md).
 
 **Preview 21 (2026-12-28)** ships the macOS ARM64 runtime, libraries, Raven SDK and editor. Windows x64 stays on Preview 20. See the [release notes](preview-21-release-notes.md) and [package qualification](validation/preview21-macos/README.md).

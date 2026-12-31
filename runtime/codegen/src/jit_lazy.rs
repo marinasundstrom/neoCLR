@@ -81,7 +81,7 @@ pub(crate) fn capture(id: FuncId, context: &mut Context, stack_budget: bool) -> 
 pub(super) fn emit_trampolines(
     module: &mut JITModule,
     pending: &mut [Pending],
-    first_call: Option<&crate::first_call::Plan>,
+    deferred: impl Fn(usize) -> bool,
 ) -> Result<(), Error> {
     let mut resolver_sig = module.make_signature();
     resolver_sig.params.push(AbiParam::new(types::I64));
@@ -100,7 +100,7 @@ pub(super) fn emit_trampolines(
             return Err("lazy JIT requires the managed status/out-buffer ABI".into());
         }
         let original = body.id;
-        if !first_call.is_some_and(|p| p.contains(index)) {
+        if !deferred(index) {
             body.id = module.declare_function(
                 &format!("neoclr_lazy_body_{index}"),
                 Linkage::Local,
@@ -338,6 +338,7 @@ pub(super) fn prepare(
                         super::new_managed_module(true, &details, &host, target)?;
                     let mut driver = Driver {
                         first_call: details.first_call.as_deref(),
+                        admission: details.admission.as_deref(),
                         ready: &ready,
                         receive,
                         library,
@@ -390,6 +391,7 @@ type Ready = Result<(usize, ManagedHost, i32, std::sync::Arc<libloading::Library
 struct Driver<'a> {
     preparation_started: Instant,
     first_call: Option<&'a crate::first_call::Plan>,
+    admission: Option<&'a crate::jit_admission::Plan>,
     ready: &'a mpsc::SyncSender<Ready>,
     receive: mpsc::Receiver<Request>,
     library: std::sync::Arc<libloading::Library>,
@@ -418,7 +420,7 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
                 slot: Box::new(AtomicUsize::new(0)),
             })
             .collect();
-        emit_trampolines(module, &mut pending, self.first_call)?;
+        emit_trampolines(module, &mut pending, |i| self.first_call.is_some_and(|p| p.contains(i)) || self.admission.is_some_and(|p| p.contains(i)))?;
         self.stats.lock().unwrap().trampoline_seconds = started.elapsed().as_secs_f64();
         let started = Instant::now();
         super::validate_imports(module, &self.library)?;
@@ -507,7 +509,7 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
                     #[cfg(not(test))]
                     let bound_calls = 0;
                     super::validate_imports(module, &self.library)?;
-                    if self.first_call.is_some_and(|p| p.contains(index)) {
+                    if self.first_call.is_some_and(|p| p.contains(index)) || self.admission.is_some_and(|p| p.contains(index)) {
                         body.id = module.declare_function(
                             &format!("neoclr_lazy_body_{index}"),
                             Linkage::Local,
@@ -529,6 +531,7 @@ impl crate::compiler::values::LazyDriver<JITModule> for Driver<'_> {
                     module.finalize_definitions()?;
                     let pointer = module.get_finalized_function(body.id) as usize;
                     body.slot.store(pointer, Ordering::Release);
+                    if let Some(plan) = self.admission { plan.trace("publish", index); }
                     if let Some(plan) = self.first_call {
                         plan.trace("publish", index);
                     }
@@ -616,7 +619,7 @@ mod tests {
         assert!(capture(id, &mut context, true));
         let mut pending = capture_guard.finish();
         assert!(!capture(id, &mut Context::new(), false));
-        emit_trampolines(module, &mut pending, None).unwrap();
+        emit_trampolines(module, &mut pending, |_| false).unwrap();
         module.finalize_definitions().unwrap();
         type Entry =
             unsafe extern "C" fn(u64, u64, u64, u64, u64, u64, u64, u64, u64, u64, u64, u64) -> i32;

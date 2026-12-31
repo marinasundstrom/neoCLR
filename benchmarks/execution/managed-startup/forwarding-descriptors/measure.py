@@ -29,7 +29,10 @@ def request(port, name, expected):
 def run(args):
     port = port_number()
     argv, env = command(args, "http", "lazy", port)
-    env["NEOCLR_FORWARD_FRONTIER"] = args.policy + "|" + ASSEMBLY
+    if args.policy == "demand":
+        env["NEOCLR_DEMAND_METHODS"] = "1"
+    else:
+        env["NEOCLR_FORWARD_FRONTIER"] = args.policy + "|" + ASSEMBLY
     env["NEOCLR_FIRST_CALL_COUNTS"] = "1"
     result = {
         "policy": args.policy,
@@ -50,6 +53,8 @@ def run(args):
                 )
                 for l in lines
             )
+            if args.invalid:
+                assert not any(l.startswith(("JIT_ADMISSION ", "FRONTIER ", "JIT_PREP ", "LINK_COUNTS ")) for l in lines)
             assert lines[-1].startswith("neoclr-codegen:"), lines[-5:]
             return dict(
                 result,
@@ -77,6 +82,17 @@ def run(args):
                     index = int(line.rsplit(" ", 1)[1])
                     if index in mapping:
                         published.append(mapping[index])
+            events = {}
+            for line in lines:
+                if line.startswith("JIT_ADMISSION "):
+                    _, event, _, method, arg = line.split()
+                    events.setdefault(event, []).append((method, arg))
+            if args.policy == "demand":
+                assert len(events["admit"]) == 2 * len(HELPERS)
+                assert set(events["admit"]) == {(m, a) for m in HELPERS for a in ("Int32", "String")}
+                published = [(m, (a,)) for m, a in events.get("publish", [])]
+                for event in ("materialize", "analysis", "frame"):
+                    assert sorted(events.get(event, [])) == sorted(events.get("publish", [])), (name, events)
             watched = [(m, a) for m, a in published if m in HELPERS]
             assert len(set(watched)) == len(watched)
             assert all(a == ("String",) for m, a in watched)
@@ -88,9 +104,24 @@ def run(args):
                         l.split()[-1] for l in lines if l.startswith("SELECTED_COUNT ")
                     )
                 ),
-                compiled=sum(l.startswith("FRONTIER publish ") for l in lines),
+                compiled=sum(l.startswith("COMPILED_COUNT ") for l in lines),
+                admission={event: len(methods) for event, methods in events.items()},
                 published=[m for m, _ in watched],
             )
+
+            if args.gc_sample:
+                collections = [
+                    tuple(map(int, line.split()[1:]))
+                    for line in lines if line.startswith("HEAP_COLLECTION ")
+                ]
+                assert all(status == 0 for _, _, _, status in collections)
+                stages[name]["gc"] = dict(
+                    collections=len(collections),
+                    elapsed_ns=sum(row[0] for row in collections),
+                    thread_cpu_ns=sum(row[1] for row in collections),
+                    longest_ns=max((row[0] for row in collections), default=0),
+                    reclaimed_bytes=sum(row[2] for row in collections),
+                )
 
         with args.log.open() as stream:
             for marker, key in [
@@ -116,20 +147,28 @@ def run(args):
             ("first_response", "Ada", "Hello, Ada!"),
             ("repeat", "Ada", "Hello, Ada!"),
             ("other_branch", "Lin", "Hello, other!"),
+            ("repeat_other", "Lin", "Hello, other!"),
         ]:
             request(port, name, expected)
             mark(key)
             required = {"Forward", "Pick", "ChooseFirst"}
-            if key == "other_branch":
+            if key in ("other_branch", "repeat_other"):
                 required.add("ChooseLast")
             assert set(stages[key]["published"]) == required, stages[key]
+            if args.policy == "demand":
+                assert stages[key]["admission"]["edge"] == len(required)
+        if args.gc_sample:
+            for _ in range(20):
+                request(port, "Ada", "Hello, Ada!")
+                request(port, "Lin", "Hello, other!")
+            mark("forty_warm_requests")
         return dict(
             result,
             stages=stages,
             frontier=[
                 l
                 for l in args.log.read_text().splitlines()
-                if l.startswith(("FRONTIER ", "LINK_COUNTS"))
+                if l.startswith(("FRONTIER ", "LINK_COUNTS", "JIT_PREP", "JIT_GC"))
                 and not l.startswith("FRONTIER publish")
             ],
         )
@@ -144,7 +183,8 @@ if __name__ == "__main__":
     for key in ("out", "sdk", "host", "codegen", "log"):
         p.add_argument("--" + key, type=Path, required=True)
     p.add_argument(
-        "--policy", choices=("cut", "rows", "resume", "observe"), required=True
+        "--policy", choices=("cut", "rows", "resume", "observe", "demand"), required=True
     )
+    p.add_argument("--gc-sample", action="store_true", help="collect timed host GC events and exercise 40 warm requests")
     p.add_argument("--invalid", action="store_true")
     print(json.dumps(run(p.parse_args()), indent=2))
