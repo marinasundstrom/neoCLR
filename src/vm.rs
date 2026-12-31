@@ -2037,6 +2037,8 @@ fn variant_reference_view(
 }
 
 struct Frame {
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    warm_row: Option<std::sync::Arc<crate::warm_profile::Row>>,
     #[cfg(feature = "experimental-entry-tier")]
     native_body: Option<Option<std::rc::Rc<dyn crate::entry_tier::Body>>>,
     initializing_type: Option<Type>,
@@ -2222,6 +2224,8 @@ impl Frame {
         Ok(Self {
             #[cfg(feature = "experimental-entry-tier")]
             native_body: None,
+            #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+            warm_row: None,
             initializing_type: None,
             return_view: None,
             function,
@@ -3299,6 +3303,8 @@ fn interpret_instructions_with_dispatch(
         .functions
         .iter()
         .any(crate::type_initialization::is_initializer);
+    #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+    let mut attribution = crate::warm_profile::enabled().then(crate::warm_profile::Active::default);
     let mut executed = 0;
     reap_async(heap, parked_activations, async_operations);
     'execution: loop {
@@ -3641,6 +3647,11 @@ fn interpret_instructions_with_dispatch(
         if (executed >= quantum && !task_atomic::active(module, frames)) || budget.remaining() == 0
         {
             break;
+        }
+        #[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+        if let Some(active) = &mut attribution {
+            let frame = frames.last_mut().expect("active managed frame");
+            active.instruction(&mut frame.warm_row, &frame.function);
         }
         executed += 1;
         budget.charge()?;
@@ -5683,7 +5694,17 @@ fn interpret_instructions_with_dispatch(
                                 } else {
                                     crate::reflection_execution::adapter(module, &callee, &args[0])?
                                 };
-                            frames.push(Frame::with_slots(adapter, args, frame_slots)?);
+                            let adapter_frame = Frame::with_slots(adapter, args, frame_slots)?;
+                            // These implementations depend on this call's runtime arguments.
+                            // The service declaration and ABI do not identify their bodies.
+                            #[cfg(feature = "experimental-entry-tier")]
+                            let adapter_frame = {
+                                let mut frame = adapter_frame;
+                                crate::entry_tier::materialized(&frame.function);
+                                frame.native_body = Some(None);
+                                frame
+                            };
+                            frames.push(adapter_frame);
                             return Ok(None);
                         }
                         let value = if let crate::native::Binding::GcInfo(index) = binding {

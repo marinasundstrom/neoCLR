@@ -35,6 +35,7 @@ pub fn start_sampling() {
         std::thread::spawn(move || loop {
             let mut signal = 0;
             if unsafe { libc::sigwait(&signals, &mut signal) } != 0 { break; }
+            crate::warm_profile::snapshot();
             eprintln!("HOST_ALLOC {} {}", CALLS.load(Relaxed), BYTES.load(Relaxed));
         });
     }

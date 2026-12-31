@@ -117,3 +117,5 @@ The [declaring-identity experiment](../../../benchmarks/execution/managed-startu
 ## Consolidate the execution baseline
 
 The [integration qualification](../../../benchmarks/execution/managed-startup/demand-integration/README.md) exercises the real PostgreSQL Shipping application, alternating verified home pages and quotes after listener readiness. The [branch inventory](../../../benchmarks/execution/managed-startup/demand-integration/branches.md) records the historical controls and independently useful work.
+
+The [warm execution profile](../../../benchmarks/execution/managed-startup/demand-integration/warm/README.md) traced repeated home pages and PostgreSQL quotes to framework methods and runtime services. It qualified first-use and frequency-based publication for ordinary closed methods, exposed the call-local identity of reflection adapters and measured slower warm execution with both promotion policies. The integration keeps application-only publication as its default.

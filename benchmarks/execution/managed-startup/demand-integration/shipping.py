@@ -22,6 +22,15 @@ def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def process_cpu(pid):
+    # macOS ps reports accumulated process CPU to hundredths of a second.
+    fields = subprocess.check_output(["ps", "-p", str(pid), "-o", "time="], text=True)
+    total = 0.0
+    for part in fields.strip().split(":"):
+        total = total * 60 + float(part)
+    return total
+
+
 def run(args):
     control = json.loads((REFERENCE / "results.json").read_text())
     command = json.loads(args.command.read_text())
@@ -47,6 +56,12 @@ def run(args):
         env["NEOCLR_QUALIFY"] = "1"
     if args.mode == "demand":
         env["NEOCLR_DEMAND_ASYNC_ENTRY"] = "1"
+    if args.promote is not None:
+        env["NEOCLR_WARM_PROMOTE"] = str(args.promote)
+    if args.nonleaf:
+        env["NEOCLR_WARM_NONLEAF"] = "1"
+    if args.method_profile:
+        env["NEOCLR_WARM_PROFILE"] = "1"
     args.dest.mkdir()
     record = dict(mode=args.mode, executable=digest(args.binary), inputs=inputs, assets=assets,
                   counters=args.counters, milestones={}, responses=[])
@@ -70,7 +85,9 @@ def run(args):
                 if line.startswith("ENTRY_COUNTS "):
                     counts = dict(zip(("descriptors", "prepared", "dispatch", "compiled",
                                        "materialized"), map(int, words[1:])))
-                    counts["source_host_methods"] = counts["prepared"] - counts["compiled"]
+                    # A promoted body can already have executed in the source tier.
+                    name = "source_only_at_snapshot" if args.promote else "source_host_methods"
+                    counts[name] = counts["prepared"] - counts["compiled"]
                 elif line.startswith("LAZY_COMPILED "):
                     counts = dict(zip(("compiled", "selected"), map(int, words[1:])))
                 elif line.startswith("HOST_ALLOC "):
@@ -113,10 +130,28 @@ def run(args):
                 sample(name)
         mark("sustained")
         sample("sustained")
+        if args.warm_route:
+            quote = args.warm_route == "quote"
+            sampler = None
+            if args.stack_sample:
+                sampler = subprocess.Popen(["/usr/bin/sample", str(process.pid), "6", "1",
+                                            "-file", str(args.dest / "stacks.txt")])
+            mark("route_start")
+            sample("route_start")
+            before_cpu = process_cpu(process.pid)
+            start_batch = time.monotonic()
+            record["route_latencies"] = [request(quote) for _ in range(args.batch_size)]
+            record["route_elapsed"] = time.monotonic() - start_batch
+            record["route_cpu"] = process_cpu(process.pid) - before_cpu
+            mark("route_end")
+            sample("route_end")
+            if sampler and sampler.wait(30):
+                raise RuntimeError("Stack sampling failed")
         with ThreadPoolExecutor(max_workers=4) as clients:
             record["concurrent_seconds"] = list(clients.map(request, [False, True, False, True]))
     except Exception as error:
         record["failure"] = str(error)
+        reader.join(timeout=3)  # Drain a terminal runtime diagnostic before teardown.
         raise
     finally:
         try:
@@ -140,4 +175,21 @@ if __name__ == "__main__":
     parser.add_argument("--mode", choices=("production", "demand"), required=True)
     parser.add_argument("--requests", type=int, default=32)
     parser.add_argument("--counters", action="store_true")
-    run(parser.parse_args())
+    parser.add_argument("--warm-route", choices=("home", "quote"))
+    parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--stack-sample", action="store_true")
+    parser.add_argument("--method-profile", action="store_true")
+    parser.add_argument("--nonleaf", action="store_true")
+    parser.add_argument("--promote", type=int)
+    args = parser.parse_args()
+    if args.requests < 0 or args.batch_size < 1:
+        parser.error("Request counts must be nonnegative and batch size must be positive")
+    if args.stack_sample and not args.warm_route:
+        parser.error("--stack-sample needs a warm route")
+    if args.method_profile and not args.counters:
+        parser.error("--method-profile needs --counters to collect snapshots")
+    if args.nonleaf and not args.promote:
+        parser.error("--nonleaf needs --promote")
+    if args.promote is not None and (args.promote < 1 or args.mode != "demand"):
+        parser.error("--promote needs a positive threshold and --mode demand")
+    run(args)

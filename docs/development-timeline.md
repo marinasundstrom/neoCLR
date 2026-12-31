@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-31 — Measure framework execution on warm Shipping requests
+
+Robert asked to preserve demand-driven startup and measure which framework methods consume CPU on the home page and database quote. The assistant compared source execution with first-use and frequency-based publication. Broad publication exposed a reflection service whose generated body depends on the argument shape. The experiment keeps those adapter frames local to the call and reuses published code for stable managed implementations. The [warm qualification](../benchmarks/execution/managed-startup/demand-integration/warm/README.md) records the costs and implications for native lowering.
+
 ## 2026-12-31 — Consolidate and qualify the demand-driven JIT on Shipping
 
 Robert asked to stop opening branches for successive optimizations, preserve the earlier evidence and test the actual PostgreSQL application. The assistant assembled one integration branch from main, removed the fixture-specific execution policies and replayed the HTTP and malformed-input gates before comparing the two paths on private loopback instances. The [qualification record](../benchmarks/execution/managed-startup/demand-integration/README.md) records startup, the first quote and sustained request costs separately.

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
+- Profiled warm Shipping routes on the demand-driven integration branch. Opt-in framework publication now distinguishes stable closed methods from argument-dependent reflection adapters. [Warm execution qualification](benchmarks/execution/managed-startup/demand-integration/warm/README.md) compares first-use and frequency-based publication with the application-only baseline.
+
 - Consolidated demand-driven managed entry on an integration branch and qualified the mixed application/framework tier against the frozen PostgreSQL Shipping workload. See the [qualification record](benchmarks/execution/managed-startup/demand-integration/README.md).
 
 - The website keeps **Browse** and **On this page** below the header as you scroll on small screens. Browse opens the guide or API tree, and On this page highlights the section you are reading.

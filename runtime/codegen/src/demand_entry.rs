@@ -84,7 +84,9 @@ impl Body for Published {
         unsafe {
             (self.resume)(pc as i64, &mut ctx, invoke);
         }
-        if self._code.1.replace(false) { eprintln!("MANAGED_ENTRY first native continuation returned"); }
+        if self._code.1.replace(false) {
+            eprintln!("MANAGED_ENTRY first native continuation returned");
+        }
         if let Some(panic) = ctx.panic {
             std::panic::resume_unwind(panic);
         }
@@ -97,6 +99,9 @@ struct State {
     descriptors: HashMap<Vec<u8>, Rc<BoundCall>>,
     dispatch: HashSet<(FunctionRef, Vec<u8>)>,
     compiled: usize,
+    promotion_after: Option<usize>,
+    include_nonleaf: bool,
+    warming: HashMap<Vec<u8>, usize>,
     materialized: HashSet<Vec<u8>>,
 }
 impl State {
@@ -211,6 +216,35 @@ impl State {
     }
 }
 
+// A closed managed leaf needs no new call, dispatch or exception ABI. Keep
+// its operands in traced slots and use the ordinary checked instruction services.
+fn admits_framework_body(f: &Function, include_nonleaf: bool) -> bool {
+    if f.definition.is_none() || f.body.is_empty() || f.is_internal_call() || f.pinvoke.is_some() {
+        return false;
+    }
+    include_nonleaf
+        || f.body.iter().all(|op| {
+            matches!(
+                op,
+                Op::Arg(_)
+                    | Op::Int(_)
+                    | Op::Load(_)
+                    | Op::Store(_)
+                    | Op::Return
+                    | Op::Field(_)
+                    | Op::SetField(_)
+                    | Op::ArrayLength
+                    | Op::Equal
+                    | Op::Less
+                    | Op::Greater
+                    | Op::Add
+                    | Op::Branch(_)
+                    | Op::BranchTrue(_)
+                    | Op::BranchFalse(_)
+            )
+        })
+}
+
 struct EntryTier {
     app: String,
     state: RefCell<State>,
@@ -220,14 +254,37 @@ impl Tier for EntryTier {
     fn prepare(&self, module: &Module, f: &Function) -> Result<Option<Rc<dyn Body>>, String> {
         let key = key(f);
         self.materialized(f);
-        if let Some(body) = self.state.borrow().bodies.get(&key) {
-            return Ok(body.clone());
-        }
         let app = f
             .definition
             .as_ref()
             .is_some_and(|id| id.module == self.app);
-        let body = if app && !f.body.is_empty() {
+        let publish = {
+            let mut state = self.state.borrow_mut();
+            if let Some(remaining) = state.warming.get_mut(&key) {
+                *remaining -= 1;
+                if *remaining != 0 {
+                    return Ok(None);
+                }
+                state.warming.remove(&key);
+                true
+            } else if let Some(body) = state.bodies.get(&key) {
+                return Ok(body.clone());
+            } else if app {
+                !f.body.is_empty()
+            } else if let Some(after) = state
+                .promotion_after
+                .filter(|_| admits_framework_body(f, state.include_nonleaf))
+            {
+                if after > 1 {
+                    state.warming.insert(key.clone(), after - 1);
+                }
+                after == 1
+            } else {
+                false
+            }
+        };
+        let body = if publish {
+            let started = std::time::Instant::now();
             neoclr::entry_tier::verify_closed_body(module, f).map_err(|e| e.to_string())?;
             for op in &f.body {
                 if matches!(op, Op::Call(_) | Op::BindFunction { .. } | Op::Construct(_)) {
@@ -247,14 +304,23 @@ impl Tier for EntryTier {
                 .borrow_mut()
                 .publish(f)
                 .map_err(|e| e.to_string())?;
-            eprintln!(
-                "ENTRY_PUBLISHED {} {} {:?}",
-                f.definition.as_ref().unwrap().index,
-                f.origin
-                    .as_ref()
-                    .map_or(f.name.as_str(), |o| o.name.as_str()),
-                f.generic_arguments
-            );
+            if !app {
+                eprintln!(
+                    "FRAMEWORK_PUBLICATION {} {} {}",
+                    started.elapsed().as_nanos(),
+                    f.body.len(),
+                    std::str::from_utf8(&key).expect("JSON method identity")
+                );
+            } else {
+                eprintln!(
+                    "ENTRY_PUBLISHED {} {} {:?}",
+                    f.definition.as_ref().unwrap().index,
+                    f.origin
+                        .as_ref()
+                        .map_or(f.name.as_str(), |o| o.name.as_str()),
+                    f.generic_arguments
+                );
+            }
             Some(body)
         } else {
             None
@@ -305,11 +371,21 @@ pub(super) fn run(
     let tier = Rc::new(EntryTier {
         app: app.name.clone(),
         state: RefCell::new(State {
-            code: Rc::new(CodeArena(RefCell::new(Some(code)), std::cell::Cell::new(true))),
+            code: Rc::new(CodeArena(
+                RefCell::new(Some(code)),
+                std::cell::Cell::new(true),
+            )),
             descriptors: HashMap::new(),
             bodies: HashMap::new(),
             dispatch: HashSet::new(),
             compiled: 0,
+            promotion_after: std::env::var("NEOCLR_WARM_PROMOTE")
+                .ok()
+                .map(|s| s.parse::<std::num::NonZeroUsize>())
+                .transpose()?
+                .map(|n| n.get()),
+            include_nonleaf: std::env::var_os("NEOCLR_WARM_NONLEAF").is_some(),
+            warming: HashMap::new(),
             materialized: HashSet::new(),
         }),
     });

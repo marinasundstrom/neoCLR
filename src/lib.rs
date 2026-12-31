@@ -262,3 +262,6 @@ mod environment_platform;
 
 /// Materialization of boxed argument implementations for dependent function methods.
 pub mod function_interop;
+
+#[cfg(all(target_os = "macos", feature = "experimental-framework-facts"))]
+mod warm_profile;

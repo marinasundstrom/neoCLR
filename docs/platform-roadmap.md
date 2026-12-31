@@ -4,6 +4,8 @@
 
 The current [demand-driven integration baseline](../benchmarks/execution/managed-startup/demand-integration/README.md) qualifies the unmodified Shipping application on loopback. It keeps the production closed-image path available for comparison. Further work should use this broader workload to evaluate startup and warm throughput together.
 
+The [warm Shipping comparison](../benchmarks/execution/managed-startup/demand-integration/warm/README.md) qualifies framework publication but retains the existing default. The next proposed experiment is direct native lowering of checked scalar and field operations within a basic block.
+
 **Preview 22 (2026-12-28)** packages the macOS ARM64 interpreter, JIT, SDK, editor and macro samples. See the [release notes](preview-22-release-notes.md).
 
 **Preview 21 (2026-12-28)** ships the macOS ARM64 runtime, libraries, Raven SDK and editor. Windows x64 stays on Preview 20. See the [release notes](preview-21-release-notes.md) and [package qualification](validation/preview21-macos/README.md).

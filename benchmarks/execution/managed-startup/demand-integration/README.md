@@ -2,6 +2,8 @@
 
 This branch runs the real Shipping application from its verified load set. The production LazyJIT remains available in the same executable. The integration uses a mixed tier. It compiles reached application methods to native continuations and executes framework methods through the source host. Both tiers share traced managed frames.
 
+The [warm execution profile](warm/README.md) follows this baseline through repeated Shipping home pages and quotes, and measures experimental framework publication policies.
+
 ## What was integrated
 
 Original-scope binding and verification run before the first application instruction. Source validation borrows equivalent normalized rows and asks the authoritative resolver for the declaring identity when that suffices. Resolution falls back to materialization when processing the body can change the first diagnostic. Application instructions, including unused constructor calls, still contribute obligations to framework verification.
