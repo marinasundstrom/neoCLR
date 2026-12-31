@@ -17,7 +17,11 @@ parser = argparse.ArgumentParser(description=__doc__)
 for option in ('codegen', 'sdk', 'host', 'out', 'log'):
     parser.add_argument('--' + option, type=Path, required=True)
 parser.add_argument('--invalid', choices=['untaken-target', 'unused-substitution', 'transitive-body', 'multiple'])
+parser.add_argument('--warm-requests', type=int, default=0,
+                    help='Verified alternating HTTP requests after both cold branches and repeats')
 args = parser.parse_args()
+if args.warm_requests < 0:
+    parser.error('warm request count must be nonnegative')
 with socket.socket() as reservation:
     reservation.bind(('127.0.0.1', 0))
     port = reservation.getsockname()[1]
@@ -34,6 +38,7 @@ if args.invalid:
     assert result.stdout.splitlines() == [baseline['error']], result.stdout
     print(json.dumps(dict(case=args.invalid, error=baseline['error'], exit=result.returncode)))
     sys.exit(0)
+warm_seconds = None
 start = time.monotonic()
 rows = []
 counts = (0, 0, 0, 0, 0)
@@ -64,23 +69,32 @@ with subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.ST
     try:
         if not ready.wait(180) or not any(r['milestone'].startswith('LISTENING') for r in rows):
             raise RuntimeError(f'listener not reached, see {args.log}')
-        for name, expected in [('Ada','Ada'), ('Lin','other'), ('Lin','other'), ('Ada','Ada')]:
-            c = http.client.HTTPConnection('127.0.0.1', port, timeout=60)
+        def request(name, expected):
+            client = http.client.HTTPConnection('127.0.0.1', port, timeout=60)
             try:
-                c.request('GET', '/hello/' + name)
-                response = c.getresponse()
+                client.request('GET', '/hello/' + name)
+                response = client.getresponse()
                 body = response.read()
                 if (response.status, body) != (200, f'Hello, {expected}!'.encode()):
                     raise RuntimeError((response.status, body))
-                mark(name)
             finally:
-                c.close()
+                client.close()
+
+        cases = [('Ada', 'Ada'), ('Lin', 'other')]
+        for name, expected in [*cases, *reversed(cases)]:
+            request(name, expected)
+            mark(name)
+
+        batch_start = time.monotonic()
+        for index in range(args.warm_requests):
+            request(*cases[index % 2])
+        warm_seconds = time.monotonic() - batch_start
     finally:
         if proc.poll() is None:
             proc.terminate()
         proc.wait(timeout=10)
         reader.join()
-        print(json.dumps(dict(inputs=fingerprints, first_publication=first_publication, milestones=rows, publications=published), indent=2))
+        print(json.dumps(dict(warm_requests=args.warm_requests, warm_seconds=warm_seconds, inputs=fingerprints, first_publication=first_publication, milestones=rows, publications=published), indent=2))
 
 assert len(rows) == 7, rows
 compiled = [line.split(maxsplit=3)[2:] for line in published]
