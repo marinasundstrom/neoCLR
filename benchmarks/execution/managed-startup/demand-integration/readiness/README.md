@@ -28,3 +28,15 @@ The mixed path starts a managed execution with an invocation-wide fuel limit. Lo
 **Initial recommendation.** Integrate as opt-in on main after ordinary branch review and CI. The load/verification and GC boundaries required for this bounded policy have executable coverage. These results do not qualify a new default, a Windows implementation, shared publication across native worker threads or a sustained production service. Keep eager and lazy closed-image execution available for native throughput.
 
 Robert subsequently selected the on-demand JIT as the macOS ARM64 development default and AOT as the deployment target. The integration candidate retains closed-image JIT as a reference. The invocation budget and platform limits above still apply. See the [current CLI policies](../../../../../docs/jit-execution.md) and [Shipping comparison](shipping.md).
+
+
+## Running the Shipping tests with the installed kit
+
+The clean macOS ARM64 kit at `a5feb46a5` ran the six-test Shipping suite from `636a959b5`. The app and its framework libraries were compiled with Raven `8740e4306`. The suite covers direct handler calls and localized forms through the in-process web host. A separate local PostgreSQL smoke test returned the same English and Swedish response bytes on both engines, including the 120 SEK quote.
+
+| Engine | Median launch to exit | Elapsed range | Median process CPU |
+| --- | ---: | ---: | ---: |
+| Default JIT | 98.43 s | 72.94–102.57 s | 46.61 s |
+| Interpreter | 102.15 s | 87.88–112.51 s | 48.47 s |
+
+Each run started a fresh process in the Shipping sample directory and used the same test DLL, SDK, assets and one-billion-instruction budget. After a warm-up pair, three measured pairs alternated engine order. All eight runs passed and produced identical stdout. The elapsed measurement includes startup and test execution. Other builds ran on the machine, and the elapsed ranges overlap. The median CPU difference was 1.86 seconds in favor of the JIT. These measurements do not establish a repeatable wall-time advantage. The original six-test fixture includes the HTML parser test subsequently moved into System.Web. [Per-run measurements and fingerprints](shipping-tests.jsonl)

@@ -36,7 +36,7 @@ def main():
         base = ROOT / 'docs/experiments/aot-console'
         inputs = [base / name for name in ('socket-os.h', 'socket-client-internal.h', 'socket-client-test.c', 'socket-listener.h', 'socket-listener.c',
                   'socket-listener-test.c', 'socket-accept-test.c', 'socket-transfer-test.c', 'socket-timer-test.c', 'socket-scheduler-test.c', 'socket-wait-test.c',
-                  'task-queue.c', 'task-queue.h', 'native-gc.c', 'native-gc.h', 'root-probe.c', 'root-probe.h', 'text-arena.c', 'text-arena.h')]
+                  'file-output.c', 'file-output.h', 'task-queue.c', 'task-queue.h', 'native-gc.c', 'native-gc.h', 'root-probe.c', 'root-probe.h', 'text-arena.c', 'text-arena.h')]
         inputs += [base.parent / 'aot-fault-details/fault-details.h', Path(__file__).resolve()]
         inputs += sorted((ROOT / 'runtime/native').rglob('*.[ch]'))
         report['inputs'] = {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
@@ -50,7 +50,7 @@ def main():
         for name in names:
             binary = out / (name + ('.exe' if windows else ''))
             sources = [base / ('socket-' + name.removesuffix('-paced') + '-test.c'), base / 'socket-listener.c',
-                       base / 'native-gc.c', base / 'root-probe.c', base / 'text-arena.c']
+                       base / 'native-gc.c', base / 'root-probe.c', base / 'text-arena.c', base / 'file-output.c']
             if name == 'wait':
                 sources.remove(base / 'socket-listener.c')  # Included with a controlled poll seam.
             if name.startswith('scheduler'):

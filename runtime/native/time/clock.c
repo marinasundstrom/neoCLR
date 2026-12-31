@@ -29,6 +29,9 @@ int32_t neoclr_clock_unix_ticks_v1(int64_t *output) {
 
 #ifdef _WIN32
 #include <windows.h>
+#ifdef _MSC_VER
+#pragma comment(lib, "mincore.lib") /* QueryUnbiasedInterruptTimePrecise */
+#endif
 #endif
 
 int32_t neoclr_clock_monotonic_ticks_v1(int64_t *output) {
