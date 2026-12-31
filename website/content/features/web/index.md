@@ -4,12 +4,12 @@ title: Web and HTTP
 # Web and HTTP
 
 Use `System.Web.Http` to call a service with `HttpClient` or to listen for
-requests with `HttpServer`. [Neo.Web](/features/neo-web/) builds routing and
+requests with `HttpServer`. [Neo Web](/features/neo-web/) builds routing and
 middleware on top of the listener.
 
 ## Read a greeting
 
-Start the [Neo.Web greeting app](/features/neo-web/#build-a-greeting-app)
+Start the [Neo Web greeting app](/features/neo-web/#build-a-greeting-app)
 first. This client requests plain text and prints `Hello, Ada!`.
 
 ```raven
@@ -109,7 +109,7 @@ On a 429 or 503, the client waits between attempts and honors Retry-After within
 its budget. The [client retry reference](/docs/http-messages.html#httpclient-retries-development-after-preview-20)
 covers cancellation and the final response.
 
-In the [paired Neo.Web and HttpClient sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/retries),
+In the [paired Neo Web and HttpClient sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/retries),
 the first GET to `/report` returns 503 with `Retry-After: 1`. The client waits
 one second and sends a second GET. The endpoint returns 200 with the report.
 
@@ -244,7 +244,7 @@ value without mutating the original.
 
 `GetContentType()` distinguishes an absent header from a malformed or duplicate
 one. `HttpStringContent.Create(text, mediaType)` preserves the supplied type and encodes UTF-8. If its charset is incompatible, the factory returns `UnsupportedCharsetError` with the declared charset.
-To select a formatter for a Neo.Web endpoint, see [content negotiation](/features/neo-web/#content-negotiation).
+To select a formatter for a Neo Web endpoint, see [content negotiation](/features/neo-web/#content-negotiation).
 [Media type contract and limits](/docs/api/System/Web/Http/MediaType/)
 
 <a id="header-collections-development"></a>
@@ -307,7 +307,7 @@ Field Notes serves `pages/index.md` at `/`. Here is its home page source:
 
 The title appears in the browser tab and as the page’s main heading. The template renders the entries in `posts` as links under **Recent posts**, in YAML order.
 Following it opens `/field-notes`, which renders `pages/field-notes.md`.
-Neo.Web serves the stylesheet from `pages/public`. A missing page returns 404.
+Neo Web serves the stylesheet from `pages/public`. A missing page returns 404.
 
 > **Preview availability** — This example requires a development SDK with host macro project references, `System.Web.Markdown` and `System.Data.Yaml`.
 

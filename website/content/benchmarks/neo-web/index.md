@@ -1,4 +1,4 @@
-# Experimental Neo.Web overhead and response caching
+# Experimental Neo Web overhead and response caching
 
 Development measurement, 31 October 2026, on Apple M1 (8 logical CPUs, 16 GiB),
 macOS 27.0.1 ARM64. One process per case, five warm-up requests and thirty measured
@@ -17,7 +17,7 @@ below remain unchanged; they are not paced-host or production-capacity estimates
 
 Warmed requests per second, with identical `42` responses:
 
-| Mode | Direct HttpServer | Neo.Web context | Neo.Web generic |
+| Mode | Direct HttpServer | Neo Web context | Neo Web generic |
 | --- | ---: | ---: | ---: |
 | Interpreter | 5.55 | 4.90 | 4.78 |
 | AOT | 25.24 | 19.26 | 18.93 |
@@ -55,7 +55,7 @@ it. General HTTP cache policy, concurrency, keep-alive and allocation profiling
 are outside this run.
 
 All 546 HTTP responses and all six counter snapshots were checked across
-interpreter, JIT and AOT. Neo.Web remains an experimental web framework built on top
+interpreter, JIT and AOT. Neo Web remains an experimental web framework built on top
 of System.Web.Http.HttpServer; this is not a published-package benchmark.
 
 [Source and reproduction](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/neo-web)

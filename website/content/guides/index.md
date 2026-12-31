@@ -10,7 +10,7 @@ toc: false
 
 ## Build an application
 
-Start with [a one-route Neo.Web application](/features/neo-web/), [a PostgreSQL query](/features/sql/) or [reading a file](/features/files/). The **Cases** section shows how those APIs fit into a larger program, such as the [Neo.Web reference application](/cases/neo-web/).
+Start with [a one-route Neo Web application](/features/neo-web/), [a PostgreSQL query](/features/sql/) or [reading a file](/features/files/). The **Cases** section shows how those APIs fit into a larger program, such as the [Neo Web reference application](/cases/neo-web/).
 
 <a id="language-and-everyday-code"></a>
 

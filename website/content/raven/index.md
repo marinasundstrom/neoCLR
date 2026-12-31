@@ -197,7 +197,7 @@ When `T` is `Date`, that error type is `DateTimeParseError`.
 Declare `Main` as a file-scope function or a static method. Return an integer
 to set the process exit status, or use a unit return for ordinary completion.
 An async entry point can await work directly. When startup can fail, return
-a typed result as in the [Neo.Web greeting app](../features/neo-web/#build-a-greeting-app).
+a typed result as in the [Neo Web greeting app](../features/neo-web/#build-a-greeting-app).
 [Returning a failure from Main](../features/error-handling/#return-an-outcome-from-main)
 
 [Tasks and await →](../features/tasks/#await)

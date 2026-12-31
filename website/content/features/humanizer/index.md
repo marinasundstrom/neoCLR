@@ -1,6 +1,6 @@
-# Humanizing values with Neo.Humanizer
+# Humanizing values with Neo Humanizer
 
-Neo.Humanizer turns typed values into phrases such as “forty-two”, “yesterday” and “2 hours ago”. Choose the reader’s culture and, for relative time, supply the instant or date you’re comparing against.
+Neo Humanizer turns typed values into phrases such as “forty-two”, “yesterday” and “2 hours ago”. Choose the reader’s culture and, for relative time, supply the instant or date you’re comparing against.
 
 ## Spell a number or a position
 
@@ -18,7 +18,7 @@ For a counted noun, supply its Swedish grammatical gender. `1.ToWords(sv, Gramma
 
 For a short count label, supply the noun forms together. With `let people = CountedNoun("person", "people")`, `2.ToQuantity(people, Culture.EnglishUnitedStates)` gives “2 people”. Select `QuantityDisplay.Words` to get “two people”. A provider combining Egyptian Arabic number conventions with Swedish culture displays “٢ filer” in digits and “två filer” in words. With a feminine French noun, the same count of 71 gives “soixante-et-onze lettres” in France and “septante-et-une lettres” in Switzerland. [Counted-noun API](/docs/api/Neo/Humanizer/QuantityExtensions/method_ToQuantity.html)
 
-When a translation should choose the display, pass `HumanizedQuantity(21, files)` with the Swedish forms `fil` and `filer`. The resource `Antal: {0:digits}` can then display “Antal: ٢١ filer” with Egyptian Arabic digits, while `Du har {0:words}.` displays “Du har tjugoen filer.” [HumanizedQuantity API](/docs/api/Neo/Humanizer/HumanizedQuantity/) · [Serve a counted message in Neo.Web](/features/neo-web/#request-localization)
+When a translation should choose the display, pass `HumanizedQuantity(21, files)` with the Swedish forms `fil` and `filer`. The resource `Antal: {0:digits}` can then display “Antal: ٢١ filer” with Egyptian Arabic digits, while `Du har {0:words}.` displays “Du har tjugoen filer.” [HumanizedQuantity API](/docs/api/Neo/Humanizer/HumanizedQuantity/) · [Serve a counted message in Neo Web](/features/neo-web/#request-localization)
 
 For a translated ranking, pass `HumanizedInteger(2)` to the localizer. The English resource uses `You finished {0:ordinal}.` and prints “You finished 2nd.” The Swedish resource uses `Du kom på {0:ordinal-words} plats.` and prints “Du kom på andra plats.” With `FormatProvider.Combine(Culture.ArabicEgypt.NumberFormat, Culture.SwedishSweden)`, the same rank displays as `٢:a` for `ordinal` and `andra` for `ordinal-words`. A resource can also use `{0:words}` for a count such as “two” or “två”. [HumanizedInteger API](/docs/api/Neo/Humanizer/HumanizedInteger/)
 

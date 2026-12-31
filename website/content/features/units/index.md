@@ -1,6 +1,6 @@
-# Units of measurement with Neo.Units
+# Units of measurement with Neo Units
 
-Neo.Units represents measurements as typed values. A calculation can change the quantity type, and the same result can be displayed in different units.
+Neo Units represents measurements as typed values. A calculation can change the quantity type, and the same result can be displayed in different units.
 
 ## Calculate a speed
 
@@ -72,7 +72,7 @@ A final precision suffix sets the fractional digits after conversion. For exampl
 `{0:km:F2}` shows one mile as `1,61 km` in Swedish, and `{0:mi:name:F0}`
 shows 1.4 miles as `1 mile` in US English.
 Plain interpolation keeps the invariant
-decimal point. [Neo.Units formatting examples](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
+decimal point. [Neo Units formatting examples](https://github.com/marinasundstrom/neoCLR/tree/main/samples/formatting)
 
 ### Compare a reading and a temperature change
 
@@ -83,7 +83,7 @@ The difference uses only the scale factor. [Formatting sample](https://github.co
 
 ### Print shipping labels in kilograms and pounds
 
-The shipping-label sample uses [Mass](/docs/api/Neo/Units/Mass/) from Neo.Units. It reads 1250 grams and passes
+The shipping-label sample uses [Mass](/docs/api/Neo/Units/Mass/) from the `Neo.Units` module. It reads 1250 grams and passes
 the quantity to two translations of the same key. Swedish prints
 `Paketets vikt: 1,25 kilogram`. US English prints `Shipping weight: 2.8 pounds`.
 The resource chooses the unit and precision. The app registers a JSON converter

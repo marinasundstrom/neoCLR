@@ -3,7 +3,7 @@
 How long does a client wait for the first response, and how many requests
 can the server handle once warm? The first table measures both on a standalone
 HTTP listener. For the cost of routing or response caching, use the
-[Neo.Web benchmark](/benchmarks/neo-web/). Compare numbers within a dated run;
+[Neo Web benchmark](/benchmarks/neo-web/). Compare numbers within a dated run;
 each report identifies its workload and host.
 
 <a id="development-standalone-httpserver-screen-31-october-2026"></a>
@@ -11,7 +11,7 @@ each report identifies its workload and host.
 ## Standalone HttpServer screen — 31 October 2026
 
 The primary throughput baseline now uses `System.Web.Http.HttpServer` directly,
-without Neo.Web or DI setup. A two-byte response, fresh sequential loopback
+without Neo Web or DI setup. A two-byte response, fresh sequential loopback
 connections, twenty warmups and 1,000 measured requests per launch; two launches
 per cell on macOS ARM64:
 
@@ -31,7 +31,7 @@ establish how concurrent services perform under sustained heavy traffic.
 The [HTTP throughput roadmap](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/http-throughput-roadmap.md)
 targets sustained thousands of completed requests/s, competitive direct-server
 performance, and execution continuity within latency/resource bounds. Matched
-ASP.NET Core comparisons and heavy-load qualification remain planned. Neo.Web
+ASP.NET Core comparisons and heavy-load qualification remain planned. Neo Web
 framework overhead will be measured separately.
 [Exact configurations, failures and evidence](https://github.com/marinasundstrom/neoCLR/tree/main/docs/validation/neo-web-jit-layout-20261031).
 

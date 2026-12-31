@@ -4,7 +4,7 @@
   href: who-its-for/index.md
 - name: Cases
   items:
-    - name: "Record visits with Neo.Web"
+    - name: "Record visits with Neo Web"
       href: cases/neo-web/index.md
     - name: "Read people from PostgreSQL"
       href: cases/postgresql/index.md
@@ -190,7 +190,7 @@
           href: docs/console.md
     - name: HTTP and networking
       items:
-        - name: "Neo.Web hosting"
+        - name: "Neo Web hosting"
           href: docs/neo-web.md
         - name: "Route matching and parameters"
           href: docs/routes.md

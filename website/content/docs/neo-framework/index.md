@@ -11,4 +11,4 @@ The `Neo.*` modules provide application services and web hosting. Start with the
 | Service registration | [Neo.DependencyInjection](/docs/api/Neo/DependencyInjection/) |
 | Logging and localization | [Neo.Logging](/docs/api/Neo/Logging/) · [Neo.Localization](/docs/api/Neo/Localization/) |
 
-The [Neo.Web guide](/features/neo-web/) shows these services in a running application. For the underlying HTTP client and server, see [System.Web.Http](/docs/api/System/Web/Http/).
+The [Neo Web guide](/features/neo-web/) shows these services in a running application. For the underlying HTTP client and server, see [System.Web.Http](/docs/api/System/Web/Http/).

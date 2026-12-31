@@ -1,16 +1,16 @@
-# Neo.Web web framework
+# Neo Web framework
 
 <a id="neo.web-experimental-web-framework"></a>
 
-Neo.Web is neoCLR’s framework for building HTTP applications in Raven. You
+The Neo Web framework provides routing and hosting for HTTP applications in Raven through the `Neo.Web` module. You
 connect an HTTP method and URL pattern to a Raven function called a handler.
-Neo.Web passes values from the request to that function and sends its return
+Neo Web passes values from the request to that function and sends its return
 value back to the client.
 
 ## Build a greeting app
 
 This program serves one route, `GET /hello/{name}`. For a request to
-`/hello/Ada`, Neo.Web passes `"Ada"` to `Greet` and sends the greeting back
+`/hello/Ada`, Neo Web passes `"Ada"` to `Greet` and sends the greeting back
 to the client.
 
 ```raven
@@ -67,7 +67,7 @@ curl -i http://127.0.0.1:8080/hello/Ada
    and passes the request on. The cache middleware also passes it on because
    WebDemo opts only `/cached` into output caching.
 2. **Bind the endpoint arguments.** The `/hello` group maps `GET /{name}` to
-   `Greeting`. Neo.Web binds the captured `name` to the handler’s `visitor`
+   `Greeting`. Neo Web binds the captured `name` to the handler’s `visitor`
    parameter and resolves `GreetingService` from the request scope.
 3. **Return the greeting.** The service reads `Greeting = "Hello"` from the
    base settings. The handler returns a typed OK result. The request logger
@@ -108,7 +108,7 @@ Enable request localization with [`UseRequestLocalization`](/docs/api/Neo/Web/We
 
 The same sample binds `count` from the query string at `/inbox?count=21`. With `Accept-Language: en-US`, the English translation chooses `{0:digits}` and returns “Inbox: 21 files.” With `sv-SE`, the Swedish translation chooses `{0:words}` and returns “Inkorgen innehåller tjugoen filer.” Changing the query to `?count=1` produces “Inkorgen innehåller en fil.” The response reports `Content-Language: sv`. [Handler and catalogues](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/localization)
 
-At `GET /inbox.json?count=21`, the handler returns a public `InboxMessage` record. Neo.Web serializes its count and display label. A request with `Accept: application/json` and `Accept-Language: sv-SE` returns the following body.
+At `GET /inbox.json?count=21`, the handler returns a public `InboxMessage` record. Neo Web serializes its count and display label. A request with `Accept: application/json` and `Accept-Language: sv-SE` returns the following body.
 
 ```json
 {"count":21,"label":"Inkorgen innehåller tjugoen filer."}
@@ -140,7 +140,7 @@ binding instructions conflict. [Handler signatures and results](/docs/neo-web.ht
 
 ### Filter an endpoint
 
-An endpoint filter runs after Neo.Web binds the handler arguments. The shipping
+An endpoint filter runs after Neo Web binds the handler arguments. The shipping
 sample attaches a filter to the route that creates a shipment:
 
 ```raven
@@ -195,7 +195,7 @@ before disposing the application. Shutdown waits for started handlers, but can
 close connections before in-flight responses finish.
 
 To test a handler directly, call it with ordinary arguments and match its
-returned result. See [how Neo.Web maps results](#map-handler-values-to-http-responses)
+returned result. See [how Neo Web maps results](#map-handler-values-to-http-responses)
 for a handler with more than one possible response. For examples at each level, see [Choose how to test a web application](#choose-how-to-test-a-web-application).
 
 <a id="pipeline-foundation"></a>
@@ -222,7 +222,7 @@ step finishes. WebDemo registers three steps in this order.
 
 Register a middleware class in DI before building the application, then add it
 to the pipeline with `UseMiddleware<T>()`. Its `InvokeAsync` method receives the
-same context and continuation as a function passed to `Use`. Neo.Web resolves
+same context and continuation as a function passed to `Use`. Neo Web resolves
 the middleware when the request reaches that stage. WebDemo registers
 `MaintenanceMiddleware` as scoped and retains its constructor for native activation.
 
@@ -266,7 +266,7 @@ the cost of these two paths separately from startup.
 ## Request cancellation
 
 An endpoint can take a `CancellationToken` and pass it to cancellable work.
-Neo.Web supplies the token from `HttpContext.RequestAborted`. WebDemo’s
+Neo Web supplies the token from `HttpContext.RequestAborted`. WebDemo’s
 `GET /wait-for-abort` handler uses it to signal a promise when the client disconnects:
 
 ```raven
@@ -345,7 +345,7 @@ through an options callback:
 | `Server__Port=8081` | `http://127.0.0.1:8081/hello/Ada` |
 | `Server__Port=8081` and port argument `0` | Append `/hello/Ada` to the printed URL. The operating system selects an available port. |
 
-Neo.Web reads the `Server` section before applying `ConfigureWebServer`
+Neo Web reads the `Server` section before applying `ConfigureWebServer`
 callbacks in registration order. `Build()` captures the validated settings.
 To move a running listener, stop the app and start it with the new settings.
 [Server options API](/docs/neo-web.html#webserveroptions)
@@ -434,7 +434,7 @@ With the base settings, clients see the same responses from both routes:
 | `7` | `NotFound()` | `Ok(None)` | 404 with an empty body |
 | `-1` | `BadRequest()` | `Failure(LookupError(...))` | 400 with an empty body |
 
-For the domain outcome, Neo.Web unwraps the successful `Result` and then the
+For the domain outcome, Neo Web unwraps the successful `Result` and then the
 `Optional`. The built-in policy maps a present payload to 200, a missing value
 to 404 and unit to 204. For a failure, WebDemo’s `LookupErrorMapper` returns
 `BadRequest()`. The client receives no internal error message. An unmapped
@@ -448,7 +448,7 @@ The application registers its policies before building the host:
 {{NEO_WEB_MAPPER_REGISTRATIONS}}
 ```
 
-Neo.Web resolves mappers from the request scope. It looks for an exact-type
+Neo Web resolves mappers from the request scope. It looks for an exact-type
 registration before unwrapping an ordinary outcome or consulting the method
 default. A method-specific type registration can specialize the mapping further.
 [Mapper selection and defaults](/docs/neo-web.html#result-mapping-middleware-development)
@@ -688,7 +688,7 @@ handler returns the same status, this time with an XML body.
 | `application/json` | Same JSON | Absent | `text/plain; charset=utf-8` | `Hello, Ada!` |
 
 With no `Accept` header, strings default to plain text and objects to JSON.
-When a client lists alternatives, Neo.Web considers quality weights, wildcards,
+When a client lists alternatives, Neo Web considers quality weights, wildcards,
 media parameters and the formatter’s ability to write the payload type.
 An explicit content type on a payload result still has to satisfy `Accept`.
 A custom `HttpResult` or context handler can write its response directly.
@@ -719,7 +719,7 @@ one app, use `builder.Services.ConfigureHttpJsonOptions` before Build.
 | Send malformed XML with `Content-Type: application/xml` | 400 | The selected reader cannot bind the body. |
 | Send valid JSON with `Accept: image/png` | 406 | No registered formatter can write the greeting in an acceptable representation. |
 
-Neo.Web returns 400 for a malformed `Accept` header.
+Neo Web returns 400 for a malformed `Accept` header.
 
 ### XML output and current limits
 

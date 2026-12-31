@@ -7,16 +7,16 @@ toc: false
   <div>
     <p class="landing-eyebrow">OPEN-SOURCE SOFTWARE PROJECT</p>
     <h1 id="hero-title">A managed runtime<br>for Raven applications.</h1>
-    <p class="landing-lead">neoCLR is an experimental application platform with its own runtime, class library and development tools. Write Raven programs using familiar .NET concepts, UTF-8 text and APIs for collections, files, async work and HTTP.</p>
+    <p class="landing-lead">neoCLR is an experimental platform for Raven applications. Use its runtime, libraries and tools to build command-line programs, process files or serve HTTP requests.</p>
     <div class="landing-actions"><a class="primary-action" href="try/">Get started →</a><a href="https://github.com/marinasundstrom/neoCLR">View source on GitHub</a></div>
     <p class="landing-note">MIT license · Garbage-collected memory · macOS ARM64, Linux x64 and Windows x64 toolchains</p>
   </div>
   <div class="landing-example">
     <p class="landing-eyebrow">RAVEN EXAMPLE</p>
-    <h2>Represent an optional value</h2>
-    <pre><code class="language-raven">{{OPTION_SAMPLE}}</code></pre>
-    <p><code>Optional</code> represents a value that may be absent. Match <code>Some(value)</code> or <code>None</code> to handle either result.</p>
-    <a href="features/outcomes/">Optional and Result →</a>
+    <h2>Serve a greeting over HTTP</h2>
+    <pre><code class="language-raven">{{NEO_WEB_HELLO_PROGRAM}}</code></pre>
+    <p>A request to <code>/hello/Ada</code> calls <code>Greet</code> with <code>Ada</code> and returns <code>Hello, Ada!</code>.</p>
+    <a href="features/neo-web/#build-a-greeting-app">Try the Neo Web framework →</a>
   </div>
 </section>
 <a id="start"></a>

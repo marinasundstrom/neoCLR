@@ -1,6 +1,6 @@
 # Create a Raven app and reference libraries
 
-Use the Raven compiler to build a console app that converts 36 km/h to metres per second. It uses Neo.Units from the [installed neoCLR SDK](../try/#development).
+Use the Raven compiler to build a console app that converts 36 km/h to metres per second. It uses Neo Units from the [installed neoCLR SDK](../try/#development).
 
 ## Create the app
 
@@ -16,7 +16,7 @@ func Main() {
 }
 ```
 
-Beside it, create `Trip.rvnproj`. The SDK import selects the neoCLR target and supplies the reference to Neo.Units.
+Beside it, create `Trip.rvnproj`. The SDK import selects the neoCLR target and supplies the reference to `Neo.Units`.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -97,6 +97,6 @@ For either reference form, copy the **entire** `Trip/bin/neoclr` directory to a 
 neoclr run Trip.dll
 ```
 
-You should see `10 m/s` and `1000` on separate lines. The manifest locates the private libraries relative to the app. Neo.Units and the other shared framework libraries come from the installed SDK. To use the interpreter, run `neoclr run --interpreter Trip.dll`.
+You should see `10 m/s` and `1000` on separate lines. The manifest locates the private libraries relative to the app. Neo Units and the other shared framework libraries come from the installed SDK. To use the interpreter, run `neoclr run --interpreter Trip.dll`.
 
 If you are upgrading from Preview 24, rebuild the app with the Preview 25 compiler to produce the manifest and stage its dependencies.

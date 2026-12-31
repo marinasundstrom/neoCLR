@@ -2,7 +2,7 @@
 
 # Project direction
 
-> **Preview availability** — The Neo.Web examples refer to the development SDK.
+> **Preview availability** — The Neo Web examples refer to the development SDK.
 
 These are open areas of development and exploration. For what you can use today,
 start with the [guides](../guides/). The repository's
@@ -30,14 +30,14 @@ Find the experiment branch and other ongoing work in the [repository README](htt
 ## Standard Result and Option endpoint returns
 
 This proposal was selected for development implementation on 2026-12-10.
-DI-resolved result mapping now belongs to the [Neo.Web feature description](/features/neo-web/#result-mapping-development).
+DI-resolved result mapping now belongs to the [Neo Web feature description](/features/neo-web/#result-mapping-development).
 The source carrier is named System.Optional; this work does not rename it to Option.
 The [design record](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/neo-web.md#built-in-result-mapping-author-selected-implementation-2026-12-10)
 preserves the proposal and subsequent policy decision. It is not a published release.
 
 ## Negotiated HTTP formatting
 
-[Neo.Web](/features/neo-web/#negotiated-output-development)
+[Neo Web](/features/neo-web/#negotiated-output-development)
 negotiates responses using Accept and supports opt-in
 [XML output with a limited vocabulary](/features/neo-web/#xml-output-and-current-limits).
 

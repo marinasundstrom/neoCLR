@@ -37,9 +37,11 @@ imports, entry point and expected output. Give the app its own heading when that
 helps navigation. Use later sections to explain a choice the app makes or show
 how it changes when the reader needs another capability.
 
+Use display names such as **Neo Web framework**, **Neo Units** and **Neo Humanizer** in titles, navigation and prose about the library. Use exact module names such as `Neo.Web`, `Neo.Units` and `Neo.Humanizer` when identifying a module, writing an import or linking to its API reference.
+
 ### A worked example
 
-The [Neo.Web overview](../../website/content/features/neo-web/index.md) starts
+The [Neo Web framework overview](../../website/content/features/neo-web/index.md) starts
 with one route. A reader can see how `/hello/Ada` becomes `Hello, Ada!` before
 meeting middleware or dependency injection. Link to the larger runnable sample
 when the reader is ready to change something. If the behavior is invisible,
@@ -48,7 +50,7 @@ count because cached and uncached responses have the same body.
 
 When judging how much detail to keep, compare a page with documentation for
 the same task. Microsoft Learn introduces one endpoint, adds route parameters,
-then links to a quick reference. That is a useful scale for our Neo.Web
+then links to a quick reference. That is a useful scale for our Neo Web framework
 overview. [ASP.NET Core APIs](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/apis)
 
 The Rust book explains HTTP framing when the reader has to write a response

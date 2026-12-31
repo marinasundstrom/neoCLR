@@ -80,7 +80,7 @@ A framework can inspect such a target when registering a callback.
 
 On neoCLR, `where T: func` lets generic code accept a structural function
 and inspect its target. The constraint alone supplies no parameter list for
-calling it. Neo.Web uses this distinction when it registers an endpoint.
+calling it. Neo Web uses this distinction when it registers an endpoint.
 [Endpoint registration](/features/neo-web/)
 
 <a id="provisional-dynamic-invocation-development"></a>

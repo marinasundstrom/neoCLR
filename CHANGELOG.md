@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
+- Featured the runnable Neo Web greeting app on the homepage as one example alongside command-line programs and file processing. Updated the guides and editorial rules to distinguish framework names from dotted module identifiers.
+
 - Set the post-Preview 25 roadmap to the Neo CLI, Hot Reload, a UI framework, JIT improvements and packaged AOT publishing on Linux x64 and Windows x64.
 
 - Documented the [proposed Neo CLI](docs/design/neo-cli.md), including Raven project commands, direct assembly launch and a possible migration for Preview 25 scripts. The proposal records a Neo target framework moniker and a small project builder as future work.

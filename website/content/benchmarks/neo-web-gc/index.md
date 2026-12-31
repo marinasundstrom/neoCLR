@@ -1,4 +1,4 @@
-# Neo.Web collector-policy profiling — 2026-10-31
+# Neo Web collector-policy profiling — 2026-10-31
 
 Development measurement on Apple M1, macOS ARM64. This follow-up corrects the
 interpretation of the earlier native throughput figures: installed native hosts
@@ -92,7 +92,7 @@ A subsequent investigation separates metadata/backend preparation from request-t
 allocation and heap-span validation. A shared JIT/AOT candidate computes the dense
 static-owner layout once during lowering instead of rescanning it for each
 static-field access. It remains unselected because no decisive startup gain was
-established. The rebuilt Neo.Web native object is byte-for-byte identical;
+established. The rebuilt `Neo.Web` native object is byte-for-byte identical;
 this change targets preparation cost and does not promise faster request execution.
 
 [Paired JIT measurements, static initialization tests and remaining work](https://github.com/marinasundstrom/neoCLR/tree/main/docs/validation/neo-web-jit-layout-20261031)

@@ -82,7 +82,7 @@ the stored amount; changing the culture does not convert currencies.
 
 ## Format quantities and reader-facing phrases
 
-Use [Neo.Units](/features/units/) to convert measurements and select a display unit for each translation. Use [Neo.Humanizer](/features/humanizer/) to spell out numbers, describe elapsed time and turn identifiers into labels. Both use the formatting culture you supply.
+Use [Neo Units](/features/units/) to convert measurements and select a display unit for each translation. Use [Neo Humanizer](/features/humanizer/) to spell out numbers, describe elapsed time and turn identifiers into labels. Both use the formatting culture you supply.
 
 <a id="render-a-captured-reading-in-two-cultures-development"></a>
 
@@ -109,4 +109,4 @@ Hebrew calendar operations cover complete years 5344–5999 with Tishri as month
 
 ## Localization is independent
 
-Use `Neo.Localization` to choose a translated message, and a culture to format the values inserted into it. A Neo.Web app can select the UI language and formatting culture per request. [Resource lookup](/features/localization/) · [Request localization](/features/neo-web/#request-localization)
+Use `Neo.Localization` to choose a translated message, and a culture to format the values inserted into it. A Neo Web app can select the UI language and formatting culture per request. [Resource lookup](/features/localization/) · [Request localization](/features/neo-web/#request-localization)

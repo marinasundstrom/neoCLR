@@ -1,4 +1,4 @@
-# Record visits with Neo.Web
+# Record visits with Neo Web
 
 WebDemo greets visitors and counts visits for the lifetime of the application. Send two requests to the same endpoint to see how routing, dependency injection and a typed HTTP result work together.
 
@@ -8,7 +8,7 @@ WebDemo greets visitors and counts visits for the lifetime of the application. S
 
 ## Start WebDemo
 
-Use the [WebDemo project and build instructions](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web#build-and-run) with a matching SDK that includes Neo.Web. Run from `samples/web` so the app picks up its settings. Pass `0 30` to choose an available port and run for 30 seconds. Set `base` below to the URL printed on the `LISTENING` line.
+Use the [WebDemo project and build instructions](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web#build-and-run) with a matching SDK that includes the `Neo.Web` module. Run from `samples/web` so the app picks up its settings. Pass `0 30` to choose an available port and run for 30 seconds. Set `base` below to the URL printed on the `LISTENING` line.
 
 <a id="serve-requests"></a>
 
@@ -25,7 +25,7 @@ curl -i -X POST "$base/visits"
 ```
 
 1. At startup, WebDemo registers a singleton `VisitStore` and maps `POST /visits` to the `Visit` function.
-2. When the request arrives, Neo.Web supplies the store and a logger factory to the handler. `visits.Record()` increments the count and returns its new value.
+2. When the request arrives, Neo Web supplies the store and a logger factory to the handler. `visits.Record()` increments the count and returns its new value.
 3. The handler logs `Recorded visit 1` and returns `TypedResults.Created("Visit 1")`. The client receives **201 Created** with the body `Visit 1`.
 
 Run the same command again. The body reads `Visit 2` because both requests used the same store. Restart WebDemo and the first visit starts at 1 again. The [handler tests](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/test/WebDemo.Tests/Tests.rvn) exercise the same two calls with one store.
