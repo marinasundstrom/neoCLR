@@ -44,7 +44,7 @@ The output is `10 m/s`. For other conversions and display formats, see [Units of
 
 ## Choose a project or assembly reference
 
-For a library outside the shared SDK, choose a reference based on what you have:
+Raven currently uses MSBuild to read `.rvnproj` files, so the two reference forms work much as they do in a C# project. Choose one based on what you have:
 
 | Library input | Reference in `Trip.rvnproj` | What Raven does |
 | --- | --- | --- |
@@ -98,3 +98,15 @@ neoclr run bin/neoclr/Trip.dll --module lib/ParcelTools.dll
 ```
 
 If the library has private dependencies of its own, supply each DLL with another `--module` before any `--` separator for application arguments.
+
+
+## Run from a relocated directory (development SDK)
+
+A matching development Raven compiler and neoCLR runtime can stage private DLLs automatically. Build the project as above and copy the entire `Trip/bin/neoclr` directory. From the copy, run:
+
+```sh
+neoclr run Trip.dll
+neoclr run --interpreter Trip.dll
+```
+
+Raven places the private DLLs and `Trip.deps.json` beside the app for both project and DLL references. Launching the result requires neither MSBuild nor the original project file. The shared framework still comes from the installed SDK. If a private dependency has no manifest entry, neoCLR looks for its assembly name beside the app. A listed dependency must exist at its recorded path and match its recorded identity. Use the explicit `--module` commands above with Preview 24.

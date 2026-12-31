@@ -7,11 +7,16 @@ pub(crate) fn execute(args: &[String]) -> Result<Vec<String>, String> {
     let mut rid = None;
     let mut assembly = None;
     let mut options = Vec::new();
+    let mut private = Vec::new();
     let mut iter = args.iter();
     while let Some(arg) = iter.next() {
         match arg.as_str() {
             "-r" if rid.is_none() => rid = Some(iter.next().ok_or(USAGE)?.as_str()),
-            "-o" | "--module" | "--profile" | "--reflection-roots" => {
+            "--module" => {
+                let value = iter.next().filter(|v| !v.starts_with('-')).ok_or(USAGE)?;
+                private.push(PathBuf::from(value));
+            }
+            "-o" | "--profile" | "--reflection-roots" => {
                 let value = iter.next().filter(|v| !v.starts_with('-')).ok_or(USAGE)?;
                 options.extend([arg, value]);
             }
@@ -48,6 +53,23 @@ pub(crate) fn execute(args: &[String]) -> Result<Vec<String>, String> {
         .ok_or(
             "Install a matching native build kit and set NEOCLR_NATIVE_BUILD_KIT to its directory",
         )?;
+    let libraries = if kit.join("bundle/lib/bundle.json").is_file() {
+        kit.join("bundle/lib")
+    } else {
+        sdk.join("lib")
+    };
+    // Use the same framework load set when discovering private dependencies.
+    // The publish driver supplies framework modules to the native linker itself.
+    if libraries.join("bundle.json").is_file() {
+        let framework = crate::jit_cli::load_set(&libraries, &[], None, None)?;
+        let mut modules = framework.modules;
+        let shared_count = modules.len();
+        modules.extend(private);
+        crate::app_dependencies::extend(assembly.as_ref(), &mut modules, &libraries)?;
+        private = modules.split_off(shared_count);
+    } else {
+        crate::app_dependencies::extend(assembly.as_ref(), &mut private, &libraries)?;
+    }
     let driver = kit.join("scripts/build-native-project.py");
     if !driver.is_file() {
         return Err(format!(
@@ -60,6 +82,9 @@ pub(crate) fn execute(args: &[String]) -> Result<Vec<String>, String> {
         .arg(driver)
         .args(["publish", "-r", rid, assembly])
         .args(options);
+    for path in private {
+        command.arg("--module").arg(path);
+    }
     if !kit.join("native-build-kit.json").is_file() {
         // A development checkout provides the same driver and native host sources.
         command

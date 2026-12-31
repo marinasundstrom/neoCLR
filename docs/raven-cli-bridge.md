@@ -21968,3 +21968,7 @@ object-assignment tests passed, including missing-operand rejection. The same
 on the interpreter and macOS ARM64 JIT with this fix over neoCLR 3fc8165d7.
 
 Native builds of `Neo.Humanizer` require Raven’s typed match-result store for a `Never`-returning arm. The compiler preserves the converted value on the verifier-visible call return edge. The Runtime Contract and the runtime fault remain the same. See the [executable control-flow fixture](validation/never/Flow.rvn).
+
+### Private dependencies in native application builds (development)
+
+Raven’s native SDK project build stages the private managed libraries from project and assembly references into the executable’s output directory. It records their exact identities and relative paths in an adjacent version-1 `<app>.deps.json`. The neoCLR JIT and interpreter can run the copied directory with the matching shared SDK. This host contract leaves the Runtime Contract configuration, assembly format and verifier unchanged. See [runtime discovery](jit-execution.md) and [the relocation fixture](../scripts/verify-app-dependencies.py).

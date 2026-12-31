@@ -51,10 +51,11 @@ pub(crate) fn run(
         .ok_or("Cannot locate runtime installation")?;
     let libraries = bin.join("../lib");
     let LoadSet {
-        modules,
+        mut modules,
         system,
         object_root,
     } = load_set(&libraries, modules, system, object_root)?;
+    crate::app_dependencies::extend(Path::new(input), &mut modules, &libraries)?;
     // Only the closed-image backend loads a native helper. Continue accepting
     // an explicit helper from callers using the original backend protocol.
     let host = host.map(PathBuf::from).or_else(|| {

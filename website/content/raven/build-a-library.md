@@ -70,3 +70,6 @@ neoclr run bin/neoclr/Trip.dll --module ../ParcelTools/bin/neoclr/ParcelTools.dl
 ```
 
 The app prints `1000`. After changing `Weights.rvn`, use the same commands to rebuild the library and run the app with its new implementation.
+
+
+With a matching development SDK, the application build stages this DLL automatically. See [running a relocated app](project-references.md#run-from-a-relocated-directory-development-sdk).

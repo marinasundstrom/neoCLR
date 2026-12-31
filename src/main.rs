@@ -1,3 +1,4 @@
+mod app_dependencies;
 mod debug_terminal;
 mod disassembler;
 mod jit_cli;
@@ -366,6 +367,24 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
                     .to_str()
                     .ok_or("Non-UTF-8 Object library path")?,
             );
+        }
+    }
+    let mut private_modules;
+    if command == "run" {
+        let bin = env::current_exe().map_err(|e| e.to_string())?;
+        let libraries = bin
+            .parent()
+            .ok_or("Cannot locate runtime installation")?
+            .join("../lib");
+        private_modules = paths[1..].iter().map(std::path::PathBuf::from).collect();
+        app_dependencies::extend(
+            std::path::Path::new(paths[0]),
+            &mut private_modules,
+            &libraries,
+        )?;
+        paths.truncate(1);
+        for module in &private_modules {
+            paths.push(module.to_str().ok_or("Non-UTF-8 library path")?);
         }
     }
     let root_input_index = if let Some(root_path) = object_root_path {

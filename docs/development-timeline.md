@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2026-12-31 — Run a Raven app outside its build tree
+
+After trying project and assembly references, Robert asked why callers had to repeat private dependencies at launch. He suggested a build manifest and lookup beside the executable. The assistant proposed staging private libraries, keeping the installed framework shared, and checking the recorded file when a manifest entry exists. Robert requested implementation and relocation tests for both reference forms on both engines. He noted that the workflow mirrors C# and that Raven uses MSBuild for now. The assistant distinguished the current project evaluator from the runtime dependency format. The [qualification fixture](../scripts/verify-app-dependencies.py) builds a two-library chain and removes the original sources and vendor DLLs before launching the app.
+
 ## 2026-12-31 — Ship the Compose setup with the Shipping sample
 
 Robert requested a Linux x64 default-JIT Shipping container backed by PostgreSQL and asked to include the setup in the sample once it worked. The assistant used a runtime-only image and a private database network, made the app's bind address and database host configurable, and preserved the loopback defaults. Through the published port, the home page and stylesheet returned HTTP 200. Posting 2.5 kg to Sweden returned SEK 120.00 in English and 120,00 SEK in Swedish. Restarting the Compose app preserved the database and returned the same English quote. The shared instance on port 5080 continued serving throughout. See the [sample instructions](../samples/web/shipping/README.md#run-with-docker-compose).

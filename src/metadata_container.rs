@@ -313,6 +313,32 @@ pub fn write_module(module: &Module) -> Result<Vec<u8>, Fault> {
     Ok(image)
 }
 
+/// Inspect only native assembly identities for app-local dependency discovery.
+/// Body decoding, binding and verification remain the responsibility of the loader.
+#[derive(serde::Deserialize)]
+pub struct AssemblyImports {
+    pub full_name: String,
+    pub references: Vec<String>,
+}
+
+pub fn envelope_imports(image: &[u8]) -> Result<Vec<AssemblyImports>, Fault> {
+    #[derive(serde::Deserialize)]
+    struct Imports {
+        #[serde(default)]
+        assemblies: Vec<AssemblyImports>,
+    }
+    if image.len() > 16 * 1024 * 1024 {
+        return Err(invalid("envelope exceeds 16 MiB limit"));
+    }
+    let (version, data) = execution_payload_profile(image, true)?;
+    let imports: Imports = if version == 1 {
+        serde_json::from_slice(data).map_err(|e| invalid(&e.to_string()))?
+    } else {
+        ciborium::from_reader(data).map_err(|e| invalid(&e.to_string()))?
+    };
+    Ok(imports.assemblies)
+}
+
 /// Decode a standalone NEOX native module without a CLI projection or PE binding.
 /// The same runtime validation and dependency rules apply after decoding.
 pub fn decode_envelope(image: &[u8]) -> Result<Module, Fault> {
