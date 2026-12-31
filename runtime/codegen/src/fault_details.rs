@@ -8,6 +8,7 @@ type Error = Box<dyn std::error::Error>;
 
 #[derive(Clone, Default)]
 pub struct Options {
+    pub(crate) first_call: Option<std::sync::Arc<crate::first_call::Plan>>,
     pub probe_stack_roots: bool,
     pub native_gc: bool,
     // Internal qualification path; no CLI option or implicit runtime enablement.
@@ -203,6 +204,7 @@ pub struct Options {
 impl Options {
     pub fn from_report(report: Option<&serde_json::Value>) -> Self {
         Self {
+            first_call: None,
             class_dispatch_thunks: report
                 .and_then(|r| r["classVirtualDispatch"].as_array())
                 .into_iter()

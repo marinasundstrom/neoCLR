@@ -10,6 +10,7 @@ mod compiler;
 mod enum_queries;
 mod erased_values;
 mod fault_details;
+mod first_call;
 mod function_invocation;
 mod inlining;
 mod inspection;
@@ -898,8 +899,21 @@ fn run_internal(
     };
     let selection_seconds = selection_started.elapsed().as_secs_f64();
     let compile_input = selection.as_ref().map_or(&input, |(module, _)| module);
-    let details = fault_details
+    let mut details = fault_details
         .then(|| fault_details::Options::from_report(selection.as_ref().map(|(_, r)| r)));
+    if let Ok(names) = std::env::var("NEOCLR_EXPERIMENT_FIRST_CALL") {
+        if managed_jit != 1 || std::env::var("NEOCLR_JIT_LAZY").as_deref() != Ok("1") {
+            return Err("first-call experiment requires LazyJIT".into());
+        }
+        let (selected, report) = selection
+            .as_ref()
+            .ok_or("first-call requires closed selection")?;
+        let plan = first_call::Plan::from_selection(&input, selected, report, &names)?;
+        details
+            .as_mut()
+            .ok_or("first-call requires managed host options")?
+            .first_call = Some(std::sync::Arc::new(plan));
+    }
     let details = details.map(|mut d| {
         d.windows_stack_experiment = windows_stack || windows_heap;
         d.windows_console_experiment = windows_console;

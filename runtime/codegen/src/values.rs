@@ -2486,6 +2486,7 @@ fn compile_with_driver<M: Module>(
     };
     let lower_methods = |module: &mut M,
                          selected: Option<usize>,
+                         resolved_leaf: Option<&neoclr::metadata::Function>,
                          live_bodies: &mut Vec<(
         cranelift_module::FuncId,
         cranelift_codegen::Context,
@@ -2495,6 +2496,7 @@ fn compile_with_driver<M: Module>(
             if selected.is_some_and(|selected| selected != i) {
                 continue;
             }
+            let f = resolved_leaf.unwrap_or(f);
             let mut context = module.make_context();
             context.func.signature = module
                 .declarations()
@@ -6641,7 +6643,7 @@ fn compile_with_driver<M: Module>(
         Ok(())
     };
     if lazy.is_none() {
-        lower_methods(module, None, &mut live_bodies)?;
+        lower_methods(module, None, None, &mut live_bodies)?;
     }
     if live_stores {
         if lazy.is_none() && live_bodies.len() != ids.len() + initialization_guards.len() {
@@ -7033,7 +7035,11 @@ fn compile_with_driver<M: Module>(
                 return Err("invalid deferred method index".into());
             }
             let mut bodies = Vec::new();
-            lower_methods(module, Some(index), &mut bodies)?;
+            let resolved = match details.and_then(|d| d.first_call.as_ref()) {
+                Some(plan) => plan.materialize(index, &input.functions[index])?,
+                None => None,
+            };
+            lower_methods(module, Some(index), resolved.as_ref(), &mut bodies)?;
             if live_stores {
                 if bodies.len() != 1 || bodies[0].0 != ids[index] {
                     return Err("lazy live lowering did not supply the requested body".into());
