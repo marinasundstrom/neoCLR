@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2026-12-31
 
+- Enabled Windows x64 MSVC for the default JIT. Added a Windows development SDK and a clean-install Echo qualification. Explicit closed-image execution retains its Windows host bindings.
+
 - Added a development SDK for the default JIT on GNU/Linux x64. The CLI discovers the Cranelift backend and framework beside the installation. [Build the SDK and run Echo](docs/linux-x64-jit.md).
 
 - Published Preview 23 for macOS ARM64 with the on-demand JIT, interpreter and native publishing kit. Updated the install guide for the new archive layout and verified the bundled compiler and CLI together.

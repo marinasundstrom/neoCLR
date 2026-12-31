@@ -8,7 +8,7 @@ On Debian Bookworm x64 with a Rust toolchain and C build tools, build both execu
 
 ```sh
 cargo build --locked --release -p neoclr -p neoclr-codegen --bins
-python3 scripts/package-linux-jit-sdk.py \
+python3 scripts/package-jit-sdk.py --rid linux-x64 \
   --kit /path/to/extracted/neoclr-native-build-kit \
   --bin target/release --output neoclr-linux-x64.tar.gz
 ```

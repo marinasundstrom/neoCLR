@@ -2,6 +2,10 @@ name: Windows JIT HTTP
 on:
   workflow_dispatch:
     inputs:
+      sdk_echo:
+        description: Build the default JIT SDK and verify Echo on a fresh Windows runner
+        type: boolean
+        default: false
       benchmark_waits:
         description: Compare and profile legacy sleeps versus socket readiness waits
         type: boolean
@@ -79,7 +83,47 @@ on:
 permissions:
   contents: read
 jobs:
+  build-sdk:
+    if: inputs.sdk_echo
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build matching CLI and Cranelift backend
+        run: cargo build --locked --release -p neoclr -p neoclr-codegen --bins
+      - name: Package the Windows SDK with the published managed toolchain
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.1.0-preview.23 -p neoclr-preview23-osx-arm64.tar.gz
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash neoclr-preview23-osx-arm64.tar.gz).Hash -ne '07d12df1d662a926ed74df1f5790e44b646c6cd5c0f85308c1440109061659f3') { throw 'Preview 23 checksum mismatch' }
+          tar -xzf neoclr-preview23-osx-arm64.tar.gz -C $env:RUNNER_TEMP
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python scripts/package-jit-sdk.py --rid win-x64 --kit "$env:RUNNER_TEMP/neoclr-native-build-kit" --bin target/release --output neoclr-win-x64.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64-jit-sdk
+          path: |
+            neoclr-win-x64.tar.gz
+            scripts/verify-windows-jit-sdk.py
+          if-no-files-found: error
+  verify-sdk:
+    needs: build-sdk
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64-jit-sdk
+      - run: python scripts/verify-windows-jit-sdk.py neoclr-win-x64.tar.gz
   http-project:
+    if: ${{ !inputs.sdk_echo }}
     runs-on: windows-2022
     timeout-minutes: 45
     env:
