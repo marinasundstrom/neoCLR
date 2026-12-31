@@ -1,0 +1,333 @@
+diff --git a/runtime/codegen/src/reflection_metadata.rs b/runtime/codegen/src/reflection_metadata.rs
+index 5f9ea34..596deee 100644
+--- a/runtime/codegen/src/reflection_metadata.rs
++++ b/runtime/codegen/src/reflection_metadata.rs
+@@ -931 +931,3 @@ pub fn bind_queries(
+-                        let expected = neoclr::native_metadata::assignable(source, s, t)
++                        let expected = neoclr::relationship_catalogue::audit_original(|| {
++                            neoclr::native_metadata::assignable(source, s, t)
++                        })
+diff --git a/src/interfaces.rs b/src/interfaces.rs
+index 41509cf..dba1d1f 100644
+--- a/src/interfaces.rs
++++ b/src/interfaces.rs
+@@ -77,0 +78,2 @@ pub(crate) fn closure(module: &Module, ty: &Type) -> Result<Vec<Type>, Fault> {
++        #[cfg(feature="native-metadata")]
++        crate::relationship_catalogue::profile::counted_closure(true);
+@@ -79,0 +82,2 @@ pub(crate) fn closure(module: &Module, ty: &Type) -> Result<Vec<Type>, Fault> {
++    #[cfg(feature="native-metadata")]
++    crate::relationship_catalogue::profile::counted_closure(false);
+diff --git a/src/relationship_catalogue.rs b/src/relationship_catalogue.rs
+index fc37805..2ee49ea 100644
+--- a/src/relationship_catalogue.rs
++++ b/src/relationship_catalogue.rs
+@@ -29,0 +30,25 @@ pub struct RelationshipCatalogue {
++// A fresh instance belongs to exactly one ordered source row. The caller
++// passes its ordinary nominal projection on both the exception and ordinary paths.
++#[derive(Default)]
++struct RowViews(std::cell::OnceCell<Option<Vec<Type>>>);
++impl RowViews {
++    fn get(&self, module: &Module, projected: &Type) -> Option<&[Type]> {
++        self.0
++            .get_or_init(|| crate::interfaces::closure(module, projected).ok())
++            .as_deref()
++    }
++}
++impl Drop for RowViews {
++    fn drop(&mut self) {
++        if let Some(result) = self.0.take() {
++            let before = profile::live_bytes();
++            drop(result);
++            profile::retired_closure(before - profile::live_bytes());
++        }
++    }
++}
++
++pub fn audit_original<T>(f: impl FnOnce() -> T) -> T {
++    crate::variance::original_matrix(f)
++}
++
+@@ -33,0 +59,2 @@ impl RelationshipCatalogue {
++        let _memory = profile::construction();
++        let reuse = std::env::var_os("RC_ROW_REUSE").is_some();
+@@ -86,0 +114 @@ impl RelationshipCatalogue {
++            let _row = profile::row();
+@@ -101,0 +130 @@ impl RelationshipCatalogue {
++                let views = RowViews::default();
+@@ -114 +143,19 @@ impl RelationshipCatalogue {
+-                        if i != j && assignable(module, ty, unique[j]).ok()? {
++                        if i == j {
++                            continue;
++                        }
++                        let target = unique[j];
++                        let answer = if reuse && !compound {
++                            crate::type_relationships::assignable_with_interface(
++                                module,
++                                ty,
++                                target,
++                                |projected, t| {
++                                    views.get(module, projected).is_some_and(|slice| {
++                                        crate::variance::select_view(module, slice, t).is_ok()
++                                    })
++                                },
++                            )
++                        } else {
++                            assignable(module, ty, target)
++                        };
++                        if answer.ok()? {
+@@ -135,2 +182,9 @@ impl RelationshipCatalogue {
+-                        if let Ok(views) = crate::interfaces::closure(module, source) {
+-                            edges.extend(views.iter().filter_map(|view| ids.get(view)).copied());
++                        let temporary;
++                        let slice = if reuse {
++                            views.get(module, source)
++                        } else {
++                            temporary = crate::interfaces::closure(module, source).ok();
++                            temporary.as_deref()
++                        };
++                        if let Some(slice) = slice {
++                            edges.extend(slice.iter().filter_map(|view| ids.get(view)).copied());
+@@ -244,0 +299,44 @@ mod tests {
++    #[test]
++    fn one_substituted_receiver_closure_serves_inherited_positive_and_negative_targets() {
++        let module = parse_module(".module Test\n.type class Animal\n.end\n.type class Dog\n.extends Animal\n.end\n.type class Stone\n.end\n.interface Producer<T>\n.variance out\n.end\n.type class Parent<T>\n.implements Producer<!0>\n.end\n.type class Child\n.extends Parent<Dog>\n.end\n").unwrap();
++        let receiver = parse_type("Child").unwrap();
++        let row = RowViews::default();
++        for (target, outcome) in [
++            ("Producer<Dog>", true),
++            ("Producer<Animal>", true),
++            ("Producer<Stone>", false),
++        ] {
++            let t = parse_type(target).unwrap();
++            let original =
++                audit_original(|| crate::variance::implemented_view(&module, &receiver, &t));
++            let selected =
++                crate::variance::select_view(&module, row.get(&module, &receiver).unwrap(), &t);
++            assert_eq!(original.is_ok(), outcome);
++            assert_eq!(selected.is_ok(), outcome);
++            if let (Err(a), Err(b)) = (original, selected) {
++                assert_eq!(a.message, b.message);
++            }
++        }
++    }
++
++    #[test]
++    fn closure_failure_remains_a_negative_interface_answer() {
++        let module=parse_module(".module Broken\n.interface I<T>\n.variance out\n.end\n.type class Broken\n.implements Missing\n.end\n").unwrap();
++        let receiver = parse_type("Broken").unwrap();
++        let t = parse_type("I<Int32>").unwrap();
++        let row = RowViews::default();
++        assert!(row.get(&module, &receiver).is_none());
++        assert_eq!(
++            audit_original(|| assignable(&module, &receiver, &t)).unwrap(),
++            false
++        );
++        assert_eq!(
++            crate::type_relationships::assignable_with_interface(&module, &receiver, &t, |s, t| {
++                row.get(&module, s)
++                    .is_some_and(|views| crate::variance::select_view(&module, views, t).is_ok())
++            })
++            .unwrap(),
++            false
++        );
++    }
++
+diff --git a/src/relationship_catalogue/profile.rs b/src/relationship_catalogue/profile.rs
+index cb8208c..18c4f43 100644
+--- a/src/relationship_catalogue/profile.rs
++++ b/src/relationship_catalogue/profile.rs
+@@ -52,0 +53,6 @@ static ALLOC: DiagnosticAllocator = DiagnosticAllocator;
++// Timing runs bypass both allocation counters and live-byte accounting.
++thread_local! { static DETAIL: Cell<bool> = const {Cell::new(false)}; }
++fn detailed() -> bool {
++    static DETAIL_ENABLED: OnceLock<bool> = OnceLock::new();
++    *DETAIL_ENABLED.get_or_init(|| std::env::var_os("RC_LIGHT").is_none())
++}
+@@ -53,0 +60,3 @@ fn allocation(size: usize) {
++    if !DETAIL.get() {
++        return;
++    }
+@@ -63,0 +73 @@ unsafe impl GlobalAlloc for DiagnosticAllocator {
++        change_live(l.size() as i64);
+@@ -67,0 +78 @@ unsafe impl GlobalAlloc for DiagnosticAllocator {
++        change_live(l.size() as i64);
+@@ -71,0 +83 @@ unsafe impl GlobalAlloc for DiagnosticAllocator {
++        change_live(n as i64 - l.size() as i64);
+@@ -74,0 +87 @@ unsafe impl GlobalAlloc for DiagnosticAllocator {
++        change_live(-(l.size() as i64));
+@@ -88,0 +102 @@ pub fn scope(phase: Phase) -> Scope {
++    DETAIL.set(detailed());
+@@ -98,0 +113 @@ impl Drop for Scope {
++        DETAIL.set(false);
+@@ -236,0 +252,90 @@ pub(super) fn describe_rules(module: &crate::Module, types: &[&Type], ids: &Hash
++
++// Diagnostic high-water marks of requested Rust heap bytes on the construction thread.
++// Snapshot before deallocation so retiring a prepared Vec includes all child buffers.
++#[derive(Default, Clone, Copy)]
++struct Memory {
++    live: i64,
++    peak: i64,
++    row_start: i64,
++    row_active: bool,
++    row_peak: i64,
++    held_peak: i64,
++    retired: u64,
++    closure_calls: [u64; 3],
++    closure_hits: [u64; 3],
++}
++thread_local! { static TRACK: Cell<bool>=const {Cell::new(false)};
++static MEM:Cell<Memory>=Cell::default(); }
++fn change_live(delta: i64) {
++    if !TRACK.get() {
++        return;
++    }
++    let mut m = MEM.get();
++    m.live += delta;
++    m.peak = m.peak.max(m.live);
++    if m.row_active {
++        m.row_peak = m.row_peak.max(m.live - m.row_start);
++    }
++    MEM.set(m);
++}
++pub(super) fn live_bytes() -> i64 {
++    MEM.get().live
++}
++pub(super) fn retired_closure(bytes: i64) {
++    let mut m = MEM.get();
++    m.retired += 1;
++    m.held_peak = m.held_peak.max(bytes);
++    MEM.set(m);
++}
++pub(crate) fn counted_closure(hit: bool) {
++    if !DETAIL.get() {
++        return;
++    }
++    let idx = match ACTIVE.get() {
++        Some(Ordinary) => 0,
++        Some(Composition) => 1,
++        Some(Variant) => 2,
++        _ => return,
++    };
++    let mut m = MEM.get();
++    m.closure_calls[idx] += 1;
++    m.closure_hits[idx] += u64::from(hit);
++    MEM.set(m);
++}
++pub(super) struct Construction;
++pub(super) fn construction() -> Construction {
++    assert!(!TRACK.replace(detailed()));
++    MEM.set(Memory::default());
++    Construction
++}
++impl Drop for Construction {
++    fn drop(&mut self) {
++        TRACK.set(false);
++        let m = MEM.get();
++        eprintln!(
++            "TEMP {} {} {} {} {}",
++            m.peak, m.live, m.row_peak, m.held_peak, m.retired
++        );
++        for (i, key) in ["ordinary", "composition", "variant"].iter().enumerate() {
++            eprintln!(
++                "CLOSURE_WORK {key} {} {}",
++                m.closure_calls[i], m.closure_hits[i]
++            );
++        }
++    }
++}
++pub(super) struct Row;
++pub(super) fn row() -> Row {
++    let mut m = MEM.get();
++    m.row_start = m.live;
++    m.row_active = true;
++    MEM.set(m);
++    Row
++}
++impl Drop for Row {
++    fn drop(&mut self) {
++        let mut m = MEM.get();
++        m.row_active = false;
++        MEM.set(m);
++    }
++}
+diff --git a/src/type_relationships.rs b/src/type_relationships.rs
+index 027eea8..0dbf0fb 100644
+--- a/src/type_relationships.rs
++++ b/src/type_relationships.rs
+@@ -76,0 +77,11 @@ pub(crate) fn assignable(module: &Module, source: &Type, target: &Type) -> Resul
++    assignable_with_interface(module, source, target, |s, t| {
++        crate::variance::implemented_view(module, s, t).is_ok()
++    })
++}
++
++pub(crate) fn assignable_with_interface(
++    module: &Module,
++    source: &Type,
++    target: &Type,
++    accepts: impl FnOnce(&Type, &Type) -> bool,
++) -> Result<bool, Fault> {
+@@ -99 +110 @@ pub(crate) fn assignable(module: &Module, source: &Type, target: &Type) -> Resul
+-        return Ok(crate::variance::implemented_view(module, source, target).is_ok());
++        return Ok(accepts(source, target));
+diff --git a/src/variance.rs b/src/variance.rs
+index 3a593bf..97e4e1a 100644
+--- a/src/variance.rs
++++ b/src/variance.rs
+@@ -293,0 +294,29 @@ pub(crate) fn implemented_view(
++    #[cfg(feature = "native-metadata")]
++    if MATRIX_ORACLE.get() {
++        return frozen_implemented_view(module, source, target);
++    }
++    let mut interfaces = crate::interfaces::closure(module, source)?;
++    match select_view(module, &interfaces, target)? {
++        ViewSelection::Exact => Ok(target.clone()),
++        ViewSelection::Compatible(index) => Ok(interfaces.swap_remove(index)),
++    }
++}
++
++// Diagnostic oracle only. This is the original resolver from the matrix control.
++// Scope includes recursive selection. It is never used for ordinary loading or queries.
++#[cfg(feature = "native-metadata")]
++thread_local! { static MATRIX_ORACLE:std::cell::Cell<bool>=const {std::cell::Cell::new(false)}; }
++#[cfg(feature = "native-metadata")]
++pub(crate) fn original_matrix<T>(f: impl FnOnce() -> T) -> T {
++    struct Reset;
++    impl Drop for Reset {
++        fn drop(&mut self) {
++            MATRIX_ORACLE.set(false);
++        }
++    }
++    assert!(!MATRIX_ORACLE.replace(true));
++    let _reset = Reset;
++    f()
++}
++#[cfg(feature = "native-metadata")]
++fn frozen_implemented_view(module: &Module, source: &Type, target: &Type) -> Result<Type, Fault> {
+@@ -311,0 +341,27 @@ pub(crate) fn implemented_view(
++pub(crate) enum ViewSelection {
++    Exact,
++    Compatible(usize),
++}
++
++/// Target-specific selection from an already substituted, deduplicated receiver closure.
++pub(crate) fn select_view(
++    module: &Module,
++    interfaces: &[Type],
++    target: &Type,
++) -> Result<ViewSelection, Fault> {
++    if interfaces.contains(target) {
++        return Ok(ViewSelection::Exact);
++    }
++    let mut candidates = interfaces
++        .iter()
++        .enumerate()
++        .filter(|(_, view)| compatible(module, view, target));
++    let (index, _) = candidates
++        .next()
++        .ok_or_else(|| Fault::new("no compatible nominal interface view"))?;
++    if candidates.next().is_some() {
++        return Err(Fault::new("ambiguous variant interface view"));
++    }
++    Ok(ViewSelection::Compatible(index))
++}
++
