@@ -387,7 +387,12 @@ fn cli_execution_selection_is_explicit_and_rejects_incompatible_options() {
         .args(["run", "examples/hello.neoil", "--execution", "interpreter"])
         .output()
         .unwrap();
-    assert!(explicit.status.success());
+    assert!(
+        explicit.status.success(),
+        "{:?}: {}",
+        explicit.status,
+        String::from_utf8_lossy(&explicit.stderr)
+    );
     // This test uses the bare CLI without an installed JIT backend or SDK.
     assert!(!ordinary.status.success());
     assert!(!ordinary.stderr.is_empty());
