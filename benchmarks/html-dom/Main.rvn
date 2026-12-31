@@ -1,0 +1,175 @@
+import System.*
+import System.Diagnostics.*
+import System.Optional.*
+import System.Result.*
+import System.Runtime.*
+import System.Storage.FileText.*
+import System.Web.Html.*
+
+func EagerSelected(doc: HtmlDocument) -> bool {
+    let select = doc.GetElementById("priceUnit")!
+    var found = 0
+    for option in select.Descendants("option") {
+        if option.HasAttribute("selected") {
+            if option.AttributeValue("value") is not Some("lb") || option.Value != "pound" { return false }
+            found += 1
+        }
+    }
+    return select.Name == "select" && found == 1
+}
+
+func GreenSelected(doc: GreenDocument) -> bool {
+    let select = doc.GetElementById("priceUnit")!
+    var cursor = select.Row + 1
+    var found = 0
+    while select.NextDescendant("option", cursor) is Some(let element) {
+        let option = element.AsOption()!
+        if option.Selected {
+            if option.Value is not Some("lb") || option.Label != "pound" { return false }
+            found += 1
+        }
+        cursor = element.Row + 1
+    }
+    return select.Name == "select" && found == 1
+}
+
+// Compare the entire mixed-content tree before the timing runs. This also
+// checks subtree boundaries through consecutive and nested siblings.
+func Same(node: HtmlNode, view: NodeView) -> bool {
+    if node is HtmlText text { return view.AsElement() is None && text.Value == view.Value }
+    let element: HtmlElement = node as HtmlElement else { return false }
+    let Some(red) = view.AsElement() else { return false }
+    if element.Name != red.Name || element.Value != view.Value { return false }
+    for a in element.Attributes() {
+        let Some(value) = red.Document.Attribute(red.Row, a.Name) else { return false }
+        if a.Value != value { return false }
+    }
+    var next = view.FirstChild
+    for child in element.Nodes() {
+        let Some(current) = next else { return false }
+        if !Same(child, current) { return false }
+        next = current.NextSibling()
+    }
+    return next is None
+}
+
+func Check(source: string) -> bool {
+    let eager = HtmlDocument.Parse(source)
+    let compact = GreenReader.Parse(source)
+    if eager is Failure(let e) {
+        if compact is Failure(let g) { return e.Offset == g.Offset }
+        return false
+    }
+    return compact is Ok(let doc) && Same(eager!.Root, doc.Root)
+}
+
+func Report(mode: string, parseTicks: long, parseObjects: long, firstTicks: long, firstObjects: long, repeatTicks: long, repeatObjects: long) {
+    Console.WriteLine(mode + "," + parseTicks.ToString() + "," + parseObjects.ToString() + "," + firstTicks.ToString() + "," + firstObjects.ToString() + "," + repeatTicks.ToString() + "," + repeatObjects.ToString())
+}
+
+func Eager(source: string) {
+    let watch = Stopwatch()
+    let start = GC.AllocatedObjectCount
+    watch.Start()
+    let doc = HtmlDocument.Parse(source)!
+    let parseTicks = watch.ElapsedTicks
+    let parsed = GC.AllocatedObjectCount
+    watch.Restart()
+    if !EagerSelected(doc) { Panic("Eager first result") }
+    let firstTicks = watch.ElapsedTicks
+    let queried = GC.AllocatedObjectCount
+    watch.Restart()
+    for i in 0..8 {
+        if !EagerSelected(doc) { Panic("Eager repeated result") }
+    }
+    let repeatTicks = watch.ElapsedTicks
+    let end = GC.AllocatedObjectCount
+    Report("eager", parseTicks, parsed - start, firstTicks, queried - parsed, repeatTicks, end - queried)
+}
+
+func Green(source: string) {
+    let watch = Stopwatch()
+    let start = GC.AllocatedObjectCount
+    watch.Start()
+    let doc = GreenReader.Parse(source)!
+    let parseTicks = watch.ElapsedTicks
+    let parsed = GC.AllocatedObjectCount
+    watch.Restart()
+    if !GreenSelected(doc) { Panic("Green first result") }
+    let firstTicks = watch.ElapsedTicks
+    let queried = GC.AllocatedObjectCount
+    watch.Restart()
+    for i in 0..8 {
+        if !GreenSelected(doc) { Panic("Green repeated result") }
+    }
+    let repeatTicks = watch.ElapsedTicks
+    let end = GC.AllocatedObjectCount
+    Report("green", parseTicks, parsed - start, firstTicks, queried - parsed, repeatTicks, end - queried)
+}
+
+// A separate frame prevents parser temporaries from becoming measurement roots.
+func EagerHeld(source: string, singleOption: bool) -> object {
+    let doc = HtmlDocument.Parse(source)!
+    if singleOption {
+        let select = doc.GetElementById("priceUnit")!
+        for option in select.Descendants("option") {
+            if option.HasAttribute("selected") { return option }
+        }
+        Panic("Missing selected option")
+    }
+    return doc.Root
+}
+
+func GreenHeld(source: string, singleOption: bool) -> object {
+    let doc = GreenReader.Parse(source)!
+    if singleOption {
+        let select = doc.GetElementById("priceUnit")!
+        var cursor = select.Row + 1
+        while select.NextDescendant("option", cursor) is Some(let element) {
+            let option = element.AsOption()!
+            if option.Selected { return option }
+            cursor = element.Row + 1
+        }
+        Panic("Missing selected option")
+    }
+    return doc.Root
+}
+
+func Retained(source: string, singleOption: bool) {
+    GC.Collect()
+    let baseline = GC.HeapObjectCount
+    let eager = EagerHeld(source, singleOption)
+    GC.Collect()
+    let withEager = GC.HeapObjectCount
+    let green = GreenHeld(source, singleOption)
+    GC.Collect()
+    let withBoth = GC.HeapObjectCount
+    GC.KeepAlive(source)
+    GC.KeepAlive(eager)
+    GC.KeepAlive(green)
+    let eagerObjects = withEager - baseline
+    let greenObjects = withBoth - withEager
+    let held = if singleOption { "option" } else { "root" }
+    Console.WriteLine("retained_eager_" + held + "_objects," + eagerObjects.ToString())
+    Console.WriteLine("retained_green_" + held + "_objects," + greenObjects.ToString())
+}
+
+func Main() -> int {
+    let source = ReadAllTextSync("shipping.html", 65536)!
+    for fixture in [source, "<P>A<!--ignored--><i>B&amp;C</i>茶<br><x-unit VALUE='a&amp;b' value=x disabled></x-unit>D</P>", "<p></x>", "<p>茶", "<i></i><b></b>"] {
+        if !Check(fixture) { Panic("Tree or parse-error mismatch") }
+    }
+    Console.WriteLine("mode,parse_ticks,parse_objects,first_ticks,first_objects,eight_ticks,eight_objects")
+    for round in 0..6 {
+        if round % 2 == 0 {
+            Eager(source)
+            Green(source)
+        } else {
+            Green(source)
+            Eager(source)
+        }
+    }
+    Retained(source, false)
+    Retained(source, true)
+    return 0
+}

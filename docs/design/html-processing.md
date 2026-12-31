@@ -28,6 +28,8 @@ For an interactive framework, component identity, stable keys, event subscriptio
 
 ## First experiment
 
+The [Shipping node-table prototype](../../benchmarks/html-dom/README.md) implements this comparison with lazy element and option façades. Its harness checks both readers on the same captured response and measures allocation, retention and query time.
+
 Keep the current reader as the baseline. It eagerly constructs each concrete element and initializes child and attribute lists, including on leaves. Its first-match selector already stops the traversal at a match. Its all-match query returns a snapshot. Preserve those observable behaviors when comparing representations.
 
 Prototype a document that owns UTF-8 input plus tables of nodes and attributes. Record node kind, tag ID or unknown name, navigation indices and value ranges. Let selectors inspect the rows directly. Decode an entity-containing value when requested. A typed option view can read its selected attribute from the same row. Define how a caller detaches a small result, since a retained view may keep the entire input alive.

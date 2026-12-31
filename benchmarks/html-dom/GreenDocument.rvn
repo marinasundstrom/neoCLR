@@ -1,0 +1,144 @@
+import System.*
+import System.Collections.*
+import System.Optional.*
+
+// Offsets address the original UTF-8 input. End is the exclusive preorder
+// subtree boundary. Text rows have FirstAttribute = -1.
+record struct NodeRow(val Start: int, val Length: int, val FirstAttribute: int, val AttributeCount: int, val End: int)
+record struct AttributeRow(val Start: int, val Length: int, val ValueStart: int, val ValueLength: int)
+
+class GreenDocument {
+    private val source: string
+    private val nodes: ArrayList<NodeRow>
+    private val attributes: ArrayList<AttributeRow>
+    init(source: string, nodes: ArrayList<NodeRow>, attributes: ArrayList<AttributeRow>) {
+        self.source = source
+        self.nodes = nodes
+        self.attributes = attributes
+    }
+
+    val Count: int => nodes.Count
+    func IsElement(row: int) -> bool => nodes[row].FirstAttribute >= 0
+    func End(row: int) -> int => nodes[row].End
+    func Name(row: int) -> string {
+        let n = nodes[row]
+        return source.SliceUtf8(n.Start, n.Length)!.ToLowerInvariant()
+    }
+
+    private func Matches(start: int, length: int, lowerName: string) -> bool {
+        let key = lowerName.Utf8Bytes
+        if key.Length != length { return false }
+        let bytes = source.Utf8Bytes
+        for i in 0..length {
+            var b = (int)bytes[start + i]
+            if b >= 65 && b <= 90 { b += 32 }
+            if b != (int)key[i] { return false }
+        }
+        return true
+    }
+
+    func IsTag(row: int, lowerName: string) -> bool {
+        let n = nodes[row]
+        return n.FirstAttribute >= 0 && Matches(n.Start, n.Length, lowerName)
+    }
+
+    private func Decoded(start: int, length: int) -> string {
+        let value = source.SliceUtf8(start, length)!
+        if !value.ContainsOrdinal("&") { return value }
+        return value.Replace("&lt;", "<").Replace("&gt;", ">").Replace("&quot;", "\"").Replace("&apos;", "'").Replace("&#39;", "'").Replace("&nbsp;", " ").Replace("&amp;", "&")
+    }
+
+    func AttributeIndex(row: int, lowerName: string) -> int {
+        let n = nodes[row]
+        for i in 0..n.AttributeCount {
+            let at = n.FirstAttribute + i
+            let a = attributes[at]
+            if Matches(a.Start, a.Length, lowerName) { return at }
+        }
+        return -1
+    }
+
+    func Attribute(row: int, lowerName: string) -> Optional<string> {
+        let index = AttributeIndex(row, lowerName)
+        if index < 0 { return None }
+        let a = attributes[index]
+        return Some(Decoded(a.ValueStart, a.ValueLength))
+    }
+
+    func Text(row: int) -> string {
+        var value = ""
+        let limit = End(row)
+        for i in row..limit {
+            let n = nodes[i]
+            if n.FirstAttribute < 0 { value += Decoded(n.Start, n.Length) }
+        }
+        return value
+    }
+
+    func GetElementById(id: string) -> Optional<ElementView> {
+        if id.IsEmpty { return None }
+        for i in 0..Count {
+            if Attribute(i, "id") is Some(let value) && value == id { return Some(ElementView(self, i)) }
+        }
+        return None
+    }
+
+    val Root: NodeView => NodeView(self, 0, End(0))
+}
+
+// Handles are made on demand. Walking one child skips its entire subtree to
+// reach the next sibling; it does not construct an array of child wrappers.
+class NodeView {
+    val Document: GreenDocument
+    val Row: int
+    val SiblingLimit: int
+    init(document: GreenDocument, row: int, siblingLimit: int) {
+        Document = document
+        Row = row
+        SiblingLimit = siblingLimit
+    }
+
+    val FirstChild: Optional<NodeView> => if Row + 1 < Document.End(Row) { Some(NodeView(Document, Row + 1, Document.End(Row))) } else { None }
+    func NextSibling() -> Optional<NodeView> {
+        let next = Document.End(Row)
+        return if next < SiblingLimit { Some(NodeView(Document, next, SiblingLimit)) } else { None }
+    }
+    func AsElement() -> Optional<ElementView> => if Document.IsElement(Row) { Some(ElementView(Document, Row)) } else { None }
+    val Value: string => Document.Text(Row)
+}
+
+class ElementView {
+    val Document: GreenDocument
+    val Row: int
+    init(document: GreenDocument, row: int) {
+        Document = document
+        Row = row
+    }
+
+    val Name: string => Document.Name(Row)
+    func AsOption() -> Optional<OptionView> => if Document.IsTag(Row, "option") { Some(OptionView(Document, Row)) } else { None }
+
+    // Cursor is a preorder row, initially Row + 1. Only a matching element
+    // receives a view. Callers may stop after any match.
+    func NextDescendant(lowerName: string, cursor: int) -> Optional<ElementView> {
+        var i = if cursor <= Row { Row + 1 } else { cursor }
+        while i < Document.End(Row) {
+            if Document.IsTag(i, lowerName) { return Some(ElementView(Document, i)) }
+            i += 1
+        }
+        return None
+    }
+}
+
+class OptionView {
+    val Document: GreenDocument
+    val Row: int
+    init(document: GreenDocument, row: int) {
+        Document = document
+        Row = row
+    }
+
+    val Selected: bool => Document.AttributeIndex(Row, "selected") >= 0
+    val Value: Optional<string> => Document.Attribute(Row, "value")
+    val Label: string => Document.Text(Row)
+}
