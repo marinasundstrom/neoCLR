@@ -36,6 +36,8 @@
       href: features/types/index.md
     - name: "Raven for neoCLR"
       href: raven/index.md
+    - name: "Use a library in a Raven application"
+      href: raven/project-references.md
     - name: "Option and Result"
       href: features/outcomes/index.md
     - name: "Error handling"

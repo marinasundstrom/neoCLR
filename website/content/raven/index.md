@@ -9,6 +9,8 @@ or try the [Raven Playground](https://marinasundstrom.github.io/raven/playground
 to learn the syntax. The Playground runs Raven on .NET. To try the neoCLR
 APIs below, use the [neoCLR bundle](../try/).
 
+Building your own app? [Create a Raven project and reference libraries](project-references.md) with the neoCLR SDK.
+
 <a id="try"></a>
 
 ## Run your first Raven program on neoCLR

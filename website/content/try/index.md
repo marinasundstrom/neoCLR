@@ -58,6 +58,8 @@ two words
 café
 ```
 
+To start your own project, follow [Use a library in a Raven application](../raven/project-references.md).
+
 Add `--interpreter` immediately after `run` to run the same assembly with the interpreter. The macOS kit also supports [publishing a native console executable](/features/native-compilation/#build-once-then-run-or-publish).
 
 <a id="explore"></a>
