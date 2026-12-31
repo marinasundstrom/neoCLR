@@ -14,6 +14,7 @@
     <Compile Include="../../../../tools/testing/NeoCLR.Testing/NeoClr/RuntimeTests/Main.rvn" />
     <Compile Include="NeoClr/RuntimeTests/HtmlDocumentTests.rvn" />
     <Compile Include="NeoClr/RuntimeTests/HtmlElementTests.rvn" />
+    <Compile Include="NeoClr/RuntimeTests/HtmlSelectorTests.rvn" />
     <Compile Include="NeoClr/RuntimeTests/HtmlWriterTests.rvn" />
   </ItemGroup>
 </Project>

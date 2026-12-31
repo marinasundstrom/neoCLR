@@ -387,7 +387,7 @@ Configure the factory with Shipping’s quote routes, localization middleware an
 {{SHIPPING_TEST_FACTORY}}
 ```
 
-Call `factory.CreateClient()` to send requests to this host. The test opens the page, reads the form’s method and action, then posts the parcel to that action. It reads the price from the response’s `strong` element, treating a nonbreaking space as an ordinary space.
+Call `factory.CreateClient()` to send requests to this host. The test opens the page, reads the form’s method and action, then posts the parcel to that action. It uses `QuerySelector(".result strong")` to read the price inside the result section, treating a nonbreaking space as an ordinary space.
 
 ```raven
 {{SHIPPING_RENDERED_FORM_TEST}}

@@ -1,0 +1,109 @@
+module System.Web.Html
+
+import System.*
+import System.Collections.*
+import System.Optional.*
+import System.Result.*
+import System.Text.*
+
+/// An invalid or unsupported selector, located by its zero-based UTF-8 byte offset.
+public record class HtmlSelectorError(val Offset: int, val Message: string)
+
+internal class HtmlSelectorStep {
+    var Tag: string? = null
+    val Ids = ArrayList<string>()
+    val Classes = ArrayList<string>()
+    val Attributes = ArrayList<string>()
+
+    static func Space(b: int) -> bool => b == 32 || b == 9 || b == 10 || b == 12 || b == 13
+
+    private func HasClass(value: string, token: string) -> bool {
+        let bytes = value.Utf8Bytes
+        var start = 0
+        for i in 0..(bytes.Length + 1) {
+            if i == bytes.Length || Space((int)bytes[i]) {
+                if i - start == token.Utf8Bytes.Length && Encodings.Utf8.Decode(bytes[start..i])! == token { return true }
+                start = i + 1
+            }
+        }
+        return false
+    }
+
+    func Matches(element: HtmlElement) -> bool {
+        if Tag is string tag && element.Name != tag { return false }
+        for id in Ids {
+            let Some(value) = element.AttributeValue("id") else { return false }
+            if value != id { return false }
+        }
+        for name in Attributes {
+            if !element.HasAttribute(name) { return false }
+        }
+        if Classes.Count > 0 {
+            let Some(value) = element.AttributeValue("class") else { return false }
+            for token in Classes {
+                if !HasClass(value, token) { return false }
+            }
+        }
+        return true
+    }
+}
+
+internal class HtmlSelectorReader {
+    private val source: string
+    private var position = 0
+    init(source: string) { self.source = source }
+
+    private func Peek() -> int {
+        let bytes = source.Utf8Bytes
+        if position == bytes.Length { return -1 }
+        return (int)bytes[position]
+    }
+
+    private func Letter(b: int) -> bool => (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95
+
+    private func Name() -> Result<string, HtmlSelectorError> {
+        let start = position
+        if !Letter(Peek()) { return Failure(HtmlSelectorError(position, "Expected an ASCII identifier")) }
+        position += 1
+        var b = Peek()
+        while Letter(b) || (b >= 48 && b <= 57) || b == 45 {
+            position += 1
+            b = Peek()
+        }
+        return Ok(Encodings.Utf8.Decode(source.Utf8Bytes[start..position])!)
+    }
+
+    func Read() -> Result<ArrayList<HtmlSelectorStep>, HtmlSelectorError> {
+        let steps = ArrayList<HtmlSelectorStep>()
+        while HtmlSelectorStep.Space(Peek()) { position += 1 }
+        while Peek() >= 0 {
+            let start = position
+            let step = HtmlSelectorStep()
+            if Peek() == 42 {
+                position += 1
+            } else if Letter(Peek()) {
+                let name = Name()?
+                step.Tag = name.ToLowerInvariant()
+            }
+            while Peek() == 35 || Peek() == 46 || Peek() == 91 {
+                let prefix = Peek()
+                position += 1
+                let name = Name()?
+                if prefix == 35 { step.Ids.Add(name) }
+                else if prefix == 46 { step.Classes.Add(name) }
+                else {
+                    if Peek() != 93 { return Failure(HtmlSelectorError(position, "Expected closing attribute bracket")) }
+                    position += 1
+                    step.Attributes.Add(name)
+                }
+            }
+            if start == position || (Peek() >= 0 && !HtmlSelectorStep.Space(Peek())) {
+                return Failure(HtmlSelectorError(position, "Unsupported selector syntax"))
+            }
+            steps.Add(step)
+            while HtmlSelectorStep.Space(Peek()) { position += 1 }
+        }
+        if steps.Count == 0 { return Failure(HtmlSelectorError(position, "Expected a selector")) }
+        return Ok(steps)
+    }
+}

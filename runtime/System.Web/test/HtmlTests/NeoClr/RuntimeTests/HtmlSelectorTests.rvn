@@ -1,0 +1,47 @@
+module NeoClr.RuntimeTests
+
+import System.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Html.*
+import NeoClr.Testing.*
+
+[Test]
+func `Compound selectors match class tokens and exact IDs in document order`() -> Result<unit, TestFailure> {
+    let source = "<main><p class='pricedExtra' selected>wrong</p><p id='Cost' class='active\tpriced' selected>first</p><p class='priced active' selected=''>second</p></main>"
+    let page = HtmlDocument.Parse(source)!
+    let first = page.QuerySelector("P#Cost.priced.active[SELECTED]")!
+    Assert.Equal("first", first!.Value)?
+    var values = ""
+    for item in page.QuerySelectorAll("  p.priced.active[selected]  ")! { values += "/" + item.Value }
+    Assert.Equal("/first/second", values)?
+    Assert.True(page.QuerySelector("#cost")! is None, "IDs match case exactly")?
+    return Assert.True(page.QuerySelector(".PRICED")! is None, "Classes match case exactly")
+}
+
+[Test]
+func `Scoped descendant selectors stay within the subtree and emit each match once`() -> Result<unit, TestFailure> {
+    let page = HtmlDocument.Parse("<main id='root'><section class='result'><div class='result'><b>one</b></div><b>two</b></section><b>outside</b></main>")!
+    let first = page.QuerySelector("*")!
+    Assert.Equal("main", first!.Name)?
+    let found = page.QuerySelector("section")!
+    let scope = found!
+    Assert.True(scope.QuerySelector("section")! is None, "The receiver is excluded from results")?
+    Assert.True(scope.QuerySelector("main b")! is None, "Ancestors outside the query scope are excluded")?
+    var values = ""
+    for item in scope.QuerySelectorAll(".result b")! { values += "/" + item.Value }
+    Assert.Equal("/one/two", values)?
+    return Assert.True(page.QuerySelector("b b")! is None, "A descendant step requires a distinct element")
+}
+
+[Test]
+func `Invalid selectors return an error even when their prefix matches`() -> Result<unit, TestFailure> {
+    let page = HtmlDocument.Parse("<p id='target'></p>")!
+    for selector in ["", "  ", ".", "#", "p,", "p > b", "[id", "[id=value]", "p:hover"] {
+        Assert.True(page.QuerySelector(selector) is Failure(_), "Expected selector error for " + selector)?
+    }
+    let Failure(error) = page.QuerySelectorAll("#target!") else {
+        return Failure(TestFailure("Expected unsupported punctuation", "selector error", "success"))
+    }
+    return Assert.Equal(7, error.Offset)
+}

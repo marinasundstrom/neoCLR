@@ -959,7 +959,11 @@ Created. Request binding, manual results and other formatters keep their own rul
 
 `document.GetElementById(id)` searches the root and its descendants for the first exact, case-sensitive ID. An empty or missing ID returns `None`. Use `element.Descendants()` to visit all nested elements in document order or `element.Descendants("option")` to select by tag name. Both forms exclude the starting element.
 
-The reader accepts one explicitly nested root, an optional HTML doctype, void elements, comments inside elements, and quoted, unquoted or boolean attributes. It decodes amp, lt, gt, quot, apos, nbsp and &#39; references. Other references are retained literally. The supported depth is 64 elements. Browser tree repair, implied end tags, raw-text processing and CSS selectors are outside this first version.
+Use `QuerySelector(".result strong")` for the first matching element and `QuerySelectorAll("select option[selected]")` for a snapshot of all matches in document order. A valid query with no matches returns `Ok(None)` or an empty sequence. An invalid or unsupported query returns `HtmlSelectorError` with its UTF-8 byte offset and a diagnostic message.
+
+Selectors support tag names, `*`, `#id`, `.class`, `[attribute]`, combinations on one element, and descendant steps separated by ASCII whitespace. Identifiers start with an ASCII letter or underscore and can also contain digits and hyphens after the first character. Class and ID values are case-sensitive. Document queries include the root. Element queries search within the receiver’s subtree. The receiver can satisfy an ancestor step, and only its descendants are returned.
+
+The reader accepts one explicitly nested root, an optional HTML doctype, void elements, comments inside elements, and quoted, unquoted or boolean attributes. It decodes amp, lt, gt, quot, apos, nbsp and &#39; references. Other references are retained literally. The supported depth is 64 elements. Browser tree repair, implied end tags and raw-text processing are outside the supported grammar.
 
 ## Writing HTML fragments (development)
 

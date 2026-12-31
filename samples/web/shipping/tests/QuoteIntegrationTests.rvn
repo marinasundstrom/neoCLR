@@ -23,7 +23,7 @@ async func `The rendered quote form submits a parcel and displays its price`(cli
     use home = (await client.Get("/"))!
     Assert.Equal(200, (int)home.StatusCode)?
     let page = HtmlDocument.Parse((await HttpStringContent.Read(home.Content))!)!
-    let Some(form) = page.Root.Element("body")!.Element("main")!.Element("form") else {
+    let Some(form) = page.QuerySelector("main form")! else {
         return Failure(TestFailure("Quote page must contain its form", "form", "missing"))
     }
     Assert.Equal("post", form.AttributeValue("method")!)?
@@ -31,8 +31,10 @@ async func `The rendered quote form submits a parcel and displays its price`(cli
     use quote = (await client.Post(form.AttributeValue("action")!, fields))!
     Assert.Equal(200, (int)quote.StatusCode)?
     let result = HtmlDocument.Parse((await HttpStringContent.Read(quote.Content))!)!
-    let section = result.Root.Element("body")!.Element("main")!.Element("section")!
-    return Assert.Equal("SEK 120.00", section.Element("strong")!.Value.Replace(" ", " "))
+    let Some(price) = result.QuerySelector(".result strong")! else {
+        return Failure(TestFailure("Missing rendered price", ".result strong", "absent"))
+    }
+    return Assert.Equal("SEK 120.00", price.Value.Replace(" ", " "))
 }
 
 async func `Posting a quote renders localized prices and validation errors`(client: HttpClient) -> Task<Result<unit, TestFailure>> {
