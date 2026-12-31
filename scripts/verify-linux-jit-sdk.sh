@@ -18,6 +18,9 @@ printf '%s\n' "$@" > expected
 neoclr run Echo.dll -- "$@" > actual 2> stderr
 cmp expected actual
 test ! -s stderr
+neoclr run --interpreter Echo.dll -- "$@" > interpreted 2> stderr
+cmp expected interpreted
+test ! -s stderr
 NEOCLR_DEMAND_TRACE=1 neoclr run Echo.dll -- "$@" > traced 2> trace
 cmp expected traced
 grep -F 'MANAGED_ENTRY first native continuation returned' trace

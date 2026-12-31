@@ -1,0 +1,104 @@
+name: Preview 24 SDK candidates
+on:
+  workflow_dispatch:
+  push:
+    branches: [release/preview24]
+    paths: [.github/workflows/preview24.yml]
+permissions:
+  contents: read
+env:
+  TAG: v0.1.0-preview.23
+  SEED: neoclr-preview23-osx-arm64.tar.gz
+  SEED_SHA: 07d12df1d662a926ed74df1f5790e44b646c6cd5c0f85308c1440109061659f3
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  framework:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build all framework libraries once with the pinned compiler
+        run: |
+          test "$(uname -m)" = arm64
+          gh release download "$TAG" -p "$SEED"
+          echo "$SEED_SHA  $SEED" | shasum -a 256 -c -
+          tar xzf "$SEED" -C "$RUNNER_TEMP"
+          bundle="$RUNNER_TEMP/neoclr-native-build-kit/bundle"
+          python3 scripts/build-native-class-library.py --compiler "$bundle/sdk/tools/rvnc/rvnc.dll" --compiler-revision 90ea405830c6d97259f4ef72f717714223912b87 --runtime "$bundle/bin/neoclr" --output "$RUNNER_TEMP/framework" --with-web --with-postgresql --with-units --with-humanizer
+          tar czf framework.tar.gz -C "$RUNNER_TEMP" framework
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shared-framework
+          path: framework.tar.gz
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {rid: linux-x64, os: ubuntu-22.04}
+          - {rid: win-x64, os: windows-2022}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --locked --release -p neoclr -p neoclr-codegen --bins
+      - shell: bash
+        run: |
+          ext=''
+          if [[ "${{ matrix.rid }}" == win-x64 ]]; then ext=.exe; fi
+          tar czf native.tar.gz -C target/release "neoclr$ext" "neoclr-codegen$ext"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.rid }}
+          path: native.tar.gz
+  package:
+    needs: [framework, native]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        rid: [linux-x64, win-x64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: shared-framework
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-${{ matrix.rid }}
+      - run: |
+          gh release download "$TAG" -p "$SEED"
+          echo "$SEED_SHA  $SEED" | sha256sum -c -
+          tar xzf "$SEED"
+          tar xzf framework.tar.gz
+          tar xzf native.tar.gz -C "$RUNNER_TEMP"
+          python3 scripts/package-jit-sdk.py --rid "${{ matrix.rid }}" --kit neoclr-native-build-kit --framework framework --bin "$RUNNER_TEMP" --output neoclr-preview24-${{ matrix.rid }}.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-${{ matrix.rid }}
+          path: neoclr-preview24-*.tar.gz
+  clean-install:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {rid: linux-x64, os: ubuntu-22.04}
+          - {rid: win-x64, os: windows-2022}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-${{ matrix.rid }}
+      - if: runner.os == 'Linux'
+        run: sh scripts/verify-linux-jit-sdk.sh neoclr-preview24-linux-x64.tar.gz
+      - if: runner.os == 'Windows'
+        run: python scripts/verify-windows-jit-sdk.py neoclr-preview24-win-x64.tar.gz

@@ -25,10 +25,10 @@ with tempfile.TemporaryDirectory(prefix="jit sdk ") as tmp:
     shutil.rmtree(source)
     arguments = ["two words", "", "café", "--interpreter", "--", "--gc"]
     expected = "".join(s + "\n" for s in arguments).encode("utf-8")
-    for trace in (False, True):
+    for policy, trace in (([], False), (["--interpreter"], False), ([], True)):
         if trace:
             env["NEOCLR_DEMAND_TRACE"] = "1"
-        result = subprocess.run([sdk / "bin/neoclr.exe", "run", "Echo.dll", "--", *arguments],
+        result = subprocess.run([sdk / "bin/neoclr.exe", "run", *policy, "Echo.dll", "--", *arguments],
                                 cwd=work, env=env, capture_output=True, timeout=240)
         if result.returncode or result.stdout != expected:
             sys.exit(f"Echo failed ({result.returncode}): {result.stdout!r} {result.stderr!r}")

@@ -4,7 +4,7 @@ Choose a destination and enter a parcel weight in kilograms. The browser posts a
 
 ## Run with Docker Compose
 
-Use the [Linux x64 development SDK](../../../docs/linux-x64-jit.md). Set `NEOCLR_LINUX_KIT_DIR` to the absolute directory containing `neoclr-linux-x64.tar.gz`. From this sample directory:
+Use the [Linux x64 development SDK](../../../docs/linux-x64-jit.md). Set `NEOCLR_LINUX_KIT_DIR` to the absolute directory containing `neoclr-preview24-linux-x64.tar.gz`. From this sample directory:
 
 ```sh
 docker compose -p neoclr-shipping-linux up -d --build
@@ -19,7 +19,7 @@ curl -fsS -H 'Accept-Language: en-US' -d 'country=SE&weight=2.5' http://127.0.0.
 
 Compose sets `SHIPPING_LISTEN_ADDRESS=0.0.0.0` and `SHIPPING_DATABASE_HOST=db`. Both default to loopback when running the sample directly. Set `SHIPPING_HOST_PORT` to change the published host port. Only the app port is published, on host loopback. PostgreSQL uses trust authentication on an internal network for this demo. Its volume is initialized from `rates.sql` on first use.
 
-Raven rebuilds the provider and compiles Shipping in the build stage. The final image runs the default JIT as an unprivileged user. Use `docker compose -p neoclr-shipping-linux down` to stop this stack and retain its database.
+Raven compiles Shipping against the PostgreSQL provider shipped in the SDK. The final image runs the default JIT as an unprivileged user. Use `docker compose -p neoclr-shipping-linux down` to stop this stack and retain its database.
 
 ## Run locally
 

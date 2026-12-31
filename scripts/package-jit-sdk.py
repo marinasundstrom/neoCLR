@@ -9,6 +9,7 @@ import tempfile
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--rid", required=True, choices=("linux-x64", "win-x64"))
 parser.add_argument("--kit", required=True, type=Path, help="extracted Preview 23 native build kit")
+parser.add_argument("--framework", type=Path, help="override the entire managed framework with one qualified build")
 parser.add_argument("--bin", required=True, type=Path, help="native cargo output directory")
 parser.add_argument("--output", required=True, type=Path)
 args = parser.parse_args()
@@ -31,7 +32,8 @@ with tempfile.TemporaryDirectory() as tmp:
                 if header[:6] != b"\x7fELF\x02\x01" or header[18:20] != b"\x3e\x00":
                     parser.error(f"{native} must be a little-endian x86-64 ELF binary")
         shutil.copy2(native, sdk / "bin")
-    for item in ("lib", "third-party", "sdk/sdk"):
+    shutil.copytree(args.framework or bundle / "lib", sdk / "lib")
+    for item in ("third-party", "sdk/sdk"):
         shutil.copytree(bundle / item, sdk / item)
     shutil.copytree(args.kit / "samples/cli-arguments", sdk / "samples/cli-arguments")
     shutil.copytree(args.kit / "licenses", sdk / "licenses")
