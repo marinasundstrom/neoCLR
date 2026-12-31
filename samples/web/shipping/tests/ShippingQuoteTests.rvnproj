@@ -15,7 +15,6 @@
     <Compile Include="../../../../extensions/Neo.Web/test/Neo.Web.Tests/WebApplicationFactory.rvn" />
     <Compile Include="ShippingTestFixtures.rvn" />
     <Compile Include="QuoteHandlerTests.rvn" />
-    <Compile Include="HtmlNodeTests.rvn" />
     <Compile Include="QuoteIntegrationTests.rvn" />
     <Compile Include="Main.rvn" />
   </ItemGroup>

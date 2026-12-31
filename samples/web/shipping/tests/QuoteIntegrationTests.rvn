@@ -40,7 +40,7 @@ async func `Posting a quote renders localized prices and validation errors`(clie
     (await Expect(client, "country=SE&weight=2.5&priceUnit=kg", 200, "48 SEK/kg"))?
     (await Expect(client, "country=SE&weight=2.5&priceUnit=lb", 200, "21.77243376 SEK/lb"))?
     (await Expect(client, "country=SE&weight=2.5&priceUnit=lb", 200, "<strong>SEK 120.00</strong>"))?
-    (await Expect(client, "country=SE&weight=0&priceUnit=lb", 400, "value=\"lb\" selected"))?
+    (await ExpectSelectedPound(client, "pound"))?
     (await Expect(client, "country=SE&weight=2.5&priceUnit=g", 400, "Choose a kilogram or pound"))?
     client.DefaultRequestHeaders = [HttpHeader("Accept-Language", "es")]
     (await Expect(client, "country=SE&weight=2.5", 200, "<strong>SEK 120.00</strong>"))?
@@ -48,7 +48,7 @@ async func `Posting a quote renders localized prices and validation errors`(clie
     client.DefaultRequestHeaders = [HttpHeader("Accept-Language", "es-MX")]
     (await Expect(client, "country=SE&weight=2.5", 200, "Precio de tu envío"))?
     (await Expect(client, "country=SE&weight=0&priceUnit=lb", 400, "Introduce un peso"))?
-    (await Expect(client, "country=SE&weight=0&priceUnit=lb", 400, "selected>libra"))?
+    (await ExpectSelectedPound(client, "libra"))?
     client.DefaultRequestHeaders = [HttpHeader("Accept-Language", "sv-SE")]
     (await Expect(client, "country=%53%45&weight=2%2E5", 200, "<strong>120,00 SEK</strong>"))?
     (await Expect(client, "country=FR&weight=2.5", 200, "<strong>13,00 EUR</strong>"))?
@@ -65,6 +65,29 @@ async func `Posting a quote renders localized prices and validation errors`(clie
     let file = "--parcel\r\nContent-Disposition: form-data; name=\"label\"; filename=\"label.txt\"\r\n\r\nlabel\r\n--parcel--\r\n"
     use withFile: HttpContent = HttpStringContent.Create(fields + file, multipart)!
     return await ExpectContent(client, withFile, 400, "ett destinationsland")
+}
+
+async func ExpectSelectedPound(client: HttpClient, label: string) -> Task<Result<unit, TestFailure>> {
+    use body: HttpContent = Form("country=SE&weight=0&priceUnit=lb")
+    use response = (await client.Post("/quote", body))!
+    Assert.Equal(400, (int)response.StatusCode)?
+    let document = HtmlDocument.Parse((await HttpStringContent.Read(response.Content))!)!
+    let Some(select) = document.GetElementById("priceUnit") else {
+        return Failure(TestFailure("Missing price unit control", "priceUnit", "absent"))
+    }
+    Assert.Equal("select", select.Name)?
+    var selectedCount = 0
+    for option in select.Descendants("option") {
+        if option.HasAttribute("selected") {
+            selectedCount += 1
+            let Some(value) = option.AttributeValue("value") else {
+                return Failure(TestFailure("Selected price unit needs a value", "lb", "absent"))
+            }
+            Assert.Equal("lb", value)?
+            Assert.Equal(label, option.Value)?
+        }
+    }
+    return Assert.Equal(1, selectedCount)
 }
 
 async func Expect(client: HttpClient, data: string, status: int, fragment: string) -> Task<Result<unit, TestFailure>> {
