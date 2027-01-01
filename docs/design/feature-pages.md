@@ -39,6 +39,8 @@ how it changes when the reader needs another capability.
 
 Use display names such as **Neo Web framework**, **Neo Units** and **Neo Humanizer** in titles, navigation and prose about the library. Use exact module names such as `Neo.Web`, `Neo.Units` and `Neo.Humanizer` when identifying a module, writing an import or linking to its API reference.
 
+Use **Native compilation** in navigation and headings, and **native compilation** in prose, for publishing a platform executable ahead of time. Introduce “ahead of time (AOT)” when it helps readers interpret tooling or benchmark labels. Keep literal command names, flags and diagnostic output exact.
+
 ### A worked example
 
 The [Neo Web framework overview](../../website/content/features/neo-web/index.md) starts

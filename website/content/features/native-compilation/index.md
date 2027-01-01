@@ -1,8 +1,7 @@
 # Native compilation
 
 A Raven project can run from a compiled assembly or be built into an executable
-for a specific operating system and processor. The choice determines where
-compilation happens and which tools the person running the program needs.
+for a specific operating system and processor. With native compilation, the SDK compiles the program ahead of time (AOT) on the build host. The person running the executable does not need the neoCLR SDK.
 
 <a id="jit-investigation"></a>
 
@@ -12,9 +11,9 @@ compilation happens and which tools the person running the program needs.
 | --- | --- | --- |
 | Run a compiled assembly during development | JIT | The neoCLR host and matching native backend compile machine code for the host processor. |
 | Check the assembly against the interpreter | Interpreter | The neoCLR host executes the instructions directly. |
-| Distribute a supported app as a native executable | AOT | The executable contains the selected application code and runtime services and uses the target’s system libraries. |
+| Distribute a supported app as a native executable | Native compilation | The executable contains the selected application code and runtime services and uses the target’s system libraries. |
 
-> **Preview availability** — The native project examples use the matching development build kit. JIT bundles select JIT by default. AOT uses a separate build workflow.
+> **Preview availability** — The native project examples use the matching development build kit. JIT bundles select JIT by default.
 
 ## Build once, then run or publish
 
@@ -39,7 +38,7 @@ bin/neoclr/publish/osx-arm64/Echo "hello world" café
 
 Echo prints the same two lines when run as a native executable. With the Preview 25 macOS kit, use `neoclr publish` with the same arguments. Existing scripts can also use that spelling with the development SDK.
 
-With an AOT-enabled x64 development SDK, publish the same assembly on GNU/Linux with `neoclr publish -r linux-x64 bin/neoclr/Echo.dll` or in a Windows x64 MSVC developer shell with `neoclr publish -r win-x64 bin/neoclr/Echo.dll`. Run `Echo` or `Echo.exe` from the corresponding `publish/<RID>` directory. Use `-o <directory>` to choose another destination. The published Preview 25 x64 SDKs provide JIT and interpreter execution.
+With an x64 development SDK that supports native compilation, publish the same assembly on GNU/Linux with `neoclr publish -r linux-x64 bin/neoclr/Echo.dll` or in a Windows x64 MSVC developer shell with `neoclr publish -r win-x64 bin/neoclr/Echo.dll`. Run `Echo` or `Echo.exe` from the corresponding `publish/<RID>` directory. Use `-o <directory>` to choose another destination. The published Preview 25 x64 SDKs provide JIT and interpreter execution.
 [Build kit instructions and Windows workflow](https://github.com/marinasundstrom/neoCLR/blob/main/docs/native-poc-bundle.md)
 
 For a long development session, `neoclr App.dll --instructions 500000000` raises the JIT instruction budget. The default is 100 million instructions shared by the whole application invocation. A published native service has no VM instruction budget.

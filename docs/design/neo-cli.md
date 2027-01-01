@@ -4,9 +4,9 @@
 
 ## Command ownership
 
-The `neo` SDK command will own project builds and runs, AOT publishing, debugging, assembly inspection and other developer tools. Raven continues to evaluate and compile projects. The `neoclr` host will load a compiled application, resolve its dependencies, select an execution engine, forward arguments and return the application’s exit status. A runtime-only install should be able to do that without the project compiler or publisher.
+The `neo` SDK command will own project builds and runs, native publishing, debugging, assembly inspection and other developer tools. Raven continues to evaluate and compile projects. The `neoclr` host will load a compiled application, resolve its dependencies, select an execution engine, forward arguments and return the application’s exit status. A runtime-only install should be able to do that without the project compiler or publisher.
 
-The development SDK supports project build, project run, direct assembly launch and AOT publishing of a compiled assembly. Existing subcommands on `neoclr` remain available during migration.
+The development SDK supports project build, project run, direct assembly launch and native publishing of a compiled assembly. Existing subcommands on `neoclr` remain available during migration.
 
 ## Working with a Raven project
 

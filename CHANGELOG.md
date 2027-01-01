@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
-- Added standalone assembly launch with `neoclr Trip.dll` and `neoclr --interpreter Trip.dll`, including application arguments after `--`. The separate `neo` SDK command supports `build`, `run`, direct assembly launch and AOT publishing with `neo publish -r <RID> <assembly>`. Existing `neoclr publish` scripts use the same publisher. Project commands use the bundled Raven compiler. The existing `neoclr run` spelling remains available. The website demonstrates both the development SDK workflow and the commands for the Preview 25 downloads.
+- Added standalone assembly launch with `neoclr Trip.dll` and `neoclr --interpreter Trip.dll`, including application arguments after `--`. The separate `neo` SDK command supports `build`, `run`, direct assembly launch and native compilation with `neo publish -r <RID> <assembly>`. Existing `neoclr publish` scripts use the same publisher. Project commands use the bundled Raven compiler. The existing `neoclr run` spelling remains available. The website demonstrates both the development SDK workflow and the commands for the Preview 25 downloads. The native compilation guide introduces the AOT acronym and uses the feature name throughout.
 
 - Qualified the native Linux x64 Shipping quote against PostgreSQL in Docker Compose. Linux HTTP AOT kits now include the native cryptography provider, and the Linux native culture adapter reads the host locale preferences. [Qualification record](docs/x64-console-aot.md#shipping-with-postgresql-on-linux-x64).
 
