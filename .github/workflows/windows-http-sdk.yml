@@ -25,6 +25,9 @@ jobs:
           cargo build --locked --target $triple --profile native-ffi -p neoclr-native-tls -p neoclr-filewatch-provider
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item target/$triple/native-ffi/neoclr_native_tls.lib,target/$triple/native-ffi/neoclr_filewatch_provider.lib native
+          cargo build --locked --release --target $triple --manifest-path tools/native-crypto/Cargo.toml
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item tools/native-crypto/target/$triple/release/neoclr_native_crypto.lib native
           $manifest = "tools/aot-native-text/Cargo.toml"
           $archive = "tools/aot-native-text/target/$triple/release/neoclr_aot_native_text.lib"
           cargo build --locked --release --target $triple --manifest-path $manifest

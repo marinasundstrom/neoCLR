@@ -494,8 +494,8 @@ pub fn console_stream_output(
 }
 
 /// UTF-8-native text operations; ordinary String wrappers remain CIL.
-/// Lexical paths for the current Unix native target; no filesystem access.
-pub fn paths(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<Value>, Error> {
+/// Lexical paths for the selected target.
+pub fn paths(input: &mut neoclr::Module, selection: &Value, windows: bool) -> Result<Vec<Value>, Error> {
     let mut bindings = vec![];
     for row in selection["functions"]
         .as_array()
@@ -546,8 +546,11 @@ pub fn paths(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<Value>
         }
         f.impl_flags = 0;
         f.body = vec![Op::String(String::new()), Op::Return];
+        let platform = if windows { "windows" } else { "unix" };
+        let implementation = implementation.replace("unix", platform);
+        let symbol = symbol.replace("unix", platform);
         bindings.push(json!({"definition":row["definition"],"name":row["name"],"compiledIndex":row["compiledIndex"],
-            "implementation":implementation,"symbol":symbol,"semantics":"lexical UTF-8, Unix separators; no normalization or filesystem access"}));
+            "implementation":implementation,"symbol":symbol,"semantics":format!("lexical UTF-8, {platform} separators; no normalization or filesystem access")}));
     }
     Ok(bindings)
 }
@@ -610,6 +613,7 @@ pub fn file_output(input: &mut neoclr::Module, selection: &Value) -> Result<Vec<
 pub fn file_input(
     input: &mut neoclr::Module,
     selection: &Value,
+    file_handles: bool,
     storage: bool,
 ) -> Result<Vec<Value>, Error> {
     let mut bindings = vec![];
@@ -628,14 +632,14 @@ pub fn file_input(
                 "neoclr_file_read_utf8_v1",
                 "bounded blocking UTF-8 file input; ordinary host permissions; preflight before open",
             ),
-            "neoCLR.Runtime.FileOpenRead" if storage => (
+            "neoCLR.Runtime.FileOpenRead" if file_handles => (
                 vec![Type::String],
                 Type::Value,
                 "input-file-open-v1",
                 "neoclr_input_file_open_v1",
                 "invocation-owned regular file input",
             ),
-            "neoCLR.Runtime.FileReadInto" if storage => {
+            "neoCLR.Runtime.FileReadInto" if file_handles => {
                 let index = row["compiledIndex"]
                     .as_u64()
                     .ok_or("missing compiled index")? as usize;
@@ -657,35 +661,35 @@ pub fn file_input(
                     "invocation-owned regular file input",
                 )
             }
-            "neoCLR.Runtime.FileSeek" if storage => (
+            "neoCLR.Runtime.FileSeek" if file_handles => (
                 vec![Type::Int32, Type::Int64],
                 Type::Value,
                 "input-file-seek-v1",
                 "neoclr_input_file_seek_v1",
                 "invocation-owned regular file input",
             ),
-            "neoCLR.Runtime.FilePosition" if storage => (
+            "neoCLR.Runtime.FilePosition" if file_handles => (
                 vec![Type::Int32],
                 Type::Value,
                 "input-file-position-v1",
                 "neoclr_input_file_position_v1",
                 "invocation-owned regular file input",
             ),
-            "neoCLR.Runtime.FileOpenLength" if storage => (
+            "neoCLR.Runtime.FileOpenLength" if file_handles => (
                 vec![Type::Int32],
                 Type::Value,
                 "input-file-open-length-v1",
                 "neoclr_input_file_open_length_v1",
                 "invocation-owned regular file input",
             ),
-            "neoCLR.Runtime.FileOpenModified" if storage => (
+            "neoCLR.Runtime.FileOpenModified" if file_handles => (
                 vec![Type::Int32],
                 Type::Value,
                 "input-file-open-modified-v1",
                 "neoclr_input_file_open_modified_v1",
                 "invocation-owned regular file input",
             ),
-            "neoCLR.Runtime.FileClose" if storage => (
+            "neoCLR.Runtime.FileClose" if file_handles => (
                 vec![Type::Int32],
                 Type::Value,
                 "input-file-close-v1",
