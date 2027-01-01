@@ -1,5 +1,5 @@
 //! Private assembly resolution for Raven's native app outputs.
-use neoclr::metadata_container::{AssemblyImports, envelope_imports};
+use crate::metadata_container::{AssemblyImports, envelope_imports};
 use serde::Deserialize;
 use std::{
     collections::{HashMap, HashSet, VecDeque},
@@ -68,7 +68,7 @@ fn safe_name(name: &str) -> bool {
         && !name.chars().any(char::is_control)
 }
 
-pub(crate) fn extend(
+pub fn extend(
     input: &Path,
     modules: &mut Vec<PathBuf>,
     framework: &Path,

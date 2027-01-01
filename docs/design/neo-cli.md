@@ -6,7 +6,7 @@
 
 The `neo` SDK command will own project builds and runs, AOT publishing, debugging, assembly inspection and other developer tools. Raven continues to evaluate and compile projects. The `neoclr` host will load a compiled application, resolve its dependencies, select an execution engine, forward arguments and return the application’s exit status. A runtime-only install should be able to do that without the project compiler or publisher.
 
-The first SDK slice supports project build, project run and direct assembly launch. Existing subcommands on `neoclr` remain available during migration.
+The development SDK supports project build, project run, direct assembly launch and AOT publishing of a compiled assembly. Existing subcommands on `neoclr` remain available during migration.
 
 ## Working with a Raven project
 
@@ -37,8 +37,9 @@ The first spelling delegates to the adjacent runtime host. The second calls that
 | Build from the project directory | `rvnc neoclr --project Trip.rvnproj` | `neo build` |
 | Build and run from the project directory | `rvnc neoclr --project Trip.rvnproj`, then `neoclr run bin/neoclr/Trip.dll` | `neo run` |
 | Launch from the copied output directory | `neoclr run Trip.dll` | `neo Trip.dll` or `neoclr Trip.dll` |
+| Publish for Apple silicon from the output directory | `neoclr publish -r osx-arm64 Trip.dll` | `neo publish -r osx-arm64 Trip.dll` |
 
-A staged rollout would introduce the new commands alongside the Preview 25 spellings. Project scripts could move to `neo build` and `neo run` as their minimum SDK advances. Deployment scripts that already point at a DLL could switch directly to `neoclr Trip.dll`. Before retiring an old spelling, the migration guide should cover application arguments after `--`, interpreter selection and the equivalent of `neoclr publish -r` for AOT.
+Existing macOS publishing scripts can continue using `neoclr publish` with the same options. Project scripts could move to `neo build` and `neo run` as their minimum SDK advances. Deployment scripts that already point at a DLL could switch directly to `neoclr Trip.dll`. Before retiring an old spelling, the migration guide should cover application arguments after `--`, interpreter selection and native build kit discovery.
 
 Moving the remaining developer subcommands under `neo` is planned. The compatibility period and any eventual unification of Raven and neoCLR under the Neo name remain open.
 

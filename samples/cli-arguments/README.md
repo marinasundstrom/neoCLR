@@ -23,8 +23,10 @@ Both commands print four lines. The second is empty, and the last contains the l
 On macOS ARM64, publish the same assembly with the matching native build kit and run the executable directly.
 
 ```sh
-neoclr publish -r osx-arm64 bin/neoclr/Echo.dll
+neo publish -r osx-arm64 bin/neoclr/Echo.dll
 bin/neoclr/publish/osx-arm64/Echo "two words" "" café --interpreter
 ```
+
+With the Preview 25 macOS kit, use `neoclr publish` with the same arguments. Existing scripts can keep using that spelling in the development SDK.
 
 See [JIT execution and native publishing](../../docs/jit-execution.md) for kit discovery, target requirements and the Windows command.

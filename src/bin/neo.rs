@@ -8,6 +8,7 @@ use std::{
 const USAGE: &str = "Usage:
   neo build [--project <file.rvnproj>]
   neo run [--project <file.rvnproj>] [--interpreter] [-- <app-argument>...]
+  neo publish -r <RID> <compiled-assembly> [options]
   neo <assembly.dll|assembly.exe|assembly.neox> [-- <app-argument>...]";
 
 fn current_project() -> Result<PathBuf, String> {
@@ -46,6 +47,12 @@ fn run() -> Result<i32, String> {
     let first = args.next().ok_or(USAGE)?;
     if first == "--help" || first == "-h" {
         println!("{USAGE}");
+        return Ok(0);
+    }
+    if first == "publish" {
+        let options: Result<Vec<_>, _> = args.map(|arg| arg.into_string()).collect();
+        let options = options.map_err(|_| "Publish requires UTF-8 arguments")?;
+        neoclr::cli_support::publish("neo", &options)?;
         return Ok(0);
     }
     let exe = env::current_exe().map_err(|e| e.to_string())?;

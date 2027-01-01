@@ -1,8 +1,6 @@
-mod app_dependencies;
 mod debug_terminal;
 mod disassembler;
 mod jit_cli;
-mod publish_cli;
 use neoclr::{ExecutionOptions, StdioConsole, assemble, load};
 use std::{
     env, fs,
@@ -124,9 +122,6 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
     {
         return Ok(vec![USAGE.into()]);
     }
-    if command == "publish" && args.len() == 2 && matches!(args[1].as_str(), "-h" | "--help") {
-        return Ok(vec![publish_cli::USAGE.into()]);
-    }
     if command == "disassemble" {
         return disassembler::execute(args);
     }
@@ -134,7 +129,8 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
         return emit_il(args);
     }
     if command == "publish" {
-        return publish_cli::execute(&args[1..]);
+        neoclr::cli_support::publish("neoclr", &args[1..])?;
+        return Ok(Vec::new());
     }
     let interpreter_prefix = command == "run" && args.get(1).is_some_and(|s| s == "--interpreter");
     let input_index = if interpreter_prefix { 2 } else { 1 };
@@ -356,7 +352,7 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
             .ok_or("Cannot locate runtime installation")?
             .join("../lib");
         if libraries.join("bundle.json").is_file() {
-            installed = jit_cli::load_set(&libraries, &paths[1..], None, None)?;
+            installed = neoclr::cli_support::load_set(&libraries, &paths[1..], None, None)?;
             paths.truncate(1);
             for module in &installed.modules {
                 paths.push(module.to_str().ok_or("Non-UTF-8 library path")?);
@@ -378,7 +374,7 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
             .ok_or("Cannot locate runtime installation")?
             .join("../lib");
         private_modules = paths[1..].iter().map(std::path::PathBuf::from).collect();
-        app_dependencies::extend(
+        neoclr::cli_support::extend_private_modules(
             std::path::Path::new(paths[0]),
             &mut private_modules,
             &libraries,

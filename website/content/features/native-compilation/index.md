@@ -33,9 +33,11 @@ Both engines find shared framework assemblies through `lib/bundle.json` in the i
 To publish on an Apple silicon Mac, install the matching native build kit and Xcode command-line tools. Set `NEOCLR_NATIVE_BUILD_KIT` to the kit directory if installed separately.
 
 ```sh
-neoclr publish -r osx-arm64 bin/neoclr/Echo.dll
+neo publish -r osx-arm64 bin/neoclr/Echo.dll
 bin/neoclr/publish/osx-arm64/Echo "hello world" café
 ```
+
+Echo prints the same two lines when run as a native executable. With the Preview 25 macOS kit, use `neoclr publish` with the same arguments. Existing scripts can also use that spelling with the development SDK.
 
 With an AOT-enabled x64 development SDK, publish the same assembly on GNU/Linux with `neoclr publish -r linux-x64 bin/neoclr/Echo.dll` or in a Windows x64 MSVC developer shell with `neoclr publish -r win-x64 bin/neoclr/Echo.dll`. Run `Echo` or `Echo.exe` from the corresponding `publish/<RID>` directory. Use `-o <directory>` to choose another destination. The published Preview 25 x64 SDKs provide JIT and interpreter execution.
 [Build kit instructions and Windows workflow](https://github.com/marinasundstrom/neoCLR/blob/main/docs/native-poc-bundle.md)

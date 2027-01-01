@@ -1,3 +1,5 @@
+#[doc(hidden)]
+pub mod cli_support;
 mod arrays;
 pub mod dynamic_access;
 // Checked opaque memory views; native backend lowering remains separate.

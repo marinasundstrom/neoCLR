@@ -437,3 +437,31 @@ fn standalone_host_runs_compiled_assembly_with_the_interpreter() {
         "Hello, world!"
     );
 }
+
+#[test]
+fn sdk_and_host_publish_expose_the_same_options() {
+    for (binary, name) in [
+        (env!("CARGO_BIN_EXE_neo"), "neo"),
+        (env!("CARGO_BIN_EXE_neoclr"), "neoclr"),
+    ] {
+        let help = Command::new(binary)
+            .args(["publish", "--help"])
+            .output()
+            .unwrap();
+        assert!(help.status.success());
+        let usage = String::from_utf8(help.stdout).unwrap();
+        assert!(usage.starts_with(&format!("Usage: {name} publish -r ")));
+        for option in ["-o", "--module", "--profile", "--reflection-roots"] {
+            assert!(usage.contains(option));
+        }
+        let invalid = Command::new(binary)
+            .args(["publish", "-r", "invalid-rid", "Echo.dll"])
+            .output()
+            .unwrap();
+        assert!(!invalid.status.success());
+        assert!(
+            String::from_utf8_lossy(&invalid.stderr)
+                .contains("Unsupported publish RID invalid-rid")
+        );
+    }
+}
