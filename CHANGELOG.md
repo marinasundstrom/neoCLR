@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
-- Added invocation-owned file reads, Windows lexical paths and the packaged cryptography provider to the Windows x64 native HTTP build. Added a paired Shipping qualification that runs both collector policies against PostgreSQL with the same compiled Shipping object. Added Windows drive and share path checks and recorded the plan to benchmark the final SDK candidates before publication.
+- Added invocation-owned file reads, Windows lexical paths and the packaged cryptography provider to the Windows x64 native HTTP build. Added a paired Shipping qualification that runs both collector policies against PostgreSQL with the same compiled Shipping object and a pinned Raven compiler staged independently of the MSVC platform output directory. Added Windows drive and share path checks and recorded the plan to benchmark the final SDK candidates before publication.
 
 - Compared [default JIT and paced native Shipping quotes](benchmarks/execution/shipping-aot-profile/jit-quote-macos.md) on macOS ARM64. The eight-client JIT run exposed an array-limit fault during form parsing.
 

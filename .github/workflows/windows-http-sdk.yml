@@ -113,7 +113,7 @@ jobs:
         with:
           arch: x64
       - name: Build Raven compiler
-        run: dotnet build raven-compiler/src/Raven.Compiler/Raven.Compiler.csproj -f net10.0 -p:WarningLevel=0 -p:UseRavenCoreReference=false -p:NeoClrMetadataProject="$PWD/tools/metadata/NeoCLR.Metadata.Experimental/NeoCLR.Metadata.Experimental.csproj"
+        run: dotnet build raven-compiler/src/Raven.Compiler/Raven.Compiler.csproj -f net10.0 -o compiler -p:WarningLevel=0 -p:UseRavenCoreReference=false -p:NeoClrMetadataProject="$PWD/tools/metadata/NeoCLR.Metadata.Experimental/NeoCLR.Metadata.Experimental.csproj"
       - uses: actions/download-artifact@v4
         with:
           name: windows-http-native
@@ -126,7 +126,7 @@ jobs:
         run: |
           mkdir native
           tar xzf native.tar.gz -C native
-          $compiler = "$PWD/raven-compiler/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll"
+          $compiler = "$PWD/compiler/rvnc.dll"
           python scripts/build-native-class-library.py --compiler $compiler --compiler-revision $env:RAVEN_SHA --runtime native/neoclr.exe --output stage/lib --with-postgresql --with-web --with-units
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $env:NeoClrBundleRoot = "$PWD/stage"
