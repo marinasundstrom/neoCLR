@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Widened the website start page to match Raven and removed the development notice from that page. The HTTP example has more room and shows the request and response beneath the code.
+
 - Recorded the proposed [neoCLR package system](docs/design/package-system.md), including independent package, assembly and module identities and restore lookup through the installed framework, local caches and configured feeds.
 
 - `neo build` and `neo run` discover `raven.toml` first and accept an explicit project path. Ordinary samples include manifests alongside their Preview 25 XML projects. See the [Shipping example and format guide](website/content/raven/toml-projects.md).
