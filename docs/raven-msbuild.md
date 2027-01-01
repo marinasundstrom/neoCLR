@@ -5,6 +5,25 @@ standalone MSBuild props/targets. It does not import `Microsoft.NET.Sdk`, declar
 .NET target framework, or require a new Raven compiler build. It uses the installed
 experimental .14 compiler and the matching runtime bundle.
 
+## Development workspace manifests
+
+The native-enabled Raven project driver can load a TOML manifest directly or
+evaluate its MSBuild XML equivalent. Both use the same native SDK resolver for
+core metadata, contract configuration, framework references and runtime helper
+sources. Select the bundle containing `lib/bundle.json` with `NeoClrBundleRoot`.
+TOML dependencies and XML `PackageReference` items name modules in that
+framework set and pin its exact release version. New class-library catalogs
+record that version in `packageVersion`. For a Preview 25 SDK use the matching
+`NeoClrReleaseManifest`; Raven verifies its framework catalog digest.
+No package feed is required.
+
+Raven's Shipping workspace fixture opened equivalent manifests, built a
+program that constructs a Neo.Web HTTP status result, and printed 201 on the
+Preview 25 macOS ARM64 interpreter. Both formats rejected an unavailable version.
+This validation used the development Raven compiler with the released SDK
+artifacts. It covers the small fixture; the full database-backed Shipping
+application has its own integration tests.
+
 ## Raven main development profile (2026-09-30)
 
 Raven main now provides `CompilationOptions.NeoCLR` and the project selector

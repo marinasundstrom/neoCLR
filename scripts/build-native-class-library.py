@@ -117,7 +117,10 @@ def main():
         artifacts.extend(sorted((output / documentation[name]['markdown']).rglob('*')))
     artifacts = [path for path in artifacts if path.is_file()]
     # Publish the manifest last. An interrupted/failed build directory is not a completed bundle.
-    manifest = dict(version=1, kind='native-source-core-class-library', assemblyNames=list(names),
+    metadata = json.loads(subprocess.check_output(
+        ['cargo', 'metadata', '--locked', '--offline', '--no-deps', '--format-version', '1'], cwd=ROOT))
+    package_version = next(package['version'] for package in metadata['packages'] if package['name'] == 'neoclr')
+    manifest = dict(version=1, packageVersion=package_version, kind='native-source-core-class-library', assemblyNames=list(names),
                     objectAssembly='System.Runtime', runtimeSeed=seed.name, projectConfiguration=configuration_path.name,
                     documentation=documentation,
                     files={path.relative_to(output).as_posix(): sha(path) for path in artifacts})
