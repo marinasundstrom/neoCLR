@@ -748,7 +748,7 @@ int32_t neoclr_string_compare_ordinal_v1(const neoclr_aot_text *left,
 
 
 static int path_separator(unsigned char value, int windows) {
-    return value == '/' || (windows && value == 92);
+    return value == '/' || (windows && value == '\\');
 }
 
 static int path_drive(const unsigned char *bytes, uint64_t length) {
@@ -756,28 +756,31 @@ static int path_drive(const unsigned char *bytes, uint64_t length) {
         ((bytes[0] >= 'a' && bytes[0] <= 'z') || (bytes[0] >= 'A' && bytes[0] <= 'Z'));
 }
 
-static uint64_t path_component_end(const neoclr_aot_text *path, uint64_t start) {
-    while (start < path->length && !path_separator(path->bytes[start], 1)) start++;
+static uint64_t path_component_end(const neoclr_aot_text *path, uint64_t start, int verbatim) {
+    while (start < path->length && path->bytes[start] != '\\' &&
+           (verbatim || path->bytes[start] != '/')) start++;
     return start;
 }
 
-/* A Windows drive, UNC share, or device prefix has no file-name component. */
+/* Match the host path prefix removed by System.IO.Path.GetFileName. */
 static uint64_t windows_path_prefix(const neoclr_aot_text *path) {
     const unsigned char *s = path->bytes;
     uint64_t n = path->length;
     if (path_drive(s, n)) return 2;
     if (n < 3 || !path_separator(s[0], 1) || !path_separator(s[1], 1)) return 0;
     uint64_t server = 2;
-    if (n >= 4 && (s[2] == '?' || s[2] == '.') && path_separator(s[3], 1)) {
-        if (s[2] == '?' && n >= 8 && !memcmp(s + 4, "UNC", 3) && path_separator(s[7], 1))
-            server = 8;
-        else if (s[2] == '?' && path_drive(s + 4, n - 4)) return 6;
-        else return path_component_end(path, 4);
+    int verbatim = n >= 4 && !memcmp(s, "\\\\?\\", 4);
+    if (verbatim) {
+        if (n >= 8 && !memcmp(s + 4, "UNC\\", 4)) server = 8;
+        else return path_component_end(path, 4, 1);
+    } else if (n >= 4 && s[2] == '.' && path_separator(s[3], 1)) {
+        return path_component_end(path, 4, 0);
     }
-    uint64_t end = path_component_end(path, server);
-    if (end == server || end == n) return 0;
-    uint64_t share = path_component_end(path, end + 1);
-    return share == end + 1 ? 0 : share;
+    uint64_t end = path_component_end(path, server, verbatim);
+    if (end == n) return verbatim ? n : 0;
+    uint64_t share = path_component_end(path, end + 1, verbatim);
+    if (share == end + 1 || end == server) return verbatim ? end : 0;
+    return share;
 }
 
 static int32_t path_combine(const neoclr_aot_text *left, const neoclr_aot_text *right,
@@ -798,7 +801,7 @@ static int32_t path_combine(const neoclr_aot_text *left, const neoclr_aot_text *
     neoclr_aot_text *text = storage;
     text->length = length;
     memcpy(text->bytes, left->bytes, (size_t)left->length);
-    if (separator) text->bytes[left->length] = windows ? 92 : '/';
+    if (separator) text->bytes[left->length] = windows ? '\\' : '/';
     memcpy(text->bytes + left->length + separator, right->bytes, (size_t)right->length);
     *output = text;
     return NEOCLR_AOT_FAULT_NONE;
