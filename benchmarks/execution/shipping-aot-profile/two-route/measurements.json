@@ -1,0 +1,64 @@
+[
+  {
+    "run": "1-dotnet",
+    "elapsed": 29.502804125,
+    "cpu": 49.716209,
+    "bytes": 19134552,
+    "verified": true,
+    "CoreCompile": 1.682,
+    "IlcCompile": 22.543,
+    "LinkNative": 2.579,
+    "restore": 3.282186875,
+    "ilc_progress_elapsed": {},
+    "ilc_object_write": "00:00:05.4187888"
+  },
+  {
+    "run": "2-neo",
+    "elapsed": 525.3698637919999,
+    "cpu": 407.465061,
+    "bytes": 66348488,
+    "verified": true,
+    "pre_backend": 262.47969825,
+    "backend_setup": 91.421874208,
+    "lower": 158.207575334,
+    "host_link": 3.246548,
+    "bodies": 10067,
+    "compiler": 516.110072,
+    "selection_report_sha256": "c00d985c3a4f510dc3840d52a14fa0bf4d886dd587ee7f39cad3689742641dbf"
+  },
+  {
+    "run": "3-neo",
+    "elapsed": 566.669748292,
+    "cpu": 414.855152,
+    "bytes": 66348488,
+    "verified": true,
+    "pre_backend": 261.494630375,
+    "backend_setup": 127.409066375,
+    "lower": 159.296826208,
+    "host_link": 6.573192,
+    "bodies": 10067,
+    "compiler": 553.75841,
+    "managed_build": 13.238025666999999,
+    "rebuild_identical": true,
+    "selection_report_sha256": "c00d985c3a4f510dc3840d52a14fa0bf4d886dd587ee7f39cad3689742641dbf"
+  },
+  {
+    "run": "4-dotnet",
+    "elapsed": 55.073133750000004,
+    "cpu": 71.54277300000001,
+    "bytes": 19134552,
+    "verified": true,
+    "CoreCompile": 3.889,
+    "IlcCompile": 41.097,
+    "LinkNative": 4.158,
+    "restore": 7.333646417,
+    "ilc_progress_elapsed": {
+      "ILC: Scanning": 9.878742667,
+      "ILC: Compiling": 26.607634042,
+      "ILC: Writing": 41.503620958,
+      "ILC: Emitting debug information": 46.371162917,
+      "ILC: Done writing object file": 50.414991667
+    },
+    "ilc_object_write": "00:00:08.9284336"
+  }
+]

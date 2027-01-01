@@ -1,0 +1,16 @@
+--- a/extensions/Neo.Web/src/Neo.Web/Neo/Web/EndpointRegistration.rvn
++++ b/extensions/Neo.Web/src/Neo.Web/Neo/Web/EndpointRegistration.rvn
+@@ -70,0 +71,2 @@
++    private var preparePipeline: Optional<() -> unit> = None
++
+@@ -72 +74,4 @@
+-        if filters is null { filters = ArrayList<EndpointFilter>() }
++        if filters is null {
++            filters = ArrayList<EndpointFilter>()
++            preparePipeline = Some(BuildFilterPipeline)
++        }
+@@ -76,0 +82,4 @@
++        if let Some(prepare) = preparePipeline { prepare() }
++    }
++
++    private func BuildFilterPipeline() {

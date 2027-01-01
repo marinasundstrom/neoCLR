@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 2,
+  "types": [],
+  "modules": [
+    {"assembly": "Quote", "name": "", "retain": ["customAttributes"]}
+  ]
+}

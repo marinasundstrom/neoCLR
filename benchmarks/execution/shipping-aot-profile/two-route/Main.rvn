@@ -1,0 +1,63 @@
+import System.*
+import System.Collections.*
+import System.Concurrency.Tasks.*
+import System.Data.PostgreSql.*
+import System.Data.Sql.*
+import System.Globalization.*
+import System.Optional.*
+import System.Result.*
+import System.Web.Http.*
+import Neo.DependencyInjection.*
+import Neo.Web.*
+import Neo.Web.Http.*
+import Neo.Web.HttpContext
+
+class HtmlPage : HttpResult {
+    val StatusCode: int
+    private val body: string
+
+    init(status: int, body: string) {
+        StatusCode = status
+        self.body = body
+    }
+
+    func ExecuteAsync(context: HttpContext) -> Task<Result<unit, WebError>> {
+        let content = HttpStringContent.Create(body, MediaType.Parse("text/html; charset=utf-8")!)!
+        context.Response.Respond((HttpStatusCode)StatusCode, content)
+        return Task.FromResult<Result<unit, WebError>>(Result<unit, WebError>.Ok(()))
+    }
+}
+
+func Home() -> HtmlPage =>
+    HtmlPage(200, "<h1>Parcel quote</h1><form action='/quote' method='post'><input name='country'><input name='weight'><button>Quote</button></form>")
+
+async func Calculate(request: HttpServerRequest, rates: SqlDatabase) -> Task<HtmlPage> {
+    let Ok(form) = await request.ReadForm() else { return HtmlPage(400, "") }
+    let Some(country) = form.GetSingle("country") else { return HtmlPage(400, "") }
+    let Some(weight) = form.GetSingle("weight") else { return HtmlPage(400, "") }
+    let Ok(kg) = Decimal.Parse(weight, Culture.Invariant) else { return HtmlPage(400, "") }
+    use connection = (await rates.Open())!
+    let parameters = ArrayList<SqlValue>()
+    parameters.Add(SqlValue.Text(country))
+    let rows = (await connection.Execute(SqlStatement("SELECT price_per_kg, currency_code FROM shipping_rates WHERE country_code = $1", parameters)))!
+    if rows.Count == 0 { return HtmlPage(404, "") }
+    let rate = Decimal.Parse(rows.Row(0).RequiredText("price_per_kg")!, Culture.Invariant)!
+    let currency = rows.Row(0).RequiredText("currency_code")!
+    return HtmlPage(200, "<p>" + (kg * rate).ToString("F2", Culture.Invariant) + " " + currency + "</p>")
+}
+
+async func Main(args: string[]) -> Task<int> {
+    if args.Length != 1 { return 1 }
+    let Ok(port) = Int32.Parse(args[0]) else { return 1 }
+    use builder = WebApplication.CreateBuilder()
+    builder.Services.ConfigureWebServer(options => {
+        options.Address = "127.0.0.1"
+        options.Port = port
+    })!
+    builder.Services.AddSingleton<SqlDatabase>(PostgresDatabase("127.0.0.1", "shipping", "postgres", 5432, 5000))!
+    use app = builder.Build()!
+    app.MapGet("/", Home)!
+    app.MapPost("/quote", Calculate)!
+    let outcome = await app.RunAsync()
+    return if outcome is Ok(_) { 0 } else { 1 }
+}

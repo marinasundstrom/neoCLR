@@ -1,0 +1,218 @@
+{
+  "controlCommit": "f72b1b43d117c2b66c561161122ac08fb0bc6feb",
+  "indexedCommit": "b4e0e47f0ad27263714390c2af49c81af9c834de",
+  "host": "Apple M1, macOS ARM64",
+  "profile": "macos-arm64-http-v1",
+  "httpHeapBytes": 16777216,
+  "managedInputManifest": "publish.json",
+  "runs": [
+    {
+      "run": "1-control",
+      "elapsed": 1178.80954075,
+      "cpu": 737.738688,
+      "phases": [
+        [
+          "toolchain",
+          0.036622
+        ],
+        [
+          "toolchain",
+          0.017875
+        ],
+        [
+          "toolchain",
+          0.024203
+        ],
+        [
+          "native-compilation",
+          1161.576411
+        ],
+        [
+          "native-kernel-build",
+          0.428334
+        ],
+        [
+          "native-crypto-build",
+          0.191756
+        ],
+        [
+          "native-tls-build",
+          0.257676
+        ],
+        [
+          "native-filewatch-build",
+          0.235698
+        ],
+        [
+          "host-compile-link",
+          6.544192
+        ],
+        [
+          "dependency-check",
+          0.048482
+        ]
+      ],
+      "report_sha256": "a1491e53615ffa75e94e72b005d5128d688f6a700102db705d1a20da541a03c3",
+      "compiler_sha256": "577ce7fcb776e17142a22075261d7e9edc7865c8800cf7a1a5be0a1dfda40b1e",
+      "exe_bytes": 100414744,
+      "object_bytes": 122953088,
+      "quote": "3f7f85e2e75a9d45ba2ee954a507e1a52f0c483e9ae0b42b07df76623d787cef"
+    },
+    {
+      "run": "2-indexed",
+      "elapsed": 847.419612042,
+      "cpu": 609.583111,
+      "phases": [
+        [
+          "toolchain",
+          0.026545
+        ],
+        [
+          "toolchain",
+          0.031214
+        ],
+        [
+          "toolchain",
+          0.017452
+        ],
+        [
+          "native-compilation",
+          836.280045
+        ],
+        [
+          "native-kernel-build",
+          0.367173
+        ],
+        [
+          "native-crypto-build",
+          0.107265
+        ],
+        [
+          "native-tls-build",
+          0.234369
+        ],
+        [
+          "native-filewatch-build",
+          0.161943
+        ],
+        [
+          "host-compile-link",
+          4.423734
+        ],
+        [
+          "dependency-check",
+          0.109622
+        ]
+      ],
+      "report_sha256": "a1491e53615ffa75e94e72b005d5128d688f6a700102db705d1a20da541a03c3",
+      "compiler_sha256": "2a174485560c4331190dfb16695239fbf331c7491b4b404115815d5acb61307f",
+      "exe_bytes": 100414744,
+      "object_bytes": 122953088,
+      "quote": "3f7f85e2e75a9d45ba2ee954a507e1a52f0c483e9ae0b42b07df76623d787cef"
+    },
+    {
+      "run": "3-indexed",
+      "elapsed": 620.8881061249999,
+      "cpu": 516.962945,
+      "phases": [
+        [
+          "toolchain",
+          0.011703
+        ],
+        [
+          "toolchain",
+          0.025608
+        ],
+        [
+          "toolchain",
+          0.030911
+        ],
+        [
+          "native-compilation",
+          614.473866
+        ],
+        [
+          "native-kernel-build",
+          0.21024
+        ],
+        [
+          "native-crypto-build",
+          0.078723
+        ],
+        [
+          "native-tls-build",
+          0.11812
+        ],
+        [
+          "native-filewatch-build",
+          0.085731
+        ],
+        [
+          "host-compile-link",
+          2.132727
+        ],
+        [
+          "dependency-check",
+          0.029062
+        ]
+      ],
+      "report_sha256": "a1491e53615ffa75e94e72b005d5128d688f6a700102db705d1a20da541a03c3",
+      "compiler_sha256": "2a174485560c4331190dfb16695239fbf331c7491b4b404115815d5acb61307f",
+      "exe_bytes": 100414744,
+      "object_bytes": 122953088,
+      "quote": "3f7f85e2e75a9d45ba2ee954a507e1a52f0c483e9ae0b42b07df76623d787cef"
+    },
+    {
+      "run": "4-control",
+      "elapsed": 526.527650333,
+      "cpu": 473.186723,
+      "phases": [
+        [
+          "toolchain",
+          0.00786
+        ],
+        [
+          "toolchain",
+          0.008308
+        ],
+        [
+          "toolchain",
+          0.008021
+        ],
+        [
+          "native-compilation",
+          519.163052
+        ],
+        [
+          "native-kernel-build",
+          0.166085
+        ],
+        [
+          "native-crypto-build",
+          0.082622
+        ],
+        [
+          "native-tls-build",
+          0.190373
+        ],
+        [
+          "native-filewatch-build",
+          0.136251
+        ],
+        [
+          "host-compile-link",
+          2.527352
+        ],
+        [
+          "dependency-check",
+          0.03013
+        ]
+      ],
+      "report_sha256": "a1491e53615ffa75e94e72b005d5128d688f6a700102db705d1a20da541a03c3",
+      "compiler_sha256": "577ce7fcb776e17142a22075261d7e9edc7865c8800cf7a1a5be0a1dfda40b1e",
+      "exe_bytes": 100414744,
+      "object_bytes": 122953088,
+      "quote": "3f7f85e2e75a9d45ba2ee954a507e1a52f0c483e9ae0b42b07df76623d787cef"
+    }
+  ]
+}
