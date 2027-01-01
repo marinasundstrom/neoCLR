@@ -569,6 +569,20 @@ func `Invalid namespace bindings and duplicate expanded names reject`() -> Resul
     return Assert.Equal("one", scoped.Elements()[1].Name.NamespaceUri)
 }
 
+func `XML indentation respects mixed text and inherited xml space`() -> Result<unit, TestFailure> {
+    let declaration = "<?xml version=\"1.0\"?>"
+    let source = "<root><a><b/></a><p><b/> tail &amp; é</p><w> \n<x/>\t</w></root>"
+    let doc = XmlSerializer.DeserializeDocument(declaration + source)!
+    let pretty = "<root>\n  <a>\n    <b/>\n  </a>\n  <p><b/> tail &amp; é</p>\n  <w> \n<x/>\t</w>\n</root>"
+    Assert.Equal(declaration + source, XmlSerializer.SerializeDocument(doc, false)!)?
+    Assert.Equal(pretty, doc.Root.ToXmlString()!)?
+    Assert.Equal(declaration + "\n" + pretty, XmlSerializer.SerializeDocument(doc, true)!)?
+    Assert.Equal("<a>\n    <b/>\n</a>", doc.Root.Element("a")!.ToXmlString(indentSize: 4)!)?
+    let preserve = XmlSerializer.DeserializeDocument("<r xml:space=\"preserve\"><a><b/></a><c xml:space=\"default\"><x/></c></r>")!
+    Assert.Equal("<a><b/></a>", preserve.Root.Element("a")!.ToXmlString(true)!)?
+    return Assert.Equal("<r xml:space=\"preserve\"><a><b/></a><c xml:space=\"default\">\n    <x/>\n  </c></r>", XmlSerializer.SerializeNode(preserve.Root, true)!)
+}
+
 func Main() -> int {
     let suite = TestSuite()
     suite.Add("xml.xpath", "XPath selects ordered children and attributes by expanded name", `XPath selects ordered children and attributes by expanded name`)
@@ -586,6 +600,7 @@ func Main() -> int {
     suite.Add("xml.name", "Expanded XML names survive namespace scope changes and serialization", `Expanded XML names survive namespace scope changes and serialization`)
     suite.Add("xml.namespace.errors", "Invalid namespace bindings and duplicate expanded names reject", `Invalid namespace bindings and duplicate expanded names reject`)
     suite.Add("xml.tree.construct", "Nested construction preserves order and adopts detached children only on success", `Nested construction preserves order and adopts detached children only on success`)
+    suite.Add("xml.indent", "XML indentation respects mixed text and inherited xml space", `XML indentation respects mixed text and inherited xml space`)
     suite.Add("xml.document.nodes", "Documents preserve declarations and expose ordered mixed nodes", `Documents preserve declarations and expose ordered mixed nodes`)
     suite.Add("xml.document.errors", "XML declaration grammar and document limits are checked", `XML declaration grammar and document limits are checked`)
     suite.Add("xml.tree.attributes", "Attribute enumeration snapshots names and decoded values in insertion order", `Attribute enumeration snapshots names and decoded values in insertion order`)

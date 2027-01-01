@@ -1,0 +1,110 @@
+module System.Web.Html
+
+import System.*
+import System.Collections.*
+import System.IO.*
+import System.Result.*
+
+// A streamed element may receive text after its last child. Delay layout until
+// its root closes so that later text can still suppress inserted whitespace.
+internal class HtmlLayoutFrame {
+    val Name: string
+    val Parent: HtmlLayoutFrame?
+    val Depth: int
+    var FormatChildren: bool
+    var HasChildren = false
+    var Preserve: bool
+
+    init(name: string, parent: HtmlLayoutFrame?, depth: int, preserve: bool) {
+        Name = name
+        Parent = parent
+        Depth = depth
+        FormatChildren = CanContainBlocks(name)
+        Preserve = preserve || name == "pre" || name == "textarea"
+    }
+
+    private static func CanContainBlocks(name: string) -> bool => match name {
+        "html" or "head" or "body" or "main" or "section" or "article" or "aside" or "nav" or "header" or "footer" or "div" or "form" or "ul" or "ol" or "dl" or "table" or "thead" or "tbody" or "tfoot" or "tr" or "select" or "optgroup" or "fieldset" or "blockquote" or "li" or "td" or "th" => true
+        _ => false
+    }
+
+    func ObserveChild(name: string) {
+        HasChildren = true
+        if CanContainBlocks(name) { return }
+        match name {
+            "p" or "h1" or "h2" or "h3" or "h4" or "h5" or "h6" or "pre" or "dt" or "dd" or "option" or "hr" or "meta" or "link" or "title" => return
+            _ => FormatChildren = false
+        }
+    }
+}
+
+internal union HtmlLayoutEvent {
+    case Start(frame: HtmlLayoutFrame)
+    case Attribute(name: string, value: string)
+    case Text(value: string)
+    case End(frame: HtmlLayoutFrame)
+}
+
+internal class HtmlIndentBuffer {
+    private val indentSize: int
+
+    init(indentSize: int) { self.indentSize = indentSize }
+
+    private val frames = ArrayList<HtmlLayoutFrame>()
+    private var events = ArrayList<HtmlLayoutEvent>()
+    val IsOpen: bool => frames.Count > 0
+    var PreserveNext = false
+
+    func Start(name: string) {
+        var parent: HtmlLayoutFrame? = null
+        if IsOpen {
+            let outer = frames[frames.Count - 1]
+            outer.ObserveChild(name)
+            parent = outer
+        }
+        let frame = HtmlLayoutFrame(name, parent, frames.Count, PreserveNext)
+        PreserveNext = false
+        events.Add(HtmlLayoutEvent.Start(frame))
+        frames.Add(frame)
+    }
+
+    func Attribute(name: string, value: string) { events.Add(HtmlLayoutEvent.Attribute(name, value)) }
+
+    func Text(value: string) {
+        frames[frames.Count - 1].Preserve = true
+        events.Add(HtmlLayoutEvent.Text(value))
+    }
+
+    func End(output: SyncOutputStream) -> Result<unit, StreamError> {
+        let i = frames.Count - 1
+        events.Add(HtmlLayoutEvent.End(frames[i]))
+        frames.RemoveAt(i)
+        if IsOpen { return Ok(()) }
+        let writer = HtmlWriter(output, false)
+        for item in events {
+            match item {
+                HtmlLayoutEvent.Start(let frame) => {
+                    if frame.Parent is HtmlLayoutFrame parent {
+                        if parent.Preserve { frame.Preserve = true }
+                        if parent.FormatChildren && !parent.Preserve { NewLine(writer, frame.Depth)? }
+                    }
+                    writer.StartElement(frame.Name)?
+                }
+                HtmlLayoutEvent.Attribute(let name, let value) => { writer.WriteAttribute(name, value)? }
+                HtmlLayoutEvent.Text(let value) => { writer.WriteText(value)? }
+                HtmlLayoutEvent.End(let frame) => {
+                    if frame.HasChildren && frame.FormatChildren && !frame.Preserve { NewLine(writer, frame.Depth)? }
+                    writer.EndElement()?
+                }
+            }
+        }
+        events = ArrayList<HtmlLayoutEvent>()
+        return Ok(())
+    }
+
+    private func NewLine(writer: HtmlWriter, depth: int) -> Result<unit, StreamError> {
+        writer.WriteText("\n")?
+        for i in 0..depth { for column in 0..indentSize { writer.WriteText(" ")? } }
+        return Ok(())
+    }
+}

@@ -60,3 +60,37 @@ func `Rejected subtrees leave the writer usable and stream failures are reported
     stream.Close()
     return Assert.True(writer.WriteNode(HtmlText("text")) is Failure(HtmlWriteError.Stream(StreamError.Closed)), "A closed stream reports failure")
 }
+
+[Test]
+func `Indented HTML preserves inline boundaries mixed text and preformatted descendants`() -> Result<unit, TestFailure> {
+    let source = "<main><p><b>New</b> York &amp; tea</p><div><span>A</span><span>B</span></div><pre>  <div><p>x</p></div>\n</pre><textarea>  é\n</textarea></main>"
+    let element = HtmlDocument.Parse(source)!.Root
+    Assert.Equal(source, element.ToHtmlString()!)?
+    // Textarea is phrasing content, so this parent with an inline child stays compact.
+    Assert.Equal(source, element.ToHtmlString(indent: true)!)?
+    let structure = HtmlDocument.Parse("<main><section><p>A</p><div></div></section><pre><div><p>x</p></div></pre></main>")!.Root
+    Assert.Equal("<main>\n  <section>\n    <p>A</p>\n    <div></div>\n  </section>\n  <pre><div><p>x</p></div></pre>\n</main>", structure.ToHtmlString()!)?
+    Assert.Equal("<section>\n    <p>A</p>\n    <div></div>\n</section>", structure.Element("section")!.ToHtmlString(indentSize: 4)!)?
+    let pre = structure.Element("pre")!
+    Assert.Equal("<div><p>x</p></div>", pre.Element("div")!.ToHtmlString(true)!)?
+    let spaced = HtmlDocument.Parse("<div> \n <p>a</p>\t<p>b</p> </div>")!.Root
+    return Assert.Equal(spaced.ToHtmlString(false)!, spaced.ToHtmlString()!)
+}
+
+[Test]
+func `A streamed HTML root waits for later text before indenting children`() -> Result<unit, TestFailure> {
+    let stream = MemoryStream()
+    let writer = HtmlWriter(stream, indent: true)
+    writer.StartElement("main")!
+    writer.StartElement("section")!
+    writer.WriteNode(HtmlDocument.Parse("<div><p>x</p></div>")!.Root)!
+    writer.WriteText(" tail ")!
+    writer.EndElement()!
+    writer.StartElement("hr")!
+    writer.EndElement()!
+    writer.EndElement()!
+    stream.Seek(0)!
+    let reader = SyncStreamReader.Create(stream)
+    let text = reader.ReadToEnd(1024)!
+    return Assert.Equal("<main>\n  <section><div><p>x</p></div> tail </section>\n  <hr>\n</main>", text)
+}

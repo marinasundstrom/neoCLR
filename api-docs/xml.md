@@ -178,7 +178,7 @@ expression.
 | `SetElementValue(name, value)` | Set the first matching child's text or append a new child. Passing null removes the first match. |
 | `Attributes() -> Sequence<XmlAttribute>` | Enumerate this element’s attributes in insertion order. Each [XmlAttribute](/docs/api/System/Data/Xml/XmlAttribute/) exposes read-only `Name: XmlName` and decoded `Value: string`. |
 | `SetAttributeValue(name, value)` and `AttributeValue(name)` | Insert, update, remove with null, or read the logical value as Optional. Empty strings are present. |
-| `element.ToXmlString()` or `XmlSerializer.SerializeNode(element)` | Write one compact element tree using UTF-8 byte accounting and escaping. Serialize and SerializeToUtf8Bytes also accept elements. |
+| `element.ToXmlString()` or `XmlSerializer.SerializeNode(element)` | Write one element tree with two spaces per level, LF line endings and no trailing newline. Use `indentSize: 4` for four spaces or `indent: false` for compact XML. Formatting preserves mixed content and honors inherited `xml:space`. Serialize and SerializeToUtf8Bytes also accept elements. |
 | `XmlSerializer.DeserializeNode(text)` | Return one editable element tree. Deserialize&lt;XmlElement&gt; also accepts the existing strict UTF-8 byte entry point. |
 
 To inspect an element with unknown attribute names, iterate the snapshot.
@@ -569,9 +569,11 @@ and whitespace inside the delimiters. The version must be 1.0. Optional
 
 `DeserializeDocument(text)` accepts one root and an optional declaration
 at the start of the input. `SerializeDocument(document)` writes the declaration
-only when present. Whitespace between the declaration and root is discarded.
-The 1,024-byte limit includes both. Typed `Deserialize<XmlDocument>` and
-`SerializeToUtf8Bytes` use the same contract. The element-only entry points
+only when present and adds a line break before the root by default. Pass
+`indent: false` for compact output. Parsing discards whitespace between the
+declaration and root.
+The 1,024-byte limit includes the declaration and formatting. The general
+`XmlSerializer.Serialize` and `SerializeToUtf8Bytes` data APIs use compact output. The element-only entry points
 continue to read and write a bare root.
 
 ## Register an element converter

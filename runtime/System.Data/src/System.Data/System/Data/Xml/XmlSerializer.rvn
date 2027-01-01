@@ -29,18 +29,27 @@ public union XmlError {
 /// Reads and writes UTF-8 XML for editable element trees, scalars and flat objects.
 /// Documents are limited to 1024 bytes. Element trees support attributes and mixed content.
 public static class XmlSerializer {
-    /// Serializes an editable tree as compact XML, up to 1024 UTF-8 bytes and 32 element levels.
-    static func SerializeNode(element: XmlElement) -> Result<string, XmlLimitError> {
+    /// Serializes an editable tree as indented XML, up to 1024 UTF-8 bytes and 32 element levels.
+    static func SerializeNode(element: XmlElement) -> Result<string, XmlLimitError> => SerializeNode(element, true, 2)
+
+    /// Writes element-only content on indented lines when requested. Existing character data is preserved.
+    static func SerializeNode(element: XmlElement, indent: bool = true, indentSize: int = 2) -> Result<string, XmlLimitError> {
         let output = StringBuilder()
-        element.Write(output, 1)?
+        element.Write(output, 1, null, indent, indent && element.InheritedPreserve(), indentSize)?
         return Ok(output.ToString())
     }
 
     /// Writes the optional declaration followed by the root, within the document byte limit.
-    static func SerializeDocument(document: XmlDocument) -> Result<string, XmlLimitError> {
+    static func SerializeDocument(document: XmlDocument) -> Result<string, XmlLimitError> => SerializeDocument(document, true, 2)
+
+    /// Writes the declaration and root on separate lines when indentation is enabled.
+    static func SerializeDocument(document: XmlDocument, indent: bool = true, indentSize: int = 2) -> Result<string, XmlLimitError> {
         let output = StringBuilder()
-        if document.Declaration is XmlDeclaration declaration { output.Append(declaration.Text) }
-        document.Root.Write(output, 1)?
+        if document.Declaration is XmlDeclaration declaration {
+            output.Append(declaration.Text)
+            if indent { output.Append("\n") }
+        }
+        document.Root.Write(output, 1, null, indent, false, indentSize)?
         return Ok(output.ToString())
     }
 
@@ -88,13 +97,13 @@ public static class XmlSerializer {
         if XmlSerializerOptions.Find(options, value.GetType()) is XmlConversion conversion {
             let root = XmlElement.Create(conversion.RootName)
             conversion.Adapter.Write(root, value).MapError(reason => XmlSerializeError.From(reason))?
-            return SerializeNode(root).MapError(reason => XmlSerializeError.From(reason))
+            return SerializeNode(root, false).MapError(reason => XmlSerializeError.From(reason))
         }
         if value is XmlDocument document {
-            return SerializeDocument(document).MapError(reason => XmlSerializeError.From(reason))
+            return SerializeDocument(document, false).MapError(reason => XmlSerializeError.From(reason))
         }
         if value is XmlElement element {
-            return SerializeNode(element).MapError(reason => XmlSerializeError.From(reason))
+            return SerializeNode(element, false).MapError(reason => XmlSerializeError.From(reason))
         }
         let type = value.GetType()
         if Scalar(type) {
@@ -106,11 +115,11 @@ public static class XmlSerializer {
             let collection = XmlCollectionMapping.Create(type, 1, options).MapError(reason => XmlSerializeError.From(reason))?
             let root = XmlElement.Create(collection.RootName)
             collection.Write(root, value, collection.ItemName, XmlWriteBudget())?
-            return SerializeNode(root).MapError(reason => XmlSerializeError.From(reason))
+            return SerializeNode(root, false).MapError(reason => XmlSerializeError.From(reason))
         }
         let mapping = XmlObjectMapping.Create(type, 1, options).MapError(reason => XmlSerializeError.From(reason))?
         let dto = mapping.WriteAs(value, mapping.RootName, XmlWriteBudget())?
-        return SerializeNode(dto).MapError(reason => XmlSerializeError.From(reason))
+        return SerializeNode(dto, false).MapError(reason => XmlSerializeError.From(reason))
     }
 
     /// Returns independent UTF-8 bytes without a byte order mark.

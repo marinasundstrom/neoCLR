@@ -973,8 +973,10 @@ The reader accepts one explicitly nested root, an optional HTML doctype, void el
 
 ## Writing HTML fragments (development)
 
-`System.Web.Html.HtmlWriter(output: SyncOutputStream)` writes UTF-8 directly to a
-borrowed destination. It keeps the names of open elements so that `EndElement()`
+`System.Web.Html.HtmlWriter(output)` writes UTF-8 to a borrowed destination.
+The default buffers each open root and indents structural children by two spaces
+per level. Pass `indentSize: 4` for four spaces. Pass `indent: false` for compact
+output that streams directly to the destination. It keeps the names of open elements so that `EndElement()`
 can close the innermost one. The caller flushes or closes the destination.
 
 | Member | Contract |
@@ -1015,7 +1017,7 @@ partial fragment. Publish a cache entry only after the complete render succeeds.
 ```raven
 func Render(output: SyncOutputStream) -> Result<unit, StreamError> {
     let page = "# Café & 茶\n\nRead [the <guide>](/read?q=茶&page=1)\non this page."
-    return MarkdownRenderer.Render(page, HtmlWriter(output))
+    return MarkdownRenderer.Render(page, HtmlWriter(output, indent: false))
 }
 ```
 

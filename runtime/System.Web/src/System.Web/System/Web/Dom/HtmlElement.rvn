@@ -15,6 +15,9 @@ public sealed interface HtmlElement : HtmlNode permits HtmlElementView {
     /// Serializes this element as an HTML fragment with the writer’s escaping and a 65536-byte output limit.
     func ToHtmlString() -> Result<string, HtmlWriteError>
 
+    /// Adds display indentation around structural children when requested.
+    func ToHtmlString(indent: bool = true, indentSize: int = 2) -> Result<string, HtmlWriteError>
+
     /// Copies this element and its descendants into an independent tree and returns its typed root.
     /// The original tree is unchanged. Keeping the copy does not keep the original tree alive.
     func Detach() -> HtmlElement

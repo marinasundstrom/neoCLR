@@ -17,7 +17,7 @@ func Main() -> int {
             let edit = watch.ElapsedTicks
             let objects = Allocations() - before
             watch.Restart()
-            let html = menu.ToHtmlString()!
+            let html = menu.ToHtmlString(indent: false)!
             watch.Stop()
             let render = watch.ElapsedTicks
             if !html.ContainsOrdinal("France &amp; Monaco") { Panic("Missing edit") }

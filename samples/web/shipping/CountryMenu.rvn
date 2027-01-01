@@ -76,7 +76,7 @@ class CountryMenuTemplate {
             i += 1
         }
         let menu = HtmlElement.Create(Menu.Name, AttributeArray(Menu.Attributes()), children)!
-        return menu.ToHtmlString()!
+        return menu.ToHtmlString(indent: false)!
     }
 
     private static func AttributeArray(values: Sequence<HtmlAttribute>) -> HtmlAttribute[] {

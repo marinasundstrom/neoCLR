@@ -6,6 +6,7 @@ import System.Collections.*
 import System.IO.*
 import System.Text.*
 import System.Result.*
+import System.Optional.*
 
 /// Describes a rejected node or an output stream failure.
 public union HtmlWriteError {
@@ -17,12 +18,20 @@ public union HtmlWriteError {
 public class HtmlWriter {
     private val output: SyncOutputStream
     private val elements: ArrayList<string> = ArrayList<string>()
+    private val layout: HtmlIndentBuffer?
     private var startOpen = false
     private var voidElement = false
 
     /// Borrows the destination. The caller retains responsibility for flushing and closing it.
     init(output: SyncOutputStream) {
         self.output = output
+        layout = HtmlIndentBuffer(2)
+    }
+
+    /// Indented display uses LF and indentSize spaces per level. A streamed root is buffered until EndElement closes it.
+    init(output: SyncOutputStream, indent: bool = true, indentSize: int = 2) {
+        self.output = output
+        if indent { layout = HtmlIndentBuffer(indentSize) } else { layout = null }
     }
 
     private static func ValidName(name: string) -> bool {
@@ -47,6 +56,16 @@ public class HtmlWriter {
     func WriteNode(node: HtmlNode) -> Result<unit, HtmlWriteError> {
         if voidElement { return Failure(HtmlWriteError.InvalidNode("A void element cannot have content")) }
         ValidateNode(node, 1)?
+        if layout is HtmlIndentBuffer buffer && node is HtmlElement element {
+            var parent = element.ParentElement
+            while parent is Some(let ancestor) {
+                if ancestor.Name == "pre" || ancestor.Name == "textarea" {
+                    buffer.PreserveNext = true
+                    break
+                }
+                parent = ancestor.ParentElement
+            }
+        }
         return WriteValidated(node).MapError(error => HtmlWriteError.Stream(error))
     }
 
@@ -92,6 +111,13 @@ public class HtmlWriter {
     func StartElement(name: string) -> Result<unit, StreamError> {
         if !ValidName(name) { Panic("Expected a lowercase ASCII HTML name") }
         if IsRaw(name) { Panic("Raw HTML content is unsupported") }
+        if layout is HtmlIndentBuffer buffer {
+            if voidElement { Panic("A void element cannot have content") }
+            buffer.Start(name)
+            startOpen = true
+            voidElement = HtmlTree.IsVoidName(name)
+            return Ok(())
+        }
         BeginContent()?
         output.Write("<".Utf8Bytes)?
         output.Write(name.Utf8Bytes)?
@@ -125,6 +151,10 @@ public class HtmlWriter {
     func WriteAttribute(name: string, value: string) -> Result<unit, StreamError> {
         if !startOpen { Panic("Attributes require an open start tag") }
         if !ValidName(name) { Panic("Expected a lowercase ASCII HTML name") }
+        if layout is HtmlIndentBuffer buffer {
+            buffer.Attribute(name, value)
+            return Ok(())
+        }
         output.Write(" ".Utf8Bytes)?
         output.Write(name.Utf8Bytes)?
         output.Write("=\"".Utf8Bytes)?
@@ -134,12 +164,24 @@ public class HtmlWriter {
 
     /// Writes escaped HTML text, copying unescaped UTF-8 spans directly to the destination.
     func WriteText(text: string) -> Result<unit, StreamError> {
+        if layout is HtmlIndentBuffer buffer && buffer.IsOpen {
+            if voidElement { Panic("A void element cannot have content") }
+            startOpen = false
+            buffer.Text(text)
+            return Ok(())
+        }
         BeginContent()?
         return Escape(text, false)
     }
 
     /// Closes the innermost element. HTML void elements only finish their start tag.
     func EndElement() -> Result<unit, StreamError> {
+        if layout is HtmlIndentBuffer buffer {
+            if !buffer.IsOpen { Panic("No HTML element to close") }
+            startOpen = false
+            voidElement = false
+            return buffer.End(output)
+        }
         let index = elements.Count - 1
         if index < 0 { Panic("No HTML element to close") }
         if startOpen { output.Write(">".Utf8Bytes)? }

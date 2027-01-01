@@ -34,7 +34,7 @@ func WriteOption(writer: HtmlWriter, value: string, label: string) -> Result<uni
 }
 ```
 
-Create one `HtmlWriter(output)` for the page. It borrows the stream and tracks open elements. Write attributes immediately after the start tag, then text or children. Pass decoded values to the writer. A label of `A & B` is written as `A &amp; B`. The caller owns flushing and closing the stream.
+Create one `HtmlWriter(output, indent: false)` for the page. It borrows the stream and tracks open elements. Write attributes immediately after the start tag, then text or children. Pass decoded values to the writer. A label of `A & B` is written as `A &amp; B`. The caller owns flushing and closing the stream.
 
 ## Build a component as a tree
 
@@ -54,6 +54,11 @@ For programmatic construction, `HtmlElement.Create(name, attributes, children)` 
 ## Insert the subtree and keep streaming
 
 Here the parent opens the select, streams the kilogram option, inserts the child component, then closes the select. The selected option is the only part built as a tree. The same writer can continue with the next control. If a caller needs the fragment as a string, `element.ToHtmlString()` applies the same escaping and returns a result with a 65,536-byte output limit.
+
+For display, `element.ToHtmlString()` indents structural children by two spaces per level. Use `element.ToHtmlString(indentSize: 4)` for four spaces or `element.ToHtmlString(indent: false)` for compact HTML. Formatting uses LF without a trailing newline and preserves text, inline boundaries, and the contents of `pre` and `textarea`.
+
+`HtmlWriter(output)` uses the same display formatting. It buffers each root until its closing tag because text written after a child can change where whitespace is safe. Use `HtmlWriter(output, indent: false)` to send bytes as each part of the page is written.
+
 
 ```raven
 func WriteUnitMenu(writer: HtmlWriter) -> Result<unit, StreamError | HtmlWriteError> {

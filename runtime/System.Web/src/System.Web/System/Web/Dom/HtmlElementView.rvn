@@ -45,9 +45,11 @@ public sealed class HtmlElementView : HtmlElement permits HtmlAnchorElement, Htm
     val ParentNode: Optional<HtmlNode> => tree.ParentNode(row)
     val ParentElement: Optional<HtmlElement> => tree.ParentElement(row)
 
-    func ToHtmlString() -> Result<string, HtmlWriteError> {
+    func ToHtmlString() -> Result<string, HtmlWriteError> => ToHtmlString(true, 2)
+
+    func ToHtmlString(indent: bool = true, indentSize: int = 2) -> Result<string, HtmlWriteError> {
         let output = HtmlStringOutput()
-        HtmlWriter(output).WriteNode(self)?
+        HtmlWriter(output, indent, indentSize).WriteNode(self)?
         return Ok(output.Text)
     }
 

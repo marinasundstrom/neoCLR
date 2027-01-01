@@ -61,7 +61,7 @@ class Pages {
         let body = MemoryStream()
         let output: SyncOutputStream = body
         output.Write("<!doctype html>".Utf8Bytes)?
-        let html = HtmlWriter(output)
+        let html = HtmlWriter(output, indent: false)
         let title = PageTitle(document)
         html.StartElement("html")?
         html.StartElement("head")?

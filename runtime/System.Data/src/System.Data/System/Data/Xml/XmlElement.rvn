@@ -16,8 +16,11 @@ public class XmlElement : XmlNode {
 
     private init(name: XmlName): base() { Name = name }
 
-    /// Serializes this subtree as compact XML with the serializer’s namespace and output limits.
+    /// Serializes this subtree as indented XML with the serializer’s namespace and output limits.
     func ToXmlString() -> Result<string, XmlLimitError> => XmlSerializer.SerializeNode(self)
+
+    /// Indents element-only content for display and honors inherited xml:space.
+    func ToXmlString(indent: bool = true, indentSize: int = 2) -> Result<string, XmlLimitError> => XmlSerializer.SerializeNode(self, indent, indentSize)
 
     internal func TreeRoot() -> XmlElement {
         var root = self
@@ -262,7 +265,31 @@ public class XmlElement : XmlNode {
         return SetAttributeValue(valid, value)
     }
 
-    internal func Write(output: StringBuilder, depth: int, parentScope: NamespaceScope? = null) -> Result<unit, XmlLimitError> {
+    private func SpaceSetting() -> Optional<bool> {
+        for attribute in attributes {
+            if attribute.Name.LocalName == "space" && attribute.Name.NamespaceUri == NamespaceScope.XmlUri {
+                return Some(attribute.Value != "default")
+            }
+        }
+        return None
+    }
+
+    internal func InheritedPreserve() -> bool {
+        var ancestor = parent
+        while ancestor is XmlElement element {
+            if element.SpaceSetting() is Some(let preserve) { return preserve }
+            ancestor = element.parent
+        }
+        return false
+    }
+
+    private static func NewLine(output: StringBuilder, levels: int, indentSize: int) -> Result<unit, XmlLimitError> {
+        Append(output, "\n")?
+        for i in 0..levels { for column in 0..indentSize { Append(output, " ")? } }
+        return Ok(())
+    }
+
+    internal func Write(output: StringBuilder, depth: int, parentScope: NamespaceScope? = null, indent: bool = false, inheritedPreserve: bool = false, indentSize: int = 2) -> Result<unit, XmlLimitError> {
         if depth > 32 { return Failure(XmlLimitError()) }
         let scope = NamespaceScope(parentScope)
         if declarations is Sequence<KeyValuePair<string, string>> bindings {
@@ -293,10 +320,23 @@ public class XmlElement : XmlNode {
         }
         if nodes.Count == 0 { return Append(output, "/>") }
         Append(output, ">")?
+        var preserve = inheritedPreserve
+        var elementOnly = indent
+        if indent {
+            preserve = SpaceSetting().UnwrapOr(inheritedPreserve)
+            for node in nodes {
+                if node is XmlText {
+                    elementOnly = false
+                    break
+                }
+            }
+        }
         for node in nodes {
-            if node is XmlElement child { child.Write(output, depth + 1, scope)? }
+            if elementOnly && !preserve { NewLine(output, depth, indentSize)? }
+            if node is XmlElement child { child.Write(output, depth + 1, scope, elementOnly, preserve, indentSize)? }
             else { Escape(output, ((XmlText)node).Value, false)? }
         }
+        if elementOnly && !preserve { NewLine(output, depth - 1, indentSize)? }
         Append(output, "</")?
         Append(output, elementName)?
         return Append(output, ">")
