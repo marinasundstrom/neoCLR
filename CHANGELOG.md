@@ -10,7 +10,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - The HTML DOM API reference lists the typed query extensions on `HtmlElement` and links to the declarations of `Element<T>()`, `Elements<T>()`, and `Descendants<T>()`.
 
-- Enabled native imports in trusted demand-JIT CLI executions. The [Neo.UI benchmark](samples/neo-ui/README.md) runs its AppKit drag, resize and reset checks under the interpreter, JIT and AOT. A dedicated [Experiments page](website/content/experiments/skia-ui/index.md) illustrates both windows and compares interaction latency.
+- Enabled native imports in trusted demand-JIT CLI executions. The [Neo.UI benchmark](samples/neo-ui/README.md) runs its AppKit drag, resize and reset checks under the interpreter, JIT and AOT. A dedicated [Experiments page](website/content/experiments/skia-ui/index.md) illustrates both windows and compares interaction latency. A [drag profile](benchmarks/execution/neo-ui/drag-profile/README.md) records method-level controls and sampled stacks.
 
 - Added a separate [Neo.UI Canvas prototype](samples/neo-ui/README.md) with a Raven XAML source generator, a partial window class, dependency objects, and a native Skia-rendered control sample.
 

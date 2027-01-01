@@ -302,6 +302,7 @@ fn admits_framework_body(f: &Function, include_nonleaf: bool) -> bool {
 
 struct EntryTier {
     observe_relationships: bool,
+    source_only: Option<String>,
     app: String,
     state: RefCell<State>,
 }
@@ -350,7 +351,15 @@ impl Tier for EntryTier {
                 }
                 return Ok(body);
             } else if app {
+                let name = f
+                    .origin
+                    .as_ref()
+                    .map_or(f.name.as_str(), |o| o.name.as_str());
                 !f.body.is_empty()
+                    && !self
+                        .source_only
+                        .as_deref()
+                        .is_some_and(|s| s == "*" || s == name)
             } else if let Some(after) = state
                 .promotion_after
                 .filter(|_| admits_framework_body(f, state.include_nonleaf))
@@ -470,6 +479,7 @@ pub(super) fn run(
     ));
     let tier = Rc::new(EntryTier {
         observe_relationships: trace || std::env::var_os("NEOCLR_IDENTITY_AUDIT").is_some(),
+        source_only: std::env::var("NEO_UI_PROFILE_SOURCE").ok(),
         app: app.name.clone(),
         state: RefCell::new(State {
             trace,

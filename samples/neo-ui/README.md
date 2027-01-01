@@ -90,3 +90,5 @@ lower median than the default demand JIT in every paired round for both interact
 These differences include engine execution, native callbacks and Skia drawing.
 A preliminary interpreter launch failed the drag check. The failure did not
 recur in the six recorded rounds. [Per-launch measurements](../../benchmarks/execution/neo-ui/macos-arm64.csv).
+
+The [drag profile](../../benchmarks/execution/neo-ui/drag-profile/README.md) compares neighboring frames and samples the drawing loop to investigate the JIT and interpreter timing difference.

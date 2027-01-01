@@ -249,6 +249,8 @@ mod tests {
             cranelift_jit::JITBuilder::new(cranelift_module::default_libcall_names()).unwrap(),
         );
         let tier = Rc::new(EntryTier {
+            observe_relationships: false,
+            source_only: None,
             app: image.name.clone(),
             state: RefCell::new(State {
                 trace: false,

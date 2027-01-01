@@ -1,0 +1,37 @@
+engine,launch,category,samples
+jit,1,JIT continuation or bridge (leaf),5
+jit,1,entering or leaving drawing callback,2
+jit,1,inside Skia adapter,56
+jit,1,method identity and ABI check,6
+jit,1,native import preparation or invocation,7
+jit,1,native view drawing,5
+jit,1,other managed execution,131
+jit,2,JIT continuation or bridge (leaf),10
+jit,2,entering or leaving drawing callback,7
+jit,2,inside Skia adapter,163
+jit,2,method identity and ABI check,15
+jit,2,native import preparation or invocation,18
+jit,2,native view drawing,8
+jit,2,other managed execution,303
+jit,3,JIT continuation or bridge (leaf),7
+jit,3,entering or leaving drawing callback,4
+jit,3,inside Skia adapter,151
+jit,3,method identity and ABI check,19
+jit,3,native import preparation or invocation,23
+jit,3,native view drawing,10
+jit,3,other managed execution,290
+interpreter,1,entering or leaving drawing callback,6
+interpreter,1,inside Skia adapter,154
+interpreter,1,native import preparation or invocation,47
+interpreter,1,native view drawing,10
+interpreter,1,other managed execution,258
+interpreter,2,entering or leaving drawing callback,2
+interpreter,2,inside Skia adapter,145
+interpreter,2,native import preparation or invocation,42
+interpreter,2,native view drawing,15
+interpreter,2,other managed execution,273
+interpreter,3,entering or leaving drawing callback,3
+interpreter,3,inside Skia adapter,155
+interpreter,3,native import preparation or invocation,48
+interpreter,3,native view drawing,13
+interpreter,3,other managed execution,238

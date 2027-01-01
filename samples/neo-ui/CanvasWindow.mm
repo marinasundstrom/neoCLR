@@ -222,6 +222,12 @@ static void sendMouse(NSWindow *window, SunsetView *view, NSEventType type, NSPo
     [window sendEvent:event];
 }
 
+// A distinct stack frame identifies only the redraw following a benchmark drag.
+__attribute__((noinline, disable_tail_calls)) static void displayDraggedWindow(NSWindow *window) {
+    [window displayIfNeeded];
+    [CATransaction flush];
+}
+
 static void checkPositionLabel(SunsetView *view, int expectedX, int expectedY) {
     char expected[96];
     snprintf(expected, sizeof(expected), "Sun position   X: %d   Y: %d", expectedX, expectedY);
@@ -294,8 +300,7 @@ struct Samples {
     if (step < 60) {
         NSPoint p = NSMakePoint(startPoint.x - 4 - 4 * step, startPoint.y - 2 - step);
         sendMouse(window, view, NSEventTypeLeftMouseDragged, p);
-        [window displayIfNeeded];
-        [CATransaction flush];
+        displayDraggedWindow(window);
         int expected = ui_move(p.x, p.y + 18);
         if (view.frameNumber <= before || view.state != expected) {
             fprintf(stderr, "drag %d: frame %lu -> %lu, state %d, expected %d\n",
@@ -387,6 +392,10 @@ struct Samples {
 
 int runCanvasWindow(bool measure) {
     launched = nowMs();
+    if (measure && getenv("NEO_UI_SAMPLE_DRAG")) {
+        fprintf(stderr, "PROFILE_DRAG %d\n", getpid());
+        fflush(stderr);
+    }
     benchmark = measure;
     @autoreleasepool {
         [NSApplication sharedApplication];
