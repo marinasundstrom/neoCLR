@@ -104,7 +104,7 @@ Shipping renders two menus, one for the destination country and one for the pric
 | --- | --- |
 | **Which controls are children of the form?** Use XML-style traversal when the parent-child relationship matters. | `form.Element("select")` checks direct children and stops at the first select. `form.Elements("select")` collects all direct selects immediately. If controls can be nested inside a wrapper, `form.Descendants("select")` searches the entire subtree and collects matches at the call. The typed variants `Elements<HtmlSelectElement>()` and `Descendants<HtmlSelectElement>()` walk the corresponding scope as you enumerate. Breaking early skips the rest, and enumerating again starts a fresh walk. |
 | **Which destination options carry the selection attribute?** Use a DOM selector when the combination of ancestry, ID, and attribute identifies the elements. | Shipping uses `document.QuerySelectorAll("#country option[selected]")`. It parses the selector and walks the document at the call, collecting every matching option in document order. `QuerySelector` stops at the first match. On an element, selector results come from its descendants. On a document, the root is eligible too. |
-| **Is pounds the only selected price unit?** Use the typed helper when the question is about a particular HTML control. | `document.GetElementById("priceUnit")` scans in document order and stops at the first matching ID. Once the control is a typed select, `select.Options` visits direct options and options in its immediate option groups as you enumerate. It skips unrelated subtrees. Reading `option.IsDefaultSelected` checks that option’s markup for `selected`. |
+| **Is pounds the only selected price unit?** Use the typed helper when the question is about a particular HTML control. | `document.GetElementById("priceUnit")` scans in document order and stops at the first matching ID. `select.DefaultSelectedOptions` checks direct options and options in immediate option groups as you enumerate. It skips unrelated subtrees and returns a typed view only for options with a `selected` attribute. |
 
 The price-unit check needs to inspect every option in that control. Finding a selected `lb` alone would also pass a form that accidentally selected both `lb` and `kg`.
 
@@ -117,11 +117,9 @@ func OnlyPoundsSelected(document: HtmlDocument) -> bool {
     let Some(control) = document.GetElementById("priceUnit") else { return false }
     if control is not HtmlSelectElement select { return false }
     var selectedCount = 0
-    for option in select.Options {
-        if option.IsDefaultSelected {
-            if option.AttributeValue("value") is not Some("lb") { return false }
-            selectedCount += 1
-        }
+    for option in select.DefaultSelectedOptions {
+        if option.AttributeValue("value") is not Some("lb") { return false }
+        selectedCount += 1
     }
     return selectedCount == 1
 }

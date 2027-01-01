@@ -544,6 +544,7 @@ HTTP_METHOD_VALUES_NAMES = [
     'NeoClr.RuntimeTests.HTTP URI request factories support custom methods and empty content',
 ]
 HTML_NAMES = [
+    'NeoClr.RuntimeTests.Default selected options follow markup and control ownership',
     'NeoClr.RuntimeTests.Typed child queries skip text and nested matches',
     'NeoClr.RuntimeTests.Typed descendants traverse a subtree in order with independent iterators',
     'NeoClr.RuntimeTests.Select options include direct and grouped options in order',

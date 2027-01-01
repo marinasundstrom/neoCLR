@@ -11,7 +11,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 fixture = runpy.run_path(str(HERE.parent / "retention/measure.py"))["fixture"]
-METHODS = ("Descendants<T>", "QuerySelector", "Options")
+METHODS = ("Descendants<T>", "QuerySelector", "Options", "DefaultSelectedOptions")
 
 
 def main():
@@ -58,7 +58,7 @@ def main():
         for process in range(1, args.processes + 1):
             result = subprocess.run(command, cwd=work, text=True, stdout=subprocess.PIPE, check=True)
             rows = list(csv.reader(result.stdout.splitlines()))
-            expected = [(r, (r + step) % 3) for r in range(1, 7) for step in range(3)]
+            expected = [(r, (r + step) % len(METHODS)) for r in range(1, 9) for step in range(len(METHODS))]
             if [(int(r), int(m)) for r, m, _, _ in rows] != expected:
                 raise RuntimeError("Incomplete benchmark output")
             for rnd, mode, ticks, objects in rows:

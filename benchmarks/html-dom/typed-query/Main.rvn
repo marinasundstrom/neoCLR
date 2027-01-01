@@ -11,10 +11,12 @@ func Find(select: HtmlSelectElement, mode: int) -> HtmlElement {
         }
     } else if mode == 1 {
         return select.QuerySelector("option[selected]")!!
-    } else {
+    } else if mode == 2 {
         for option in select.Options {
             if option.IsDefaultSelected { return option }
         }
+    } else {
+        for option in select.DefaultSelectedOptions { return option }
     }
     Panic("Selected option missing")
 }
@@ -25,9 +27,9 @@ func Main() -> int {
     let select = (HtmlSelectElement)document.GetElementById("priceUnit")!
     let matches = select.QuerySelectorAll("option[selected]")!
     if matches.Count != 1 || matches[0].AttributeValue("value")! != "lb" { Panic("Invalid fixture") }
-    for round in 0..7 {
-        for step in 0..3 {
-            let mode = (round + step) % 3
+    for round in 0..9 {
+        for step in 0..4 {
+            let mode = (round + step) % 4
             let watch = Stopwatch()
             Prepare()
             let before = Allocations()

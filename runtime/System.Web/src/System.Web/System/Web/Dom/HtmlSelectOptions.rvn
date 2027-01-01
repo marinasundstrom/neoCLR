@@ -2,18 +2,22 @@ module System.Web.Dom
 
 import System.*
 import System.Collections.*
+import System.Optional.*
 import System.Web.Dom.Elements.*
 
 internal class HtmlSelectOptions : Sequence<HtmlOptionElement> {
     private val tree: HtmlDomTree
     private val selectRow: int
 
-    init(tree: HtmlDomTree, selectRow: int) {
+    private val selectedOnly: bool
+
+    init(tree: HtmlDomTree, selectRow: int, selectedOnly: bool) {
+        self.selectedOnly = selectedOnly
         self.tree = tree
         self.selectRow = selectRow
     }
 
-    func GetIterator() -> Iterator<HtmlOptionElement> => HtmlOptionIterator(tree, selectRow)
+    func GetIterator() -> Iterator<HtmlOptionElement> => HtmlOptionIterator(tree, selectRow, selectedOnly)
 
     val Count: int {
         get {
@@ -44,7 +48,10 @@ internal class HtmlOptionIterator : Iterator<HtmlOptionElement> {
     private var groupEnd = -1
     private var current = -1
 
-    init(tree: HtmlDomTree, selectRow: int) {
+    private val selectedOnly: bool
+
+    init(tree: HtmlDomTree, selectRow: int, selectedOnly: bool) {
+        self.selectedOnly = selectedOnly
         self.tree = tree
         next = selectRow + 1
         end = tree.Storage.End(selectRow)
@@ -57,6 +64,7 @@ internal class HtmlOptionIterator : Iterator<HtmlOptionElement> {
             if !tree.Storage.IsElement(row) { continue }
             let name = tree.Storage.Name(row)
             if name == "option" {
+                if selectedOnly && tree.Storage.AttributeValue(row, "selected") is None { continue }
                 current = row
                 return true
             }

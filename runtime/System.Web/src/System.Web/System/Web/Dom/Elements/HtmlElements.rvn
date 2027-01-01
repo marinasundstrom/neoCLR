@@ -523,7 +523,9 @@ public class HtmlSelectElement : HtmlElementView {
     init(): base("select") { }
     internal init(tree: HtmlDomTree, row: int): base(tree, row) { }
     /// Enumerates direct options and options in immediate optgroups in document order.
-    val Options: Sequence<HtmlOptionElement> => HtmlSelectOptions(tree, row)
+    val Options: Sequence<HtmlOptionElement> => HtmlSelectOptions(tree, row, false)
+    /// Lazily enumerates options in this control whose markup contains the selected attribute.
+    val DefaultSelectedOptions: Sequence<HtmlOptionElement> => HtmlSelectOptions(tree, row, true)
 }
 
 /// Represents the `<selectedcontent>` element.

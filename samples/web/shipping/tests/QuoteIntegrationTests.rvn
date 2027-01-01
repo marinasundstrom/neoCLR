@@ -86,15 +86,13 @@ async func ExpectSelectedPound(client: HttpClient, label: string) -> Task<Result
         return Failure(TestFailure("Expected a price unit select", "select", control.Name))
     }
     var selectedCount = 0
-    for option in select.Options {
-        if option.IsDefaultSelected {
-            selectedCount += 1
-            let Some(value) = option.AttributeValue("value") else {
-                return Failure(TestFailure("Selected price unit needs a value", "lb", "absent"))
-            }
-            Assert.Equal("lb", value)?
-            Assert.Equal(label, option.Value)?
+    for option in select.DefaultSelectedOptions {
+        selectedCount += 1
+        let Some(value) = option.AttributeValue("value") else {
+            return Failure(TestFailure("Selected price unit needs a value", "lb", "absent"))
         }
+        Assert.Equal("lb", value)?
+        Assert.Equal(label, option.Value)?
     }
     return Assert.Equal(1, selectedCount)
 }

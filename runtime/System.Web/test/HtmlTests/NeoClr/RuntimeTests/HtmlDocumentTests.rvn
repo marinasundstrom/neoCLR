@@ -81,6 +81,20 @@ func `Select options include direct and grouped options in order`() -> Result<un
 }
 
 [Test]
+func `Default selected options follow markup and control ownership`() -> Result<unit, TestFailure> {
+    let source = "<select><option>A</option><optgroup><option selected='false'>B</option></optgroup><div><option selected>ignored</option></div><option selected>C</option></select>"
+    let select = (HtmlSelectElement)HtmlDocument.Parse(source)!.Root
+    let selected = select.DefaultSelectedOptions
+    Assert.Equal(2, selected.Count)?
+    Assert.Equal("C", selected[1].Value)?
+    var labels = ""
+    for option in selected { labels += option.Value }
+    Assert.Equal("BC", labels)?
+    let unmarked = (HtmlSelectElement)HtmlDocument.Parse("<select><option>A</option></select>")!.Root
+    return Assert.Equal(0, unmarked.DefaultSelectedOptions.Count)
+}
+
+[Test]
 func `Typed child queries skip text and nested matches`() -> Result<unit, TestFailure> {
     let root = HtmlDocument.Parse("<div>text<section><p>nested</p></section><p>A</p><p>B</p><custom-tag></custom-tag></div>")!.Root
     let Some(paragraph) = root.Element<HtmlParagraphElement>() else { return Failure(TestFailure("First paragraph", "A", "absent")) }
