@@ -18,7 +18,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Added Windows x64 HTTP SDK packaging and a clean-install greeting check using the same sample and response assertions as Linux. Windows AOT uses PE base relocations for managed code to avoid overflowing the COFF section count on large applications. Reflection retention reads disassembled metadata as UTF-8 on Windows. A clean Windows Server 2022 install published WebHello.exe and verified both greetings. [Qualification record](docs/x64-console-aot.md#follow-up-on-windows-http-hosting).
 
-- Profiled the Shipping AOT compiler by method, measured an identical-input object reuse experiment, and compared AOT and default JIT quote latency. Timed dispatch selection, reflection binding and the remaining preparation before the first method.
+- Profiled the Shipping AOT compiler by method, measured an identical-input object reuse experiment, and compared AOT and default JIT quote latency. Timed dispatch selection, reflection binding and the remaining preparation before the first method. Published matching two-route Neo Web and ASP.NET Core PostgreSQL fixtures on macOS ARM64, verified both pages and the missing-rate response, and recorded native compiler, setup and link timings.
 
 - Configuration child-key enumeration now uses sorted collections in providers and merged sections, preserving first-seen spelling and order for numeric ties such as `1` and `01`.
 

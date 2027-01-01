@@ -1,0 +1,19 @@
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index f12f9ead8..f1a3e7717 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -99,0 +100 @@ fn run_internal(
++    let started = std::time::Instant::now();
+@@ -1066,0 +1068 @@ fn run_internal(
++    eprintln!("QUOTE_BENCH before_backend_ns {}", started.elapsed().as_nanos());
+diff --git a/runtime/codegen/src/values.rs b/runtime/codegen/src/values.rs
+index 6f0432fbb..b7cb92eff 100644
+--- a/runtime/codegen/src/values.rs
++++ b/runtime/codegen/src/values.rs
+@@ -565,0 +566 @@ fn compile_with_driver<M: Module>(
++    let backend_start = std::time::Instant::now();
+@@ -6690,0 +6692,2 @@ fn compile_with_driver<M: Module>(
++        eprintln!("QUOTE_BENCH backend_setup_ns {}", backend_start.elapsed().as_nanos());
++        let start = std::time::Instant::now();
+@@ -6691,0 +6695 @@ fn compile_with_driver<M: Module>(
++        eprintln!("QUOTE_BENCH lower_ns {} bodies {}", start.elapsed().as_nanos(), input.functions.len());

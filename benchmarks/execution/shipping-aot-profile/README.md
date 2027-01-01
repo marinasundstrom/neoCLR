@@ -2,6 +2,8 @@
 
 This experiment profiles the Israeli Hebrew Shipping build on an Apple M1 with macOS ARM64. It compares three operations: compiling the deployed application to native code, repeating that publish with a saved object, and serving a quote. The compiler and runtime identities, ordered input digests, code generation flags, artifact hashes and phase timings are in [publish.json](publish.json).
 
+For a smaller workload with matching HTTP and database behavior, see the [two-route neoCLR and .NET native publish comparison](two-route/README.md).
+
 ## Where compilation spent its time
 
 The original publish recorded 419.10 s inside the closed-world native compiler. Repeating that command with per-body timing took 455.85 s. The rerun wrote the same selection report and produced an object of the same size, although its object hash differed. Per-method numbers below are measurements of the rerun. They cannot retroactively apportion the original 419.10 s.
