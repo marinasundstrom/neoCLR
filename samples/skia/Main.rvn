@@ -1,0 +1,55 @@
+import Neo.Skia.*
+import System.Runtime.InteropServices.*
+
+[NativeImport("./build/libSample.dylib", EntryPoint: "sample_begin")]
+extern func BeginBatch() -> unit;
+[NativeImport("./build/libSample.dylib", EntryPoint: "sample_end")]
+extern func EndBatch() -> unit;
+[NativeImport("./build/libSample.dylib", EntryPoint: "sample_save")]
+unsafe extern func Save(surface: *unit, width: int, height: int) -> int;
+
+unsafe func DrawGrid(canvas: *unit, paint: *unit) -> unit {
+    var row = 0
+    while row < 8 {
+        var col = 0
+        while col < 12 {
+            let radius = 3 + (row + col) % 8
+            DrawCircle(canvas, 12 + 24 * col, 12 + 24 * row, radius, paint)
+            col += 1
+        }
+        row += 1
+    }
+}
+
+unsafe func Main() -> int {
+    let surface = CreateSurface(288, 192)
+    if surface == default(*unit) { return 1 }
+    let canvas = GetCanvas(surface)
+    if canvas == default(*unit) {
+        DestroySurface(surface)
+        return 2
+    }
+    let paint = CreatePaint()
+    if paint == default(*unit) {
+        DestroySurface(surface)
+        return 3
+    }
+    Clear(canvas, (uint)0xff172c42)
+    SetColor(paint, (uint)0xff5ce3b9)
+    DrawGrid(canvas, paint)
+    var batch = 0
+    while batch < 7 {
+        BeginBatch()
+        var frame = 0
+        while frame < 20 {
+            DrawGrid(canvas, paint)
+            frame += 1
+        }
+        EndBatch()
+        batch += 1
+    }
+    let result = Save(surface, 288, 192)
+    DestroyPaint(paint)
+    DestroySurface(surface)
+    return result
+}

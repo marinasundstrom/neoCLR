@@ -22,7 +22,7 @@ The [package-system direction](design/package-system.md) starts with local distr
 
 Raven workspace integration validated a version-pinned Neo.Web application on the macOS ARM64 Preview 25 interpreter using both TOML and MSBuild XML. [SDK resolution](raven-msbuild.md#development-workspace-manifests)
 
-One proposed demonstration connects the CLI, UI and Hot Reload: launch a small app with `neo run`, change a value using the UI, edit its rendering code, and observe the updated display with the value preserved. The UI backend, supported edit set and implementation order remain open. A native console sample can qualify AOT independently of the UI backend.
+One proposed demonstration connects the CLI, UI and Hot Reload: launch a small app with `neo run`, change a value using the UI, edit its rendering code, and observe the updated display with the value preserved. The [Neo.Skia experiment](../samples/skia/README.md#role-in-a-future-ui-framework) explores Skia as a candidate drawing layer with offscreen rendering and a native macOS window that supports resizing and dragging. The UI backend, supported edit set and implementation order remain open. A native console sample can qualify AOT independently of the UI backend.
 
 The [Neo target framework moniker and custom project builder](design/neo-cli.md#exploring-a-neo-target-framework) remain longer-term proposals. The CLI can begin with Raven’s existing project build.
 

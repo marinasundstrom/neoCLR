@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Added an isolated [Neo.Skia raster experiment](samples/skia/README.md) with a Raven binding, a macOS ARM64 circle benchmark, a gradient sunset PNG sample, a resizable native macOS window with a draggable sun and a Raven-drawn reset button, and drag/resize timings.
+
 - The standard Windows x64 native HTTP publisher now uses paced garbage collection. It supports invocation-owned file reads, Windows lexical paths and the packaged cryptography provider. [Shipping qualification](benchmarks/execution/shipping-aot-profile/windows-paced-gc.md)
 - Added a [common JIT and native Shipping benchmark](benchmarks/execution/shipping-release/README.md) for all three candidate SDKs. The Windows GC fixtures retain JSON converter metadata and support reusing matching framework inputs.
 

@@ -1,0 +1,45 @@
+import Neo.Skia.*
+import System.Runtime.InteropServices.*
+
+// Scene coordinates keep the hit target and painting aligned through window resizes.
+func ButtonLeft() -> int { return 580 }
+func ButtonTop() -> int { return 338 }
+func ButtonWidth() -> int { return 120 }
+func ButtonHeight() -> int { return 42 }
+
+[NativeExport("afterglow_button_hit")]
+func HitResetButton(x: int, y: int) -> int {
+    if x >= ButtonLeft() && x < ButtonLeft() + ButtonWidth() &&
+        y >= ButtonTop() && y < ButtonTop() + ButtonHeight() { return 1 }
+    return 0
+}
+
+[NativeExport("afterglow_button_release")]
+func ReleaseResetButton(sun: int, x: int, y: int) -> int {
+    if HitResetButton(x, y) == 1 { return InitialSun() }
+    return sun
+}
+
+unsafe func DrawResetButton(canvas: *unit, paint: *unit, label: *unit, pressed: int) -> unit {
+    let x = ButtonLeft()
+    let y = ButtonTop()
+    let width = ButtonWidth()
+    let height = ButtonHeight()
+    SetColor(paint, (uint)0xffebc3a2)
+    DrawRoundRect(canvas, x, y, width, height, 12, paint)
+    var offset = 0
+    if pressed == 1 {
+        SetColor(paint, (uint)0xffd5a182)
+        offset = 1
+    } else {
+        SetColor(paint, (uint)0xff24354a)
+    }
+    DrawRoundRect(canvas, x + 1, y + 1, width - 2, height - 2, 11, paint)
+    if pressed == 1 {
+        SetColor(paint, (uint)0xff24354a)
+    } else {
+        SetColor(paint, (uint)0xfff9d6ad)
+    }
+    DrawCircle(canvas, x + 19, y + 21 + offset, 6, paint)
+    DrawText(canvas, label, x + 34, y + 27 + offset, 17, paint)
+}

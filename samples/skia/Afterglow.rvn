@@ -1,0 +1,23 @@
+import Neo.Skia.*
+import System.Runtime.InteropServices.*
+
+[NativeImport("./build/libSample.dylib", EntryPoint: "sample_save_afterglow")]
+unsafe extern func SaveAfterglow(surface: *unit) -> int;
+
+unsafe func Main() -> int {
+    let surface = CreateSurface(720, 400)
+    if surface == default(*unit) { return 1 }
+    let paint = CreatePaint()
+    if paint == default(*unit) {
+        DestroySurface(surface)
+        return 2
+    }
+    let canvas = GetCanvas(surface)
+    SetAntialias(paint, 1)
+    DrawSky(canvas, paint, 414, 232)
+    DrawSea(canvas, paint, 414)
+    let result = SaveAfterglow(surface)
+    DestroyPaint(paint)
+    DestroySurface(surface)
+    return result
+}

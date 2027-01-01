@@ -1,0 +1,39 @@
+import Neo.Skia.*
+
+unsafe func DrawSky(canvas: *unit, paint: *unit, sunX: int, sunY: int) -> unit {
+    FillRadialGradient(canvas, sunX, sunY + 4, 470, (uint)0xffc97f70, (uint)0xff182540)
+    SetColor(paint, (uint)0xaafae6bf)
+    var star = 0
+    while star < 65 {
+        let x = (star * 233 + star * star * 11) % 720
+        let y = (star * 71 + star * star * 7) % 193
+        DrawCircle(canvas, x, y, 1 + star % 2, paint)
+        star += 1
+    }
+    SetColor(paint, (uint)0x18ffb885)
+    DrawCircle(canvas, sunX, sunY, 127, paint)
+    DrawCircle(canvas, sunX, sunY, 107, paint)
+    SetColor(paint, (uint)0xffffd09b)
+    DrawCircle(canvas, sunX, sunY, 88, paint)
+}
+
+unsafe func DrawSea(canvas: *unit, paint: *unit, sunX: int) -> unit {
+    SetColor(paint, (uint)0xff23354a)
+    DrawRect(canvas, 0, 245, 720, 155, paint)
+    var wave = 0
+    while wave < 160 {
+        let x = (wave * 191 + wave * wave * 3) % 720
+        let y = 247 + (wave * 37) % 153
+        SetColor(paint, (uint)0x60546f78)
+        DrawRect(canvas, x, y, 6 + wave % 32, 1 + wave % 2, paint)
+        wave += 1
+    }
+    var stripe = 0
+    while stripe < 17 {
+        let width = 151 - stripe * 8
+        let x = sunX - width / 2 + (stripe * 31) % 19 - 9
+        SetColor(paint, (uint)0xb8ffb18a)
+        DrawRect(canvas, x, 246 + stripe * 8, width, 2 + stripe % 3, paint)
+        stripe += 1
+    }
+}

@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2027-01-01 — Try a Skia binding
+
+Robert asked for a basic Neo.Skia sample to compare JIT and native compilation, requested a separate worktree and identified SkiaSharp as inspiration. The assistant bound Skia through a C adapter, rendered the same Raven grid under the interpreter and scalar AOT, and recorded the JIT native-import rejection in the [experiment](../samples/skia/README.md). Robert then deferred the JIT follow-up and pointed to the SkiaSharp Basic catalogue. The assistant used the console example as inspiration for [Afterglow](../samples/skia/Afterglow.rvn), a Raven-rendered sunset. Robert clarified that the longer-term purpose is to explore Skia as a foundation for a UI app library or framework. The assistant proposed a resizable Afterglow window with pointer-driven redraw as a future test. Robert requested that sample in the existing worktree and deferred JIT. The assistant implemented an AppKit host for the shared native Raven scene and measured scripted sun drags and window resizing. Robert emphasized that the sample also tests native interop. Each draw exercises host-to-Raven exports and Raven-to-Skia imports with borrowed handles.
+
 ## 2027-01-01 — Native Shipping quote latency
 
 Robert reported a noticeable delay after pressing the quote button in native Shipping. He asked to measure request latency alongside native publish time and executable size, then qualify paced GC under sustained and concurrent requests before making it the macOS ARM64 HTTP default. The assistant compared two hosts with the same Shipping object and heap size, verified the PostgreSQL response on loopback and recorded the [qualification and scope](../benchmarks/execution/shipping-aot-profile/paced-gc.md). Windows x64 Shipping qualification remains on hold.

@@ -1,0 +1,45 @@
+import System.Runtime.InteropServices.*
+
+module Neo.Skia
+
+// The surface owns its borrowed canvas. Release paint and surface once each.
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_surface_create")]
+public unsafe extern func CreateSurface(width: int, height: int) -> *unit;
+
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_surface_destroy")]
+public unsafe extern func DestroySurface(surface: *unit) -> unit;
+
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_surface_canvas")]
+public unsafe extern func GetCanvas(surface: *unit) -> *unit;
+
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_paint_create")]
+public unsafe extern func CreatePaint() -> *unit;
+
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_paint_destroy")]
+public unsafe extern func DestroyPaint(paint: *unit) -> unit;
+
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_canvas_clear")]
+public unsafe extern func Clear(canvas: *unit, color: uint) -> unit;
+
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_paint_color")]
+public unsafe extern func SetColor(paint: *unit, color: uint) -> unit;
+
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_canvas_circle")]
+public unsafe extern func DrawCircle(canvas: *unit, x: int, y: int, radius: int, paint: *unit) -> unit;
+
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_paint_antialias")]
+public unsafe extern func SetAntialias(paint: *unit, enabled: int) -> unit;
+
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_canvas_rect")]
+public unsafe extern func DrawRect(canvas: *unit, x: int, y: int, width: int, height: int, paint: *unit) -> unit;
+
+// Fill the canvas with a two-stop gradient. Radius must be positive.
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_canvas_radial")]
+public unsafe extern func FillRadialGradient(canvas: *unit, x: int, y: int, radius: int, inner: uint, outer: uint) -> unit;
+
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_canvas_round_rect")]
+public unsafe extern func DrawRoundRect(canvas: *unit, x: int, y: int, width: int, height: int, radius: int, paint: *unit) -> unit;
+
+// Borrow a NUL-terminated UTF-8 label for the duration of this call.
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_canvas_text")]
+public unsafe extern func DrawText(canvas: *unit, text: *unit, x: int, baseline: int, size: int, paint: *unit) -> unit;

@@ -1,0 +1,35 @@
+import Neo.Skia.*
+import System.Runtime.InteropServices.*
+
+// The host retains this scalar between events. Coordinates use the 720 x 400 scene.
+[NativeExport("afterglow_move")]
+func MoveSun(x: int, y: int) -> int {
+    var cx = x
+    var cy = y
+    if cx < 0 { cx = 0 }
+    if cx > 719 { cx = 719 }
+    if cy < 0 { cy = 0 }
+    if cy > 244 { cy = 244 }
+    return cy * 720 + cx
+}
+
+[NativeExport("afterglow_initial")]
+func InitialSun() -> int {
+    return MoveSun(414, 232)
+}
+
+[NativeExport("afterglow_hit")]
+func HitSun(state: int, x: int, y: int) -> int {
+    let dx = x - state % 720
+    let dy = y - state / 720
+    if y < 245 && dx * dx + dy * dy <= 88 * 88 { return 1 }
+    return 0
+}
+
+[NativeExport("afterglow_draw")]
+unsafe func DrawFrame(canvas: *unit, paint: *unit, state: int, label: *unit, pressed: int) -> unit {
+    let x = state % 720
+    DrawSky(canvas, paint, x, state / 720)
+    DrawSea(canvas, paint, x)
+    DrawResetButton(canvas, paint, label, pressed)
+}
