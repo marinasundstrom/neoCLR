@@ -14,21 +14,25 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
-      - shell: bash
+      - shell: pwsh
         run: |
           cargo build --locked --release -p neoclr -p neoclr-codegen --bins
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           mkdir native
-          cp target/release/neoclr{,-codegen}.exe native/
-          target=x86_64-pc-windows-msvc
-          export RUSTFLAGS="-C target-feature=+crt-static"
-          cargo build --locked --target "$target" --profile native-ffi -p neoclr-native-tls -p neoclr-filewatch-provider
-          cp target/$target/native-ffi/neoclr_{native_tls,filewatch_provider}.lib native/
-          manifest=tools/aot-native-text/Cargo.toml
-          archive=tools/aot-native-text/target/$target/release/neoclr_aot_native_text.lib
-          cargo build --locked --release --target "$target" --manifest-path "$manifest"
-          cp "$archive" native/
-          cargo build --locked --release --target "$target" --manifest-path "$manifest" --features time-zone-rules
-          cp "$archive" native/neoclr_aot_native_text_time_zone.lib
+          Copy-Item target/release/neoclr.exe,target/release/neoclr-codegen.exe native
+          $triple = "x86_64-pc-windows-msvc"
+          $env:RUSTFLAGS = "-C target-feature=+crt-static"
+          cargo build --locked --target $triple --profile native-ffi -p neoclr-native-tls -p neoclr-filewatch-provider
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item target/$triple/native-ffi/neoclr_native_tls.lib,target/$triple/native-ffi/neoclr_filewatch_provider.lib native
+          $manifest = "tools/aot-native-text/Cargo.toml"
+          $archive = "tools/aot-native-text/target/$triple/release/neoclr_aot_native_text.lib"
+          cargo build --locked --release --target $triple --manifest-path $manifest
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item $archive native
+          cargo build --locked --release --target $triple --manifest-path $manifest --features time-zone-rules
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item $archive native/neoclr_aot_native_text_time_zone.lib
           tar czf native.tar.gz -C native .
       - uses: actions/upload-artifact@v4
         with:

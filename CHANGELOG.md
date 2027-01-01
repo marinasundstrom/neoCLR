@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
-- Added Windows x64 HTTP SDK packaging and a clean-install greeting check using the same sample and response assertions as Linux.
+- Added Windows x64 HTTP SDK packaging and a clean-install greeting check using the same sample and response assertions as Linux. Windows AOT uses PE base relocations for managed code to avoid overflowing the COFF section count on large applications.
 
 - Added reusable `HtmlSelector` patterns for document and element queries, matching, and closest-ancestor lookup.
 
