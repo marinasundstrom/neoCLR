@@ -1668,19 +1668,21 @@ fn compile_with_driver<M: Module>(
             ),
             (
                 &d.path_combine,
-                if d.native_gc {
-                    "neoclr_path_combine_unix_rooted_v1"
-                } else {
-                    "neoclr_path_combine_unix_v1"
+                match (platform_target, d.native_gc) {
+                    (super::Target::WindowsX64, true) => "neoclr_path_combine_windows_rooted_v1",
+                    (super::Target::WindowsX64, false) => "neoclr_path_combine_windows_v1",
+                    (_, true) => "neoclr_path_combine_unix_rooted_v1",
+                    (_, false) => "neoclr_path_combine_unix_v1",
                 },
                 vec![types::I64, types::I64, types::I64, types::I64],
             ),
             (
                 &d.path_file_name,
-                if d.native_gc {
-                    "neoclr_path_file_name_unix_rooted_v1"
-                } else {
-                    "neoclr_path_file_name_unix_v1"
+                match (platform_target, d.native_gc) {
+                    (super::Target::WindowsX64, true) => "neoclr_path_file_name_windows_rooted_v1",
+                    (super::Target::WindowsX64, false) => "neoclr_path_file_name_windows_v1",
+                    (_, true) => "neoclr_path_file_name_unix_rooted_v1",
+                    (_, false) => "neoclr_path_file_name_unix_v1",
                 },
                 vec![types::I64, types::I64, types::I64],
             ),

@@ -15,25 +15,12 @@ static int32_t io_status(DWORD code) {
         default: return 6;
     }
 }
+#include "../../../runtime/native/storage/windows-input.h"
 static input_handle open_input(const neoclr_aot_text *path, int32_t *error, int32_t *fault) {
-    if (path->length > (uint64_t)INT_MAX) { *error = 2; return INVALID_INPUT; }
-    int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
-        (const char *)path->bytes, (int)path->length, NULL, 0);
-    if (!count) { *error = 2; return INVALID_INPUT; }
-    wchar_t *name = malloc(((size_t)count + 1) * sizeof(wchar_t));
-    if (!name) { *fault = 5; return INVALID_INPUT; }
-    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
-        (const char *)path->bytes, (int)path->length, name, count) != count) {
-        free(name); *error = 2; return INVALID_INPUT;
-    }
-    name[count] = 0;
-    HANDLE file = CreateFileW(name, GENERIC_READ,
-        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
-        OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
-    DWORD code = GetLastError();
-    free(name);
-    if (file == INVALID_INPUT) *error = io_status(code);
-    return file;
+    DWORD code = ERROR_SUCCESS;
+    HANDLE handle = windows_open_input(path, &code, fault);
+    if (handle == INVALID_INPUT && !*fault) *error = io_status(code);
+    return handle;
 }
 static int32_t regular_input(input_handle file) {
     BY_HANDLE_FILE_INFORMATION info;

@@ -87,7 +87,7 @@ jobs:
           name: windows-native-http-project-${{ inputs.reuse_bundle_run }}-1
           path: target/windows-http-project-validation/
       - name: Rebuild execution tools for focused SDK qualification
-        if: inputs.reuse_bundle_run != ''
+        if: inputs.reuse_bundle_run != '' && !inputs.paced_gc
         run: cargo build --locked -p neoclr-codegen -p neoclr
       - name: Build and execute standalone Raven projects
         if: inputs.reuse_bundle_run == ''
@@ -104,6 +104,16 @@ jobs:
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && python benchmarks/http-gc-pacing/qualify-managed.py --bundle `"target/windows-http-project-validation/development toolchain/bundle`" --aot target/debug/neoclr-codegen.exe --output target/windows-http-project-validation/managed-pacing"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Recheck managed collection pacing with retained framework inputs
+        if: inputs.paced_gc && inputs.reuse_bundle_run != ''
+        shell: pwsh
+        run: |
+          cargo build --locked --release -p neoclr-codegen --bin neoclr-codegen
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $bundle = "target/windows-http-project-validation/development toolchain/bundle"
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && python benchmarks/http-gc-pacing/qualify-managed.py --bundle `"$bundle`" --runtime `"$bundle/bin/neoclr.exe`" --aot target/release/neoclr-codegen.exe --output target/windows-http-project-validation/pacing-repeat"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Qualify SDK-default runtime await
         if: inputs.runtime_await && inputs.reuse_bundle_run == ''
         shell: pwsh
@@ -114,7 +124,7 @@ jobs:
       - name: Qualify SDK-default runtime await with retained inputs
         env:
           SDK_CASES: ${{ inputs.sdk_smoke_only && '--cases cleanup' || '' }}
-        if: inputs.reuse_bundle_run != ''
+        if: inputs.reuse_bundle_run != '' && !inputs.paced_gc
         shell: pwsh
         run: |
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath

@@ -70,6 +70,8 @@ The [Shipping sample](../samples/web/shipping/README.md#run-the-native-linux-exe
 
 `neoclr publish -r linux-x64 --profile http` used the application's retention policy and default HTTP heap. The Ubuntu 24.04 runtime container ran the published executable as uid 65534 with only its assets and an isolated PostgreSQL 17 service. After the home form loaded, an English 2.5 kg quote to Sweden returned HTTP 200 with **SEK 120.00**. Changing the database tariff to 40.00 SEK/kg yielded **SEK 100.00** on the next submission. Restoring 48.00 yielded **SEK 120.00** again in the same process.
 
+On development main, the Windows x64 HTTP publisher includes invocation-owned file reads, Windows path operations and the packaged cryptography provider. The [Windows Shipping qualification](../benchmarks/execution/shipping-aot-profile/windows-paced-gc.md) covers PostgreSQL quotes, concurrent requests and the standard host’s paced collection policy.
+
 On development main, the Linux HTTP publisher uses paced collection. The [sustained Shipping qualification](../benchmarks/execution/shipping-aot-profile/linux-paced-gc.md) compares latency, verified quotes and resident memory against the previous host policy.
 
 ### Follow-up on Windows HTTP hosting

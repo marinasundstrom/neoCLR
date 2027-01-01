@@ -128,10 +128,10 @@ int NEOCLR_PROCESS_MAIN(int argc, neoclr_process_char **argv) {
             if workload == 'json':
                 run(['dotnet', args.bundle.resolve() / 'sdk/tools/rvnc/rvnc.dll', 'neoclr', '--project', project / 'App.rvnproj'])
                 prepare = runpy.run_path(str(ROOT / 'scripts/run-native-sample.py'))['reflection_roots']
-                roots = prepare(args.runtime.resolve(), project / 'bin/neoclr/App.dll', ['Person'], run)
+                roots = prepare(args.runtime.resolve(), project / 'bin/neoclr/App.dll', ['Person'], run, json_mapping=True)
             native = project.parent / 'native'
             run([sys.executable, ROOT / 'scripts/build-native-project.py', '--profile', 'windows-http' if windows else 'http',
-                 '--project', project / 'App.rvnproj', '--bundle', args.bundle.resolve(), '--aot', args.aot.resolve(), '--output', native, *roots])
+                 '--command-timeout', '480', '--project', project / 'App.rvnproj', '--bundle', args.bundle.resolve(), '--aot', args.aot.resolve(), '--output', native, *roots])
             build = json.loads((native / 'build.json').read_text())
             assert build['passed']
             report['inputs'].update(build['inputs'])
