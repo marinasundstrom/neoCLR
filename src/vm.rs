@@ -2861,8 +2861,81 @@ struct ParkedActivation {
     frames: Vec<Frame>,
     boundary: RuntimeAsyncBoundary,
     callback: bool,
+    array_summary: Option<ParkedArraySummary>,
 }
 
+#[derive(Default)]
+struct ParkedArraySummary {
+    dirty: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    usage: std::cell::Cell<Option<crate::arrays::Usage>>,
+}
+
+impl ParkedActivation {
+    fn new(frames: Vec<Frame>, boundary: RuntimeAsyncBoundary, callback: bool) -> Self {
+        // Constructor storage can be shared independently of the frame's slots.
+        let array_summary = frames
+            .iter()
+            .all(|f| f.construction_storage.is_none())
+            .then(ParkedArraySummary::default);
+        if let Some(summary) = &array_summary {
+            for frame in &frames {
+                for cell in frame.args.iter().chain(&frame.locals) {
+                    cell.borrow_mut()
+                        .redirect_array_invalidation(summary.dirty.clone());
+                }
+            }
+        }
+        Self {
+            frames,
+            boundary,
+            callback,
+            array_summary,
+        }
+    }
+
+    fn resume(self) -> Vec<Frame> {
+        if self.array_summary.is_some() {
+            for frame in &self.frames {
+                frame.slot_array_usage.set(None);
+                for cell in frame.args.iter().chain(&frame.locals) {
+                    cell.borrow_mut()
+                        .redirect_array_invalidation(frame.slot_arrays_dirty.clone());
+                }
+            }
+        }
+        self.frames
+    }
+
+    fn add_array_usage(
+        &self,
+        usage: &mut crate::arrays::Usage,
+        limits: &Limits,
+    ) -> Result<(), Fault> {
+        let Some(summary) = &self.array_summary else {
+            return add_frame_arrays(&self.frames, usage, limits);
+        };
+        // Clear before inspection so a write during measurement is observed on the next check.
+        let dirty = summary.dirty.load(std::sync::atomic::Ordering::Acquire);
+        if dirty || summary.usage.get().is_none() {
+            summary
+                .dirty
+                .store(false, std::sync::atomic::Ordering::Relaxed);
+            summary.usage.set(None);
+            for frame in &self.frames {
+                frame.slot_array_usage.set(None);
+            }
+            let mut measured = crate::arrays::Usage::default();
+            add_frame_arrays(&self.frames, &mut measured, limits)?;
+            summary.usage.set(Some(measured));
+        }
+        usage.add(
+            summary.usage.get().expect("complete parked array summary"),
+            limits,
+        )
+    }
+}
+
+#[derive(Clone, Copy)]
 struct RuntimeAsyncBoundary {
     depth: usize,
     dispatched: bool,
@@ -3119,10 +3192,19 @@ fn frame_array_usage(
     if let Some(value) = result {
         crate::arrays::measure(value, &mut usage, limits)?;
     }
-    for frame in frames
-        .iter()
-        .chain(parked.iter().flat_map(|activation| &activation.frames))
-    {
+    add_frame_arrays(frames, &mut usage, limits)?;
+    for activation in parked {
+        activation.add_array_usage(&mut usage, limits)?;
+    }
+    Ok(usage)
+}
+
+fn add_frame_arrays(
+    frames: &[Frame],
+    usage: &mut crate::arrays::Usage,
+    limits: &Limits,
+) -> Result<(), Fault> {
+    for frame in frames {
         // Arguments/locals have stable storage. Alias writes invalidate their
         // frame's numeric summary even while that activation is parked. Stack
         // values and separate construction storage are still measured each time.
@@ -3148,13 +3230,13 @@ fn frame_array_usage(
             limits,
         )?;
         if let Some(cell) = &frame.construction_storage {
-            cell.borrow().array_usage(&mut usage, limits)?;
+            cell.borrow().array_usage(usage, limits)?;
         }
         for value in frame.stack.iter() {
-            crate::arrays::measure(value, &mut usage, limits)?;
+            crate::arrays::measure(value, usage, limits)?;
         }
     }
-    Ok(usage)
+    Ok(())
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -3376,18 +3458,19 @@ fn interpret_instructions_with_dispatch(
                 && yield_boundaries.is_empty()
                 && frames.last().is_some_and(|frame| frame.entry_drain_wait)
             {
-                parked_activations.push(ParkedActivation {
-                    boundary: RuntimeAsyncBoundary {
-                        depth: frames.len(),
+                let depth = frames.len();
+                parked_activations.push(ParkedActivation::new(
+                    std::mem::take(frames),
+                    RuntimeAsyncBoundary {
+                        depth,
                         dispatched: true,
                         no_result: false,
                         operation: None,
                         started: None,
                         observation: RuntimeAsyncObservation::Unit,
                     },
-                    frames: std::mem::take(frames),
-                    callback: false,
-                });
+                    false,
+                ));
             }
             if frames.is_empty() && yield_boundaries.is_empty() && !parked_activations.is_empty() {
                 if active_callback.take() == Some(false)
@@ -3404,9 +3487,9 @@ fn interpret_instructions_with_dispatch(
                         .is_some_and(|id| async_operations.is_ready(id))
                 }) {
                     let activation = parked_activations.remove(index);
-                    *frames = activation.frames;
                     yield_boundaries.push(activation.boundary);
                     *active_callback = Some(activation.callback);
+                    *frames = activation.resume();
                     *completion_boundary = Some(Value::Void);
                     continue;
                 }
@@ -3485,11 +3568,7 @@ fn interpret_instructions_with_dispatch(
                     // The activation may have posted managed Promise notifications
                     // before suspending, without completing a runtime callback.
                     *drain_required = true;
-                    parked_activations.push(ParkedActivation {
-                        frames: detached,
-                        boundary,
-                        callback,
-                    });
+                    parked_activations.push(ParkedActivation::new(detached, boundary, callback));
                     *completion_boundary = Some(Value::Void);
                     continue;
                 }
@@ -3657,7 +3736,7 @@ fn interpret_instructions_with_dispatch(
                     .last()
                     .is_some_and(|frame| frame.entry_drain_wait)
             {
-                *frames = parked_activations.pop().unwrap().frames;
+                *frames = parked_activations.pop().unwrap().resume();
                 *active_callback = Some(false);
             }
             if !parked_activations.is_empty() {

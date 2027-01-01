@@ -100,6 +100,13 @@ impl Slot {
         }
     }
 
+    pub(crate) fn redirect_array_invalidation(
+        &mut self,
+        dirty: Arc<std::sync::atomic::AtomicBool>,
+    ) {
+        self.arrays_dirty = Some(dirty);
+    }
+
     fn invalidate_array_usage(&self) {
         self.array_usage.set(None);
         if let Some(dirty) = &self.arrays_dirty {

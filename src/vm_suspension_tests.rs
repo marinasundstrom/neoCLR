@@ -1252,3 +1252,82 @@ fn evaluation_stack_reuse_preserves_live_operands_and_bounds_idle_capacity() {
     }
     assert_eq!(pool.free.len(), 8);
 }
+
+#[test]
+fn parked_activation_charges_alias_writes_and_rebinds_limits_on_resume() {
+    let module = crate::assemble(".module Park\n.function Main() -> Void\nret\n.end\n").unwrap();
+    let array = |text: &str| Value::Array {
+        element: Type::String,
+        elements: vec![Value::String(text.into())],
+    };
+    let f = Frame::new(module.functions[0].clone(), vec![array("a")]).unwrap();
+    let alias = crate::SlotReference::new(&f.args[0])
+        .element(0, &Type::String)
+        .unwrap();
+    let park = |frames| {
+        ParkedActivation::new(
+            frames,
+            RuntimeAsyncBoundary {
+                depth: 1,
+                dispatched: true,
+                no_result: false,
+                operation: None,
+                started: None,
+                observation: RuntimeAsyncObservation::Unit,
+            },
+            false,
+        )
+    };
+    let bytes = std::mem::size_of::<Value>();
+    let limits = Limits {
+        array_elements: 1,
+        array_bytes: bytes + 1,
+        ..Limits::default()
+    };
+    let p = park(vec![f]);
+    let check =
+        |p: &ParkedActivation, l: &Limits| frame_array_usage(&[], std::slice::from_ref(p), None, l);
+    check(&p, &limits).unwrap();
+    check(&p, &limits).unwrap();
+    assert_eq!(
+        frame_array_usage(&[], std::slice::from_ref(&p), Some(&array("b")), &limits)
+            .unwrap_err()
+            .code,
+        crate::FaultCode::ArrayLimitExceeded
+    );
+    assert_eq!(
+        check(
+            &p,
+            &Limits {
+                array_elements: 0,
+                ..limits
+            }
+        )
+        .unwrap_err()
+        .code,
+        crate::FaultCode::ArrayLimitExceeded
+    );
+    alias.write(Value::String("larger".into())).unwrap();
+    assert_eq!(
+        check(&p, &limits).unwrap_err().code,
+        crate::FaultCode::ArrayLimitExceeded
+    );
+    alias.write(Value::String("b".into())).unwrap();
+    check(&p, &limits).unwrap();
+    let mut frames = p.resume();
+    frame_array_usage(&frames, &[], None, &limits).unwrap();
+    alias.write(Value::String("larger".into())).unwrap();
+    assert_eq!(
+        frame_array_usage(&frames, &[], None, &limits)
+            .unwrap_err()
+            .code,
+        crate::FaultCode::ArrayLimitExceeded
+    );
+    alias.write(Value::String("c".into())).unwrap();
+    frames[0].stack.push(array("d"));
+    let p = park(frames);
+    assert_eq!(
+        check(&p, &limits).unwrap_err().code,
+        crate::FaultCode::ArrayLimitExceeded
+    );
+}
