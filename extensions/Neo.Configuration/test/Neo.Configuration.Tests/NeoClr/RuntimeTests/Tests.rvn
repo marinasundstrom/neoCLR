@@ -60,6 +60,45 @@ func `Configuration sections merge numeric children and preserve Unicode paths`(
 }
 
 [Test]
+func `Configuration child keys preserve first spellings and numeric ties across providers`() -> Result<unit, TestFailure> {
+    let first = MemoryConfigurationProvider([
+        ConfigurationEntry("Word:a", "word"),
+        ConfigurationEntry("01:a", "leading zero"),
+        ConfigurationEntry("2:a", "two"),
+        ConfigurationEntry("1:a", "one"),
+        ConfigurationEntry("01:b", "same child"),
+        ConfigurationEntry("word:b", "same text child")
+    ])
+    let second = MemoryConfigurationProvider([
+        ConfigurationEntry("02:a", "another two"),
+        ConfigurationEntry("1:b", "existing spelling"),
+        ConfigurationEntry(" 1 :a", "padded one"),
+        ConfigurationEntry("WORD:c", "existing text"),
+        ConfigurationEntry("-2:a", "negative"),
+        ConfigurationEntry("alpha:a", "alphabetical")
+    ])
+    let captured = first.GetChildKeys(null)
+    first.Set("02:later", "new child")
+    Assert.Equal(4, captured.Count)?
+    Assert.Equal("01", captured[0])?
+    Assert.Equal("1", captured[1])?
+    Assert.Equal("2", captured[2])?
+    Assert.Equal("Word", captured[3])?
+
+    use root = DefaultConfigurationRoot([first, second])
+    let children = root.GetChildren()
+    Assert.Equal(8, children.Count)?
+    Assert.Equal("-2", children[0].Key)?
+    Assert.Equal("01", children[1].Key)?
+    Assert.Equal("1", children[2].Key)?
+    Assert.Equal(" 1 ", children[3].Key)?
+    Assert.Equal("2", children[4].Key)?
+    Assert.Equal("02", children[5].Key)?
+    Assert.Equal("alpha", children[6].Key)?
+    return Assert.Equal("Word", children[7].Key)
+}
+
+[Test]
 func `Configuration builds snapshot inputs and retain live sections`() -> Result<unit, TestFailure> {
     let data = ArrayList<ConfigurationEntry>()
     data.Add(ConfigurationEntry("ConnectionStrings:Main", "initial"))

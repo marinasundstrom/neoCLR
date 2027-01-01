@@ -39,22 +39,22 @@ public class MemoryConfigurationProvider : ConfigurationProvider {
 
     /// Returns distinct ordered immediate keys; null parent requests the root.
     func GetChildKeys(parentPath: string?) -> Sequence<string> {
-        let keys = ArrayList<string>()
+        let keys = ConfigurationChildKeys()
         for entry in entries {
             if parentPath is string parent {
                 let bytes = entry.Key.Utf8Bytes
                 var index = 0
                 while index < bytes.Length {
                     if bytes[index] == 58 && String.CompareOrdinalIgnoreCase(ConfigurationKeys.Slice(entry.Key, 0, index), parent) == 0 {
-                        ConfigurationKeys.Add(keys, ConfigurationKeys.Segment(entry.Key, index + 1))
+                        keys.Add(ConfigurationKeys.Segment(entry.Key, index + 1))
                     }
                     index = index + 1
                 }
             } else {
-                ConfigurationKeys.Add(keys, ConfigurationKeys.Segment(entry.Key, 0))
+                keys.Add(ConfigurationKeys.Segment(entry.Key, 0))
             }
         }
-        return keys
+        return keys.Snapshot()
     }
 }
 

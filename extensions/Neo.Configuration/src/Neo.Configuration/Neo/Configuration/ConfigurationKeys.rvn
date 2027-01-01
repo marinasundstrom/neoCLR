@@ -3,6 +3,7 @@ module Neo.Configuration
 import System.*
 import System.Collections.*
 import System.Result.*
+import System.Optional.*
 
 internal static class ConfigurationKeys {
     static func Slice(text: string, start: int, count: int) -> string {
@@ -28,30 +29,42 @@ internal static class ConfigurationKeys {
         }
         return Slice(path, start, bytes.Length - start)
     }
+}
 
-    static func Compare(left: string, right: string) -> int {
-        if Int32.Parse(left.Trim()) is Ok(let a) {
-            if Int32.Parse(right.Trim()) is Ok(let b) {
-                if a < b { return -1 }
-                if a > b { return 1 }
-                return 0
-            }
-            return -1
-        }
-        if Int32.Parse(right.Trim()) is Ok(_) { return 1 }
-        return String.CompareOrdinalIgnoreCase(left, right)
+// Numeric order and spelling identity are separate: "01" and "1" share a bucket.
+internal class ConfigurationChildKeys {
+    private field numeric: SortedMap<int, ArrayList<string>>
+    private field text: SortedSet<string>
+
+    init() {
+        let ascending = Comparer.Create<int>((left, right) => left.CompareTo(right))
+        numeric = SortedMap<int, ArrayList<string>>(ascending)
+        text = SortedSet<string>(StringComparer.OrdinalIgnoreCase)
     }
 
-    static func Add(keys: ArrayList<string>, key: string) {
-        for existing in keys {
-            if String.CompareOrdinalIgnoreCase(existing, key) == 0 { return }
+    func Add(key: string) {
+        if Int32.Parse(key.Trim()) is Ok(let number) {
+            if numeric.Find(number) is Some(let spellings) {
+                for spelling in spellings {
+                    if String.CompareOrdinalIgnoreCase(spelling, key) == 0 { return }
+                }
+                spellings.Add(key)
+            } else {
+                let group = ArrayList<string>()
+                group.Add(key)
+                numeric.Set(number, group)
+            }
+        } else {
+            _ = text.Add(key)
         }
-        keys.Add(key)
-        var index = keys.Count - 1
-        while index > 0 && Compare(keys[index - 1], key) > 0 {
-            keys[index] = keys[index - 1]
-            index = index - 1
+    }
+
+    func Snapshot() -> Sequence<string> {
+        let keys = ArrayList<string>()
+        for bucket in numeric {
+            for spelling in bucket.Value { keys.Add(spelling) }
         }
-        keys[index] = key
+        for key in text { keys.Add(key) }
+        return keys
     }
 }

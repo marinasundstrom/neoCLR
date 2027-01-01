@@ -106,12 +106,12 @@ public class DefaultConfigurationRoot : ConfigurationRoot {
 
     internal func Children(parent: string?) -> Sequence<ConfigurationSection> {
         EnsureActive()
-        let keys = ArrayList<string>()
+        let keys = ConfigurationChildKeys()
         for provider in providers {
-            for key in provider.GetChildKeys(parent) { ConfigurationKeys.Add(keys, key) }
+            for key in provider.GetChildKeys(parent) { keys.Add(key) }
         }
         let children = ArrayList<ConfigurationSection>()
-        for key in keys {
+        for key in keys.Snapshot() {
             var path = key
             if parent is string prefix { path = prefix + ":" + key }
             children.Add(DefaultConfigurationSection(self, path))

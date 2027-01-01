@@ -26,7 +26,10 @@ Neither assembly depends on the default DI container.
 | ConfigurationSectionExtensions | Exists() means non-null Value or at least one child. Empty strings exist; a null-only leaf does not. |
 | ConfigurationServices | `ServiceCollection.AddConfiguration(configuration): Result<unit, InvalidServiceRegistrationError>` preserves an existing Configuration registration. The supplied instance remains caller-owned. |
 
-Paths use `:`; numeric Int32 child segments sort before text. Values and children
+Paths use `:`. Child keys that parse as Int32 after trimming sort numerically before text.
+Distinct spellings of the same number, such as `1` and `01`, retain encounter order
+within a provider and across providers in registration order. Text sorts using
+ordinal-ignore-case comparison. Duplicate names retain their first spelling. Values and children
 are independent. Child sequences are snapshots, while sections reflect current
 values after writes or reloads. Key comparison follows runtime OrdinalIgnoreCase;
 Unicode normalization is not applied. No concurrent access is supported.

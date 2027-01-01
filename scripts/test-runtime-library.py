@@ -407,6 +407,7 @@ DEPENDENCY_INJECTION_NAMES = [
 ]
 
 CONFIGURATION_NAMES = [
+    'NeoClr.RuntimeTests.Configuration child keys preserve first spellings and numeric ties across providers',
     'NeoClr.RuntimeTests.Environment configuration normalizes prefixes overrides JSON and reloads snapshots',
     'NeoClr.RuntimeTests.Environment configuration maps connection strings before filtering and preserves source values',
     'NeoClr.RuntimeTests.JSON configuration empty containers follow Microsoft overwrite ordering',

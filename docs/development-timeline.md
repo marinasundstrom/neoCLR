@@ -8,7 +8,7 @@ Robert asked whether the library should offer sorted collections. The assistant 
 - [HTTP cookie storage](../runtime/System.Web/src/System.Web/System/Web/Http/CookieContainer.rvn) maintains send order by decreasing path length and then creation order. A sorted set using both fields could maintain send order. Replacement still needs lookup by name, domain and path, and the container caps storage at 300 cookies. A change would need to justify maintaining both indexes and the cost of snapshot traversal on requests.
 - [XML path activation](../runtime/System.Data/src/System.Data/System/Data/Xml/XmlPath.rvn) receives ascending positions and suppresses duplicates by checking the last element. Ordered input already makes this operation constant time per position.
 
-These are candidate assessments. The existing consumers retain their current implementations.
+Robert subsequently requested the configuration migration, with stable ordering for distinct numeric spellings such as `1` and `01`. The [child-key collector](../extensions/Neo.Configuration/src/Neo.Configuration/Neo/Configuration/ConfigurationKeys.rvn) now groups numeric spellings by value and sorts text with an ordinal-ignore-case set. The memory provider and merged configuration sections share the collector.
 
 ## 2026-12-31 — Set the roadmap after Preview 25
 

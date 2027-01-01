@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Configuration child-key enumeration now uses sorted collections in providers and merged sections, preserving first-seen spelling and order for numeric ties such as `1` and `01`.
+
 - Added comparer-ordered `SortedSet<T>` and `SortedMap<K, V>` with binary-search lookup and ordered snapshot iteration.
 
 - Added Israeli Hebrew localization and right-to-left layout to the Shipping sample, with a localized source link in each page footer.
