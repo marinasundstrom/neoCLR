@@ -9,7 +9,7 @@
 #include <windows.h>
 #elif defined(__APPLE__)
 #include <CoreFoundation/CoreFoundation.h>
-#else
+#elif !defined(__linux__)
 #error "Host culture adapter requires an explicit platform implementation"
 #endif
 
@@ -53,6 +53,27 @@ static int32_t system_culture_name(neoclr_aot_text_arena *arena, const neoclr_ao
     free(buffer);
     if (!status) *output = text;
     return status;
+#elif defined(__linux__)
+    // Match the first sys-locale preference without changing process-wide setlocale.
+    const char *name = getenv("LANGUAGE");
+    int list = name && *name;
+    if (!list) {
+        name = getenv("LC_ALL");
+        if (!name || !*name) name = getenv("LC_MESSAGES");
+        if (!name || !*name) name = getenv("LANG");
+    }
+    if (!name) return empty(arena, output, rooted);
+    size_t length = strcspn(name, list ? ":.@" : ".@");
+    if (!length) return empty(arena, output, rooted);
+    neoclr_aot_text *text;
+    int32_t status = rooted
+        ? neoclr_text_allocate_rooted_values_v1(arena, length, NULL, 0, &text)
+        : neoclr_text_allocate_v1(arena, length, &text);
+    if (status) return status;
+    for (size_t i = 0; i < length; ++i)
+        text->bytes[i] = name[i] == '_' ? '-' : (unsigned char)name[i];
+    *output = text;
+    return 0;
 #else
     CFArrayRef languages = CFLocaleCopyPreferredLanguages();
     if (!languages) return empty(arena, output, rooted);

@@ -568,7 +568,11 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         flags = ['--compile-system', '--bind-user-fault', '--reference-arena', '--native-gc',
                  '--bind-console-read-byte', '--bind-console-write-line', '--bind-console-stream-output',
                  '--bind-int32-to-string', '--bind-utf8-text', '--bind-stack-trace', '--native-stack-budget', '--bind-integer-text', '--bind-character-text', '--bind-system-culture', '--bind-environment-platform', '--bind-time-zone-rules']
-        if not kit_path.exists():
+        crypto_archive = 'lib/libneoclr_native_crypto.a'
+        packaged_crypto = (kit_path.exists() and linux and http and all(
+            path in kit['files'] for path in (crypto_archive,
+                'docs/experiments/aot-console/cryptography.c', 'tools/native-crypto/include/neoclr_crypto.h')))
+        if not kit_path.exists() or packaged_crypto:
             flags += ['--bind-cryptography']
         flags += ['--bind-tls']
         # Framework disposal methods can retain Socket.Close in console apps.
@@ -676,13 +680,14 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         native_crypto = []
         if any(binding.get('implementation') == 'cryptography-v1'
                for binding in selection.get('nativeBindings', [])):
-            if kit_path.exists():
-                raise ValueError('Cryptography currently requires a source checkout, not a packaged build kit')
-            for path in native_crypto_sources():
-                report['inputs'][str(path)] = sha(path)
             adapters.append(base / 'cryptography.c')
-            command, archive = native_crypto_build(windows, linux)
-            run(command, phase='native-crypto-build')
+            if packaged_crypto:
+                archive = ROOT / crypto_archive
+            else:
+                for path in native_crypto_sources():
+                    report['inputs'][str(path)] = sha(path)
+                command, archive = native_crypto_build(windows, linux)
+                run(command, phase='native-crypto-build')
             report['inputs'][str(archive)] = sha(archive)
             native_crypto.append(archive)
         report['cryptography'] = bool(native_crypto)
