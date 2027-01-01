@@ -21,6 +21,7 @@ type Error = Box<dyn std::error::Error>;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Target {
     MacosArm64,
+    LinuxX64,
     WindowsX64,
 }
 
@@ -28,6 +29,7 @@ impl Target {
     pub(super) fn parse(value: &str) -> Result<Self, Error> {
         match value {
             "aarch64-apple-darwin" => Ok(Self::MacosArm64),
+            "x86_64-unknown-linux-gnu" => Ok(Self::LinuxX64),
             "x86_64-pc-windows-msvc" => Ok(Self::WindowsX64),
             _ => Err(format!("unsupported AOT target: {value}").into()),
         }
@@ -46,6 +48,7 @@ impl Target {
     pub(super) fn triple(self) -> &'static str {
         match self {
             Self::MacosArm64 => "aarch64-apple-darwin",
+            Self::LinuxX64 => "x86_64-unknown-linux-gnu",
             Self::WindowsX64 => "x86_64-pc-windows-msvc",
         }
     }

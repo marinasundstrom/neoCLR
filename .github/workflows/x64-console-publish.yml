@@ -1,0 +1,105 @@
+name: x64 console AOT SDK
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/x64-console-aot]
+    paths-ignore: [CHANGELOG.md, docs/platform-roadmap.md, docs/x64-console-aot.md, docs/jit-execution.md]
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      matrix:
+        include:
+          - {rid: linux-x64, os: ubuntu-22.04, ext: ''}
+          - {rid: win-x64, os: windows-2022, ext: '.exe'}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --locked --release -p neoclr -p neoclr-codegen --bins
+      - shell: bash
+        run: |
+          if [[ "${{ matrix.rid }}" == win-x64 ]]; then
+            triple=x86_64-pc-windows-msvc
+            export RUSTFLAGS="-C target-feature=+crt-static"
+            libs="neoclr_native_tls.lib neoclr_filewatch_provider.lib"
+          else
+            triple=x86_64-unknown-linux-gnu
+            libs="libneoclr_native_tls.a libneoclr_filewatch_provider.a"
+          fi
+          cargo build --locked --profile native-ffi --target "$triple" -p neoclr-native-tls -p neoclr-filewatch-provider
+          tar czf native.tar.gz -C target/release neoclr${{ matrix.ext }} neoclr-codegen${{ matrix.ext }} -C "../$triple/native-ffi" $libs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.rid }}
+          path: native.tar.gz
+  package:
+    needs: native
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        rid: [linux-x64, win-x64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-${{ matrix.rid }}
+      - name: Package matching native binaries with Preview 25 managed SDK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.1.0-preview.25 -p neoclr-preview25-osx-arm64.tar.gz
+          echo '9dadb82296e451a1df80f19875136526d5f961c0a3de1565019bc522b27fbdb7  neoclr-preview25-osx-arm64.tar.gz' | sha256sum -c -
+          tar xzf neoclr-preview25-osx-arm64.tar.gz
+          tar xzf native.tar.gz -C "$RUNNER_TEMP"
+          python3 scripts/package-jit-sdk.py --console-aot --rid "${{ matrix.rid }}" --kit neoclr-native-build-kit --bin "$RUNNER_TEMP" --output sdk.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-${{ matrix.rid }}
+          path: sdk.tar.gz
+  linux-publish:
+    needs: package
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/verify-cli-run-publish.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-linux-x64
+      - run: |
+          cd "$RUNNER_TEMP"
+          mkdir 'fresh SDK'
+          tar xzf "$GITHUB_WORKSPACE/sdk.tar.gz" -C 'fresh SDK'
+          sdk="$PWD/fresh SDK/neoclr-linux-x64"
+          python3 "$GITHUB_WORKSPACE/scripts/verify-cli-run-publish.py" -r linux-x64 --cli "$sdk/bin/neoclr" --rvnc "$sdk/sdk/bin/rvnc"
+  windows-publish:
+    needs: linux-publish
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/verify-cli-run-publish.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-win-x64
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - shell: pwsh
+        run: |
+          Set-Location $env:RUNNER_TEMP
+          New-Item -ItemType Directory 'fresh SDK' | Out-Null
+          tar xzf "$env:GITHUB_WORKSPACE/sdk.tar.gz" -C 'fresh SDK'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $sdk = Resolve-Path 'fresh SDK/neoclr-win-x64'
+          python "$env:GITHUB_WORKSPACE/scripts/verify-cli-run-publish.py" -r win-x64 --cli "$sdk/bin/neoclr.exe" --rvnc "$sdk/sdk/bin/rvnc.cmd"

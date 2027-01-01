@@ -12,6 +12,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Added typed HTML DOM traversal. `Element<T>()` finds the first matching child, and `Elements<T>()` and `Descendants<T>()` enumerate matching elements on demand. Native metadata now recognizes imported classes that satisfy an interface constraint through their base class.
 
+- Added a Linux x64 console AOT target and a console publishing option for Linux and Windows x64 SDK packaging. The SDKs include native providers for framework disposal paths retained when publishing Echo. Linux checks the resulting ELF dependencies against the glibc loader and system libraries. Clean installs on Ubuntu 22.04 and Windows Server 2022 passed the [Echo native executable and process-argument checks](docs/x64-console-aot.md#qualification).
+
 - Added typed select options and default selection to the HTML DOM. Shipping checks that the pound option alone is selected in the rendered form.
 
 - HTML and XML tree writers now indent structural children by default. Callers can choose spaces per level or compact output while preserving mixed content and significant whitespace.

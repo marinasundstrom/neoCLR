@@ -15,7 +15,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = 'macos-arm64-console-v1'
-PROFILES = {'console': PROFILE, 'http': 'macos-arm64-http-v1', 'native-interop': 'macos-arm64-native-interop-v1', 'native-library': 'macos-arm64-native-library-v1', 'windows-console': 'windows-x64-console-v1', 'windows-http': 'windows-x64-http-v1'}
+PROFILES = {'console': PROFILE, 'http': 'macos-arm64-http-v1', 'native-interop': 'macos-arm64-native-interop-v1', 'native-library': 'macos-arm64-native-library-v1', 'linux-console': 'linux-x64-console-v1', 'windows-console': 'windows-x64-console-v1', 'windows-http': 'windows-x64-http-v1'}
 
 
 def native_text_sources():
@@ -49,9 +49,15 @@ def native_tls_sources():
             ROOT / 'docs/experiments/aot-console/tls-managed.h']
 
 
-def native_tls_build(windows=False):
+def native_target(windows, linux):
+    if windows:
+        return 'x86_64-pc-windows-msvc'
+    return 'x86_64-unknown-linux-gnu' if linux else 'aarch64-apple-darwin'
+
+
+def native_tls_build(windows=False, linux=False):
     manifest = ROOT / 'tools/native-tls/Cargo.toml'
-    target = 'x86_64-pc-windows-msvc' if windows else 'aarch64-apple-darwin'
+    target = native_target(windows, linux)
     directory = manifest.parent / 'target'
     command = ['cargo', 'build', '--locked', '--profile', 'native-ffi', '--target', target,
                '--target-dir', directory, '--manifest-path', manifest]
@@ -73,8 +79,8 @@ def native_filewatch_sources():
             ROOT / 'tools/filewatch-provider/src/lib.rs', ROOT / 'tools/filewatch-provider/include/neoclr_filewatch.h']
 
 
-def native_filewatch_build(windows=False):
-    target = 'x86_64-pc-windows-msvc' if windows else 'aarch64-apple-darwin'
+def native_filewatch_build(windows=False, linux=False):
+    target = native_target(windows, linux)
     directory = ROOT / 'target/filewatch-provider'
     command = ['cargo', 'build', '--locked', '--release', '--target', target,
                '--target-dir', directory, '--manifest-path', ROOT / 'tools/filewatch-provider/Cargo.toml']
@@ -83,9 +89,9 @@ def native_filewatch_build(windows=False):
     return command, directory / target / 'release' / ('neoclr_filewatch_provider.lib' if windows else 'libneoclr_filewatch_provider.a')
 
 
-def native_crypto_build(windows=False):
+def native_crypto_build(windows=False, linux=False):
     manifest = ROOT / 'tools/native-crypto/Cargo.toml'
-    target = 'x86_64-pc-windows-msvc' if windows else 'aarch64-apple-darwin'
+    target = native_target(windows, linux)
     directory = manifest.parent / 'target'
     command = ['cargo', 'build', '--locked', '--release', '--target', target,
                '--target-dir', directory, '--manifest-path', manifest]
@@ -307,6 +313,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
     validate_scalar_interop(profile, bootstrap_root,
         reflection_roots or reflection_types or reflection_constructor_types or reflection_method_types or retention_path,
         byte_array_limit)
+    linux = profile == PROFILES['linux-console']
     windows = profile in (PROFILES['windows-console'], PROFILES['windows-http'])
     http = profile in (PROFILES['http'], PROFILES['windows-http'])
     if bootstrap_root and not http:
@@ -314,6 +321,9 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
     if windows:
         if platform.system() != 'Windows' or platform.machine().lower() not in ('amd64', 'x86_64'):
             raise ValueError('Windows profiles require a Windows x64 MSVC build host')
+    elif linux:
+        if platform.system() != 'Linux' or platform.machine() != 'x86_64':
+            raise ValueError('Linux console publishing requires a GNU/Linux x64 build host')
     elif platform.system() != 'Darwin' or platform.machine() != 'arm64':
         raise ValueError('This profile requires a macOS ARM64 build host')
     compiler = bundle / 'sdk/tools/rvnc/rvnc.dll'
@@ -322,7 +332,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
             raise ValueError('Required input is missing: ' + str(path))
     if not precompiled and project.suffix != '.rvnproj':
         raise ValueError('--project must identify a Raven .rvnproj')
-    tools = ['cl', 'dumpbin'] if windows else ['xcrun']
+    tools = ['cl', 'dumpbin'] if windows else (['cc', 'readelf'] if linux else ['xcrun'])
     if not precompiled:
         tools.append('dotnet')
     for tool in tools:
@@ -359,23 +369,35 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
             if (kit.get('format') != 'neoclr-native-build-kit-v1'
                     or profile not in kit.get('profiles', [kit.get('profile')])):
                 raise ValueError('Unsupported native build kit')
-            if bundle != ROOT / 'bundle' or aot != ROOT / 'bin/neoclr-codegen':
+            flat_sdk = kit.get('layout') == 'flat-sdk'
+            expected_bundle = ROOT if flat_sdk else ROOT / 'bundle'
+            backend = 'bin/neoclr-codegen.exe' if windows and flat_sdk else 'bin/neoclr-codegen'
+            if bundle != expected_bundle or aot != ROOT / backend:
                 raise ValueError('Packaged builds require the kit-owned bundle and AOT tool')
             required_files = {p.relative_to(ROOT).as_posix() for p in support_files()}
-            required_files |= {'bin/neoclr-codegen', 'bundle/manifest.json', 'bundle/lib/bundle.json',
-                               'lib/libneoclr_native_tls.a', 'lib/libneoclr_filewatch_provider.a'}
+            required_files.add(backend)
+            if flat_sdk:
+                required_files.add('lib/bundle.json')
+            else:
+                required_files.update({'bundle/manifest.json', 'bundle/lib/bundle.json',
+                                       'lib/libneoclr_native_tls.a', 'lib/libneoclr_filewatch_provider.a'})
             if not required_files <= kit['files'].keys():
                 raise ValueError('Native build kit omits required inputs')
             verify_files(ROOT, kit['files'])
-            bundle_manifest = json.loads((bundle / 'manifest.json').read_text())
-            if any(kit['files'].get('bundle/' + p) != digest for p, digest in bundle_manifest['files'].items()):
-                raise ValueError('Native build kit differs from bundled toolchain manifest')
+            if not flat_sdk:
+                bundle_manifest = json.loads((bundle / 'manifest.json').read_text())
+                if any(kit['files'].get('bundle/' + p) != digest for p, digest in bundle_manifest['files'].items()):
+                    raise ValueError('Native build kit differs from bundled toolchain manifest')
             report['kitManifestSha256'] = sha(kit_path)
         if windows:
-            manifest = bundle / 'manifest.json'
-            verify_files(bundle, json.loads(manifest.read_text())['files'])
-            report['bundleManifestSha256'] = sha(manifest)
+            if bundle != ROOT:
+                manifest = bundle / 'manifest.json'
+                verify_files(bundle, json.loads(manifest.read_text())['files'])
+                report['bundleManifestSha256'] = sha(manifest)
             report['toolchain'] = dict(cl=run(['where.exe', 'cl']).strip())
+        elif linux:
+            clang = shutil.which('cc')
+            report['toolchain'] = dict(cc=clang, version=run([clang, '--version']))
         else:
             clang = run(['xcrun', '--sdk', 'macosx', '--find', 'clang']).strip()
             sdk = run(['xcrun', '--sdk', 'macosx', '--show-sdk-path']).strip()
@@ -545,18 +567,18 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         if not kit_path.exists():
             flags += ['--bind-cryptography']
         flags += ['--bind-tls']
-        if http or not windows:
-            flags += ['--bind-socket-listener']
-        flags += ['--bind-scheduler', '--bind-task-queue', '--bind-timers', '--bind-file-watch']
-        flags += ['--bind-runtime-async']
+        # Framework disposal methods can retain Socket.Close in console apps.
+        flags += ['--bind-socket-listener', '--bind-scheduler', '--bind-task-queue',
+                  '--bind-timers', '--bind-file-watch', '--bind-runtime-async']
         flags += file_binding_flags(profile)
         if http:
             if not windows:
                 flags += ['--bind-storage', '--bind-paths']
-            flags += [
-                      '--bind-socket-accept', '--bind-socket-transfer', '--bind-socket-client']
+            flags += ['--bind-socket-accept', '--bind-socket-transfer', '--bind-socket-client']
         if windows:
             flags += ['--target', 'x86_64-pc-windows-msvc', '--windows-http-experiment' if http else '--windows-console-experiment']
+        if linux:
+            flags += ['--target', 'x86_64-unknown-linux-gnu']
         selected_root = '@entry'
         if bootstrap_root:
             # Temporary Raven CLI bridge spells assembly-level functions as F_<UTF8 hex>.
@@ -642,7 +664,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
             else:
                 for path in native_text_sources():
                     report['inputs'][str(path)] = sha(path)
-                target = 'x86_64-pc-windows-msvc' if windows else 'aarch64-apple-darwin'
+                target = native_target(windows, linux)
                 command, archive = native_kernel_build(target, time_zone_rules)
                 run(command, phase="native-kernel-build")
             report['inputs'][str(archive)] = sha(archive)
@@ -655,7 +677,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
             for path in native_crypto_sources():
                 report['inputs'][str(path)] = sha(path)
             adapters.append(base / 'cryptography.c')
-            command, archive = native_crypto_build(windows)
+            command, archive = native_crypto_build(windows, linux)
             run(command, phase='native-crypto-build')
             report['inputs'][str(archive)] = sha(archive)
             native_crypto.append(archive)
@@ -668,11 +690,11 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         report['managedTls'] = managed_tls
         if https_server or managed_tls:
             if kit_path.exists():
-                archive = ROOT / 'lib/libneoclr_native_tls.a'
+                archive = ROOT / 'lib' / ('neoclr_native_tls.lib' if windows else 'libneoclr_native_tls.a')
             else:
                 for path in native_tls_sources():
                     report['inputs'][str(path)] = sha(path)
-                command, archive = native_tls_build(windows)
+                command, archive = native_tls_build(windows, linux)
                 run(command, phase='native-tls-build')
             report['inputs'][str(archive)] = sha(archive)
             native_tls.append(archive)
@@ -684,13 +706,13 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         file_watch = any(binding.get('implementation') == 'file-watch-v1' for binding in selection.get('nativeBindings', []))
         if file_watch:
             if kit_path.exists():
-                archive = ROOT / 'lib/libneoclr_filewatch_provider.a'
+                archive = ROOT / 'lib' / ('neoclr_filewatch_provider.lib' if windows else 'libneoclr_filewatch_provider.a')
                 header = ROOT / 'tools/filewatch-provider/include/neoclr_filewatch.h'
                 report['inputs'][str(header)] = sha(header)
             else:
                 for path in native_filewatch_sources():
                     report['inputs'][str(path)] = sha(path)
-                command, archive = native_filewatch_build(windows)
+                command, archive = native_filewatch_build(windows, linux)
                 run(command, phase='native-filewatch-build')
             report['inputs'][str(archive)] = sha(archive)
             native_filewatch.append(archive)
@@ -713,16 +735,25 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         else:
             # Discard unused archive sections, including prebuilt Rust unwind metadata
             # that is unreachable in the panic-abort native text kernel.
-            run([clang, '-isysroot', sdk, '-arch', 'arm64', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-Wl,-dead_strip',
-                 '-DNEOCLR_NATIVE_GC', *(['-DNEOCLR_FILE_WATCH'] if file_watch else []), *(['-pthread', '-DNEOCLR_HTTP_WORKERS=' + str(http_workers)] if http_workers else []), *(['-DNEOCLR_NO_DEFAULT_QUEUE'] if no_default_queue else []), *(['-DNEOCLR_RUNTIME_ASYNC', '-I', ROOT / 'runtime/native/async', '-Wno-deprecated-declarations'] if runtime_async else []), *(['-DNEOCLR_MANAGED_TLS'] if managed_tls else []), *(['-DNEOCLR_HTTPS_SERVER'] if https_server else []), '-DNEOCLR_HTTP_HEAP_BYTES=' + str(http_heap_bytes), '-DNEOCLR_NATIVE_BYTE_ARRAY_LIMIT=' + str(byte_array_limit), *(['-DNEOCLR_ENTRY_ARGUMENTS'] if selection.get('entryArguments') else []), '-I', base, '-I', ROOT / 'runtime/native/memory', *adapters, obj, *native_text, *native_tls, *native_crypto, *native_filewatch, *(['-framework', 'CoreFoundation'] if system_culture or file_watch else []), *(['-framework', 'CoreServices'] if file_watch else []), '-o', pending], phase='host-compile-link')
-            dependencies = [line.split()[0] for line in run(['xcrun', 'otool', '-L', pending], phase='dependency-check').splitlines()[1:]]
-            allowed = {'/usr/lib/libSystem.B.dylib'}
-            if system_culture or file_watch:
-                allowed.add('/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation')
-            if file_watch:
-                allowed.add('/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices')
-            if set(dependencies) != allowed:
-                raise RuntimeError('Unexpected native dependencies: ' + repr(dependencies))
+            platform_flags = (['-D_GNU_SOURCE', '-pthread', '-Wl,--gc-sections'] if linux else
+                              ['-isysroot', sdk, '-arch', 'arm64', '-Wl,-dead_strip'])
+            run([clang, *platform_flags, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+                 '-DNEOCLR_NATIVE_GC', *(['-DNEOCLR_FILE_WATCH'] if file_watch else []), *(['-pthread', '-DNEOCLR_HTTP_WORKERS=' + str(http_workers)] if http_workers else []), *(['-DNEOCLR_NO_DEFAULT_QUEUE'] if no_default_queue else []), *(['-DNEOCLR_RUNTIME_ASYNC', '-I', ROOT / 'runtime/native/async', '-Wno-deprecated-declarations'] if runtime_async else []), *(['-DNEOCLR_MANAGED_TLS'] if managed_tls else []), *(['-DNEOCLR_HTTPS_SERVER'] if https_server else []), '-DNEOCLR_HTTP_HEAP_BYTES=' + str(http_heap_bytes), '-DNEOCLR_NATIVE_BYTE_ARRAY_LIMIT=' + str(byte_array_limit), *(['-DNEOCLR_ENTRY_ARGUMENTS'] if selection.get('entryArguments') else []), '-I', base, '-I', ROOT / 'runtime/native/memory', *adapters, obj, *native_text, *native_tls, *native_crypto, *native_filewatch, *(['-framework', 'CoreFoundation'] if not linux and (system_culture or file_watch) else []), *(['-framework', 'CoreServices'] if file_watch and not linux else []), *(['-ldl', '-lm'] if linux else []), '-o', pending], phase='host-compile-link')
+            if linux:
+                import re
+                dynamic = run(['readelf', '-d', pending], phase='dependency-check')
+                dependencies = re.findall(r'\(NEEDED\).*?\[([^\]]+)\]', dynamic)
+                if 'libc.so.6' not in dependencies or set(dependencies) - {'libc.so.6', 'libpthread.so.0', 'libm.so.6', 'libdl.so.2', 'libgcc_s.so.1', 'ld-linux-x86-64.so.2'}:
+                    raise RuntimeError('Unexpected native dependencies: ' + repr(dependencies))
+            else:
+                dependencies = [line.split()[0] for line in run(['xcrun', 'otool', '-L', pending], phase='dependency-check').splitlines()[1:]]
+                allowed = {'/usr/lib/libSystem.B.dylib'}
+                if system_culture or file_watch:
+                    allowed.add('/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation')
+                if file_watch:
+                    allowed.add('/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices')
+                if set(dependencies) != allowed:
+                    raise RuntimeError('Unexpected native dependencies: ' + repr(dependencies))
         if any(sha(Path(path)) != digest for path, digest in report['inputs'].items()):
             raise RuntimeError('Build inputs changed during compilation')
         executable = 'app.exe' if windows else 'app'
@@ -742,7 +773,10 @@ def publish(args):
     assembly = args.assembly.resolve(strict=True)
     if assembly.suffix.lower() not in ('.dll', '.exe', '.neox'):
         raise ValueError('publish requires a compiled neoCLR assembly')
-    profile = ('windows-' if args.rid == 'win-x64' else '') + args.profile
+    prefix = {'win-x64': 'windows-', 'linux-x64': 'linux-', 'osx-arm64': ''}[args.rid]
+    profile = prefix + args.profile
+    if profile not in PROFILES:
+        raise ValueError(f'{args.profile} publishing is unsupported for {args.rid}')
     destination = args.output.resolve() if args.output else assembly.parent / 'publish' / args.rid
     destination.mkdir(parents=True, exist_ok=True)
     binary = destination / (assembly.stem + ('.exe' if args.rid == 'win-x64' else ''))
@@ -763,15 +797,16 @@ def publish(args):
 def main():
     if sys.argv[1:2] == ['publish']:
         parser = argparse.ArgumentParser(description='Publish an existing managed executable as native code.')
-        parser.add_argument('-r', dest='rid', choices=('osx-arm64', 'win-x64'), required=True)
+        parser.add_argument('-r', dest='rid', choices=('osx-arm64', 'linux-x64', 'win-x64'), required=True)
         parser.add_argument('assembly', type=Path)
         parser.add_argument('-o', dest='output', type=Path)
         parser.add_argument('--profile', choices=('console', 'http'), default='console')
         parser.add_argument('--reflection-roots', type=Path)
         parser.add_argument('--module', type=Path, action='append', default=[])
         packaged = (ROOT / 'native-build-kit.json').is_file()
-        parser.add_argument('--bundle', type=Path, required=not packaged, default=ROOT / 'bundle')
-        parser.add_argument('--aot', type=Path, required=not packaged, default=ROOT / 'bin/neoclr-codegen')
+        flat_sdk = (ROOT / 'lib/bundle.json').is_file()
+        parser.add_argument('--bundle', type=Path, required=not packaged, default=ROOT if flat_sdk else ROOT / 'bundle')
+        parser.add_argument('--aot', type=Path, required=not packaged, default=ROOT / ('bin/neoclr-codegen.exe' if os.name == 'nt' and flat_sdk else 'bin/neoclr-codegen'))
         try:
             print(publish(parser.parse_args(sys.argv[2:])))
             return 0

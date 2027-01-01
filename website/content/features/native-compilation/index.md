@@ -18,7 +18,7 @@ compilation happens and which tools the person running the program needs.
 
 ## Build once, then run or publish
 
-The Echo sample prints its command-line arguments. With a current development SDK, Raven builds the managed executable. Use the path printed by the compiler in the following commands. [Echo source and project](https://github.com/marinasundstrom/neoCLR/tree/integration/demand-driven-jit/samples/cli-arguments)
+The Echo sample prints its command-line arguments. With a current development SDK, Raven builds the managed executable. Use the path printed by the compiler in the following commands. [Echo source and project](https://github.com/marinasundstrom/neoCLR/tree/main/samples/cli-arguments)
 
 ```sh
 rvnc neoclr --project Echo.rvnproj
@@ -37,7 +37,7 @@ neoclr publish -r osx-arm64 bin/neoclr/Echo.dll
 bin/neoclr/publish/osx-arm64/Echo "hello world" café
 ```
 
-AOT publishing links the compiled assembly into a native executable. Use `-o <directory>` for a different output location, or `--profile http` for a server. The Windows target is `win-x64` and requires a Windows x64 MSVC build host. These commands apply to current development builds. For released kits, use the workflow supplied with the kit.
+With an AOT-enabled x64 development SDK, publish the same assembly on GNU/Linux with `neoclr publish -r linux-x64 bin/neoclr/Echo.dll` or in a Windows x64 MSVC developer shell with `neoclr publish -r win-x64 bin/neoclr/Echo.dll`. Run `Echo` or `Echo.exe` from the corresponding `publish/<RID>` directory. Use `-o <directory>` to choose another destination. The published Preview 25 x64 SDKs provide JIT and interpreter execution.
 [Build kit instructions and Windows workflow](https://github.com/marinasundstrom/neoCLR/blob/main/docs/native-poc-bundle.md)
 
 For a long development session, `neoclr run App.dll --instructions 500000000` raises the JIT instruction budget. The default is 100 million instructions shared by the whole application invocation. A published native service has no VM instruction budget.
@@ -99,9 +99,10 @@ In a current macOS ARM64 development bundle, run `neoclr run app.dll` to start t
 | Build host | Console app | HTTP service |
 | --- | --- | --- |
 | macOS ARM64 | Console profile in the kit | HTTP profile in the kit |
-| Windows x64 | `windows-console` with MSVC | `windows-http` with MSVC |
+| GNU/Linux x64 (glibc) | Echo in the development SDK with a C compiler and GNU binutils | Unqualified |
+| Windows x64 | Echo in the development SDK with MSVC | `windows-http` from source with MSVC |
 
-The Windows profiles use the source checkout. Windows ARM64 has not been
+Windows ARM64 has not been
 verified. Before deploying a server, check the profile for the services you
 use, especially [HTTPS](/features/web/#https-and-current-limits). If you call
 a C library, check the [supported signatures and calling conventions](/features/native-interop/).
