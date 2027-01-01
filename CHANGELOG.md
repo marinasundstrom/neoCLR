@@ -8,7 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
-- Added invocation-owned file reads, Windows lexical paths and the packaged cryptography provider to the Windows x64 native HTTP build. Added a paired Shipping qualification that runs both collector policies against PostgreSQL with the same compiled Shipping object and a pinned Raven compiler staged independently of the MSVC platform output directory. The HTTP SDK host supports strict MSVC warning checks and runs its installed greeting after repackaging the native archives. The Windows pacing fixtures can reuse a retained framework with an optimized compiler and retain converter attributes for the JSON fixture. Added Windows drive and share path checks and added a [common native Shipping benchmark](benchmarks/execution/shipping-release/README.md) for all three final SDK candidates.
+- The standard Windows x64 native HTTP publisher now uses paced garbage collection. It supports invocation-owned file reads, Windows lexical paths and the packaged cryptography provider. [Shipping qualification](benchmarks/execution/shipping-aot-profile/windows-paced-gc.md)
+- Added a [common native Shipping benchmark](benchmarks/execution/shipping-release/README.md) for all three candidate SDKs. The Windows GC fixtures retain JSON converter metadata and support reusing matching framework inputs.
 
 - Compared [default JIT and paced native Shipping quotes](benchmarks/execution/shipping-aot-profile/jit-quote-macos.md) on macOS ARM64. The eight-client JIT run exposed an array-limit fault during form parsing.
 

@@ -1,0 +1,248 @@
+{
+  "artifacts": {
+    "ShippingQuotes.dll": "4985c6ae7712d67036f38107ec5c42d6b6b8039bfc80f3c2c20e9142aaf66422",
+    "app.obj": "b2ad1d30131b976153e599ba2e98a4a13149c80b9d4a5458fbdb8b4bbd26ad07",
+    "app.exe": "18c26516e2af34662c84f1f798cd333d9e415e74fbdb4b274c9615dae209b2e5",
+    "paced.exe": "5e76d48134e6e9ab3ee7bab8c99a7bd3c7927a8eff8c83a648d3e5bf9b2e912b"
+  },
+  "windows": [
+    {
+      "policy": "stress",
+      "clients": 1,
+      "count": 4,
+      "responses": {
+        "200": 4
+      },
+      "elapsed": 6.36161519999996,
+      "verifiedP50ms": 1590.9530499999391,
+      "verifiedP95ms": 1593.8558999998804,
+      "workingSetBytes": 23113728,
+      "peakWorkingSetBytes": 23572480,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    },
+    {
+      "policy": "stress",
+      "clients": 4,
+      "count": 12,
+      "responses": {
+        "200": 12
+      },
+      "elapsed": 24.968368099999907,
+      "verifiedP50ms": 8463.297399999989,
+      "verifiedP95ms": 10030.990399999837,
+      "workingSetBytes": 23171072,
+      "peakWorkingSetBytes": 24379392,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    },
+    {
+      "policy": "stress",
+      "clients": 8,
+      "count": 8,
+      "responses": {
+        "200": 8
+      },
+      "elapsed": 17.51769009999998,
+      "verifiedP50ms": 13806.899149999936,
+      "verifiedP95ms": 17514.145100000176,
+      "workingSetBytes": 23195648,
+      "peakWorkingSetBytes": 24379392,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    },
+    {
+      "policy": "stress",
+      "clients": 4,
+      "count": 12,
+      "responses": {
+        "200": 12
+      },
+      "elapsed": 24.958395999999993,
+      "verifiedP50ms": 8441.20375,
+      "verifiedP95ms": 10014.896099999987,
+      "workingSetBytes": 23203840,
+      "peakWorkingSetBytes": 24379392,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    },
+    {
+      "policy": "paced",
+      "clients": 1,
+      "count": 4,
+      "responses": {
+        "200": 4
+      },
+      "elapsed": 0.4019392999998672,
+      "verifiedP50ms": 72.16010000001916,
+      "verifiedP95ms": 185.26009999982307,
+      "workingSetBytes": 23117824,
+      "peakWorkingSetBytes": 23470080,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    },
+    {
+      "policy": "paced",
+      "clients": 4,
+      "count": 12,
+      "responses": {
+        "200": 12
+      },
+      "elapsed": 0.7948580000002039,
+      "verifiedP50ms": 247.00845000006666,
+      "verifiedP95ms": 335.3264999998373,
+      "workingSetBytes": 23232512,
+      "peakWorkingSetBytes": 24104960,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    },
+    {
+      "policy": "paced",
+      "clients": 8,
+      "count": 8,
+      "responses": {
+        "200": 8
+      },
+      "elapsed": 0.5383865999999671,
+      "verifiedP50ms": 425.72309999991376,
+      "verifiedP95ms": 535.2594000000863,
+      "workingSetBytes": 23277568,
+      "peakWorkingSetBytes": 24289280,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    },
+    {
+      "policy": "paced",
+      "clients": 4,
+      "count": 12,
+      "responses": {
+        "200": 12
+      },
+      "elapsed": 0.7837537000000339,
+      "verifiedP50ms": 257.54655000002913,
+      "verifiedP95ms": 318.97060000005695,
+      "workingSetBytes": 23277568,
+      "peakWorkingSetBytes": 24289280,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    },
+    {
+      "policy": "paced",
+      "clients": 4,
+      "count": 400,
+      "responses": {
+        "200": 400
+      },
+      "elapsed": 26.92704200000003,
+      "verifiedP50ms": 266.5017499999749,
+      "verifiedP95ms": 300.84099999999125,
+      "workingSetBytes": 23248896,
+      "peakWorkingSetBytes": 24289280,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    },
+    {
+      "policy": "paced",
+      "clients": 4,
+      "count": 400,
+      "responses": {
+        "200": 400
+      },
+      "elapsed": 26.60539800000015,
+      "verifiedP50ms": 264.69700000006924,
+      "verifiedP95ms": 303.741299999956,
+      "workingSetBytes": 23248896,
+      "peakWorkingSetBytes": 24289280,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    },
+    {
+      "policy": "paced",
+      "clients": 4,
+      "count": 400,
+      "responses": {
+        "200": 400
+      },
+      "elapsed": 26.681790899999896,
+      "verifiedP50ms": 266.2923000000319,
+      "verifiedP95ms": 299.60080000000744,
+      "workingSetBytes": 23306240,
+      "peakWorkingSetBytes": 24289280,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    },
+    {
+      "policy": "paced",
+      "clients": 8,
+      "count": 400,
+      "responses": {
+        "200": 400
+      },
+      "elapsed": 28.7896346,
+      "verifiedP50ms": 574.6655000000374,
+      "verifiedP95ms": 617.0912000000044,
+      "workingSetBytes": 22106112,
+      "peakWorkingSetBytes": 24399872,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    },
+    {
+      "policy": "paced",
+      "clients": 1,
+      "count": 100,
+      "responses": {
+        "200": 100
+      },
+      "elapsed": 10.907340299999987,
+      "verifiedP50ms": 74.27320000010695,
+      "verifiedP95ms": 194.8366999999962,
+      "workingSetBytes": 20549632,
+      "peakWorkingSetBytes": 24399872,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    },
+    {
+      "policy": "paced-repeat",
+      "clients": 1,
+      "count": 4,
+      "responses": {
+        "200": 4
+      },
+      "elapsed": 0.2933029999999235,
+      "verifiedP50ms": 71.22374999994463,
+      "verifiedP95ms": 79.17599999996128,
+      "workingSetBytes": 22904832,
+      "peakWorkingSetBytes": 23265280,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    },
+    {
+      "policy": "paced-repeat",
+      "clients": 4,
+      "count": 8,
+      "responses": {
+        "200": 8
+      },
+      "elapsed": 0.5157616999999846,
+      "verifiedP50ms": 238.62320000000636,
+      "verifiedP95ms": 314.6295999999893,
+      "workingSetBytes": 23019520,
+      "peakWorkingSetBytes": 23887872,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    },
+    {
+      "policy": "stress-repeat",
+      "clients": 1,
+      "count": 4,
+      "responses": {
+        "200": 4
+      },
+      "elapsed": 6.429085900000018,
+      "verifiedP50ms": 1608.0482500000244,
+      "verifiedP95ms": 1618.5413000000608,
+      "workingSetBytes": 22896640,
+      "peakWorkingSetBytes": 23355392,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    },
+    {
+      "policy": "stress-repeat",
+      "clients": 4,
+      "count": 8,
+      "responses": {
+        "200": 8
+      },
+      "elapsed": 16.481155599999965,
+      "verifiedP50ms": 7631.400800000051,
+      "verifiedP95ms": 10057.126000000153,
+      "workingSetBytes": 22958080,
+      "peakWorkingSetBytes": 24166400,
+      "responseSHA256": "07074c92c7f66af156c7aa4b2268d062356cb1eaa5b60a5457df6facf2c91874"
+    }
+  ]
+}

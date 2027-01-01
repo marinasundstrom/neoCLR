@@ -2,7 +2,7 @@
 
 ## Next SDK after Preview 25
 
-Use the current [Shipping JIT and native comparison](../../benchmarks/execution/shipping-aot-profile/jit-quote-macos.md) as the baseline for JIT work. It records an eight-client JIT failure in form parsing. The [macOS](../../benchmarks/execution/shipping-aot-profile/paced-gc.md) and [Linux](../../benchmarks/execution/shipping-aot-profile/linux-paced-gc.md) sustained-load runs qualify native collection pacing. Windows Shipping qualification is in progress.
+Use the current [Shipping JIT and native comparison](../../benchmarks/execution/shipping-aot-profile/jit-quote-macos.md) as the baseline for JIT work. It records an eight-client JIT failure in form parsing. The [macOS](../../benchmarks/execution/shipping-aot-profile/paced-gc.md) and [Linux](../../benchmarks/execution/shipping-aot-profile/linux-paced-gc.md) sustained-load runs qualify native collection pacing. The [Windows x64 run](../../benchmarks/execution/shipping-aot-profile/windows-paced-gc.md) qualified the same policy with PostgreSQL.
 
 Run the [same Shipping benchmark on all three native targets](../../benchmarks/execution/shipping-release/README.md) after the intended JIT changes land and the candidate SDK archives are built, before publication. Record archive, compiler, application and library hashes. On each host use the same assets and seeded PostgreSQL tariff with both engines. Time a fresh native publish and record executable bytes. From a fresh process, time listener readiness and the first verified SEK 120.00 quote separately. Compare warm request latency, sustained throughput, HTTP failures and peak process memory at one, four and eight outstanding requests. Alternate engines serially and identify translated Linux x64 runs when reporting results.
 

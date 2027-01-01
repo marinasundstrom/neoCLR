@@ -318,7 +318,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
     http = profile in (PROFILES['http'], PROFILES['windows-http'], PROFILES['linux-http'])
     # Source experiments replay the stress host. SDK HTTP applications use the
     # collector qualified for their target's ordinary single-host configuration.
-    paced_gc = (sdk_gc_policy and profile in (PROFILES['http'], PROFILES['linux-http'])
+    paced_gc = (sdk_gc_policy and http
                 and not (http_workers or https_server or bootstrap_root))
     if bootstrap_root and not http:
         raise ValueError('Private session bootstrap requires an HTTP profile')
@@ -738,7 +738,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         pending = output / ('app.pending.exe' if windows else 'app.pending')
         if windows:
             run(['cl', '/nologo', '/W4', '/WX', '/std:c11', '/experimental:c11atomics', '/O2', '/MT',
-                 '/DNEOCLR_NATIVE_GC', *(['/DNEOCLR_FILE_WATCH'] if file_watch else []), *(['/DNEOCLR_NO_DEFAULT_QUEUE'] if no_default_queue else []), *(['/DNEOCLR_MANAGED_TLS'] if managed_tls else []), *(['/DNEOCLR_HTTPS_SERVER'] if https_server else []), '/DNEOCLR_HTTP_HEAP_BYTES=' + str(http_heap_bytes), '/DNEOCLR_NATIVE_BYTE_ARRAY_LIMIT=' + str(byte_array_limit), *(['/DNEOCLR_ENTRY_ARGUMENTS'] if selection.get('entryArguments') else []), *(['/DNEOCLR_HTTP_HOST'] if http or io_host else []), *(['/DNEOCLR_RUNTIME_ASYNC', '/I' + str(ROOT / 'runtime/native/async')] if runtime_async else []), '/I' + str(base), '/I' + str(ROOT / 'runtime/native/memory'), '/Fo' + str(output) + '/',
+                 '/DNEOCLR_NATIVE_GC', *(['/DNEOCLR_GC_PACED'] if paced_gc else []), *(['/DNEOCLR_FILE_WATCH'] if file_watch else []), *(['/DNEOCLR_NO_DEFAULT_QUEUE'] if no_default_queue else []), *(['/DNEOCLR_MANAGED_TLS'] if managed_tls else []), *(['/DNEOCLR_HTTPS_SERVER'] if https_server else []), '/DNEOCLR_HTTP_HEAP_BYTES=' + str(http_heap_bytes), '/DNEOCLR_NATIVE_BYTE_ARRAY_LIMIT=' + str(byte_array_limit), *(['/DNEOCLR_ENTRY_ARGUMENTS'] if selection.get('entryArguments') else []), *(['/DNEOCLR_HTTP_HOST'] if http or io_host else []), *(['/DNEOCLR_RUNTIME_ASYNC', '/I' + str(ROOT / 'runtime/native/async')] if runtime_async else []), '/I' + str(base), '/I' + str(ROOT / 'runtime/native/memory'), '/Fo' + str(output) + '/',
                  '/Fe:' + str(pending), *adapters, obj, *native_text, *native_tls, *native_crypto, *native_filewatch, '/link', '/STACK:1048576', *(['Ws2_32.lib'] if http or io_host or native_crypto or managed_tls else []),
                  *(['Bcrypt.lib', 'Ntdll.lib', 'Userenv.lib', 'Advapi32.lib', 'Synchronization.lib'] if https_server or native_crypto or managed_tls or file_watch else [])], phase='host-compile-link')
             import re
