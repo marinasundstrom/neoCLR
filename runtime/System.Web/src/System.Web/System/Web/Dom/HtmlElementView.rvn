@@ -65,6 +65,27 @@ public sealed class HtmlElementView : HtmlElement permits HtmlAnchorElement, Htm
     func Element(name: string) -> Optional<HtmlElement> => HtmlNavigation.FirstChild(tree, row, name.ToLowerInvariant())
     func Elements(name: string? = null) -> Sequence<HtmlElement> => HtmlNavigation.Elements(tree, row, name, false)
     func Descendants(name: string? = null) -> Sequence<HtmlElement> => HtmlNavigation.Elements(tree, row, name, true)
+    func Closest(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError> {
+        let steps = HtmlSelectorReader(selector).Read()?
+        var index = steps.Count - 1
+        var ancestor = row
+        var candidate = -1
+        // Match the rightmost step first. Any prefix that could qualify a more
+        // distant candidate also qualifies this nearest one on the same chain.
+        while ancestor >= 0 {
+            if steps[index].Matches(tree.Storage, ancestor) {
+                if candidate < 0 { candidate = ancestor }
+                if index == 0 {
+                    if candidate == row { return Ok(Some(self)) }
+                    return Ok(Some(HtmlElementFactory.Typed(tree, candidate)))
+                }
+                index -= 1
+            }
+            ancestor = tree.Storage.Parent(ancestor)
+        }
+        return Ok(None)
+    }
+
     func QuerySelector(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError> =>
         HtmlNavigation.FindFirst(tree, row, selector, false)
     func QuerySelectorAll(selector: string) -> Result<Sequence<HtmlElement>, HtmlSelectorError> =>

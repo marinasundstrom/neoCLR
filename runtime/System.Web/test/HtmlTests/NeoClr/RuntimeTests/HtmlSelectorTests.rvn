@@ -4,6 +4,7 @@ import System.*
 import System.Optional.*
 import System.Result.*
 import System.Web.Dom.*
+import System.Web.Dom.Elements.*
 import NeoClr.Testing.*
 
 [Test]
@@ -75,4 +76,34 @@ func `Malformed attribute comparisons report selector byte offsets`() -> Result<
         return Failure(TestFailure("Unexpected selector flag", "selector error", "success"))
     }
     return Assert.Equal(8, error.Offset)
+}
+
+[Test]
+func `Closest includes the option and returns its nearest matching ancestor`() -> Result<unit, TestFailure> {
+    let page = HtmlDocument.Parse("<form class='control'><select class='control' id='unit'><optgroup><option value='lb' selected>pound</option></optgroup></select></form>")!
+    let option = page.QuerySelector("option")!!
+    let same = option.Closest("option[value='lb'][selected]")!!
+    Assert.True(Object.ReferenceEquals(option, same), "A self-match returns the receiver")?
+    let nearest = option.Closest(".control")!!
+    Assert.True(nearest is HtmlSelectElement, "The select is closer than the form")?
+    Assert.Equal("unit", nearest.AttributeValue("id")!)?
+    Assert.True(option.Closest("form")!! is HtmlFormElement, "The root form is eligible")?
+    return Assert.True(option.Closest("form .control option")!! is HtmlOptionElement, "Distinct ancestors satisfy the earlier steps")
+}
+
+[Test]
+func `Closest stays on the ancestor chain and respects detached roots`() -> Result<unit, TestFailure> {
+    let page = HtmlDocument.Parse("<form><section></section><select><option>kg</option></select></form>")!
+    let select = page.QuerySelector("select")!!
+    let option = select.Element("option")!
+    Assert.True(option.Closest("section select")! is None, "A sibling cannot satisfy an ancestor step")?
+    Assert.True(option.Closest("select select")! is None, "A step requires a distinct ancestor")?
+    Assert.True(select.Closest("option")! is None, "Descendants are outside the search")?
+    let detached = select.Detach().Element("option")!
+    Assert.True(detached.Closest("select")!! is HtmlSelectElement, "The detached root is eligible")?
+    Assert.True(detached.Closest("form")! is None, "The original form is outside the detached tree")?
+    let Failure(error) = detached.Closest("option!") else {
+        return Failure(TestFailure("Malformed closest selector", "selector error", "success"))
+    }
+    return Assert.Equal(6, error.Offset)
 }
