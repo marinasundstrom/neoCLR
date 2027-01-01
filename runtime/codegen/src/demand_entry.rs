@@ -301,12 +301,22 @@ fn admits_framework_body(f: &Function, include_nonleaf: bool) -> bool {
 }
 
 struct EntryTier {
+    observe_relationships: bool,
     app: String,
     state: RefCell<State>,
 }
 use neoclr::entry_tier::{BoundCall, identity_for};
 impl Tier for EntryTier {
     fn prepare(&self, module: &Module, f: &Rc<Function>) -> Result<Option<Rc<dyn Body>>, String> {
+        let app = f
+            .definition
+            .as_ref()
+            .is_some_and(|id| id.module == self.app);
+        // A framework method stays in the source tier unless promotion is enabled.
+        // No publication key is needed to make that decision.
+        if !app && !self.observe_relationships && self.state.borrow().promotion_after.is_none() {
+            return Ok(None);
+        }
         let reuse = neoclr::entry_tier::reuse_identities();
         if reuse {
             if let Some((weak, body)) = self.state.borrow_mut().admission_slot(f) {
@@ -316,7 +326,7 @@ impl Tier for EntryTier {
             }
         }
         let key = identity_for("prepare", f);
-        if reuse {
+        if reuse && self.observe_relationships {
             let mut s = self.state.borrow_mut();
             if !s.materialized.contains(&key) {
                 s.materialized.insert(key.clone());
@@ -325,10 +335,6 @@ impl Tier for EntryTier {
         } else {
             self.materialized(f, "prepare-materialized");
         }
-        let app = f
-            .definition
-            .as_ref()
-            .is_some_and(|id| id.module == self.app);
         let publish = {
             let mut state = self.state.borrow_mut();
             if let Some(remaining) = state.warming.get_mut(&key) {
@@ -409,12 +415,18 @@ impl Tier for EntryTier {
         Ok(body)
     }
     fn materialized(&self, method: &Function, operation: &'static str) {
+        if !self.observe_relationships {
+            return;
+        }
         let mut state = self.state.borrow_mut();
         if state.materialized.insert(identity_for(operation, method)) {
             state.snapshot();
         }
     }
     fn dispatch(&self, contract: &FunctionRef, implementation: &Function) {
+        if !self.observe_relationships {
+            return;
+        }
         let mut state = self.state.borrow_mut();
         if state
             .dispatch
@@ -457,6 +469,7 @@ pub(super) fn run(
         cranelift_module::default_libcall_names(),
     ));
     let tier = Rc::new(EntryTier {
+        observe_relationships: trace || std::env::var_os("NEOCLR_IDENTITY_AUDIT").is_some(),
         app: app.name.clone(),
         state: RefCell::new(State {
             trace,

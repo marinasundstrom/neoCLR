@@ -1,0 +1,4 @@
+{"processes": 1, "clients": 8, "quotes": 48, "wall": 28.78343160700001, "cpu": [28.779999999999998, 0.240000000000002], "median": 4832.693860500001, "affinity": [0, 1, 2, 3], "cgroup": null}
+{"processes": 2, "clients": 8, "quotes": 48, "wall": 14.14842426599995, "cpu": [14.150000000000006, 14.069999999999997], "median": 2338.898945000011, "affinity": [0, 1, 2, 3], "cgroup": null}
+{"processes": 2, "clients": 8, "quotes": 48, "wall": 14.124232963000054, "cpu": [14.120000000000012, 14.130000000000006], "median": 2355.7459199999757, "affinity": [0, 1, 2, 3], "cgroup": null}
+{"processes": 1, "clients": 8, "quotes": 48, "wall": 29.229514616000017, "cpu": [29.24000000000001, 0.25], "median": 4875.307168999995, "affinity": [0, 1, 2, 3], "cgroup": null}

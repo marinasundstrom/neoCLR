@@ -28,3 +28,5 @@ Run baseline and candidate SDKs serially in alternating order on each target. Pa
 Protocol 2 sums CPU and sampled RSS across the runtime CLI and its server child. The native executable runs in a single process. Shared pages can contribute to more than one process’s RSS. Report readiness, first quote, warm latency, throughput and peak RSS separately.
 
 The [x64 JIT concurrency qualification](jit-qualification-x64.md) compares the fixed default, the previous byte ceiling and the paced native controls.
+
+The [warm CPU profile](warm/README.md) measures the server thread and PostgreSQL separately and tests how throughput changes when two Shipping processes share the same database.

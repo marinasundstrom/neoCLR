@@ -9,7 +9,7 @@ The following five priorities set the direction for the next version (author dec
 | Neo CLI | Use `neo build` and `neo run` for Raven projects. Launch compiled applications with `neo Trip.dll` or the standalone host, `neoclr Trip.dll`. The [CLI design](design/neo-cli.md) describes migration from Preview 25. |
 | Hot Reload | Apply supported code edits to a running application so developers can see the effect while retaining application state. |
 | UI framework | Establish the first usable foundation for building an interactive UI in Raven on neoCLR. |
-| JIT compiler | Shorten the time to first observable application output and improve warm execution. Track both using the [Shipping workload](../benchmarks/execution/managed-startup/demand-integration/README.md). |
+| JIT compiler | Shorten the time to first observable application output and improve warm execution. Track both using the [Shipping workload](../benchmarks/execution/managed-startup/demand-integration/README.md) and its [warm concurrency profile](../benchmarks/execution/shipping-release/warm/README.md). |
 | AOT publishing | Extend packaged native publishing from macOS ARM64 to **Linux x64 and Windows x64**. The [Echo clean-install gate](x64-console-aot.md#qualification) passed on both x64 targets. Web hosting remains a separate qualification. |
 
 **Current CLI work (2027-01-01).** Prioritize the SDK and runtime command split before further Shipping AOT work. The development SDK now supports project build and run through Raven, direct assembly launch through the adjacent runtime host and AOT publishing through `neo publish`. [Echo sample](../samples/cli-arguments/README.md). Windows x64 native Shipping now passes sustained PostgreSQL quote qualification. [CLI migration](design/neo-cli.md)
