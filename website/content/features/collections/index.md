@@ -14,6 +14,8 @@ operations it needs.
 | Grow an ordered list | ArrayList | MutableList / List |
 | Look up values by key | HashMap | MutableMap / Map |
 | Keep unique elements | HashSet | MutableSet / Set |
+| Enumerate distinct elements in comparer order | SortedSet | MutableSet / Set |
+| Enumerate entries in key comparer order | SortedMap | MutableMap / Map |
 | First-in, first-out work | ArrayQueue | Queue |
 | Last-in, first-out work | ArrayStack | Stack |
 | Lowest-priority work | PriorityArrayQueue | Explicit Comparer |
@@ -22,6 +24,12 @@ These implementations allow mutation and assume the caller coordinates concurren
 If edits must preserve earlier versions, use an [immutable list](#keep-a-version-when-editing).
 For a build-once collection, [freeze a list](#freeze-a-list-for-repeated-reads) to
 keep positions or [freeze a set](#freeze-a-set-for-membership-checks) to test membership.
+
+## Sorted sets and maps (development)
+
+Pass a stable `Comparer<T>` to the constructor. A zero comparison identifies an existing element or key. With `StringComparer.OrdinalIgnoreCase`, adding `"US"` and then `"us"` leaves one element. Looking up either spelling with `Find` returns the stored `"US"`. Assigning a map value through an equivalent key preserves the original key.
+
+Both types use binary search over array-backed storage. Lookups take O(log n) comparisons. Insertion and removal can move O(n) entries. Iterators and map `Keys` capture shallow snapshots in comparer order and take O(n) space. Keep the ordering of stored elements and keys stable. Calling back into a lookup or mutation on the same collection from its comparer faults.
 
 <a id="priority-ordering-development"></a>
 

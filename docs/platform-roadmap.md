@@ -78,6 +78,8 @@ retries. Handlers can disable automatic cookies or share a container. See the
 [API and limitations](../api-docs/http-messages.md#automatic-cookies-development-after-preview-20)
 and [loopback checks](experiments/http-client/cookies/).
 
+The development [sorted set and map](../website/content/features/collections/index.md#sorted-sets-and-maps-development) implement comparer-based uniqueness and ordered snapshot iteration.
+
 **List hierarchy (2026-12-20)** separates covariant list reads and mutable structural edits.
 ToArrayList, ToImmutableList, ToFrozenList, ToFrozenSet, ToHashSet and ToHashMap materialize concrete collections.
 ImmutableList edits preserve prior versions. FrozenList captures a single version for repeated reads.

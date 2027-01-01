@@ -1,0 +1,82 @@
+module System.Collections
+
+import System.*
+import System.Optional.*
+
+/// <summary>A mutable map enumerated in key comparer order. A zero comparison denotes equivalent keys.</summary>
+/// <remarks>Keys and comparer must retain a stable ordering. Lookup takes logarithmic comparisons. Insertion and removal can shift a linear number of entries. Unsynchronized.</remarks>
+public class SortedMap<K, V> : MutableMap<K, V> {
+    private field keys: SortedKeys<K>
+    private val values = ArrayList<V>()
+
+    /// Creates an empty map using the supplied key ordering.
+    init(comparer: Comparer<K>) {
+        keys = SortedKeys<K>(comparer)
+    }
+
+    /// Number of distinct keys.
+    val Count: int => values.Count
+    /// Captures a shallow snapshot of the keys in comparer order.
+    val Keys: Sequence<K> => FrozenList<K>(keys.Items)
+
+    /// Reads an existing value or faults for a missing key. Assignment inserts or replaces the value.
+    var self[key: K]: V {
+        get {
+            let index = keys.Locate(key)
+            if index < 0 { Panic("SortedMap key not found") }
+            return values[index]
+        }
+        set { Set(key, value) }
+    }
+
+    /// Reports whether an equivalent key exists.
+    func ContainsKey(key: K) -> bool => keys.Locate(key) >= 0
+
+    /// Returns the value for an equivalent key, or None when absent.
+    func Find(key: K) -> Optional<V> {
+        let index = keys.Locate(key)
+        if index < 0 { return None }
+        return Some(values[index])
+    }
+
+    private func Insert(index: int, key: K, value: V) {
+        keys.Items.Insert(index, key)
+        values.Insert(index, value)
+    }
+
+    /// Inserts a new entry. An equivalent key leaves the existing entry intact and returns false.
+    func TryAdd(key: K, value: V) -> bool {
+        let index = keys.Locate(key)
+        if index >= 0 { return false }
+        Insert(-1 - index, key, value)
+        return true
+    }
+
+    /// Inserts or replaces a value, preserving the original stored key.
+    func Set(key: K, value: V) {
+        let index = keys.Locate(key)
+        if index < 0 {
+            Insert(-1 - index, key, value)
+        } else {
+            values[index] = value
+        }
+    }
+
+    /// Removes the entry for an equivalent key and reports whether it existed.
+    func Remove(key: K) -> bool {
+        let index = keys.Locate(key)
+        if index < 0 { return false }
+        keys.Items.RemoveAt(index)
+        values.RemoveAt(index)
+        return true
+    }
+
+    /// Captures a shallow snapshot of entries in key comparer order.
+    func GetIterator() -> Iterator<KeyValuePair<K, V>> {
+        let pairs = ArrayList<KeyValuePair<K, V>>(Count)
+        for index in 0..Count {
+            pairs.Add(KeyValuePair<K, V>(keys.Items[index], values[index]))
+        }
+        return pairs.GetIterator()
+    }
+}

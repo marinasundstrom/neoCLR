@@ -1,0 +1,53 @@
+module System.Collections
+
+import System.*
+import System.Optional.*
+
+/// <summary>Distinct elements enumerated in comparer order. A zero comparison denotes equivalent elements.</summary>
+/// <remarks>Keys and comparer must retain a stable ordering. Lookup takes logarithmic comparisons. Insertion and removal can shift a linear number of elements. Unsynchronized.</remarks>
+public class SortedSet<T> : MutableSet<T> {
+    private field keys: SortedKeys<T>
+
+    /// Creates an empty set using the supplied ordering.
+    init(comparer: Comparer<T>) {
+        keys = SortedKeys<T>(comparer)
+    }
+
+    /// Number of distinct elements.
+    val Count: int => keys.Items.Count
+
+    /// Inserts a new element. An equivalent stored element is retained and returns false.
+    func Add(value: T) -> bool {
+        let index = keys.Locate(value)
+        if index >= 0 { return false }
+        keys.Items.Insert(-1 - index, value)
+        return true
+    }
+
+    /// Reports whether an equivalent element exists.
+    func Contains(value: T) -> bool => keys.Locate(value) >= 0
+
+    /// Returns the original stored element, or None when absent.
+    func Find(value: T) -> Optional<T> {
+        let index = keys.Locate(value)
+        if index < 0 { return None }
+        return Some(keys.Items[index])
+    }
+
+    /// Removes an equivalent element and reports whether membership changed.
+    func Remove(value: T) -> bool {
+        let index = keys.Locate(value)
+        if index < 0 { return false }
+        keys.Items.RemoveAt(index)
+        return true
+    }
+
+    /// Removes all elements.
+    func Clear() {
+        keys.CheckAvailable()
+        while Count > 0 { keys.Items.RemoveAt(Count - 1) }
+    }
+
+    /// Captures a shallow snapshot in comparer order.
+    func GetIterator() -> Iterator<T> => keys.Items.Copy().GetIterator()
+}

@@ -35,3 +35,5 @@ and current generic allocation costs. HashMap still uses its explicit comparer.
 `PriorityArrayQueue<TElement, TPriority>` adds min-priority removal
 with an explicit Comparer policy and Optional results. It is an array-backed heap,
 not an indexed sorted list.
+
+The development `SortedSet<T>` and `SortedMap<K, V>` use an explicit ordering comparer for both lookup and traversal. Iteration captures a shallow snapshot in comparer order.

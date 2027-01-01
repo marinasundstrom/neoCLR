@@ -1,0 +1,41 @@
+module System.Collections
+
+import System.*
+
+/// Shared ordered storage for sorted sets and map keys.
+internal class SortedKeys<T> {
+    private field comparer: Comparer<T>
+
+    init(comparer: Comparer<T>) {
+        self.comparer = comparer
+    }
+    val Items = ArrayList<T>()
+    private var comparing = false
+
+    func CheckAvailable() {
+        if comparing { Panic("Comparer must not reenter sorted collection operations") }
+    }
+
+    // Negative results encode the insertion point as -1 - index.
+    func Locate(key: T) -> int {
+        CheckAvailable()
+        comparing = true
+        var low = 0
+        var high = Items.Count
+        while low < high {
+            let middle = low + (high - low) / 2
+            let order = comparer.Compare(Items[middle], key)
+            if order == 0 {
+                comparing = false
+                return middle
+            }
+            if order < 0 {
+                low = middle + 1
+            } else {
+                high = middle
+            }
+        }
+        comparing = false
+        return -1 - low
+    }
+}

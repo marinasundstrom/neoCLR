@@ -215,6 +215,8 @@ CONSTRUCTION_NAMES = [
     'NeoClr.RuntimeTests.Set collision chains survive removal growth and slot reuse',
     'NeoClr.RuntimeTests.Set snapshot retains values across clear and reuse',
     'NeoClr.RuntimeTests.Set ordinal string equality preserves case and Unicode',
+    'NeoClr.RuntimeTests.SortedSet retains representatives and snapshots in comparer order',
+    'NeoClr.RuntimeTests.SortedMap keeps keys and values paired across insertion replacement and removal',
 ]
 ITERATION_NAMES = [
     'NeoClr.RuntimeTests.For completion disposes its iterator',

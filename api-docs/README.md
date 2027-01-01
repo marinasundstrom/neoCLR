@@ -4197,3 +4197,5 @@ The [FormatProvider reference](/docs/api/System/FormatProvider/) and the provide
 ### PostgreSQL host selection (2026-12-31)
 
 The Shipping Compose qualification rebuilt System.Data.PostgreSql against the Preview 23 framework and rendered the PostgreSQL namespace, both database constructors, and the Resolve transport case from that build. The native reference manifest records the provider source tree and binary hash. Declaration links for a separately refreshed library can pin their own source revision while existing pages retain theirs. The SQL member guide documents lookup failure and the shared startup deadline.
+
+The native development reference includes `System.Collections.SortedSet<T>` and `SortedMap<K, V>` and their members from the compiled System.Runtime image. The historical CLI scaffold predates these types.

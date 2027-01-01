@@ -1,0 +1,48 @@
+module NeoClr.RuntimeTests
+
+import System.*
+import System.Collections.*
+import System.Optional.*
+import System.Result.*
+import NeoClr.Testing.*
+
+[Test]
+func `SortedSet retains representatives and snapshots in comparer order`() -> Result<unit, TestFailure> {
+    let set: MutableSet<string> = SortedSet<string>(StringComparer.OrdinalIgnoreCase)
+    Assert.True(set.Find("a") is None, "Empty lookup")?
+    Assert.True(set.Add("Z") && set.Add("a") && set.Add("M"), "Insert at both ends and middle")?
+    Assert.True(!set.Add("m") && set.Count == 3, "Reject equivalent element")?
+    Assert.True(set.Contains("A") && set.Find("m") is Some("M"), "Return original spelling")?
+    use snapshot = set.GetIterator()
+    Assert.True(set.Remove("m") && !set.Remove("M"), "Remove using equivalent spelling")?
+    set.Clear()
+    Assert.True(set.Count == 0 && set.Add("B"), "Reuse cleared set")?
+    Assert.True(snapshot.MoveNext() && snapshot.Current == "a", "First captured value")?
+    Assert.True(snapshot.MoveNext() && snapshot.Current == "M", "Second captured value")?
+    Assert.True(snapshot.MoveNext() && snapshot.Current == "Z", "Third captured value")?
+    return Assert.True(!snapshot.MoveNext(), "Exactly three captured values")
+}
+
+[Test]
+func `SortedMap keeps keys and values paired across insertion replacement and removal`() -> Result<unit, TestFailure> {
+    let descending = Comparer.Create<int>((left, right) => (right / 10) - (left / 10))
+    let concrete = SortedMap<int, string>(descending)
+    let map: MutableMap<int, string> = concrete
+    map[15] = "one"
+    map.Set(35, "three")
+    Assert.True(map.TryAdd(25, "two") && !map.TryAdd(29, "duplicate"), "Comparer controls uniqueness")?
+    Assert.Equal("two", map[28])?
+    let keys = map.Keys
+    use pairs = map.GetIterator()
+    map[29] = "updated"
+    Assert.True(map.Count == 3 && map.Find(20) is Some("updated"), "Equivalent key updates the value")?
+    Assert.True(map.Keys[1] == 25, "Update retained original key")?
+    Assert.True(concrete.Remove(21) && !concrete.Remove(23), "Remove an equivalent key once")?
+    Assert.True(!map.ContainsKey(29) && map.Find(29) is None, "Removed key is absent")?
+    Assert.True(map[30] == "three" && map[10] == "one", "Surviving keys retain their values")?
+    Assert.True(keys.Count == 3 && keys[0] == 35 && keys[1] == 25 && keys[2] == 15, "Captured keys follow reverse order")?
+    Assert.True(pairs.MoveNext() && pairs.Current.Key == 35 && pairs.Current.Value == "three", "First pair")?
+    Assert.True(pairs.MoveNext() && pairs.Current.Key == 25 && pairs.Current.Value == "two", "Captured original value")?
+    Assert.True(pairs.MoveNext() && pairs.Current.Key == 15 && pairs.Current.Value == "one", "Last pair")?
+    return Assert.True(!pairs.MoveNext(), "Exactly three captured pairs")
+}

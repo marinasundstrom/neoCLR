@@ -1,5 +1,15 @@
 # Development conversation record
 
+## 2027-01-01 — Sorted collection types and potential library callers
+
+Robert asked whether the library should offer sorted collections. The assistant proposed a sorted set and map with explicit comparers. Robert requested both implementations and a review of possible standard-library uses. The [collection contracts](../website/content/features/collections/index.md#sorted-sets-and-maps-development) use comparer equality for membership, retain the first equivalent key and capture iteration order at iterator creation.
+
+- [Configuration child-key aggregation](../extensions/Neo.Configuration/src/Neo.Configuration/Neo/Configuration/ConfigurationKeys.rvn) currently scans for ordinal-ignore-case duplicates and performs stable ordered insertion. A sorted set could collect nonnumeric names. Numeric spellings such as `1` and `01` are distinct and compare equal numerically. A sorted map keyed by parsed integer could group those spellings while preserving first-seen order inside each group.
+- [HTTP cookie storage](../runtime/System.Web/src/System.Web/System/Web/Http/CookieContainer.rvn) maintains send order by decreasing path length and then creation order. A sorted set using both fields could maintain send order. Replacement still needs lookup by name, domain and path, and the container caps storage at 300 cookies. A change would need to justify maintaining both indexes and the cost of snapshot traversal on requests.
+- [XML path activation](../runtime/System.Data/src/System.Data/System/Data/Xml/XmlPath.rvn) receives ascending positions and suppresses duplicates by checking the last element. Ordered input already makes this operation constant time per position.
+
+These are candidate assessments. The existing consumers retain their current implementations.
+
 ## 2026-12-31 — Set the roadmap after Preview 25
 
 Robert identified the Neo CLI, Hot Reload, a UI framework, JIT improvements and AOT for additional targets as his outlook for the next version. The assistant initially recorded these as candidate scope and suggested a state-preserving UI edit as a demonstration. Robert confirmed the AOT amendment and directed that the five areas become [the roadmap for the next version](platform-roadmap.md#next-version-after-preview-25). Linux x64 and Windows x64 are the additional AOT publishing targets. The UI demonstration remains a suggestion. The target framework moniker and custom builder remain longer-term proposals.

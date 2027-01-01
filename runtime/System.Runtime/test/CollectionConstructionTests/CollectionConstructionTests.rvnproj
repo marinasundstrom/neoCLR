@@ -16,5 +16,6 @@
     <Compile Include="NeoClr/RuntimeTests/Construction.rvn" />
     <Compile Include="NeoClr/RuntimeTests/MapIndexers.rvn" />
     <Compile Include="NeoClr/RuntimeTests/Sets.rvn" />
+    <Compile Include="NeoClr/RuntimeTests/SortedCollections.rvn" />
   </ItemGroup>
 </Project>
