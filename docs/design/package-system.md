@@ -63,7 +63,17 @@ The packer reads publicly importable modules from assembly metadata to generate 
 1. TOML and MSBuild providers translate declared dependencies into the same inputs for the neoCLR package manager. A future project DSL or another language can use that interface.
 2. Restore resolves direct and transitive constraints to one version per package ID per application. On conflict, report the dependency paths introducing incompatible constraints.
 3. Record exact versions, dependency edges, source identities and content hashes in `neo.lock`. Published package versions and verified cache entries are immutable. A locked build can run offline against that cache and should identify a missing asset or hash mismatch.
-4. Hand compile-time assembly references to the compiler and selected runtime assemblies, native assets and resources to the runtime or publisher. Network retrieval and version selection belong to restore. The existing SDK catalog can continue to supply framework references during this transition.
+4. Hand compile-time assembly references to the compiler and selected runtime assemblies, native assets and resources to the runtime or publisher. Network retrieval and version selection belong to restore.
+
+### Local-first dependency lookup
+
+For each direct or transitive dependency, restore tries these sources in order:
+
+1. **Installed framework directory.** Look up the package ID and version supplied by the selected framework distribution in its catalog. Use the catalog to locate the assemblies even when their filenames differ from the package ID.
+2. **Local package caches.** If the framework cannot satisfy the dependency, look for a compatible, verified copy in the available caches.
+3. **Configured feeds.** If neither local source can satisfy the dependency, retrieve it from a configured feed, verify the content, and cache it for subsequent restores. A feed can be a local directory for the first milestone or a remote registry later.
+
+A candidate must satisfy the application's combined version constraints. For a locked restore it must also match the locked version, source identity and content hash. The cache location is separate from the recorded origin. For example, if Shipping requests a version of Neo.Web missing from the framework but present in a cache, restore uses the cached copy without contacting a feed. In offline mode, report any dependency that cannot be satisfied locally.
 
 Treat compiler extensions as explicitly selected host-executed assets with separate activation from runtime dependencies. The extension isolation mechanism and the manifest fields for minimum runtime version and required capabilities remain open design questions.
 
@@ -88,6 +98,6 @@ The first end-to-end milestone should exercise independent identities:
 1. Pack `Acme.Payments@1.0.0` with two assemblies named differently from the package. Put two public modules in one assembly and a third in the other. Give the package a transitive dependency available from the same directory source.
 2. Have Shipping declare only the direct package dependency, import an exported module and use its API. Restore, inspect both entries in the lock file, build and run.
 3. Repeat with an equivalent `.rvnproj`. Compare resolved assets and observable output.
-4. Take the directory source offline and rebuild from the locked cache. In a separate case, add an assembly claiming an existing public module and check that the diagnostic identifies both owners.
+4. Exercise each lookup tier with an instrumented directory feed. Check that a framework hit makes zero feed requests, a cache hit works when the framework version is incompatible, and a local miss fetches the dependency and populates the cache. Take the feed offline and repeat the locked restore and build. In a separate case, add an assembly claiming an existing public module and check that the diagnostic identifies both owners.
 
 This milestone qualifies a local package workflow independently of the hosted registry. The [platform roadmap](../platform-roadmap.md) governs scheduling.
