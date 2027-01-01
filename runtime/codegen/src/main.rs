@@ -22,7 +22,10 @@ fn main() {
 }
 
 fn run_main() {
-    let status = match neoclr_codegen::run(std::env::args_os().skip(1).collect()) {
+    let status = match unsafe {
+        // SAFETY: CLI execution trusts the user-selected application and its native imports.
+        neoclr_codegen::run_trusted(std::env::args_os().skip(1).collect())
+    } {
         Ok(status) => status,
         Err(error) => {
             eprintln!("neoclr-codegen: {error}");

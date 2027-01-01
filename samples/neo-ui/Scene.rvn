@@ -1,0 +1,43 @@
+import Neo.Skia.*
+import System.Runtime.InteropServices.*
+
+// The app model stores the marker position in surface-local coordinates.
+[NativeExport("ui_move")]
+func MoveSun(x: int, y: int) -> int {
+    var cx = x - SurfaceLeft()
+    var cy = y - SurfaceTop()
+    if cx < 0 { cx = 0 }
+    if cx >= SurfaceWidth() { cx = SurfaceWidth() - 1 }
+    if cy < 0 { cy = 0 }
+    if cy >= SurfaceHeight() { cy = SurfaceHeight() - 1 }
+    return cy * 8192 + cx
+}
+[NativeExport("ui_x")]
+func SceneX(model: int) -> int { return SurfaceLeft() + model % 8192 }
+[NativeExport("ui_y")]
+func SceneY(model: int) -> int { return SurfaceTop() + model / 8192 }
+[NativeExport("ui_initial")]
+func InitialSun() -> int {
+    return MoveSun(SurfaceLeft() + SurfaceWidth() / 2, SurfaceTop() + SurfaceHeight() / 2)
+}
+unsafe func PaintBoard(canvas: *unit, paint: *unit, model: int, width: int, height: int) -> unit {
+    Clear(canvas, (uint)0xff24384c)
+    SetColor(paint, (uint)0xff496273)
+    var y = 16
+    while y < height {
+        var x = 16
+        while x < width {
+            DrawCircle(canvas, x, y, 1, paint)
+            x += 24
+        }
+        y += 24
+    }
+    let cx = model % 8192
+    let cy = model / 8192
+    SetColor(paint, (uint)0xff354c5a)
+    DrawCircle(canvas, cx, cy, 41, paint)
+    SetColor(paint, (uint)0xffffd09b)
+    DrawCircle(canvas, cx, cy, 30, paint)
+}
+
+func ResetPoint(model: int) -> int { return InitialSun() }

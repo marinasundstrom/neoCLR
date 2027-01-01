@@ -1,0 +1,16 @@
+import Neo.UI.*
+
+// The generated part constructs the children and wires the XAML events.
+public partial class MainWindow : Window {
+    init(): base("") { InitializeComponent() }
+
+    func UpdatePosition(x: int, y: int) {
+        SunPosition.Text = "Sun position   X: ${x}   Y: ${y}"
+    }
+
+    func ResetSun(model: int) -> int => ResetPoint(model)
+
+    unsafe func DrawBoard(canvas: *unit, paint: *unit, model: int, width: int, height: int) -> unit {
+        PaintBoard(canvas, paint, model, width, height)
+    }
+}

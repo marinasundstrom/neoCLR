@@ -440,6 +440,7 @@ pub(super) fn run(
     context: Option<&super::linking::RuntimeContext>,
     argv: &[std::ffi::CString],
     trace: bool,
+    trusted_imports: bool,
 ) -> Result<i32, Error> {
     if root != app.entry {
         return Err("demand entry requires the declared application entry".into());
@@ -501,8 +502,15 @@ pub(super) fn run(
         console: Some(std::sync::Arc::new(neoclr::StdioConsole)),
         ..Default::default()
     };
-    let execution = neoclr::entry_tier::scoped(tier, || program.run(options))
-        .map_err(|e| e.diagnostic().to_string())?;
+    let execution = neoclr::entry_tier::scoped(tier, || {
+        if trusted_imports {
+            // SAFETY: only the unsafe driver entry enables native imports.
+            unsafe { program.run_with_native(options) }
+        } else {
+            program.run(options)
+        }
+    })
+    .map_err(|e| e.diagnostic().to_string())?;
     match execution.value {
         neoclr::Value::Int32(status) => Ok(status),
         neoclr::Value::Void => Ok(0),

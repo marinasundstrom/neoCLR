@@ -2056,3 +2056,44 @@ fn scalar_floating_integer_conversions_execute() {
         assert!(Command::new(executable).status().unwrap().success());
     }
 }
+
+#[test]
+fn demand_cli_executes_native_imports_and_safe_host_keeps_them_disabled() {
+    if neoclr::demand_jit_host_triple().is_none() {
+        return;
+    }
+    let dir = Temp::new();
+    let library = if cfg!(target_os = "macos") {
+        "/usr/lib/libSystem.B.dylib"
+    } else if cfg!(windows) {
+        "ucrtbase.dll"
+    } else {
+        "libc.so.6"
+    };
+    let input = dir.0.join("app.neoil");
+    let dependency = dir.0.join("helpers.neoil");
+    fs::write(&dependency, ".module Helpers\n").unwrap();
+    fs::write(&input, format!(
+        ".module Imports\n.entry Main\n.function Absolute(Int32 value) -> Int32\n.foreign {library:?} \"abs\" cdecl\n.end\n.function Main() -> Int32\nldc.i4 -42\ncall Absolute(Int32)\nret\n.end\n"
+    )).unwrap();
+    let args = [
+        "--jit-run",
+        "--jit-demand",
+        "--closed-world",
+        input.to_str().unwrap(),
+        "@entry",
+        "--module",
+        dependency.to_str().unwrap(),
+    ];
+    assert!(neoclr_codegen::run(args.iter().map(Into::into).collect()).is_err());
+    let result = Command::new(env!("CARGO_BIN_EXE_neoclr-codegen"))
+        .args(args)
+        .output()
+        .unwrap();
+    assert_eq!(
+        result.status.code(),
+        Some(42),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+}

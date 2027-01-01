@@ -1,0 +1,11 @@
+import System.Runtime.InteropServices.*
+
+module Neo.Skia
+
+/// An owned raster surface with local drawing coordinates and the target canvas scale.
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_create_layer")]
+public unsafe extern func CreateLayer(target: *unit, width: int, height: int) -> *unit;
+
+/// Composite a snapshot into a logical rectangle on the target.
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_draw_layer")]
+public unsafe extern func DrawLayer(target: *unit, surface: *unit, left: int, top: int, width: int, height: int) -> unit;

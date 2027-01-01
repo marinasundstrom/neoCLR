@@ -8,6 +8,8 @@ Neo.Skia is a candidate drawing layer for a Raven UI library. The Afterglow wind
 
 ## Windowed Afterglow on macOS ARM64
 
+![Afterglow window with a draggable sun over the landscape and a Reset sun button](afterglow-window.png)
+
 With the SDK and Skia archive configured as below, run from this directory:
 
 ```sh
@@ -98,7 +100,7 @@ The sample's timing and image writer live outside the Raven binding. Raw handle 
 
 ## Engine behavior
 
-The interpreter loads the sample and Neo.Skia as separate assemblies. The JIT in the tested SDK rejects a reachable native import during compilation. A separate probe containing only surface creation and destruction also fails. The runner reports that failure directly.
+The interpreter loads the sample and Neo.Skia as separate assemblies. The JIT in the tested SDK rejects a reachable native import during compilation. A separate probe containing only surface creation and destruction also fails. The runner reports that failure directly. The subsequent [Neo.UI window benchmark](../neo-ui/README.md#compare-execution-engines) verifies surface creation with the development demand-JIT CLI and compares drag and resize across three engines.
 
 Scalar AOT accepts native imports when the Raven compiler emits the binding declarations and sample into one assembly. Compiling the same consumer with a separate binding module and passing it to scalar codegen produced an external-call identity/signature error. The native executable still loads the adapter and instrumentation dylibs at runtime.
 

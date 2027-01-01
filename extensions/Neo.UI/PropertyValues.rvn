@@ -1,0 +1,41 @@
+module Neo.UI.PropertyValues
+
+// Schema key = slot * 2 + Boolean default. Each object's ternary digit is
+// unset (0), false (1) or true (2). The scalar profile fits 19 Boolean slots.
+public func EnabledKey() -> int { return 1 }
+public func VisibleKey() -> int { return 3 }
+
+func Weight(key: int) -> int {
+    var slot = key / 2
+    var weight = 1
+    while slot > 0 {
+        weight *= 3
+        slot -= 1
+    }
+    return weight
+}
+
+public func HasLocal(values: int, key: int) -> bool {
+    return (values / Weight(key)) % 3 != 0
+}
+
+public func EffectiveValue(values: int, key: int) -> bool {
+    let local = (values / Weight(key)) % 3
+    if local == 0 { return key % 2 == 1 }
+    return local == 2
+}
+
+public func WithoutLocal(values: int, key: int) -> int {
+    let weight = Weight(key)
+    return values - ((values / weight) % 3) * weight
+}
+
+public func WithLocal(values: int, key: int, value: bool) -> int {
+    var local = 1
+    if value { local = 2 }
+    return WithoutLocal(values, key) + local * Weight(key)
+}
+
+public func AcceptsInput(values: int) -> bool {
+    return EffectiveValue(values, EnabledKey()) && EffectiveValue(values, VisibleKey())
+}

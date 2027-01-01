@@ -8,6 +8,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Enabled native imports in trusted demand-JIT CLI executions. The [Neo.UI benchmark](samples/neo-ui/README.md) runs its AppKit drag, resize and reset checks under the interpreter, JIT and AOT.
+
+- Added a separate [Neo.UI Canvas prototype](samples/neo-ui/README.md) with a Raven XAML source generator, a partial window class, dependency objects, and a native Skia-rendered control sample.
+
 - Added an isolated [Neo.Skia raster experiment](samples/skia/README.md) with a Raven binding, a macOS ARM64 circle benchmark, a gradient sunset PNG sample, a resizable native macOS window with a draggable sun and a Raven-drawn reset button, and drag/resize timings.
 
 - The standard Windows x64 native HTTP publisher now uses paced garbage collection. It supports invocation-owned file reads, Windows lexical paths and the packaged cryptography provider. [Shipping qualification](benchmarks/execution/shipping-aot-profile/windows-paced-gc.md)

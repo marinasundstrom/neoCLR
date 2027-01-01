@@ -8,6 +8,13 @@ imports on macOS ARM64 with explicit opt-in. General AOT/JIT import lowering and
 installed compiler-bundle qualification remain open. This is trusted native
 execution, not a sandbox or a complete FFI.
 
+The development demand-JIT CLI enables the same invocation-owned native library
+session as the interpreter. Both engines use the existing FFI validation,
+marshalling and synchronous callback lifetime rules. The safe Rust driver retains
+its default demand-JIT behavior with imports disabled. The [Neo.UI window
+benchmark](../samples/neo-ui/README.md) exercises pointer-returning imports and
+nested Skia calls from AppKit callbacks on macOS ARM64.
+
 ## Author-directed next foundation (2026-10-22)
 
 NativeImport is the first interoperability mechanism. Its remaining foundation

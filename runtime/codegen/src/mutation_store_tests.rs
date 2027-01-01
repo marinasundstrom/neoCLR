@@ -3272,7 +3272,7 @@ fn full_http_selection_compiles_with_live_gc() {
         .map(std::ffi::OsString::from)
         .collect();
     let live = std::env::var("NEOCLR_LIVE_SELECTION_MODE").as_deref() != Ok("sync");
-    assert_eq!(crate::run_internal(arguments, live).unwrap(), 0);
+    assert_eq!(crate::run_internal(arguments, live, false).unwrap(), 0);
 }
 
 #[test]
@@ -3302,7 +3302,7 @@ fn live_host_io_requires_admitted_pump() {
         .contains("owned published frames")
     );
     assert!(
-        crate::run_internal(vec!["--jit-scalar".into()], true)
+        crate::run_internal(vec!["--jit-scalar".into()], true, false)
             .unwrap_err()
             .to_string()
             .contains("requires managed hosting")

@@ -88,7 +88,18 @@ fn backend_settings() -> cranelift_codegen::settings::Builder {
 /// Calls are serialized because native helper state is not yet a concurrent-session
 /// contract. Hosts must not reenter the driver from guest/native callbacks.
 pub fn run(arguments: Vec<std::ffi::OsString>) -> Result<i32, Box<dyn std::error::Error>> {
-    run_internal(arguments, false)
+    run_internal(arguments, false, false)
+}
+
+/// Runs the command-line driver with demand-JIT native imports enabled.
+///
+/// # Safety
+/// The selected program, libraries and callback contracts must satisfy
+/// the safety requirements of [neoclr::LoadedProgram::run_with_native].
+pub unsafe fn run_trusted(
+    arguments: Vec<std::ffi::OsString>,
+) -> Result<i32, Box<dyn std::error::Error>> {
+    run_internal(arguments, false, true)
 }
 
 // Private qualification route: ordinary hosting never enables live stores.
@@ -96,6 +107,7 @@ pub fn run(arguments: Vec<std::ffi::OsString>) -> Result<i32, Box<dyn std::error
 fn run_internal(
     arguments: Vec<std::ffi::OsString>,
     live_stores: bool,
+    trusted_imports: bool,
 ) -> Result<i32, Box<dyn std::error::Error>> {
     if live_stores && arguments.iter().any(|a| a == "--jit-scalar") {
         return Err("live selection qualification requires managed hosting".into());
@@ -934,6 +946,7 @@ fn run_internal(
             context.as_ref(),
             &jit_arguments,
             trace,
+            trusted_imports,
         );
     }
     let target = target.ok_or("Closed-image execution requires an emission target")?;

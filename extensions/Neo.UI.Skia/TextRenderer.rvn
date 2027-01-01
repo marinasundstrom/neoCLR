@@ -1,0 +1,10 @@
+import Neo.Skia.*
+
+module Neo.UI.Skia
+
+public unsafe func DrawTextBlock(canvas: *unit, paint: *unit, text: *unit,
+                                x: int, y: int, size: int, enabled: bool) -> unit {
+    SetColor(paint, (uint)0xff23354a)
+    if !enabled { SetColor(paint, (uint)0xff697884) }
+    DrawText(canvas, text, x, y + size, size, paint)
+}

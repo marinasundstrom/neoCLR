@@ -1,0 +1,36 @@
+import Neo.Skia.*
+import System.Runtime.InteropServices.*
+
+// The host invokes these callbacks synchronously on the AppKit thread.
+[NativeImport("./build/libCanvasBenchmark.dylib", EntryPoint: "run_canvas_benchmark")]
+unsafe extern func RunBenchmark(
+    moveSun: (int, int) -> int, sceneX: (int) -> int, sceneY: (int) -> int,
+    initial: () -> int, hit: (int, int, int, int) -> int, values: () -> int,
+    enabled: (int) -> int, setEnabled: (int, int) -> int, clearEnabled: (int) -> int,
+    press: (int, int, int) -> int, track: (int, int, int, int) -> int,
+    release: (int, int, int, int, int) -> int, createLayer: () -> unit,
+    draw: (int, int, int) -> unit) -> int;
+
+// Call-scoped callback signatures support scalars. Retrieve the host's borrowed
+// drawing arguments as typed native imports inside the two drawing callbacks.
+[NativeImport("./build/libCanvasBenchmark.dylib", EntryPoint: "canvas_draw_arg")]
+unsafe extern func DrawArg(index: int) -> *unit;
+[NativeImport("./build/libCanvasBenchmark.dylib", EntryPoint: "canvas_set_layer")]
+unsafe extern func SetLayer(layer: *unit) -> unit;
+
+unsafe func MakeLayer() -> unit {
+    SetLayer(CreateBoardLayer(DrawArg(0)))
+}
+
+unsafe func Render(state: int, values: int, pressed: int) -> unit {
+    DrawFrame(DrawArg(0), DrawArg(1), DrawArg(2), state, DrawArg(3), DrawArg(4), values, pressed)
+}
+
+unsafe func Main() -> int {
+    let probe = CreateSurface(8, 8)
+    if probe == default(*unit) { return 1 }
+    DestroySurface(probe)
+    return RunBenchmark(MoveSun, SceneX, SceneY, InitialSun, HitSun, InitialValues,
+        IsControlEnabled, SetControlEnabled, ClearControlEnabled, PressControl,
+        TrackControl, ReleaseControl, MakeLayer, Render)
+}

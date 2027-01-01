@@ -1,0 +1,21 @@
+import System.Collections.*
+
+module Neo.UI
+
+/// Children retain declaration order for arrangement, painting and hit testing.
+public abstract class Panel : Control {
+    private val children = ArrayList<Control>()
+    val Count: int => children.Count
+    func Add(child: Control) { children.Add(child) }
+    func ChildAt(index: int) -> Control => children[index]
+}
+
+public class StackPanel : Panel { }
+public class Grid : Panel { }
+public class Canvas : Panel { }
+
+/// Root container. The platform host supplies the corresponding native window.
+public open class Window : Panel {
+    var Title: string
+    init(title: string = ""): base() { Title = title }
+}

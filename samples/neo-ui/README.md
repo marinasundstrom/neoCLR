@@ -1,0 +1,92 @@
+# Neo.UI Canvas
+
+A macOS ARM64 prototype of a Raven window authored in XAML. Drag the sun on the dotted drawing surface. The label shows its center in logical units from the surface’s top-left corner, with X increasing rightward and Y downward. Click **Reset sun** to return it to the center. The [Afterglow sample](../skia/README.md) is a separate application.
+
+![Neo.UI Canvas window with its sun position label, drawing surface and Reset sun button](canvas-controls.png)
+
+## Run
+
+Use the neoCLR SDK bundle with Raven and the scalar native-import backend, Python 3, Xcode command line tools and the pinned arm64 Skia m124 archive. From this folder, with `NeoClrBundleRoot` set to the SDK:
+
+```sh
+mkdir -p build
+curl -fL https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-macOS-Release-arm64.zip -o build/skia.zip
+echo '22663000967fc2c3f1a78190082228474955de02ffd13a352b39a48b204dac9a  build/skia.zip' | shasum -a 256 -c -
+unzip -qo build/skia.zip -d build/skia
+python3 run.py
+```
+
+Set `SKIA_ROOT` to an existing extracted archive to skip the download. The command builds and launches `build/CanvasControls.app`. Open this sample folder in VS Code to nest the authored code-behind under its XAML file.
+
+## Authoring
+
+[MainWindow.xaml](MainWindow.xaml) sets the window title, logical dimensions and child order. Its `x:Class` selects the hand-written [MainWindow.xaml.rvn](MainWindow.xaml.rvn). The constructor calls `InitializeComponent()`. The [build-time generator](../../tools/neo-ui-xaml/compile_view.py) writes `build/MainWindow.g.rvn` containing the other partial declaration, the ordered child tree, the named controls and the event wiring. Raven compiles the authored and generated declarations together. Generated outputs live under `build/`.
+
+The root Window contains a Grid. Its first row spans two columns and holds a vertical StackPanel with a TextBlock and a DrawingSurface. The reset Button occupies the second column of the footer. The drawing callback gets a separate backing-resolution Skia surface with its own local origin and clipping. The compositor places its snapshot at the arranged bounds. AppKit translates pointer coordinates, recreates backing surfaces when the window changes size, and presents frames.
+
+The sun position label is named `SunPosition` in XAML. In the authored partial, `MainWindow.UpdatePosition(x, y)` assigns an interpolated string to `SunPosition.Text`. The native build translates that compiled setter into `build/PositionText.g.h`. Each window stores its own label and applies the generated update at initialization and when its sun position changes. A redraw reads the stored text. This native projection supports literal text and the two Int32 arguments in interpolation order; unsupported instructions fail the build.
+
+## Prototype contracts
+
+- The XML front end runs on the interpreter and reads the document through `System.Data.Xml.XmlSerializer.DeserializeNode`. Its current limit is 1,024 UTF-8 bytes. The namespace is `urn:neo:ui`; the XAML language namespace supplies `x:Class` and `x:Name`.
+- The Raven hierarchy starts at `DependencyObject`, then `Control`. Button, DrawingSurface and TextBlock are leaves. Window, Grid, StackPanel and Canvas are child containers. [Controls](../../extensions/Neo.UI/Controls.rvn) and [panels](../../extensions/Neo.UI/Panels.rvn).
+- Controls expose Boolean `IsEnabled` and `IsVisible` properties, both defaulting to true. A local value overrides metadata. Clearing it restores the default. Each instance has its own values. `Revision` changes on an effective-value change. `RegisterBoolean` reserves owner/name keys during single-threaded initialization. The scalar projection fits 19 Boolean properties including the two built-ins. Text and bounds are ordinary properties.
+- The [layout generator](../../tools/neo-ui-xaml/layout.py) arranges the fixed logical window in integer units. Grid supports fixed and weighted star tracks, row/column spans, padding and spacing. StackPanel supports both orientations with explicit child sizes along its stacking axis. Canvas accepts offsets. The window scales this logical layout at resize. The sample native presenter currently handles one leaf of each kind with nested panels.
+- The scalar AOT target uses free functions and per-instance integer state. The build first compiles the merged Raven class, checks its event signatures, and [projects direct forwarding handlers](../../tools/neo-ui-xaml/native_callbacks.py) onto the native ABI. A handler that captures instance fields needs a richer AOT profile. XML parsing and managed object construction happen at build time.
+- The [Skia renderer](../../extensions/Neo.UI.Skia/) draws into the supplied canvas. This prototype's drawing callback uses borrowed raw canvas and paint handles. A safe public graphics API, native widgets, keyboard focus, accessibility, data binding, styles and other OS hosts remain future work.
+
+The design draws on these property-system references: [WPF](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/properties/dependency-properties-overview), [Avalonia](https://docs.avaloniaui.net/docs/custom-controls/defining-properties) and [.NET MAUI](https://learn.microsoft.com/en-us/dotnet/maui/fundamentals/bindable-properties).
+
+## Verify
+
+```sh
+python3 run.py --benchmark
+```
+
+The check constructs the merged window, exercises its generated click binding and checks dependency-property behavior on separate objects. The native run checks surface placement, sun dragging, resizing, disabled appearance and input, cancellation, and reset. The offscreen check compares every pixel of the 1× idle and pressed button against the original Raven button drawn at the same bounds on the sample background. The visual reference is pinned to the tested macOS Helvetica Neue font and Skia build.
+
+## Compare execution engines
+
+Build release binaries from the sample worktree, then run all three engines with
+the same SDK and Skia archive used above. From this sample directory:
+
+```sh
+cargo build --manifest-path ../../Cargo.toml --locked --release -p neoclr -p neoclr-codegen --bins
+python3 run.py --compare-engines ../../target/release --repeat 6
+```
+
+Each round rotates the engine order and starts a fresh process for each window.
+One launch dispatches 60 drags and 30 resizes at the same logical coordinates,
+then checks the reset button and its coordinate label. Read
+`build/benchmark-{aot,jit,interpreter}-N.log` for the draw and dispatch-to-draw-end
+median and p95. The timing ends when the view finishes its CPU draw. Compositor and
+scanout time are outside that interval. First draw starts at entry into the AppKit
+host, after managed runtime startup.
+
+The JIT and interpreter execute the same `BenchmarkManaged.dll`. Before opening
+the window, both create and destroy an 8×8 Skia surface. AppKit then calls Raven
+through synchronous callbacks. The two drawing callbacks retrieve borrowed handles
+through native imports. AOT links the same Raven handlers directly to the same
+AppKit view. The JIT-to-AOT difference includes these interop costs.
+
+### macOS ARM64 results
+
+Apple M1, macOS 27.0.1, 2× backing scale, CPU rasterization, Skia m124,
+SDK `shipping-html-8juElf` and release engines built from `bf0cff3ae` plus the
+demand-JIT native-import fix. Measurements were taken on a shared development
+machine on 2027-01-01. All 18 launches in the recorded series passed the
+interaction and pixel checks, for 360 measured drags and 180 resizes per engine.
+
+| Engine | Drag median | Drag p95 range | Resize median | Resize p95 range |
+| --- | ---: | ---: | ---: | ---: |
+| Native AOT | 2.13 ms | 2.50–3.84 ms | 8.77 ms | 9.61–12.82 ms |
+| Demand JIT | 8.12 ms | 8.33–13.34 ms | 14.68 ms | 15.36–23.09 ms |
+| Interpreter | 7.21 ms | 8.74–12.75 ms | 13.38 ms | 14.01–18.02 ms |
+
+The table measures event dispatch through CPU draw completion. Medians are the
+median of the six launch medians. The ranges show the lowest and highest per-launch
+p95. Native AOT had the lowest median in every round. The interpreter also had a
+lower median than the default demand JIT in every paired round for both interactions.
+These differences include engine execution, native callbacks and Skia drawing.
+A preliminary interpreter launch failed the drag check. The failure did not
+recur in the six recorded rounds. [Per-launch measurements](../../benchmarks/execution/neo-ui/macos-arm64.csv).

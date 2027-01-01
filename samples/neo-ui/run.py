@@ -1,0 +1,156 @@
+"""Build and run the native Neo.UI canvas sample from the sample directory."""
+import argparse
+import hashlib
+import json
+import os
+import plistlib
+import shutil
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--benchmark", action="store_true", help="verify the native window and measure input")
+parser.add_argument("--repeat", type=int, default=1, help="fresh native windows per benchmark")
+parser.add_argument("--compare-engines", type=Path, metavar="BIN_DIR",
+                    help="benchmark AOT, JIT and interpreter using the release neoclr and neoclr-codegen in BIN_DIR")
+args = parser.parse_args()
+if args.compare_engines:
+    args.benchmark = True
+    args.compare_engines = args.compare_engines.resolve()
+if args.repeat < 1:
+    parser.error("--repeat must be positive")
+os.chdir(Path(__file__).resolve().parent)
+sdk = Path(os.environ["NeoClrBundleRoot"]).resolve()
+build = Path("build")
+build.mkdir(exist_ok=True)
+skia = Path(os.environ.get("SKIA_ROOT", "build/skia")).resolve()
+if not (skia / "out/Release-arm64/libskia.a").is_file():
+    parser.error("Set SKIA_ROOT to the extracted m124 arm64 archive (see README).")
+root = Path("../..")
+binding = root / "extensions/Neo.Skia"
+core = sdk / "lib/System.Runtime.dll"
+context = ["--system", sdk / "lib/System.runtime.neox", "--module", core,
+           "--object-root", core]
+
+
+def run(phase, command):
+    start = time.perf_counter()
+    subprocess.run(command, check=True)
+    print(f"{phase}: {time.perf_counter() - start:.3f} s", flush=True)
+
+
+def compile_raven(name, sources):
+    output = build / (name + ".dll")
+    output.unlink(missing_ok=True)
+    run(name, [sdk / "bin/rvnc", "neoclr", "-o", output,
+               "--native-core-reference", core, *sources])
+    return output
+
+
+run("Skia adapter", ["clang++", "-std=c++17", "-dynamiclib", "-O2",
+    "-I", skia, binding / "raster.cpp", binding / "layers.cpp", "WindowSurface.cpp", *sorted((skia / "out/Release-arm64").glob("*.a")),
+    "-framework", "CoreGraphics", "-framework", "CoreFoundation", "-framework", "CoreText",
+    "-framework", "Metal", "-framework", "Foundation", "-framework", "ImageIO",
+    "-framework", "CoreServices", "-lz", "-Wl,-install_name,@rpath/libNeoSkiaRaster.dylib",
+    "-o", build / "libNeoSkiaRaster.dylib"])
+compiler = root / "tools/neo-ui-xaml"
+properties = root / "extensions/Neo.UI/PropertyValues.rvn"
+model = [properties, root / "extensions/Neo.UI/ButtonInput.rvn", root / "extensions/Neo.UI/Controls.rvn",
+         root / "extensions/Neo.UI/Panels.rvn"]
+reader = compile_raven("XamlReader", ["--reference", sdk / "lib/System.Data.dll", *model, compiler / "ReadView.rvn"])
+run("XAML", [sys.executable, compiler / "compile_view.py", "MainWindow.xaml",
+             "--sdk", sdk, "--reader", reader, "--output", build])
+shared = [binding / "Raster.rvn", "Scene.rvn", build / "Geometry.g.rvn"]
+model_target = ["CheckWindow.rvn"] if args.benchmark else ["--library"]
+window_model = compile_raven("WindowModel", [*model_target, *model, *shared, "MainWindow.xaml.rvn",
+                                            build / "MainWindow.g.rvn"])
+if args.benchmark:
+    def check_model(assembly, message):
+        result = subprocess.check_output([sdk / "bin/neoclr", "run", assembly, "--execution", "interpreter",
+                                          "--instructions", "20000000", *context], text=True)
+        if message not in result.splitlines():
+            raise SystemExit(f"{assembly} failed: {result}")
+        print(message, flush=True)
+
+    check_model(window_model, "Verified merged MainWindow, named controls, nested panels and click binding")
+    checks = compile_raven("PropertyChecks", [*model, root / "extensions/Neo.UI/test/PropertyChecks.rvn"])
+    check_model(checks, "Verified control hierarchy and dependency properties")
+# The native target accepts free scalar functions. Only lift a compiled instance
+# handler when its complete body forwards its arguments without reading the receiver.
+listing = subprocess.check_output([sdk / "bin/neoclr", "disassemble", window_model], text=True)
+sys.path.insert(0, str(compiler.resolve()))
+from native_callbacks import emit_callbacks
+emit_callbacks(listing, json.loads((build / "bindings.json").read_text()), build / "Callbacks.native.g.rvn",
+               build / "PositionText.g.h")
+window_sources = [*shared, binding / "Layers.rvn", properties,
+    root / "extensions/Neo.UI/ButtonInput.rvn", root / "extensions/Neo.UI.Skia/ButtonRenderer.rvn",
+    root / "extensions/Neo.UI.Skia/TextRenderer.rvn", build / "Callbacks.native.g.rvn",
+    build / "View.native.g.rvn", "Window.rvn"]
+assembly = compile_raven("Window", ["--library", *window_sources])
+obj = build / "window.o"
+header = build / "window.h"
+obj.unlink(missing_ok=True)
+header.unlink(missing_ok=True)
+codegen = (args.compare_engines or sdk / "bin") / "neoclr-codegen"
+run("Window AOT", [codegen, "--native-library", assembly, obj,
+                   "--header", header, "--native-imports", *context])
+app = build / "CanvasControls.app/Contents"
+macos = app / "MacOS"
+assets = app / "Resources/build"
+macos.mkdir(parents=True, exist_ok=True)
+assets.mkdir(parents=True, exist_ok=True)
+adapter = "libNeoSkiaRaster.dylib"
+staged_adapter = assets / (adapter + ".pending")
+shutil.copy2(build / adapter, staged_adapter)
+staged_adapter.replace(assets / adapter)
+(app / "Info.plist").write_bytes(plistlib.dumps({
+    "CFBundleExecutable": "CanvasControls", "CFBundleName": "CanvasControls",
+    "CFBundleIdentifier": "org.neoclr.samples.canvascontrols", "CFBundlePackageType": "APPL",
+    "NSHighResolutionCapable": True,
+}))
+resolver = build / "imports.o"
+run("Native resolver", ["clang", "-O2", "-c", root / "runtime/native/interop/imports.c", "-o", resolver])
+executable = macos / "CanvasControls"
+run("Window link", ["clang++", "-std=c++17", "-O2", "-fobjc-arc", "-I", build,
+                    "CanvasWindow.mm", obj, resolver, assets / adapter, "-framework", "Cocoa", "-framework", "QuartzCore",
+                    "-Wl,-rpath,@executable_path/../Resources/build", "-o", executable])
+if args.benchmark:
+    probe = build / "button-raster"
+    run("Link button pixel check", ["clang", "-O2", "-I", build, "button-raster.c", obj,
+        resolver, assets / adapter, "-Wl,-rpath,@executable_path", "-o", probe])
+    image = subprocess.check_output([probe])
+    (build / "button-states.ppm").write_bytes(image)
+    # Captured from the pre-XAML Raven button at 1x on the qualified macOS host.
+    expected = "10c4322c41bba9b617e4e1621c6b5aaff144373cb402f5acf9f09df956c46cf7"
+    if hashlib.sha256(image).hexdigest() != expected:
+        raise SystemExit("Button pixels differ from the macOS 1x reference")
+    print("Verified idle and pressed button pixels", flush=True)
+    engines = [("aot", [executable, "--benchmark"])]
+    if args.compare_engines:
+        managed_window = compile_raven("BenchmarkManaged", [*window_sources, "BenchmarkManaged.rvn"])
+        run("AppKit benchmark host", ["clang++", "-std=c++17", "-O2", "-fobjc-arc", "-dynamiclib",
+            "-DCANVAS_MANAGED_HOST", "-I", build, "CanvasWindow.mm", "BenchmarkManaged.mm", build / adapter,
+            "-framework", "Cocoa", "-framework", "QuartzCore", "-Wl,-rpath,@loader_path",
+            "-o", build / "libCanvasBenchmark.dylib"])
+        engines.append(("jit", [args.compare_engines / "neoclr", "run", managed_window,
+                                "--execution", "jit", "--jit-compiler", codegen, *context]))
+        engines.append(("interpreter", [args.compare_engines / "neoclr", "run", managed_window,
+                                        "--execution", "interpreter", "--instructions", "100000000",
+                                        *context]))
+    for launch in range(args.repeat):
+        offset = launch % len(engines)
+        for engine, command in engines[offset:] + engines[:offset]:
+            print(f"{engine} launch {launch + 1}", flush=True)
+            result = subprocess.run(command, capture_output=True, text=True, timeout=180)
+            print(result.stdout, end="", flush=True)
+            print(result.stderr, end="", file=sys.stderr, flush=True)
+            (build / f"benchmark-{engine}-{launch + 1}.log").write_text(result.stdout + result.stderr)
+            result.check_returncode()
+            for check in ("Verified live sun coordinates", "drag dispatch-to-draw-end n=60",
+                          "resize dispatch-to-draw-end n=30"):
+                if check not in result.stdout:
+                    raise SystemExit(f"{engine} benchmark did not complete: {check}")
+else:
+    run("Open Canvas Controls", ["open", app.parent])

@@ -1,0 +1,88 @@
+import Neo.UI.*
+import System.*
+import System.Data.Json.*
+import System.Data.Xml.*
+import System.Optional.*
+import System.Result.*
+
+func CreateControl(element: XmlElement, root: bool) -> Optional<Control> {
+    let kind = element.Name.LocalName
+    if element.Name.NamespaceUri != "urn:neo:ui" { return None }
+    if kind == "Window" && root {
+        let Some(title) = element.AttributeValue("Title") else { return None }
+        return Some(Window(title))
+    } else if root { return None }
+    else if kind == "Button" {
+        let Some(text) = element.AttributeValue("Content") else { return None }
+        return Some(Button(text))
+    } else if kind == "TextBlock" {
+        let Some(text) = element.AttributeValue("Text") else { return None }
+        return Some(TextBlock(text))
+    } else if kind == "DrawingSurface" { return Some(DrawingSurface()) }
+    else if kind == "StackPanel" { return Some(StackPanel()) }
+    else if kind == "Grid" { return Some(Grid()) }
+    else if kind == "Canvas" { return Some(Canvas()) }
+    else { return None }
+
+}
+
+func Build(element: XmlElement, root: bool) -> Optional<Control> {
+    let Some(control) = CreateControl(element, root) else { return None }
+    let kind = element.Name.LocalName
+    Console.WriteLine(kind)
+    let attributes = element.Attributes()
+    var i = 0
+    while i < attributes.Count {
+        let attr = attributes[i]
+        var name = attr.Name.LocalName
+        if attr.Name.NamespaceUri == "http://schemas.microsoft.com/winfx/2006/xaml" {
+            if name != "Class" && name != "Name" { return None }
+            name = "x:" + name
+        } else if !attr.Name.NamespaceUri.IsEmpty { return None }
+        if name == Control.IsEnabledProperty.Name || name == Control.IsVisibleProperty.Name {
+            let on = attr.Value == "true"
+            if !on && attr.Value != "false" {
+                Console.WriteLine(name + " requires true or false")
+                return None
+            }
+            if name == Control.IsEnabledProperty.Name { control.SetValue(Control.IsEnabledProperty, on) }
+            else { control.SetValue(Control.IsVisibleProperty, on) }
+        }
+        let Ok(key) = JsonString(name).ToJsonString() else { return None }
+        let Ok(value) = JsonString(attr.Value).ToJsonString() else { return None }
+        Console.WriteLine(key)
+        Console.WriteLine(value)
+        i += 1
+    }
+    Console.WriteLine("VALUES")
+    Console.WriteLine(control.LocalValues)
+    let children = element.Nodes()
+    i = 0
+    while i < children.Count {
+        let child = children[i]
+        if child is XmlElement nested {
+            if control is Panel parent {
+                let Some(item) = Build(nested, false) else { return None }
+                parent.Add(item)
+            } else { return None }
+        } else if child is XmlText whitespace {
+            if !whitespace.Value.Trim().IsEmpty { return None }
+        } else { return None }
+        i += 1
+    }
+    Console.WriteLine("CLOSE")
+    return Some(control)
+}
+
+func Main(args: string[]) -> int {
+    let Ok(root) = XmlSerializer.DeserializeNode(args[0]) else {
+        Console.WriteLine("Invalid XML or XML reader limit exceeded")
+        return 1
+    }
+    let Some(window) = Build(root, true) else {
+        Console.WriteLine("Invalid control, property or child in Window")
+        return 1
+    }
+    Console.WriteLine("END")
+    return 0
+}
