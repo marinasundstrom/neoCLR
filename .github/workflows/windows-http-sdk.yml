@@ -2,6 +2,9 @@ name: Windows x64 HTTP AOT
 on:
   workflow_dispatch:
     inputs:
+      reuse_native_run:
+        description: Repackage existing native binaries after host C or packaging changes
+        type: string
       shipping_native_run:
         description: Qualify Shipping using the windows-http-native artifact from this revision's host build
         type: string
@@ -12,7 +15,7 @@ permissions:
   actions: read
 jobs:
   native:
-    if: inputs.shipping_native_run == ''
+    if: inputs.shipping_native_run == '' && inputs.reuse_native_run == ''
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
@@ -48,6 +51,7 @@ jobs:
           name: windows-http-native
           path: native.tar.gz
   package:
+    if: always() && inputs.shipping_native_run == '' && (needs.native.result == 'success' || inputs.reuse_native_run != '')
     needs: native
     runs-on: ubuntu-22.04
     steps:
@@ -55,6 +59,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: windows-http-native
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.reuse_native_run || github.run_id }}
       - name: Package with the Preview 25 compiler and framework
         env:
           GH_TOKEN: ${{ github.token }}

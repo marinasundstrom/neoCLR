@@ -58,7 +58,7 @@ int32_t neoclr_input_file_open_v1(const neoclr_aot_text *path, neoclr_aot_contex
     int32_t fault = 0;
     HANDLE fd = windows_open_input(path, &code, &fault);
     if (fd == INVALID_HANDLE_VALUE) return fault ? fault : publish(out, 2, input_file_error(code));
-    BY_HANDLE_FILE_INFORMATION info;
+    BY_HANDLE_FILE_INFORMATION info = {0};
     int error = 0;
     if (GetFileType(fd) != FILE_TYPE_DISK) error = 4;
     else if (!GetFileInformationByHandle(fd, &info)) error = input_file_error(GetLastError());
