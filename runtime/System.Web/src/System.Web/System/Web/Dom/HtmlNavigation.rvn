@@ -46,33 +46,37 @@ internal static class HtmlNavigation {
     }
 
     static func FindFirst(tree: HtmlDomTree, row: int, selector: HtmlSelector, includeSelf: bool) -> Optional<HtmlElement> {
-        let matches = ArrayList<HtmlElement>()
-        if CollectMatches(tree, row, selector.Steps, 0, includeSelf, matches, true) { return Some(matches[0]) }
+        let found = VisitMatches(tree, row, selector.Steps, 0, includeSelf, null)
+        if found >= 0 { return Some(HtmlElementFactory.Typed(tree, found)) }
         return None
     }
 
     static func FindAll(tree: HtmlDomTree, row: int, selector: HtmlSelector, includeSelf: bool) -> Sequence<HtmlElement> {
         let matches = ArrayList<HtmlElement>()
-        _ = CollectMatches(tree, row, selector.Steps, 0, includeSelf, matches, false)
+        _ = VisitMatches(tree, row, selector.Steps, 0, includeSelf, matches)
         return matches
     }
 
-    private static func CollectMatches(tree: HtmlDomTree, row: int, steps: ArrayList<HtmlSelectorStep>, index: int, includeSelf: bool,
-        matches: ArrayList<HtmlElement>, firstOnly: bool) -> bool {
+    // Without a destination, stop at the first matching row. With one, append every match.
+    private static func VisitMatches(tree: HtmlDomTree, row: int, steps: ArrayList<HtmlSelectorStep>, index: int, includeSelf: bool,
+        matches: ArrayList<HtmlElement>?) -> int {
         var next = index
         if steps[index].Matches(tree.Storage, row) {
             if index + 1 < steps.Count { next += 1 }
             else if includeSelf {
-                matches.Add(HtmlElementFactory.Typed(tree, row))
-                if firstOnly { return true }
+                if matches is ArrayList<HtmlElement> results { results.Add(HtmlElementFactory.Typed(tree, row)) }
+                else { return row }
             }
         }
         var child = row + 1
         while child < tree.Storage.End(row) {
-            if tree.Storage.IsElement(child) && CollectMatches(tree, child, steps, next, true, matches, firstOnly) { return true }
+            if tree.Storage.IsElement(child) {
+                let found = VisitMatches(tree, child, steps, next, true, matches)
+                if found >= 0 { return found }
+            }
             child = tree.Storage.End(child)
         }
-        return false
+        return -1
     }
 
     static func CopyNode(tree: HtmlTree, node: HtmlNode) {

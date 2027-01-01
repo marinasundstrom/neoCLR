@@ -48,6 +48,30 @@ The interpreter reported 2,069 tracked managed objects for the string call and 2
 
 Add `--selector-reuse` to each command below to run this comparison with an SDK containing `HtmlSelector.Parse`.
 
+## Where the first-match allocations went
+
+On this fixture all 1,026 option rows pass the tag check for `option[selected]`. At each of those rows the original matcher opened two `ArrayListIterator` objects, one for the empty ID test list and one for the attribute test list. Text rows and the select itself contribute none of those iterators. Indexing the already parsed tests removes 2 × 1,026 = 2,052 tracked objects per lookup.
+
+| Change measured on the interpreter | String lookup | Reused selector | Parse alone |
+| --- | ---: | ---: | ---: |
+| Baseline | 2,069 | 2,056 | 13 |
+| Index selector tests | 17 | 4 | 13 |
+| Also return the first matching row directly | 14 | 1 | 13 |
+
+The second change removes the first-match result list, its initial empty array and its first grown array. The remaining object in the successful parsed lookup is the returned typed element view. `QuerySelectorAll` still collects its results in document order. The string overload still parses its pattern at the call.
+
+The intermediate interpreter build ran eight measured rounds. For the final build we repeated the paired string/parsed experiment above on all three engines, using the same fixture, CLI binaries and measurement boundaries. Each before/after figure is the median of 24 lookup samples in its own run. The object counts above were identical across all measured rounds of each build. Counts cover interpreter-tracked objects; the JIT columns measure elapsed time.
+
+| Engine | String before → after (ms) | Reused before → after (ms) | Reused speedup |
+| --- | ---: | ---: | ---: |
+| demand-jit | 926.44 → 499.73 | 946.99 → 495.58 | 1.91× |
+| jit | 36.03 → 5.79 | 35.88 → 5.44 | 6.60× |
+| interpreter | 750.06 → 409.23 | 748.56 → 403.34 | 1.86× |
+
+[Intermediate allocation samples](indexed-interpreter.csv) · [Final interpreter samples](optimized-interpreter.csv) · [Final closed-world JIT samples](optimized-jit.csv) · [Final demand JIT samples](optimized-demand-jit.csv)
+
+Reproduce the final measurements with `--selector-reuse` and the optimized System.Web assembly (measured SHA-256 prefix `661ca5780f37`).
+
 ## Reproduce
 
 From this directory, set `NeoClrBundleRoot` to a development SDK containing the typed queries, `DefaultSelectedOptions` and the inherited-interface constraint fix. The runner compiles the guest in a temporary directory. The first two commands use the measured SDK’s interpreter and closed-world JIT. For demand JIT use the demand-capable CLI and raised-budget compiler described in the [retention benchmark](../retention/README.md).

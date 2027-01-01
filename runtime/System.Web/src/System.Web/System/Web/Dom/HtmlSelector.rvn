@@ -47,18 +47,19 @@ internal class HtmlSelectorStep {
 
     func Matches(tree: HtmlTree, row: int) -> bool {
         if Tag is string tag && tree.Name(row) != tag { return false }
-        for id in Ids {
+        for i in 0..Ids.Count {
             let Some(value) = tree.AttributeValue(row, "id") else { return false }
-            if value != id { return false }
+            if value != Ids[i] { return false }
         }
-        for attribute in Attributes {
+        for i in 0..Attributes.Count {
+            let attribute = Attributes[i]
             let Some(value) = tree.AttributeValue(row, attribute.Name) else { return false }
             if attribute.ExpectedValue is string expected && value != expected { return false }
         }
         if Classes.Count > 0 {
             let Some(value) = tree.AttributeValue(row, "class") else { return false }
-            for token in Classes {
-                if !HasClass(value, token) { return false }
+            for i in 0..Classes.Count {
+                if !HasClass(value, Classes[i]) { return false }
             }
         }
         return true
