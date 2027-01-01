@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Native HTTP publishing on macOS ARM64 now selects paced garbage collection. The [Shipping qualification](benchmarks/execution/shipping-aot-profile/paced-gc.md) covers PostgreSQL quote latency and process memory under concurrent load.
+
 - Widened the website start page to match Raven and removed the development notice from that page. The HTTP example has more room and shows the request and response beneath the code.
 
 - Recorded the proposed [neoCLR package system](docs/design/package-system.md), including independent package, assembly and module identities and restore lookup through the installed framework, local caches and configured feeds.

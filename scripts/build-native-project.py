@@ -294,7 +294,7 @@ def resolve_project_retention(runtime, assembly, entries, run, modules, resolver
     return path
 
 
-def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, reflection_roots=None, byte_array_limit=65536, http_heap_bytes=1048576, command_timeout=180, https_server=False, reflection_types=None, reflection_constructor_types=None, reflection_method_types=None, http_workers=0, retention_file=None, precompiled=False, modules=()):
+def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, reflection_roots=None, byte_array_limit=65536, http_heap_bytes=1048576, command_timeout=180, https_server=False, reflection_types=None, reflection_constructor_types=None, reflection_method_types=None, http_workers=0, retention_file=None, precompiled=False, modules=(), *, sdk_gc_policy=False):
     retention_path, retention_entries, retention_digest = project_retention(project, retention_file)
     validate_https_server(https_server, profile, bootstrap_root, (ROOT / 'native-build-kit.json').exists())
     validate_http_workers(http_workers, profile, bootstrap_root, https_server, (ROOT / 'native-build-kit.json').exists())
@@ -316,6 +316,9 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
     linux = profile in (PROFILES['linux-console'], PROFILES['linux-http'])
     windows = profile in (PROFILES['windows-console'], PROFILES['windows-http'])
     http = profile in (PROFILES['http'], PROFILES['windows-http'], PROFILES['linux-http'])
+    # Source experiments replay the stress host. SDK HTTP applications use the
+    # collector qualified for their target's ordinary single-host configuration.
+    paced_gc = sdk_gc_policy and profile == PROFILES['http'] and not (http_workers or https_server or bootstrap_root)
     if bootstrap_root and not http:
         raise ValueError('Private session bootstrap requires an HTTP profile')
     if windows:
@@ -341,6 +344,9 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
     output.mkdir(parents=True, exist_ok=False)
     report = dict(profile=profile, passed=False, project=str(project),
                   host=platform.platform(), httpWorkers=http_workers, httpsServer=https_server, byteArrayLimit=byte_array_limit, httpHeapBytes=http_heap_bytes, commandTimeoutSeconds=command_timeout, bootstrapRoot=bootstrap_root, commands=[], inputs={})
+
+    if http:
+        report['gcPolicy'] = 'paced' if paced_gc else 'stress'
 
     if precompiled:
         report['assembly'] = report.pop('project')
@@ -747,6 +753,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
             platform_flags = (['-D_GNU_SOURCE', '-pthread', '-Wl,--gc-sections'] if linux else
                               ['-isysroot', sdk, '-arch', 'arm64', '-Wl,-dead_strip'])
             run([clang, *platform_flags, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+                 *(['-DNEOCLR_GC_PACED'] if paced_gc else []),
                  '-DNEOCLR_NATIVE_GC', *(['-DNEOCLR_FILE_WATCH'] if file_watch else []), *(['-pthread', '-DNEOCLR_HTTP_WORKERS=' + str(http_workers)] if http_workers else []), *(['-DNEOCLR_NO_DEFAULT_QUEUE'] if no_default_queue else []), *(['-DNEOCLR_RUNTIME_ASYNC', '-I', ROOT / 'runtime/native/async', '-Wno-deprecated-declarations'] if runtime_async else []), *(['-DNEOCLR_MANAGED_TLS'] if managed_tls else []), *(['-DNEOCLR_HTTPS_SERVER'] if https_server else []), '-DNEOCLR_HTTP_HEAP_BYTES=' + str(http_heap_bytes), '-DNEOCLR_NATIVE_BYTE_ARRAY_LIMIT=' + str(byte_array_limit), *(['-DNEOCLR_ENTRY_ARGUMENTS'] if selection.get('entryArguments') else []), '-I', base, '-I', ROOT / 'runtime/native/memory', *adapters, obj, *native_text, *native_tls, *native_crypto, *native_filewatch, *(['-framework', 'CoreFoundation'] if not linux and (system_culture or file_watch) else []), *(['-framework', 'CoreServices'] if file_watch and not linux else []), *(['-ldl', '-lm'] if linux else []), '-o', pending], phase='host-compile-link')
             if linux:
                 import re
@@ -796,7 +803,7 @@ def publish(args):
     # a partial native executable in place of the last successful output.
     with tempfile.TemporaryDirectory(dir=destination) as stage:
         result = build(assembly, args.bundle.resolve(), args.aot.resolve(), Path(stage) / 'work',
-                       profile=PROFILES[profile], precompiled=True,
+                       profile=PROFILES[profile], precompiled=True, sdk_gc_policy=True,
                        command_timeout=1800 if args.profile == "http" else 180,
                        modules=[module.resolve(strict=True) for module in args.module],
                        reflection_roots=roots if roots.is_file() else None)
@@ -845,7 +852,7 @@ def main():
     args = parser.parse_args()
     try:
         print(build(*(getattr(args, name).resolve() for name in ('project', 'bundle', 'aot', 'output')),
-                    profile=PROFILES[args.profile], bootstrap_root=args.bootstrap_root,
+                    profile=PROFILES[args.profile], bootstrap_root=args.bootstrap_root, sdk_gc_policy=packaged,
                     reflection_roots=args.reflection_roots.resolve() if args.reflection_roots else None,
                     retention_file=args.retention_file,
                     reflection_types=args.reflection_type,

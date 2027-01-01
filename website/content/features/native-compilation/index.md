@@ -44,7 +44,7 @@ For a long development session, `neoclr App.dll --instructions 500000000` raises
 
 ## Keep application code asynchronous
 
-Choose the HTTP profile for a server that needs sockets and a task pump.
+Choose the HTTP profile for a server that needs sockets and a task pump. On macOS ARM64, the development SDK publishes HTTP applications with paced garbage collection. The runtime spaces out collections during request handling and can collect sooner when an allocation needs space.
 The console profile used for the greeting supports synchronous console entry.
 The HTTP sample can use an ordinary async entry point:
 

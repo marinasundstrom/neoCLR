@@ -14,6 +14,8 @@ The following five priorities set the direction for the next version (author dec
 
 **Current CLI work (2027-01-01).** Prioritize the SDK and runtime command split before further Shipping AOT work. The development SDK now supports project build and run through Raven, direct assembly launch through the adjacent runtime host and AOT publishing through `neo publish`. [Echo sample](../samples/cli-arguments/README.md). Windows x64 Shipping qualification remains on hold pending improvements to publishing or AOT compilation. [CLI migration](design/neo-cli.md)
 
+The macOS ARM64 HTTP publisher now uses paced GC following [Shipping quote qualification](../benchmarks/execution/shipping-aot-profile/paced-gc.md).
+
 Development SDK project commands prefer `raven.toml` and fall back to a single XML project. The [Shipping guide](../website/content/raven/toml-projects.md) demonstrates both selection and the explicit override.
 
 The [package-system direction](design/package-system.md) starts with local distribution and locked restore shared by TOML and MSBuild projects.
