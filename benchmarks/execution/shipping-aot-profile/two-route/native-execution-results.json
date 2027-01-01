@@ -1,0 +1,813 @@
+{
+  "1-control": {
+    "listener_ms": 5415.650041,
+    "quotes": [
+      {
+        "ttfb_ms": 3302.399999976158,
+        "html_end_ms": 3316.400000035763,
+        "load_ms": 3339.100000023842,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 3329.300000011921,
+            "end_ms": 3330.300000011921,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 3920.0
+      },
+      {
+        "ttfb_ms": 2444,
+        "html_end_ms": 2449.5,
+        "load_ms": 2459.600000023842,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 2454.7000000476837,
+            "end_ms": 2455.300000011921,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 2320.0
+      },
+      {
+        "ttfb_ms": 2659.2999999523163,
+        "html_end_ms": 2666,
+        "load_ms": 2677.699999988079,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 2673.100000023842,
+            "end_ms": 2673.699999988079,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 2480.0
+      },
+      {
+        "ttfb_ms": 2537.699999988079,
+        "html_end_ms": 2542.300000011921,
+        "load_ms": 2551.5,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 2547.2000000476837,
+            "end_ms": 2547.900000035763,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 2360.000000000002
+      },
+      {
+        "ttfb_ms": 3343,
+        "html_end_ms": 3350.900000035763,
+        "load_ms": 3361.100000023842,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 3357,
+            "end_ms": 3357.5,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 2680.0
+      }
+    ],
+    "binary_sha256": "27d149d3c11a2853a62a3dee2ca2eed85730b903649cd0f2a6cd2c9fa02744b4"
+  },
+  "2-indexed": {
+    "listener_ms": 5205.560875,
+    "quotes": [
+      {
+        "ttfb_ms": 4073.100000023842,
+        "html_end_ms": 4081.199999988079,
+        "load_ms": 4093.199999988079,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 4087.599999964237,
+            "end_ms": 4088.399999976158,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 3640.0
+      },
+      {
+        "ttfb_ms": 2788.099999964237,
+        "html_end_ms": 2795.5,
+        "load_ms": 2808.300000011921,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 2802.5,
+            "end_ms": 2803.100000023842,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 2600.0
+      },
+      {
+        "ttfb_ms": 2819.5,
+        "html_end_ms": 2825.800000011921,
+        "load_ms": 2838.699999988079,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 2832.400000035763,
+            "end_ms": 2833,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 2590.0
+      },
+      {
+        "ttfb_ms": 4661.400000035763,
+        "html_end_ms": 4667.799999952316,
+        "load_ms": 4687.099999964237,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 4678.899999976158,
+            "end_ms": 4680.099999964237,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 2800.0
+      },
+      {
+        "ttfb_ms": 5215.100000023842,
+        "html_end_ms": 5244.299999952316,
+        "load_ms": 5263.199999988079,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 5256.599999964237,
+            "end_ms": 5257.799999952316,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 3300.0
+      }
+    ],
+    "binary_sha256": "09d20b4269f8ca4653004c51a96e5de24270a2181395601bec2e1f70acde6da7"
+  },
+  "3-indexed": {
+    "listener_ms": 4309.885375,
+    "quotes": [
+      {
+        "ttfb_ms": 3837.099999964237,
+        "html_end_ms": 3845.5,
+        "load_ms": 3874,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 3863.699999988079,
+            "end_ms": 3864.399999976158,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 3380.0
+      },
+      {
+        "ttfb_ms": 3021.600000023842,
+        "html_end_ms": 3027.199999988079,
+        "load_ms": 3039,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 3032.199999988079,
+            "end_ms": 3032.900000035763,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 2620.0
+      },
+      {
+        "ttfb_ms": 4100.900000035763,
+        "html_end_ms": 4110.300000011921,
+        "load_ms": 4134.900000035763,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 4129.699999988079,
+            "end_ms": 4130.800000011921,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 2890.0
+      },
+      {
+        "ttfb_ms": 3736.600000023842,
+        "html_end_ms": 3743.699999988079,
+        "load_ms": 3760.399999976158,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 3754.5,
+            "end_ms": 3756.199999988079,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 2840.0
+      },
+      {
+        "ttfb_ms": 3809.599999964237,
+        "html_end_ms": 3822.600000023842,
+        "load_ms": 3837.399999976158,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 3831.5,
+            "end_ms": 3832,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 3150.0
+      }
+    ],
+    "binary_sha256": "1cada43202e749994294ce113d8ee372ba12bfdf7ed75a23ee9795c09c420513"
+  },
+  "4-control": {
+    "listener_ms": 4506.382957999999,
+    "quotes": [
+      {
+        "ttfb_ms": 3927.5,
+        "html_end_ms": 3934,
+        "load_ms": 3947.900000035763,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 3942.800000011921,
+            "end_ms": 3943.400000035763,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 3640.0
+      },
+      {
+        "ttfb_ms": 3343,
+        "html_end_ms": 3351,
+        "load_ms": 3363.800000011921,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 3357.399999976158,
+            "end_ms": 3357.899999976158,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 2850.0
+      },
+      {
+        "ttfb_ms": 3303.699999988079,
+        "html_end_ms": 3312.399999976158,
+        "load_ms": 3336.300000011921,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 3326.699999988079,
+            "end_ms": 3328.5,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 2820.0
+      },
+      {
+        "ttfb_ms": 3649,
+        "html_end_ms": 3658.300000011921,
+        "load_ms": 3672.900000035763,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 3666.5,
+            "end_ms": 3667.400000035763,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 2630.0
+      },
+      {
+        "ttfb_ms": 3009,
+        "html_end_ms": 3016.699999988079,
+        "load_ms": 3045,
+        "resources": [
+          {
+            "path": "/shipping.css",
+            "type": "link",
+            "start_ms": 3036,
+            "end_ms": 3037.199999988079,
+            "transfer_bytes": 0
+          }
+        ],
+        "server_cpu_ms": 2490.0
+      }
+    ],
+    "binary_sha256": "e13a184f4d21f5ce38ab7eca4c2b485608c1e374c6474108a4af46e625de4d94"
+  },
+  "get-control-5": {
+    "listener_ms": 806.530666,
+    "first_home_ms": 246.721792,
+    "warm_home_ms": [
+      186.70029199999982,
+      142.0304170000002,
+      151.9036250000001,
+      186.14833299999978,
+      142.96129100000022,
+      133.87087499999996,
+      134.8073750000003,
+      144.0581660000002,
+      131.7703749999999,
+      150.13845800000024,
+      149.06833300000022,
+      137.66245799999987,
+      159.05683300000018,
+      153.60008299999973,
+      136.3526249999998,
+      142.10187499999984,
+      164.2790000000005,
+      233.0530840000007,
+      203.31595800000014,
+      150.3963749999997
+    ],
+    "batch_cpu_ms": 2940.0
+  },
+  "get-changed-6": {
+    "listener_ms": 796.33625,
+    "first_home_ms": 215.79562499999994,
+    "warm_home_ms": [
+      153.91341600000018,
+      186.05591599999994,
+      169.24916700000026,
+      175.21766699999964,
+      164.48249999999965,
+      221.871417,
+      250.13783300000014,
+      285.534417,
+      241.7359170000002,
+      207.38387499999965,
+      193.13774999999998,
+      182.45841699999988,
+      160.39191699999967,
+      446.4979170000003,
+      304.95066699999995,
+      188.89587499999917,
+      207.05766699999995,
+      179.09050000000005,
+      167.6999170000002,
+      167.75154200000043
+    ],
+    "batch_cpu_ms": 3480.0
+  },
+  "get-changed-7": {
+    "listener_ms": 819.734083,
+    "first_home_ms": 302.67775000000006,
+    "warm_home_ms": [
+      311.56420799999984,
+      468.43154200000026,
+      235.2726249999999,
+      219.5651660000002,
+      195.171792,
+      217.24854100000002,
+      254.78187499999993,
+      235.44154100000014,
+      212.54120799999976,
+      221.5817920000003,
+      194.2090409999997,
+      204.42487499999996,
+      195.34862500000028,
+      151.49162499999935,
+      200.50083399999963,
+      269.49479100000053,
+      223.96224999999959,
+      172.29454200000038,
+      164.62516699999964,
+      247.3463339999995
+    ],
+    "batch_cpu_ms": 3360.0
+  },
+  "get-control-8": {
+    "listener_ms": 742.6235829999999,
+    "first_home_ms": 198.69666600000002,
+    "warm_home_ms": [
+      167.58008300000006,
+      174.1808330000001,
+      155.34258299999993,
+      157.37045799999993,
+      176.54120800000018,
+      189.7972079999999,
+      210.49470800000014,
+      267.7092919999997,
+      135.26641699999996,
+      161.7905839999998,
+      153.35937499999997,
+      133.13112500000022,
+      134.1739999999998,
+      137.0883329999999,
+      154.16533300000035,
+      146.71324999999945,
+      146.7270410000001,
+      155.78824999999964,
+      226.61508300000042,
+      219.76979100000005
+    ],
+    "batch_cpu_ms": 3090.0
+  },
+  "pacing_comparison": {
+    "1-stress": {
+      "binary_sha256": "26e40d45a80dcbe01558fa8914a08380728c828e9ea330781e60f42372ce7385",
+      "listener_ms": 6986.515415999999,
+      "quotes": [
+        {
+          "ttfb_ms": 5962.600000023842,
+          "html_end_ms": 5974.399999976158,
+          "load_ms": 6059.199999988079,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 6031.199999988079,
+              "end_ms": 6032.5,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 4100.0
+        },
+        {
+          "ttfb_ms": 11215.600000023842,
+          "html_end_ms": 11281.700000047684,
+          "load_ms": 11400.800000011921,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 11367.900000035763,
+              "end_ms": 11369.300000011921,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 3310.0
+        },
+        {
+          "ttfb_ms": 7719.199999988079,
+          "html_end_ms": 7868.400000035763,
+          "load_ms": 7896,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 7891.199999988079,
+              "end_ms": 7892.100000023842,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 3410.0
+        },
+        {
+          "ttfb_ms": 6412.600000023842,
+          "html_end_ms": 6425.599999964237,
+          "load_ms": 6439.199999988079,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 6434.599999964237,
+              "end_ms": 6435.399999976158,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 3450.0
+        },
+        {
+          "ttfb_ms": 3081.199999988079,
+          "html_end_ms": 3086.899999976158,
+          "load_ms": 3099.199999988079,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 3093.099999964237,
+              "end_ms": 3093.699999988079,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 2530.0
+        }
+      ]
+    },
+    "2-paced": {
+      "binary_sha256": "152a4e3a8ea66b11ffaefb596598c9c8cb31feb2b284a26dffcd43e7507d12e0",
+      "listener_ms": 2689.2080840000003,
+      "quotes": [
+        {
+          "ttfb_ms": 66.29999995231628,
+          "html_end_ms": 71.60000002384186,
+          "load_ms": 80.19999998807907,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 76.19999998807907,
+              "end_ms": 76.60000002384186,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 40.0
+        },
+        {
+          "ttfb_ms": 46.60000002384186,
+          "html_end_ms": 52.10000002384186,
+          "load_ms": 60,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 56.40000003576279,
+              "end_ms": 56.80000001192093,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 40.0
+        },
+        {
+          "ttfb_ms": 45.5,
+          "html_end_ms": 49.299999952316284,
+          "load_ms": 55.09999996423721,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 52,
+              "end_ms": 52.5,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 40.0
+        },
+        {
+          "ttfb_ms": 50.60000002384186,
+          "html_end_ms": 57.89999997615814,
+          "load_ms": 64.30000001192093,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 61,
+              "end_ms": 62,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 50.0
+        },
+        {
+          "ttfb_ms": 48.5,
+          "html_end_ms": 52.60000002384186,
+          "load_ms": 60.19999998807907,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 56,
+              "end_ms": 56.80000001192093,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 50.0
+        }
+      ]
+    },
+    "3-paced": {
+      "binary_sha256": "152a4e3a8ea66b11ffaefb596598c9c8cb31feb2b284a26dffcd43e7507d12e0",
+      "listener_ms": 199.83795899999998,
+      "quotes": [
+        {
+          "ttfb_ms": 56.69999998807907,
+          "html_end_ms": 60.30000001192093,
+          "load_ms": 67.80000001192093,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 62.90000003576279,
+              "end_ms": 63.5,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 40.0
+        },
+        {
+          "ttfb_ms": 39.200000047683716,
+          "html_end_ms": 43.59999996423721,
+          "load_ms": 50,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 46.799999952316284,
+              "end_ms": 47.299999952316284,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 40.0
+        },
+        {
+          "ttfb_ms": 46,
+          "html_end_ms": 50.5,
+          "load_ms": 57.69999998807907,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 54.59999996423721,
+              "end_ms": 55,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 40.0
+        },
+        {
+          "ttfb_ms": 48.59999996423721,
+          "html_end_ms": 53.19999998807907,
+          "load_ms": 59.69999998807907,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 56.80000001192093,
+              "end_ms": 57.19999998807907,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 40.0
+        },
+        {
+          "ttfb_ms": 37.19999998807907,
+          "html_end_ms": 42.59999996423721,
+          "load_ms": 48.89999997615814,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 45.69999998807907,
+              "end_ms": 46.19999998807907,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 40.0
+        }
+      ]
+    },
+    "4-stress": {
+      "binary_sha256": "26e40d45a80dcbe01558fa8914a08380728c828e9ea330781e60f42372ce7385",
+      "listener_ms": 3919.044542,
+      "quotes": [
+        {
+          "ttfb_ms": 3165.2999999523163,
+          "html_end_ms": 3173.300000011921,
+          "load_ms": 3181.100000023842,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 3177,
+              "end_ms": 3179.2000000476837,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 2910.0
+        },
+        {
+          "ttfb_ms": 2136.899999976158,
+          "html_end_ms": 2143.100000023842,
+          "load_ms": 2156,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 2149.7000000476837,
+              "end_ms": 2150.300000011921,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 2050.0
+        },
+        {
+          "ttfb_ms": 2577,
+          "html_end_ms": 2582.099999964237,
+          "load_ms": 2594.199999988079,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 2589.800000011921,
+              "end_ms": 2590.399999976158,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 2140.0
+        },
+        {
+          "ttfb_ms": 2650.5,
+          "html_end_ms": 2655.400000035763,
+          "load_ms": 2664.199999988079,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 2659.600000023842,
+              "end_ms": 2661.300000011921,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 2270.0
+        },
+        {
+          "ttfb_ms": 3006.600000023842,
+          "html_end_ms": 3012.400000035763,
+          "load_ms": 3020.300000011921,
+          "resources": [
+            {
+              "path": "/shipping.css",
+              "type": "link",
+              "start_ms": 3016.7000000476837,
+              "end_ms": 3017.5,
+              "transfer_bytes": 0
+            }
+          ],
+          "server_cpu_ms": 2380.0
+        }
+      ]
+    }
+  },
+  "stack_sample": {
+    "interval_ms": 5,
+    "duration_s": 8,
+    "main_thread_samples": 1286,
+    "exclusive_frames": {
+      "collect_indexed": 859,
+      "neoclr_gc_collect_conditional_v1": 190,
+      "collect_dense": 135,
+      "mark_frames": 69
+    }
+  },
+  "first_post_from_fresh_process": [
+    {
+      "policy": "stress",
+      "listener_ms": 4901.952375000001,
+      "post_ms": [
+        2679.1514999999963,
+        4189.078750000001,
+        3450.862082999997,
+        1814.3198340000026
+      ]
+    },
+    {
+      "policy": "paced",
+      "listener_ms": 679.8602920000008,
+      "post_ms": [
+        115.8909589999979,
+        42.7485840000017,
+        28.024250000001416,
+        39.19379199999895
+      ]
+    },
+    {
+      "policy": "paced",
+      "listener_ms": 255.06429200000014,
+      "post_ms": [
+        50.37066700000281,
+        43.045959000004075,
+        42.18570899999463,
+        37.49641699999984
+      ]
+    },
+    {
+      "policy": "stress",
+      "listener_ms": 3862.7695420000023,
+      "post_ms": [
+        1704.4302500000015,
+        1714.5300000000107,
+        2117.2013749999933,
+        1928.182750000005
+      ]
+    }
+  ]
+}
