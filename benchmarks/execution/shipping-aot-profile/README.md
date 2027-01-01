@@ -88,3 +88,31 @@ A release-mode macOS ARM64 probe replayed the compiler arguments above after che
 | 4 | Ordinary | 129.39 |
 
 Each pass evaluated 14,085,009 pairs across 3,753 types. All sets of ordered rows agreed, with 10,944 retained nonidentity edges. Shipping exercised the assignability query. The separate subclass query is covered by the binder tests. The wide spread between the two controls limits the precision of the estimated saving. The probe stopped after comparing rows, before native code emission. A complete publish comparison is still needed to quantify end-to-end benefit.
+
+## Full macOS ARM64 publish qualification
+
+Four fresh publishes on an Apple M1 used the same prebuilt Shipping assembly, ordered dependencies, reflection roots, 16 MiB HTTP heap and macOS HTTP profile. The release compilers differed in reflection lookup policy. The timer covered the publish driver from staging the managed assembly to installing the final native executable, including native method compilation, host compilation and linking, dependency checks and report writing. Each run used a new output directory and generated a fresh object. Installed native support libraries could be reused by the normal build. Building the compilers and testing the resulting servers were outside the interval.
+
+| Order | Lookup | Full publish elapsed | Process-tree CPU | Native compiler elapsed |
+| --- | --- | ---: | ---: | ---: |
+| 1 | Control | 1,178.81 s | 737.74 s | 1,161.58 s |
+| 2 | Indexed | 847.42 s | 609.58 s | 836.28 s |
+| 3 | Indexed | 620.89 s | 516.96 s | 614.47 s |
+| 4 | Control | 526.53 s | 473.19 s | 519.16 s |
+
+The first pair saved 331.39 seconds elapsed and 128.16 seconds of CPU. The reverse-order comparison cost an additional 94.36 seconds elapsed and 43.78 seconds of CPU with indexing. The mean favored indexing by 118.51 seconds elapsed (13.9%), but all four publishes got faster in run order on the shared machine. These results establish a repeatable saving inside relationship binding only. Keep the candidate separate pending a consistent full-publish result under more stable conditions.
+
+All 159 other recorded publish inputs matched. All four compilers emitted identical selection reports. Every executable was 100,414,744 bytes and returned the same complete Hebrew quote response (HTTP 200, 120.00 SEK for 2.5 kg to Sweden) from its own loopback listener against PostgreSQL. [Per-run phases, compiler fingerprints and response digests](full-publish.json)
+
+### ASP.NET Core reference point
+
+After the four neoCLR runs, a clean copy of the repository’s [ASP.NET Core quote handler](../../../docs/validation/shipping-warm-requests-20261229/coreclr-quote/Program.cs) was published on the same Mac with SDK 11.0.100, runtime 11.0.0 and Npgsql 10.0.3. The only application edit let the benchmark supply an unused loopback address at launch. Restore was timed separately. The following publish started with restored packages and no application build output:
+
+```sh
+dotnet publish Quote.csproj --no-restore -c Release -r osx-arm64 \
+  -p:PublishAot=true -p:RuntimeFrameworkVersion=11.0.0 --disable-build-servers
+```
+
+Restore took 29.85 s and the managed build plus native publish took **27.92 s**. The resulting ARM64 executable was 19,134,552 bytes, excluding debug symbols. The native tools reported debug-information warnings. The executable queried the same local PostgreSQL database for the same destination and weight and returned HTTP 200 with `<p>120.00 SEK</p>`.
+
+This is a two-route form and database application. Shipping additionally includes its localized HTML, application services and other endpoints. The comparison gives an observed publish time for a working native web and database app. It does not isolate a compiler speed ratio. A comparison of the compiler architectures would also need matched feature sets, repeated clean publishes and measurements of dependency analysis, code generation and linking on both sides. [ASP.NET Core native publishing](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/native-aot?view=aspnetcore-11.0)
