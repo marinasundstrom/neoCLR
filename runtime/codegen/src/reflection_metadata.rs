@@ -913,19 +913,22 @@ pub fn bind_queries(
         let relationship = assignable || subclass;
         let mut related = vec![Vec::new(); semantic_types.len()];
         if relationship {
-            for (i, source_type) in semantic_types.iter().enumerate() {
-                for (j, target_type) in semantic_types.iter().enumerate() {
-                    let matches = if assignable {
-                        neoclr::native_metadata::assignable(source, source_type, target_type)
-                    } else {
-                        neoclr::native_metadata::subclass(source, source_type, target_type)
-                    }
-                    .map_err(|e| e.to_string())?;
-                    if matches && !(assignable && i == j) {
-                        related[i].push(j);
+            source.with_metadata_lookups(|source| -> Result<(), String> {
+                for (i, source_type) in semantic_types.iter().enumerate() {
+                    for (j, target_type) in semantic_types.iter().enumerate() {
+                        let matches = if assignable {
+                            neoclr::native_metadata::assignable(source, source_type, target_type)
+                        } else {
+                            neoclr::native_metadata::subclass(source, source_type, target_type)
+                        }
+                        .map_err(|e| e.to_string())?;
+                        if matches && !(assignable && i == j) {
+                            related[i].push(j);
+                        }
                     }
                 }
-            }
+                Ok(())
+            })?;
         }
         let (prefix, prefix_boundaries) = open_query_prefix(
             input,

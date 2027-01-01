@@ -73,3 +73,18 @@ Four fresh processes per engine used the deployed AOT image (standard HTTP host,
 | Warm quote POST | 1,315.3 ms | 749.3 ms |
 
 The sequence was AOT, JIT, JIT, AOT, JIT, AOT, AOT, JIT, with one active benchmark process at a time after the publish finished. Each launch measured time to the listener announcement (polled every 5 ms), the first POST, two warm-up requests, and seven timed warm requests on fresh connections. The warm median pools 28 measurements per engine. Processes started with warm filesystem and database caches. The host and GC configurations are part of the measured deployments. These runs do not isolate the effect of code generation on request throughput. [Individual launch and request timings](requests.csv)
+
+## Reusing the metadata index for reflection queries
+
+At `003e69587`, the native compiler enumerated closed type pairs with ordinary metadata lookups. The specialization and dispatch phases already used the runtime’s scoped metadata index. In the proposed change, reflection relationship binding enters the same read-only scope for the duration of a relationship query. The index narrows type lookups by name and can reuse successful interface closures. The pair order, semantic predicates and emitted row order stay the same.
+
+A release-mode macOS ARM64 probe replayed the compiler arguments above after checking the fingerprints of the managed inputs and reflection roots. In one process it constructed the complete ordered relationship rows four times against the same immutable source module. Each indexed pass created and dropped its own index inside the timed interval. Each pass after the first compared its entire result with the first pass.
+
+| Pass in execution order | Metadata lookup | Elapsed seconds |
+| --- | --- | ---: |
+| 1 | Ordinary | 68.61 |
+| 2 | Scoped index | 22.36 |
+| 3 | Scoped index | 24.41 |
+| 4 | Ordinary | 129.39 |
+
+Each pass evaluated 14,085,009 pairs across 3,753 types. All sets of ordered rows agreed, with 10,944 retained nonidentity edges. Shipping exercised the assignability query. The separate subclass query is covered by the binder tests. The wide spread between the two controls limits the precision of the estimated saving. The probe stopped after comparing rows, before native code emission. A complete publish comparison is still needed to quantify end-to-end benefit.
