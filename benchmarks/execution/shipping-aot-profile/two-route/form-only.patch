@@ -1,0 +1,22 @@
+--- a/Main.rvn
++++ b/Main.rvn
+@@ -34,15 +33,0 @@
+-async func Calculate(request: HttpServerRequest, rates: SqlDatabase) -> Task<HtmlPage> {
+-    let Ok(form) = await request.ReadForm() else { return HtmlPage(400, "") }
+-    let Some(country) = form.GetSingle("country") else { return HtmlPage(400, "") }
+-    let Some(weight) = form.GetSingle("weight") else { return HtmlPage(400, "") }
+-    let Ok(kg) = Decimal.Parse(weight, Culture.Invariant) else { return HtmlPage(400, "") }
+-    use connection = (await rates.Open())!
+-    let parameters = ArrayList<SqlValue>()
+-    parameters.Add(SqlValue.Text(country))
+-    let rows = (await connection.Execute(SqlStatement("SELECT price_per_kg, currency_code FROM shipping_rates WHERE country_code = $1", parameters)))!
+-    if rows.Count == 0 { return HtmlPage(404, "") }
+-    let rate = Decimal.Parse(rows.Row(0).RequiredText("price_per_kg")!, Culture.Invariant)!
+-    let currency = rows.Row(0).RequiredText("currency_code")!
+-    return HtmlPage(200, "<p>" + (kg * rate).ToString("F2", Culture.Invariant) + " " + currency + "</p>")
+-}
+-
+@@ -57 +41,0 @@
+-    builder.Services.AddSingleton<SqlDatabase>(PostgresDatabase("127.0.0.1", "shipping", "postgres", 5432, 5000))!
+@@ -60 +43,0 @@
+-    app.MapPost("/quote", Calculate)!
