@@ -59,12 +59,13 @@ APIs evolve. They do not imply .NET library compatibility. See
 [error handling](../features/error-handling/), [slices and memory](../features/memory/)
 and the [platform comparison](../comparison/) for current behavior.
 
-## Cross-platform applications with AOT-first deployment
+<a id="cross-platform-applications-with-aot-first-deployment"></a>
 
-neoCLR's direction is cross-platform application development with ahead-of-time
-compilation as the intended deployment path. A supported application compiles to
-a native executable with the required runtime services, including managed memory.
-It does not need a separately installed neoCLR or .NET runtime.
+## Distribute a native executable
+
+Native compilation bundles a supported application with the runtime services it
+uses, including managed memory. Users can run the executable without installing
+neoCLR or .NET.
 
 JIT execution and the interpreter also support development and testing. Current
 toolchains target macOS ARM64, Linux x64 and Windows x64; broader platform coverage remains

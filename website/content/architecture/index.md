@@ -22,9 +22,9 @@ While the server waits for a request, the networking library uses host services 
 
 ## Interpreted and native execution
 
-The interpreter executes neoCLR instructions directly. The JIT compiles instructions into native code as part of running the program. AOT compiles and links a standalone executable ahead of time. That executable still uses runtime services for operations such as allocation and I/O.
+The interpreter executes neoCLR instructions directly. The JIT compiles instructions into native code as part of running the program. When you publish a native executable, the SDK compiles and links the program ahead of time on the build host. That executable still uses runtime services for operations such as allocation and I/O.
 
-Raven’s compiler and editor tooling run on .NET. The neoCLR interpreter can run compiled programs without a .NET installation. See [setup](../try/) for the SDK and [native compilation](../features/native-compilation/) for supported targets, JIT modes and AOT limits.
+Raven’s compiler and editor tooling run on .NET. The neoCLR interpreter can run compiled programs without a .NET installation. See [setup](../try/) for the SDK and [native compilation](../features/native-compilation/) for supported targets, JIT modes and publishing limits.
 
 <a id="modules-organize-the-library"></a>
 <a id="relationship-to.net"></a>

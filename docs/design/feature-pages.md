@@ -39,7 +39,7 @@ how it changes when the reader needs another capability.
 
 Use display names such as **Neo Web framework**, **Neo Units** and **Neo Humanizer** in titles, navigation and prose about the library. Use exact module names such as `Neo.Web`, `Neo.Units` and `Neo.Humanizer` when identifying a module, writing an import or linking to its API reference.
 
-Use **Native compilation** in navigation and headings, and **native compilation** in prose, for publishing a platform executable. Explain what the reader can build and run. Keep literal command names, flags and diagnostic output exact.
+Use **Native compilation** in navigation and headings, and **native compilation** in prose, for publishing a platform executable. Explain what the reader can build and run. When comparing execution modes, “ahead of time” clarifies when compilation happens. Keep literal command names, flags and diagnostic output exact.
 
 ### A worked example
 

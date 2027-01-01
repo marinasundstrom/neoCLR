@@ -49,8 +49,8 @@ neoCLR does not run arbitrary .NET applications. See the
 ## How it works
 
 The runtime is implemented in Rust. Raven supplies the source language, compiler and
-editor integration. The interpreter executes neoCLR assemblies; a developing ARM64
-AOT backend compiles supported applications into standalone executables.
+editor integration. The JIT and interpreter run managed assemblies. For deployment,
+native compilation produces a standalone executable for a supported platform.
 
 [Architecture](../architecture/) introduces these layers, and [metadata](../metadata/)
 explains how compiled libraries connect tools and execution.

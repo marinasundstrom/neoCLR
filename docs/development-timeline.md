@@ -4,7 +4,7 @@
 
 Robert paused Windows x64 Shipping qualification pending faster publishing or AOT compilation, then prioritized the [CLI roadmap](platform-roadmap.md#next-version-after-preview-25). He clarified that SDK commands should move to a separate command and the runtime executable should remain simple. The first implementation adds standalone assembly launch using the existing JIT and interpreter paths. Robert then requested a separate `neo` executable, project delegation to Raven and an Echo argument check. The SDK command now delegates the evaluated project run to Raven, which forwards guest arguments after `--` to the adjacent runtime host. Direct assembly launch calls the host without loading the compiler. Robert requested integration into Raven main first, followed by neoCLR. He emphasized that a single SDK command makes building and launching an application easier to demonstrate and familiar to developers coming from other languages. The [CLI design](design/neo-cli.md#command-ownership) records the remaining migration.
 
-Robert also asked to call ahead-of-time publishing “Native compilation” because the feature name identifies the result: a native executable. He clarified that the guide only needs to explain that outcome. The [editorial guide](design/feature-pages.md#editing-a-platform-page) records the naming convention.
+Robert also asked to call ahead-of-time publishing “Native compilation” because the feature name identifies the result: a native executable. He later clarified that “ahead of time” can help explain execution, and requested an editorial review. The [editorial guide](design/feature-pages.md#editing-a-platform-page) records the naming convention.
 
 ## 2027-01-01 — Sorted collection types and potential library callers
 
