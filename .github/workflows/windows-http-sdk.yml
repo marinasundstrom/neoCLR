@@ -1,12 +1,18 @@
 name: Windows x64 HTTP AOT
 on:
   workflow_dispatch:
+    inputs:
+      shipping_native_run:
+        description: Qualify Shipping using the windows-http-native artifact from this revision's host build
+        type: string
   push:
     branches: [feat/win-http-aot]
 permissions:
   contents: read
+  actions: read
 jobs:
   native:
+    if: inputs.shipping_native_run == ''
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
@@ -84,3 +90,79 @@ jobs:
           Set-Location $env:RUNNER_TEMP
           tar xzf "$env:GITHUB_WORKSPACE/win-http-sdk.tar.gz"
           python "$env:GITHUB_WORKSPACE/scripts/verify-http-aot.py" "$PWD/neoclr-win-x64"
+  shipping:
+    if: inputs.shipping_native_run != ''
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      PYTHONUTF8: '1'
+      RAVEN_SHA: bd4fd281227ee33f5bc1ec9de02c50a9190752d2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: marinasundstrom/raven
+          ref: ${{ env.RAVEN_SHA }}
+          path: raven-compiler
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Build Raven compiler
+        run: dotnet build raven-compiler/src/Raven.Compiler/Raven.Compiler.csproj -f net10.0 -p:WarningLevel=0 -p:UseRavenCoreReference=false -p:NeoClrMetadataProject="$PWD/tools/metadata/NeoCLR.Metadata.Experimental/NeoCLR.Metadata.Experimental.csproj"
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-http-native
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.shipping_native_run }}
+      - name: Build matching managed libraries and Shipping
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir native
+          tar xzf native.tar.gz -C native
+          $compiler = "$PWD/raven-compiler/src/Raven.Compiler/bin/Debug/net10.0/rvnc.dll"
+          python scripts/build-native-class-library.py --compiler $compiler --compiler-revision $env:RAVEN_SHA --runtime native/neoclr.exe --output stage/lib --with-postgresql --with-web --with-units
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:NeoClrBundleRoot = "$PWD/stage"
+          dotnet $compiler neoclr --project samples/web/shipping/ShippingQuotes.rvnproj --no-build-references
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gh release download v0.1.0-preview.25 -p neoclr-preview25-osx-arm64.tar.gz
+          if ((Get-FileHash neoclr-preview25-osx-arm64.tar.gz).Hash -ne '9dadb82296e451a1df80f19875136526d5f961c0a3de1565019bc522b27fbdb7') { throw 'Unexpected seed SDK' }
+          tar xzf neoclr-preview25-osx-arm64.tar.gz
+          python scripts/package-jit-sdk.py --http-aot --rid win-x64 --kit neoclr-native-build-kit --framework stage/lib --bin native --output sdk.tar.gz
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          tar xzf sdk.tar.gz
+      - name: Compare Shipping collectors against a private PostgreSQL database
+        shell: pwsh
+        run: |
+          $bin = (Get-ChildItem "$env:ProgramFiles/PostgreSQL/*/bin/pg_ctl.exe" | Sort-Object FullName -Descending | Select-Object -First 1).DirectoryName
+          if (!$bin) { throw 'Missing PostgreSQL server tools' }
+          $data = "$env:RUNNER_TEMP/quote-pg"
+          & "$bin/initdb.exe" -D $data -U postgres -A trust
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$bin/pg_ctl.exe" -D $data -o "-h 127.0.0.1 -p 25432" -l "$env:RUNNER_TEMP/quote-pg.log" -w start
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          try {
+            & "$bin/createdb.exe" -h 127.0.0.1 -p 25432 -U postgres shipping
+            if ($LASTEXITCODE) { throw 'Create database failed' }
+            & "$bin/psql.exe" -h 127.0.0.1 -p 25432 -U postgres -d shipping -v ON_ERROR_STOP=1 -f samples/web/shipping/rates.sql
+            if ($LASTEXITCODE) { throw 'Seeding failed' }
+            python benchmarks/http-gc-pacing/windows-shipping.py neoclr-win-x64 samples/web/shipping 25432 evidence
+            if ($LASTEXITCODE) { throw 'Shipping qualification failed' }
+          } finally {
+            & "$bin/pg_ctl.exe" -D $data -m fast -w stop
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shipping-gc-measurements
+          path: |
+            evidence/*.json
+            evidence/*.log
+            stage/lib/build-evidence.json
