@@ -51,3 +51,9 @@ The [January 1 clean-install run](https://github.com/marinasundstrom/neoCLR/acti
 | [Windows Server 2022 x64](https://github.com/marinasundstrom/neoCLR/actions/runs/53130336391/job/164527230486) | AMD64 PE | `60b0a12893c1c2538536eda64a6d4bf0f926dec6211f38247644ca6d7f61e754` |
 
 Both programs printed all six arguments in order, including a space-containing argument, an empty argument, `café`, and three option-like strings. Both exited with status zero and empty standard error. Publishing an invalid replacement failed and preserved the previous executable byte-for-byte. This qualifies the synchronous console sample. HTTP hosting and other application profiles need their own executable workloads.
+
+### Follow-up on Linux HTTP hosting
+
+The [clean-install WebHello run on Ubuntu 22.04 x64](https://github.com/marinasundstrom/neoCLR/actions/runs/53133250730/job/164535369589) used development revision `7e36ed7ba` with the Preview 25 compiler and framework. The SDK archive SHA-256 was `34a423009feffd36bbc5ebe3d57418c4b726066cd584ae4bbd2c8d43ee2d6835`.
+
+The runner built the installed greeting project, staged its route-parameter retention policy and published with `neoclr publish -r linux-x64 --profile http`. It deleted the managed assembly and launched the native executable in a fresh directory with only its configuration. The same process returned HTTP 200 with the exact bodies `Hello, Ada!` and `Hello, Linus!` on successive loopback requests. [Reproduce the greeting](../samples/web/hello/README.md).

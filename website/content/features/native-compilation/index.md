@@ -99,7 +99,7 @@ In a current macOS ARM64 development bundle, run `neoclr run app.dll` to start t
 | Build host | Console app | HTTP service |
 | --- | --- | --- |
 | macOS ARM64 | Console profile in the kit | HTTP profile in the kit |
-| GNU/Linux x64 (glibc) | Echo in the development SDK with a C compiler and GNU binutils | Unqualified |
+| GNU/Linux x64 (glibc) | Echo in the development SDK with a C compiler and GNU binutils | Neo Web greeting with the HTTP-enabled development SDK |
 | Windows x64 | Echo in the development SDK with MSVC | `windows-http` from source with MSVC |
 
 Windows ARM64 has not been

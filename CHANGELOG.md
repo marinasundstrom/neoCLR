@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
-- Added an experimental Linux x64 HTTP AOT SDK profile and a clean-install qualification for the Neo Web greeting sample. The native constructor verifier now accepts a callback staged before the base initializer when its receiver requirements are satisfied by independent operands. The greeting supplies a module retention policy for reflected route parameters when published from the flat SDK.
+- Added an experimental Linux x64 HTTP AOT SDK profile and a clean-install qualification for the Neo Web greeting sample. The native constructor verifier now accepts a callback staged before the base initializer when its receiver requirements are satisfied by independent operands. The greeting supplies a module retention policy for reflected route parameters. The clean-install check deploys the executable and configuration and verifies two HTTP 200 responses with distinct names. [Build and run the sample](samples/web/hello/README.md).
 
 - Benchmarked typed descendants, a scoped DOM selector and typed select options when finding the selected pound option in the large Shipping form.
 
