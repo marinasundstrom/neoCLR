@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Added typed select options and default selection to the HTML DOM. Shipping checks that the pound option alone is selected in the rendered form.
+
 - HTML and XML tree writers now indent structural children by default. Callers can choose spaces per level or compact output while preserving mixed content and significant whitespace.
 
 - Prototyped editing a Shipping option over shared HTML storage and measured edit, serialization and retained memory against rebuilding its menu.

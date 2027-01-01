@@ -1,0 +1,83 @@
+module System.Web.Dom
+
+import System.*
+import System.Collections.*
+import System.Web.Dom.Elements.*
+
+internal class HtmlSelectOptions : Sequence<HtmlOptionElement> {
+    private val tree: HtmlDomTree
+    private val selectRow: int
+
+    init(tree: HtmlDomTree, selectRow: int) {
+        self.tree = tree
+        self.selectRow = selectRow
+    }
+
+    func GetIterator() -> Iterator<HtmlOptionElement> => HtmlOptionIterator(tree, selectRow)
+
+    val Count: int {
+        get {
+            let options = GetIterator()
+            var count = 0
+            while options.MoveNext() { count += 1 }
+            return count
+        }
+    }
+
+    val self[index: int]: HtmlOptionElement {
+        get {
+            let options = GetIterator()
+            var offset = 0
+            while options.MoveNext() {
+                if offset == index { return options.Current }
+                offset += 1
+            }
+            Panic("Option index out of range")
+        }
+    }
+}
+
+internal class HtmlOptionIterator : Iterator<HtmlOptionElement> {
+    private val tree: HtmlDomTree
+    private val end: int
+    private var next: int
+    private var groupEnd = -1
+    private var current = -1
+
+    init(tree: HtmlDomTree, selectRow: int) {
+        self.tree = tree
+        next = selectRow + 1
+        end = tree.Storage.End(selectRow)
+    }
+
+    func MoveNext() -> bool {
+        while next < end {
+            let row = next
+            next = tree.Storage.End(row)
+            if !tree.Storage.IsElement(row) { continue }
+            let name = tree.Storage.Name(row)
+            if name == "option" {
+                current = row
+                return true
+            }
+            if row >= groupEnd && name == "optgroup" {
+                groupEnd = next
+                next = row + 1
+            }
+        }
+        current = -1
+        return false
+    }
+
+    val Current: HtmlOptionElement {
+        get {
+            if current < 0 { Panic("Iterator has no current option") }
+            return HtmlOptionElement(tree, current)
+        }
+    }
+
+    func Dispose() {
+        next = end
+        current = -1
+    }
+}

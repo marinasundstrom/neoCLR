@@ -31,8 +31,8 @@ public sealed class HtmlElementView : HtmlElement permits HtmlAnchorElement, Htm
     HtmlTemplateElement, HtmlTextAreaElement, HtmlTFootElement, HtmlThElement, HtmlTHeadElement,
     HtmlTimeElement, HtmlTitleElement, HtmlTrElement, HtmlTrackElement, HtmlUElement,
     HtmlUlElement, HtmlVarElement, HtmlVideoElement, HtmlWbrElement, HtmlUnknownElement {
-    private val tree: HtmlDomTree
-    private val row: int
+    internal val tree: HtmlDomTree
+    internal val row: int
     internal init(tree: HtmlDomTree, row: int) {
         self.tree = tree
         self.row = row

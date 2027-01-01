@@ -3,6 +3,7 @@ import System.Concurrency.Tasks.*
 import System.Optional.*
 import System.Result.*
 import System.Web.Dom.*
+import System.Web.Dom.Elements.*
 import System.Web.Http.*
 import Neo.DependencyInjection.*
 import Neo.Web.*
@@ -78,13 +79,15 @@ async func ExpectSelectedPound(client: HttpClient, label: string) -> Task<Result
     Assert.Equal(1, destinations.Count)?
     Assert.Equal("SE", destinations[0].AttributeValue("value")!)?
     Assert.True(!destinations[0].HasAttribute("data-message"), "Remove the localization binding from the response")?
-    let Some(select) = document.GetElementById("priceUnit") else {
+    let Some(control) = document.GetElementById("priceUnit") else {
         return Failure(TestFailure("Missing price unit control", "priceUnit", "absent"))
     }
-    Assert.Equal("select", select.Name)?
+    if control is not HtmlSelectElement select {
+        return Failure(TestFailure("Expected a price unit select", "select", control.Name))
+    }
     var selectedCount = 0
-    for option in select.Descendants("option") {
-        if option.HasAttribute("selected") {
+    for option in select.Options {
+        if option.IsDefaultSelected {
             selectedCount += 1
             let Some(value) = option.AttributeValue("value") else {
                 return Failure(TestFailure("Selected price unit needs a value", "lb", "absent"))

@@ -393,7 +393,7 @@ Call `factory.CreateClient()` to send requests to this host. The test opens the 
 {{SHIPPING_RENDERED_FORM_TEST}}
 ```
 
-An error response can still contain a useful form. Shipping submits a zero weight with pounds selected and expects `400`. It locates the price-unit control with `GetElementById("priceUnit")`, inspects its `Descendants("option")`, and counts the options with `HasAttribute("selected")`. Exactly one must be selected, with the value `lb`.
+An error response can still contain a useful form. Shipping submits a zero weight with pounds selected and expects `400`. It locates the price-unit control with `GetElementById("priceUnit")`, matches it as an `HtmlSelectElement`, and counts entries in `Options` whose `IsDefaultSelected` property is true. Exactly one must be selected, with the value `lb`.
 
 After the last request, await `factory.StopAsync()` to stop the host and release its services. The HTML reader accepts explicitly nested markup and HTML void elements such as `input`. [Stream, build and query HTML](/features/html/) · [DOM node API](/docs/api/System/Web/Dom/index.html)
 

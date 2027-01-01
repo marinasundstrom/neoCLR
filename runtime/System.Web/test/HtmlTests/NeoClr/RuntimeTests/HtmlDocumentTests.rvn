@@ -61,3 +61,21 @@ func `Parent navigation follows the owning document and stops at a detached root
     Assert.True(HtmlText("lb").ParentNode is None, "Standalone text has no parent")?
     return Assert.True(HtmlSelectElement().ParentNode is None, "A constructed element has no parent")
 }
+
+[Test]
+func `Select options include direct and grouped options in order`() -> Result<unit, TestFailure> {
+    let source = "<select><option>A</option><optgroup><option selected='false'>B</option></optgroup><div><option>ignored</option></div><optgroup><option selected>C</option></optgroup><option>D</option></select>"
+    let select = (HtmlSelectElement)HtmlDocument.Parse(source)!.Root
+    let options = select.Options
+    Assert.Equal(4, options.Count)?
+    Assert.Equal("B", options[1].Value)?
+    var labels = ""
+    var selected = ""
+    for option in options {
+        labels += option.Value
+        if option.IsDefaultSelected { selected += option.Value }
+    }
+    Assert.Equal("ABCD", labels)?
+    Assert.Equal("BC", selected)?
+    return Assert.Equal(0, HtmlSelectElement().Options.Count)
+}

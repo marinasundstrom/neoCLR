@@ -114,7 +114,7 @@ func OnlyPoundsSelected(body: string) -> Result<bool, HtmlParseError | HtmlSelec
 }
 ```
 
-Use `QuerySelector` when the first match is enough and `QuerySelectorAll` when the number of matches matters. Parsing retains the full tree and expects one explicitly nested root. Shipping’s integration test scopes its search to the price-unit control by ID so another select on the page cannot affect the assertion. [Shipping form test](/features/neo-web/#test-the-rendered-shipping-quote-form) · [DOM API reference](/docs/api/System/Web/Dom/index.html)
+Use `QuerySelector` when the first match is enough and `QuerySelectorAll` when the number of matches matters. Parsing retains the full tree and expects one explicitly nested root. Shipping’s integration test finds the price-unit control by ID, matches it as an `HtmlSelectElement`, and iterates its typed `Options`. Each option’s `IsDefaultSelected` reports the presence of the `selected` attribute. [Shipping form test](/features/neo-web/#test-the-rendered-shipping-quote-form) · [DOM API reference](/docs/api/System/Web/Dom/index.html)
 
 A parsed document owns one node tree. Its root, child elements and selector results have their tag-specific types when you access them. For example, an option returned as `HtmlElement` can be matched directly with `is HtmlOptionElement` after importing `System.Web.Dom.Elements.*`. Keeping an element view keeps its document storage alive. When a component or cache only needs the option, keep `option.Detach()`. The copy has its own tree, including the option’s attributes and text.
 

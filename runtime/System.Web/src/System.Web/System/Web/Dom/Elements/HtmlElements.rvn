@@ -1,5 +1,6 @@
 module System.Web.Dom.Elements
 
+import System.Collections.*
 import System.Web.Dom.*
 import System.Web.Html.*
 
@@ -428,7 +429,9 @@ public class HtmlOptionElement : HtmlElementView {
     init(): base("option") { }
     internal init(tree: HtmlDomTree, row: int): base(tree, row) { }
     /// Reports whether the markup contains the selected attribute.
-    val Selected: bool => HasAttribute("selected")
+    val IsDefaultSelected: bool => HasAttribute("selected")
+    /// Alias for IsDefaultSelected.
+    val Selected: bool => IsDefaultSelected
 }
 
 /// Represents the `<output>` element.
@@ -519,6 +522,8 @@ public class HtmlSectionElement : HtmlElementView {
 public class HtmlSelectElement : HtmlElementView {
     init(): base("select") { }
     internal init(tree: HtmlDomTree, row: int): base(tree, row) { }
+    /// Enumerates direct options and options in immediate optgroups in document order.
+    val Options: Sequence<HtmlOptionElement> => HtmlSelectOptions(tree, row)
 }
 
 /// Represents the `<selectedcontent>` element.
