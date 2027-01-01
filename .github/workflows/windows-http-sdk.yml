@@ -2,50 +2,20 @@ name: Windows x64 HTTP AOT
 on:
   workflow_dispatch:
   push:
-    branches: [feat/win-http-aot]
+    branches: [qual/windows-http-retention]
 permissions:
   contents: read
+  actions: read
 jobs:
-  native:
-    runs-on: windows-2022
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
-      - shell: pwsh
-        run: |
-          cargo build --locked --release -p neoclr -p neoclr-codegen --bins
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          mkdir native
-          Copy-Item target/release/neoclr.exe,target/release/neoclr-codegen.exe native
-          $triple = "x86_64-pc-windows-msvc"
-          $env:RUSTFLAGS = "-C target-feature=+crt-static"
-          cargo build --locked --target $triple --profile native-ffi -p neoclr-native-tls -p neoclr-filewatch-provider
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Copy-Item target/$triple/native-ffi/neoclr_native_tls.lib,target/$triple/native-ffi/neoclr_filewatch_provider.lib native
-          $manifest = "tools/aot-native-text/Cargo.toml"
-          $archive = "tools/aot-native-text/target/$triple/release/neoclr_aot_native_text.lib"
-          cargo build --locked --release --target $triple --manifest-path $manifest
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Copy-Item $archive native
-          cargo build --locked --release --target $triple --manifest-path $manifest --features time-zone-rules
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Copy-Item $archive native/neoclr_aot_native_text_time_zone.lib
-          tar czf native.tar.gz -C native .
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-http-native
-          path: native.tar.gz
   package:
-    needs: native
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: windows-http-native
+          run-id: 53135399505
+          github-token: ${{ github.token }}
       - name: Package with the Preview 25 compiler and framework
         env:
           GH_TOKEN: ${{ github.token }}
