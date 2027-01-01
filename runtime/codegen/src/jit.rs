@@ -129,7 +129,7 @@ pub(super) fn execute(
         .first()
         .ok_or("at least one invocation is required")?;
     Ok(serde_json::json!({
-        "profile": match target { crate::compiler::Target::MacosArm64 => "macos-arm64-jit-scalar-v1", crate::compiler::Target::WindowsX64 => "windows-x64-jit-scalar-v1" },
+        "profile": match target { crate::compiler::Target::MacosArm64 => "macos-arm64-jit-scalar-v1", crate::compiler::Target::LinuxX64 => unreachable!("Linux uses the demand JIT"), crate::compiler::Target::WindowsX64 => "windows-x64-jit-scalar-v1" },
         "status": first["status"], "value": first["value"],
         "compileAndFinalizeSeconds": compile_seconds,
         "invocationSeconds": first["invocationSeconds"],
@@ -372,7 +372,7 @@ impl PreparedManaged {
             worker.finish()?;
         }
         Ok(
-            serde_json::json!({"profile": match self.target { crate::compiler::Target::MacosArm64 => "macos-arm64-jit-managed-v1", crate::compiler::Target::WindowsX64 => "windows-x64-jit-managed-v1" }, "guestExitCode": exit_code,
+            serde_json::json!({"profile": match self.target { crate::compiler::Target::MacosArm64 => "macos-arm64-jit-managed-v1", crate::compiler::Target::LinuxX64 => unreachable!("Linux uses the demand JIT"), crate::compiler::Target::WindowsX64 => "windows-x64-jit-managed-v1" }, "guestExitCode": exit_code,
             "compileAndFinalizeSeconds": self.compile_seconds, "invocationSeconds": invocation_seconds,
             "lazyJit": self.worker.as_ref().map(lazy::Worker::report)}),
         )

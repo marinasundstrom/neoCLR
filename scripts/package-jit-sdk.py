@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Stage an x64 JIT development SDK using Preview 23's managed SDK inputs."""
 import argparse
+import json
+import runpy
 from pathlib import Path
 import shutil
 import tarfile
@@ -11,6 +13,7 @@ parser.add_argument("--rid", required=True, choices=("linux-x64", "win-x64"))
 parser.add_argument("--kit", required=True, type=Path, help="extracted Preview 23 native build kit")
 parser.add_argument("--framework", type=Path, help="override the entire managed framework with one qualified build")
 parser.add_argument("--bin", required=True, type=Path, help="native cargo output directory")
+parser.add_argument("--console-aot", action="store_true", help="include the native console publish driver and host sources")
 parser.add_argument("--output", required=True, type=Path)
 args = parser.parse_args()
 bundle = args.kit / "bundle"
@@ -49,5 +52,20 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copy2(bundle / "sdk/VERSION", sdk / "sdk")
     shutil.copytree(bundle / "sdk/tools/rvnc", sdk / "sdk/tools/rvnc",
                     ignore=shutil.ignore_patterns("rvnc", "RavenDoc", "*.pdb"))
+    if args.console_aot:
+        driver = runpy.run_path(str(Path(__file__).with_name("build-native-project.py")))
+        files = {}
+        for source in driver["support_files"]():
+            name = source.relative_to(driver["ROOT"]).as_posix()
+            (sdk / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, sdk / name)
+            files[name] = driver["sha"](sdk / name)
+        backend = "bin/neoclr-codegen.exe" if args.rid == "win-x64" else "bin/neoclr-codegen"
+        for name in (backend, "lib/bundle.json"):
+            files[name] = driver["sha"](sdk / name)
+        profile = "windows-console" if args.rid == "win-x64" else "linux-console"
+        kit = dict(format="neoclr-native-build-kit-v1", layout="flat-sdk",
+                   profiles=[driver["PROFILES"][profile]], files=files)
+        (sdk / "native-build-kit.json").write_text(json.dumps(kit, indent=2) + "\n")
     with tarfile.open(args.output, "w:gz") as archive:
         archive.add(sdk, arcname=sdk.name)
