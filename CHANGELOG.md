@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Added Windows x64 HTTP SDK packaging and a clean-install greeting check using the same sample and response assertions as Linux.
+
 - Added reusable `HtmlSelector` patterns for document and element queries, matching, and closest-ancestor lookup.
 
 - Added `HtmlElement.Matches(selector)` to check the current element against a selector using the same ancestor matching as `Closest`.
