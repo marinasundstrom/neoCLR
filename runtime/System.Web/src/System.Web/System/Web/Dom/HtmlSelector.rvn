@@ -10,11 +10,13 @@ import System.Text.*
 /// An invalid or unsupported selector, located by its zero-based UTF-8 byte offset.
 public record class HtmlSelectorError(val Offset: int, val Message: string)
 
+internal record struct HtmlAttributeTest(val Name: string, val ExpectedValue: string?)
+
 internal class HtmlSelectorStep {
     var Tag: string? = null
     val Ids = ArrayList<string>()
     val Classes = ArrayList<string>()
-    val Attributes = ArrayList<string>()
+    val Attributes = ArrayList<HtmlAttributeTest>()
 
     static func Space(b: int) -> bool => b == 32 || b == 9 || b == 10 || b == 12 || b == 13
 
@@ -36,8 +38,9 @@ internal class HtmlSelectorStep {
             let Some(value) = tree.AttributeValue(row, "id") else { return false }
             if value != id { return false }
         }
-        for name in Attributes {
-            if tree.AttributeValue(row, name) is None { return false }
+        for attribute in Attributes {
+            let Some(value) = tree.AttributeValue(row, attribute.Name) else { return false }
+            if attribute.ExpectedValue is string expected && value != expected { return false }
         }
         if Classes.Count > 0 {
             let Some(value) = tree.AttributeValue(row, "class") else { return false }
@@ -74,9 +77,47 @@ internal class HtmlSelectorReader {
         return Ok(Encodings.Utf8.Decode(source.Utf8Bytes[start..position])!)
     }
 
+    private func SkipSpace() {
+        while HtmlSelectorStep.Space(Peek()) { position += 1 }
+    }
+
+    private func AttributeValue() -> Result<string, HtmlSelectorError> {
+        let quote = Peek()
+        if quote != 34 && quote != 39 { return Name() }
+        position += 1
+        let start = position
+        var b = Peek()
+        while b != quote {
+            if b < 0 { return Failure(HtmlSelectorError(position, "Unterminated quoted attribute value")) }
+            if b == 92 { return Failure(HtmlSelectorError(position, "Selector escapes are unsupported")) }
+            if b == 10 || b == 12 || b == 13 { return Failure(HtmlSelectorError(position, "Unexpected line break in attribute value")) }
+            position += 1
+            b = Peek()
+        }
+        let value = Encodings.Utf8.Decode(source.Utf8Bytes[start..position])!
+        position += 1
+        return Ok(value)
+    }
+
+    private func Attribute() -> Result<HtmlAttributeTest, HtmlSelectorError> {
+        SkipSpace()
+        let name = Name()?
+        SkipSpace()
+        var expected: string? = null
+        if Peek() == 61 {
+            position += 1
+            SkipSpace()
+            expected = AttributeValue()?
+            SkipSpace()
+        }
+        if Peek() != 93 { return Failure(HtmlSelectorError(position, "Expected closing attribute bracket")) }
+        position += 1
+        return Ok(HtmlAttributeTest(name.ToLowerInvariant(), expected))
+    }
+
     func Read() -> Result<ArrayList<HtmlSelectorStep>, HtmlSelectorError> {
         let steps = ArrayList<HtmlSelectorStep>()
-        while HtmlSelectorStep.Space(Peek()) { position += 1 }
+        SkipSpace()
         while Peek() >= 0 {
             let start = position
             let step = HtmlSelectorStep()
@@ -89,20 +130,15 @@ internal class HtmlSelectorReader {
             while Peek() == 35 || Peek() == 46 || Peek() == 91 {
                 let prefix = Peek()
                 position += 1
-                let name = Name()?
-                if prefix == 35 { step.Ids.Add(name) }
-                else if prefix == 46 { step.Classes.Add(name) }
-                else {
-                    if Peek() != 93 { return Failure(HtmlSelectorError(position, "Expected closing attribute bracket")) }
-                    position += 1
-                    step.Attributes.Add(name.ToLowerInvariant())
-                }
+                if prefix == 91 { step.Attributes.Add(Attribute()?) }
+                else if prefix == 35 { step.Ids.Add(Name()?) }
+                else { step.Classes.Add(Name()?) }
             }
             if start == position || (Peek() >= 0 && !HtmlSelectorStep.Space(Peek())) {
                 return Failure(HtmlSelectorError(position, "Unsupported selector syntax"))
             }
             steps.Add(step)
-            while HtmlSelectorStep.Space(Peek()) { position += 1 }
+            SkipSpace()
         }
         if steps.Count == 0 { return Failure(HtmlSelectorError(position, "Expected a selector")) }
         return Ok(steps)

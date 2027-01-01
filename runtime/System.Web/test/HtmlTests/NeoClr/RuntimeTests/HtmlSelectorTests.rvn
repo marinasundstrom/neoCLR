@@ -37,11 +37,42 @@ func `Scoped descendant selectors stay within the subtree and emit each match on
 [Test]
 func `Invalid selectors return an error even when their prefix matches`() -> Result<unit, TestFailure> {
     let page = HtmlDocument.Parse("<p id='target'></p>")!
-    for selector in ["", "  ", ".", "#", "p,", "p > b", "[id", "[id=value]", "p:hover"] {
+    for selector in ["", "  ", ".", "#", "p,", "p > b", "[id", "[id=]", "p:hover"] {
         Assert.True(page.QuerySelector(selector) is Failure(_), "Expected selector error for " + selector)?
     }
     let Failure(error) = page.QuerySelectorAll("#target!") else {
         return Failure(TestFailure("Expected unsupported punctuation", "selector error", "success"))
     }
     return Assert.Equal(7, error.Offset)
+}
+
+[Test]
+func `Attribute equality combines with presence and descendant selectors`() -> Result<unit, TestFailure> {
+    let source = "<main><select id='unit'><option value='kg' selected>kilogram</option><option value='lb'>unmarked</option><option value='LB' selected>uppercase</option><option value='lb' selected>pound</option></select><option value='lb' selected>outside</option></main>"
+    let page = HtmlDocument.Parse(source)!
+    let menu = page.GetElementById("unit")!
+    Assert.Equal("pound", menu.QuerySelector("option[value=\"lb\"][selected]")!!.Value)?
+    let matches = page.QuerySelectorAll("select[id=unit] option[selected][ VALUE = 'lb' ]")!
+    Assert.Equal(1, matches.Count)?
+    return Assert.Equal("pound", matches[0].Value)
+}
+
+[Test]
+func `Quoted attribute values match decoded text and distinguish empty from absent`() -> Result<unit, TestFailure> {
+    let page = HtmlDocument.Parse("<p data-note='café &amp; tea]' title='' selected></p>")!
+    Assert.Equal(1, page.QuerySelectorAll("[data-note='café & tea]'][title=\"\"][selected='']")!.Count)?
+    Assert.True(page.QuerySelector("[missing='']")! is None, "A missing attribute does not equal an empty string")?
+    return Assert.True(page.QuerySelector("[data-note='café']")! is None, "Equality checks the entire value")
+}
+
+[Test]
+func `Malformed attribute comparisons report selector byte offsets`() -> Result<unit, TestFailure> {
+    let page = HtmlDocument.Parse("<p></p>")!
+    for selector in ["[x=]", "[x==a]", "[x='a]", "[x=\"a\"", "[x~=a]", "[x=a b]", "[x='a\\b']", "[x='a\nb']"] {
+        Assert.True(page.QuerySelector(selector) is Failure(_), "Expected selector error for " + selector)?
+    }
+    let Failure(error) = page.QuerySelectorAll("[x='é' i]") else {
+        return Failure(TestFailure("Unexpected selector flag", "selector error", "success"))
+    }
+    return Assert.Equal(8, error.Offset)
 }

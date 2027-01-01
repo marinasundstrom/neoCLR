@@ -106,7 +106,7 @@ Shipping renders two menus, one for the destination country and one for the pric
 | **Which destination options carry the selection attribute?** Use a DOM selector when the combination of ancestry, ID, and attribute identifies the elements. | Shipping uses `document.QuerySelectorAll("#country option[selected]")`. It parses the selector and walks the document at the call, collecting every matching option in document order. `QuerySelector` stops at the first match. On an element, selector results come from its descendants. On a document, the root is eligible too. |
 | **Is pounds the only selected price unit?** Use the typed helper when the question is about a particular HTML control. | `document.GetElementById("priceUnit")` scans in document order and stops at the first matching ID. `select.DefaultSelectedOptions` checks direct options and options in immediate option groups as you enumerate. It skips unrelated subtrees and returns a typed view only for options with a `selected` attribute. |
 
-The price-unit check needs to inspect every option in that control. Finding a selected `lb` alone would also pass a form that accidentally selected both `lb` and `kg`.
+Use `menu.QuerySelector("option[value='lb'][selected]")` to find a marked pound option when you already hold the price-unit menu. To prove that pounds is the only selection, the price-unit check needs to inspect every option in that control. Finding a selected `lb` alone would also pass a form that accidentally selected both `lb` and `kg`.
 
 ```raven
 import System.Optional.*

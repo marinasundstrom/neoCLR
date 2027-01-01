@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Added exact attribute-value matching to HTML DOM selectors, including compound queries such as `option[value="lb"][selected]`.
+
 - Added lazy `HtmlSelectElement.DefaultSelectedOptions`, used it in the Shipping form test, and measured the four scoped lookups on the large form.
 
 - Benchmarked typed descendants, a scoped DOM selector and typed select options when finding the selected pound option in the large Shipping form.
