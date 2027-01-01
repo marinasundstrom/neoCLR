@@ -1,0 +1,87 @@
+import System.*
+import System.Collections.*
+import System.Optional.*
+import Experiment.Web.Dom.*
+import Experiment.Web.Dom.Elements.*
+import Experiment.Web.Html.*
+
+func Attrs(node: HtmlElement, selected: bool) -> HtmlAttribute[] {
+    let source = node.Attributes()
+    let count = if selected { source.Count + 1 } else { source.Count }
+    let result = System.Array<HtmlAttribute>.Create(count)
+    for i in 0..source.Count { result[i] = source[i] }
+    if selected { result[source.Count] = HtmlAttribute("selected", "") }
+    return result
+}
+
+class Form {
+    val Storage: HtmlTree
+    val Document: HtmlDocument
+    val Menu: HtmlElement
+    val TargetRow: int
+    val TargetIndex: int
+    val Label = "France & Monaco"
+
+    init(source: string) {
+        let syntax = HtmlParser.Parse(source)!
+        Storage = syntax.Storage
+        Document = HtmlDocument.FromSyntax(syntax)
+        Menu = Document.GetElementById("country")!
+        // Resolve the same edit target once for both strategies.
+        var menuRow = 0
+        while menuRow < Storage.End(0) && Storage.AttributeValue(menuRow, "id") is not Some("country") { menuRow += 1 }
+        var row = menuRow + 1
+        var index = 0
+        while row < Storage.End(menuRow) && Storage.AttributeValue(row, "value") is not Some("FR") {
+            row = Storage.End(row)
+            index += 1
+        }
+        if row >= Storage.End(menuRow) { Panic("Missing FR option") }
+        TargetRow = row
+        TargetIndex = index
+    }
+
+    func Shared() -> HtmlElement {
+        let version = HtmlTree(Storage, TargetRow, Label, true)
+        let document = HtmlDocument(version)
+        return document.GetElementById("country")!
+    }
+
+    func Rebuilt() -> HtmlElement {
+        let source = Menu.Nodes()
+        let children = System.Array<HtmlNode>.Create(source.Count)
+        var i = 0
+        for node in source {
+            if i == TargetIndex && node is HtmlElement option {
+                let updated = HtmlElement.Create("option", Attrs(option, true), [HtmlText(Label)])!
+                children[i] = updated
+            } else { children[i] = node }
+            i += 1
+        }
+        return HtmlElement.Create(Menu.Name, Attrs(Menu, false), children)!
+    }
+
+    func Verify() {
+        let version = HtmlTree(Storage, TargetRow, Label, true)
+        if !Storage.SharesTables(version) { Panic("Backing tables were copied") }
+        let edited = HtmlDocument(version)
+        let menu = edited.GetElementById("country")!
+        let originalHtml = Menu.ToHtmlString()!
+        let html = menu.ToHtmlString()!
+        if Rebuilt().ToHtmlString()! != html || !html.ContainsOrdinal("France &amp; Monaco") { Panic("Different output") }
+        let target = menu.QuerySelectorAll("option[selected]")!
+        if target.Count != 1 || target[0].AttributeValue("value")! != "FR" || target[0].Value != Label { Panic("Wrong edit") }
+        if !(target[0] is HtmlOptionElement) || target[0].Nodes()[0].ParentElement!.Value != Label { Panic("Wrong text parent") }
+        if target[0].ParentElement!.AttributeValue("id")! != "country" { Panic("Wrong option parent") }
+        if !Object.ReferenceEquals(edited.Root.ParentNode!, edited) ||
+            !Object.ReferenceEquals(Document.Root.ParentNode!, Document) { Panic("Wrong owner") }
+        let root = target[0]
+        var ancestor: HtmlNode = root
+        while ancestor.ParentNode is Some(let parent) { ancestor = parent }
+        if !Object.ReferenceEquals(ancestor, edited) { Panic("Cross-version ancestor") }
+        let copy = menu.Detach()
+        if copy.ParentNode is Some(_) || copy.ToHtmlString()! != html { Panic("Invalid detached edit") }
+        if Menu.QuerySelectorAll("option[selected]")!.Count != 0 ||
+            !originalHtml.ContainsOrdinal(">France</option>") || Menu.ToHtmlString()! != originalHtml { Panic("Original changed") }
+    }
+}

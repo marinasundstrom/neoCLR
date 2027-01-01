@@ -1,0 +1,28 @@
+import System.*
+import System.Runtime.*
+import System.Storage.FileText.*
+import Experiment.Web.Dom.*
+
+func MakeMenu(source: string, mode: int) -> HtmlElement {
+    let form = Form(source)
+    if mode == 0 { return form.Rebuilt() }
+    let menu = form.Shared()
+    if mode == 2 { return menu.Detach() }
+    return menu
+}
+
+func HoldMenu(source: string, mode: int) {
+    let menu = MakeMenu(source, mode)
+    GC.Collect()
+    GC.KeepAlive(menu)
+}
+
+func Main() -> int {
+    let source = ReadAllTextSync("form.html", 65536)!
+    for mode in 0..3 {
+        HoldMenu(source, mode)
+        GC.Collect()
+        GC.Collect()
+    }
+    return 0
+}

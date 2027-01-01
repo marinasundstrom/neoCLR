@@ -1,0 +1,122 @@
+--- a/Html/HtmlTree.rvn
++++ b/Html/HtmlTree.rvn
+@@ -12,6 +12,30 @@
+     private val rows: ArrayList<HtmlRow>
+     private val attributes: ArrayList<HtmlAttribute>
+
++    private var changedOption = -1
++    private var changedLabel = ""
++    private var changedSelection = false
++
++    // A single, shape-preserving edit of a frozen parse result.
++    init(source: HtmlTree, option: int, label: string, selected: bool) {
++        if source.changedOption >= 0 || !source.IsElement(option) || source.Name(option) != "option" ||
++            source.End(option) != option + 2 || source.IsElement(option + 1) {
++            Panic("Expected an unedited option with one text child")
++        }
++        source.frozen = true
++        frozen = true
++        rows = source.rows
++        attributes = source.attributes
++        changedOption = option
++        changedLabel = label
++        changedSelection = selected
++    }
++
++    func SharesTables(other: HtmlTree) -> bool =>
++        Object.ReferenceEquals(rows, other.rows) && Object.ReferenceEquals(attributes, other.attributes)
++
++    private var frozen = false
++
+     private var openRow = -1
+
+     init(nodeCapacity: int = 0, attributeCapacity: int = 0) {
+@@ -25,14 +49,19 @@
+     }
+
+     func Start(name: string) -> int {
++        if frozen { Panic("Frozen HTML storage") }
+         let row = rows.Count
+         rows.Add(HtmlRow(name, true, attributes.Count, row + 1, openRow))
+         openRow = row
+         return row
+     }
+
+-    func AddText(value: string) { rows.Add(HtmlRow(value, false, attributes.Count, rows.Count + 1, openRow)) }
++    func AddText(value: string) {
++        if frozen { Panic("Frozen HTML storage") }
++        rows.Add(HtmlRow(value, false, attributes.Count, rows.Count + 1, openRow))
++    }
+     func Finish(row: int) {
++        if frozen { Panic("Frozen HTML storage") }
+         let start = rows[row]
+         rows[row] = HtmlRow(start.Content, true, start.FirstAttribute, rows.Count, start.Parent)
+         openRow = start.Parent
+@@ -40,6 +69,7 @@
+
+     // Attributes are appended while the start tag is open, before any child row.
+     func AddAttribute(row: int, attribute: HtmlAttribute) -> bool {
++        if frozen { Panic("Frozen HTML storage") }
+         for i in rows[row].FirstAttribute..attributes.Count {
+             if attributes[i].Name == attribute.Name { return false }
+         }
+@@ -47,13 +77,18 @@
+         return true
+     }
+
+-    func Name(row: int) -> string => rows[row].Content
++    func Name(row: int) -> string => if changedOption >= 0 && row == changedOption + 1 { changedLabel } else { rows[row].Content }
+     func IsElement(row: int) -> bool => rows[row].IsElement
+     func End(row: int) -> int => rows[row].End
+
+     func Parent(row: int) -> int => rows[row].Parent
+
+     func Detach(row: int) -> HtmlTree {
++        if changedOption >= 0 {
++            let detached = HtmlTree()
++            CopyEdited(row, detached)
++            return detached
++        }
+         let end = End(row)
+         let firstAttribute = rows[row].FirstAttribute
+         let lastAttribute = AttributeEnd(end - 1)
+@@ -68,17 +103,38 @@
+         return copy
+     }
+
++    private func CopyEdited(row: int, destination: HtmlTree) {
++        if !IsElement(row) {
++            destination.AddText(Name(row))
++            return
++        }
++        let copy = destination.Start(Name(row))
++        for attribute in Attributes(row) { _ = destination.AddAttribute(copy, attribute) }
++        var child = row + 1
++        while child < End(row) {
++            CopyEdited(child, destination)
++            child = End(child)
++        }
++        destination.Finish(copy)
++    }
++
+     private func AttributeEnd(row: int) -> int {
+         return if row + 1 < rows.Count { rows[row + 1].FirstAttribute } else { attributes.Count }
+     }
+
+     func Attributes(row: int) -> Sequence<HtmlAttribute> {
+         let result = ArrayList<HtmlAttribute>()
+-        for i in rows[row].FirstAttribute..AttributeEnd(row) { result.Add(attributes[i]) }
++        for i in rows[row].FirstAttribute..AttributeEnd(row) {
++            if row != changedOption || attributes[i].Name != "selected" { result.Add(attributes[i]) }
++        }
++        if row == changedOption && changedSelection { result.Add(HtmlAttribute("selected", "")) }
+         return result
+     }
+
+     func AttributeValue(row: int, key: string) -> Optional<string> {
++        if row == changedOption && key == "selected" {
++            return if changedSelection { Some("") } else { None }
++        }
+         for i in rows[row].FirstAttribute..AttributeEnd(row) {
+             if attributes[i].Name == key { return Some(attributes[i].Value) }
+         }

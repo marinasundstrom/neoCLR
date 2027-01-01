@@ -1,0 +1,27 @@
+import System.*
+import System.Runtime.*
+import Experiment.Web.Dom.*
+
+func Allocations() -> long => GC.AllocatedObjectCount
+
+func HoldEdit(source: string, shared: bool) -> HtmlElement {
+    let form = Form(source)
+    return if shared { form.Shared() } else { form.Rebuilt() }
+}
+
+func CountLive(source: string, shared: bool) -> long {
+    let menu = HoldEdit(source, shared)
+    GC.Collect()
+    let count = GC.HeapObjectCount
+    GC.KeepAlive(menu)
+    return count
+}
+
+func MeasureRetention(source: string) {
+    for mode in 0..2 {
+        let live = CountLive(source, mode == 1)
+        GC.Collect()
+        let released = live - GC.HeapObjectCount
+        Console.WriteLine("retained," + mode.ToString() + "," + released.ToString())
+    }
+}

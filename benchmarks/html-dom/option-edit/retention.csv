@@ -1,0 +1,7 @@
+options,strategy,released_tracked_objects,released_bytes
+3,rebuild,16,121358
+3,shared,46,637287
+3,shared-detached,16,121358
+35,rebuild,48,644506
+35,shared,78,1225235
+35,shared-detached,48,644506

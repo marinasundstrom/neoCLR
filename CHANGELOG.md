@@ -6,6 +6,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2027-01-01
+
+- Prototyped editing a Shipping option over shared HTML storage and measured edit, serialization and retained memory against rebuilding its menu.
+
 ### 2026-12-31
 
 - Featured the runnable Neo Web greeting app on the homepage as one example alongside command-line programs and file processing. Updated the guides and editorial rules to distinguish framework names from dotted module identifiers.
