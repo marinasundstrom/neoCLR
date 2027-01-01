@@ -318,7 +318,8 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
     http = profile in (PROFILES['http'], PROFILES['windows-http'], PROFILES['linux-http'])
     # Source experiments replay the stress host. SDK HTTP applications use the
     # collector qualified for their target's ordinary single-host configuration.
-    paced_gc = sdk_gc_policy and profile == PROFILES['http'] and not (http_workers or https_server or bootstrap_root)
+    paced_gc = (sdk_gc_policy and profile in (PROFILES['http'], PROFILES['linux-http'])
+                and not (http_workers or https_server or bootstrap_root))
     if bootstrap_root and not http:
         raise ValueError('Private session bootstrap requires an HTTP profile')
     if windows:
