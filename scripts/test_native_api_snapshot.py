@@ -28,6 +28,19 @@ class NativeApiSnapshot(unittest.TestCase):
             self.assertIn('self[index: Index]', indexer)
             self.assertIn('self[range: Range]', indexer)
 
+    def test_html_element_links_its_typed_query_extensions(self):
+        docs = Path(__file__).resolve().parents[1] / 'api-docs'
+        manifest = json.loads((docs / 'native-reference.json').read_text())
+        dom = 'site/docs/api/System/Web/Dom/'
+        with zipfile.ZipFile(docs / manifest['archive']) as archive:
+            for receiver, prefix in [('HtmlElement', '../'), ('Elements/HtmlSelectElement', '../../')]:
+                element = archive.read(dom + receiver + '/index.html').decode()
+                for method in ('Element', 'Elements', 'Descendants'):
+                    target = f'HtmlElementQueries/method_{method}.html'
+                    with self.subTest(receiver=receiver, method=method):
+                        self.assertIn(f'href="{prefix}{target}"', element)
+                        self.assertIn(dom + target, archive.namelist())
+
     def test_publisher_indexes_checked_declaration_files(self):
         site = Path(__file__).resolve().parents[1] / 'website/site.json'
         repository = json.loads(site.read_text())['sourceRepository']

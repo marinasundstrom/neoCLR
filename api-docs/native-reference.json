@@ -13,7 +13,7 @@
       "runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/PostgresDatabase.rvn": "078a8e58b23a15a2ce51337ed15ca58aed26e99f"
     }
   },
-  "sha256": "c2117ee7a6341fc3afc336dab2b396aca554e7cb3ca0e2313c885fff3328ddab",
+  "sha256": "197595615079305cdf97555c95df9d8158fa87f68086586b1382dd835ad19fcf",
   "librarySourceRevision": "System.Runtime source tree f2ab28f89010a1b912053c79fde34ec5ad6187de",
   "compilerRevision": "Mixed native inputs. See libraryArtifacts and inputBundles.",
   "libraryBuildEvidence": {

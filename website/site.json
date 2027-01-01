@@ -72,7 +72,8 @@
     "System.Linq",
     "System.Runtime.Reflection",
     "System.Concurrency.Tasks",
-    "System.Collections"
+    "System.Collections",
+    "System.Web.Dom"
   ],
   "search": true,
   "copyCode": true,
