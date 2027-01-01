@@ -18,6 +18,8 @@ The build reads `MainWindow.xaml` through the XML API and generates part of the 
 
 Hovering over the board shows pointer coordinates in surface-local units. The experimental XAML control tree binds press, move and release to Raven methods. A press captures the source until release, even when the pointer leaves the board.
 
+The footer combines a filled rectangle and ellipse in a padded Canvas. The dotted board uses a DrawingSurface for programmatic drawing. Both use the same logical coordinates and Skia renderer.
+
 ## Drag and resize latency
 
 On an Apple M1 with a 2× backing scale, six fresh launches per engine each dispatched 60 drags and 30 resizes. Each launch checked that the label and rendered sun followed the pointer and that reset restored both. The table shows the median of the launch medians, from event dispatch to completion of the CPU draw.

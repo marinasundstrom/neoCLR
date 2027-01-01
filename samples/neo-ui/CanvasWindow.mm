@@ -266,7 +266,15 @@ static void sendMouse(NSWindow *window, SunsetView *view, NSEventType type, NSPo
                                        timestamp:NSProcessInfo.processInfo.systemUptime
                                     windowNumber:window.windowNumber context:nil
                                      eventNumber:0 clickCount:1 pressure:1];
-    [window sendEvent:event];
+    // Deliver the synthetic sequence to the same NSResponder entry points used
+    // by AppKit. A background window may drop synthetic drags in sendEvent:.
+    switch (type) {
+        case NSEventTypeMouseMoved:       [view mouseMoved:event]; break;
+        case NSEventTypeLeftMouseDown:    [view mouseDown:event]; break;
+        case NSEventTypeLeftMouseDragged: [view mouseDragged:event]; break;
+        case NSEventTypeLeftMouseUp:      [view mouseUp:event]; break;
+        default: require(false, "unsupported synthetic pointer event");
+    }
 }
 
 // A distinct stack frame identifies only the redraw following a benchmark drag.
@@ -347,12 +355,25 @@ struct Samples {
     [NSApp activateIgnoringOtherApps:YES];
     if (benchmark) [self performSelector:@selector(benchmarkStep) withObject:nil afterDelay:0.1];
 }
-- (void)windowDidResignKey:(NSNotification *)note { [view cancelPointer]; }
+- (void)windowDidResignKey:(NSNotification *)note {
+    // The benchmark owns its synthetic pointer sequence even if the user switches apps.
+    if (!benchmark) [view cancelPointer];
+}
 - (void)benchmarkStep {
     NSPoint startPoint = NSMakePoint(ui_x(ui_initial()), ui_y(ui_initial()) - 18);
     if (step == 0) {
         [window displayIfNeeded];
         [CATransaction flush];
+        require([view colorAtScenePoint:NSMakePoint(25, 335)] == 0xfff5f2eb &&
+                [view colorAtScenePoint:NSMakePoint(25, 337)] == 0xff24384c,
+                "panel margin or background missing");
+        require([view colorAtScenePoint:NSMakePoint(122, 363)] == 0xff496273 &&
+                [view colorAtScenePoint:NSMakePoint(125, 363)] == 0xff24384c,
+                "rectangle fill or right padding missing");
+        require([view colorAtScenePoint:NSMakePoint(91, 345)] == 0xff24384c &&
+                [view colorAtScenePoint:NSMakePoint(103, 358)] == 0xffffd09b,
+                "ellipse outline or overlapping fill is incorrect");
+        puts("Verified XAML shape fills, paint order, margin and padding.");
         initialLabelPixels = [view labelPixels];
         require(view.frameNumber && [view colorAtScenePoint:startPoint] == 0xffffd09b, "initial sun missing");
         require([view colorAtScenePoint:NSMakePoint(surfaceLeft - 1, surfaceTop)] == 0xfff5f2eb &&

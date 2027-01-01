@@ -67,7 +67,7 @@ compiler = root / "tools/neo-ui-xaml"
 properties = root / "extensions/Neo.UI/PropertyValues.rvn"
 ui = root / "extensions/Neo.UI"
 model = [ui / "Pointer.rvn", ui / "Application.rvn", properties, ui / "ButtonInput.rvn", ui / "Controls.rvn",
-         ui / "Panels.rvn"]
+         ui / "Panels.rvn", ui / "Shapes.rvn"]
 reader = compile_raven("XamlReader", ["--reference", sdk / "lib/System.Data.dll", *model, compiler / "ReadView.rvn"])
 run("XAML", [sys.executable, compiler / "compile_view.py", "MainWindow.xaml",
              "--sdk", sdk, "--reader", reader, "--output", build])
@@ -101,9 +101,9 @@ emit_callbacks(listing, json.loads((build / "bindings.json").read_text()), build
                build / "PositionText.g.h", project_text=not args.jit)
 window_sources = [*shared, binding / "Layers.rvn", properties,
     root / "extensions/Neo.UI/ButtonInput.rvn", root / "extensions/Neo.UI.Skia/ButtonRenderer.rvn",
-    root / "extensions/Neo.UI.Skia/TextRenderer.rvn", build / "Callbacks.native.g.rvn",
-    build / "View.native.g.rvn", "Window.rvn"]
-assembly = compile_raven("Window", ["--library", *window_sources])
+    root / "extensions/Neo.UI.Skia/ShapeRenderer.rvn", root / "extensions/Neo.UI.Skia/TextRenderer.rvn", build / "Callbacks.native.g.rvn",
+    build / "View.g.rvn", "Window.rvn"]
+assembly = compile_raven("Window", ["--library", *window_sources, build / "Paint.native.g.rvn"])
 obj = build / "window.o"
 header = build / "window.h"
 obj.unlink(missing_ok=True)
@@ -114,7 +114,7 @@ run("Window AOT", [codegen, "--native-library", assembly, obj,
 adapter = "libNeoSkiaRaster.dylib"
 if args.jit or args.compare_engines:
     extra = [source for source in model if source not in window_sources]
-    managed_window = compile_raven("BenchmarkManaged", [*window_sources, *extra, "App.rvn",
+    managed_window = compile_raven("BenchmarkManaged", [*window_sources, *extra, "ManagedView.rvn", "App.rvn",
         "MainWindow.xaml.rvn", build / "MainWindow.g.rvn", "BenchmarkManaged.rvn"])
     run("AppKit benchmark host", ["clang++", "-std=c++17", "-O2", "-fobjc-arc", "-dynamiclib",
         "-DCANVAS_MANAGED_HOST", "-iquote", ".", "-I", build, "CanvasWindow.mm", "BenchmarkManaged.mm", build / adapter,

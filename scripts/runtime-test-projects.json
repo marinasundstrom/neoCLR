@@ -9,6 +9,7 @@
   "decimal": "runtime/System.Runtime/test/DecimalTests/DecimalTests.rvnproj",
   "deconstruction": "runtime/System.Runtime/test/DeconstructionTests/DeconstructionTests.rvnproj",
   "dependency-injection": "extensions/Neo.DependencyInjection/test/Neo.DependencyInjection.Tests/Neo.DependencyInjection.Tests.rvnproj",
+  "neo-ui": "extensions/Neo.UI/test/Neo.UI.Tests/Neo.UI.Tests.rvnproj",
   "discovery-contract": "runtime/System.Runtime/test/TestDiscoveryContract/TestDiscoveryContract.rvnproj",
   "duration-offset-parsing": "runtime/System.Runtime/test/DurationOffsetParsingTests/DurationOffsetParsingTests.rvnproj",
   "encoding": "runtime/System.Runtime/test/EncodingTests/EncodingTests.rvnproj",

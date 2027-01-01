@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+from appearance import color
 from pointer import pointer_tree
 from partial import emit, identifier
 from layout import Node, arrange, number
@@ -60,13 +61,40 @@ def generate(root):
     x, y, w, h = surface
     tx, ty, _, _ = text_box
     size = number(tn.attrs.get("FontSize", "16"), "FontSize", 1, 512)
-    order = list(controls)
-    button_on_top = order.index("Button") > order.index("DrawingSurface")
     painters = {"Button": "PaintButton(canvas, paint, content, values, state)",
                 "TextBlock": "PaintText(canvas, paint, caption)",
                 "DrawingSurface": "PaintSurface(canvas, layer, paint, model)"}
-    paint = [painters[kind] for kind in controls]
-    overlap = ("ViewSurfaceContains(x, y)" if not button_on_top else "false")
+    paint = []
+    def paint_node(node):
+        if node.attrs.get("IsVisible") == "false":
+            return
+        fill = node.attrs.get("Fill", node.attrs.get("Background"))
+        if fill is not None:
+            bounds = ", ".join(map(str, node.bounds))
+            draw_shape = "FillEllipse" if node.kind == "Ellipse" else "FillRectangle"
+            paint.append(f"{draw_shape}(canvas, paint, {bounds}, {color(fill)})")
+        if node.kind in painters:
+            paint.append(painters[node.kind])
+        for child in node.children:
+            paint_node(child)
+    paint_node(root)
+    paint_body = "\n    ".join(paint)
+    # The scalar presenter has the same rectangular, reverse-paint-order hit
+    # targets as the live tree. Only the button and surface have built-in actions.
+    hit_tests = []
+    def add_hit(node):
+        if node.attrs.get("IsVisible") == "false":
+            return
+        if node.kind != "Button" and node.attrs.get("IsEnabled") == "false":
+            return
+        for child in reversed(node.children):
+            add_hit(child)
+        bounds = ", ".join(map(str, node.bounds))
+        target = {"Button": 1, "DrawingSurface": 2}.get(node.kind, 0)
+        condition = "AcceptsInput(values) && " if node.kind == "Button" else ""
+        hit_tests.append(f"if {condition}Contains({bounds}, x, y) {{ return {target} }}")
+    add_hit(root)
+    hit_body = "\n    ".join(hit_tests)
     code = f'''// Generated from XAML. Native callbacks are resolved by Raven.
 import Neo.Skia.*
 import Neo.UI.Input.*
@@ -74,21 +102,18 @@ import Neo.UI.PropertyValues.*
 import Neo.UI.Skia.*
 
 func ViewInitialValues() -> int {{ return {locals_} }}
-func ViewSurfaceContains(x: int, y: int) -> bool {{
-    return {str(surface_visible).lower()} && EffectiveValue({surface_values}, VisibleKey()) && Contains({area}, x, y)
-}}
-func ViewSurfaceInteractive() -> bool {{ return {str(surface_enabled and surface_visible).lower()} && AcceptsInput({surface_values}) }}
-func ViewButtonBlocks(values: int, x: int, y: int) -> bool {{
-    return {str(button_visible).lower()} && EffectiveValue(values, VisibleKey()) && Contains({box}, x, y) && !{overlap}
+func ViewInputTarget(values: int, x: int, y: int) -> int {{
+    {hit_body}
+    return 0
 }}
 func ViewPress(values: int, x: int, y: int) -> int {{
-    return Press(values, {str(button_enabled).lower()} && ViewButtonBlocks(values, x, y))
+    return Press(values, ViewInputTarget(values, x, y) == 1)
 }}
 func ViewTrack(values: int, state: int, x: int, y: int) -> int {{
-    return Track(values, state, {str(button_enabled).lower()} && ViewButtonBlocks(values, x, y))
+    return Track(values, state, ViewInputTarget(values, x, y) == 1)
 }}
 func ViewRelease(values: int, model: int, state: int, x: int, y: int) -> int {{
-    if ClickOnRelease(values, state, {str(button_enabled).lower()} && ViewButtonBlocks(values, x, y)) {{ return NativeClick(model) }}
+    if ClickOnRelease(values, state, ViewInputTarget(values, x, y) == 1) {{ return NativeClick(model) }}
     return model
 }}
 unsafe func CreateViewLayer(canvas: *unit) -> *unit {{ return CreateLayer(canvas, {w}, {h}) }}
@@ -108,10 +133,11 @@ unsafe func PaintText(canvas: *unit, paint: *unit, caption: *unit) -> unit {{
         DrawTextBlock(canvas, paint, caption, {tx}, {ty}, {size}, {str(text_enabled).lower()} && EffectiveValue({text_values}, EnabledKey()))
     }}
 }}
+'''
+    native_paint = f'''import Neo.UI.Skia.*
+
 unsafe func PaintView(canvas: *unit, layer: *unit, paint: *unit, model: int, content: *unit, caption: *unit, values: int, state: int) -> unit {{
-    {paint[0]}
-    {paint[1]}
-    {paint[2]}
+    {paint_body}
 }}
 '''
     resources = ["#pragma once", f"enum {{ viewWidth = {int(root.attrs['Width'])}, viewHeight = {int(root.attrs['Height'])} }};",
@@ -121,7 +147,7 @@ unsafe func PaintView(canvas: *unit, layer: *unit, paint: *unit, model: int, con
     for symbol, text in [("viewContent", content), ("viewText", caption)]:
         data = ", ".join(str(byte) for byte in text.encode("utf-8") + bytes(1))
         resources.append(f"static unsigned char {symbol}[] = {{{data}}};")
-    return code, "\n".join(resources) + "\n", f'''func WindowWidth() -> int {{ return {int(root.attrs["Width"])} }}
+    return code, native_paint, "\n".join(resources) + "\n", f'''func WindowWidth() -> int {{ return {int(root.attrs["Width"])} }}
 func WindowHeight() -> int {{ return {int(root.attrs["Height"])} }}
 func SurfaceLeft() -> int {{ return {x} }}
 func SurfaceTop() -> int {{ return {y} }}
@@ -139,7 +165,7 @@ def main():
     args = parser.parse_args()
     try:
         root = read_controls(args.sdk, args.reader, args.xaml)
-        code, header, geometry = generate(root)
+        code, native_paint, header, geometry = generate(root)
         class_name = identifier(root.attrs.get("x:Class", ""))
         if args.xaml.stem != class_name:
             raise ValueError("x:Class must match the .xaml filename")
@@ -154,7 +180,8 @@ def main():
     (args.output / "bindings.json").write_text(json.dumps(bindings), encoding="utf-8")
     (args.output / (class_name + ".g.rvn")).write_text(merged, encoding="utf-8")
     (args.output / "Geometry.g.rvn").write_text(geometry, encoding="utf-8")
-    (args.output / "View.native.g.rvn").write_text(code, encoding="utf-8")
+    (args.output / "View.g.rvn").write_text(code, encoding="utf-8")
+    (args.output / "Paint.native.g.rvn").write_text(native_paint, encoding="utf-8")
     (args.output / "ViewContent.g.h").write_text(header, encoding="utf-8")
 
 

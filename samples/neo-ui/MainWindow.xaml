@@ -5,6 +5,10 @@
       <DrawingSurface x:Name="Board" Height="252" Draw="DrawBoard" PointerPressed="PressBoard"
                       PointerMoved="MovePointer" PointerReleased="ReleaseBoard" />
     </StackPanel>
+    <Canvas Grid.Row="1" Width="108" Margin="0,2" Padding="4,3,8,3" Background="#24384C">
+      <Rectangle Top="18" Height="12" Fill="#496273" />
+      <Ellipse Left="62" Top="5" Width="26" Height="16" Fill="#FFFFD09B" />
+    </Canvas>
     <Button x:Name="ResetButton" Grid.Row="1" Grid.Column="1" IsEnabled="true"
             Content="Reset sun" Click="ResetSun" />
   </Grid>

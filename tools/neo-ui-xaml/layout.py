@@ -1,6 +1,7 @@
 """Arrange a fixed logical design in integer coordinates before scalar AOT."""
 from dataclasses import dataclass, field
 import re
+from appearance import thickness
 from partial import POINTER_EVENTS
 
 
@@ -49,7 +50,7 @@ def cell(sizes, spacing, start, span):
 def arrange(root):
     schema = {"Window": {"Title", "x:Class"}, "Grid": {"Rows", "Columns", "RowSpacing", "ColumnSpacing"},
               "StackPanel": {"Orientation", "Spacing"}, "Canvas": set(),
-              "Button": {"Click", "Content"}, "TextBlock": {"FontSize", "Text"}, "DrawingSurface": {"Draw"}}
+              "Button": {"Click", "Content"}, "TextBlock": {"FontSize", "Text"}, "Rectangle": {"Fill"}, "Ellipse": {"Fill"}, "DrawingSurface": {"Draw"}}
     leaves = {}
     if root.kind != "Window" or not root.attrs.get("Title"):
         raise ValueError("a titled Window is required")
@@ -60,7 +61,9 @@ def arrange(root):
         allowed = {"x:Name", "Width", "Height", "IsEnabled", "IsVisible"} | schema[node.kind]
         allowed.update(POINTER_EVENTS)
         if node.kind in ("Window", "Canvas", "Grid", "StackPanel"):
-            allowed.add("Padding")
+            allowed.update(("Padding", "Background"))
+        if parent is not None:
+            allowed.add("Margin")
         if parent in ("Window", "Canvas"):
             allowed.update(("Left", "Top"))
         if parent == "Grid":
@@ -68,9 +71,13 @@ def arrange(root):
         unknown = a.keys() - allowed
         if unknown:
             raise ValueError(f"{node.kind}: unknown properties {sorted(unknown)}")
+        left, top, right, bottom = thickness(a.get("Margin", "0"))
+        x, y = x + left, y + top
+        available_w, available_h = w - left - right, h - top - bottom
+        w, h = available_w, available_h
         w = number(a.get("Width", str(w)), "Width", 1)
         h = number(a.get("Height", str(h)), "Height", 1)
-        if w > box[2] or h > box[3]:
+        if w > available_w or h > available_h:
             raise ValueError(f"{node.kind} exceeds its allocated cell")
         node.bounds = (x, y, w, h)
         inherited = enabled, visible
@@ -81,8 +88,10 @@ def arrange(root):
                 raise ValueError("sample native view supports one " + node.kind)
             leaves[node.kind] = (node, (x, y, w, h), *inherited)
             return
-        pad = number(a.get("Padding", "0"), "Padding")
-        x, y, w, h = x + pad, y + pad, w - 2*pad, h - 2*pad
+        if node.kind in ("Rectangle", "Ellipse"):
+            return
+        left, top, right, bottom = thickness(a.get("Padding", "0"))
+        x, y, w, h = x + left, y + top, w - left - right, h - top - bottom
         if min(w, h) <= 0:
             raise ValueError("container padding leaves no content area")
         if node.kind == "Grid":
@@ -108,6 +117,8 @@ def arrange(root):
                 if axis not in ca:
                     raise ValueError(f"StackPanel child {child.kind} requires {axis}")
                 length = number(ca[axis], axis, 1)
+                ml, mt, mr, mb = thickness(ca.get("Margin", "0"))
+                length += mt + mb if vertical else ml + mr
                 if offset + length > (h if vertical else w):
                     raise ValueError("StackPanel children exceed its bounds")
                 bounds = (x, y + offset, w, length) if vertical else (x + offset, y, length, h)

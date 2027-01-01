@@ -19,6 +19,8 @@ func CreateControl(element: XmlElement, root: bool) -> Optional<Control> {
         let Some(text) = element.AttributeValue("Text") else { return None }
         return Some(TextBlock(text))
     } else if kind == "DrawingSurface" { return Some(DrawingSurface()) }
+    else if kind == "Rectangle" { return Some(Rectangle()) }
+    else if kind == "Ellipse" { return Some(Ellipse()) }
     else if kind == "StackPanel" { return Some(StackPanel()) }
     else if kind == "Grid" { return Some(Grid()) }
     else if kind == "Canvas" { return Some(Canvas()) }

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Added rectangle and ellipse fills, panel backgrounds, margin and padding to the [Neo.UI experiment](samples/neo-ui/README.md#shapes-fill-and-custom-drawing). A headless NeoClr.Testing suite exercises property values, controls and pointer routing.
+
 - Added application-owned pointer routing and XAML press, move and release handlers to the [Neo.UI experiment](samples/neo-ui/README.md#application-and-pointer-input). The [three-engine comparison](samples/neo-ui/README.md#pointer-event-results-on-macos-arm64) measures hover dispatch and drawing, sun dragging, and window resizing.
 
 ### 2027-01-01

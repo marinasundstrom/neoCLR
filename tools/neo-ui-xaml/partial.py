@@ -1,4 +1,5 @@
 """Generate the Raven half of an x:Class and its build-time object tree."""
+from appearance import color, thickness
 import json
 import re
 
@@ -39,6 +40,13 @@ def emit(root):
             else:
                 body.append(f"let {var} = {node.kind}({arg})")
             body.append(f"{parent}.Add({var})")
+        for prop in ("Margin", "Padding"):
+            if prop in a:
+                sides = ", ".join(map(str, thickness(a[prop])))
+                body.append(f"{var}.{prop} = Thickness({sides})")
+        for prop in ("Fill", "Background"):
+            if prop in a:
+                body.append(f"{var}.{prop} = Color({color(a[prop])})")
         for event in POINTER_EVENTS:
             if event in a:
                 body.append(f"{var}.{event} = self.{identifier(a[event])}")

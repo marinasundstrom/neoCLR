@@ -1,0 +1,27 @@
+module Neo.UI
+
+/// A solid color in straight-alpha ARGB order.
+public class Color {
+    val Argb: uint
+    init(argb: uint) { Argb = argb }
+}
+
+public class Thickness {
+    val Left: int
+    val Top: int
+    val Right: int
+    val Bottom: int
+    init(left: int, top: int, right: int, bottom: int) {
+        Left = left
+        Top = top
+        Right = right
+        Bottom = bottom
+    }
+}
+
+public abstract class Shape : Control {
+    var Fill: Color = Color((uint)0)
+}
+
+public class Rectangle : Shape { }
+public class Ellipse : Shape { }

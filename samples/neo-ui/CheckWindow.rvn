@@ -44,7 +44,16 @@ func CheckWindow(app: Application, win: MainWindow) -> int {
     if win.SunPosition.Text != "Sun position   X: 41   Y: 73" { return 11 }
     if win.Title != "Neo.UI Canvas" || win.Count != 1 { return 1 }
     if win.ChildAt(0) is Grid grid {
-        if grid.Count != 2 { return 2 }
+        if grid.Count != 3 { return 2 }
+        if grid.ChildAt(1) is Canvas art {
+            if art.Margin.Top != 2 || art.Padding.Right != 8 || art.Background.Argb != (uint)0xff24384c { return 24 }
+            if art.ChildAt(0) is Rectangle band {
+                if band.Width != 96 || band.Fill.Argb != (uint)0xff496273 { return 25 }
+            } else { return 26 }
+            if art.ChildAt(1) is Ellipse sun {
+                if sun.Width != 26 || sun.Height != 16 || sun.Fill.Argb != (uint)0xffffd09b { return 27 }
+            } else { return 28 }
+        } else { return 29 }
         if grid.ChildAt(0) is StackPanel stack {
             if stack.Count != 2 { return 3 }
         } else { return 4 }

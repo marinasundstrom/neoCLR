@@ -65,6 +65,7 @@ public open class DependencyObject {
 }
 
 public open class Control : DependencyObject {
+    var Margin: Thickness = Thickness(0, 0, 0, 0)
     var Left: int = 0
     var Top: int = 0
     var Width: int = 0

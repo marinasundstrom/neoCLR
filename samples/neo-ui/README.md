@@ -26,6 +26,23 @@ The root Window contains a Grid. Its first row spans two columns and holds a ver
 
 The sun position label is named `SunPosition` in XAML. In the authored partial, `MainWindow.UpdatePosition(x, y)` assigns an interpolated string to `SunPosition.Text`. The native build translates that compiled setter into `build/PositionText.g.h`. Each window stores its own label and applies the generated update at initialization and when its sun position changes. A redraw reads the stored text. This native projection supports literal text and the two Int32 arguments in interpolation order; unsupported instructions fail the build.
 
+## Shapes, fill, and custom drawing
+
+The small illustration beside **Reset sun** is a Canvas containing a Rectangle and an Ellipse. Canvas positions its children; DrawingSurface gives an author a clipped Skia canvas and invokes the Raven method named by `Draw`. The draggable board uses that second path.
+
+```xml
+<Canvas Grid.Row="1" Width="108" Margin="0,2" Padding="4,3,8,3" Background="#24384C">
+  <Rectangle Top="18" Height="12" Fill="#496273" />
+  <Ellipse Left="62" Top="5" Width="26" Height="16" Fill="#FFFFD09B" />
+</Canvas>
+```
+
+`Shape.Fill` and `Panel.Background` hold a solid `Neo.UI.Color`. XAML accepts `#RRGGBB` (opaque) or `#AARRGGBB`. Both properties default to transparent. The panel paints its background first, then its children in declaration order. An ellipse fits its width and height independently. In the managed presenter a redraw reads the live shape bounds and fill, including shapes added programmatically to a panel. The scalar AOT presenter uses the shapes and fills declared at build time.
+
+During XAML layout, `Margin` reserves space outside a child and panel `Padding` insets its content. Specify one number for all sides, two for horizontal and vertical, or four for left, top, right, and bottom. Values are nonnegative logical units. An explicit width or height describes the element inside its margin. Layout runs at build time.
+
+Neo.UI owns the shape and color types. Neo.UI.Skia implements the filled rectangle and ellipse operations. A future drawing abstraction can expose those operations to framework renderers and custom controls. The experimental DrawingSurface callback still receives borrowed Skia handles. [DrawingContext proposal and framework comparison](drawing-context.md).
+
 ## Application and pointer input
 
 [App.rvn](App.rvn) passes a new `MainWindow` to the Neo.UI `Application` constructor. The application owns the window and primary pointer capture. A future `ApplicationBuilder` could configure dependency injection and resolve the main window, views, and their dependencies at startup. The experiment currently uses constructor wiring.
@@ -58,9 +75,9 @@ python3 run.py --jit ../../target/release
 ## Prototype contracts
 
 - The XML front end runs on the interpreter and reads the document through `System.Data.Xml.XmlSerializer.DeserializeNode`. Its current limit is 1,024 UTF-8 bytes. The namespace is `urn:neo:ui`; the XAML language namespace supplies `x:Class` and `x:Name`.
-- The Raven hierarchy starts at `DependencyObject`, then `Control`. Button, DrawingSurface and TextBlock are leaves. Window, Grid, StackPanel and Canvas are child containers. [Controls](../../extensions/Neo.UI/Controls.rvn) and [panels](../../extensions/Neo.UI/Panels.rvn).
+- The Raven hierarchy starts at `DependencyObject`, then `Control`. Button, DrawingSurface, TextBlock, Rectangle and Ellipse are leaves. Window, Grid, StackPanel and Canvas are child containers. [Controls](../../extensions/Neo.UI/Controls.rvn) and [panels](../../extensions/Neo.UI/Panels.rvn).
 - Controls expose Boolean `IsEnabled` and `IsVisible` properties, both defaulting to true. A local value overrides metadata. Clearing it restores the default. Each instance has its own values. `Revision` changes on an effective-value change. `RegisterBoolean` reserves owner/name keys during single-threaded initialization. The scalar projection fits 19 Boolean properties including the two built-ins. Text and bounds are ordinary properties.
-- The [layout generator](../../tools/neo-ui-xaml/layout.py) arranges the fixed logical window in integer units. Grid supports fixed and weighted star tracks, row/column spans, padding and spacing. StackPanel supports both orientations with explicit child sizes along its stacking axis. Canvas accepts offsets. The window scales this logical layout at resize. The sample native presenter currently handles one leaf of each kind with nested panels.
+- The [layout generator](../../tools/neo-ui-xaml/layout.py) arranges the fixed logical window in integer units. Grid supports fixed and weighted star tracks, row/column spans, padding and spacing. StackPanel supports both orientations with explicit child sizes along its stacking axis. Canvas accepts offsets. The window scales this logical layout at resize. The sample native presenter supports repeated shapes and one Button, TextBlock, and DrawingSurface.
 - The scalar AOT target uses free functions and per-instance integer state. The build first compiles the merged Raven class, checks its event signatures, and [projects direct forwarding handlers](../../tools/neo-ui-xaml/native_callbacks.py) onto the native ABI. A handler that captures instance fields needs a richer AOT profile. XML parsing and managed object construction happen at build time.
 - The [Skia renderer](../../extensions/Neo.UI.Skia/) draws into the supplied canvas. This prototype's drawing callback uses borrowed raw canvas and paint handles. A safe public graphics API, native widgets, keyboard focus, accessibility, data binding, styles and other OS hosts remain future work.
 
@@ -74,6 +91,15 @@ python3 run.py --benchmark
 
 The check constructs the merged window, exercises its generated click binding and checks dependency-property behavior on separate objects. The native run checks surface placement, sun dragging, resizing, disabled appearance and input, cancellation, and reset. The offscreen check compares every pixel of the 1× idle and pressed button against the original Raven button drawn at the same bounds on the sample background. The visual reference is pinned to the tested macOS Helvetica Neue font and Skia build.
 
+### Headless control tests
+
+From the repository root, run the discovered NeoClr.Testing suite with a matching development bundle. Use a fresh output directory for each run. These tests run without AppKit, Skia or a display.
+
+```sh
+python3 scripts/test-runtime-library.py --bundle "$NeoClrBundleRoot" \
+  --output target/neo-ui-tests --suite neo-ui --mode interpreter --mode jit
+```
+
 ## Compare execution engines
 
 Build release binaries from the sample worktree, then run all three engines with
@@ -84,7 +110,7 @@ cargo build --manifest-path ../../Cargo.toml --locked --release -p neoclr -p neo
 python3 run.py --compare-engines ../../target/release --repeat 6
 ```
 
-Each round rotates the engine order and starts a fresh process for each window.
+The current harness delivers synthetic AppKit events to the content view’s responder methods so desktop focus cannot interrupt a scripted drag. Earlier recorded series used window-level dispatch. Each round rotates the engine order and starts a fresh process for each window.
 One launch dispatches eight warm-up hovers, 60 measured hovers, 60 drags and 30 resizes at the same logical coordinates,
 then checks the reset button and its coordinate label. Read
 `build/benchmark-{aot,jit,interpreter}-N.log` for the draw and dispatch-to-draw-end

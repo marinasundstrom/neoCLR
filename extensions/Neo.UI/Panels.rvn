@@ -5,6 +5,8 @@ module Neo.UI
 
 /// Children retain declaration order for arrangement, painting and hit testing.
 public abstract class Panel : Control {
+    var Padding: Thickness = Thickness(0, 0, 0, 0)
+    var Background: Color = Color((uint)0)
     private val children = ArrayList<Control>()
     val Count: int => children.Count
     /// A control can belong to one parent. Ignore duplicate or cyclic attachment.

@@ -1,0 +1,128 @@
+module Neo.UI.Tests
+
+import Neo.UI.*
+import NeoClr.Testing.*
+import System.*
+import System.Optional.*
+import System.Result.*
+
+[Test]
+func `Clearing a local value restores the default on only that control`() -> Result<unit, TestFailure> {
+    let a = Rectangle()
+    let b = Rectangle()
+    let visible = Control.IsVisibleProperty
+    a.SetValue(visible, true)
+    Assert.True(a.HasLocalValue(visible), "explicit default is a local value")?
+    Assert.Equal(0, a.Revision)?
+    a.SetValue(visible, false)
+    Assert.True(!a.IsVisible && b.IsVisible, "visibility belongs to each control")?
+    a.ClearValue(visible)
+    Assert.True(a.IsVisible && !a.HasLocalValue(visible), "default restored")?
+    return Assert.Equal(2, a.Revision)
+}
+
+[Test]
+func `A button cancels a press when disabled before release`() -> Result<unit, TestFailure> {
+    let button = Button("Reset")
+    button.PointerDown(true)
+    button.SetValue(Control.IsEnabledProperty, false)
+    button.ClearValue(Control.IsEnabledProperty)
+    Assert.True(!button.PointerUp(true), "reenabling must not revive the press")?
+    button.PointerDown(true)
+    button.PointerMove(false)
+    button.PointerMove(true)
+    return Assert.True(button.PointerUp(true), "moving out and back permits click")
+}
+
+[Test]
+func `Panels keep declaration order and reject cycles and duplicate children`() -> Result<unit, TestFailure> {
+    let root = Grid()
+    let panel = Canvas()
+    let shape = Ellipse()
+    root.Add(panel)
+    panel.Add(shape)
+    panel.Add(root)
+    root.Add(shape)
+    root.Add(panel)
+    Assert.Equal(1, root.Count)?
+    Assert.Equal(1, panel.Count)?
+    return Assert.True(Object.ReferenceEquals(shape, panel.ChildAt(0)), "shape keeps its parent")
+}
+
+[Test]
+func `Shape fill and panel spacing belong to each instance`() -> Result<unit, TestFailure> {
+    let panel = Canvas()
+    let rectangle = Rectangle()
+    let ellipse = Ellipse()
+    panel.Add(rectangle)
+    panel.Add(ellipse)
+    rectangle.Fill = Color((uint)0x80553311)
+    ellipse.Margin = Thickness(1, 2, 3, 4)
+    panel.Padding = Thickness(4, 3, 2, 1)
+    Assert.True(rectangle.Fill.Argb == (uint)0x80553311, "fill preserves alpha and RGB")?
+    Assert.True(ellipse.Fill.Argb == (uint)0, "another shape defaults to transparent")?
+    Assert.Equal(0, rectangle.Margin.Left)?
+    Assert.Equal(3, ellipse.Margin.Right)?
+    return Assert.Equal(1, panel.Padding.Bottom)
+}
+
+[Test]
+func `Overlapping shapes pick the last visible enabled child`() -> Result<unit, TestFailure> {
+    let root = Window("Test")
+    root.Width = 80
+    root.Height = 80
+    let lower = Rectangle()
+    let upper = Ellipse()
+    lower.Width = 40
+    lower.Height = 40
+    upper.Width = 40
+    upper.Height = 40
+    root.Add(lower)
+    root.Add(upper)
+    let observed = TextBlock("")
+    lower.PointerMoved = (sender, args) => { observed.Text = "lower" }
+    upper.PointerMoved = (sender, args) => { observed.Text = "upper" }
+    let app = Application(root)
+    app.DispatchPointer(PointerEventKind.Moved, 20, 20)
+    Assert.Equal("upper", observed.Text)?
+    upper.SetValue(Control.IsEnabledProperty, false)
+    app.DispatchPointer(PointerEventKind.Moved, 20, 20)
+    Assert.Equal("lower", observed.Text)?
+    upper.ClearValue(Control.IsEnabledProperty)
+    upper.SetValue(Control.IsVisibleProperty, false)
+    observed.Text = ""
+    app.DispatchPointer(PointerEventKind.Moved, 20, 20)
+    return Assert.Equal("lower", observed.Text)
+}
+
+[Test]
+func `Captured movement uses source coordinates and handled stops bubbling`() -> Result<unit, TestFailure> {
+    let root = Window("Test")
+    root.Width = 80
+    root.Height = 80
+    let board = DrawingSurface()
+    board.Left = 10
+    board.Top = 20
+    board.Width = 30
+    board.Height = 30
+    root.Add(board)
+    let observed = TextBlock("")
+    board.PointerMoved = (sender, args) => {
+        observed.Text = "${args.X},${args.Y}"
+        args.Handled = true
+    }
+    root.PointerMoved = (sender, args) => { observed.Text = "window" }
+    let app = Application(root)
+    app.DispatchPointer(PointerEventKind.Pressed, 15, 25)
+    Assert.True(app.DispatchPointer(PointerEventKind.Moved, 5, 28), "handled move")?
+    Assert.Equal("-5,8", observed.Text)?
+    app.DispatchPointer(PointerEventKind.Released, 5, 28)
+    app.DispatchPointer(PointerEventKind.Moved, 5, 28)
+    return Assert.Equal("window", observed.Text)
+}
+
+func Main(arguments: string[]) -> int {
+    let suite = TestSuite()
+    RegisterDiscoveredTests(suite)
+    return TestRunner.Run(suite, arguments)
+}
