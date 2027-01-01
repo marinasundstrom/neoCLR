@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Benchmarked typed descendants, a scoped DOM selector and typed select options when finding the selected pound option in the large Shipping form.
+
 - Documented how to choose between XML-style traversal, DOM selectors and typed control helpers in the Shipping form, including query timing and tree retention.
 
 - Added typed HTML DOM traversal. `Element<T>()` finds the first matching child, and `Elements<T>()` and `Descendants<T>()` enumerate matching elements on demand. Native metadata now recognizes imported classes that satisfy an interface constraint through their base class.

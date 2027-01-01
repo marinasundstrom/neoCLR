@@ -1,0 +1,4 @@
+import System.Runtime.*
+
+func Prepare() { GC.Collect() }
+func Allocations() -> long => GC.AllocatedObjectCount
