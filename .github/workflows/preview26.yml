@@ -6,6 +6,7 @@ on:
     paths: [.github/workflows/preview26.yml]
 permissions:
   contents: read
+  actions: read
 env:
   RAVEN_SHA: bd4fd281227ee33f5bc1ec9de02c50a9190752d2
   SEED: neoclr-preview25-osx-arm64.tar.gz
@@ -70,12 +71,45 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check for unchanged qualified native build inputs
+        id: previous
+        shell: bash
+        env:
+          NATIVE_RUN: '53196404877'
+          NATIVE_SOURCE: 0c419059bae5b1f78220b09a9b2755e73e975757
+          ARTIFACT: native-${{ matrix.rid }}
+        run: |
+          reuse=false
+          if git diff --quiet "$NATIVE_SOURCE" HEAD -- . ':(exclude).github/workflows/preview26.yml' ':(exclude)CHANGELOG.md' && \
+             [[ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$NATIVE_RUN" --jq .head_sha)" == "$NATIVE_SOURCE" ]] && \
+             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$NATIVE_RUN/artifacts" --jq '.artifacts[] | select(.expired == false) | .name' | grep -Fxq "$ARTIFACT"; then
+            reuse=true
+          fi
+          echo "reuse=$reuse" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.previous.outputs.reuse == 'true'
+        with:
+          name: native-${{ matrix.rid }}
+          github-token: ${{ github.token }}
+          run-id: 53196404877
+      - name: Verify the reused host archive
+        if: steps.previous.outputs.reuse == 'true'
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) expected=3fcd59cfdcfdb4a9a8588753f4f4a24a1458b749f8648a2912e017886f51afd3 ;;
+            Windows) expected=c5be716c43ca06077252578e5f819fc2c9a07894fef5c782628ce0d3e45221bf ;;
+          esac
+          echo "$expected  native.tar.gz" | sha256sum -c -
       - uses: dtolnay/rust-toolchain@stable
+        if: steps.previous.outputs.reuse != 'true'
       - uses: ilammy/msvc-dev-cmd@v1
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && steps.previous.outputs.reuse != 'true'
         with:
           arch: x64
-      - if: runner.os == 'Windows'
+      - if: runner.os == 'Windows' && steps.previous.outputs.reuse != 'true'
         shell: pwsh
         run: |
           cargo build --locked --release -p neoclr -p neoclr-codegen --bins
@@ -100,7 +134,7 @@ jobs:
           Copy-Item $archive native/neoclr_aot_native_text_time_zone.lib
           tar czf native.tar.gz -C native .
       - name: Build native Linux SDK and host archives
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && steps.previous.outputs.reuse != 'true'
         run: |
           cargo build --locked --release -p neoclr -p neoclr-codegen --bins
           cargo build --locked --profile native-ffi -p neoclr-native-tls -p neoclr-filewatch-provider
