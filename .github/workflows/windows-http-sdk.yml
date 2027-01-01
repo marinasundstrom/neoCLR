@@ -75,6 +75,7 @@ jobs:
           name: win-http-sdk
           path: win-http-sdk.tar.gz
   hello:
+    if: always() && needs.package.result == 'success'
     needs: package
     runs-on: windows-2022
     steps:
