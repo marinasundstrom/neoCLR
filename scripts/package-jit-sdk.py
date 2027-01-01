@@ -14,8 +14,11 @@ parser.add_argument("--kit", required=True, type=Path, help="extracted native bu
 parser.add_argument("--framework", type=Path, help="override the entire managed framework with one qualified build")
 parser.add_argument("--bin", required=True, type=Path, help="native cargo output directory")
 parser.add_argument("--console-aot", action="store_true", help="include the native console publish driver and host sources")
+parser.add_argument("--http-aot", action="store_true", help="include Linux HTTP publishing and the WebHello project")
 parser.add_argument("--output", required=True, type=Path)
 args = parser.parse_args()
+if args.http_aot and args.rid != "linux-x64":
+    parser.error("--http-aot requires linux-x64")
 bundle = args.kit / "bundle"
 with tempfile.TemporaryDirectory() as tmp:
     sdk = Path(tmp) / f"neoclr-{args.rid}"
@@ -52,7 +55,7 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copy2(bundle / "sdk/VERSION", sdk / "sdk")
     shutil.copytree(bundle / "sdk/tools/rvnc", sdk / "sdk/tools/rvnc",
                     ignore=shutil.ignore_patterns("rvnc", "RavenDoc", "*.pdb"))
-    if args.console_aot:
+    if args.console_aot or args.http_aot:
         driver = runpy.run_path(str(Path(__file__).with_name("build-native-project.py")))
         files = {}
         for source in driver["support_files"]():
@@ -60,6 +63,9 @@ with tempfile.TemporaryDirectory() as tmp:
             (sdk / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, sdk / name)
             files[name] = driver["sha"](sdk / name)
+        helper = Path(__file__).with_name("run-native-sample.py")
+        shutil.copy2(helper, sdk / "scripts" / helper.name)
+        files["scripts/" + helper.name] = driver["sha"](helper)
         backend = "bin/neoclr-codegen.exe" if args.rid == "win-x64" else "bin/neoclr-codegen"
         providers = ("neoclr_native_tls", "neoclr_filewatch_provider")
         for provider in providers:
@@ -69,8 +75,17 @@ with tempfile.TemporaryDirectory() as tmp:
         for name in (backend, "lib/bundle.json"):
             files[name] = driver["sha"](sdk / name)
         profile = "windows-console" if args.rid == "win-x64" else "linux-console"
+        profiles = [driver["PROFILES"][profile]]
+        if args.http_aot:
+            profiles.append(driver["PROFILES"]["linux-http"])
+            shutil.copytree(driver["ROOT"] / "samples/web/hello", sdk / "samples/web/hello",
+                            ignore=shutil.ignore_patterns("bin", "obj", "run.py"))
+            for timezone in (False, True):
+                archive = driver["native_kernel_archive_name"](False, timezone)
+                shutil.copy2(args.bin / archive, sdk / "lib" / archive)
+                files["lib/" + archive] = driver["sha"](sdk / "lib" / archive)
         kit = dict(format="neoclr-native-build-kit-v1", layout="flat-sdk",
-                   profiles=[driver["PROFILES"][profile]], files=files)
+                   profiles=profiles, files=files)
         (sdk / "native-build-kit.json").write_text(json.dumps(kit, indent=2) + "\n")
     with tarfile.open(args.output, "w:gz") as archive:
         archive.add(sdk, arcname=sdk.name)
