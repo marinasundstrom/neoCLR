@@ -1,7 +1,7 @@
 //! Hand an existing managed executable to the platform's installed Native AOT kit.
 use std::{env, path::PathBuf, process::Command};
 
-pub(crate) const USAGE: &str = "Usage: neoclr publish -r <osx-arm64|win-x64> <executable-path> [-o <directory>] [--module <dependency>]... [--profile console|http] [--reflection-roots <file>]";
+pub(crate) const USAGE: &str = "Usage: neoclr publish -r <osx-arm64|linux-x64|win-x64> <executable-path> [-o <directory>] [--module <dependency>]... [--profile console|http] [--reflection-roots <file>]";
 
 pub(crate) fn execute(args: &[String]) -> Result<Vec<String>, String> {
     let mut rid = None;
@@ -28,6 +28,7 @@ pub(crate) fn execute(args: &[String]) -> Result<Vec<String>, String> {
     let rid = rid.ok_or(USAGE)?;
     let host_matches = match rid {
         "osx-arm64" => cfg!(all(target_os = "macos", target_arch = "aarch64")),
+        "linux-x64" => cfg!(all(target_os = "linux", target_arch = "x86_64", target_env = "gnu")),
         "win-x64" => cfg!(all(target_os = "windows", target_arch = "x86_64")),
         _ => return Err(format!("Unsupported publish RID {rid}. {USAGE}")),
     };

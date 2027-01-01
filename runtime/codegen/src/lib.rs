@@ -680,13 +680,12 @@ fn run_internal(
     if windows_console
         && (bind_paths
             || bind_file_output
-            || bind_socket_listener
             || bind_socket_accept
             || bind_socket_transfer
             || bind_socket_client)
     {
         return Err(
-            "Windows console experiment does not support file-output, path or socket services"
+            "Windows console experiment does not support file-output, path or socket transfer services"
                 .into(),
         );
     }
