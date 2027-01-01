@@ -36,7 +36,7 @@ jobs:
       - name: Build shared framework and macOS kit
         run: |
           gh release download v0.1.0-preview.25 -p "$SEED"
-          echo "9dadb82296e451a1df80f19875136526d5f961c0a3de1565019bc522b27fbdb7  $SEED" | shasum -a 266 -c -
+          echo "9dadb82296e451a1df80f19875136526d5f961c0a3de1565019bc522b27fbdb7  $SEED" | shasum -a 256 -c -
           tar xzf "$SEED" -C "$RUNNER_TEMP"
           compiler="$PWD/raven-compiler/src/Raven.Compiler/bin/Debug/net10.0"
           python3 scripts/build-native-class-library.py --compiler "$compiler/rvnc.dll" --compiler-revision "$RAVEN_SHA" --runtime target/release/neoclr --output "$RUNNER_TEMP/framework" --with-web --with-postgresql --with-units --with-humanizer

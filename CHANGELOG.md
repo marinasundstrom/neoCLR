@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
-- Prepared Preview 26 SDK candidates with native HTTP publishing on both x64 targets and the macOS ARM64 cryptography provider. The release workflow checks Echo and Shipping against the extracted SDKs.
+- Prepared Preview 26 SDK candidates with native HTTP publishing on both x64 targets and the macOS ARM64 cryptography provider. The release workflow verifies the seed SDK checksum and checks Echo and Shipping against the extracted SDKs.
 
 - Reuse per-activation live-array accounting for suspended managed frames, with regression coverage for alias writes, resumption and shared construction storage. The [Shipping comparisons](benchmarks/execution/shipping-release/warm/parked-activations.md) verified concurrent responses and recovery on all three targets. Eight-client CPU per quote fell 7.8% on Linux x64 and 5.4% on Windows x64. macOS ARM64 timing was inconclusive. A separate [Linux scheduling trace](benchmarks/execution/shipping-release/warm/dispatch-waits.md) follows 64 requests and measures the time managed callbacks spend waiting for execution. The [release cutoff](docs/tracking/toolchain-release.md#next-sdk-after-preview-25) defines the clean-install and native publishing checks for the next SDK.
 
