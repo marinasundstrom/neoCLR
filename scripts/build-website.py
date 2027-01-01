@@ -93,7 +93,7 @@ def write_equality_sample(downloads):
     """Keep the original project's bridge-specific build and verifier in the repository."""
     source = ROOT / 'docs/experiments/object-equality'
     with ZipFile(downloads / 'object-equality.zip', 'w', compression=ZIP_DEFLATED) as archive:
-        for name in ('Main.rvn', 'expected.txt'):
+        for name in ('raven.toml', 'Main.rvn', 'expected.txt'):
             archive.write(source / name, 'object-equality/' + name)
 
 
@@ -601,6 +601,8 @@ def main():
         'TASK_PROPAGATION_SAMPLE': (raven + 'library-task-propagation.rvn', 'async func Read', '\n}\n', True),
         'TASK_RESULT_SAMPLE': (raven + 'library-task-result.rvn', 'import System.*', '\n    await printing\n}', True),
         'TASK_CANCELLATION_SAMPLE': (raven + 'library-async-cancellation.rvn', 'import System.*', '\n    promise.Cancel()\n}', True),
+        'SHIPPING_MANIFEST': ('samples/shipping-manifest/raven.toml', '[project]', 'optimize = true', True),
+        'SHIPPING_PROGRAM': ('samples/shipping-manifest/Main.rvn', 'import System.*', '\n}', True),
         'PROJECT_SAMPLE': ('docs/experiments/raven-target/msbuild/Demo.rvnproj', '<Project', '</Project>', True),
         'CLOCK_SAMPLE': (raven + 'library-instants.rvn', 'func ShowCurrentTime', '\n}', True),
         'INTROSPECTION_SAMPLE': (raven + 'library-introspection-tour.rvn', '    let assembly', '    for module', False),

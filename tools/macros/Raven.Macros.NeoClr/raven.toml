@@ -1,0 +1,5 @@
+[project]
+name = "Raven.Macros.NeoClr"
+type = "library"
+target = "dotnet"
+framework = "net10.0"

@@ -15,7 +15,9 @@ console providers or JSON providers. The executable compiles this source directl
 alongside its composition entry point; the compile-only project demonstrates the
 contract dependency boundary without introducing another deployment dependency.
 
-From the repository root, with a matching development bundle:
+From this directory, run `neo run --project src/ExtensionsDemo/raven.toml` with the development SDK.
+
+To publish the native executable with the repository tools, start at the repository root:
 
 ```sh
 python3 scripts/build-native-project.py \

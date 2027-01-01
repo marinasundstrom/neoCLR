@@ -1,0 +1,5 @@
+[project]
+name = "PostgreSql.Macros"
+type = "library"
+target = "dotnet"
+framework = "net10.0"

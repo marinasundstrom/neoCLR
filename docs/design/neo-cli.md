@@ -10,14 +10,14 @@ The development SDK supports project build, project run, direct assembly launch 
 
 ## Working with a Raven project
 
-From the directory containing `Trip.rvnproj`, use:
+From the directory containing `raven.toml`, use:
 
 ```sh
 neo build
 neo run
 ```
 
-`neo build` calls the Raven compiler bundled with the SDK. `neo run` asks Raven to build the project and run its actual output with the matching runtime. Both accept `--project path/to/Trip.rvnproj`. Without it, the current directory must contain exactly one Raven project. Both work from a fresh checkout. This follows the project-oriented workflow of `dotnet build` and `dotnet run`.
+`neo build` calls the Raven compiler bundled with the SDK. `neo run` asks Raven to build the project and run its actual output with the matching runtime. Both accept `--project path/to/Trip.rvnproj`. Without it, `raven.toml` takes precedence in the current directory. If it is absent, a single `.rvnproj` is selected; an ambiguous directory requires an explicit path. A manifest error is reported to the caller. Both work from a fresh checkout. This follows the project-oriented workflow of `dotnet build` and `dotnet run`.
 
 ## Running a compiled application
 

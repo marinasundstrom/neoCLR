@@ -36,11 +36,12 @@ def main():
         '--format-version', '1', '--manifest-path', str(cargo_manifest)], cwd=ROOT, text=True))
     sources = [*ROOT.joinpath('src').rglob('*.rs'), *ROOT.joinpath('runtime/codegen/src').rglob('*.rs'),
                ROOT / 'docs/experiments/http-server/Server.rvn',
-               *[ROOT / 'tools/native/samples/native-interop' / name for name in ('App.rvnproj', 'Main.rvn', 'consumer.c')],
+               *[ROOT / 'tools/native/samples/hello' / name for name in ('raven.toml', 'App.rvnproj', 'Main.rvn')],
+               *[ROOT / 'tools/native/samples/native-interop' / name for name in ('raven.toml', 'App.rvnproj', 'Main.rvn', 'consumer.c')],
                ROOT / 'Cargo.toml', ROOT / 'Cargo.lock', cargo_manifest,
                Path(__file__).resolve(), *builder.support_files(), *builder.native_text_sources(), *builder.native_tls_sources(),
                *builder.native_filewatch_sources()]
-    echo_files = [ROOT / 'samples/cli-arguments' / name for name in ('Echo.rvnproj', 'Main.rvn', 'README.md')]
+    echo_files = [ROOT / 'samples/cli-arguments' / name for name in ('raven.toml', 'Echo.rvnproj', 'Main.rvn', 'README.md')]
     includes_run_publish = manifest.get('jit', {}).get('jitPolicy') == 'on-demand'
     if includes_run_publish:
         sources.extend(echo_files)
@@ -87,11 +88,12 @@ def main():
     copy(watch_archive, 'lib/libneoclr_filewatch_provider.a')
     for source in builder.support_files():
         copy(source, source.relative_to(ROOT))
-    for source in (ROOT / 'tools/native/samples/hello').iterdir():
-        copy(source, 'samples/hello/' + source.name)
-    copy(ROOT / 'tools/native/samples/hello/App.rvnproj', 'samples/http/App.rvnproj')
+    for name in ('App.rvnproj', 'Main.rvn', 'raven.toml'):
+        copy(ROOT / 'tools/native/samples/hello' / name, 'samples/hello/' + name)
+    for name in ('App.rvnproj', 'raven.toml'):
+        copy(ROOT / 'tools/native/samples/hello' / name, 'samples/http/' + name)
     copy(ROOT / 'docs/experiments/http-server/Server.rvn', 'samples/http/Main.rvn')
-    for name in ('App.rvnproj', 'Main.rvn', 'consumer.c'):
+    for name in ('raven.toml', 'App.rvnproj', 'Main.rvn', 'consumer.c'):
         copy(ROOT / 'tools/native/samples/native-interop' / name, 'samples/native-interop/' + name)
     if includes_run_publish:
         for path in echo_files:

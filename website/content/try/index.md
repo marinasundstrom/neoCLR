@@ -63,6 +63,10 @@ To start your own project, follow [Use a library in a Raven application](../rave
 
 Add `--interpreter` immediately after `run` to run the same assembly with the interpreter. The macOS kit also supports [publishing a native console executable](/features/native-compilation/#build-once-then-run-or-publish).
 
+## Start a development SDK project
+
+Put the SDK's `bin` directory on your path. Follow [Create a project with raven.toml](/raven/#shipping-project) to run Shipping and see `201`. The `neo` command finds the compiler and libraries in its own SDK.
+
 ## Run Echo with the development SDK
 
 If you have the development SDK’s `bin` directory on your path, open the bundled `samples/cli-arguments` directory. Run the project and pass two arguments to Echo:

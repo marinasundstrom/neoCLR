@@ -1,0 +1,15 @@
+[project]
+name = "WebDemo"
+type = "executable"
+target = "neoclr"
+
+[dependencies]
+"System.Data" = "0.1.0-preview.25"
+"System.Web" = "0.1.0-preview.25"
+"Neo.DependencyInjection" = "0.1.0-preview.25"
+"Neo.Logging" = "0.1.0-preview.25"
+"Neo.Configuration" = "0.1.0-preview.25"
+"Neo.Web" = "0.1.0-preview.25"
+
+[build]
+project-references = ["../WebDemo.Logic/raven.toml"]

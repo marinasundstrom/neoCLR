@@ -55,7 +55,7 @@ The counted-noun examples supply the English pair `person/people` and the Swedis
 
 The last five lines turn `HTTPServerResponseID` into a label and four identifier styles. The label keeps HTTP and ID in capitals.
 
-Build a development SDK with `--with-humanizer`, set `NeoClrBundleRoot` to that SDK and put its matching `rvnc` and `neoclr` on your path. Run `./run.sh interpreter` or `./run.sh jit` from this folder. [Neo.Humanizer](../../extensions/Neo.Humanizer/)
+Build a development SDK with `--with-humanizer`, put its `bin` directory on your path, and run `neo run` or `neo run --interpreter` beside [raven.toml](raven.toml). [Neo.Humanizer](../../extensions/Neo.Humanizer/)
 
 
 ## Relative dates in messages

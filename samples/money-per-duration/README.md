@@ -11,4 +11,4 @@ The sample constructs `Money(20m, Currency.SEK) / Duration.FromMinutes(30)`, wri
 
 The sample owns the JSON contract. It writes the exact decimal amount, currency code and signed period. Whole hours or minutes are encoded with `h` or `min`; other periods use 100 ns ticks. Display culture affects only the formatted rate.
 
-With `NeoClrBundleRoot` pointing to a development SDK built with `--with-units`, build `MoneyPerDurationDemo.rvnproj` and run the resulting `bin/neoclr/MoneyPerDurationDemo.dll`.
+Run `neo run` beside [raven.toml](raven.toml) with a development SDK containing Neo.Units.

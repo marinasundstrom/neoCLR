@@ -1,0 +1,4 @@
+[project]
+name = "NativeInteropSample"
+type = "executable"
+target = "neoclr"

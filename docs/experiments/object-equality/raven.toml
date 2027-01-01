@@ -1,0 +1,7 @@
+[project]
+name = "ObjectEquality"
+type = "executable"
+target = "neoclr"
+
+[build]
+sources = ["Main.rvn"]

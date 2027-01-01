@@ -14,6 +14,8 @@ The following five priorities set the direction for the next version (author dec
 
 **Current CLI work (2027-01-01).** Prioritize the SDK and runtime command split before further Shipping AOT work. The development SDK now supports project build and run through Raven, direct assembly launch through the adjacent runtime host and AOT publishing through `neo publish`. [Echo sample](../samples/cli-arguments/README.md). Windows x64 Shipping qualification remains on hold pending improvements to publishing or AOT compilation. [CLI migration](design/neo-cli.md)
 
+Development SDK project commands prefer `raven.toml` and fall back to a single XML project. The [Shipping guide](../website/content/raven/toml-projects.md) demonstrates both selection and the explicit override.
+
 Raven workspace integration validated a version-pinned Neo.Web application on the macOS ARM64 Preview 25 interpreter using both TOML and MSBuild XML. [SDK resolution](raven-msbuild.md#development-workspace-manifests)
 
 One proposed demonstration connects the CLI, UI and Hot Reload: launch a small app with `neo run`, change a value using the UI, edit its rendering code, and observe the updated display with the value preserved. The UI backend, supported edit set and implementation order remain open. A native console sample can qualify AOT independently of the UI backend.

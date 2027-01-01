@@ -1,0 +1,7 @@
+[project]
+name = "AsyncSignalsDemo"
+type = "executable"
+target = "neoclr"
+
+[build]
+project-references = ["../../../../extensions/Neo.Signals/src/Neo.Signals/raven.toml"]

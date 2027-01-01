@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- `neo build` and `neo run` discover `raven.toml` first and accept an explicit project path. Ordinary samples include manifests alongside their Preview 25 XML projects. See the [Shipping example and format guide](website/content/raven/toml-projects.md).
+
 - Native class-library catalogs declare their package version for Raven TOML and XML workspace projects. [SDK resolution and Preview 25 validation](docs/raven-msbuild.md#development-workspace-manifests)
 
 - Added standalone assembly launch with `neoclr Trip.dll` and `neoclr --interpreter Trip.dll`, including application arguments after `--`. The separate `neo` SDK command supports `build`, `run`, direct assembly launch and native compilation with `neo publish -r <RID> <assembly>`. Existing `neoclr publish` scripts use the same publisher. Project commands use the bundled Raven compiler. The existing `neoclr run` spelling remains available. The website demonstrates both the development SDK workflow and the commands for the Preview 25 downloads. The overview, architecture and native compilation guides describe the executable that publishing produces and how it runs without the SDK.

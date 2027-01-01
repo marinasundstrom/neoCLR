@@ -17,6 +17,8 @@ def verify(sdk, sample):
     with tempfile.TemporaryDirectory() as directory:
         project = Path(directory) / "project with spaces"
         shutil.copytree(sample, project, ignore=shutil.ignore_patterns("bin", "obj"))
+        # Exercise XML fallback independently of the default manifest.
+        (project / "raven.toml").unlink(missing_ok=True)
         # Different project and assembly names ensure Raven decides the output path.
         (project / "Echo.rvnproj").rename(project / "Example.rvnproj")
 

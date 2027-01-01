@@ -1,0 +1,5 @@
+[project]
+name = "NavigationMacros"
+type = "library"
+target = "dotnet"
+framework = "net10.0"

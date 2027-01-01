@@ -23,7 +23,7 @@ starts the listener and keeps the application running. The `?` operators let
 `Main` report a startup failure through [`Error`](xref:T:System.Error).
 
 [Download the web samples](/samples/neo-web.zip) and open the `hello` directory.
-With the development SDK on your path, build and start the project:
+The development SDK reads `hello/raven.toml`, which declares the Neo.Web dependency. To see the manifest and an executable from scratch, follow [the Shipping walkthrough](/raven/#shipping-project). From `hello`, build and start the server:
 
 ```sh
 neo run

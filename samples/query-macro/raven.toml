@@ -1,0 +1,7 @@
+[project]
+name = "QueryMacroDemo"
+type = "executable"
+target = "neoclr"
+
+[build]
+project-references = ["../../tools/macros/Raven.Macros.NeoClr/raven.toml"]

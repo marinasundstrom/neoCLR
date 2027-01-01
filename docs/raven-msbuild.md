@@ -7,6 +7,8 @@ experimental .14 compiler and the matching runtime bundle.
 
 ## Development workspace manifests
 
+The development CLI discovers `raven.toml` first. Use `neo run --project App.rvnproj` to select an XML project. The [TOML guide](../website/content/raven/toml-projects.md) explains the shared SDK resolver and includes a complete application. Run `python3 scripts/verify-shipping-manifest.py /path/to/staged-sdk` to check discovery, explicit selection and fallback.
+
 The native-enabled Raven project driver can load a TOML manifest directly or
 evaluate its MSBuild XML equivalent. Both use the same native SDK resolver for
 core metadata, contract configuration, framework references and runtime helper

@@ -9,7 +9,43 @@ or try the [Raven Playground](https://marinasundstrom.github.io/raven/playground
 to learn the syntax. The Playground runs Raven on .NET. To try the neoCLR
 APIs below, use the [neoCLR bundle](../try/).
 
-Building your own app? [Create a Raven project and reference libraries](project-references.md) with the neoCLR SDK.
+<a id="shipping-project"></a>
+
+## Create a project with raven.toml
+
+With the development SDK's `bin` directory on your path, create a directory
+called `Shipping`. Save these two files inside it. In `raven.toml`, the
+dependency pins the Neo.Web module in the SDK. Quote its dotted name so TOML
+reads it as one key.
+
+```toml
+{{SHIPPING_MANIFEST}}
+```
+
+Save the program as `Main.rvn`. It creates an HTTP result and prints its status
+code. You can run it without starting a server.
+
+```raven
+{{SHIPPING_PROGRAM}}
+```
+
+From `Shipping`, run:
+
+```sh
+neo run
+```
+
+The program prints `201`. Change `201` to `202` in `Main.rvn` and run again.
+Use `neo build` to produce `bin/neoclr/Shipping.dll` without launching it.
+
+Both commands look for `raven.toml` in the current directory. With no manifest,
+they select a single `.rvnproj`. Use `neo run --project Shipping.rvnproj` to
+choose the XML project explicitly when both exist. An invalid manifest reports
+an error at its own path.
+
+See the [raven.toml project format](toml-projects.md) for field meanings and project selection. Next, [reference a local library](project-references.md) or
+[serve an HTTP request with Neo Web](../features/neo-web/). For the published
+Preview 25 SDK, follow [Run Echo with Preview 25](../try/#run).
 
 <a id="try"></a>
 

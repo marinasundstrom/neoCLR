@@ -12,6 +12,8 @@
       href: cases/http-server/index.md
 - name: Build applications
   items:
+    - name: "The raven.toml project format"
+      href: raven/toml-projects.md
     - name: "Create a Raven app and reference libraries"
       href: raven/project-references.md
     - name: "Build a Raven library"

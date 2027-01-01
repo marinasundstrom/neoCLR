@@ -4,7 +4,7 @@ toc: false
 
 # Guides
 
-[Install neoCLR and run a sample](/try/) to get started. With the development SDK, [build and run Echo with `neo`](/try/#run-echo-with-the-development-sdk). Next, [create your own Raven application and reference libraries](/raven/project-references.html). To share code between apps, [build a Raven library](/raven/build-a-library.html).
+[Install neoCLR and run a sample](/try/) to get started. With the development SDK, [create a two-file Shipping project and run it with `neo run`](/raven/#shipping-project). See the [TOML project format](/raven/toml-projects.html) for manifest options. Next, [create your own Raven application and reference libraries](/raven/project-references.html). To share code between apps, [build a Raven library](/raven/build-a-library.html).
 
 <a id="cases-apis-in-context"></a>
 

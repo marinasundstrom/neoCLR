@@ -14,7 +14,7 @@ competitive with Go and modern JavaScript runtimes in simplicity, productivity a
 speed. These are goals to validate; Raven is the current frontend, with other languages
 and workloads intended later. See the [product direction](docs/platform-direction.md#product-direction-clarified-2026-10-11).
 
-With the development SDK on your path, run `neo run -- "hello world"` in the [Echo sample](samples/cli-arguments/README.md) to build the project and print `hello world`. Use `neo build` to build on its own and `neo bin/neoclr/Echo.dll` to launch the compiled app.
+With the development SDK on your path, run `neo run` in [Shipping](samples/shipping-manifest/) to build from `raven.toml` and print `201`. For application arguments, run `neo run -- "hello world"` in the [Echo sample](samples/cli-arguments/README.md) to build the project and print `hello world`. Use `neo build` to build on its own and `neo bin/neoclr/Echo.dll` to launch the compiled app.
 
 In the Preview 25 macOS ARM64, Linux x64 and Windows x64 SDKs, `neoclr run app.dll` starts the [JIT](docs/jit-execution.md). It verifies the load set and prepares application methods on demand. Use `neoclr run --interpreter app.dll` for standalone interpretation or `--execution closed-jit` for the native closed-image backend. Windows x64 retains its previous native host as an explicit compatibility option. Use `neoclr publish -r osx-arm64 app.dll` for native publication. Raven owns the managed build. Pass application arguments after `--` with either run mode.
 
@@ -583,7 +583,7 @@ publication. The **Project website** workflow publishes only when manually run o
 
 ## Raven applications and editor tools
 
-Use `.rvn` source files in `.rvnproj` projects. The matching experimental SDK,
+Use `.rvn` source files beside `raven.toml` in the development SDK. Preview 25 uses the supplied `.rvnproj` projects. The matching experimental SDK,
 compiler bridge, reference assembly and runtime library must be used together.
 Follow [the MSBuild guide](docs/raven-msbuild.md) or
 [the local installation record](docs/local-sdk-snapshot.md). In VS Code, use the

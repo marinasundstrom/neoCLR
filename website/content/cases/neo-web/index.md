@@ -8,7 +8,7 @@ WebDemo greets visitors and counts visits for the lifetime of the application. S
 
 ## Start WebDemo
 
-Use the [WebDemo project and build instructions](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web#build-and-run) with a matching SDK that includes the `Neo.Web` module. Run from `samples/web` so the app picks up its settings. Pass `0 30` to choose an available port and run for 30 seconds. Set `base` below to the URL printed on the `LISTENING` line.
+Use the [WebDemo project and build instructions](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web#build-and-run) with a matching SDK that includes the `Neo.Web` module. From `samples/web` the development SDK can select the app with `neo run --project src/WebDemo/raven.toml -- 0 30`. Its manifest references the local WebDemo.Logic project. Starting here also lets the app find its settings. Pass `0 30` to choose an available port and run for 30 seconds. Set `base` below to the URL printed on the `LISTENING` line.
 
 <a id="serve-requests"></a>
 

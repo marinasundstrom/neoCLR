@@ -1,0 +1,7 @@
+[project]
+name = "LengthDemo"
+type = "executable"
+target = "neoclr"
+
+[dependencies]
+"Neo.Units" = "0.1.0-preview.25"

@@ -6,12 +6,19 @@ use std::{
 };
 
 const USAGE: &str = "Usage:
-  neo build [--project <file.rvnproj>]
-  neo run [--project <file.rvnproj>] [--interpreter] [-- <app-argument>...]
+  neo build [--project <path>]
+  neo run [--project <path>] [--interpreter] [-- <app-argument>...]
   neo publish -r <RID> <compiled-assembly> [options]
-  neo <assembly.dll|assembly.exe|assembly.neox> [-- <app-argument>...]";
+  neo <assembly.dll|assembly.exe|assembly.neox> [-- <app-argument>...]
+
+Build and run select raven.toml in the current directory, then a single .rvnproj.
+Use --project <path> to select a project explicitly.";
 
 fn current_project() -> Result<PathBuf, String> {
+    let manifest = Path::new("raven.toml");
+    if manifest.is_file() {
+        return Ok(manifest.to_path_buf());
+    }
     let mut projects = Vec::new();
     for entry in fs::read_dir(".").map_err(|e| e.to_string())? {
         let path = entry.map_err(|e| e.to_string())?.path();
@@ -25,8 +32,8 @@ fn current_project() -> Result<PathBuf, String> {
     }
     match projects.len() {
         1 => Ok(projects.pop().unwrap()),
-        0 => Err("No Raven project in this directory. Use --project <file.rvnproj>.".into()),
-        _ => Err("Multiple Raven projects in this directory. Use --project <file.rvnproj>.".into()),
+        0 => Err("No raven.toml or .rvnproj file in this directory. Use --project <path>.".into()),
+        _ => Err("Multiple .rvnproj files in this directory. Use --project <path>.".into()),
     }
 }
 

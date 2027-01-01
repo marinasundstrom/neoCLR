@@ -15,11 +15,11 @@ spec.loader.exec_module(build)
 
 
 class SampleExcerpts(unittest.TestCase):
-    def test_equality_download_contains_source_and_output_only(self):
+    def test_equality_download_contains_manifest_source_and_expected_output(self):
         with tempfile.TemporaryDirectory() as folder:
             build.write_equality_sample(Path(folder))
             with ZipFile(Path(folder) / 'object-equality.zip') as archive:
-                self.assertEqual(set(archive.namelist()), {'object-equality/Main.rvn', 'object-equality/expected.txt'})
+                self.assertEqual(set(archive.namelist()), {'object-equality/Main.rvn', 'object-equality/raven.toml', 'object-equality/expected.txt'})
 
 
     def test_only_reads_used_samples_and_escapes_html(self):

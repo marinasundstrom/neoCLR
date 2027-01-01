@@ -1,0 +1,7 @@
+[project]
+name = "DependencyInjectionIntro"
+type = "executable"
+target = "neoclr"
+
+[dependencies]
+"Neo.DependencyInjection" = "0.1.0-preview.25"

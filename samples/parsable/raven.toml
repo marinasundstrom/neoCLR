@@ -1,0 +1,4 @@
+[project]
+name = "ParsableDemo"
+type = "executable"
+target = "neoclr"

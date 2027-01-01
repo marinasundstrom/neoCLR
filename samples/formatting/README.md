@@ -19,7 +19,7 @@ The parsing example reads `1,5 km` using Swedish culture and `36 km/h` using inv
 
 The sample passes a length and a speed to the same `FormatQuantity<T>` function. Its `unit: T::Unit` parameter requires `LengthUnit` for a length and `SpeedUnit` for a speed. The caller supplies the value and display unit directly.
 
-Build the native library bundle with `scripts/build-native-class-library.py --with-units` alongside the usual build arguments. Point `NeoClrBundleRoot` at the SDK containing that library bundle before building LengthDemo.rvnproj. Both length and speed delegate numeric formatting to the same UTF-8 destination. [Formatting contract](../../api-docs/text-numbers.md#composable-utf-8-formatting-development)
+Build the native library bundle with `scripts/build-native-class-library.py --with-units` alongside the usual build arguments. With that development SDK on your path, run `neo run` beside [raven.toml](raven.toml). Both length and speed delegate numeric formatting to the same UTF-8 destination. [Formatting contract](../../api-docs/text-numbers.md#composable-utf-8-formatting-development)
 
 The same sample formats a USD price of 1234.5. In en-US it prints `$1,234.50` with the default MoneyFormatter and `USD 1,234.50` with CurrencyDisplay.Code. In sv-SE those become `1 234,50 US$` and `1 234,50 USD`. The spaces in the Swedish output and after the US currency code are nonbreaking.
 

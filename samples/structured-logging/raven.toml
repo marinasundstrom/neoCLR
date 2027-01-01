@@ -1,0 +1,7 @@
+[project]
+name = "StructuredLogging"
+type = "executable"
+target = "neoclr"
+
+[dependencies]
+"Neo.Logging" = "0.1.0-preview.25"

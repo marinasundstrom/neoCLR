@@ -1,0 +1,8 @@
+[project]
+name = "FileLoggingIntro"
+type = "executable"
+target = "neoclr"
+
+[dependencies]
+"Neo.Logging" = "0.1.0-preview.25"
+"Neo.Configuration" = "0.1.0-preview.25"

@@ -3,7 +3,7 @@
 Two keys can represent the same number even when they are separate objects.
 If you use an object as a map key, decide whether another object with
 the same contents should find the same entry. Follow the examples below
-or [download the sample](/samples/object-equality.zip) and open `object-equality/Main.rvn`.
+or [download the sample](/samples/object-equality.zip) and open `object-equality/Main.rvn`. With the development SDK on your path, run `neo run` from the extracted `object-equality` directory. Its `raven.toml` selects `Main.rvn`. Compare the output with step 3 below.
 
 ## 1. Compare two names for one object
 

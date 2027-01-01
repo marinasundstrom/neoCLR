@@ -1,0 +1,4 @@
+[project]
+name = "Echo"
+type = "executable"
+target = "neoclr"

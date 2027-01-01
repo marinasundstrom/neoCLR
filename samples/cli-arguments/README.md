@@ -1,6 +1,6 @@
 # Application arguments
 
-`Echo` prints each argument on its own line. In the development SDK, put its `bin` directory on your path. From this sample directory:
+`Echo` prints each argument on its own line. In the development SDK, put its `bin` directory on your path. From this sample directory, the SDK reads `raven.toml`:
 
 ```sh
 neo build

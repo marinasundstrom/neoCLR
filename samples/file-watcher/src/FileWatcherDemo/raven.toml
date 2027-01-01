@@ -1,0 +1,8 @@
+[project]
+name = "FileWatcherDemo"
+type = "executable"
+target = "neoclr"
+
+[dependencies]
+"Neo.Configuration" = "0.1.0-preview.25"
+"Neo.Configuration.Json" = "0.1.0-preview.25"

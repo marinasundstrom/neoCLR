@@ -12,14 +12,13 @@ let names = query! {
 
 This expands to `people.Filter(person => person.Age >= minimum).Map(person => person.Name)`. The source supplies the type of `person` in both clauses. Enumeration is deferred: Jo is added after the query is built and appears when the loop runs. Omitting `where` maps every element, as in the sample’s second query.
 
-With `NeoClrBundleRoot` set to the neoCLR SDK, run from this directory:
+From this directory, run the [manifest](raven.toml) with the development SDK.
 
 ```sh
-dotnet "$NeoClrBundleRoot/sdk/tools/rvnc/rvnc.dll" neoclr \
-  --project QueryMacroDemo.rvnproj --run "$NeoClrBundleRoot/bin/neoclr" --execution interpreter
+neo run --interpreter
 ```
 
-Use `--execution jit` for the JIT. Expected output:
+Use `neo run` for the JIT. Expected output:
 
 ```text
 Ada

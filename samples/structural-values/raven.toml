@@ -1,0 +1,4 @@
+[project]
+name = "StructuralValuesDemo"
+type = "executable"
+target = "neoclr"
