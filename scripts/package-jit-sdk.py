@@ -78,6 +78,15 @@ with tempfile.TemporaryDirectory() as tmp:
             profiles.append(driver["PROFILES"]["windows-http" if args.rid == "win-x64" else "linux-http"])
             shutil.copytree(driver["ROOT"] / "samples/web/hello", sdk / "samples/web/hello",
                             ignore=shutil.ignore_patterns("bin", "obj", "run.py"))
+            if args.rid == "linux-x64":
+                archive = "libneoclr_native_crypto.a"
+                shutil.copy2(args.bin / archive, sdk / "lib" / archive)
+                files["lib/" + archive] = driver["sha"](sdk / "lib" / archive)
+                for name in ("docs/experiments/aot-console/cryptography.c",
+                             "tools/native-crypto/include/neoclr_crypto.h"):
+                    (sdk / name).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(driver["ROOT"] / name, sdk / name)
+                    files[name] = driver["sha"](sdk / name)
             for timezone in (False, True):
                 archive = driver["native_kernel_archive_name"](args.rid == "win-x64", timezone)
                 shutil.copy2(args.bin / archive, sdk / "lib" / archive)

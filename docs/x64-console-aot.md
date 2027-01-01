@@ -58,6 +58,18 @@ The [clean-install WebHello run on Ubuntu 22.04 x64](https://github.com/marinasu
 
 The runner built the installed greeting project, staged its route-parameter retention policy and published with `neoclr publish -r linux-x64 --profile http`. It deleted the managed assembly and launched the native executable in a fresh directory with only its configuration. The same process returned HTTP 200 with the exact bodies `Hello, Ada!` and `Hello, Linus!` on successive loopback requests. [Reproduce the greeting](../samples/web/hello/README.md).
 
+### Shipping with PostgreSQL on Linux x64
+
+The [Shipping sample](../samples/web/shipping/README.md#run-the-native-linux-executable) was built in a fresh Linux amd64 SDK installation under Docker on macOS ARM64. The development SDK used the Linux native tools from the WebHello qualification, a matching development Raven compiler and framework for the current sample, and the Linux native cryptography archive. Preview 25's framework predates the HTML writer API this sample uses.
+
+| Qualification input or output | SHA-256 |
+| --- | --- |
+| Linux development SDK archive | `2672b8269e1a4a991074292a130434c0216177165163310128684ca41efd678d` |
+| Compiled ShippingQuotes.dll | `4c1fa09cb73bf9788e336d5b69481ec42dbc4ee505ee86699c0b3d864e73f561` |
+| Published x86-64 ELF executable | `7c90d6a490b999604fc4f34e9b8562bbd30b81935938be9ec97ec9e583f50c09` |
+
+`neoclr publish -r linux-x64 --profile http` used the application's retention policy and default HTTP heap. The Ubuntu 24.04 runtime container ran the published executable as uid 65534 with only its assets and an isolated PostgreSQL 17 service. After the home form loaded, an English 2.5 kg quote to Sweden returned HTTP 200 with **SEK 120.00**. Changing the database tariff to 40.00 SEK/kg yielded **SEK 100.00** on the next submission. Restoring 48.00 yielded **SEK 120.00** again in the same process.
+
 ### Follow-up on Windows HTTP hosting
 
 The [Windows Server 2022 x64 clean-install check](https://github.com/marinasundstrom/neoCLR/actions/runs/53137686272/job/164548376016) built the same WebHello project using the Preview 25 compiler and framework. The development SDK combined the [native binaries built at 59349f82d](https://github.com/marinasundstrom/neoCLR/actions/runs/53135399505/job/164541005167) with the UTF-8 reflection reader from `33454925e`. Its archive SHA-256 was `f3de35ccb74f7e451bee92d80184b8f1fec0c72d03067e2f73dd39397d63a35b`.

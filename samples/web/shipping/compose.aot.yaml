@@ -1,0 +1,15 @@
+services:
+  shipping:
+    build: !reset null
+    image: ubuntu:24.04
+    working_dir: /app
+    user: "65534:65534"
+    volumes:
+      - type: bind
+        source: ${SHIPPING_NATIVE_DIR:-./bin/neoclr/publish/linux-x64}
+        target: /app
+        read_only: true
+        bind:
+          create_host_path: false
+    entrypoint: ["/app/ShippingQuotes"]
+    command: ["5080", "5432"]

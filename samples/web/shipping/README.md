@@ -21,6 +21,20 @@ Compose sets `SHIPPING_LISTEN_ADDRESS=0.0.0.0` and `SHIPPING_DATABASE_HOST=db`. 
 
 Raven compiles Shipping against the PostgreSQL provider shipped in the SDK. The final image runs the default JIT as an unprivileged user. Use `docker compose -p neoclr-shipping-linux down` to stop this stack and retain its database.
 
+### Run the native Linux executable
+
+Use a Linux x64 development SDK with HTTP AOT, the native cryptography provider and framework libraries matching this sample. From this directory on a Linux x64 build host, with the SDK on your path:
+
+```sh
+rvnc neoclr --project ShippingQuotes.rvnproj --no-build-references
+cp ShippingQuotes.retention.json bin/neoclr/
+neoclr publish -r linux-x64 --profile http bin/neoclr/ShippingQuotes.dll
+cp -R account public resources quote.html bin/neoclr/publish/linux-x64/
+docker compose -p shipping-native -f compose.yaml -f compose.aot.yaml up -d --wait
+```
+
+The override mounts the publish directory read-only in an Ubuntu runtime container. It starts the executable as an unprivileged user and connects it to the same PostgreSQL service as the JIT example. Use the form or the curl command above. Set `SHIPPING_HOST_PORT` to an unused loopback port if another Shipping instance is running. Stop this stack with `docker compose -p shipping-native -f compose.yaml -f compose.aot.yaml down`.
+
 ## Run locally
 
 Use a development SDK containing Neo.Web, Neo.Localization, Neo.Units and System.Data.PostgreSql. Set `NeoClrBundleRoot` to the SDK root and put its tools on PATH. By default the PostgreSQL binding connects to 127.0.0.1 with trust authentication. Use a disposable loopback-only database for this sample.

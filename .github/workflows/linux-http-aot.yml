@@ -16,6 +16,8 @@ jobs:
           cargo build --locked --release -p neoclr -p neoclr-codegen --bins
           cargo build --locked --profile native-ffi -p neoclr-native-tls -p neoclr-filewatch-provider
           cp target/native-ffi/libneoclr_{native_tls,filewatch_provider}.a target/release/
+          cargo build --locked --release --manifest-path tools/native-crypto/Cargo.toml
+          cp tools/native-crypto/target/release/libneoclr_native_crypto.a target/release/
           manifest=tools/aot-native-text/Cargo.toml
           cargo build --locked --release --manifest-path "$manifest"
           cp tools/aot-native-text/target/release/libneoclr_aot_native_text.a target/release/
