@@ -1,0 +1,5 @@
+clients,quotes,matchedAccepts,wallSeconds,threadCpuSeconds,hottestThreadSeconds,preAcceptMedianMs,afterAcceptMedianMs,quoteMedianMs,slice_calls,slice_ns,dispatch_blocked,dispatch_wait_ns,graph_enter,graph_blocked,graph_wait_ns,graph_retry,submission_count,submission_ns,staged_count,staged_ns,owner_denials
+1,16,16,7.0814,7.08,7.08,1.74,438.26,440.07,7646,7070393743,0,0,0,0,0,0,0,0,143,144963,0
+8,16,16,6.796,6.79,6.79,270.92,3012.55,3372.05,7600,6805764172,0,0,0,0,0,0,0,0,144,114190,0
+8,16,16,7.1834,7.18,7.18,376.11,3203.2,3580.16,7642,7183079194,0,0,0,0,0,0,0,0,144,181449,0
+1,16,16,7.7416,7.74,7.74,1.83,476.63,477.69,7691,7737859927,0,0,0,0,0,0,0,0,144,165106,0

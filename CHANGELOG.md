@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
-- Prototyped per-activation live-array accounting for suspended managed frames, with regression coverage for alias writes, resumption and shared construction storage. The [Linux Shipping comparison](benchmarks/execution/shipping-release/warm/parked-activations.md) measured 7.8% less CPU per quote with eight clients.
+- Prototyped per-activation live-array accounting for suspended managed frames, with regression coverage for alias writes, resumption and shared construction storage. The [Linux Shipping comparison](benchmarks/execution/shipping-release/warm/parked-activations.md) measured 7.8% less CPU per quote with eight clients. A separate [Linux scheduling trace](benchmarks/execution/shipping-release/warm/dispatch-waits.md) follows 64 requests and measures the time managed callbacks spend waiting for execution. The [release cutoff](docs/tracking/toolchain-release.md#next-sdk-after-preview-25) defines the clean-install and native publishing checks for the next SDK.
 
 - The API reference lists native operator extensions under their declared receivers. `Neo.Units.MoneyRates` now shows `public extension MoneyRates for Money` and links to `Money`.
 

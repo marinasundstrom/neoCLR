@@ -36,6 +36,8 @@ A separate Linux runner gave the candidate four logical CPUs. Two warmed Shippin
 
 The same machine and database could sustain roughly twice the throughput when two invocations executed simultaneously. This makes managed request execution within a single invocation the next architectural question. Independent workers also have independent application state, startup and memory costs; the control did not measure load balancing or shared-state behavior. [Process measurements](linux-processes.jsonl) · [Scaling run](https://github.com/marinasundstrom/neoCLR/actions/runs/53187024857)
 
+The [Linux dispatch trace](dispatch-waits.md) follows accepted connections and posted managed callbacks through the same quote workload.
+
 ## Cross-target checks
 
 Windows and macOS used fresh, isolated x64 and ARM64 runners respectively, the same frozen application and assets, and their own loopback PostgreSQL instances. Each ran baseline, candidate, candidate and baseline. Each launch verified a first quote, 12 sequential quotes, 24 at four clients, 24 at eight clients and eight sequential recovery quotes. Both targets verified all 276 responses each, including every recovery quote.
