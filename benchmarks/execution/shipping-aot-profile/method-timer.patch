@@ -1,0 +1,19 @@
+diff --git a/runtime/codegen/src/values.rs b/runtime/codegen/src/values.rs
+index ad7ae795a..4f2b62998 100644
+--- a/runtime/codegen/src/values.rs
++++ b/runtime/codegen/src/values.rs
+@@ -2502,0 +2503,12 @@ fn compile_with_driver<M: Module>(
++    struct MethodTimer<'a> {
++        index: usize,
++        name: &'a str,
++        instructions: usize,
++        start: std::time::Instant,
++    }
++    impl Drop for MethodTimer<'_> {
++        fn drop(&mut self) {
++            let elapsed = self.start.elapsed().as_nanos();
++            eprintln!("METHOD\t{}\t{}\t{}\t{}", self.index, self.instructions, elapsed, self.name);
++        }
++    }
+@@ -2513,0 +2526 @@ fn compile_with_driver<M: Module>(
++            let _method_timer = MethodTimer { index: i, name: &f.name, instructions: f.body.len(), start: std::time::Instant::now() };
