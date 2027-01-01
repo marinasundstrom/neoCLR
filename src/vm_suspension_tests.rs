@@ -1255,13 +1255,16 @@ fn evaluation_stack_reuse_preserves_live_operands_and_bounds_idle_capacity() {
 
 #[test]
 fn parked_activation_charges_alias_writes_and_rebinds_limits_on_resume() {
-    let module = crate::assemble(".module Park\n.function Main() -> Void\nret\n.end\n").unwrap();
+    let module = crate::assemble(
+        ".module Park\n.function Hold(String[] value) -> Void\nldvoid\nret\n.end\n",
+    )
+    .unwrap();
     let array = |text: &str| Value::Array {
         element: Type::String,
         elements: vec![Value::String(text.into())],
     };
-    let f = Frame::new(module.functions[0].clone(), vec![array("a")]).unwrap();
-    let alias = crate::SlotReference::new(&f.args[0])
+    let frame = Frame::new(module.functions[0].clone(), vec![array("a")]).unwrap();
+    let alias = crate::SlotReference::new(&frame.args[0])
         .element(0, &Type::String)
         .unwrap();
     let park = |frames| {
@@ -1284,7 +1287,7 @@ fn parked_activation_charges_alias_writes_and_rebinds_limits_on_resume() {
         array_bytes: bytes + 1,
         ..Limits::default()
     };
-    let p = park(vec![f]);
+    let p = park(vec![frame]);
     let check =
         |p: &ParkedActivation, l: &Limits| frame_array_usage(&[], std::slice::from_ref(p), None, l);
     check(&p, &limits).unwrap();
@@ -1307,7 +1310,13 @@ fn parked_activation_charges_alias_writes_and_rebinds_limits_on_resume() {
         .code,
         crate::FaultCode::ArrayLimitExceeded
     );
-    alias.write(Value::String("larger".into())).unwrap();
+    std::thread::scope(|scope| {
+        scope
+            .spawn(|| alias.write(Value::String("larger".into())))
+            .join()
+            .unwrap()
+    })
+    .unwrap();
     assert_eq!(
         check(&p, &limits).unwrap_err().code,
         crate::FaultCode::ArrayLimitExceeded
@@ -1328,6 +1337,45 @@ fn parked_activation_charges_alias_writes_and_rebinds_limits_on_resume() {
     let p = park(frames);
     assert_eq!(
         check(&p, &limits).unwrap_err().code,
+        crate::FaultCode::ArrayLimitExceeded
+    );
+}
+
+#[test]
+fn parked_constructor_storage_remains_live_across_checks() {
+    let module =
+        crate::assemble(".module Park\n.function Main() -> Void\nldvoid\nret\n.end").unwrap();
+    let mut frame = Frame::new(module.functions[0].clone(), vec![]).unwrap();
+    let storage = crate::slots::Slot::cell(Type::Array(Box::new(Type::Int32)), None);
+    frame.construction_storage = Some(storage.clone());
+    let parked = [ParkedActivation::new(
+        vec![frame],
+        RuntimeAsyncBoundary {
+            depth: 1,
+            dispatched: true,
+            no_result: false,
+            operation: None,
+            started: None,
+            observation: RuntimeAsyncObservation::Unit,
+        },
+        false,
+    )];
+    let limits = Limits {
+        array_elements: 0,
+        ..Limits::default()
+    };
+    frame_array_usage(&[], &parked, None, &limits).unwrap();
+    storage
+        .borrow_mut()
+        .set(Value::Array {
+            element: Type::Int32,
+            elements: vec![Value::Int32(1)],
+        })
+        .unwrap();
+    assert_eq!(
+        frame_array_usage(&[], &parked, None, &limits)
+            .unwrap_err()
+            .code,
         crate::FaultCode::ArrayLimitExceeded
     );
 }

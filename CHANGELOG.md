@@ -8,9 +8,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
-- The API reference lists native operator extensions under their declared receivers. `Neo.Units.MoneyRates` now shows `public extension MoneyRates for Money` and links to `Money`.
+- Prototyped per-activation live-array accounting for suspended managed frames, with regression coverage for alias writes, resumption and shared construction storage. The [Linux Shipping comparison](benchmarks/execution/shipping-release/warm/parked-activations.md) measured 7.8% less CPU per quote with eight clients.
 
-- Prototyped per-activation live-array accounting for suspended managed frames, with quota checks on alias writes and resumption.
+- The API reference lists native operator extensions under their declared receivers. `Neo.Units.MoneyRates` now shows `public extension MoneyRates for Money` and links to `Money`.
 
 - The HTML DOM API reference lists the typed query extensions on `HtmlElement` and links to the declarations of `Element<T>()`, `Elements<T>()`, and `Descendants<T>()`.
 
