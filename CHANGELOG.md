@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
-- Added Windows x64 HTTP SDK packaging and a clean-install greeting check using the same sample and response assertions as Linux. Windows AOT uses PE base relocations for managed code to avoid overflowing the COFF section count on large applications. Reflection retention reads disassembled metadata as UTF-8 on Windows. The packaging recheck reuses the native binaries from run 53135399505.
+- Added Windows x64 HTTP SDK packaging and a clean-install greeting check using the same sample and response assertions as Linux. Windows AOT uses PE base relocations for managed code to avoid overflowing the COFF section count on large applications. Reflection retention reads disassembled metadata as UTF-8 on Windows. A clean Windows Server 2022 install published WebHello.exe and verified both greetings. [Qualification record](docs/x64-console-aot.md#follow-up-on-windows-http-hosting).
 
 - Added reusable `HtmlSelector` patterns for document and element queries, matching, and closest-ancestor lookup.
 

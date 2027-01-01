@@ -57,3 +57,9 @@ Both programs printed all six arguments in order, including a space-containing a
 The [clean-install WebHello run on Ubuntu 22.04 x64](https://github.com/marinasundstrom/neoCLR/actions/runs/53133250730/job/164535369589) used development revision `7e36ed7ba` with the Preview 25 compiler and framework. The SDK archive SHA-256 was `34a423009feffd36bbc5ebe3d57418c4b726066cd584ae4bbd2c8d43ee2d6835`.
 
 The runner built the installed greeting project, staged its route-parameter retention policy and published with `neoclr publish -r linux-x64 --profile http`. It deleted the managed assembly and launched the native executable in a fresh directory with only its configuration. The same process returned HTTP 200 with the exact bodies `Hello, Ada!` and `Hello, Linus!` on successive loopback requests. [Reproduce the greeting](../samples/web/hello/README.md).
+
+### Follow-up on Windows HTTP hosting
+
+The [Windows Server 2022 x64 clean-install check](https://github.com/marinasundstrom/neoCLR/actions/runs/53137686272/job/164548376016) built the same WebHello project using the Preview 25 compiler and framework. The development SDK combined the [native binaries built at 59349f82d](https://github.com/marinasundstrom/neoCLR/actions/runs/53135399505/job/164541005167) with the UTF-8 reflection reader from `33454925e`. Its archive SHA-256 was `f3de35ccb74f7e451bee92d80184b8f1fec0c72d03067e2f73dd39397d63a35b`.
+
+The runner published with `neoclr publish -r win-x64 --profile http`, deleted the managed assembly and launched `WebHello.exe` with its configuration in a fresh directory. Successive requests to the same process returned HTTP 200 and the exact bodies `Hello, Ada!` and `Hello, Linus!`. [Reproduce the greeting](../samples/web/hello/README.md#windows-x64).
