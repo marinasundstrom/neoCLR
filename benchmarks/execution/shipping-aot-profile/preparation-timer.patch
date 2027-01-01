@@ -1,0 +1,117 @@
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index f12f9ead8..2e62594f0 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -99,0 +100 @@ fn run_internal(
++    let _phase = crate::shipping_phase_probe::enter("run");
+@@ -1163,0 +1165,2 @@ fn decode_module_bytes(
++
++mod shipping_phase_probe;
+diff --git a/runtime/codegen/src/linking.rs b/runtime/codegen/src/linking.rs
+index b8e09c8a0..91a228650 100644
+--- a/runtime/codegen/src/linking.rs
++++ b/runtime/codegen/src/linking.rs
+@@ -102,0 +103,2 @@ pub fn prepare(
++    let _phase = crate::shipping_phase_probe::enter("link");
++    let section = crate::shipping_phase_probe::enter("verify_inputs");
+@@ -103,0 +106,2 @@ pub fn prepare(
++    drop(section);
++    let section = crate::shipping_phase_probe::enter("merge_and_prepare_metadata");
+@@ -280,0 +285,2 @@ pub fn prepare(
++    drop(section);
++    let section = crate::shipping_phase_probe::enter("retention_and_snapshots");
+@@ -555,0 +562,2 @@ pub fn prepare(
++    drop(section);
++    let section = crate::shipping_phase_probe::enter("reachability");
+@@ -695,0 +704,2 @@ pub fn prepare(
++    drop(section);
++    let section = crate::shipping_phase_probe::enter("projection_and_runtime_bindings");
+@@ -1665,0 +1676,2 @@ pub fn prepare(
++    drop(section);
++    let _section = crate::shipping_phase_probe::enter("finalize_projection");
+diff --git a/runtime/codegen/src/reflection_metadata.rs b/runtime/codegen/src/reflection_metadata.rs
+index fe9bd5388..d44e564d7 100644
+--- a/runtime/codegen/src/reflection_metadata.rs
++++ b/runtime/codegen/src/reflection_metadata.rs
+@@ -417,0 +418 @@ fn bind_generic_arguments(
++    let _phase = crate::shipping_phase_probe::enter("generic_arguments");
+@@ -666,0 +668 @@ pub fn bind_queries(
++    let _phase = crate::shipping_phase_probe::enter("reflection");
+@@ -915,0 +918,2 @@ pub fn bind_queries(
++            let _phase = crate::shipping_phase_probe::enter(if assignable { "assignable_pairs" } else { "subclass_pairs" });
++            eprintln!("PAIRS\t{}\t{}", row["name"], semantic_types.len());
+diff --git a/runtime/codegen/src/selection.rs b/runtime/codegen/src/selection.rs
+index 08e7d7dba..4254bba7b 100644
+--- a/runtime/codegen/src/selection.rs
++++ b/runtime/codegen/src/selection.rs
+@@ -990,0 +991 @@ pub(super) fn dispatch_targets(
++    let _phase = crate::shipping_phase_probe::enter("dispatch");
+@@ -1050,0 +1052 @@ pub(super) fn validate_source(input: &neoclr::Module, single_assembly: bool) ->
++    let _phase = crate::shipping_phase_probe::enter("inventory_validation");
+@@ -1274,0 +1277 @@ pub(super) fn select_inventory_with_host_roots(
++    let _phase = crate::shipping_phase_probe::enter("inventory");
+diff --git a/runtime/codegen/src/specialization.rs b/runtime/codegen/src/specialization.rs
+index 47e3ad0d9..972d3852b 100644
+--- a/runtime/codegen/src/specialization.rs
++++ b/runtime/codegen/src/specialization.rs
+@@ -1256,0 +1257 @@ pub(crate) fn expand_tracking_methods(
++    let _phase = crate::shipping_phase_probe::enter("specialization");
+diff --git a/runtime/codegen/src/values.rs b/runtime/codegen/src/values.rs
+index ad7ae795a..829548c54 100644
+--- a/runtime/codegen/src/values.rs
++++ b/runtime/codegen/src/values.rs
+@@ -560,0 +561 @@ fn compile_with_driver<M: Module>(
++    let _phase = crate::shipping_phase_probe::enter("backend");
+@@ -2513,0 +2515 @@ fn compile_with_driver<M: Module>(
++            if i == 0 { crate::shipping_phase_probe::finish(); }
+diff --git a/runtime/codegen/src/shipping_phase_probe.rs b/runtime/codegen/src/shipping_phase_probe.rs
+new file mode 100644
+index 000000000..be5a08421
+--- /dev/null
++++ b/runtime/codegen/src/shipping_phase_probe.rs
+@@ -0,0 +1,45 @@
++use std::cell::RefCell;
++use std::collections::BTreeMap;
++use std::time::{Duration, Instant};
++
++type Name = &'static str;
++#[derive(Default)]
++struct Profile {
++    stack: Vec<(Name, Instant, Duration)>,
++    totals: BTreeMap<(Name, Name), (u64, Duration, Duration)>,
++}
++thread_local! { static PROFILE: RefCell<Profile> = RefCell::default(); }
++pub(crate) struct Guard;
++pub(crate) fn enter(name: Name) -> Guard {
++    PROFILE.with_borrow_mut(|p| p.stack.push((name, Instant::now(), Duration::ZERO)));
++    Guard
++}
++impl Profile {
++    fn close(&mut self, now: Instant) {
++        let (name, start, children) = self.stack.pop().unwrap();
++        let elapsed = now.duration_since(start);
++        let parent = self.stack.last_mut().map_or("", |(name, _, child)| {
++            *child += elapsed;
++            *name
++        });
++        let total = self.totals.entry((parent, name)).or_default();
++        total.0 += 1;
++        total.1 += elapsed;
++        total.2 += elapsed - children;
++    }
++}
++impl Drop for Guard {
++    fn drop(&mut self) {
++        PROFILE.with_borrow_mut(|p| p.close(Instant::now()));
++    }
++}
++pub(crate) fn finish() -> ! {
++    let now = Instant::now();
++    PROFILE.with_borrow_mut(|p| {
++        while !p.stack.is_empty() { p.close(now); }
++        for ((parent, name), (calls, elapsed, own)) in &p.totals {
++            eprintln!("PHASE\t{parent}\t{name}\t{calls}\t{}\t{}", elapsed.as_nanos(), own.as_nanos());
++        }
++    });
++    std::process::exit(0);
++}

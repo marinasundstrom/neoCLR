@@ -28,6 +28,29 @@ The ten slowest bodies totaled 19.09 s. It took 299 bodies to account for half t
 
 To replay the method probe, apply [the timing patch](method-timer.patch) with `git apply --unidiff-zero` at commit `c817cd863`, build `neoclr-codegen` in release mode and rerun the recorded native-compilation command with a separate output object. Each stderr row beginning with `METHOD` gives the compiled index, linked instruction count, elapsed nanoseconds, and linked name. The timer begins before allocating the method context and ends after lowering and backend definition, including early exits for replacement bodies. Use the compiled index to join the compiler's JSON function inventory, and the original definition's module and index to group specializations. Additional generated bodies retain their linked names. [All method timings, sorted by elapsed time (CSV, gzip)](methods.csv.gz)
 
+## Before the first method body
+
+Two fresh release-compiler processes replayed the original Shipping invocation on the same Mac, with the same ordered inputs, target and reflection roots recorded in [the publish manifest](publish.json). They stopped immediately before allocating the first method’s lowering context. The first run took 298.69 s and the second took 277.40 s inside the compiler, compared with about 280 s to the first completed body in the earlier method profile. Timing starts at compiler entry, after OS launch. The two runs were sequential with warm filesystem caches.
+
+| Non-overlapping phase | Run 1 (s) | Run 2 (s) | Share of combined time |
+| --- | ---: | ---: | ---: |
+| Generic specialization | 90.01 | 80.82 | 29.7% |
+| Reflection query binding | 59.77 | 57.95 | 20.4% |
+| Dispatch-target selection | 47.19 | 42.31 | 15.5% |
+| Backend setup before lowering the first body | 57.31 | 58.75 | 20.1% |
+| Remaining inventory selection, including validation | 18.44 | 17.16 | 6.2% |
+| Retention and reflection snapshot preparation | 16.87 | 12.43 | 5.1% |
+| Input verification | 5.47 | 4.20 | 1.7% |
+| Remaining compiler and linker setup | 3.64 | 3.79 | 1.3% |
+
+Dispatch-target selection averaged **44.75 s** across 288,948 calls to `selection::dispatch_targets` per run. All observed calls occurred inside the two inventory selections. The count includes calls that return immediately. Inventory selection as a whole averaged 62.55 s.
+
+Reflection query binding averaged **58.86 s** in one call to `reflection_metadata::bind_queries` per run. Its ordered source/target loop tested 3,753 × 3,753 type pairs for `ReflectionAssignable`. That loop averaged 56.02 s (95.2% of binding). Shipping did not enter the separate subclass-pair loop. Reflection binding and dispatch-target selection together accounted for 103.61 s, or 36.0% of preparation.
+
+Generic specialization ran twice per process. Its measured time exceeds either of the two originally sampled routines. Backend setup includes constructing the value profile and preparing control-flow and GC information before the per-method loop.
+
+The probe uses nested monotonic wall-clock timers on the compiler thread. Inclusive time contains instrumented descendants. Exclusive time subtracts them, and all exclusive rows sum to the compiler-entry-to-first-body interval. To reproduce, apply [the preparation timer patch](preparation-timer.patch) with `git apply --unidiff-zero` at `c817cd863`, build the release compiler, and repeat the recorded native-compilation command in a fresh process. The probe prints call counts and nanoseconds and exits before emitting an object. [Raw scope timings for both runs](preparation-scopes.csv)
+
 ## What an unchanged publish can reuse
 
 A one-run replay supplied the original object and selection report to the normal publish driver for the **same managed inputs**. It checked the compiler digest, ordered arguments, assembly and dependency digests, runtime seed, reflection roots, and cached output digests on this machine. It redirected the object into a fresh output directory and returned the saved report. The driver still rebuilt or checked the native libraries, compiled and linked the host, and verified the executable. The timer began with the managed assembly and resolved reflection roots already available.
