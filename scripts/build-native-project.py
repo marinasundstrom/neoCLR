@@ -49,9 +49,15 @@ def native_tls_sources():
             ROOT / 'docs/experiments/aot-console/tls-managed.h']
 
 
-def native_tls_build(windows=False):
+def native_target(windows, linux):
+    if windows:
+        return 'x86_64-pc-windows-msvc'
+    return 'x86_64-unknown-linux-gnu' if linux else 'aarch64-apple-darwin'
+
+
+def native_tls_build(windows=False, linux=False):
     manifest = ROOT / 'tools/native-tls/Cargo.toml'
-    target = 'x86_64-pc-windows-msvc' if windows else 'aarch64-apple-darwin'
+    target = native_target(windows, linux)
     directory = manifest.parent / 'target'
     command = ['cargo', 'build', '--locked', '--profile', 'native-ffi', '--target', target,
                '--target-dir', directory, '--manifest-path', manifest]
@@ -73,8 +79,8 @@ def native_filewatch_sources():
             ROOT / 'tools/filewatch-provider/src/lib.rs', ROOT / 'tools/filewatch-provider/include/neoclr_filewatch.h']
 
 
-def native_filewatch_build(windows=False):
-    target = 'x86_64-pc-windows-msvc' if windows else 'aarch64-apple-darwin'
+def native_filewatch_build(windows=False, linux=False):
+    target = native_target(windows, linux)
     directory = ROOT / 'target/filewatch-provider'
     command = ['cargo', 'build', '--locked', '--release', '--target', target,
                '--target-dir', directory, '--manifest-path', ROOT / 'tools/filewatch-provider/Cargo.toml']
@@ -83,9 +89,9 @@ def native_filewatch_build(windows=False):
     return command, directory / target / 'release' / ('neoclr_filewatch_provider.lib' if windows else 'libneoclr_filewatch_provider.a')
 
 
-def native_crypto_build(windows=False):
+def native_crypto_build(windows=False, linux=False):
     manifest = ROOT / 'tools/native-crypto/Cargo.toml'
-    target = 'x86_64-pc-windows-msvc' if windows else 'aarch64-apple-darwin'
+    target = native_target(windows, linux)
     directory = manifest.parent / 'target'
     command = ['cargo', 'build', '--locked', '--release', '--target', target,
                '--target-dir', directory, '--manifest-path', manifest]
@@ -658,7 +664,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
             else:
                 for path in native_text_sources():
                     report['inputs'][str(path)] = sha(path)
-                target = 'x86_64-pc-windows-msvc' if windows else 'aarch64-apple-darwin'
+                target = native_target(windows, linux)
                 command, archive = native_kernel_build(target, time_zone_rules)
                 run(command, phase="native-kernel-build")
             report['inputs'][str(archive)] = sha(archive)
@@ -671,7 +677,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
             for path in native_crypto_sources():
                 report['inputs'][str(path)] = sha(path)
             adapters.append(base / 'cryptography.c')
-            command, archive = native_crypto_build(windows)
+            command, archive = native_crypto_build(windows, linux)
             run(command, phase='native-crypto-build')
             report['inputs'][str(archive)] = sha(archive)
             native_crypto.append(archive)
@@ -688,7 +694,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
             else:
                 for path in native_tls_sources():
                     report['inputs'][str(path)] = sha(path)
-                command, archive = native_tls_build(windows)
+                command, archive = native_tls_build(windows, linux)
                 run(command, phase='native-tls-build')
             report['inputs'][str(archive)] = sha(archive)
             native_tls.append(archive)
@@ -706,7 +712,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
             else:
                 for path in native_filewatch_sources():
                     report['inputs'][str(path)] = sha(path)
-                command, archive = native_filewatch_build(windows)
+                command, archive = native_filewatch_build(windows, linux)
                 run(command, phase='native-filewatch-build')
             report['inputs'][str(archive)] = sha(archive)
             native_filewatch.append(archive)
@@ -737,7 +743,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
                 import re
                 dynamic = run(['readelf', '-d', pending], phase='dependency-check')
                 dependencies = re.findall(r'\(NEEDED\).*?\[([^\]]+)\]', dynamic)
-                if 'libc.so.6' not in dependencies or set(dependencies) - {'libc.so.6', 'libpthread.so.0', 'libm.so.6', 'libdl.so.2', 'libgcc_s.so.1'}:
+                if 'libc.so.6' not in dependencies or set(dependencies) - {'libc.so.6', 'libpthread.so.0', 'libm.so.6', 'libdl.so.2', 'libgcc_s.so.1', 'ld-linux-x86-64.so.2'}:
                     raise RuntimeError('Unexpected native dependencies: ' + repr(dependencies))
             else:
                 dependencies = [line.split()[0] for line in run(['xcrun', 'otool', '-L', pending], phase='dependency-check').splitlines()[1:]]

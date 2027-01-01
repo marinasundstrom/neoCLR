@@ -45,6 +45,19 @@ with tempfile.TemporaryDirectory(prefix="neoclr cli ") as tmp:
     publish = [cli, "publish", "-r", args.r, assembly]
     subprocess.run(publish, env=env, check=True, timeout=1200)
     native = Path(tmp) / "publish" / args.r / ("Echo.exe" if args.r == "win-x64" else "Echo")
+    if args.r == "linux-x64":
+        with native.open("rb") as stream:
+            header = stream.read(20)
+        if header[:6] != b"\x7fELF\x02\x01" or header[18:20] != b"\x3e\x00":
+            raise RuntimeError("Published output is not an x86-64 ELF executable")
+    elif args.r == "win-x64":
+        with native.open("rb") as stream:
+            if stream.read(2) != b"MZ":
+                raise RuntimeError("Missing PE header")
+            stream.seek(0x3c)
+            stream.seek(int.from_bytes(stream.read(4), "little"))
+            if stream.read(6) != b"PE\0\0\x64\x86":
+                raise RuntimeError("Published output is not an AMD64 PE executable")
     assembly.unlink()
     check_output([native, *guest])
     digest = hashlib.sha256(native.read_bytes()).digest()
