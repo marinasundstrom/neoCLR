@@ -4,6 +4,8 @@ This experiment profiles the Israeli Hebrew Shipping build on an Apple M1 with m
 
 For the host-policy comparison under sustained quote traffic, see [macOS ARM64](paced-gc.md) and [Linux x64 with PostgreSQL in Compose](linux-paced-gc.md).
 
+For default JIT latency, memory and the eight-client array-limit result, see the [matched macOS quote comparison](jit-quote-macos.md).
+
 ## Where compilation spent its time
 
 The original publish recorded 419.10 s inside the closed-world native compiler. Repeating that command with per-body timing took 455.85 s. The rerun wrote the same selection report and produced an object of the same size, although its object hash differed. Per-method numbers below are measurements of the rerun. They cannot retroactively apportion the original 419.10 s.
