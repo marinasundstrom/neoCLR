@@ -425,6 +425,14 @@ impl Tier for EntryTier {
     }
 }
 
+fn execution_limit(name: &str, default: usize) -> Result<usize, Error> {
+    match std::env::var(name) {
+        Ok(value) => Ok(value.parse::<std::num::NonZeroUsize>()?.get()),
+        Err(std::env::VarError::NotPresent) => Ok(default),
+        Err(error) => Err(error.into()),
+    }
+}
+
 pub(super) fn run(
     app: &Module,
     dependencies: &[Module],
@@ -473,18 +481,22 @@ pub(super) fn run(
             materialized: HashSet::new(),
         }),
     });
+    let defaults = neoclr::Limits::default();
+    // An ordinary managed array stores one VM Value per element, including Byte.
+    // Permit a full budget of flat slots on this host while bounding nested payloads.
+    let array_bytes = defaults
+        .array_bytes
+        .max(defaults.array_elements * size_of::<neoclr::Value>());
     let options = neoclr::ExecutionOptions {
         arguments: argv
             .iter()
             .map(|s| s.to_str().map(str::to_owned))
             .collect::<Result<_, _>>()?,
         limits: neoclr::Limits {
-            instructions: match std::env::var("NEOCLR_JIT_INSTRUCTION_LIMIT") {
-                Ok(value) => value.parse::<std::num::NonZeroUsize>()?.get(),
-                Err(std::env::VarError::NotPresent) => 100_000_000,
-                Err(error) => return Err(error.into()),
-            },
-            ..Default::default()
+            instructions: execution_limit("NEOCLR_JIT_INSTRUCTION_LIMIT", 100_000_000)?,
+            array_elements: execution_limit("NEOCLR_JIT_ARRAY_ELEMENTS", defaults.array_elements)?,
+            array_bytes: execution_limit("NEOCLR_JIT_ARRAY_BYTES", array_bytes)?,
+            ..defaults
         },
         console: Some(std::sync::Arc::new(neoclr::StdioConsole)),
         ..Default::default()

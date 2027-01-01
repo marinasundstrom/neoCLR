@@ -31,6 +31,18 @@ for budget, expected_status in [(1, 1), (1000, 42)]:
     if result.returncode != expected_status or (budget == 1 and "InstructionLimitExceeded" not in result.stderr):
         raise ValueError(("invocation budget", budget, result.returncode, result.stderr))
 print("JIT instruction budget enforced across the call")
+for limits, expected_status in [
+    ([], 42),
+    (["--array-elements", "32767"], 1),
+    (["--array-bytes", "128"], 1),
+]:
+    result = subprocess.run(
+        [args.cli, "run", Path(__file__).with_name("live-arrays.neoil"), *flags, *limits],
+        env=env, capture_output=True, text=True, timeout=60,
+    )
+    if result.returncode != expected_status or (expected_status == 1 and "ArrayLimitExceeded" not in result.stderr):
+        raise ValueError(("live array budget", limits, result.returncode, result.stderr))
+print("JIT live array budgets enforced")
 bad=subprocess.run([args.cli,"run",Path(__file__).with_name("malformed.neoil"),*flags],
                    env={**env,"NEOCLR_DEMAND_TRACE":"1"},capture_output=True,text=True,timeout=60)
 if bad.returncode!=1 or bad.stdout or 'expected storage String' not in bad.stderr or 'ENTRY_PUBLISHED' in bad.stderr:

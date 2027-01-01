@@ -17,3 +17,12 @@ The harness performs a fresh HTTP-profile publish with the installed compiler an
 Eight serial requests warm each process. The measured windows then cover 100 requests at one client, 400 at four, 400 at eight and 100 at one to check recovery. Each client reads the complete response before opening another connection. The report includes outcome counts, verified requests per second, p50 and p95 latency, process CPU per window and peak sampled server RSS at 100 ms intervals. RSS excludes the client and database. A correctness failure stops the run and retains the partial results.
 
 Compare runs only after checking the recorded framework, application, asset and response hashes. Report the range across launches. Compare publish times only on hosts with comparable toolchain-cache state. Different CPU architectures, operating systems and host linkers are part of the deployment target and limit what a speed difference can establish.
+
+
+## Comparing the JIT across targets
+
+Run the command above with `--engine jit` and a fresh output directory to execute the assembly with the installed SDK. Use `--workload qualification` for the short Shipping check on either engine. After the first verified quote it sends 12 serial requests, 24 at four clients, 24 at eight clients and eight serial recovery requests. The short check exercises the default JIT invocation budget. The full release workload gives each JIT launch two billion instructions so all request windows can share one invocation.
+
+Run baseline and candidate SDKs serially in alternating order on each target. Pair each with a native run using the same workload, database, asset bytes and locale. Verify the complete response digest for both engines on that host and record any platform-specific line endings. Compare the change relative to each target’s baseline, including the spread across fresh launches. Record request failures alongside latency. A release measurement needs a result from each target.
+
+Protocol 2 sums CPU and sampled RSS across the runtime CLI and its server child. The native executable runs in a single process. Shared pages can contribute to more than one process’s RSS. Report readiness, first quote, warm latency, throughput and peak RSS separately.

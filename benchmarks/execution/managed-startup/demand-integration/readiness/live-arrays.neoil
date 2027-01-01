@@ -1,0 +1,12 @@
+.module LiveArrays
+.entry Main
+.function Main() -> Int32
+ldc.i4 16384
+newarr Byte
+ldc.i4 16384
+newarr Byte
+pop
+pop
+ldc.i4 42
+ret
+.end

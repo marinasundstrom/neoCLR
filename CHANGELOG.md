@@ -9,9 +9,9 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 ### 2027-01-01
 
 - The standard Windows x64 native HTTP publisher now uses paced garbage collection. It supports invocation-owned file reads, Windows lexical paths and the packaged cryptography provider. [Shipping qualification](benchmarks/execution/shipping-aot-profile/windows-paced-gc.md)
-- Added a [common native Shipping benchmark](benchmarks/execution/shipping-release/README.md) for all three candidate SDKs. The Windows GC fixtures retain JSON converter metadata and support reusing matching framework inputs.
+- Added a [common JIT and native Shipping benchmark](benchmarks/execution/shipping-release/README.md) for all three candidate SDKs. The Windows GC fixtures retain JSON converter metadata and support reusing matching framework inputs.
 
-- Compared [default JIT and paced native Shipping quotes](benchmarks/execution/shipping-aot-profile/jit-quote-macos.md) on macOS ARM64. The eight-client JIT run exposed an array-limit fault during form parsing.
+- Compared [default JIT and paced native Shipping quotes](benchmarks/execution/shipping-aot-profile/jit-quote-macos.md) on macOS ARM64. The eight-client JIT run exposed an array-limit fault during form parsing. The JIT now budgets enough bytes for its configured default count of flat VM slots and accepts explicit live-array element and byte limits.
 
 - Native HTTP publishing on macOS ARM64 and Linux x64 now selects paced garbage collection. Shipping qualification covers PostgreSQL quote latency and process memory under concurrent load on [macOS](benchmarks/execution/shipping-aot-profile/paced-gc.md) and [Linux with Docker Compose](benchmarks/execution/shipping-aot-profile/linux-paced-gc.md).
 

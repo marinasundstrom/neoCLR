@@ -20,6 +20,8 @@ pub(crate) fn run(
     reflection_roots: Option<&str>,
     garbage_collector: Option<neoclr::GarbageCollector>,
     instruction_limit: Option<usize>,
+    array_element_limit: Option<usize>,
+    array_byte_limit: Option<usize>,
     arguments: &[String],
 ) -> Result<i32, String> {
     let windows = cfg!(all(target_os = "windows", target_arch = "x86_64"));
@@ -85,9 +87,15 @@ pub(crate) fn run(
         }
     }
     let mut command = Command::new(&compiler);
-    command.env_remove("NEOCLR_JIT_INSTRUCTION_LIMIT");
-    if let Some(limit) = instruction_limit {
-        command.env("NEOCLR_JIT_INSTRUCTION_LIMIT", limit.to_string());
+    for (name, value) in [
+        ("NEOCLR_JIT_INSTRUCTION_LIMIT", instruction_limit),
+        ("NEOCLR_JIT_ARRAY_ELEMENTS", array_element_limit),
+        ("NEOCLR_JIT_ARRAY_BYTES", array_byte_limit),
+    ] {
+        command.env_remove(name);
+        if let Some(limit) = value {
+            command.env(name, limit.to_string());
+        }
     }
     command.args(["--jit-run", "--closed-world", input, "@entry"]);
     if let Some(host) = host {
