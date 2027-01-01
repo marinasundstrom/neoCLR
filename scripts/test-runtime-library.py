@@ -544,6 +544,8 @@ HTTP_METHOD_VALUES_NAMES = [
     'NeoClr.RuntimeTests.HTTP URI request factories support custom methods and empty content',
 ]
 HTML_NAMES = [
+    'NeoClr.RuntimeTests.Matches checks the receiver against the final selector step',
+    'NeoClr.RuntimeTests.Matches respects detached ancestry and reports invalid selectors',
     'NeoClr.RuntimeTests.Closest includes the option and returns its nearest matching ancestor',
     'NeoClr.RuntimeTests.Closest stays on the ancestor chain and respects detached roots',
     'NeoClr.RuntimeTests.Attribute equality combines with presence and descendant selectors',

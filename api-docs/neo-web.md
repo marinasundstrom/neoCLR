@@ -970,6 +970,8 @@ Use `element.Element<HtmlSelectElement>()` to find the first direct child of tha
 
 Use `QuerySelector(".result strong")` for the first matching element and `QuerySelectorAll("select option[selected]")` for a snapshot of all matches in document order. A valid query with no matches returns `Ok(None)` or an empty sequence. An invalid or unsupported query returns `HtmlSelectorError` with its UTF-8 byte offset and a diagnostic message.
 
+When you already hold an element, `option.Matches("select option[value='lb'][selected]")` checks the option itself and uses its ancestors to satisfy the earlier `select` step. A valid selector returns `Ok(true)` or `Ok(false)`. A malformed selector returns `HtmlSelectorError` with its UTF-8 byte offset.
+
 Use `option.Closest("select")` to find the enclosing select, even through an `optgroup`, or `option.Closest("form")` for the enclosing form. The search starts at the receiver and walks its parent chain. A compound query such as `option.Closest("form select")` returns the nearest select with a form ancestor. The result is `Ok(None)` when the chain contains no match. Invalid selectors return `HtmlSelectorError`.
 
 

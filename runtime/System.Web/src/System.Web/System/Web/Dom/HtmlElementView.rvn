@@ -65,23 +65,37 @@ public sealed class HtmlElementView : HtmlElement permits HtmlAnchorElement, Htm
     func Element(name: string) -> Optional<HtmlElement> => HtmlNavigation.FirstChild(tree, row, name.ToLowerInvariant())
     func Elements(name: string? = null) -> Sequence<HtmlElement> => HtmlNavigation.Elements(tree, row, name, false)
     func Descendants(name: string? = null) -> Sequence<HtmlElement> => HtmlNavigation.Elements(tree, row, name, true)
+    // The candidate already matches the rightmost step. Earlier steps must
+    // match distinct ancestors, in order, within the same tree.
+    private func MatchesAncestors(steps: ArrayList<HtmlSelectorStep>, candidate: int) -> bool {
+        var index = steps.Count - 2
+        var ancestor = candidate
+        while index >= 0 {
+            ancestor = tree.Storage.Parent(ancestor)
+            if ancestor < 0 { return false }
+            if steps[index].Matches(tree.Storage, ancestor) { index -= 1 }
+        }
+        return true
+    }
+
+    func Matches(selector: string) -> Result<bool, HtmlSelectorError> {
+        let steps = HtmlSelectorReader(selector).Read()?
+        let last = steps[steps.Count - 1]
+        return Ok(last.Matches(tree.Storage, row) && MatchesAncestors(steps, row))
+    }
+
     func Closest(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError> {
         let steps = HtmlSelectorReader(selector).Read()?
-        var index = steps.Count - 1
-        var ancestor = row
-        var candidate = -1
-        // Match the rightmost step first. Any prefix that could qualify a more
-        // distant candidate also qualifies this nearest one on the same chain.
-        while ancestor >= 0 {
-            if steps[index].Matches(tree.Storage, ancestor) {
-                if candidate < 0 { candidate = ancestor }
-                if index == 0 {
-                    if candidate == row { return Ok(Some(self)) }
-                    return Ok(Some(HtmlElementFactory.Typed(tree, candidate)))
-                }
-                index -= 1
+        let last = steps[steps.Count - 1]
+        var candidate = row
+        while candidate >= 0 {
+            if last.Matches(tree.Storage, candidate) {
+                // A more distant candidate has only a subset of these ancestors.
+                if !MatchesAncestors(steps, candidate) { return Ok(None) }
+                if candidate == row { return Ok(Some(self)) }
+                return Ok(Some(HtmlElementFactory.Typed(tree, candidate)))
             }
-            ancestor = tree.Storage.Parent(ancestor)
+            candidate = tree.Storage.Parent(candidate)
         }
         return Ok(None)
     }

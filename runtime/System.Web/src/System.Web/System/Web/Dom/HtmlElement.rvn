@@ -40,6 +40,8 @@ public sealed interface HtmlElement : HtmlNode permits HtmlElementView {
     func Elements(name: string? = null) -> Sequence<HtmlElement>
     /// Returns descendant elements in document order, optionally filtered by tag.
     func Descendants(name: string? = null) -> Sequence<HtmlElement>
+    /// Reports whether this element matches the selector, using its ancestors for earlier steps.
+    func Matches(selector: string) -> Result<bool, HtmlSelectorError>
     /// Returns this element or its nearest matching ancestor, including the tree root.
     func Closest(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError>
     /// Finds the first matching descendant. The receiver can match an ancestor step.

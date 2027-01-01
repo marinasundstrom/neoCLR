@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Added `HtmlElement.Matches(selector)` to check the current element against a selector using the same ancestor matching as `Closest`.
+
 - Added `HtmlElement.Closest(selector)` to find the nearest match starting at the element itself and following its ancestors.
 
 - Added exact attribute-value matching to HTML DOM selectors, including compound queries such as `option[value="lb"][selected]`.

@@ -107,3 +107,27 @@ func `Closest stays on the ancestor chain and respects detached roots`() -> Resu
     }
     return Assert.Equal(6, error.Offset)
 }
+
+[Test]
+func `Matches checks the receiver against the final selector step`() -> Result<unit, TestFailure> {
+    let page = HtmlDocument.Parse("<form><select id='unit'><optgroup><option value='lb' selected>pound</option></optgroup></select></form>")!
+    let option = page.QuerySelector("option")!!
+    Assert.True(option.Matches("form #unit option[value='lb'][selected]")!, "The option and its ancestors match")?
+    Assert.True(!option.Matches("#unit")!, "A matching ancestor alone is insufficient")?
+    Assert.True(!page.Root.Matches("option")!, "A matching descendant alone is insufficient")?
+    Assert.True(!option.Matches("option option")!, "The receiver cannot satisfy its own ancestor step")?
+    return Assert.True(page.Root.Matches("form")!, "The root can match itself")
+}
+
+[Test]
+func `Matches respects detached ancestry and reports invalid selectors`() -> Result<unit, TestFailure> {
+    let page = HtmlDocument.Parse("<form><select><option>kg</option></select></form>")!
+    let select = page.QuerySelector("select")!!
+    let option = select.Detach().Element("option")!
+    Assert.True(option.Matches("select option")!, "The detached select is an ancestor")?
+    Assert.True(!option.Matches("form option")!, "The original form is outside the tree")?
+    let Failure(error) = option.Matches("form!") else {
+        return Failure(TestFailure("Malformed selector", "selector error", "success"))
+    }
+    return Assert.Equal(4, error.Offset)
+}

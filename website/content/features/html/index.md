@@ -127,4 +127,6 @@ func OnlyPoundsSelected(document: HtmlDocument) -> bool {
 
 **What stays alive?** The parser reads the whole document up front. A lazy traversal or option collection keeps the source tree available for iteration. A collected result holds its matching element views, and even one view keeps the source tree alive for navigation. If a form test only needs a yes-or-no answer, return the boolean as above. If a component needs to keep the option and its contents after releasing the page, `option.Detach()` copies that subtree into independent storage. [Shipping form test](/features/neo-web/#test-the-rendered-shipping-quote-form) · [DOM API reference](/docs/api/System/Web/Dom/index.html)
 
+If you already hold an option, `option.Matches("option[value='lb'][selected]")` checks whether that option is a marked pound option.
+
 From a selected option, `option.ParentElement` returns the containing element, such as a `select` or `optgroup`. To find the select across an optional group, use `option.Closest("select")`. Use `option.Closest("form")` to find the enclosing form. Both check the option itself first and stop at the current tree’s root. Text nodes also expose their immediate parent. The document root’s `ParentNode` is the owning `HtmlDocument`. A standalone or detached root has no parent.
