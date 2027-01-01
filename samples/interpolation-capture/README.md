@@ -18,14 +18,20 @@ Each render applies `N2` to those same values using the supplied culture.
 
 [Runnable .NET sample](https://github.com/marinasundstrom/raven/blob/main/samples/strings/string-interpolation-capture.rav) · [Runnable neoCLR sample](Main.rvn)
 
-Run the neoCLR project with a development Raven compiler that includes native emission.
-Set `NeoClrBundleRoot` to the matching development bundle and run from this directory.
+With the development SDK on your path, run the project from this directory.
 
 ```sh
-rvnc neoclr --project InterpolationCapture.rvnproj --run "$(command -v neoclr)" --execution interpreter
+neo run
 ```
 
-Use `--execution jit` for the JIT. Both neoCLR engines print the following output.
+For the interpreter, build the assembly and give its calendar checks a larger instruction budget:
+
+```sh
+neo build
+neoclr --interpreter bin/neoclr/InterpolationCapture.dll --instructions 100000000
+```
+
+Both neoCLR engines print the following output.
 
 ```text
 After capture: 2 reads

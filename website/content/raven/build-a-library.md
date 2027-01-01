@@ -1,6 +1,6 @@
 # Build a Raven library
 
-Package a public Raven type in `ParcelTools.dll` so another app can call it. Start in a shell configured for the [Preview 25 SDK](../try/#development).
+Package a public Raven type in `ParcelTools.dll` so another app can call it. These commands use the development SDK. With [Preview 25](../try/#development), use `rvnc neoclr --project ParcelTools.rvnproj` to build the library.
 
 ## Write the library
 
@@ -33,10 +33,10 @@ Save `ParcelTools.rvnproj` beside the source file. Set the output type to `Libra
 </Project>
 ```
 
-Run the Raven compiler from the `ParcelTools` directory:
+Build from the `ParcelTools` directory:
 
 ```sh
-rvnc neoclr --project ParcelTools.rvnproj
+neo build
 ```
 
 The compiler writes `bin/neoclr/ParcelTools.dll`. You can give that assembly and its private dependencies to a developer who wants to [reference the DLL](project-references.md#reference-a-third-party-dll).
@@ -62,12 +62,10 @@ func Main() {
 }
 ```
 
-From `Trip`, build the app and its library, then run from the output directory:
+From `Trip`, run the project. Raven builds the referenced library before the app:
 
 ```sh
-rvnc neoclr --project Trip.rvnproj
-cd bin/neoclr
-neoclr run Trip.dll
+neo run
 ```
 
-The app prints `1000`. Raven placed `ParcelTools.dll` and `Trip.deps.json` beside `Trip.dll`. You can [move the complete output directory](project-references.md#run-from-a-relocated-directory) and run the same command there.
+The app prints `1000`. With Preview 25, use `rvnc neoclr --project Trip.rvnproj` followed by `neoclr run bin/neoclr/Trip.dll`. Raven placed `ParcelTools.dll` and `Trip.deps.json` beside `Trip.dll`. You can [move the complete output directory](project-references.md#run-from-a-relocated-directory) and launch the copy with `neo Trip.dll` (`neoclr run Trip.dll` in Preview 25).

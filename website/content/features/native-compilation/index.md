@@ -21,14 +21,14 @@ compilation happens and which tools the person running the program needs.
 The Echo sample prints its command-line arguments. With a current development SDK, Raven builds the managed executable. Use the path printed by the compiler in the following commands. [Echo source and project](https://github.com/marinasundstrom/neoCLR/tree/main/samples/cli-arguments)
 
 ```sh
-rvnc neoclr --project Echo.rvnproj
-neoclr run bin/neoclr/Echo.dll -- "hello world" café
-neoclr run --interpreter bin/neoclr/Echo.dll -- "hello world" café
+neo build
+neo bin/neoclr/Echo.dll -- "hello world" café
+neoclr --interpreter bin/neoclr/Echo.dll -- "hello world" café
 ```
 
 The first run uses the JIT. The second runs the same assembly through the interpreter. Everything after `--` goes to the application. An echo program that prints one argument per line will print `hello world` and `café` on separate lines.
 
-Both engines find shared framework assemblies through `lib/bundle.json` in the installed SDK. Supply a private assembly with `--module path/to/Library.dll`. The application output folder can contain just the executable when all its dependencies are supplied by the SDK.
+Both engines find shared framework assemblies through `lib/bundle.json` in the installed SDK. Raven stages private libraries beside the assembly and records them in the [dependency manifest](/raven/project-references.html#run-from-a-relocated-directory).
 
 To publish on an Apple silicon Mac, install the matching native build kit and Xcode command-line tools. Set `NEOCLR_NATIVE_BUILD_KIT` to the kit directory if installed separately.
 
@@ -40,7 +40,7 @@ bin/neoclr/publish/osx-arm64/Echo "hello world" café
 With an AOT-enabled x64 development SDK, publish the same assembly on GNU/Linux with `neoclr publish -r linux-x64 bin/neoclr/Echo.dll` or in a Windows x64 MSVC developer shell with `neoclr publish -r win-x64 bin/neoclr/Echo.dll`. Run `Echo` or `Echo.exe` from the corresponding `publish/<RID>` directory. Use `-o <directory>` to choose another destination. The published Preview 25 x64 SDKs provide JIT and interpreter execution.
 [Build kit instructions and Windows workflow](https://github.com/marinasundstrom/neoCLR/blob/main/docs/native-poc-bundle.md)
 
-For a long development session, `neoclr run App.dll --instructions 500000000` raises the JIT instruction budget. The default is 100 million instructions shared by the whole application invocation. A published native service has no VM instruction budget.
+For a long development session, `neoclr App.dll --instructions 500000000` raises the JIT instruction budget. The default is 100 million instructions shared by the whole application invocation. A published native service has no VM instruction budget.
 
 ## Keep application code asynchronous
 
@@ -82,7 +82,7 @@ flows can supply some requirements automatically. The current development CLI ac
 
 ## JIT execution
 
-In a current macOS ARM64 development bundle, run `neoclr run app.dll` to start the JIT. It verifies the supplied assemblies before entry and prepares application methods when execution reaches them. Use `--execution closed-jit` to compare a fully linked native workload. Compare first response and warm requests separately in the [Shipping benchmarks](/benchmarks/lazy-jit/). Published previews retain the execution policy shipped with each release.
+In a current macOS ARM64 development bundle, run `neoclr app.dll` to start the JIT. It verifies the supplied assemblies before entry and prepares application methods when execution reaches them. Use `--execution closed-jit` to compare a fully linked native workload. Compare first response and warm requests separately in the [Shipping benchmarks](/benchmarks/lazy-jit/). Published previews retain the execution policy shipped with each release.
 
 <a id="development-default-method-inlining"></a>
 <a id="default-method-inlining"></a>

@@ -23,14 +23,13 @@ starts the listener and keeps the application running. The `?` operators let
 `Main` report a startup failure through [`Error`](xref:T:System.Error).
 
 [Download the web samples](/samples/neo-web.zip) and open the `hello` directory.
-With `NeoClrBundleRoot` set to the absolute path of your macOS ARM64 SDK, build
-and start the program in that directory:
+With the development SDK on your path, build and start the project:
 
 ```sh
-python3 run.py
+neo run
 ```
 
-The sample’s `appsettings.toml` selects port 8080. In another terminal, try:
+With Preview 25 on macOS ARM64, set `NeoClrBundleRoot` as shown in the [installation guide](/try/#development) and use `python3 run.py` instead. The sample’s `appsettings.toml` selects port 8080. In another terminal, try:
 
 ```sh
 curl -H 'Accept: text/plain' http://127.0.0.1:8080/hello/Ada

@@ -41,8 +41,9 @@ $env:Path = "$env:NeoClrBundleRoot/bin;$env:NeoClrBundleRoot/sdk/bin;$env:Path"
 ```
 
 <a id="run"></a>
+<a id="run-your-first-program"></a>
 
-## Run your first program
+## Run Echo with Preview 25
 
 From the same directory, compile the bundled Echo project, then pass two arguments after `--`:
 
@@ -61,6 +62,23 @@ café
 To start your own project, follow [Use a library in a Raven application](../raven/project-references.md).
 
 Add `--interpreter` immediately after `run` to run the same assembly with the interpreter. The macOS kit also supports [publishing a native console executable](/features/native-compilation/#build-once-then-run-or-publish).
+
+## Run Echo with the development SDK
+
+If you have the development SDK’s `bin` directory on your path, open the bundled `samples/cli-arguments` directory. Run the project and pass two arguments to Echo:
+
+```sh
+neo run -- "two words" café
+```
+
+Echo prints `two words` and `café` on separate lines. To build once and run the compiled application again with a different argument:
+
+```sh
+neo build
+neo bin/neoclr/Echo.dll -- encore
+```
+
+This time Echo prints `encore`. For an app with dependencies, see [Create a Raven app and reference libraries](../raven/project-references.md).
 
 <a id="explore"></a>
 <a id="limits"></a>

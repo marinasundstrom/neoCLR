@@ -1,6 +1,12 @@
-# Publish the Neo Web greeting
+# Run and publish the Neo Web greeting
 
-The greeting takes a name from the request path and returns plain text.
+With the development SDK on your path, start the project from this directory:
+
+```sh
+neo run
+```
+
+Open `http://127.0.0.1:8080/hello/Ada` to see `Hello, Ada!`. Press Ctrl-C to stop the server.
 
 ## Linux x64
 

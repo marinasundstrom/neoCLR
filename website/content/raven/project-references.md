@@ -1,6 +1,6 @@
 # Create a Raven app and reference libraries
 
-Use the Raven compiler to build a console app that converts 36 km/h to metres per second. It uses Neo Units from the [installed neoCLR SDK](../try/#development).
+Use the Raven compiler to build a console app that converts 36 km/h to metres per second. It uses Neo Units from the installed SDK. The commands below use the development SDK. With [Preview 25](../try/#run), build with `rvnc neoclr --project Trip.rvnproj` and run with `neoclr run bin/neoclr/Trip.dll`.
 
 ## Create the app
 
@@ -36,8 +36,7 @@ Beside it, create `Trip.rvnproj`. The SDK import selects the neoCLR target and s
 From `Trip`, build and run the app:
 
 ```sh
-rvnc neoclr --project Trip.rvnproj --no-build-references
-neoclr run bin/neoclr/Trip.dll
+neo run
 ```
 
 The output is `10 m/s`. For other conversions and display formats, see [Units of measurement](../features/units/).
@@ -69,7 +68,7 @@ Place the `ParcelTools` project beside the `Trip` directory. Add this item group
 </ItemGroup>
 ```
 
-From `Trip`, run `rvnc neoclr --project Trip.rvnproj`. Raven builds the library and stages its DLL in the app output.
+From `Trip`, run `neo build`. Raven builds the library and stages its DLL in the app output.
 
 ### Reference a third-party DLL
 
@@ -85,7 +84,7 @@ Put `ParcelTools.dll` in `Trip/lib/` and use this item group for the dependency:
 </ItemGroup>
 ```
 
-If the DLL references other private assemblies, put those DLLs beside it in `lib/`. From `Trip`, run `rvnc neoclr --project Trip.rvnproj --no-build-references`.
+If the DLL references other private assemblies, put those DLLs beside it in `lib/`. Run `neo build` from `Trip` to stage the private dependencies.
 
 <a id="run-from-a-relocated-directory-development-sdk"></a>
 
@@ -94,9 +93,9 @@ If the DLL references other private assemblies, put those DLLs beside it in `lib
 For either reference form, copy the **entire** `Trip/bin/neoclr` directory to a new location. It contains `Trip.dll`, the private libraries and `Trip.deps.json`. Open a terminal in the copy and run:
 
 ```sh
-neoclr run Trip.dll
+neo Trip.dll
 ```
 
-You should see `10 m/s` and `1000` on separate lines. The manifest locates the private libraries relative to the app. Neo Units and the other shared framework libraries come from the installed SDK. To use the interpreter, run `neoclr run --interpreter Trip.dll`.
+You should see `10 m/s` and `1000` on separate lines. The manifest locates the private libraries relative to the app. Neo Units and the other shared framework libraries come from the installed SDK. To use the interpreter, run `neoclr --interpreter Trip.dll`. In Preview 25, launch the copy with `neoclr run Trip.dll`.
 
 If you are upgrading from Preview 24, rebuild the app with the Preview 25 compiler to produce the manifest and stage its dependencies.
