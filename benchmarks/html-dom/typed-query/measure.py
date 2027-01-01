@@ -16,6 +16,7 @@ METHODS = ("Descendants<T>", "QuerySelector", "Options", "DefaultSelectedOptions
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--selector-reuse", action="store_true", help="Compare string and parsed lookups, and time parsing alone")
     parser.add_argument("--execution", choices=("interpreter", "jit", "demand-jit"), default="interpreter")
     parser.add_argument("--probe", nargs=3, type=Path, metavar=("CLI", "CODEGEN", "HOST"),
                         help="Demand-capable runtime and raised-budget compiler from ../retention")
@@ -24,6 +25,7 @@ def main():
     args = parser.parse_args()
     if (args.execution == "demand-jit") != bool(args.probe):
         parser.error("Use --probe with --execution demand-jit")
+    methods = ("string", "parsed", "parse-only") if args.selector_reuse else METHODS
     sdk = Path(os.environ["NeoClrBundleRoot"]).resolve()
     lib = sdk / "lib"
     data = fixture(args.extra)
@@ -32,7 +34,8 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         for name in ("TypedQuery.rvnproj", "Main.rvn", "Counters.rvn"):
-            shutil.copyfile(HERE / name, work / name)
+            source = "SelectorReuse.rvn" if args.selector_reuse and name == "Main.rvn" else name
+            shutil.copyfile(HERE / source, work / name)
         if args.execution != "interpreter":
             # The SDK JIT binds explicit collection but lacks the cumulative object counter.
             (work / "Counters.rvn").write_text(
@@ -59,10 +62,12 @@ def main():
             result = subprocess.run(command, cwd=work, text=True, stdout=subprocess.PIPE, check=True)
             rows = list(csv.reader(result.stdout.splitlines()))
             expected = [(r, (r + step) % len(METHODS)) for r in range(1, 9) for step in range(len(METHODS))]
+            if args.selector_reuse:
+                expected = [(r, m) for r in range(1, 9) for m in (r % 2, (r + 1) % 2, 2)]
             if [(int(r), int(m)) for r, m, _, _ in rows] != expected:
                 raise RuntimeError("Incomplete benchmark output")
             for rnd, mode, ticks, objects in rows:
-                writer.writerow([args.extra + 2, len(data), process, rnd, METHODS[int(mode)], ticks,
+                writer.writerow([args.extra + 2, len(data), process, rnd, methods[int(mode)], ticks,
                                  objects if args.execution == "interpreter" else ""])
             sys.stdout.flush()
 

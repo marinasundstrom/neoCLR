@@ -30,6 +30,24 @@ Compared with filtering `Options` in the same run, the median lookup took 28.1% 
 
 [Demand JIT samples](demand-jit.csv) · [SDK closed-world JIT samples](jit.csv) · [Interpreter samples](interpreter.csv)
 
+## Passing a string or reusing a parsed selector
+
+This comparison uses the `System.Web` assembly from `fc350b543` (SHA-256 prefix `b1e4c595c6b3`). Both overloads search the same menu for `option[selected]`. The selected `lb` is the last of 1,026 options. Parsing the form, finding the menu, and preparing the reusable selector happen once per process before timing.
+
+Each of three fresh processes warms both lookups, then times eight pairs, alternating which overload runs first. After each pair a separate interval times one parse, and its result is checked outside that interval. Explicit GC precedes every sample. Every lookup is checked for value `lb` and label `pound`. The table gives medians over 24 samples per engine. Paired saving is the string lookup time minus the reused lookup time in the same round. The middle 50% shows the spread of those differences.
+
+| Engine | String lookup (ms) | Reused lookup (ms) | Paired saving (ms) | Middle 50% of paired savings (ms) | Parse only (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| demand-jit | 926.445 | 946.988 | +3.070 | -34.631 to +19.923 | 4.4010 |
+| jit | 36.034 | 35.877 | -0.069 | -1.014 to +0.533 | 0.2760 |
+| interpreter | 750.059 | 748.561 | +15.140 | -33.137 to +25.197 | 3.8006 |
+
+The interpreter reported 2,069 tracked managed objects for the string call and 2,056 for the parsed call in every sample. Preparing the selector once allocated 13 objects, exactly the difference per subsequent lookup. Across N lookups the net saving is 13 × (N − 1) tracked objects for this selector. Both overloads still traverse the whole menu. The paired differences are sensitive to variation in that scan. The parse-only column measures the work avoided per repeat directly. These runs measure allocation counts on the interpreter only.
+
+[Demand JIT samples](reuse-demand-jit.csv) · [SDK closed-world JIT samples](reuse-jit.csv) · [Interpreter samples](reuse-interpreter.csv)
+
+Add `--selector-reuse` to each command below to run this comparison with an SDK containing `HtmlSelector.Parse`.
+
 ## Reproduce
 
 From this directory, set `NeoClrBundleRoot` to a development SDK containing the typed queries, `DefaultSelectedOptions` and the inherited-interface constraint fix. The runner compiles the guest in a temporary directory. The first two commands use the measured SDK’s interpreter and closed-world JIT. For demand JIT use the demand-capable CLI and raised-budget compiler described in the [retention benchmark](../retention/README.md).
@@ -40,4 +58,4 @@ python3 measure.py --execution jit
 python3 measure.py --execution demand-jit --probe "$cli" "$instrumented_codegen" "$host"
 ```
 
-Measured against the System.Web sources in this slice. SHA-256 prefixes identify the System.Web assembly (`05b1f6988b8a`), SDK CLI (`cc643ea5fc0a`), SDK codegen (`11ffc4fa0800`), demand CLI (`3340f3d6e1ed`), raised-budget demand codegen (`5d7bd7ee4cd9`) and shared JIT host (`29c475a2e3ee`). The demand compiler uses the retention benchmark’s explicit-sweep instrumentation. Compare methods within each configuration.
+The original four-method comparison measured the System.Web sources at `e1fc1e3db`. SHA-256 prefixes identify the System.Web assembly (`05b1f6988b8a`), SDK CLI (`cc643ea5fc0a`), SDK codegen (`11ffc4fa0800`), demand CLI (`3340f3d6e1ed`), raised-budget demand codegen (`5d7bd7ee4cd9`) and shared JIT host (`29c475a2e3ee`). The demand compiler uses the retention benchmark’s explicit-sweep instrumentation. Compare methods within each configuration.

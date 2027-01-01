@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Compared string and reusable selector lookups on the large Shipping form, including isolated selector parsing time and interpreter allocation counts.
+
 - Added reusable `HtmlSelector` patterns for document and element queries, matching, and closest-ancestor lookup.
 
 - Added `HtmlElement.Matches(selector)` to check the current element against a selector using the same ancestor matching as `Closest`.
