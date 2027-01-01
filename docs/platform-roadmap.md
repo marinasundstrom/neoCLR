@@ -16,6 +16,8 @@ The following five priorities set the direction for the next version (author dec
 
 Development SDK project commands prefer `raven.toml` and fall back to a single XML project. The [Shipping guide](../website/content/raven/toml-projects.md) demonstrates both selection and the explicit override.
 
+The [package-system direction](design/package-system.md) starts with local distribution and locked restore shared by TOML and MSBuild projects.
+
 Raven workspace integration validated a version-pinned Neo.Web application on the macOS ARM64 Preview 25 interpreter using both TOML and MSBuild XML. [SDK resolution](raven-msbuild.md#development-workspace-manifests)
 
 One proposed demonstration connects the CLI, UI and Hot Reload: launch a small app with `neo run`, change a value using the UI, edit its rendering code, and observe the updated display with the value preserved. The UI backend, supported edit set and implementation order remain open. A native console sample can qualify AOT independently of the UI backend.

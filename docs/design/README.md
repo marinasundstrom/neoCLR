@@ -12,6 +12,7 @@ See the [original proposals](../proposals/README.md) for the supplied source mat
 - [Platform roadmap: themed milestones and sample products](../platform-roadmap.md)
 - [HTTP application POC: first milestone details](../http-poc-roadmap.md)
 - [Neo CLI proposal and migration from Preview 25](neo-cli.md)
+- [neoCLR package system and local restore milestone](package-system.md)
 - [Child process API proposal](process-api.md)
 - [Runtime library API design](../api-design.md)
 - [Familiar concepts, deliberate platform contracts](../api-policy.md)

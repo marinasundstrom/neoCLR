@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Recorded the proposed [neoCLR package system](docs/design/package-system.md), including independent package, assembly and module identities and the first local restore milestone.
+
 - `neo build` and `neo run` discover `raven.toml` first and accept an explicit project path. Ordinary samples include manifests alongside their Preview 25 XML projects. See the [Shipping example and format guide](website/content/raven/toml-projects.md).
 
 - Native class-library catalogs declare their package version for Raven TOML and XML workspace projects. [SDK resolution and Preview 25 validation](docs/raven-msbuild.md#development-workspace-manifests)
