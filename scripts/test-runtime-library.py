@@ -544,6 +544,8 @@ HTTP_METHOD_VALUES_NAMES = [
     'NeoClr.RuntimeTests.HTTP URI request factories support custom methods and empty content',
 ]
 HTML_NAMES = [
+    'NeoClr.RuntimeTests.Typed child queries skip text and nested matches',
+    'NeoClr.RuntimeTests.Typed descendants traverse a subtree in order with independent iterators',
     'NeoClr.RuntimeTests.Select options include direct and grouped options in order',
     'NeoClr.RuntimeTests.Indented HTML preserves inline boundaries mixed text and preformatted descendants',
     'NeoClr.RuntimeTests.A streamed HTML root waits for later text before indenting children',

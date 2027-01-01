@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Added typed HTML DOM traversal. `Element<T>()` finds the first matching child, and `Elements<T>()` and `Descendants<T>()` enumerate matching elements on demand. Native metadata now recognizes imported classes that satisfy an interface constraint through their base class.
+
 - Added typed select options and default selection to the HTML DOM. Shipping checks that the pound option alone is selected in the rendered form.
 
 - HTML and XML tree writers now indent structural children by default. Callers can choose spaces per level or compact output while preserving mixed content and significant whitespace.

@@ -1,0 +1,77 @@
+module System.Web.Dom
+
+import System.*
+import System.Collections.*
+import System.Optional.*
+
+/// Type-filtered traversal of an HTML element's subtree.
+public extension HtmlElementQueries for HtmlElement {
+    /// Returns the first direct child assignable to T.
+    func Element<T>() -> Optional<T> where T: HtmlElement {
+        let view = (HtmlElementView)self
+        let iterator = HtmlTypedElementIterator<T>(view.tree, view.row, false)
+        if iterator.MoveNext() { return Some(iterator.Current) }
+        return None
+    }
+
+    /// Lazily enumerates direct children assignable to T in document order.
+    func Elements<T>() -> Iterable<T> where T: HtmlElement {
+        let view = (HtmlElementView)self
+        return HtmlTypedElements<T>(view.tree, view.row, false)
+    }
+
+    /// Lazily enumerates descendants assignable to T in document order, excluding this element.
+    func Descendants<T>() -> Iterable<T> where T: HtmlElement {
+        let view = (HtmlElementView)self
+        return HtmlTypedElements<T>(view.tree, view.row, true)
+    }
+}
+
+internal class HtmlTypedElements<T> : Iterable<T> where T: HtmlElement {
+    private val tree: HtmlDomTree
+    private val root: int
+    private val recursive: bool
+
+    init(tree: HtmlDomTree, root: int, recursive: bool) {
+        self.tree = tree
+        self.root = root
+        self.recursive = recursive
+    }
+
+    func GetIterator() -> Iterator<T> => HtmlTypedElementIterator<T>(tree, root, recursive)
+}
+
+internal class HtmlTypedElementIterator<T> : Iterator<T> where T: HtmlElement {
+    private val tree: HtmlDomTree
+    private val end: int
+    private val recursive: bool
+    private var next: int
+    private var current: Optional<T> = None
+
+    init(tree: HtmlDomTree, root: int, recursive: bool) {
+        self.tree = tree
+        self.recursive = recursive
+        next = root + 1
+        end = tree.Storage.End(root)
+    }
+
+    func MoveNext() -> bool {
+        while next < end {
+            let row = next
+            next = if recursive { row + 1 } else { tree.Storage.End(row) }
+            if tree.Storage.IsElement(row) && HtmlElementFactory.Typed(tree, row) is T element {
+                current = Some(element)
+                return true
+            }
+        }
+        current = None
+        return false
+    }
+
+    val Current: T => current!
+
+    func Dispose() {
+        next = end
+        current = None
+    }
+}

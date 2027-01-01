@@ -139,6 +139,7 @@ public sealed partial class AssemblyBuilder
             if (!seen.Add(current)) continue;
             if (current.Equals(target) || definitionsOnly && InterfaceDefinition(current).Equals(InterfaceDefinition(target))) return true;
             if (seen.Count > 4096) throw new InvalidDataException("interface conversion graph exceeds limit");
+            if (DeclaredClassBase(current) is { } baseClass) pending.Push(baseClass);
             if (authoredInterfaceBases.TryGetValue(InterfaceDefinition(current), out var bases))
                 foreach (var parent in bases)
                 {

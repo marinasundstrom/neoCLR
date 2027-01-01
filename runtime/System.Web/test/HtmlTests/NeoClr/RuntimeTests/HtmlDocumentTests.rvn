@@ -79,3 +79,39 @@ func `Select options include direct and grouped options in order`() -> Result<un
     Assert.Equal("BC", selected)?
     return Assert.Equal(0, HtmlSelectElement().Options.Count)
 }
+
+[Test]
+func `Typed child queries skip text and nested matches`() -> Result<unit, TestFailure> {
+    let root = HtmlDocument.Parse("<div>text<section><p>nested</p></section><p>A</p><p>B</p><custom-tag></custom-tag></div>")!.Root
+    let Some(paragraph) = root.Element<HtmlParagraphElement>() else { return Failure(TestFailure("First paragraph", "A", "absent")) }
+    Assert.Equal("A", paragraph.Value)?
+    Assert.Equal("custom-tag", root.Element<HtmlUnknownElement>()!.Name)?
+    Assert.True(root.Element<HtmlSelectElement>() is None, "Missing child type")?
+    var labels = ""
+    for paragraph in root.Elements<HtmlParagraphElement>() { labels += paragraph.Value }
+    Assert.Equal("AB", labels)?
+    var names = ""
+    for child in root.Elements<HtmlElement>() { names += child.Name + " " }
+    return Assert.Equal("section p p custom-tag ", names)
+}
+
+[Test]
+func `Typed descendants traverse a subtree in order with independent iterators`() -> Result<unit, TestFailure> {
+    let root = HtmlDocument.Parse("<div><div id='a'><p></p><div id='b'></div></div><div id='c'></div></div>")!.Root
+    let matches = root.Descendants<HtmlDivElement>()
+    let first = matches.GetIterator()
+    let second = matches.GetIterator()
+    Assert.True(first.MoveNext() && second.MoveNext(), "Each iteration starts at the first descendant")?
+    Assert.Equal("a", first.Current.AttributeValue("id")!)?
+    Assert.True(first.MoveNext(), "Nested div follows its parent")?
+    Assert.Equal("b", first.Current.AttributeValue("id")!)?
+    Assert.Equal("a", second.Current.AttributeValue("id")!)?
+    first.Dispose()
+    var ids = ""
+    for div in matches { ids += div.AttributeValue("id")! }
+    Assert.Equal("abc", ids)?
+    let nested = second.Current
+    var subtree = ""
+    for div in nested.Descendants<HtmlDivElement>() { subtree += div.AttributeValue("id")! }
+    return Assert.Equal("b", subtree)
+}

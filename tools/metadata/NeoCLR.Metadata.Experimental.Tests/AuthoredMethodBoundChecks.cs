@@ -36,6 +36,12 @@ internal static class AuthoredMethodBoundChecks
         closed.GetILGenerator().LoadArgument(0);
         closed.GetILGenerator().Return();
         _ = closed.MakeGenericInstance(date);
+        var baseClass = app.CreateTypeReference(dependency, core, hash, "Example", "Base");
+        var derivedClass = app.CreateTypeReference(dependency, core, hash, "Example", "Derived");
+        app.AddInterfaceConversion(baseClass, parser.MakeGenericInstance(PrimitiveType.Int32));
+        app.DeclareClassBase(derivedClass, baseClass);
+        _ = closed.MakeGenericInstance(derivedClass);
+        Reject<ArgumentException>(() => reader.MakeGenericInstance(derivedClass, PrimitiveType.String));
         var other = app.CreateValueTypeReference(dependency, core, hash, "Example", "Other");
         app.AddInterfaceConversion(other, parser.MakeGenericInstance(PrimitiveType.String));
         Reject<ArgumentException>(() => closed.MakeGenericInstance(other));

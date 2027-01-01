@@ -965,6 +965,9 @@ Call `element.Detach()` to retain that element and its contents independently of
 
 `document.GetElementById(id)` searches the root and its descendants for the first exact, case-sensitive ID. An empty or missing ID returns `None`. Use `element.Descendants()` to visit all nested elements in document order or `element.Descendants("option")` to select by tag name. Both forms exclude the starting element.
 
+Use `element.Element<HtmlSelectElement>()` to find the first direct child of that type. `Elements<T>()` visits direct children and `Descendants<T>()` visits the whole subtree below the receiver. Both return lazy iterables in document order. Each iteration starts a fresh traversal. All three methods accept types assignable to `HtmlElement`.
+
+
 Use `QuerySelector(".result strong")` for the first matching element and `QuerySelectorAll("select option[selected]")` for a snapshot of all matches in document order. A valid query with no matches returns `Ok(None)` or an empty sequence. An invalid or unsupported query returns `HtmlSelectorError` with its UTF-8 byte offset and a diagnostic message.
 
 Selectors support tag names, `*`, `#id`, `.class`, `[attribute]`, combinations on one element, and descendant steps separated by ASCII whitespace. Identifiers start with an ASCII letter or underscore and can also contain digits and hyphens after the first character. Class and ID values are case-sensitive. Document queries include the root. Element queries search within the receiver’s subtree. The receiver can satisfy an ancestor step, and only its descendants are returned.
