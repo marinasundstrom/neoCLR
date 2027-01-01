@@ -23,6 +23,8 @@ Under the default framework policy, framework methods execute in the source tier
 
 The Linux candidate required about 8% less CPU per eight-client quote. In a separate warm eight-client batch, `perf record -F 199 -e cpu-clock:u` sampled the actual server process. Frame and heap array accounting together accounted for 14.5% of baseline JIT leaf samples and 14.1% of candidate samples. These are plausible next targets for reducing CPU per request while preserving the live-array limits. Native spent 69.5% of leaf samples in `block_valid` and 11.8% in `validated_bases`. These percentages describe different executables; they do not measure the effect of removing a function. [Top sampled symbols](linux-perf.txt) · [Linux runner](https://github.com/marinasundstrom/neoCLR/actions/runs/53185683144)
 
+The [Linux array accounting audit](array-accounting.md) measures which frame and heap contributions can be reused across checks on the same workload.
+
 ## Scaling control
 
 A separate Linux runner gave the candidate four logical CPUs. Two warmed Shipping processes shared the same PostgreSQL database. The harness assigned all eight clients to one process, then four clients to each, then repeated in reverse order. Every client sent six sequential requests. All 192 quotes verified.

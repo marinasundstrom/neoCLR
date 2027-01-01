@@ -1,0 +1,428 @@
+{
+  "runtimeRevision": "1d2816d445caac60ee67db9b3685fbab9c147433",
+  "applicationSha256": "4985c6ae7712d67036f38107ec5c42d6b6b8039bfc80f3c2c20e9142aaf66422",
+  "quoteBodySha256": "20c23bd466c3973a013651d08be1f88cd14ddb86bc5e5a7b0a70c789e1adc185",
+  "runs": [
+    {
+      "role": "observe",
+      "runId": 53189132556,
+      "warmupQuotes": 8,
+      "windows": [
+        {
+          "clients": 0,
+          "quotes": 0,
+          "counts": {
+            "frame_checks": 8029,
+            "active_frames": 41795,
+            "parked_frames": 48174,
+            "slot_rebuilds": 615,
+            "frame_slot_reads": 3936,
+            "construction_cells": 1564,
+            "stack_values": 17149,
+            "cached_zero_empty_frames": 74224,
+            "parked_stack_values": 8029,
+            "frame_same_total": 8029,
+            "frame_zero_total": 8029,
+            "heap_checks": 7924,
+            "heap_rebuilds": 64,
+            "heap_cell_visits": 75385,
+            "heap_missing_cell_summaries": 64,
+            "heap_nonzero_cells": 12619,
+            "heap_same_rebuilt_total": 38,
+            "collections_removing_objects": 0,
+            "removed_objects": 0,
+            "heap_dirty_buckets": 64,
+            "heap_live_buckets": 4096,
+            "heap_rebuilds_no_missing": 0
+          }
+        },
+        {
+          "clients": 1,
+          "quotes": 24,
+          "counts": {
+            "frame_checks": 11810005,
+            "active_frames": 146057166,
+            "parked_frames": 83409550,
+            "slot_rebuilds": 590645,
+            "frame_slot_reads": 2972334,
+            "construction_cells": 1174388,
+            "stack_values": 37653159,
+            "cached_zero_empty_frames": 200146609,
+            "parked_stack_values": 11810005,
+            "frame_same_total": 11810005,
+            "frame_zero_total": 11810005,
+            "heap_checks": 11798540,
+            "heap_rebuilds": 23824,
+            "heap_cell_visits": 40304850,
+            "heap_missing_cell_summaries": 23816,
+            "heap_nonzero_cells": 7970762,
+            "heap_same_rebuilt_total": 13687,
+            "collections_removing_objects": 16,
+            "removed_objects": 18030,
+            "heap_dirty_buckets": 23816,
+            "heap_live_buckets": 1524736,
+            "heap_rebuilds_no_missing": 8
+          }
+        },
+        {
+          "clients": 8,
+          "quotes": 24,
+          "counts": {
+            "frame_checks": 11766429,
+            "active_frames": 145817766,
+            "parked_frames": 321530586,
+            "slot_rebuilds": 586906,
+            "frame_slot_reads": 2950607,
+            "construction_cells": 1166414,
+            "stack_values": 37570094,
+            "cached_zero_empty_frames": 438104357,
+            "parked_stack_values": 11766429,
+            "frame_same_total": 11766429,
+            "frame_zero_total": 11766429,
+            "heap_checks": 11755009,
+            "heap_rebuilds": 23385,
+            "heap_cell_visits": 62734482,
+            "heap_missing_cell_summaries": 23370,
+            "heap_nonzero_cells": 12296030,
+            "heap_same_rebuilt_total": 13401,
+            "collections_removing_objects": 10,
+            "removed_objects": 15961,
+            "heap_dirty_buckets": 23370,
+            "heap_live_buckets": 1496128,
+            "heap_rebuilds_no_missing": 7
+          }
+        },
+        {
+          "clients": 8,
+          "quotes": 24,
+          "counts": {
+            "frame_checks": 11808126,
+            "active_frames": 146051698,
+            "parked_frames": 321771900,
+            "slot_rebuilds": 590266,
+            "frame_slot_reads": 2973600,
+            "construction_cells": 1175360,
+            "stack_values": 37651702,
+            "cached_zero_empty_frames": 438503972,
+            "parked_stack_values": 11808126,
+            "frame_same_total": 11808126,
+            "frame_zero_total": 11808126,
+            "heap_checks": 11796663,
+            "heap_rebuilds": 23671,
+            "heap_cell_visits": 66661351,
+            "heap_missing_cell_summaries": 23653,
+            "heap_nonzero_cells": 13222522,
+            "heap_same_rebuilt_total": 13583,
+            "collections_removing_objects": 9,
+            "removed_objects": 17808,
+            "heap_dirty_buckets": 23653,
+            "heap_live_buckets": 1514368,
+            "heap_rebuilds_no_missing": 9
+          }
+        },
+        {
+          "clients": 1,
+          "quotes": 24,
+          "counts": {
+            "frame_checks": 11864555,
+            "active_frames": 146352354,
+            "parked_frames": 83736850,
+            "slot_rebuilds": 594869,
+            "frame_slot_reads": 3001462,
+            "construction_cells": 1185640,
+            "stack_values": 37769211,
+            "cached_zero_empty_frames": 200661937,
+            "parked_stack_values": 11864555,
+            "frame_same_total": 11864555,
+            "frame_zero_total": 11864555,
+            "heap_checks": 11853040,
+            "heap_rebuilds": 24230,
+            "heap_cell_visits": 58113013,
+            "heap_missing_cell_summaries": 24216,
+            "heap_nonzero_cells": 12841358,
+            "heap_same_rebuilt_total": 13935,
+            "collections_removing_objects": 7,
+            "removed_objects": 18455,
+            "heap_dirty_buckets": 24216,
+            "heap_live_buckets": 1550272,
+            "heap_rebuilds_no_missing": 7
+          }
+        }
+      ],
+      "restrictedByteLimit": 16777216,
+      "restrictedRun": {
+        "windows": [
+          {
+            "clients": 1,
+            "requests": 12,
+            "outcomes": {
+              "verified": 12
+            },
+            "elapsedSeconds": 5.416792395000016,
+            "processCpuSeconds": 5.4300000000000015,
+            "endRssBytes": 729296896,
+            "verifiedPerSecond": 2.2153331944337817,
+            "verifiedP50ms": 453.7734345000217,
+            "verifiedP95ms": 462.9311150000035
+          },
+          {
+            "clients": 4,
+            "requests": 24,
+            "outcomes": {
+              "verified": 24
+            },
+            "elapsedSeconds": 10.437924729999963,
+            "processCpuSeconds": 10.439999999999996,
+            "endRssBytes": 729296896,
+            "verifiedPerSecond": 2.2993076325814896,
+            "verifiedP50ms": 1732.2689320000109,
+            "verifiedP95ms": 1771.9753580000202
+          },
+          {
+            "clients": 8,
+            "requests": 24,
+            "outcomes": {
+              "RemoteDisconnected": 7,
+              "ConnectionResetError": 6,
+              "ConnectionRefusedError": 11
+            },
+            "elapsedSeconds": 1.038108316999967,
+            "processCpuSeconds": 1.0400000000000027,
+            "endRssBytes": 729296896,
+            "verifiedPerSecond": 0.0,
+            "verifiedP50ms": null,
+            "verifiedP95ms": null
+          }
+        ],
+        "listenerSeconds": 7.385225950999995,
+        "launchToQuoteSeconds": 7.845330934000003,
+        "firstQuoteMs": 460.08524399996986,
+        "error": "Window at 8 clients: Counter({'ConnectionRefusedError': 11, 'RemoteDisconnected': 7, 'ConnectionResetError': 6})",
+        "peakSampledRssBytes": 737615872
+      }
+    },
+    {
+      "role": "audit",
+      "runId": 53189382573,
+      "warmupQuotes": 8,
+      "windows": [
+        {
+          "clients": 0,
+          "quotes": 0,
+          "counts": {
+            "frame_checks": 8093,
+            "active_frames": 42038,
+            "parked_frames": 48558,
+            "slot_rebuilds": 618,
+            "frame_slot_reads": 3953,
+            "construction_cells": 1591,
+            "stack_values": 17399,
+            "cached_zero_empty_frames": 74640,
+            "parked_stack_values": 8093,
+            "frame_same_total": 8093,
+            "frame_zero_total": 8093,
+            "heap_checks": 7990,
+            "heap_rebuilds": 65,
+            "heap_cell_visits": 76556,
+            "heap_missing_cell_summaries": 65,
+            "heap_nonzero_cells": 12815,
+            "heap_same_rebuilt_total": 38,
+            "collections_removing_objects": 0,
+            "removed_objects": 0,
+            "heap_dirty_buckets": 65,
+            "heap_live_buckets": 4160,
+            "heap_rebuilds_no_missing": 0,
+            "frame_reusable": 82365,
+            "frame_reusable_stack_values": 10028,
+            "frame_reusable_parked": 48558,
+            "heap_bucket_cells_reusable": 75024,
+            "heap_verified_clean_buckets": 4081
+          }
+        },
+        {
+          "clients": 1,
+          "quotes": 24,
+          "counts": {
+            "frame_checks": 11809900,
+            "active_frames": 146056881,
+            "parked_frames": 83408984,
+            "slot_rebuilds": 590637,
+            "frame_slot_reads": 2972301,
+            "construction_cells": 1174358,
+            "stack_values": 37652855,
+            "cached_zero_empty_frames": 200146017,
+            "parked_stack_values": 11809900,
+            "frame_same_total": 11809900,
+            "frame_zero_total": 11809900,
+            "heap_checks": 11798435,
+            "heap_rebuilds": 23823,
+            "heap_cell_visits": 40303757,
+            "heap_missing_cell_summaries": 23815,
+            "heap_nonzero_cells": 7970580,
+            "heap_same_rebuilt_total": 13687,
+            "collections_removing_objects": 16,
+            "removed_objects": 18030,
+            "heap_dirty_buckets": 23815,
+            "heap_live_buckets": 1524672,
+            "heap_rebuilds_no_missing": 8,
+            "frame_reusable": 216902663,
+            "frame_reusable_stack_values": 24779732,
+            "frame_reusable_parked": 83408912,
+            "heap_bucket_cells_reusable": 39409319,
+            "heap_verified_clean_buckets": 1491231
+          }
+        },
+        {
+          "clients": 8,
+          "quotes": 24,
+          "counts": {
+            "frame_checks": 11766533,
+            "active_frames": 145818041,
+            "parked_frames": 321531226,
+            "slot_rebuilds": 586913,
+            "frame_slot_reads": 2950635,
+            "construction_cells": 1166426,
+            "stack_values": 37570304,
+            "cached_zero_empty_frames": 438105056,
+            "parked_stack_values": 11766533,
+            "frame_same_total": 11766533,
+            "frame_zero_total": 11766533,
+            "heap_checks": 11755112,
+            "heap_rebuilds": 23385,
+            "heap_cell_visits": 62732763,
+            "heap_missing_cell_summaries": 23371,
+            "heap_nonzero_cells": 12296212,
+            "heap_same_rebuilt_total": 13401,
+            "collections_removing_objects": 10,
+            "removed_objects": 15961,
+            "heap_dirty_buckets": 23371,
+            "heap_live_buckets": 1496192,
+            "heap_rebuilds_no_missing": 7,
+            "frame_reusable": 454831722,
+            "frame_reusable_stack_values": 24736837,
+            "frame_reusable_parked": 321531154,
+            "heap_bucket_cells_reusable": 61341752,
+            "heap_verified_clean_buckets": 1463698
+          }
+        },
+        {
+          "clients": 8,
+          "quotes": 24,
+          "counts": {
+            "frame_checks": 11808321,
+            "active_frames": 146052480,
+            "parked_frames": 321772760,
+            "slot_rebuilds": 590277,
+            "frame_slot_reads": 2973660,
+            "construction_cells": 1175376,
+            "stack_values": 37652032,
+            "cached_zero_empty_frames": 438505286,
+            "parked_stack_values": 11808320,
+            "frame_same_total": 11808320,
+            "frame_zero_total": 11808320,
+            "heap_checks": 11796857,
+            "heap_rebuilds": 23672,
+            "heap_cell_visits": 66664163,
+            "heap_missing_cell_summaries": 23654,
+            "heap_nonzero_cells": 13223067,
+            "heap_same_rebuilt_total": 13584,
+            "collections_removing_objects": 9,
+            "removed_objects": 17808,
+            "heap_dirty_buckets": 23654,
+            "heap_live_buckets": 1514432,
+            "heap_rebuilds_no_missing": 9,
+            "frame_reusable": 455264135,
+            "frame_reusable_stack_values": 24780498,
+            "frame_reusable_parked": 321772688,
+            "heap_bucket_cells_reusable": 65179748,
+            "heap_verified_clean_buckets": 1481641
+          }
+        },
+        {
+          "clients": 1,
+          "quotes": 24,
+          "counts": {
+            "frame_checks": 11864594,
+            "active_frames": 146352647,
+            "parked_frames": 83737052,
+            "slot_rebuilds": 594871,
+            "frame_slot_reads": 3001489,
+            "construction_cells": 1185668,
+            "stack_values": 37769239,
+            "cached_zero_empty_frames": 200662394,
+            "parked_stack_values": 11864594,
+            "frame_same_total": 11864594,
+            "frame_zero_total": 11864594,
+            "heap_checks": 11853079,
+            "heap_rebuilds": 24230,
+            "heap_cell_visits": 58113382,
+            "heap_missing_cell_summaries": 24216,
+            "heap_nonzero_cells": 12841338,
+            "heap_same_rebuilt_total": 13936,
+            "collections_removing_objects": 7,
+            "removed_objects": 18455,
+            "heap_dirty_buckets": 24216,
+            "heap_live_buckets": 1550272,
+            "heap_rebuilds_no_missing": 7,
+            "frame_reusable": 217469596,
+            "frame_reusable_stack_values": 24845569,
+            "frame_reusable_parked": 83736980,
+            "heap_bucket_cells_reusable": 56838196,
+            "heap_verified_clean_buckets": 1516896
+          }
+        }
+      ],
+      "restrictedByteLimit": 16777216,
+      "restrictedRun": {
+        "windows": [
+          {
+            "clients": 1,
+            "requests": 12,
+            "outcomes": {
+              "verified": 12
+            },
+            "elapsedSeconds": 10.383787985999788,
+            "processCpuSeconds": 10.389999999999999,
+            "endRssBytes": 727916544,
+            "verifiedPerSecond": 1.1556476322686202,
+            "verifiedP50ms": 861.2509320000754,
+            "verifiedP95ms": 890.3715980000015
+          },
+          {
+            "clients": 4,
+            "requests": 24,
+            "outcomes": {
+              "verified": 24
+            },
+            "elapsedSeconds": 21.32242830799987,
+            "processCpuSeconds": 21.33,
+            "endRssBytes": 727916544,
+            "verifiedPerSecond": 1.125575363805798,
+            "verifiedP50ms": 3560.5894449997777,
+            "verifiedP95ms": 3604.744584999935
+          },
+          {
+            "clients": 8,
+            "requests": 24,
+            "outcomes": {
+              "RemoteDisconnected": 7,
+              "ConnectionResetError": 1,
+              "ConnectionRefusedError": 16
+            },
+            "elapsedSeconds": 2.214329755000108,
+            "processCpuSeconds": 2.219999999999999,
+            "endRssBytes": 727916544,
+            "verifiedPerSecond": 0.0,
+            "verifiedP50ms": null,
+            "verifiedP95ms": null
+          }
+        ],
+        "listenerSeconds": 13.558086631999686,
+        "launchToQuoteSeconds": 14.448670913000115,
+        "firstQuoteMs": 890.5621600001723,
+        "error": "Window at 8 clients: Counter({'ConnectionRefusedError': 16, 'RemoteDisconnected': 7, 'ConnectionResetError': 1})",
+        "peakSampledRssBytes": 736747520
+      }
+    }
+  ]
+}
