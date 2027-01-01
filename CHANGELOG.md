@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- The API reference lists native operator extensions under their declared receivers. `Neo.Units.MoneyRates` now shows `public extension MoneyRates for Money` and links to `Money`.
+
 - The HTML DOM API reference lists the typed query extensions on `HtmlElement` and links to the declarations of `Element<T>()`, `Elements<T>()`, and `Descendants<T>()`.
 
 - Enabled native imports in trusted demand-JIT CLI executions. The [Neo.UI benchmark](samples/neo-ui/README.md) runs its AppKit drag, resize and reset checks under the interpreter, JIT and AOT. A dedicated [Experiments page](website/content/experiments/skia-ui/index.md) illustrates both windows and compares interaction latency. A [drag profile](benchmarks/execution/neo-ui/drag-profile/README.md) records method-level controls and sampled stacks.

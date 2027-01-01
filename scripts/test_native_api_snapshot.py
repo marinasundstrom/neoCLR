@@ -28,6 +28,21 @@ class NativeApiSnapshot(unittest.TestCase):
             self.assertIn('self[index: Index]', indexer)
             self.assertIn('self[range: Range]', indexer)
 
+    def test_native_operator_extension_has_its_declared_receiver(self):
+        docs = Path(__file__).resolve().parents[1] / 'api-docs'
+        manifest = json.loads((docs / 'native-reference.json').read_text())
+        units = 'site/docs/api/Neo/Units/'
+        with zipfile.ZipFile(docs / manifest['archive']) as archive:
+            page = archive.read(units + 'MoneyRates/index.html').decode()
+            self.assertIn('public extension MoneyRates for Money</code>', page)
+            self.assertIn('href="../../../System/Globalization/Money/index.html">Money</a>', page)
+            self.assertIn('href="operator_op_Division.html"', page)
+            module = archive.read(units + 'index.html').decode()
+            extensions = module.split('<h2 id="type-extensions">', 1)[1].split('</section>', 1)[0]
+            self.assertIn('href="MoneyRates/index.html"', extensions)
+            rate = archive.read(units + 'Rate`2/index.html').decode()
+            self.assertIn('struct Rate', rate)
+
     def test_html_element_links_its_typed_query_extensions(self):
         docs = Path(__file__).resolve().parents[1] / 'api-docs'
         manifest = json.loads((docs / 'native-reference.json').read_text())

@@ -30,7 +30,7 @@ code signatures keep Raven aliases.
 
 ## Publisher compatibility
 
-The portable publisher and native reference use Raven main at `e243cc3b9`.
+The portable publisher and native reference use Raven revision `4ce7056978`.
 CoreProbe omits the extension indexer from the generated map. The website
 build registers the property and getter against the native page for both
 overloads. Check these routes and the distinct equality and inequality
