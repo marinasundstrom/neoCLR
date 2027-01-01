@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
-- Enabled native imports in trusted demand-JIT CLI executions. The [Neo.UI benchmark](samples/neo-ui/README.md) runs its AppKit drag, resize and reset checks under the interpreter, JIT and AOT.
+- Enabled native imports in trusted demand-JIT CLI executions. The [Neo.UI benchmark](samples/neo-ui/README.md) runs its AppKit drag, resize and reset checks under the interpreter, JIT and AOT. A dedicated [Experiments page](website/content/experiments/skia-ui/index.md) illustrates both windows and compares interaction latency.
 
 - Added a separate [Neo.UI Canvas prototype](samples/neo-ui/README.md) with a Raven XAML source generator, a partial window class, dependency objects, and a native Skia-rendered control sample.
 

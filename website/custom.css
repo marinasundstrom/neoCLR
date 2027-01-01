@@ -2,6 +2,7 @@
 .site-logo { flex: 0 0 auto; }
 .page-context { display: none; }
 .api-content { max-width: 78ch; }
+.api-content img { max-width: 100%; height: auto; }
 /* Inline identifiers should remain legible as links and distinct from prose. */
 .api-content :not(pre) > code {
   background: var(--article-code-bg);

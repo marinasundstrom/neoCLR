@@ -254,3 +254,7 @@
       href: metadata/index.md
     - name: "neoCLR and .NET"
       href: comparison/index.md
+- name: Experiments
+  items:
+    - name: "Drawing a Raven UI with Skia"
+      href: experiments/skia-ui/index.md
