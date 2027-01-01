@@ -40,7 +40,7 @@ def main():
                *[ROOT / 'tools/native/samples/native-interop' / name for name in ('raven.toml', 'App.rvnproj', 'Main.rvn', 'consumer.c')],
                ROOT / 'Cargo.toml', ROOT / 'Cargo.lock', cargo_manifest,
                Path(__file__).resolve(), *builder.support_files(), *builder.native_text_sources(), *builder.native_tls_sources(),
-               *builder.native_filewatch_sources()]
+               *builder.native_filewatch_sources(), *builder.native_crypto_sources()]
     echo_files = [ROOT / 'samples/cli-arguments' / name for name in ('raven.toml', 'Echo.rvnproj', 'Main.rvn', 'README.md')]
     includes_run_publish = manifest.get('jit', {}).get('jitPolicy') == 'on-demand'
     if includes_run_publish:
@@ -86,6 +86,12 @@ def main():
     watch_command, watch_archive = builder.native_filewatch_build()
     subprocess.run(watch_command, cwd=ROOT, check=True, env=build_env)
     copy(watch_archive, 'lib/libneoclr_filewatch_provider.a')
+    crypto_command, crypto_archive = builder.native_crypto_build()
+    subprocess.run(crypto_command, cwd=ROOT, check=True, env=build_env)
+    copy(crypto_archive, 'lib/libneoclr_native_crypto.a')
+    for source in (ROOT / 'tools/native-crypto/include/neoclr_crypto.h',
+                   ROOT / 'docs/experiments/aot-console/cryptography.c'):
+        copy(source, source.relative_to(ROOT))
     for source in builder.support_files():
         copy(source, source.relative_to(ROOT))
     for name in ('App.rvnproj', 'Main.rvn', 'raven.toml'):

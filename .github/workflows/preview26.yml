@@ -1,0 +1,240 @@
+name: Preview 26 SDK candidates
+on:
+  workflow_dispatch:
+  push:
+    branches: [release/preview26]
+    paths: [.github/workflows/preview26.yml]
+permissions:
+  contents: read
+env:
+  RAVEN_SHA: bd4fd281227ee33f5bc1ec9de02c50a9190752d2
+  SEED: neoclr-preview25-osx-arm64.tar.gz
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: marinasundstrom/raven
+          ref: ${{ env.RAVEN_SHA }}
+          path: raven-compiler
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build compiler and runtime
+        run: |
+          test "$(uname -m)" = arm64
+          dotnet build raven-compiler/src/Raven.Compiler/Raven.Compiler.csproj -f net10.0 -p:WarningLevel=0 -p:UseRavenCoreReference=false -p:NeoClrMetadataProject="$PWD/tools/metadata/NeoCLR.Metadata.Experimental/NeoCLR.Metadata.Experimental.csproj"
+          cargo fetch --locked
+          cargo build --locked --release -p neoclr -p neoclr-codegen --bins
+      - name: Build shared framework and macOS kit
+        run: |
+          gh release download v0.1.0-preview.25 -p "$SEED"
+          echo "9dadb82296e451a1df80f19875136526d5f961c0a3de1565019bc522b27fbdb7  $SEED" | shasum -a 266 -c -
+          tar xzf "$SEED" -C "$RUNNER_TEMP"
+          compiler="$PWD/raven-compiler/src/Raven.Compiler/bin/Debug/net10.0"
+          python3 scripts/build-native-class-library.py --compiler "$compiler/rvnc.dll" --compiler-revision "$RAVEN_SHA" --runtime target/release/neoclr --output "$RUNNER_TEMP/framework" --with-web --with-postgresql --with-units --with-humanizer
+          python3 scripts/stage-preview-mac-bundle.py --seed "$RUNNER_TEMP/neoclr-native-build-kit/bundle" --base-release v0.1.0-preview.25 --framework "$RUNNER_TEMP/framework" --compiler "$compiler" --bin target/release --output "$RUNNER_TEMP/bundle"
+          python3 scripts/package-native-build-kit.py --bundle "$RUNNER_TEMP/bundle" --output "$RUNNER_TEMP/kit"
+          cp "$RUNNER_TEMP/kit/neoclr-native-build-kit-osx-arm64.tar.gz" neoclr-preview26-osx-arm64.tar.gz
+      - name: Build and freeze the Shipping input once with the candidate SDK
+        run: |
+          export NeoClrBundleRoot="$RUNNER_TEMP/kit/neoclr-native-build-kit/bundle"
+          "$NeoClrBundleRoot/bin/neo" build --project samples/web/shipping/ShippingQuotes.rvnproj
+          mkdir -p shipping/app shipping/assets
+          cp -R samples/web/shipping/bin/neoclr/. shipping/app/
+          cp samples/web/shipping/ShippingQuotes.retention.json shipping/app/
+          cp -R samples/web/shipping/{quote.html,public,resources,account} shipping/assets/
+          tar czf shipping.tar.gz -C shipping .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shipping-inputs
+          path: shipping.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-osx-arm64
+          path: neoclr-preview26-osx-arm64.tar.gz
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {rid: linux-x64, os: ubuntu-22.04}
+          - {rid: win-x64, os: windows-2022}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+        with:
+          arch: x64
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cargo build --locked --release -p neoclr -p neoclr-codegen --bins
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          mkdir native
+          Copy-Item target/release/neo.exe,target/release/neoclr.exe,target/release/neoclr-codegen.exe native
+          $triple = "x86_64-pc-windows-msvc"
+          $env:RUSTFLAGS = "-C target-feature=+crt-static"
+          cargo build --locked --target $triple --profile native-ffi -p neoclr-native-tls -p neoclr-filewatch-provider
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item target/$triple/native-ffi/neoclr_native_tls.lib,target/$triple/native-ffi/neoclr_filewatch_provider.lib native
+          cargo build --locked --release --target $triple --manifest-path tools/native-crypto/Cargo.toml
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item tools/native-crypto/target/$triple/release/neoclr_native_crypto.lib native
+          $manifest = "tools/aot-native-text/Cargo.toml"
+          $archive = "tools/aot-native-text/target/$triple/release/neoclr_aot_native_text.lib"
+          cargo build --locked --release --target $triple --manifest-path $manifest
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item $archive native
+          cargo build --locked --release --target $triple --manifest-path $manifest --features time-zone-rules
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item $archive native/neoclr_aot_native_text_time_zone.lib
+          tar czf native.tar.gz -C native .
+      - name: Build native Linux SDK and host archives
+        if: runner.os == 'Linux'
+        run: |
+          cargo build --locked --release -p neoclr -p neoclr-codegen --bins
+          cargo build --locked --profile native-ffi -p neoclr-native-tls -p neoclr-filewatch-provider
+          cp target/native-ffi/libneoclr_{native_tls,filewatch_provider}.a target/release/
+          cargo build --locked --release --manifest-path tools/native-crypto/Cargo.toml
+          cp tools/native-crypto/target/release/libneoclr_native_crypto.a target/release/
+          manifest=tools/aot-native-text/Cargo.toml
+          cargo build --locked --release --manifest-path "$manifest"
+          cp tools/aot-native-text/target/release/libneoclr_aot_native_text.a target/release/
+          cargo build --locked --release --manifest-path "$manifest" --features time-zone-rules
+          cp tools/aot-native-text/target/release/libneoclr_aot_native_text.a target/release/libneoclr_aot_native_text_time_zone.a
+          tar czf native.tar.gz -C target/release neo neoclr neoclr-codegen libneoclr_{native_tls,filewatch_provider,native_crypto,aot_native_text,aot_native_text_time_zone}.a
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.rid }}
+          path: native.tar.gz
+  package:
+    needs: [mac, native]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        rid: [linux-x64, win-x64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-osx-arm64
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-${{ matrix.rid }}
+      - run: |
+          tar xzf neoclr-preview26-osx-arm64.tar.gz
+          tar xzf native.tar.gz -C "$RUNNER_TEMP"
+          python3 scripts/package-jit-sdk.py --http-aot --rid "${{ matrix.rid }}" --kit neoclr-native-build-kit --bin "$RUNNER_TEMP" --output neoclr-preview26-${{ matrix.rid }}.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-${{ matrix.rid }}
+          path: neoclr-preview26-${{ matrix.rid }}.tar.gz
+  clean-install:
+    timeout-minutes: 180
+    env:
+      PYTHONUTF8: 1
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {rid: osx-arm64, os: macos-15, root: neoclr-native-build-kit/bundle}
+          - {rid: linux-x64, os: ubuntu-22.04, root: neoclr-linux-x64}
+          - {rid: win-x64, os: windows-2022, root: neoclr-win-x64}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            samples/cli-arguments
+            samples/web/shipping
+            benchmarks/execution/shipping-release
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-${{ matrix.rid }}
+      - shell: bash
+        run: |
+          python -c "import os; os.mkdir('clean install')"
+          tar xzf neoclr-preview26-${{ matrix.rid }}.tar.gz -C 'clean install'
+          python scripts/verify-app-dependencies.py --bundle "clean install/${{ matrix.root }}"
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+        with:
+          arch: x64
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install psutil==7.2.2
+      - name: Run Echo and publish its native executable
+        shell: bash
+        run: |
+          sdk="clean install/${{ matrix.root }}"
+          ext=''
+          host=''
+          if [[ "$RUNNER_OS" == Windows ]]; then ext=.cmd; host=.exe; fi
+          python scripts/verify-cli-run-publish.py -r "${{ matrix.rid }}" --cli "$sdk/bin/neoclr$host" --rvnc "$sdk/sdk/bin/rvnc$ext"
+      - uses: actions/download-artifact@v4
+        with:
+          name: shipping-inputs
+      - shell: bash
+        run: mkdir shipping && tar xzf shipping.tar.gz -C shipping
+      - if: runner.os == 'Linux'
+        run: |
+          docker run -d --name shipping-pg -p 127.0.0.1:25432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=shipping postgres:16
+          for i in {1..60}; do pg_isready -h 127.0.0.1 -p 25432 && break; sleep 1; done
+          psql -h 127.0.0.1 -p 25432 -U postgres -d shipping -v ON_ERROR_STOP=1 -f samples/web/shipping/rates.sql
+      - if: runner.os == 'macOS'
+        name: Private PostgreSQL on macOS ARM64
+        shell: bash
+        run: |
+          test "$(uname -m)" = arm64
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          if ! test -x "$(brew --prefix postgresql@16)/bin/pg_ctl"; then brew install postgresql@16; fi
+          b="$(brew --prefix postgresql@16)/bin"
+          "$b/initdb" -D "$RUNNER_TEMP/pg" -U postgres -A trust
+          "$b/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-k /tmp -h 127.0.0.1 -p 25432" -l "$RUNNER_TEMP/pg.log" -w start || { cat "$RUNNER_TEMP/pg.log"; exit 1; }
+          "$b/createdb" -h 127.0.0.1 -p 25432 -U postgres shipping
+          "$b/psql" -h 127.0.0.1 -p 25432 -U postgres -d shipping -v ON_ERROR_STOP=1 -f samples/web/shipping/rates.sql
+      - if: runner.os == 'Windows'
+        run: |
+          $bin = (Get-ChildItem "$env:ProgramFiles/PostgreSQL/*/bin/pg_ctl.exe" | Sort-Object FullName -Descending | Select-Object -First 1).DirectoryName
+          & "$bin/initdb.exe" -D "$env:RUNNER_TEMP/pg" -U postgres -A trust
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$bin/pg_ctl.exe" -D "$env:RUNNER_TEMP/pg" -o "-h 127.0.0.1 -p 25432" -l "$env:RUNNER_TEMP/pg.log" -w start
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$bin/createdb.exe" -h 127.0.0.1 -p 25432 -U postgres shipping
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$bin/psql.exe" -h 127.0.0.1 -p 25432 -U postgres -d shipping -v ON_ERROR_STOP=1 -f samples/web/shipping/rates.sql
+      - name: Verify the Shipping quote using both installed execution modes
+        shell: bash
+        run: |
+          sdk="clean install/${{ matrix.root }}"
+          ext=''
+          if [[ "$RUNNER_OS" == Windows ]]; then ext=.exe; fi
+          for engine in native jit; do
+            python benchmarks/execution/shipping-release/measure.py --neo "$sdk/bin/neo$ext" --engine "$engine" --workload qualification \
+              --rid "${{ matrix.rid }}" --sdk-archive neoclr-preview26-${{ matrix.rid }}.tar.gz --inputs shipping.tar.gz \
+              --assembly shipping/app/ShippingQuotes.dll --assets shipping/assets --pg-port 25432 \
+              --expected-quote-sha256 20c23bd466c3973a013651d08be1f88cd14ddb86bc5e5a7b0a70c789e1adc185 --output "results/$engine"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qualification-${{ matrix.rid }}
+          path: |
+            results/**/*.log
+            results/**/*.json

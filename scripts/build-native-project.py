@@ -576,7 +576,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
                  '--bind-console-read-byte', '--bind-console-write-line', '--bind-console-stream-output',
                  '--bind-int32-to-string', '--bind-utf8-text', '--bind-stack-trace', '--native-stack-budget', '--bind-integer-text', '--bind-character-text', '--bind-system-culture', '--bind-environment-platform', '--bind-time-zone-rules']
         crypto_archive = 'lib/neoclr_native_crypto.lib' if windows else 'lib/libneoclr_native_crypto.a'
-        packaged_crypto = (kit_path.exists() and (linux or windows) and http and all(
+        packaged_crypto = (kit_path.exists() and http and all(
             path in kit['files'] for path in (crypto_archive,
                 'docs/experiments/aot-console/cryptography.c', 'tools/native-crypto/include/neoclr_crypto.h')))
         if not kit_path.exists() or packaged_crypto:
