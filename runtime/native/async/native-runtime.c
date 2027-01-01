@@ -37,8 +37,8 @@
 #include <fenv.h>
 #include <signal.h>
 #endif
-#if !defined(_WIN32) && (!defined(__APPLE__) || !defined(__aarch64__))
-#error "runtime-async requires macOS ARM64 or Windows"
+#if !defined(_WIN32) && !(defined(__APPLE__) && defined(__aarch64__)) && !(defined(__linux__) && defined(__x86_64__))
+#error "unsupported runtime-async host"
 #endif
 #define LIMIT 128
 #define STACK_BYTES (1024u * 1024u)
@@ -185,6 +185,14 @@ static VOID WINAPI windows_body(void *parameter) {
     bounds(f);
     body();
 }
+#else
+static void initialize_context(fiber *f) {
+    if (getcontext(&f->machine)) abort();
+    f->machine.uc_stack.ss_sp = (void *)f->lower;
+    f->machine.uc_stack.ss_size = STACK_BYTES;
+    f->machine.uc_link = NULL;
+    makecontext(&f->machine, body, 0);
+}
 #endif
 static fiber *allocate_fiber(uint64_t callback, uint64_t op, int drain) {
     fiber *f = NULL;
@@ -247,11 +255,7 @@ static fiber *allocate_fiber(uint64_t callback, uint64_t op, int drain) {
     f->lower = stack.lower; f->upper = f->lower + STACK_BYTES;
     ++statistics.fibers;
     f->callback = callback; f->operation = op; f->drain = drain;
-    if (getcontext(&f->machine)) abort();
-    f->machine.uc_stack.ss_sp = (void *)f->lower;
-    f->machine.uc_stack.ss_size = STACK_BYTES;
-    f->machine.uc_link = NULL;
-    makecontext(&f->machine, body, 0);
+    initialize_context(f);
 #if NEOCLR_ASYNC_CONTEXT_REUSE
     if (fegetenv(&f->initial_environment)) abort();
 #endif

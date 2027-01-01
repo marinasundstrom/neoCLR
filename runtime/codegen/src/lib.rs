@@ -723,13 +723,14 @@ fn run_internal(
     if bind_file_watch && !reference_arena {
         return Err("--bind-file-watch requires --reference-arena".into());
     }
+    let native_storage_host = matches!(target, Some(compiler::Target::MacosArm64 | compiler::Target::LinuxX64));
     if bind_storage
         && !(compile_system
             && native_gc
             && reference_arena
-            && target == Some(compiler::Target::MacosArm64))
+            && native_storage_host)
     {
-        return Err("--bind-storage requires the macOS ARM64 managed storage host, --compile-system, --native-gc and --reference-arena".into());
+        return Err("--bind-storage requires a supported POSIX managed storage host, --compile-system, --native-gc and --reference-arena".into());
     }
     if bind_file_input && !reference_arena {
         return Err("--bind-file-input requires --reference-arena".into());
@@ -866,7 +867,7 @@ fn run_internal(
                 bind_file_output,
                 bind_file_input,
                 bind_storage: (bind_storage || managed_jit == 1)
-                    && (target == Some(compiler::Target::MacosArm64)
+                    && (native_storage_host
                         || demand_flag && cfg!(all(target_os = "macos", target_arch = "aarch64"))),
                 bind_character_text,
                 bind_system_culture,

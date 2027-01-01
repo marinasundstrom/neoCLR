@@ -1,0 +1,54 @@
+name: Linux x64 HTTP AOT
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/linux-http-aot]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build native Linux SDK and host archives
+        run: |
+          cargo build --locked --release -p neoclr -p neoclr-codegen --bins
+          cargo build --locked --profile native-ffi -p neoclr-native-tls -p neoclr-filewatch-provider
+          cp target/native-ffi/libneoclr_{native_tls,filewatch_provider}.a target/release/
+          manifest=tools/aot-native-text/Cargo.toml
+          cargo build --locked --release --manifest-path "$manifest"
+          cp tools/aot-native-text/target/release/libneoclr_aot_native_text.a target/release/
+          cargo build --locked --release --manifest-path "$manifest" --features time-zone-rules
+          cp tools/aot-native-text/target/release/libneoclr_aot_native_text.a target/release/libneoclr_aot_native_text_time_zone.a
+      - name: Package with the Preview 25 compiler and framework
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.1.0-preview.25 -p neoclr-preview25-osx-arm64.tar.gz
+          echo '9dadb82296e451a1df80f19875136526d5f961c0a3de1565019bc522b27fbdb7  neoclr-preview25-osx-arm64.tar.gz' | sha256sum -c -
+          tar xzf neoclr-preview25-osx-arm64.tar.gz
+          python3 scripts/package-jit-sdk.py --http-aot --rid linux-x64 --kit neoclr-native-build-kit --bin target/release --output linux-http-sdk.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-http-sdk
+          path: linux-http-sdk.tar.gz
+  hello:
+    needs: package
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/verify-linux-http-aot.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-http-sdk
+      - name: Publish and serve the installed greeting
+        run: |
+          cd "$RUNNER_TEMP"
+          tar xzf "$GITHUB_WORKSPACE/linux-http-sdk.tar.gz"
+          python3 "$GITHUB_WORKSPACE/scripts/verify-linux-http-aot.py" "$PWD/neoclr-linux-x64"

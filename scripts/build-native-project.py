@@ -15,7 +15,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = 'macos-arm64-console-v1'
-PROFILES = {'console': PROFILE, 'http': 'macos-arm64-http-v1', 'native-interop': 'macos-arm64-native-interop-v1', 'native-library': 'macos-arm64-native-library-v1', 'linux-console': 'linux-x64-console-v1', 'windows-console': 'windows-x64-console-v1', 'windows-http': 'windows-x64-http-v1'}
+PROFILES = {'console': PROFILE, 'http': 'macos-arm64-http-v1', 'native-interop': 'macos-arm64-native-interop-v1', 'native-library': 'macos-arm64-native-library-v1', 'linux-console': 'linux-x64-console-v1', 'linux-http': 'linux-x64-http-v1', 'windows-console': 'windows-x64-console-v1', 'windows-http': 'windows-x64-http-v1'}
 
 
 def native_text_sources():
@@ -304,7 +304,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         raise ValueError("Byte array limit must be a positive Int32")
     if not 8 <= http_heap_bytes <= 2147483640 or http_heap_bytes % 8:
         raise ValueError("HTTP heap bytes must be a multiple of eight from 8 through 2147483640")
-    if http_heap_bytes != 1048576 and profile not in (PROFILES['http'], PROFILES['windows-http']):
+    if http_heap_bytes != 1048576 and profile not in (PROFILES['http'], PROFILES['windows-http'], PROFILES['linux-http']):
         raise ValueError("HTTP heap configuration requires an HTTP profile")
     if sum(bool(value) for value in (reflection_roots, reflection_types, reflection_constructor_types, reflection_method_types, retention_path)) > 1:
         raise ValueError('Choose one reflection policy: project retention file, roots, property types, constructor types or method types')
@@ -313,9 +313,9 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
     validate_scalar_interop(profile, bootstrap_root,
         reflection_roots or reflection_types or reflection_constructor_types or reflection_method_types or retention_path,
         byte_array_limit)
-    linux = profile == PROFILES['linux-console']
+    linux = profile in (PROFILES['linux-console'], PROFILES['linux-http'])
     windows = profile in (PROFILES['windows-console'], PROFILES['windows-http'])
-    http = profile in (PROFILES['http'], PROFILES['windows-http'])
+    http = profile in (PROFILES['http'], PROFILES['windows-http'], PROFILES['linux-http'])
     if bootstrap_root and not http:
         raise ValueError('Private session bootstrap requires an HTTP profile')
     if windows:
@@ -323,7 +323,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
             raise ValueError('Windows profiles require a Windows x64 MSVC build host')
     elif linux:
         if platform.system() != 'Linux' or platform.machine() != 'x86_64':
-            raise ValueError('Linux console publishing requires a GNU/Linux x64 build host')
+            raise ValueError('Linux publishing requires a GNU/Linux x64 build host')
     elif platform.system() != 'Darwin' or platform.machine() != 'arm64':
         raise ValueError('This profile requires a macOS ARM64 build host')
     compiler = bundle / 'sdk/tools/rvnc/rvnc.dll'
@@ -788,6 +788,7 @@ def publish(args):
     with tempfile.TemporaryDirectory(dir=destination) as stage:
         result = build(assembly, args.bundle.resolve(), args.aot.resolve(), Path(stage) / 'work',
                        profile=PROFILES[profile], precompiled=True,
+                       command_timeout=1800 if args.profile == "http" else 180,
                        modules=[module.resolve(strict=True) for module in args.module],
                        reflection_roots=roots if roots.is_file() else None)
         os.replace(result, binary)

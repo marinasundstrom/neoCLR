@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Added an experimental Linux x64 HTTP AOT SDK profile and a clean-install qualification for the Neo Web greeting sample.
+
 - Benchmarked typed descendants, a scoped DOM selector and typed select options when finding the selected pound option in the large Shipping form.
 
 - Documented how to choose between XML-style traversal, DOM selectors and typed control helpers in the Shipping form, including query timing and tree retention.
