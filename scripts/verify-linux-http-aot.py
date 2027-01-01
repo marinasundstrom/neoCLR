@@ -61,6 +61,7 @@ if __name__ == "__main__":
         subprocess.run([sdk / "sdk/bin/rvnc", "neoclr", "--project", project / "WebHello.rvnproj",
                         "--no-build-references"], check=True, env=env)
         assembly = project / "bin/neoclr/WebHello.dll"
+        shutil.copy2(project / "WebHello.retention.json", assembly.with_suffix(".retention.json"))
         subprocess.run([sdk / "bin/neoclr", "publish", "-r", "linux-x64", "--profile", "http", assembly],
                        env=env, check=True)
         executable = assembly.parent / "publish/linux-x64/WebHello"

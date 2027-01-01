@@ -63,6 +63,9 @@ with tempfile.TemporaryDirectory() as tmp:
             (sdk / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, sdk / name)
             files[name] = driver["sha"](sdk / name)
+        helper = Path(__file__).with_name("run-native-sample.py")
+        shutil.copy2(helper, sdk / "scripts" / helper.name)
+        files["scripts/" + helper.name] = driver["sha"](helper)
         backend = "bin/neoclr-codegen.exe" if args.rid == "win-x64" else "bin/neoclr-codegen"
         providers = ("neoclr_native_tls", "neoclr_filewatch_provider")
         for provider in providers:

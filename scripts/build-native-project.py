@@ -529,9 +529,13 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
             report['inputs'][str(dependency)] = digest
         report['projectModules'] = project_modules
         if reflection_types or reflection_constructor_types or reflection_method_types or retention_entries:
-            bundle_manifest = json.loads((bundle / 'manifest.json').read_text())
-            runtime = bundle / bundle_manifest['runtime']
-            helper = bundle / 'tools/run-native-sample.py'
+            if kit_path.exists() and kit.get('layout') == 'flat-sdk':
+                runtime = bundle / ('bin/neoclr.exe' if windows else 'bin/neoclr')
+                helper = bundle / 'scripts/run-native-sample.py'
+            else:
+                bundle_manifest = json.loads((bundle / 'manifest.json').read_text())
+                runtime = bundle / bundle_manifest['runtime']
+                helper = bundle / 'tools/run-native-sample.py'
             for path in (runtime, helper):
                 report['inputs'][str(path)] = sha(path)
             resolver = runpy.run_path(str(helper))['reflection_roots']
