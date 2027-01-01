@@ -10,7 +10,7 @@ The following five priorities set the direction for the next version (author dec
 | Hot Reload | Apply supported code edits to a running application so developers can see the effect while retaining application state. |
 | UI framework | Establish the first usable foundation for building an interactive UI in Raven on neoCLR. |
 | JIT compiler | Shorten the time to first observable application output and improve warm execution. Track both using the [Shipping workload](../benchmarks/execution/managed-startup/demand-integration/README.md). |
-| AOT publishing | Extend packaged native publishing from macOS ARM64 to **Linux x64 and Windows x64**. Qualify each target by publishing and running a native executable from a clean SDK installation. |
+| AOT publishing | Extend packaged native publishing from macOS ARM64 to **Linux x64 and Windows x64**. The [Echo clean-install gate](x64-console-aot.md#qualification) passed on both x64 targets. Web hosting remains a separate qualification. |
 
 One proposed demonstration connects the CLI, UI and Hot Reload: launch a small app with `neo run`, change a value using the UI, edit its rendering code, and observe the updated display with the value preserved. The UI backend, supported edit set and implementation order remain open. A native console sample can qualify AOT independently of the UI backend.
 

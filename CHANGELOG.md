@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
-- Added a Linux x64 console AOT target and a console publishing option for Linux and Windows x64 SDK packaging. The SDKs include native providers for framework disposal paths retained when publishing Echo. Linux checks the resulting ELF dependencies against the glibc loader and system libraries. Qualification builds the installed sample and runs its native executable with process arguments.
+- Added a Linux x64 console AOT target and a console publishing option for Linux and Windows x64 SDK packaging. The SDKs include native providers for framework disposal paths retained when publishing Echo. Linux checks the resulting ELF dependencies against the glibc loader and system libraries. Clean installs on Ubuntu 22.04 and Windows Server 2022 passed the [Echo native executable and process-argument checks](docs/x64-console-aot.md#qualification).
 
 - Added typed select options and default selection to the HTML DOM. Shipping checks that the pound option alone is selected in the rendered form.
 
