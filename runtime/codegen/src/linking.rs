@@ -17,6 +17,7 @@ pub struct RuntimeContext {
     pub bind_tls: bool,
     pub bind_int32_to_string: bool,
     pub bind_utf8_text: bool,
+    pub windows_http: bool,
     pub bind_paths: bool,
     pub bind_file_output: bool,
     pub bind_file_input: bool,
@@ -864,7 +865,7 @@ pub fn prepare(
     }
     let bind_paths = context.is_some_and(|c| c.bind_paths);
     if bind_paths {
-        let rows = super::bindings::paths(&mut selected, &report)?;
+        let rows = super::bindings::paths(&mut selected, &report, context.is_some_and(|c| c.windows_http))?;
         report["nativeBindings"]
             .as_array_mut()
             .unwrap()
@@ -884,6 +885,7 @@ pub fn prepare(
         let rows = super::bindings::file_input(
             &mut selected,
             &report,
+            context.is_some_and(|c| c.bind_storage || c.windows_http),
             context.is_some_and(|c| c.bind_storage),
         )?;
         report["nativeBindings"]

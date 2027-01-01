@@ -23,6 +23,16 @@ int main(void) {
     CHECK(!neoclr_path_combine_unix_v1(VIEW(empty), result, &ctx.text, &combined));
     CHECK(combined != result && combined->length == result->length && !memcmp(combined->bytes, result->bytes, result->length));
     CHECK(!neoclr_path_file_name_unix_v1(VIEW(root), &ctx.text, &result) && !result->length);
+    TEXT(drive, "C:leaf"); TEXT(unc, "\\\\server\\share"); TEXT(folder, "folder");
+    TEXT(verbatim, "\\\\?\\C:leaf");
+    CHECK(!neoclr_path_file_name_windows_v1(VIEW(drive), &ctx.text, &result));
+    CHECK(result->length == 4 && !memcmp(result->bytes, "leaf", 4));
+    CHECK(!neoclr_path_file_name_windows_v1(VIEW(unc), &ctx.text, &result) && !result->length);
+    CHECK(!neoclr_path_file_name_windows_v1(VIEW(verbatim), &ctx.text, &result) && !result->length);
+    CHECK(!neoclr_path_combine_windows_v1(VIEW(folder), VIEW(drive), &ctx.text, &result));
+    CHECK(result->length == drive.length && !memcmp(result->bytes, drive.bytes, drive.length));
+    CHECK(!neoclr_path_combine_windows_v1(VIEW(folder), VIEW(short_text), &ctx.text, &result));
+    CHECK(result->length == 8 && !memcmp(result->bytes, "folder\\b", 8));
     const neoclr_aot_text *sentinel = (const void *)(uintptr_t)1;
     uint64_t before = ctx.text.used;
     CHECK(neoclr_path_combine_unix_v1(NULL, VIEW(right), &ctx.text, &sentinel) == 3);

@@ -1216,14 +1216,14 @@ impl Options {
                 .and_then(|r| r["nativeBindings"].as_array())
                 .into_iter()
                 .flatten()
-                .filter(|r| r["implementation"] == "path-combine-unix-v1")
+                .filter(|r| matches!(r["implementation"].as_str(), Some("path-combine-unix-v1" | "path-combine-windows-v1")))
                 .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
                 .collect(),
             path_file_name: report
                 .and_then(|r| r["nativeBindings"].as_array())
                 .into_iter()
                 .flatten()
-                .filter(|r| r["implementation"] == "path-file-name-unix-v1")
+                .filter(|r| matches!(r["implementation"].as_str(), Some("path-file-name-unix-v1" | "path-file-name-windows-v1")))
                 .filter_map(|r| r["compiledIndex"].as_u64().map(|i| i as usize))
                 .collect(),
             string_compare_ordinal: report

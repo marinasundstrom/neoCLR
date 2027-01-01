@@ -44,7 +44,7 @@ For a long development session, `neoclr App.dll --instructions 500000000` raises
 
 ## Keep application code asynchronous
 
-Choose the HTTP profile for a server that needs sockets and a task pump. On macOS ARM64 and Linux x64, the development SDK publishes HTTP applications with paced garbage collection. The runtime spaces out collections during request handling and can collect sooner when an allocation needs space.
+Choose the HTTP profile for a server that needs sockets and a task pump. On macOS ARM64, Linux x64 and Windows x64, the development SDK publishes HTTP applications with paced garbage collection. The runtime spaces out collections during request handling and can collect sooner when an allocation needs space.
 The console profile used for the greeting supports synchronous console entry.
 The HTTP sample can use an ordinary async entry point:
 
@@ -100,7 +100,7 @@ In a current macOS ARM64 development bundle, run `neoclr app.dll` to start the J
 | --- | --- | --- |
 | macOS ARM64 | Console profile in the kit | HTTP profile in the kit |
 | GNU/Linux x64 (glibc) | Echo in the development SDK with a C compiler and GNU binutils | Neo Web greeting with the HTTP-enabled development SDK |
-| Windows x64 | Echo in the development SDK with MSVC | Neo Web greeting in the HTTP-enabled development SDK with MSVC |
+| Windows x64 | Echo in the development SDK with MSVC | Neo Web greeting and PostgreSQL Shipping quotes with the HTTP-enabled development SDK and MSVC |
 
 Windows ARM64 has not been
 verified. Before deploying a server, check the profile for the services you

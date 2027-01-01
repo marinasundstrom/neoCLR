@@ -747,16 +747,53 @@ int32_t neoclr_string_compare_ordinal_v1(const neoclr_aot_text *left,
 }
 
 
-static int32_t path_combine_unix(const neoclr_aot_text *left, const neoclr_aot_text *right,
-    neoclr_aot_text_arena *arena, const neoclr_aot_text **output, int rooted) {
+static int path_separator(unsigned char value, int windows) {
+    return value == '/' || (windows && value == '\\');
+}
+
+static int path_drive(const unsigned char *bytes, uint64_t length) {
+    return length >= 2 && bytes[1] == ':' &&
+        ((bytes[0] >= 'a' && bytes[0] <= 'z') || (bytes[0] >= 'A' && bytes[0] <= 'Z'));
+}
+
+static uint64_t path_component_end(const neoclr_aot_text *path, uint64_t start, int verbatim) {
+    while (start < path->length && path->bytes[start] != '\\' &&
+           (verbatim || path->bytes[start] != '/')) start++;
+    return start;
+}
+
+/* Match the host path prefix removed by System.IO.Path.GetFileName. */
+static uint64_t windows_path_prefix(const neoclr_aot_text *path) {
+    const unsigned char *s = path->bytes;
+    uint64_t n = path->length;
+    if (path_drive(s, n)) return 2;
+    if (n < 3 || !path_separator(s[0], 1) || !path_separator(s[1], 1)) return 0;
+    uint64_t server = 2;
+    int verbatim = n >= 4 && !memcmp(s, "\\\\?\\", 4);
+    if (verbatim) {
+        if (n >= 8 && !memcmp(s + 4, "UNC\\", 4)) server = 8;
+        else return path_component_end(path, 4, 1);
+    } else if (n >= 4 && s[2] == '.' && path_separator(s[3], 1)) {
+        return path_component_end(path, 4, 0);
+    }
+    uint64_t end = path_component_end(path, server, verbatim);
+    if (end == n) return verbatim ? n : 0;
+    uint64_t share = path_component_end(path, end + 1, verbatim);
+    if (share == end + 1 || end == server) return verbatim ? end : 0;
+    return share;
+}
+
+static int32_t path_combine(const neoclr_aot_text *left, const neoclr_aot_text *right,
+    neoclr_aot_text_arena *arena, const neoclr_aot_text **output, int rooted, int windows) {
     if (!left || !right || !arena || !output) return NEOCLR_AOT_FAULT_RUNTIME_ERROR;
-    if (!left->length || (right->length && right->bytes[0] == '/'))
+    if (!left->length || (right->length && path_separator(right->bytes[0], windows)) ||
+        (windows && path_drive(right->bytes, right->length)))
         return store_text_input((const char *)right->bytes, (size_t)right->length, arena, output, rooted, right);
     if (!right->length)
         return store_text_input((const char *)left->bytes, (size_t)left->length, arena, output, rooted, left);
     if (left->length > UINT64_MAX - 9 || right->length > UINT64_MAX - 9 - left->length)
         return NEOCLR_AOT_FAULT_NATIVE_MEMORY_LIMIT;
-    int separator = left->bytes[left->length - 1] != '/';
+    int separator = !path_separator(left->bytes[left->length - 1], windows);
     uint64_t length = left->length + right->length + (uint64_t)separator;
     void *storage;
     int32_t status = reserve_text_inputs(arena, 8 + length, &storage, rooted, left, right);
@@ -764,17 +801,18 @@ static int32_t path_combine_unix(const neoclr_aot_text *left, const neoclr_aot_t
     neoclr_aot_text *text = storage;
     text->length = length;
     memcpy(text->bytes, left->bytes, (size_t)left->length);
-    if (separator) text->bytes[left->length] = '/';
+    if (separator) text->bytes[left->length] = windows ? '\\' : '/';
     memcpy(text->bytes + left->length + separator, right->bytes, (size_t)right->length);
     *output = text;
     return NEOCLR_AOT_FAULT_NONE;
 }
 
-static int32_t path_file_name_unix(const neoclr_aot_text *path,
-    neoclr_aot_text_arena *arena, const neoclr_aot_text **output, int rooted) {
+static int32_t path_file_name(const neoclr_aot_text *path,
+    neoclr_aot_text_arena *arena, const neoclr_aot_text **output, int rooted, int windows) {
     if (!path || !arena || !output) return NEOCLR_AOT_FAULT_RUNTIME_ERROR;
     uint64_t start = path->length;
-    while (start && path->bytes[start - 1] != '/') start--;
+    uint64_t prefix = windows ? windows_path_prefix(path) : 0;
+    while (start > prefix && !path_separator(path->bytes[start - 1], windows)) start--;
     return store_text_input((const char *)path->bytes + start, (size_t)(path->length - start), arena, output, rooted, path);
 }
 
@@ -888,19 +926,35 @@ static int32_t string_replace_ordinal(const neoclr_aot_text *text,
 
 int32_t neoclr_path_combine_unix_v1(const neoclr_aot_text *left, const neoclr_aot_text *right,
     neoclr_aot_text_arena *arena, const neoclr_aot_text **output) {
-    return path_combine_unix(left, right, arena, output, 0);
+    return path_combine(left, right, arena, output, 0, 0);
 }
 int32_t neoclr_path_combine_unix_rooted_v1(const neoclr_aot_text *left, const neoclr_aot_text *right,
     neoclr_aot_text_arena *arena, const neoclr_aot_text **output) {
-    return path_combine_unix(left, right, arena, output, 1);
+    return path_combine(left, right, arena, output, 1, 0);
 }
 int32_t neoclr_path_file_name_unix_v1(const neoclr_aot_text *path,
     neoclr_aot_text_arena *arena, const neoclr_aot_text **output) {
-    return path_file_name_unix(path, arena, output, 0);
+    return path_file_name(path, arena, output, 0, 0);
 }
 int32_t neoclr_path_file_name_unix_rooted_v1(const neoclr_aot_text *path,
     neoclr_aot_text_arena *arena, const neoclr_aot_text **output) {
-    return path_file_name_unix(path, arena, output, 1);
+    return path_file_name(path, arena, output, 1, 0);
+}
+int32_t neoclr_path_combine_windows_v1(const neoclr_aot_text *left, const neoclr_aot_text *right,
+    neoclr_aot_text_arena *arena, const neoclr_aot_text **output) {
+    return path_combine(left, right, arena, output, 0, 1);
+}
+int32_t neoclr_path_combine_windows_rooted_v1(const neoclr_aot_text *left, const neoclr_aot_text *right,
+    neoclr_aot_text_arena *arena, const neoclr_aot_text **output) {
+    return path_combine(left, right, arena, output, 1, 1);
+}
+int32_t neoclr_path_file_name_windows_v1(const neoclr_aot_text *path,
+    neoclr_aot_text_arena *arena, const neoclr_aot_text **output) {
+    return path_file_name(path, arena, output, 0, 1);
+}
+int32_t neoclr_path_file_name_windows_rooted_v1(const neoclr_aot_text *path,
+    neoclr_aot_text_arena *arena, const neoclr_aot_text **output) {
+    return path_file_name(path, arena, output, 1, 1);
 }
 int32_t neoclr_string_replace_ordinal_v1(const neoclr_aot_text *text, const neoclr_aot_text *old_value, const neoclr_aot_text *new_value,
     neoclr_aot_text_arena *arena, const neoclr_aot_text **output) {

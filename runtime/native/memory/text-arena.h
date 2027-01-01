@@ -87,7 +87,9 @@ int32_t neoclr_allocate_object_v1(neoclr_aot_text_arena *arena, uint32_t type,
 int32_t neoclr_allocate_bytes_rooted_v1(neoclr_aot_text_arena *, int32_t, void **);
 int32_t neoclr_reserve_bytes_rooted_v1(neoclr_aot_text_arena *, int32_t, void **);
 int32_t neoclr_path_combine_unix_rooted_v1(const neoclr_aot_text *, const neoclr_aot_text *, neoclr_aot_text_arena *, const neoclr_aot_text **);
+int32_t neoclr_path_combine_windows_rooted_v1(const neoclr_aot_text *, const neoclr_aot_text *, neoclr_aot_text_arena *, const neoclr_aot_text **);
 int32_t neoclr_path_file_name_unix_rooted_v1(const neoclr_aot_text *, neoclr_aot_text_arena *, const neoclr_aot_text **);
+int32_t neoclr_path_file_name_windows_rooted_v1(const neoclr_aot_text *, neoclr_aot_text_arena *, const neoclr_aot_text **);
 int32_t neoclr_string_replace_ordinal_rooted_v1(const neoclr_aot_text *, const neoclr_aot_text *, const neoclr_aot_text *, neoclr_aot_text_arena *, const neoclr_aot_text **);
 int32_t neoclr_text_allocate_rooted_values_v1(neoclr_aot_text_arena *, uint64_t,
     const void *const *, uint32_t, neoclr_aot_text **);
@@ -168,7 +170,11 @@ int32_t neoclr_allocate_scalars_v1(neoclr_aot_text_arena *arena, int32_t length,
  * No collection/reentry; inputs must describe readable immutable payloads. */
 int32_t neoclr_path_combine_unix_v1(const neoclr_aot_text *left, const neoclr_aot_text *right,
     neoclr_aot_text_arena *arena, const neoclr_aot_text **output);
+int32_t neoclr_path_combine_windows_v1(const neoclr_aot_text *left, const neoclr_aot_text *right,
+    neoclr_aot_text_arena *arena, const neoclr_aot_text **output);
 int32_t neoclr_path_file_name_unix_v1(const neoclr_aot_text *path,
+    neoclr_aot_text_arena *arena, const neoclr_aot_text **output);
+int32_t neoclr_path_file_name_windows_v1(const neoclr_aot_text *path,
     neoclr_aot_text_arena *arena, const neoclr_aot_text **output);
 int32_t neoclr_string_compare_ordinal_v1(const neoclr_aot_text *left,
     const neoclr_aot_text *right, int32_t *output);

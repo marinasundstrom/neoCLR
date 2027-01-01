@@ -25,13 +25,18 @@ typedef struct neoclr_socket_scope {
 #ifdef NEOCLR_FILE_WATCH
     int64_t file_watches[64];
 #endif
-#if (defined(__APPLE__) || defined(__linux__)) && defined(NEOCLR_NATIVE_GC)
+#if (defined(__APPLE__) || defined(__linux__) || defined(_WIN32)) && defined(NEOCLR_NATIVE_GC)
     struct {
         int32_t id;
+#ifdef _WIN32
+        HANDLE descriptor;
+        uint64_t modified_filetime;
+#else
         int descriptor;
-        int64_t length;
         int64_t modified_seconds;
         int32_t modified_nanos;
+#endif
+        int64_t length;
     } input_files[64];
 #endif
     struct neoclr_socket_scope *previous;
