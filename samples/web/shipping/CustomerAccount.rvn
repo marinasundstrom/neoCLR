@@ -50,7 +50,7 @@ class CustomerAccount : AuthenticationHandler {
 
     private func Localize(context: HttpContext, template: string, keys: string[]) -> string {
         let messages = catalog.ForRequest(context)
-        var html = template.Replace("@lang", context.UILanguage.Code)
+        var html = LocalizePageShell(template, context.UILanguage, messages)
         for key in keys { html = html.Replace("@" + key, Escape(messages[key])) }
         return html
     }

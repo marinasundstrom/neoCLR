@@ -10,6 +10,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Added comparer-ordered `SortedSet<T>` and `SortedMap<K, V>` with binary-search lookup and ordered snapshot iteration.
 
+- Added Israeli Hebrew localization and right-to-left layout to the Shipping sample, with a localized source link in each page footer.
+
 - Reduced allocations in HTML selector matching by indexing parsed tests and returning the first matching row directly. Measured each change on the large Shipping form.
 
 - Compared string and reusable selector lookups on the large Shipping form, including isolated selector parsing time and interpreter allocation counts.

@@ -71,9 +71,10 @@ func LoadQuoteViews(accountsEnabled: bool = false) -> Result<QuoteViews, FileRea
     let english = JsonLocalizerProvider.Load("resources/en.json")?
     let swedish = JsonLocalizerProvider.Load("resources/sv.json")?
     let spanish = JsonLocalizerProvider.Load("resources/es.json")?
+    let hebrew = JsonLocalizerProvider.Load("resources/he.json")?
     let signIn = if accountsEnabled { "<a href=\"/login\">@SignIn</a>" } else { "" }
     let menu = CountryMenuTemplate.Parse(template)?
-    return Ok(QuoteViews(menu.Shell.Replace("<!-- sign-in -->", signIn), ShippingMessages(english, swedish, spanish, menu), accountsEnabled))
+    return Ok(QuoteViews(menu.Shell.Replace("<!-- sign-in -->", signIn), ShippingMessages(english, swedish, spanish, hebrew, menu), accountsEnabled))
 }
 
 func MapQuotePages(app: WebApplication) {
@@ -84,5 +85,5 @@ func MapQuotePages(app: WebApplication) {
 
 
 func UseShippingLocalization(app: WebApplication) {
-    _ = app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English, [Culture.SwedishSweden], [Language.Swedish, Language.Spanish])!
+    _ = app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English, [Culture.SwedishSweden, Culture.HebrewIsrael], [Language.Swedish, Language.Spanish, Language.Hebrew])!
 }

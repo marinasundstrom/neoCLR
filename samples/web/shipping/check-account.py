@@ -70,6 +70,7 @@ with sync_playwright() as playwright:
     visitor.add_cookies([cookie])
     assert visitor.request.get(base + "/account").status == 401
     for language, title, invalid, account_title, register, history in [
+        ("he-IL", "כניסת לקוחות", "שגויים", "חשבון המשלוחים", "רישום משלוח", "משלוחים אחרונים"),
         ("sv-SE", "Kundinloggning", "Fel användarnamn", "Fraktkonto", "Registrera försändelsen", "Senaste försändelser"),
         ("es-MX", "Acceso de clientes", "son incorrectos", "Cuenta de envíos", "Registrar envío", "Envíos recientes"),
     ]:
@@ -77,6 +78,8 @@ with sync_playwright() as playwright:
         login = localized.new_page()
         assert login.goto(base + "/login/SE/2500").status == 200
         assert login.locator("html").get_attribute("lang") == language[:2]
+        direction = "rtl" if language == "he-IL" else "ltr"
+        assert login.locator("body").evaluate("(body) => getComputedStyle(body).direction") == direction
         assert login.get_by_role("heading", name=title).is_visible()
         login.locator("#username").fill("customer")
         login.locator("#password").fill("wrong")

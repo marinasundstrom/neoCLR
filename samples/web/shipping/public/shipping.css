@@ -37,6 +37,7 @@ header { border-bottom: 1px solid var(--rule); }
   border-radius: .32rem;
 }
 main { width: min(36rem, calc(100% - 2rem)); margin: clamp(2rem, 6vh, 4.5rem) auto; }
+footer { width: min(36rem, calc(100% - 2rem)); margin: 0 auto 2rem; border-block-start: 1px solid var(--rule); padding-block-start: .8rem; }
 h1 { margin: 0; font: 500 clamp(2.5rem, 8vw, 3.75rem)/1.08 Georgia, serif; }
 .intro { margin: .8rem 0 0; color: #435d53; }
 main > form, .history, .confirm:not(:empty), .result:not(:empty) {
@@ -54,7 +55,7 @@ button { min-height: 44px; border: 0; background: var(--green); color: white; cu
 button:hover { background: #153e37; }
 .quiet, .quiet:hover { padding: .4rem 0; background: transparent; color: var(--green); text-decoration: underline; }
 :focus-visible { outline: 3px solid #a25419; outline-offset: 3px; }
-.result:not(:empty) { border-left: .3rem solid #a8541b; }
+.result:not(:empty) { border-inline-start: .3rem solid #a8541b; }
 .result h2, .result p { margin: 0; }
 .result h2 { font-size: 1rem; }
 .result strong { display: block; margin: .2rem 0; font: 500 2.6rem/1.18 Georgia, serif; }

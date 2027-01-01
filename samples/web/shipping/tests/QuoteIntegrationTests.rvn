@@ -27,6 +27,10 @@ async func `The rendered quote form submits a parcel and displays its price`(cli
     let Some(form) = page.QuerySelector("main form")! else {
         return Failure(TestFailure("Quote page must contain its form", "form", "missing"))
     }
+    let Some(footerLink) = page.QuerySelector("footer a")! else {
+        return Failure(TestFailure("Missing sample source link", "footer a", "absent"))
+    }
+    Assert.Equal("https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/shipping", footerLink.AttributeValue("href")!)?
     Assert.Equal("post", form.AttributeValue("method")!)?
     use fields: HttpContent = Form("country=SE&weight=2.5")
     use quote = (await client.Post(form.AttributeValue("action")!, fields))!
@@ -52,6 +56,10 @@ async func `Posting a quote renders localized prices and validation errors`(clie
     (await Expect(client, "country=SE&weight=2.5", 200, "Precio de tu envío"))?
     (await Expect(client, "country=SE&weight=0&priceUnit=lb", 400, "Introduce un peso"))?
     (await ExpectSelectedPound(client, "libra"))?
+    client.DefaultRequestHeaders = [HttpHeader("Accept-Language", "he-IL")]
+    (await Expect(client, "country=SE&weight=2.5", 200, "lang=\"he\" dir=\"rtl\""))?
+    (await Expect(client, "country=SE&weight=2.5", 200, "שוודיה"))?
+    (await ExpectSelectedPound(client, "ליברה"))?
     client.DefaultRequestHeaders = [HttpHeader("Accept-Language", "sv-SE")]
     (await Expect(client, "country=%53%45&weight=2%2E5", 200, "<strong>120,00 SEK</strong>"))?
     (await Expect(client, "country=FR&weight=2.5", 200, "<strong>13,00 EUR</strong>"))?

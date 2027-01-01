@@ -58,7 +58,7 @@ class QuoteViews {
             QuoteContent.Priced(let kg, let rate, let total) => RenderQuote(context, kg, rate, total, country, unit)
         }
         let messages = Catalog.ForRequest(context)
-        var html = source.Replace("@lang", context.UILanguage.Code)
+        var html = LocalizePageShell(source, context.UILanguage, messages)
         for key in ["SignIn", "Title", "Intro", "Country", "Weight", "PriceUnit", "Submit", "Result"] {
             html = html.Replace("@" + key, Escape(messages[key]))
         }
@@ -98,6 +98,11 @@ class QuoteViews {
     }
 }
 
+func LocalizePageShell(template: string, language: Language, messages: Localizer) -> string {
+    let direction = if language.IsRightToLeft { "rtl" } else { "ltr" }
+    return template.Replace("@lang", language.Code).Replace("@dir", direction).Replace("@SampleSource", Escape(messages["SampleSource"]))
+}
+
 func Escape(text: string) -> string =>
     text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;")
 
@@ -108,29 +113,35 @@ class ShippingMessages {
     private val english: Localizer
     private val swedish: Localizer
     private val spanish: Localizer
+    private val hebrew: Localizer
 
     private val englishMenu: CountryMenus
     private val swedishMenu: CountryMenus
     private val spanishMenu: CountryMenus
+    private val hebrewMenu: CountryMenus
 
-    init(english: Localizer, swedish: Localizer, spanish: Localizer, menu: CountryMenuTemplate) {
+    init(english: Localizer, swedish: Localizer, spanish: Localizer, hebrew: Localizer, menu: CountryMenuTemplate) {
         englishMenu = CountryMenus(menu, english)
         swedishMenu = CountryMenus(menu, swedish)
         spanishMenu = CountryMenus(menu, spanish)
+        hebrewMenu = CountryMenus(menu, hebrew)
         self.english = english
         self.swedish = swedish
         self.spanish = spanish
+        self.hebrew = hebrew
     }
 
     func CountryMenu(language: string, country: string) -> string => match language {
         "sv" => swedishMenu.For(country)
         "es" => spanishMenu.For(country)
+        "he" => hebrewMenu.For(country)
         _ => englishMenu.For(country)
     }
 
     func ForRequest(context: HttpContext) -> Localizer => match context.UILanguage.Code {
         "sv" => swedish
         "es" => spanish
+        "he" => hebrew
         _ => english
     }
 }
