@@ -4,4 +4,4 @@ type = "library"
 target = "neoclr"
 
 [dependencies]
-"Neo.Localization" = "0.1.0-preview.25"
+"Neo.Localization" = "0.1.0-preview.26"

@@ -46,7 +46,7 @@ jobs:
       - name: Build and freeze the Shipping input once with the candidate SDK
         run: |
           export NeoClrBundleRoot="$RUNNER_TEMP/kit/neoclr-native-build-kit/bundle"
-          "$NeoClrBundleRoot/bin/neo" build --project samples/web/shipping/ShippingQuotes.rvnproj
+          "$NeoClrBundleRoot/bin/neo" build --project samples/web/shipping/raven.toml
           mkdir -p shipping/app shipping/assets
           cp -R samples/web/shipping/bin/neoclr/. shipping/app/
           cp samples/web/shipping/ShippingQuotes.retention.json shipping/app/

@@ -25,7 +25,7 @@ type = "executable"
 target = "neoclr"
 
 [dependencies]
-"Neo.Units" = "0.1.0-preview.25"
+"Neo.Units" = "0.1.0-preview.26"
 ```
 
 From `Trip`, build and run the app:

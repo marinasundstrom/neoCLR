@@ -4,10 +4,10 @@ type = "executable"
 target = "neoclr"
 
 [dependencies]
-"System.Data" = "0.1.0-preview.25"
-"System.Web" = "0.1.0-preview.25"
-"Neo.DependencyInjection" = "0.1.0-preview.25"
-"Neo.Web" = "0.1.0-preview.25"
+"System.Data" = "0.1.0-preview.26"
+"System.Web" = "0.1.0-preview.26"
+"Neo.DependencyInjection" = "0.1.0-preview.26"
+"Neo.Web" = "0.1.0-preview.26"
 
 [build]
 sources = ["Main.rvn", "PostList.rvn"]
