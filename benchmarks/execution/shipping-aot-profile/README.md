@@ -2,7 +2,7 @@
 
 This experiment profiles the Israeli Hebrew Shipping build on an Apple M1 with macOS ARM64. It compares three operations: compiling the deployed application to native code, repeating that publish with a saved object, and serving a quote. The compiler and runtime identities, ordered input digests, code generation flags, artifact hashes and phase timings are in [publish.json](publish.json).
 
-For the host-policy comparison under sustained quote traffic, see [paced GC qualification](paced-gc.md).
+For the host-policy comparison under sustained quote traffic, see [macOS ARM64](paced-gc.md) and [Linux x64 with PostgreSQL in Compose](linux-paced-gc.md).
 
 ## Where compilation spent its time
 
