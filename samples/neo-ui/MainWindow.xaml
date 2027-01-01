@@ -2,7 +2,8 @@
   <Grid Padding="24" Rows="*,42" Columns="*,120" RowSpacing="16">
     <StackPanel Grid.ColumnSpan="2" Spacing="10">
       <TextBlock x:Name="SunPosition" Height="32" FontSize="26" Text="Sun position" />
-      <DrawingSurface x:Name="Board" Height="252" Draw="DrawBoard" />
+      <DrawingSurface x:Name="Board" Height="252" Draw="DrawBoard" PointerPressed="PressBoard"
+                      PointerMoved="MovePointer" PointerReleased="ReleaseBoard" />
     </StackPanel>
     <Button x:Name="ResetButton" Grid.Row="1" Grid.Column="1" IsEnabled="true"
             Content="Reset sun" Click="ResetSun" />

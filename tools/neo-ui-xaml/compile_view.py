@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+from pointer import pointer_tree
 from partial import emit, identifier
 from layout import Node, arrange, number
 
@@ -117,7 +118,7 @@ unsafe func PaintView(canvas: *unit, layer: *unit, paint: *unit, model: int, con
                  f"enum {{ buttonLeft = {button[0]}, buttonTop = {button[1]} }};",
                  f"enum {{ surfaceLeft = {x}, surfaceTop = {y} }};",
                  f"enum {{ labelLeft = {tx}, labelTop = {ty}, labelWidth = {text_box[2]}, labelHeight = {text_box[3]} }};"]
-    for symbol, text in [("viewContent", content), ("viewText", caption), ("viewTitle", root.attrs["Title"])]:
+    for symbol, text in [("viewContent", content), ("viewText", caption)]:
         data = ", ".join(str(byte) for byte in text.encode("utf-8") + bytes(1))
         resources.append(f"static unsigned char {symbol}[] = {{{data}}};")
     return code, "\n".join(resources) + "\n", f'''func WindowWidth() -> int {{ return {int(root.attrs["Width"])} }}
@@ -147,7 +148,7 @@ def main():
         parser.exit(1, f"{args.xaml}: {exc}\n")
     args.output.mkdir(parents=True, exist_ok=True)
     leaves = arrange(root)
-    bindings = {"class": class_name, "Click": leaves["Button"][0].attrs["Click"],
+    bindings = {"pointerTree": pointer_tree(root), "class": class_name, "Click": leaves["Button"][0].attrs["Click"],
                 "Draw": leaves["DrawingSurface"][0].attrs["Draw"],
                 "TextBlock": leaves["TextBlock"][0].attrs["x:Name"]}
     (args.output / "bindings.json").write_text(json.dumps(bindings), encoding="utf-8")

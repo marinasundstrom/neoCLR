@@ -6,6 +6,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2027-01-02
+
+- Added application-owned pointer routing and XAML press, move and release handlers to the [Neo.UI experiment](samples/neo-ui/README.md#application-and-pointer-input). The [three-engine comparison](samples/neo-ui/README.md#pointer-event-results-on-macos-arm64) measures hover dispatch and drawing, sun dragging, and window resizing.
+
 ### 2027-01-01
 
 - Reuse per-activation live-array accounting for suspended managed frames, with regression coverage for alias writes, resumption and shared construction storage. The [Shipping comparisons](benchmarks/execution/shipping-release/warm/parked-activations.md) verified concurrent responses and recovery on all three targets. Eight-client CPU per quote fell 7.8% on Linux x64 and 5.4% on Windows x64. macOS ARM64 timing was inconclusive. A separate [Linux scheduling trace](benchmarks/execution/shipping-release/warm/dispatch-waits.md) follows 64 requests and measures the time managed callbacks spend waiting for execution. The [release cutoff](docs/tracking/toolchain-release.md#next-sdk-after-preview-25) defines the clean-install and native publishing checks for the next SDK.

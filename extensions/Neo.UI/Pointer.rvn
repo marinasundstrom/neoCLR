@@ -1,0 +1,17 @@
+module Neo.UI
+
+public enum PointerEventKind { Pressed, Moved, Released }
+
+/// X and Y are relative to the original source in logical units.
+public class PointerEventArgs {
+    val Source: Control
+    val X: int
+    val Y: int
+    var Handled: bool = false
+
+    internal init(source: Control, sceneX: int, sceneY: int) {
+        Source = source
+        X = sceneX - source.Left
+        Y = sceneY - source.Top
+    }
+}

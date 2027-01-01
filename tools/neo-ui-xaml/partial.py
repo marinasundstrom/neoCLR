@@ -3,6 +3,9 @@ import json
 import re
 
 
+POINTER_EVENTS = ("PointerPressed", "PointerMoved", "PointerReleased")
+
+
 def identifier(value):
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value):
         raise ValueError(f"invalid Raven identifier: {value!r}")
@@ -36,6 +39,9 @@ def emit(root):
             else:
                 body.append(f"let {var} = {node.kind}({arg})")
             body.append(f"{parent}.Add({var})")
+        for event in POINTER_EVENTS:
+            if event in a:
+                body.append(f"{var}.{event} = self.{identifier(a[event])}")
         for prop, val in zip(("Left", "Top", "Width", "Height"), node.bounds):
             body.append(f"{var}.{prop} = {val}")
         if node.kind == "TextBlock":

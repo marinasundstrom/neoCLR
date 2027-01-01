@@ -1,0 +1,5 @@
+import Neo.UI.*
+
+public class App : Application {
+    init(): base(MainWindow()) { }
+}

@@ -1,8 +1,45 @@
 import Neo.UI.*
 import System.*
 
-func Main() -> int {
-    let win = MainWindow()
+func Main(args: string[]) -> int {
+    let app = App()
+    if app.MainWindow is MainWindow win {
+        if args[0] == "--window-title" {
+            Console.WriteLine(win.Title)
+            return 0
+        }
+        return CheckWindow(app, win)
+    }
+    return 12
+}
+
+func CheckWindow(app: Application, win: MainWindow) -> int {
+    if !app.DispatchPointer(PointerEventKind.Moved, SurfaceLeft() + 41, SurfaceTop() + 73) { return 13 }
+    if win.SunPosition.Text != "Pointer   X: 41   Y: 73" { return 14 }
+    if app.DispatchPointer(PointerEventKind.Moved, SurfaceLeft() - 1, SurfaceTop()) { return 15 }
+    if win.Board is DrawingSurface board {
+        if board.Left != SurfaceLeft() || board.Height != SurfaceHeight() { return 9 }
+        let x = board.Left + 8
+        let y = board.Top + 12
+        win.PointerPressed = (sender, args) => {
+            if Object.ReferenceEquals(sender, win) && Object.ReferenceEquals(args.Source, board) {
+                args.Handled = true
+            }
+        }
+        if !app.DispatchPointer(PointerEventKind.Pressed, x, y) { return 16 }
+        if win.SunPosition.Text != "Pressed   X: 8   Y: 12" { return 17 }
+        win.PointerMoved = (sender, args) => { win.SunPosition.Text = "unexpected bubble" }
+        if !app.DispatchPointer(PointerEventKind.Moved, board.Left - 3, y) { return 18 }
+        if win.SunPosition.Text != "Pointer   X: -3   Y: 12" { return 19 }
+        app.DispatchPointer(PointerEventKind.Released, board.Left - 3, y)
+        if win.SunPosition.Text != "Released   X: -3   Y: 12" { return 20 }
+        app.DispatchPointer(PointerEventKind.Moved, board.Left - 3, y)
+        if win.SunPosition.Text != "unexpected bubble" { return 21 }
+        board.SetValue(Control.IsVisibleProperty, false)
+        if app.DispatchPointer(PointerEventKind.Pressed, x, y) { return 22 }
+        board.ClearValue(Control.IsVisibleProperty)
+        app.CancelPointer()
+    } else { return 23 }
     win.UpdatePosition(41, 73)
     if win.SunPosition.Text != "Sun position   X: 41   Y: 73" { return 11 }
     if win.Title != "Neo.UI Canvas" || win.Count != 1 { return 1 }
@@ -16,9 +53,6 @@ func Main() -> int {
         if reset.Content != "Reset sun" || !reset.HasLocalValue(Control.IsEnabledProperty) { return 6 }
         if reset.InvokeClick(17) != InitialSun() { return 7 }
     } else { return 8 }
-    if win.Board is DrawingSurface board {
-        if board.Left != SurfaceLeft() || board.Height != SurfaceHeight() { return 9 }
-    } else { return 10 }
     Console.WriteLine("Verified merged MainWindow, named controls, nested panels and click binding")
     return 0
 }

@@ -16,6 +16,8 @@ The second sample places a text label, a drawing surface and a reusable button i
 
 The build reads `MainWindow.xaml` through the XML API and generates part of the Raven `MainWindow` class. The authored partial assigns the new coordinates to `SunPosition.Text`. The native build translates that assignment into a per-window text update. AppKit supplies the canvas backing and pointer events, and Skia draws the controls. Both samples currently have a macOS host. [XAML layout](https://github.com/marinasundstrom/neoCLR/blob/main/samples/neo-ui/MainWindow.xaml) · [Authored Raven partial](https://github.com/marinasundstrom/neoCLR/blob/main/samples/neo-ui/MainWindow.xaml.rvn).
 
+Hovering over the board shows pointer coordinates in surface-local units. The experimental XAML control tree binds press, move and release to Raven methods. A press captures the source until release, even when the pointer leaves the board.
+
 ## Drag and resize latency
 
 On an Apple M1 with a 2× backing scale, six fresh launches per engine each dispatched 60 drags and 30 resizes. Each launch checked that the label and rendered sun followed the pointer and that reset restored both. The table shows the median of the launch medians, from event dispatch to completion of the CPU draw.

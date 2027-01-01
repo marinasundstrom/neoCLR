@@ -1,6 +1,7 @@
 """Arrange a fixed logical design in integer coordinates before scalar AOT."""
 from dataclasses import dataclass, field
 import re
+from partial import POINTER_EVENTS
 
 
 @dataclass
@@ -57,6 +58,7 @@ def arrange(root):
         x, y, w, h = box
         a = node.attrs
         allowed = {"x:Name", "Width", "Height", "IsEnabled", "IsVisible"} | schema[node.kind]
+        allowed.update(POINTER_EVENTS)
         if node.kind in ("Window", "Canvas", "Grid", "StackPanel"):
             allowed.add("Padding")
         if parent in ("Window", "Canvas"):

@@ -26,6 +26,35 @@ The root Window contains a Grid. Its first row spans two columns and holds a ver
 
 The sun position label is named `SunPosition` in XAML. In the authored partial, `MainWindow.UpdatePosition(x, y)` assigns an interpolated string to `SunPosition.Text`. The native build translates that compiled setter into `build/PositionText.g.h`. Each window stores its own label and applies the generated update at initialization and when its sun position changes. A redraw reads the stored text. This native projection supports literal text and the two Int32 arguments in interpolation order; unsupported instructions fail the build.
 
+## Application and pointer input
+
+[App.rvn](App.rvn) passes a new `MainWindow` to the Neo.UI `Application` constructor. The application owns the window and primary pointer capture. A future `ApplicationBuilder` could configure dependency injection and resolve the main window, views, and their dependencies at startup. The experiment currently uses constructor wiring.
+
+Move the pointer across the board to see surface-local coordinates. Press the background and drag across the edge to see coordinates continue relative to the original surface. Release to end capture. Grabbing the sun still drags it, and **Reset sun** restores its position.
+
+```xml
+<DrawingSurface x:Name="Board" Height="252" Draw="DrawBoard"
+                PointerPressed="PressBoard" PointerMoved="MovePointer"
+                PointerReleased="ReleaseBoard" />
+```
+
+The generated partial binds these names to instance methods on the authored window. Each handler receives the current `Control` as its sender and a `PointerEventArgs`. Its `Source` is the hit control and its `X` and `Y` are logical coordinates relative to that source. Events bubble through the parents up to the window. Setting `Handled = true` stops further bubbling. The event names follow the Windows XAML pointer vocabulary, and the source-to-parent route follows the WPF bubbling pattern. [Windows pointer input](https://learn.microsoft.com/en-us/windows/apps/develop/input/handle-pointer-input) · [WPF routed events](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/events/routed-events-overview).
+
+```raven
+func MovePointer(sender: Control, args: PointerEventArgs) {
+    SunPosition.Text = "Pointer   X: ${args.X}   Y: ${args.Y}"
+    args.Handled = true
+}
+```
+
+A host supplies logical coordinates and a pressed, moved, or released phase. The framework hit-tests children in reverse paint order, skips disabled and hidden subtrees, and retains the pressed source until release or cancellation. The current contract tracks one primary pointer. AppKit is the first adapter. Another host can feed the same events from touch, pen, or mouse input.
+
+The managed window runs the authored Raven handlers on the live application. The scalar AOT presenter projects the fixed XAML tree and currently supports handlers that assign an interpolated string of literals and pointer coordinates to the named TextBlock, optionally ending with `args.Handled = true`. The native build rejects other pointer handler bodies. To experiment with arbitrary Raven handler logic, open the live JIT window using the release binaries described below:
+
+```sh
+python3 run.py --jit ../../target/release
+```
+
 ## Prototype contracts
 
 - The XML front end runs on the interpreter and reads the document through `System.Data.Xml.XmlSerializer.DeserializeNode`. Its current limit is 1,024 UTF-8 bytes. The namespace is `urn:neo:ui`; the XAML language namespace supplies `x:Class` and `x:Name`.
@@ -56,7 +85,7 @@ python3 run.py --compare-engines ../../target/release --repeat 6
 ```
 
 Each round rotates the engine order and starts a fresh process for each window.
-One launch dispatches 60 drags and 30 resizes at the same logical coordinates,
+One launch dispatches eight warm-up hovers, 60 measured hovers, 60 drags and 30 resizes at the same logical coordinates,
 then checks the reset button and its coordinate label. Read
 `build/benchmark-{aot,jit,interpreter}-N.log` for the draw and dispatch-to-draw-end
 median and p95. The timing ends when the view finishes its CPU draw. Compositor and
@@ -69,7 +98,19 @@ through synchronous callbacks. The two drawing callbacks retrieve borrowed handl
 through native imports. AOT links the same Raven handlers directly to the same
 AppKit view. The JIT-to-AOT difference includes these interop costs.
 
-### macOS ARM64 results
+### Pointer event results on macOS ARM64
+
+Three fresh launches per engine on an Apple M1, macOS 27.0.1, at 2× backing scale. The engines were built in release mode from `926334eb9` with SDK `shipping-html-8juElf` and Skia m124. All nine windows passed the input and rendering checks. Values are medians of the three launch medians on a shared development machine.
+
+| Engine | Hover dispatch | Hover to draw end | Drag to draw end | Resize to draw end |
+| --- | ---: | ---: | ---: | ---: |
+| AOT | 0.057 ms | 2.422 ms | 2.523 ms | 10.080 ms |
+| JIT | 4.228 ms | 11.826 ms | 11.343 ms | 14.751 ms |
+| Interpreter | 3.704 ms | 10.872 ms | 10.275 ms | 14.741 ms |
+
+Hover dispatch starts before synthetic AppKit event creation and ends when the handler returns to the host, before the forced redraw. Each measured hover changes the label. The other columns include dispatch and CPU drawing. The interpreter and JIT run the same Raven object tree, instance handlers and UTF-8 transfer back to the presenter. AOT runs a fixed-tree projection with native label updates, so the gap includes differences in routing and text handling. The CSV records each launch’s median and p95 for dispatch, drawing and the combined path. [Per-launch pointer measurements](../../benchmarks/execution/neo-ui/pointer-events-macos-arm64.csv).
+
+### Earlier macOS ARM64 results (before pointer events)
 
 Apple M1, macOS 27.0.1, 2× backing scale, CPU rasterization, Skia m124,
 SDK `shipping-html-8juElf` and release engines built from `bf0cff3ae` plus the

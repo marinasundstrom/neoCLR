@@ -70,6 +70,31 @@ public open class Control : DependencyObject {
     var Width: int = 0
     var Height: int = 0
 
+    internal var PointerParent: Control?
+    var PointerPressed: (Control, PointerEventArgs) -> unit = (sender, args) => { }
+    var PointerMoved: (Control, PointerEventArgs) -> unit = (sender, args) => { }
+    var PointerReleased: (Control, PointerEventArgs) -> unit = (sender, args) => { }
+
+    internal func AcceptsPointer() -> bool {
+        if !IsEnabled || !IsVisible { return false }
+        if PointerParent is Control parent { return parent.AcceptsPointer() }
+        return true
+    }
+
+    internal func RaisePointer(kind: PointerEventKind, args: PointerEventArgs) {
+        if kind == PointerEventKind.Pressed {
+            let callback = PointerPressed
+            callback(self, args)
+        } else if kind == PointerEventKind.Moved {
+            let callback = PointerMoved
+            callback(self, args)
+        } else {
+            let callback = PointerReleased
+            callback(self, args)
+        }
+        if !args.Handled && PointerParent is Control parent { parent.RaisePointer(kind, args) }
+    }
+
     private static var enabledMetadata: DependencyProperty?
     private static var visibleMetadata: DependencyProperty?
 
@@ -116,7 +141,7 @@ public open class Button : Control {
 /// A logical region for application-owned canvas drawing, in scene units.
 public class DrawingSurface : Control { }
 
-/// Read-only display text. A TextBlock does not capture pointer input.
+/// Display text. TextBlock participates in ordinary control hit testing.
 public class TextBlock : Control {
     var FontSize: int = 16
     var Text: string

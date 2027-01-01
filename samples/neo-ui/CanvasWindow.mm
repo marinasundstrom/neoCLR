@@ -2,7 +2,14 @@
 #import <QuartzCore/QuartzCore.h>
 #include "window.h"
 #include "ViewContent.g.h"
+#include "App.g.h"
+#include "PointerRoute.h"
+#ifdef CANVAS_MANAGED_HOST
+void dispatchManagedPointer(int, int, int, bool, std::string&);
+void updateManagedPosition(int, int, std::string&);
+#else
 #include "PositionText.g.h"
+#endif
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -37,6 +44,9 @@ static void require(bool condition, const char *description) {
     void *surface, *layer, *paint;
     int state;
     std::string positionText;
+#ifndef CANVAS_MANAGED_HOST
+    PointerRoute pointerRoute;
+#endif
     BOOL dragging;
     int controlValues, controlState;
     NSPoint grab, original;
@@ -52,6 +62,7 @@ static void require(bool condition, const char *description) {
 - (uint32_t)colorAtScenePoint:(NSPoint)point;
 - (void)setControlEnabled:(BOOL)enabled;
 - (void)clearControlEnabled;
+- (void)cancelPointer;
 @end
 
 @implementation SunsetView
@@ -69,7 +80,11 @@ static void require(bool condition, const char *description) {
 - (const char *)positionText { return positionText.c_str(); }
 - (void)applySunState:(int)next {
     state = next;
+#ifdef CANVAS_MANAGED_HOST
+    updateManagedPosition(ui_x(state) - surfaceLeft, ui_y(state) - surfaceTop, positionText);
+#else
     updatePositionText(positionText, ui_x(state) - surfaceLeft, ui_y(state) - surfaceTop);
+#endif
     self.needsDisplay = YES;
 }
 - (BOOL)isFlipped { return YES; }
@@ -121,7 +136,33 @@ static void require(bool condition, const char *description) {
 - (void)clearControlEnabled {
     [self applyControlValues:ui_clear_enabled(controlValues)];
 }
+- (void)routePointer:(PointerKind)kind event:(NSEvent *)event {
+    NSPoint p = [self sceneEvent:event];
+#ifdef CANVAS_MANAGED_HOST
+    auto previous = positionText;
+    dispatchManagedPointer(static_cast<int>(kind), floor(p.x), floor(p.y), ui_enabled(controlValues), positionText);
+    if (previous != positionText) self.needsDisplay = YES;
+#else
+    if (pointerRoute.dispatch(pointerNodes, kind, floor(p.x), floor(p.y), ui_enabled(controlValues), positionText)) {
+        self.needsDisplay = YES;
+    }
+#endif
+}
+- (void)cancelPointer {
+#ifdef CANVAS_MANAGED_HOST
+    dispatchManagedPointer(3, 0, 0, ui_enabled(controlValues), positionText);
+#else
+    pointerRoute.cancel();
+#endif
+    dragging = NO;
+    controlState = 0;
+    self.needsDisplay = YES;
+}
+- (void)mouseMoved:(NSEvent *)event {
+    [self routePointer:PointerKind::Moved event:event];
+}
 - (void)mouseDown:(NSEvent *)event {
+    [self routePointer:PointerKind::Pressed event:event];
     NSPoint p = [self sceneEvent:event];
     controlState = ui_press(controlValues, floor(p.x), floor(p.y));
     if (controlState) {
@@ -137,6 +178,10 @@ static void require(bool condition, const char *description) {
     }
 }
 - (void)mouseDragged:(NSEvent *)event {
+    [self routePointer:PointerKind::Moved event:event];
+    [self updateDrag:event];
+}
+- (void)updateDrag:(NSEvent *)event {
     NSPoint p = [self sceneEvent:event];
     if (controlState) {
         int next = ui_track(controlValues, controlState, floor(p.x), floor(p.y));
@@ -154,15 +199,17 @@ static void require(bool condition, const char *description) {
     }
 }
 - (void)mouseUp:(NSEvent *)event {
+    [self routePointer:PointerKind::Released event:event];
     if (controlState) {
         NSPoint p = [self sceneEvent:event];
         int next = ui_release(controlValues, state, controlState, floor(p.x), floor(p.y));
-        if (next != state) [self applySunState:next];
+        if (ui_press(controlValues, floor(p.x), floor(p.y))) [self applySunState:next];
         controlState = 0;
         self.needsDisplay = YES;
         return;
     }
-    [self mouseDragged:event];
+    [self updateDrag:event];
+    if (dragging) [self applySunState:state];
     dragging = NO;
 }
 - (uint32_t)colorAtScenePoint:(NSPoint)p {
@@ -241,21 +288,40 @@ struct Samples {
         draw.push_back(view.drawMs);
         endToEnd.push_back(view.finishedMs - start);
     }
+    static void reportSeries(const char *workload, const char *phase, std::vector<double>& values) {
+        std::sort(values.begin(), values.end());
+        size_t n = values.size();
+        printf("%s %s n=%zu median=%.3f ms p95=%.3f ms\n", workload, phase, n,
+               (values[(n - 1) / 2] + values[n / 2]) / 2, values[size_t(ceil(.95 * n)) - 1]);
+    }
     void report(const char *workload) {
-        for (auto *series : {&draw, &endToEnd}) {
-            std::sort(series->begin(), series->end());
-            size_t n = series->size();
-            printf("%s %s n=%zu median=%.3f ms p95=%.3f ms\n", workload,
-                   series == &draw ? "draw" : "dispatch-to-draw-end", n,
-                   ((*series)[(n-1)/2] + (*series)[n/2])/2, (*series)[(size_t)ceil(.95*n)-1]);
-        }
+        reportSeries(workload, "draw", draw);
+        reportSeries(workload, "dispatch-to-draw-end", endToEnd);
     }
 };
 
-@interface WindowDelegate : NSObject <NSApplicationDelegate> {
+// The content view is the sole input surface. Route unpressed motion even when
+// the first responder is the window itself.
+@interface CanvasWindow : NSWindow
+@end
+@implementation CanvasWindow
+- (void)sendEvent:(NSEvent *)event {
+    if (event.type == NSEventTypeMouseMoved) {
+        NSView *content = self.contentView;
+        if (NSPointInRect([content convertPoint:event.locationInWindow fromView:nil], content.bounds)) {
+            [content mouseMoved:event];
+            return;
+        }
+    }
+    [super sendEvent:event];
+}
+@end
+
+@interface WindowDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate> {
     NSWindow *window;
     SunsetView *view;
-    Samples dragSamples, resizeSamples;
+    std::vector<double> hoverDispatch;
+    Samples hoverSamples, dragSamples, resizeSamples;
     int step;
     uint64_t initialLabelPixels;
 }
@@ -265,10 +331,12 @@ struct Samples {
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)app { return YES; }
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
     NSRect rect = NSMakeRect(0, 0, viewWidth, viewHeight);
-    window = [[NSWindow alloc] initWithContentRect:rect
+    window = [[CanvasWindow alloc] initWithContentRect:rect
         styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable
         backing:NSBackingStoreBuffered defer:NO];
+    window.delegate = self;
     window.releasedWhenClosed = NO;
+    window.acceptsMouseMovedEvents = YES;
     window.title = [NSString stringWithUTF8String:(const char *)viewTitle];
     window.contentMinSize = NSMakeSize(viewWidth / 2.0, viewHeight / 2.0);
     view = [[SunsetView alloc] initWithFrame:rect];
@@ -279,6 +347,7 @@ struct Samples {
     [NSApp activateIgnoringOtherApps:YES];
     if (benchmark) [self performSelector:@selector(benchmarkStep) withObject:nil afterDelay:0.1];
 }
+- (void)windowDidResignKey:(NSNotification *)note { [view cancelPointer]; }
 - (void)benchmarkStep {
     NSPoint startPoint = NSMakePoint(ui_x(ui_initial()), ui_y(ui_initial()) - 18);
     if (step == 0) {
@@ -289,6 +358,32 @@ struct Samples {
         require([view colorAtScenePoint:NSMakePoint(surfaceLeft - 1, surfaceTop)] == 0xfff5f2eb &&
                 [view colorAtScenePoint:NSMakePoint(surfaceLeft, surfaceTop)] == 0xff24384c,
                 "drawing surface bounds do not match XAML placement");
+        sendMouse(window, view, NSEventTypeMouseMoved, NSMakePoint(surfaceLeft + 41, surfaceTop + 73));
+        require(strcmp([view positionText], "Pointer   X: 41   Y: 73") == 0, "XAML hover handler missed local coordinates");
+        sendMouse(window, view, NSEventTypeMouseMoved, NSMakePoint(surfaceLeft - 1, surfaceTop));
+        require(strcmp([view positionText], "Pointer   X: 41   Y: 73") == 0, "outside hover reached the surface");
+        // Warm the hover path before timing one changing label and forced draw per event.
+        for (int i = 0; i < 68; ++i) {
+            NSPoint p = NSMakePoint(surfaceLeft + 8 + i, surfaceTop + 12);
+            NSUInteger before = view.frameNumber;
+            double start = nowMs();
+            sendMouse(window, view, NSEventTypeMouseMoved, p);
+            double dispatched = nowMs();
+            [window displayIfNeeded];
+            [CATransaction flush];
+            if (i >= 8) hoverDispatch.push_back(dispatched - start);
+            if (i >= 8) hoverSamples.append(view, start);
+            std::string expected = "Pointer   X: " + std::to_string(8 + i) + "   Y: 12";
+            require(view.frameNumber > before && expected == [view positionText], "hover did not update and draw");
+        }
+        NSPoint boardPoint = NSMakePoint(surfaceLeft + 8, surfaceTop + 12);
+        sendMouse(window, view, NSEventTypeLeftMouseDown, boardPoint);
+        require(strcmp([view positionText], "Pressed   X: 8   Y: 12") == 0, "XAML press missing");
+        sendMouse(window, view, NSEventTypeLeftMouseDragged, NSMakePoint(surfaceLeft - 3, surfaceTop + 12));
+        require(strcmp([view positionText], "Pointer   X: -3   Y: 12") == 0, "captured move lost source");
+        sendMouse(window, view, NSEventTypeLeftMouseUp, NSMakePoint(surfaceLeft - 3, surfaceTop + 12));
+        require(strcmp([view positionText], "Released   X: -3   Y: 12") == 0, "captured release missing");
+        puts("Verified XAML pointer press, hover, captured movement and release.");
         sendMouse(window, view, NSEventTypeLeftMouseDown, NSMakePoint(10, 10));
         sendMouse(window, view, NSEventTypeLeftMouseDragged, NSMakePoint(40, 40));
         sendMouse(window, view, NSEventTypeLeftMouseUp, NSMakePoint(40, 40));
@@ -378,6 +473,8 @@ struct Samples {
     require([view labelPixels] != movedLabelPixels, "reset did not repaint coordinate text");
     puts("Verified live sun coordinates during drag and after reset.");
     puts("Reset sun: verified pressed feedback, cancelled release and reset after resize.");
+    Samples::reportSeries("hover", "dispatch", hoverDispatch);
+    hoverSamples.report("hover");
     dragSamples.report("drag");
     resizeSamples.report("resize");
     [window orderOut:nil];

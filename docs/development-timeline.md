@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2027-01-02 — Route pointer input through Neo.UI
+
+Robert requested XAML-bound pointer events and an application context that owns the main window. He identified desktop as the first host for a portable framework and suggested that a future ApplicationBuilder could resolve views through dependency injection. The assistant added primary pointer capture and bubbling in the [Neo.UI experiment](../samples/neo-ui/README.md#application-and-pointer-input). Dependency injection remains a future option.
+
 ## 2027-01-01 — Try a Skia binding
 
 Robert asked for a basic Neo.Skia sample to compare JIT and native compilation, requested a separate worktree and identified SkiaSharp as inspiration. The assistant bound Skia through a C adapter, rendered the same Raven grid under the interpreter and scalar AOT, and recorded the JIT native-import rejection in the [experiment](../samples/skia/README.md). Robert then deferred the JIT follow-up and pointed to the SkiaSharp Basic catalogue. The assistant used the console example as inspiration for [Afterglow](../samples/skia/Afterglow.rvn), a Raven-rendered sunset. Robert clarified that the longer-term purpose is to explore Skia as a foundation for a UI app library or framework. The assistant proposed a resizable Afterglow window with pointer-driven redraw as a future test. Robert requested that sample in the existing worktree and deferred JIT. The assistant implemented an AppKit host for the shared native Raven scene and measured scripted sun drags and window resizing. Robert emphasized that the sample also tests native interop. Each draw exercises host-to-Raven exports and Raven-to-Skia imports with borrowed handles.

@@ -3,6 +3,7 @@
 #include "window.h"
 #include <array>
 #include <cstdlib>
+#include <string>
 
 struct Guest {
     decltype(&ui_move) move;
@@ -19,10 +20,27 @@ struct Guest {
     decltype(&ui_release) release;
     void (*createLayer)();
     void (*draw)(int32_t, int32_t, int32_t);
+    void (*dispatch)(int32_t, int32_t, int32_t, int32_t);
+    void (*updatePosition)(int32_t, int32_t);
 };
 static const Guest *guest;
 static std::array<void *, 5> handles;
 static void *createdLayer;
+static std::string *activeText;
+
+extern "C" void canvas_set_text(const char *text) { *activeText = text; }
+
+void dispatchManagedPointer(int kind, int x, int y, bool enabled, std::string& text) {
+    activeText = &text;
+    guest->dispatch(kind, x, y, enabled);
+    activeText = nullptr;
+}
+
+void updateManagedPosition(int x, int y, std::string& text) {
+    activeText = &text;
+    guest->updatePosition(x, y);
+    activeText = nullptr;
+}
 
 extern "C" void *canvas_draw_arg(int index) { return handles.at(index); }
 extern "C" void canvas_set_layer(void *layer) { createdLayer = layer; }
@@ -60,11 +78,12 @@ extern "C" int run_canvas_benchmark(
     decltype(Guest::enabled) enabled, decltype(Guest::setEnabled) setEnabled,
     decltype(Guest::clearEnabled) clearEnabled, decltype(Guest::press) press,
     decltype(Guest::track) track, decltype(Guest::release) release,
-    decltype(Guest::createLayer) createLayer, decltype(Guest::draw) draw) {
+    decltype(Guest::createLayer) createLayer, decltype(Guest::draw) draw,
+    decltype(Guest::dispatch) dispatch, decltype(Guest::updatePosition) updatePosition) {
     const Guest callbacks = {move,x,y,initial,hit,values,enabled,setEnabled,clearEnabled,
-                             press,track,release,createLayer,draw};
+                             press,track,release,createLayer,draw,dispatch,updatePosition};
     guest = &callbacks;
-    int result = runCanvasWindow(true);
+    int result = runCanvasWindow(!getenv("NEO_UI_INTERACTIVE"));
     guest = nullptr;
     return result;
 }

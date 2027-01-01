@@ -1,4 +1,5 @@
 import Neo.Skia.*
+import Neo.UI.*
 import System.Runtime.InteropServices.*
 
 // The host invokes these callbacks synchronously on the AppKit thread.
@@ -9,7 +10,8 @@ unsafe extern func RunBenchmark(
     enabled: (int) -> int, setEnabled: (int, int) -> int, clearEnabled: (int) -> int,
     press: (int, int, int) -> int, track: (int, int, int, int) -> int,
     release: (int, int, int, int, int) -> int, createLayer: () -> unit,
-    draw: (int, int, int) -> unit) -> int;
+    draw: (int, int, int) -> unit, dispatch: (int, int, int, int) -> unit,
+    updatePosition: (int, int) -> unit) -> int;
 
 // Call-scoped callback signatures support scalars. Retrieve the host's borrowed
 // drawing arguments as typed native imports inside the two drawing callbacks.
@@ -26,11 +28,48 @@ unsafe func Render(state: int, values: int, pressed: int) -> unit {
     DrawFrame(DrawArg(0), DrawArg(1), DrawArg(2), state, DrawArg(3), DrawArg(4), values, pressed)
 }
 
+[NativeImport("./build/libCanvasBenchmark.dylib", EntryPoint: "canvas_set_text",
+              StringMarshalling: NativeStringMarshalling.Utf8)]
+unsafe extern func SetHostText(text: string) -> unit;
+
+class WindowSession {
+    private static var current: Application?
+    static func Context() -> Application {
+        if current is Application existing { return existing }
+        let app = App()
+        current = app
+        return app
+    }
+}
+
+unsafe func DispatchInput(kind: int, x: int, y: int, enabled: int) -> unit {
+    let app = WindowSession.Context()
+    if kind == 3 {
+        app.CancelPointer()
+        return
+    }
+    if app.MainWindow is MainWindow win {
+        if win.ResetButton is Button button && button.IsEnabled != (enabled != 0) {
+            button.SetValue(Control.IsEnabledProperty, enabled != 0)
+        }
+        let previous = win.SunPosition.Text
+        app.DispatchPointer((PointerEventKind)kind, x, y)
+        if previous != win.SunPosition.Text { SetHostText(win.SunPosition.Text) }
+    }
+}
+
+unsafe func SetPosition(x: int, y: int) -> unit {
+    if WindowSession.Context().MainWindow is MainWindow win {
+        win.UpdatePosition(x, y)
+        SetHostText(win.SunPosition.Text)
+    }
+}
+
 unsafe func Main() -> int {
     let probe = CreateSurface(8, 8)
     if probe == default(*unit) { return 1 }
     DestroySurface(probe)
     return RunBenchmark(MoveSun, SceneX, SceneY, InitialSun, HitSun, InitialValues,
         IsControlEnabled, SetControlEnabled, ClearControlEnabled, PressControl,
-        TrackControl, ReleaseControl, MakeLayer, Render)
+        TrackControl, ReleaseControl, MakeLayer, Render, DispatchInput, SetPosition)
 }

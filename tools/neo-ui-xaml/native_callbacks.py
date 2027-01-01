@@ -2,10 +2,11 @@
 import json
 import re
 from pathlib import Path
+from pointer import emit_tree
 from text_assignment import emit_text_assignment
 
 
-def emit_callbacks(listing, bindings, output, text_output):
+def emit_callbacks(listing, bindings, output, text_output, project_text=True):
     module = json.JSONDecoder().raw_decode(listing.split(".module ", 1)[1])[0]
     types = [t for t in module["types"] if t.get("origin", {}).get("name") == bindings["class"]]
     if len(types) != 1:
@@ -45,5 +46,23 @@ def emit_callbacks(listing, bindings, output, text_output):
         prefix = "return " if event == "Click" else ""
         adapters.append(f"{signature} {{ {prefix}{target_name}({', '.join(args)}) }}")
     Path(output).write_text("\n".join(adapters) + "\n", encoding="utf-8")
+    if not project_text:
+        return
     setter = emit_text_assignment(methods, owner, "UpdatePosition", bindings["TextBlock"])
-    Path(text_output).write_text(setter, encoding="utf-8")
+    nodes = bindings["pointerTree"]
+    names = sorted({name for node in nodes for name in node["handlers"] if name})
+    handlers = {}
+    chunks = ['#pragma once\n#include "PointerRoute.h"', setter]
+    if names:
+        def ui_type(name):
+            matches = [t for t in module["types"] if t.get("origin", {}).get("name") == f"Neo.UI.{name}"]
+            if len(matches) != 1:
+                raise ValueError(f"expected one Neo.UI.{name}")
+            return {"Named": matches[0]["name"]}
+        signature = [ui_type("Control"), ui_type("PointerEventArgs")]
+        for index, name in enumerate(names):
+            handlers[name] = f"pointerHandler{index}"
+            chunks.append(emit_text_assignment(methods, owner, name, bindings["TextBlock"],
+                                               signature, handlers[name]))
+    chunks.append(emit_tree(nodes, handlers))
+    Path(text_output).write_text("\n".join(chunks), encoding="utf-8")

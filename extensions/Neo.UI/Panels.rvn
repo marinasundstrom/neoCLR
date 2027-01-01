@@ -1,3 +1,4 @@
+import System.*
 import System.Collections.*
 
 module Neo.UI
@@ -6,7 +7,18 @@ module Neo.UI
 public abstract class Panel : Control {
     private val children = ArrayList<Control>()
     val Count: int => children.Count
-    func Add(child: Control) { children.Add(child) }
+    /// A control can belong to one parent. Ignore duplicate or cyclic attachment.
+    func Add(child: Control) {
+        if child.PointerParent is Control { return }
+        var ancestor: Control? = self
+        while ancestor is Control current {
+            if Object.ReferenceEquals(current, child) { return }
+            ancestor = current.PointerParent
+        }
+        children.Add(child)
+        child.PointerParent = self
+    }
+
     func ChildAt(index: int) -> Control => children[index]
 }
 
