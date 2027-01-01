@@ -17,7 +17,7 @@ def reflection_roots(runtime, assembly, names, run, constructors=False, methods=
         with tempfile.TemporaryDirectory(prefix='neoclr-sample-reflection-') as directory:
             listing = Path(directory) / 'module.neoil'
             run([runtime, 'disassemble', path, listing])
-            text = listing.read_text()
+            text = listing.read_text(encoding="utf-8")
         return json.JSONDecoder().raw_decode(text[text.index('{'):])[0]
 
     def source_name(metadata, item, visited=()):
