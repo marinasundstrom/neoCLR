@@ -1,7 +1,6 @@
 # Native compilation
 
-A Raven project can run from a compiled assembly or be built into an executable
-for a specific operating system and processor. With native compilation, the SDK compiles the program ahead of time (AOT) on the build host. The person running the executable does not need the neoCLR SDK.
+`neo publish` turns a compiled assembly into a native executable for the selected platform. You can run that executable without installing the neoCLR SDK.
 
 <a id="jit-investigation"></a>
 
