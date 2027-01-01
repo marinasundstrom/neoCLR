@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: scripts/verify-linux-http-aot.py
+          sparse-checkout: scripts/verify-http-aot.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-dotnet@v4
         with:
@@ -51,4 +51,4 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           tar xzf "$GITHUB_WORKSPACE/linux-http-sdk.tar.gz"
-          python3 "$GITHUB_WORKSPACE/scripts/verify-linux-http-aot.py" "$PWD/neoclr-linux-x64"
+          python3 "$GITHUB_WORKSPACE/scripts/verify-http-aot.py" "$PWD/neoclr-linux-x64"

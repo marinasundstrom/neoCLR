@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Added Windows x64 HTTP SDK packaging and a clean-install greeting check using the same sample and response assertions as Linux. Windows AOT uses PE base relocations for managed code to avoid overflowing the COFF section count on large applications. Reflection retention reads disassembled metadata as UTF-8 on Windows. A clean Windows Server 2022 install published WebHello.exe and verified both greetings. [Qualification record](docs/x64-console-aot.md#follow-up-on-windows-http-hosting).
+
 - Configuration child-key enumeration now uses sorted collections in providers and merged sections, preserving first-seen spelling and order for numeric ties such as `1` and `01`.
 
 - Added comparer-ordered `SortedSet<T>` and `SortedMap<K, V>` with binary-search lookup and ordered snapshot iteration.

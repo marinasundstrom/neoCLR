@@ -488,7 +488,12 @@ pub(crate) fn compile(
     platform_target: super::Target,
 ) -> Result<Vec<u8>, Error> {
     let mut flags = crate::backend_settings();
-    flags.set("is_pic", "true")?;
+    // PE images use linker/loader base relocations. GOT-style PIC creates a
+    // COFF section per referenced symbol, overflowing the 16-bit section
+    // count for an ordinary framework HTTP application.
+    if platform_target != super::Target::WindowsX64 {
+        flags.set("is_pic", "true")?;
+    }
     platform_target.configure_stack(&mut flags)?;
     let isa = isa::lookup(platform_target.triple().parse().unwrap())?
         .finish(settings::Flags::new(flags))?;

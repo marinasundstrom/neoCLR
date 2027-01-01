@@ -10,7 +10,7 @@ import tempfile
 import time
 
 def check_server(binary, config, directory):
-    executable = directory / "WebHello"
+    executable = directory / binary.name
     shutil.copy2(binary, executable)
     shutil.copy2(config, directory / "appsettings.toml")
     with socket.socket() as reserve:
@@ -53,18 +53,22 @@ if __name__ == "__main__":
     parser.add_argument("sdk", type=Path)
     args = parser.parse_args()
     sdk = args.sdk.resolve()
+    windows = os.name == "nt"
+    rid = "win-x64" if windows else "linux-x64"
+    compiler = sdk / ("sdk/bin/rvnc.cmd" if windows else "sdk/bin/rvnc")
+    runtime = sdk / ("bin/neoclr.exe" if windows else "bin/neoclr")
     with tempfile.TemporaryDirectory(prefix="native HTTP ") as tmp:
         work = Path(tmp)
         project = work / "source"
         shutil.copytree(sdk / "samples/web/hello", project)
         env = {**os.environ, "NeoClrBundleRoot": str(sdk)}
-        subprocess.run([sdk / "sdk/bin/rvnc", "neoclr", "--project", project / "WebHello.rvnproj",
+        subprocess.run([compiler, "neoclr", "--project", project / "WebHello.rvnproj",
                         "--no-build-references"], check=True, env=env)
         assembly = project / "bin/neoclr/WebHello.dll"
         shutil.copy2(project / "WebHello.retention.json", assembly.with_suffix(".retention.json"))
-        subprocess.run([sdk / "bin/neoclr", "publish", "-r", "linux-x64", "--profile", "http", assembly],
+        subprocess.run([runtime, "publish", "-r", rid, "--profile", "http", assembly],
                        env=env, check=True)
-        executable = assembly.parent / "publish/linux-x64/WebHello"
+        executable = assembly.parent / "publish" / rid / ("WebHello.exe" if windows else "WebHello")
         assembly.unlink()
         deployed = work / "deployed"
         deployed.mkdir()
