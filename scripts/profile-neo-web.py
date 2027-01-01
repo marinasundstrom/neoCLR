@@ -12,6 +12,8 @@ import subprocess
 import threading
 import urllib.request
 
+from jit_host_policy import collection_command
+
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ['direct', 'direct-context', 'direct-scope', 'context', 'context-middleware',
          'generic', 'service', 'query', 'cancellation']
@@ -98,10 +100,8 @@ def main():
     selected_policies = args.policy or ['stress', 'paced']
     for policy in selected_policies:
         binary = out / ('app-' + policy)
-        command = recipe.copy()
+        command = collection_command(recipe, policy)
         command[command.index('-o') + 1] = str(binary)
-        if policy == 'paced':
-            command.insert(1, '-DNEOCLR_GC_PACED')
         compiled = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
         (out / (policy + '-build.log')).write_text(compiled.stdout + compiled.stderr)
         compiled.check_returncode()

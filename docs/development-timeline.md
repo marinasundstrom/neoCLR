@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2027-01-01 — Native Shipping quote latency
+
+Robert reported a noticeable delay after pressing the quote button in native Shipping. He asked to measure request latency alongside native publish time and executable size, then qualify paced GC under sustained and concurrent requests before making it the macOS ARM64 HTTP default. The assistant compared two hosts with the same Shipping object and heap size, verified the PostgreSQL response on loopback and recorded the [qualification and scope](../benchmarks/execution/shipping-aot-profile/paced-gc.md). Windows x64 Shipping qualification remains on hold.
+
 ## 2027-01-01 — Separate the SDK commands from the runtime host
 
 Robert paused Windows x64 Shipping qualification pending faster publishing or AOT compilation, then prioritized the [CLI roadmap](platform-roadmap.md#next-version-after-preview-25). He clarified that SDK commands should move to a separate command and the runtime executable should remain simple. The first implementation adds standalone assembly launch using the existing JIT and interpreter paths. Robert then requested a separate `neo` executable, project delegation to Raven and an Echo argument check. The SDK command now delegates the evaluated project run to Raven, which forwards guest arguments after `--` to the adjacent runtime host. Direct assembly launch calls the host without loading the compiler. Robert requested integration into Raven main first, followed by neoCLR. He emphasized that a single SDK command makes building and launching an application easier to demonstrate and familiar to developers coming from other languages. The [CLI design](design/neo-cli.md#command-ownership) records the remaining migration.

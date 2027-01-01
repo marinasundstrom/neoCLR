@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Native HTTP publishing on macOS ARM64 now selects paced garbage collection. The [Shipping qualification](benchmarks/execution/shipping-aot-profile/paced-gc.md) covers PostgreSQL quote latency and process memory under concurrent load.
+
 - Widened the website start page to match Raven and removed the development notice from that page. The HTTP example has more room and shows the request and response beneath the code.
 
 - `neo build` and `neo run` discover `raven.toml` first and accept an explicit project path. Ordinary samples include manifests alongside their Preview 25 XML projects. See the [Shipping example and format guide](website/content/raven/toml-projects.md).
