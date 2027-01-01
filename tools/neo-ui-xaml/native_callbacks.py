@@ -17,11 +17,10 @@ def emit_callbacks(listing, bindings, output, text_output, project_text=True):
         method = json.loads(match[1])
         instructions = [line.split(": ", 1)[1] for line in match[2].splitlines() if line.strip()]
         methods[method["name"]] = (method, instructions)
-    adapters = []
     for event, signature, args in [
         ("Click", "func NativeClick(model: int) -> int", ["model"]),
-        ("Draw", "unsafe func NativeDraw(canvas: *unit, paint: *unit, model: int, width: int, height: int) -> unit",
-         ["canvas", "paint", "model", "width", "height"]),
+        ("Draw", "func NativeDraw(context: long, model: int, width: int, height: int) -> unit",
+         ["context", "model", "width", "height"]),
     ]:
         name = bindings[event]
         members = [(m, ops) for m, ops in methods.values()
@@ -44,8 +43,8 @@ def emit_callbacks(listing, bindings, output, text_output, project_text=True):
         if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", target_name):
             raise ValueError(f"{name}: unsupported native target name")
         prefix = "return " if event == "Click" else ""
-        adapters.append(f"{signature} {{ {prefix}{target_name}({', '.join(args)}) }}")
-    Path(output).write_text("\n".join(adapters) + "\n", encoding="utf-8")
+        path = Path(output) if event == "Click" else Path(output).with_name("NativeDraw.g.rvn")
+        path.write_text(f"{signature} {{ {prefix}{target_name}({', '.join(args)}) }}\n", encoding="utf-8")
     if not project_text:
         return
     setter = emit_text_assignment(methods, owner, "UpdatePosition", bindings["TextBlock"])

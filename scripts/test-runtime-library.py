@@ -695,6 +695,7 @@ def main():
         'Neo.UI.Tests.A button cancels a press when disabled before release',
         'Neo.UI.Tests.Panels keep declaration order and reject cycles and duplicate children',
         'Neo.UI.Tests.Shape fill and panel spacing belong to each instance',
+        'Neo.UI.Tests.Render dispatches in local coordinates and reads the current fill',
         'Neo.UI.Tests.Overlapping shapes pick the last visible enabled child',
         'Neo.UI.Tests.Captured movement uses source coordinates and handled stops bubbling',
     ]

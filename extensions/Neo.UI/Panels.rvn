@@ -7,6 +7,9 @@ module Neo.UI
 public abstract class Panel : Control {
     var Padding: Thickness = Thickness(0, 0, 0, 0)
     var Background: Color = Color((uint)0)
+    override func Render(context: DrawingContext) {
+        if Background.Argb != (uint)0 { context.FillRectangle(0, 0, Width, Height, Background.Argb) }
+    }
     private val children = ArrayList<Control>()
     val Count: int => children.Count
     /// A control can belong to one parent. Ignore duplicate or cyclic attachment.

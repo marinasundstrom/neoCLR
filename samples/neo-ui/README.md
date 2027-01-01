@@ -28,7 +28,7 @@ The sun position label is named `SunPosition` in XAML. In the authored partial, 
 
 ## Shapes, fill, and custom drawing
 
-The small illustration beside **Reset sun** is a Canvas containing a Rectangle and an Ellipse. Canvas positions its children; DrawingSurface gives an author a clipped Skia canvas and invokes the Raven method named by `Draw`. The draggable board uses that second path.
+The small illustration beside **Reset sun** is a Canvas containing a Rectangle and an Ellipse. Canvas positions its children; DrawingSurface provides a clipped Neo.UI drawing context and invokes the Raven method named by `Draw`. The draggable board uses that second path.
 
 ```xml
 <Canvas Grid.Row="1" Width="108" Margin="0,2" Padding="4,3,8,3" Background="#24384C">
@@ -41,7 +41,7 @@ The small illustration beside **Reset sun** is a Canvas containing a Rectangle a
 
 During XAML layout, `Margin` reserves space outside a child and panel `Padding` insets its content. Specify one number for all sides, two for horizontal and vertical, or four for left, top, right, and bottom. Values are nonnegative logical units. An explicit width or height describes the element inside its margin. Layout runs at build time.
 
-Neo.UI owns the shape and color types. Neo.UI.Skia implements the filled rectangle and ellipse operations. A future drawing abstraction can expose those operations to framework renderers and custom controls. The experimental DrawingSurface callback still receives borrowed Skia handles. [DrawingContext proposal and framework comparison](drawing-context.md).
+Custom controls can override `Render(context: DrawingContext)`. The generated DrawingSurface override invokes `MainWindow.DrawBoard`. Its [drawing routine](SunDrawing.rvn) paints the board and sun in local logical coordinates using Neo.UI rectangle and ellipse fills. Neo.UI.Skia owns the canvas, clip and paints. [Rendering contract and framework comparison](drawing-context.md).
 
 ## Application and pointer input
 
@@ -79,9 +79,23 @@ python3 run.py --jit ../../target/release
 - Controls expose Boolean `IsEnabled` and `IsVisible` properties, both defaulting to true. A local value overrides metadata. Clearing it restores the default. Each instance has its own values. `Revision` changes on an effective-value change. `RegisterBoolean` reserves owner/name keys during single-threaded initialization. The scalar projection fits 19 Boolean properties including the two built-ins. Text and bounds are ordinary properties.
 - The [layout generator](../../tools/neo-ui-xaml/layout.py) arranges the fixed logical window in integer units. Grid supports fixed and weighted star tracks, row/column spans, padding and spacing. StackPanel supports both orientations with explicit child sizes along its stacking axis. Canvas accepts offsets. The window scales this logical layout at resize. The sample native presenter supports repeated shapes and one Button, TextBlock, and DrawingSurface.
 - The scalar AOT target uses free functions and per-instance integer state. The build first compiles the merged Raven class, checks its event signatures, and [projects direct forwarding handlers](../../tools/neo-ui-xaml/native_callbacks.py) onto the native ABI. A handler that captures instance fields needs a richer AOT profile. XML parsing and managed object construction happen at build time.
-- The [Skia renderer](../../extensions/Neo.UI.Skia/) draws into the supplied canvas. This prototype's drawing callback uses borrowed raw canvas and paint handles. A safe public graphics API, native widgets, keyboard focus, accessibility, data binding, styles and other OS hosts remain future work.
+- The [Skia renderer](../../extensions/Neo.UI.Skia/) draws into the supplied canvas. The backend owns the Skia handles. Native widgets, keyboard focus, accessibility, data binding, styles and other OS hosts remain future work.
 
 The design draws on these property-system references: [WPF](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/properties/dependency-properties-overview), [Avalonia](https://docs.avaloniaui.net/docs/custom-controls/defining-properties) and [.NET MAUI](https://learn.microsoft.com/en-us/dotnet/maui/fundamentals/bindable-properties).
+
+## Drawing context overhead
+
+Run `python3 run.py --compare-engines ../../target/release --render-cost` from this folder. Both paths draw the same 672 × 252 board at 1× into CPU surfaces using the same Raven loop, colors, clip and Skia primitives. One path binds fills directly to native imports. The other goes through the framework's DrawingSurface and scoped context. Each run warms both paths, compares every pixel, and checks known sun and background colors before timing.
+
+One run on an Apple M1 with macOS 27.0.1 and Skia m124 produced these per-frame medians. Each engine alternated the order of 16 pairs, four frames per path per pair. Paired overhead is the median of the 16 within-pair differences. The last column counts pairs in which the context took longer.
+
+| Engine | Direct | DrawingContext | Paired overhead | Slower pairs |
+| --- | ---: | ---: | ---: | ---: |
+| Native compilation | 0.364 ms | 0.406 ms | +0.041 ms | 10/16 |
+| Demand JIT | 6.014 ms | 17.680 ms | +10.608 ms | 16/16 |
+| Interpreter | 7.297 ms | 18.558 ms | +10.852 ms | 16/16 |
+
+The managed path includes surface lookup, virtual render and fill calls, the window handler and scope checks. Scalar native compilation resolves the XAML handler statically. ARM64 disassembly of the native benchmark still shows calls from `PaintBoard` to `FillEllipse` and from there to the native-import wrapper. The shared bounded inliner handles small scalar leaf methods. This benchmark measures the combined drawing path and does not isolate a cost for inlining, virtual dispatch or scope validation individually. AppKit events, composition and presentation are outside the timed interval. [Paired measurements](../../benchmarks/execution/neo-ui/drawing-context-macos-arm64.csv).
 
 ## Verify
 

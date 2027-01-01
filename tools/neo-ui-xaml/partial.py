@@ -35,6 +35,8 @@ def emit(root):
             arg = literal(a["Content"]) if node.kind == "Button" else literal(a["Text"]) if node.kind == "TextBlock" else ""
             if node.kind == "Button":
                 body.append(f"let {var} = {name}ClickButton(self, {arg})")
+            elif node.kind == "DrawingSurface":
+                body.append(f"let {var} = {name}Surface(self)")
             elif node.kind == "TextBlock" and "x:Name" in a:
                 body.append(f"let {var} = {identifier(a['x:Name'])}")
             else:
@@ -82,8 +84,11 @@ def emit(root):
              "import Neo.UI.*", "", f"public partial class {name} {{", *fields,
              "    private func InitializeComponent() {"]
     lines.extend("        " + statement for statement in body)
-    lines.extend(["    }", "    unsafe func RenderDrawingSurface(canvas: *unit, paint: *unit, model: int, width: int, height: int) -> unit {",
-                  f"        {draw}(canvas, paint, model, width, height)", "    }", "}", ""])
+    lines.extend(["    }", "    internal var RenderModel: int = 0", "}", ""])
+    lines.extend([f"internal class {name}Surface : DrawingSurface {{", f"    private val owner: {name}",
+                  f"    init(window: {name}): base() {{ owner = window }}",
+                  "    override func Render(context: DrawingContext) {",
+                  f"        owner.{draw}(context, owner.RenderModel, Width, Height)", "    }", "}", ""])
     lines.extend([f"internal class {name}ClickButton : Button {{", f"    private val owner: {name}",
                   f"    init(window: {name}, text: string): base(text) {{ owner = window }}",
                   f"    override func InvokeClick(model: int) -> int => owner.{click}(model)", "}", ""])

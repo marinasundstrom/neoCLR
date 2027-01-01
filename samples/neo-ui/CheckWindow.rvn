@@ -1,6 +1,18 @@
 import Neo.UI.*
 import System.*
 
+class BoardProbe : DrawingContext {
+    var CenterX: int = -1
+    var CenterY: int = -1
+    override func FillRectangle(x: int, y: int, width: int, height: int, argb: uint) { }
+    override func FillEllipse(x: int, y: int, width: int, height: int, argb: uint) {
+        if width == 60 && height == 60 && argb == (uint)0xffffd09b {
+            CenterX = x + 30
+            CenterY = y + 30
+        }
+    }
+}
+
 func Main(args: string[]) -> int {
     let app = App()
     if app.MainWindow is MainWindow win {
@@ -19,6 +31,10 @@ func CheckWindow(app: Application, win: MainWindow) -> int {
     if app.DispatchPointer(PointerEventKind.Moved, SurfaceLeft() - 1, SurfaceTop()) { return 15 }
     if win.Board is DrawingSurface board {
         if board.Left != SurfaceLeft() || board.Height != SurfaceHeight() { return 9 }
+        let probe = BoardProbe()
+        win.RenderModel = MoveSun(board.Left + 45, board.Top + 71)
+        board.Render(probe)
+        if probe.CenterX != 45 || probe.CenterY != 71 { return 30 }
         let x = board.Left + 8
         let y = board.Top + 12
         win.PointerPressed = (sender, args) => {

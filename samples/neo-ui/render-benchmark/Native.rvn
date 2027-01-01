@@ -1,0 +1,7 @@
+import Neo.UI.Skia.*
+
+unsafe func ContextFrame(canvas: *unit, model: int, width: int, height: int) -> unit {
+    let token = BeginDrawing(canvas, 0, 0, width, height)
+    NativeDraw(token, model, width, height)
+    EndDrawing(token)
+}

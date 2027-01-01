@@ -1,0 +1,20 @@
+import Neo.UI.*
+
+module Neo.UI.Skia
+
+internal class SkiaDrawingContext : DrawingContext {
+    private val token: long
+    init(scope: long) { token = scope }
+    override func FillRectangle(x: int, y: int, width: int, height: int, argb: uint) -> unit {
+        ContextRect(token, x, y, width, height, argb)
+    }
+    override func FillEllipse(x: int, y: int, width: int, height: int, argb: uint) -> unit {
+        ContextEllipse(token, x, y, width, height, argb)
+    }
+}
+
+internal unsafe func RenderControl(control: Control, canvas: *unit, x: int, y: int) -> unit {
+    let token = BeginDrawing(canvas, x, y, control.Width, control.Height)
+    control.Render(SkiaDrawingContext(token))
+    EndDrawing(token)
+}

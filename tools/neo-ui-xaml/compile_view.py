@@ -117,12 +117,6 @@ func ViewRelease(values: int, model: int, state: int, x: int, y: int) -> int {{
     return model
 }}
 unsafe func CreateViewLayer(canvas: *unit) -> *unit {{ return CreateLayer(canvas, {w}, {h}) }}
-unsafe func PaintSurface(canvas: *unit, layer: *unit, paint: *unit, model: int) -> unit {{
-    if {str(surface_visible).lower()} && EffectiveValue({surface_values}, VisibleKey()) {{
-        NativeDraw(GetCanvas(layer), paint, model, {w}, {h})
-        DrawLayer(canvas, layer, {area})
-    }}
-}}
 unsafe func PaintButton(canvas: *unit, paint: *unit, content: *unit, values: int, state: int) -> unit {{
     if {str(button_visible).lower()} && EffectiveValue(values, VisibleKey()) {{
         DrawButton(canvas, paint, content, state, {str(button_enabled).lower()} && EffectiveValue(values, EnabledKey()), {box})
@@ -135,6 +129,17 @@ unsafe func PaintText(canvas: *unit, paint: *unit, caption: *unit) -> unit {{
 }}
 '''
     native_paint = f'''import Neo.UI.Skia.*
+import Neo.Skia.*
+import Neo.UI.PropertyValues.*
+
+unsafe func PaintSurface(canvas: *unit, layer: *unit, paint: *unit, model: int) -> unit {{
+    if {str(surface_visible).lower()} && EffectiveValue({surface_values}, VisibleKey()) {{
+        let token = BeginDrawing(GetCanvas(layer), 0, 0, {w}, {h})
+        NativeDraw(token, model, {w}, {h})
+        EndDrawing(token)
+        DrawLayer(canvas, layer, {area})
+    }}
+}}
 
 unsafe func PaintView(canvas: *unit, layer: *unit, paint: *unit, model: int, content: *unit, caption: *unit, values: int, state: int) -> unit {{
     {paint_body}
@@ -142,7 +147,7 @@ unsafe func PaintView(canvas: *unit, layer: *unit, paint: *unit, model: int, con
 '''
     resources = ["#pragma once", f"enum {{ viewWidth = {int(root.attrs['Width'])}, viewHeight = {int(root.attrs['Height'])} }};",
                  f"enum {{ buttonLeft = {button[0]}, buttonTop = {button[1]} }};",
-                 f"enum {{ surfaceLeft = {x}, surfaceTop = {y} }};",
+                 f"enum {{ surfaceLeft = {x}, surfaceTop = {y}, boardWidth = {w}, boardHeight = {h} }};",
                  f"enum {{ labelLeft = {tx}, labelTop = {ty}, labelWidth = {text_box[2]}, labelHeight = {text_box[3]} }};"]
     for symbol, text in [("viewContent", content), ("viewText", caption)]:
         data = ", ".join(str(byte) for byte in text.encode("utf-8") + bytes(1))

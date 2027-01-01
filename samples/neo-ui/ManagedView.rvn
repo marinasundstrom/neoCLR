@@ -1,3 +1,4 @@
+import Neo.Skia.*
 import Neo.UI.*
 import Neo.UI.Skia.*
 
@@ -5,30 +6,26 @@ import Neo.UI.Skia.*
 unsafe func PaintControl(node: Control, canvas: *unit, layer: *unit, paint: *unit, model: int,
                          content: *unit, caption: *unit, values: int, state: int) -> unit {
     if !node.IsVisible { return }
+    if node is DrawingSurface {
+        RenderControl(node, GetCanvas(layer), 0, 0)
+        DrawLayer(canvas, layer, node.Left, node.Top, node.Width, node.Height)
+        return
+    }
+    if node is Button { PaintButton(canvas, paint, content, values, state) }
+    else if node is TextBlock { PaintText(canvas, paint, caption) }
+    RenderControl(node, canvas, node.Left, node.Top)
     if node is Panel panel {
-        let background = panel.Background.Argb
-        if background != (uint)0 {
-            FillRectangle(canvas, paint, panel.Left, panel.Top, panel.Width, panel.Height, background)
-        }
         var index = 0
         while index < panel.Count {
             PaintControl(panel.ChildAt(index), canvas, layer, paint, model, content, caption, values, state)
             index += 1
         }
-    } else if node is Rectangle rect {
-        FillRectangle(canvas, paint, rect.Left, rect.Top, rect.Width, rect.Height, rect.Fill.Argb)
-    } else if node is Ellipse oval {
-        FillEllipse(canvas, paint, oval.Left, oval.Top, oval.Width, oval.Height, oval.Fill.Argb)
-    } else if node is Button {
-        PaintButton(canvas, paint, content, values, state)
-    } else if node is DrawingSurface {
-        PaintSurface(canvas, layer, paint, model)
-    } else if node is TextBlock {
-        PaintText(canvas, paint, caption)
     }
 }
 
 unsafe func PaintView(canvas: *unit, layer: *unit, paint: *unit, model: int, content: *unit,
                       caption: *unit, values: int, state: int) -> unit {
-    PaintControl(WindowSession.Context().MainWindow, canvas, layer, paint, model, content, caption, values, state)
+    let window = WindowSession.Context().MainWindow
+    if window is MainWindow win { win.RenderModel = model }
+    PaintControl(window, canvas, layer, paint, model, content, caption, values, state)
 }

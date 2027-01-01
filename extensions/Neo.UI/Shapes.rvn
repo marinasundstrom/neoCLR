@@ -23,5 +23,13 @@ public abstract class Shape : Control {
     var Fill: Color = Color((uint)0)
 }
 
-public class Rectangle : Shape { }
-public class Ellipse : Shape { }
+public class Rectangle : Shape {
+    override func Render(context: DrawingContext) {
+        context.FillRectangle(0, 0, Width, Height, Fill.Argb)
+    }
+}
+public class Ellipse : Shape {
+    override func Render(context: DrawingContext) {
+        context.FillEllipse(0, 0, Width, Height, Fill.Argb)
+    }
+}

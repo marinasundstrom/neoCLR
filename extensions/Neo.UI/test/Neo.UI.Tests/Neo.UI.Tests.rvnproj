@@ -14,6 +14,7 @@
     <Compile Include="../../Application.rvn" />
     <Compile Include="../../ButtonInput.rvn" />
     <Compile Include="../../Controls.rvn" />
+    <Compile Include="../../DrawingContext.rvn" />
     <Compile Include="../../Panels.rvn" />
     <Compile Include="../../Pointer.rvn" />
     <Compile Include="../../PropertyValues.rvn" />

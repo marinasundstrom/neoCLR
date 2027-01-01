@@ -121,6 +121,37 @@ func `Captured movement uses source coordinates and handled stops bubbling`() ->
     return Assert.Equal("window", observed.Text)
 }
 
+class RecordingContext : DrawingContext {
+    var Last: string = ""
+    var Color: uint = (uint)0
+    override func FillRectangle(x: int, y: int, width: int, height: int, argb: uint) {
+        Last = "rect ${x} ${y} ${width} ${height}"
+        Color = argb
+    }
+    override func FillEllipse(x: int, y: int, width: int, height: int, argb: uint) {
+        Last = "ellipse ${x} ${y} ${width} ${height}"
+        Color = argb
+    }
+}
+
+[Test]
+func `Render dispatches in local coordinates and reads the current fill`() -> Result<unit, TestFailure> {
+    let ellipse = Ellipse()
+    ellipse.Left = 13
+    ellipse.Top = 9
+    ellipse.Width = 22
+    ellipse.Height = 6
+    let node: Control = ellipse
+    let context = RecordingContext()
+    ellipse.Fill = Color((uint)0xff403020)
+    node.Render(context)
+    Assert.Equal("ellipse 0 0 22 6", context.Last)?
+    Assert.True(context.Color == (uint)0xff403020, "first fill")?
+    ellipse.Fill = Color((uint)0x80eeddcc)
+    node.Render(context)
+    return Assert.True(context.Color == (uint)0x80eeddcc, "second render reads changed fill")
+}
+
 func Main(arguments: string[]) -> int {
     let suite = TestSuite()
     RegisterDiscoveredTests(suite)

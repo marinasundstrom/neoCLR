@@ -18,7 +18,7 @@ The build reads `MainWindow.xaml` through the XML API and generates part of the 
 
 Hovering over the board shows pointer coordinates in surface-local units. The experimental XAML control tree binds press, move and release to Raven methods. A press captures the source until release, even when the pointer leaves the board.
 
-The footer combines a filled rectangle and ellipse in a padded Canvas. The dotted board uses a DrawingSurface for programmatic drawing. Both use the same logical coordinates and Skia renderer.
+The footer combines a filled rectangle and ellipse in a padded Canvas. The dotted board uses a DrawingSurface whose Raven handler draws the sun through a Neo.UI DrawingContext. The renderer owns the underlying Skia canvas and paints. Both use the same logical coordinates and Skia renderer.
 
 ## Drag and resize latency
 

@@ -1,0 +1,18 @@
+import Neo.UI.*
+
+func PaintBoard(context: DrawingContext, model: int, width: int, height: int) -> unit {
+    FillRectangle(context, 0, 0, width, height, (uint)0xff24384c)
+    var y = 16
+    while y < height {
+        var x = 16
+        while x < width {
+            FillEllipse(context, x - 1, y - 1, 2, 2, (uint)0xff496273)
+            x += 24
+        }
+        y += 24
+    }
+    let cx = model % 8192
+    let cy = model / 8192
+    FillEllipse(context, cx - 41, cy - 41, 82, 82, (uint)0xff354c5a)
+    FillEllipse(context, cx - 30, cy - 30, 60, 60, (uint)0xffffd09b)
+}

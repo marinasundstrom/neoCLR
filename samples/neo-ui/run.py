@@ -19,7 +19,10 @@ parser.add_argument("--compare-engines", type=Path, metavar="BIN_DIR",
                     help="benchmark AOT, JIT and interpreter using the release neoclr and neoclr-codegen in BIN_DIR")
 parser.add_argument("--jit", type=Path, metavar="BIN_DIR",
                     help="open an interactive window running the Raven application and handlers on the JIT")
+parser.add_argument("--render-cost", action="store_true", help="also measure paired offscreen direct/context draws")
 args = parser.parse_args()
+if args.render_cost and not args.compare_engines:
+    parser.error("--render-cost requires --compare-engines BIN_DIR")
 if args.jit:
     if args.compare_engines or args.benchmark:
         parser.error("--jit opens an interactive window")
@@ -58,7 +61,7 @@ def compile_raven(name, sources):
 
 
 run("Skia adapter", ["clang++", "-std=c++17", "-dynamiclib", "-O2",
-    "-I", skia, binding / "raster.cpp", binding / "layers.cpp", "WindowSurface.cpp", *sorted((skia / "out/Release-arm64").glob("*.a")),
+    "-I", skia, binding / "raster.cpp", binding / "layers.cpp", root / "extensions/Neo.UI.Skia/context.cpp", "WindowSurface.cpp", *sorted((skia / "out/Release-arm64").glob("*.a")),
     "-framework", "CoreGraphics", "-framework", "CoreFoundation", "-framework", "CoreText",
     "-framework", "Metal", "-framework", "Foundation", "-framework", "ImageIO",
     "-framework", "CoreServices", "-lz", "-Wl,-install_name,@rpath/libNeoSkiaRaster.dylib",
@@ -67,12 +70,12 @@ compiler = root / "tools/neo-ui-xaml"
 properties = root / "extensions/Neo.UI/PropertyValues.rvn"
 ui = root / "extensions/Neo.UI"
 model = [ui / "Pointer.rvn", ui / "Application.rvn", properties, ui / "ButtonInput.rvn", ui / "Controls.rvn",
-         ui / "Panels.rvn", ui / "Shapes.rvn"]
+         ui / "Panels.rvn", ui / "Shapes.rvn", ui / "DrawingContext.rvn"]
 reader = compile_raven("XamlReader", ["--reference", sdk / "lib/System.Data.dll", *model, compiler / "ReadView.rvn"])
 run("XAML", [sys.executable, compiler / "compile_view.py", "MainWindow.xaml",
              "--sdk", sdk, "--reader", reader, "--output", build])
 shared = [binding / "Raster.rvn", "Scene.rvn", build / "Geometry.g.rvn"]
-window_model = compile_raven("WindowModel", ["App.rvn", "CheckWindow.rvn", *model, *shared, "MainWindow.xaml.rvn",
+window_model = compile_raven("WindowModel", ["App.rvn", "CheckWindow.rvn", *model, *shared, "SunDrawing.rvn", "MainWindow.xaml.rvn",
                                             build / "MainWindow.g.rvn"])
 # Resolve the application-selected root before projecting its single native window.
 bootstrap = subprocess.check_output([sdk / "bin/neoclr", "run", window_model, "--execution", "interpreter",
@@ -99,11 +102,15 @@ sys.path.insert(0, str(compiler.resolve()))
 from native_callbacks import emit_callbacks
 emit_callbacks(listing, json.loads((build / "bindings.json").read_text()), build / "Callbacks.native.g.rvn",
                build / "PositionText.g.h", project_text=not args.jit)
-window_sources = [*shared, binding / "Layers.rvn", properties,
+window_sources = [root / "extensions/Neo.UI.Skia/ContextBackend.rvn", *shared, binding / "Layers.rvn", properties,
     root / "extensions/Neo.UI/ButtonInput.rvn", root / "extensions/Neo.UI.Skia/ButtonRenderer.rvn",
     root / "extensions/Neo.UI.Skia/ShapeRenderer.rvn", root / "extensions/Neo.UI.Skia/TextRenderer.rvn", build / "Callbacks.native.g.rvn",
     build / "View.g.rvn", "Window.rvn"]
-assembly = compile_raven("Window", ["--library", *window_sources, build / "Paint.native.g.rvn"])
+# Compile the same authored drawing routine with the scalar context representation.
+scalar_scene = build / "SunDrawing.native.g.rvn"
+scalar_scene.write_text(Path("SunDrawing.rvn").read_text().replace("func PaintBoard(", "alias DrawingContext = long\n\nfunc PaintBoard(", 1))
+assembly = compile_raven("Window", ["--library", *window_sources, compiler / "ScalarDrawing.rvn",
+    scalar_scene, build / "NativeDraw.g.rvn", build / "Paint.native.g.rvn"])
 obj = build / "window.o"
 header = build / "window.h"
 obj.unlink(missing_ok=True)
@@ -114,7 +121,7 @@ run("Window AOT", [codegen, "--native-library", assembly, obj,
 adapter = "libNeoSkiaRaster.dylib"
 if args.jit or args.compare_engines:
     extra = [source for source in model if source not in window_sources]
-    managed_window = compile_raven("BenchmarkManaged", [*window_sources, *extra, "ManagedView.rvn", "App.rvn",
+    managed_window = compile_raven("BenchmarkManaged", [*window_sources, *extra, root / "extensions/Neo.UI.Skia/SkiaDrawingContext.rvn", "SunDrawing.rvn", "ManagedView.rvn", "App.rvn",
         "MainWindow.xaml.rvn", build / "MainWindow.g.rvn", "BenchmarkManaged.rvn"])
     run("AppKit benchmark host", ["clang++", "-std=c++17", "-O2", "-fobjc-arc", "-dynamiclib",
         "-DCANVAS_MANAGED_HOST", "-iquote", ".", "-I", build, "CanvasWindow.mm", "BenchmarkManaged.mm", build / adapter,
@@ -155,7 +162,7 @@ if args.benchmark:
     expected = "10c4322c41bba9b617e4e1621c6b5aaff144373cb402f5acf9f09df956c46cf7"
     if hashlib.sha256(image).hexdigest() != expected:
         raise SystemExit("Button pixels differ from the macOS 1x reference")
-    print("Verified idle and pressed button pixels", flush=True)
+    print("Verified drawing context clipping, scope lifetime and button pixels", flush=True)
     engines = [("aot", [executable, "--benchmark"])]
     if args.compare_engines:
         engines.append(("jit", [args.compare_engines / "neoclr", "run", managed_window,
@@ -163,6 +170,10 @@ if args.benchmark:
         engines.append(("interpreter", [args.compare_engines / "neoclr", "run", managed_window,
                                         "--execution", "interpreter", "--instructions", "100000000",
                                         *context]))
+    if args.render_cost:
+        sys.path.insert(0, str(Path("render-benchmark").resolve()))
+        from measure import measure
+        measure(build, compiler, compile_raven, run, args.compare_engines, context, model)
     timings = []
     for launch in range(args.repeat):
         offset = launch % len(engines)

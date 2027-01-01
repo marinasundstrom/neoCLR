@@ -23,7 +23,7 @@ public partial class MainWindow : Window {
 
     func ResetSun(model: int) -> int => ResetPoint(model)
 
-    unsafe func DrawBoard(canvas: *unit, paint: *unit, model: int, width: int, height: int) -> unit {
-        PaintBoard(canvas, paint, model, width, height)
+    func DrawBoard(context: DrawingContext, model: int, width: int, height: int) -> unit {
+        PaintBoard(context, model, width, height)
     }
 }
