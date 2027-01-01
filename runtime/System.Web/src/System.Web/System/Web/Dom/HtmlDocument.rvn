@@ -64,11 +64,23 @@ public class HtmlDocument : HtmlNode {
     }
 
     /// Finds the first matching element, including the document root.
-    func QuerySelector(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError> =>
+    func QuerySelector(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError> {
+        let parsed = HtmlSelector.Parse(selector)?
+        return Ok(QuerySelector(parsed))
+    }
+
+    /// Finds the first match using a parsed selector.
+    func QuerySelector(selector: HtmlSelector) -> Optional<HtmlElement> =>
         HtmlNavigation.FindFirst(tree, 0, selector, true)
 
     /// Returns all matching elements, including the root, in document order.
-    func QuerySelectorAll(selector: string) -> Result<Sequence<HtmlElement>, HtmlSelectorError> =>
+    func QuerySelectorAll(selector: string) -> Result<Sequence<HtmlElement>, HtmlSelectorError> {
+        let parsed = HtmlSelector.Parse(selector)?
+        return Ok(QuerySelectorAll(parsed))
+    }
+
+    /// Collects all matches in document order using a parsed selector.
+    func QuerySelectorAll(selector: HtmlSelector) -> Sequence<HtmlElement> =>
         HtmlNavigation.FindAll(tree, 0, selector, true)
 
     /// Projects parsed HTML into the DOM, sharing its existing tree.

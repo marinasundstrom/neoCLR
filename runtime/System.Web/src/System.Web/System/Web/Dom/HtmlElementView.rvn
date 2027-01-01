@@ -79,29 +79,49 @@ public sealed class HtmlElementView : HtmlElement permits HtmlAnchorElement, Htm
     }
 
     func Matches(selector: string) -> Result<bool, HtmlSelectorError> {
-        let steps = HtmlSelectorReader(selector).Read()?
+        let parsed = HtmlSelector.Parse(selector)?
+        return Ok(Matches(parsed))
+    }
+
+    func Matches(selector: HtmlSelector) -> bool {
+        let steps = selector.Steps
         let last = steps[steps.Count - 1]
-        return Ok(last.Matches(tree.Storage, row) && MatchesAncestors(steps, row))
+        return last.Matches(tree.Storage, row) && MatchesAncestors(steps, row)
     }
 
     func Closest(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError> {
-        let steps = HtmlSelectorReader(selector).Read()?
+        let parsed = HtmlSelector.Parse(selector)?
+        return Ok(Closest(parsed))
+    }
+
+    func Closest(selector: HtmlSelector) -> Optional<HtmlElement> {
+        let steps = selector.Steps
         let last = steps[steps.Count - 1]
         var candidate = row
         while candidate >= 0 {
             if last.Matches(tree.Storage, candidate) {
                 // A more distant candidate has only a subset of these ancestors.
-                if !MatchesAncestors(steps, candidate) { return Ok(None) }
-                if candidate == row { return Ok(Some(self)) }
-                return Ok(Some(HtmlElementFactory.Typed(tree, candidate)))
+                if !MatchesAncestors(steps, candidate) { return None }
+                if candidate == row { return Some(self) }
+                return Some(HtmlElementFactory.Typed(tree, candidate))
             }
             candidate = tree.Storage.Parent(candidate)
         }
-        return Ok(None)
+        return None
     }
 
-    func QuerySelector(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError> =>
+    func QuerySelector(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError> {
+        let parsed = HtmlSelector.Parse(selector)?
+        return Ok(QuerySelector(parsed))
+    }
+
+    func QuerySelector(selector: HtmlSelector) -> Optional<HtmlElement> =>
         HtmlNavigation.FindFirst(tree, row, selector, false)
-    func QuerySelectorAll(selector: string) -> Result<Sequence<HtmlElement>, HtmlSelectorError> =>
+    func QuerySelectorAll(selector: string) -> Result<Sequence<HtmlElement>, HtmlSelectorError> {
+        let parsed = HtmlSelector.Parse(selector)?
+        return Ok(QuerySelectorAll(parsed))
+    }
+
+    func QuerySelectorAll(selector: HtmlSelector) -> Sequence<HtmlElement> =>
         HtmlNavigation.FindAll(tree, row, selector, false)
 }

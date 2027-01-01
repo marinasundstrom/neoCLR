@@ -10,6 +10,19 @@ import System.Text.*
 /// An invalid or unsupported selector, located by its zero-based UTF-8 byte offset.
 public record class HtmlSelectorError(val Offset: int, val Message: string)
 
+/// A parsed selector that can be reused across HTML documents and elements.
+public class HtmlSelector {
+    internal val Steps: ArrayList<HtmlSelectorStep>
+
+    private init(steps: ArrayList<HtmlSelectorStep>) { Steps = steps }
+
+    /// Parses the selector once and reports unsupported syntax at its UTF-8 byte offset.
+    static func Parse(source: string) -> Result<HtmlSelector, HtmlSelectorError> {
+        let steps = HtmlSelectorReader(source).Read()?
+        return Ok(HtmlSelector(steps))
+    }
+}
+
 internal record struct HtmlAttributeTest(val Name: string, val ExpectedValue: string?)
 
 internal class HtmlSelectorStep {

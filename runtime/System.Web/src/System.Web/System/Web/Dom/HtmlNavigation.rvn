@@ -45,18 +45,16 @@ internal static class HtmlNavigation {
         return result
     }
 
-    static func FindFirst(tree: HtmlDomTree, row: int, selector: string, includeSelf: bool) -> Result<Optional<HtmlElement>, HtmlSelectorError> {
-        let steps = HtmlSelectorReader(selector).Read()?
+    static func FindFirst(tree: HtmlDomTree, row: int, selector: HtmlSelector, includeSelf: bool) -> Optional<HtmlElement> {
         let matches = ArrayList<HtmlElement>()
-        if CollectMatches(tree, row, steps, 0, includeSelf, matches, true) { return Ok(Some(matches[0])) }
-        return Ok(None)
+        if CollectMatches(tree, row, selector.Steps, 0, includeSelf, matches, true) { return Some(matches[0]) }
+        return None
     }
 
-    static func FindAll(tree: HtmlDomTree, row: int, selector: string, includeSelf: bool) -> Result<Sequence<HtmlElement>, HtmlSelectorError> {
-        let steps = HtmlSelectorReader(selector).Read()?
+    static func FindAll(tree: HtmlDomTree, row: int, selector: HtmlSelector, includeSelf: bool) -> Sequence<HtmlElement> {
         let matches = ArrayList<HtmlElement>()
-        _ = CollectMatches(tree, row, steps, 0, includeSelf, matches, false)
-        return Ok(matches)
+        _ = CollectMatches(tree, row, selector.Steps, 0, includeSelf, matches, false)
+        return matches
     }
 
     private static func CollectMatches(tree: HtmlDomTree, row: int, steps: ArrayList<HtmlSelectorStep>, index: int, includeSelf: bool,

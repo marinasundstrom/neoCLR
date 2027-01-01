@@ -42,12 +42,20 @@ public sealed interface HtmlElement : HtmlNode permits HtmlElementView {
     func Descendants(name: string? = null) -> Sequence<HtmlElement>
     /// Reports whether this element matches the selector, using its ancestors for earlier steps.
     func Matches(selector: string) -> Result<bool, HtmlSelectorError>
+    /// Checks this element using a parsed selector.
+    func Matches(selector: HtmlSelector) -> bool
     /// Returns this element or its nearest matching ancestor, including the tree root.
     func Closest(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError>
+    /// Returns this element or its nearest matching ancestor using a parsed selector.
+    func Closest(selector: HtmlSelector) -> Optional<HtmlElement>
     /// Finds the first matching descendant. The receiver can match an ancestor step.
     func QuerySelector(selector: string) -> Result<Optional<HtmlElement>, HtmlSelectorError>
+    /// Finds the first match using a parsed selector.
+    func QuerySelector(selector: HtmlSelector) -> Optional<HtmlElement>
     /// Returns all matching descendants in document order.
     func QuerySelectorAll(selector: string) -> Result<Sequence<HtmlElement>, HtmlSelectorError>
+    /// Collects all matches in document order using a parsed selector.
+    func QuerySelectorAll(selector: HtmlSelector) -> Sequence<HtmlElement>
 
     /// Builds a typed element from decoded attributes and ordered child nodes in its own tree.
     static func Create(name: string, attributes: HtmlAttribute[], children: HtmlNode[]) -> Result<HtmlElement, HtmlConstructionError> =>

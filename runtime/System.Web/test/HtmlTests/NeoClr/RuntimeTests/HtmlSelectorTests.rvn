@@ -131,3 +131,42 @@ func `Matches respects detached ancestry and reports invalid selectors`() -> Res
     }
     return Assert.Equal(4, error.Offset)
 }
+
+[Test]
+func `A parsed selector can be reused across every query operation and document`() -> Result<unit, TestFailure> {
+    let selected = HtmlSelector.Parse("select option[value='lb'][selected]")!
+    let page = HtmlDocument.Parse("<select><option value='kg'>kg</option><option value='lb' selected><b>pound</b></option><option value='lb' selected>second</option></select>")!
+    let menu = page.Root
+    let matches = menu.QuerySelectorAll(selected)
+    Assert.Equal(2, matches.Count)?
+    Assert.Equal("second", matches[1].Value)?
+    Assert.Equal("pound", page.QuerySelector(selected)!.Value)?
+    let first = menu.QuerySelector(selected)!
+    Assert.True(first.Matches(selected), "The compound selector matches the option itself")?
+    Assert.True(!menu.Matches(selected), "The select is outside the result type")?
+    Assert.Equal("pound", first.Element("b")!.Closest(selected)!.Value)?
+    Assert.True(first.QuerySelector(selected) is None, "Element queries exclude their receiver")?
+    let other = HtmlDocument.Parse("<select><option value='lb'>pound</option></select>")!
+    Assert.Equal(0, other.QuerySelectorAll(selected).Count)?
+    Assert.True(other.Root.Element("option")!.Closest(selected) is None, "No selected ancestor in the second document")?
+    return Assert.Equal(2, page.QuerySelectorAll(selected).Count)
+}
+
+[Test]
+func `Parsed selectors preserve root scope and string selector diagnostics`() -> Result<unit, TestFailure> {
+    let page = HtmlDocument.Parse("<form><section></section></form>")!
+    let form = HtmlSelector.Parse("form")!
+    Assert.Equal("form", page.QuerySelector(form)!.Name)?
+    Assert.True(page.Root.QuerySelector(form) is None, "Root is excluded from an element query")?
+    Assert.True(page.Root.Detach().Matches(form), "Standalone roots can reuse the same selector")?
+    let invalid = "[value='é' i]"
+    let Failure(error) = HtmlSelector.Parse(invalid) else {
+        return Failure(TestFailure("Invalid selector", "parse failure", "success"))
+    }
+    let Failure(queryError) = page.QuerySelector(invalid) else {
+        return Failure(TestFailure("Invalid selector", "query failure", "success"))
+    }
+    Assert.Equal(12, error.Offset)?
+    Assert.Equal(error.Offset, queryError.Offset)?
+    return Assert.Equal(error.Message, queryError.Message)
+}
