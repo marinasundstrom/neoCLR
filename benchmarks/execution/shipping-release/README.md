@@ -26,3 +26,5 @@ Run the command above with `--engine jit` and a fresh output directory to execut
 Run baseline and candidate SDKs serially in alternating order on each target. Pair each with a native run using the same workload, database, asset bytes and locale. Verify the complete response digest for both engines on that host and record any platform-specific line endings. Compare the change relative to each target’s baseline, including the spread across fresh launches. Record request failures alongside latency. A release measurement needs a result from each target.
 
 Protocol 2 sums CPU and sampled RSS across the runtime CLI and its server child. The native executable runs in a single process. Shared pages can contribute to more than one process’s RSS. Report readiness, first quote, warm latency, throughput and peak RSS separately.
+
+The [x64 JIT concurrency qualification](jit-qualification-x64.md) compares the fixed default, the previous byte ceiling and the paced native controls.
