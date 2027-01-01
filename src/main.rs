@@ -11,6 +11,7 @@ use std::{
 };
 
 const USAGE: &str = "Usage:
+  neoclr [--interpreter] <assembly.dll|assembly.exe|assembly.neox> [-- <guest-argument>...]
   neoclr disassemble <metadata-input> [output]
   neoclr emit-il <source.neo> [output.neoil]
   neoclr assemble <source.neoil> <output> [--format json|neox] [--module <input>]... [--system <input>]
@@ -613,7 +614,20 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
 }
 
 fn main() -> ExitCode {
-    let args: Vec<_> = env::args().skip(1).collect();
+    let mut args: Vec<_> = env::args().skip(1).collect();
+    let path_index = usize::from(args.first().is_some_and(|arg| arg == "--interpreter"));
+    if let Some(path) = args.get(path_index).filter(|path| !path.starts_with('-')) {
+        let extension = std::path::Path::new(path)
+            .extension()
+            .and_then(|ext| ext.to_str());
+        if extension.is_some_and(|ext| {
+            ["dll", "exe", "neox"]
+                .iter()
+                .any(|kind| ext.eq_ignore_ascii_case(kind))
+        }) {
+            args.insert(0, "run".into());
+        }
+    }
     let mut exit_status = 0;
     match execute(&args, &mut exit_status) {
         Ok(lines) => {

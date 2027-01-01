@@ -6,6 +6,8 @@ For clean-install instructions, see [GNU/Linux x64](linux-x64-jit.md) and [Windo
 
 ## Build, run and publish
 
+Development host builds accept `neoclr Echo.dll -- "two words"` for the default JIT and `neoclr --interpreter Echo.dll -- "two words"` for the interpreter. Both use the same dependency lookup and exit status as `neoclr run`. Preview 25 uses the explicit `run` spelling.
+
 Build the managed executable with Raven and keep the path Raven prints.
 
 ```sh

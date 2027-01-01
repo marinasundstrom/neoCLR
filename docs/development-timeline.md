@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2027-01-01 — Separate the SDK commands from the runtime host
+
+Robert paused Windows x64 Shipping qualification pending faster publishing or AOT compilation, then prioritized the [CLI roadmap](platform-roadmap.md#next-version-after-preview-25). He clarified that SDK commands should move to a separate command and the runtime executable should remain simple. The first implementation adds standalone assembly launch using the existing JIT and interpreter paths. The [CLI design](design/neo-cli.md#command-ownership) records which responsibilities will move to the SDK.
+
 ## 2027-01-01 — Sorted collection types and potential library callers
 
 Robert asked whether the library should offer sorted collections. The assistant proposed a sorted set and map with explicit comparers. Robert requested both implementations and a review of possible standard-library uses. The [collection contracts](../website/content/features/collections/index.md#sorted-sets-and-maps-development) use comparer equality for membership, retain the first equivalent key and capture iteration order at iterator creation.

@@ -2,6 +2,12 @@
 
 **Status: proposal.** Preview 25 uses Raven to build projects and `neoclr run` to launch managed assemblies. See the [current command guide](../jit-execution.md#build-run-and-publish) for commands you can use today.
 
+## Command ownership
+
+The `neo` SDK command will own project builds and runs, AOT publishing, debugging, assembly inspection and other developer tools. Raven continues to evaluate and compile projects. The `neoclr` host will load a compiled application, resolve its dependencies, select an execution engine, forward arguments and return the application’s exit status. A runtime-only install should be able to do that without the project compiler or publisher.
+
+The first development slice adds direct assembly launch to the host. Existing SDK subcommands remain available during migration. The separate `neo` executable is still proposed.
+
 ## Working with a Raven project
 
 From the directory containing `Trip.rvnproj`, the proposed commands are:

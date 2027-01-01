@@ -413,3 +413,27 @@ fn cli_execution_selection_is_explicit_and_rejects_incompatible_options() {
         assert!(!output.stderr.is_empty());
     }
 }
+
+#[test]
+fn standalone_host_runs_compiled_assembly_with_the_interpreter() {
+    let binary = env!("CARGO_BIN_EXE_neoclr");
+    let path = std::env::temp_dir().join(format!("neo host {}.neox", std::process::id()));
+    let compiled = Command::new(binary)
+        .args(["assemble", "examples/hello.neoil"])
+        .arg(&path)
+        .args(["--format", "neox"])
+        .output()
+        .unwrap();
+    assert!(compiled.status.success(), "{compiled:?}");
+    let result = Command::new(binary)
+        .arg("--interpreter")
+        .arg(&path)
+        .output()
+        .unwrap();
+    std::fs::remove_file(path).unwrap();
+    assert!(result.status.success(), "{result:?}");
+    assert_eq!(
+        String::from_utf8_lossy(&result.stdout).trim_end(),
+        "Hello, world!"
+    );
+}
