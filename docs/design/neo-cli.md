@@ -1,38 +1,38 @@
-# Proposal for the Neo CLI
+# Neo CLI and migration from Preview 25
 
-**Status: proposal.** Preview 25 uses Raven to build projects and `neoclr run` to launch managed assemblies. See the [current command guide](../jit-execution.md#build-run-and-publish) for commands you can use today.
+**Development implementation.** The development SDK includes the first project and assembly commands. Preview 25 uses Raven to build projects and `neoclr run` to launch managed assemblies. See the [current command guide](../jit-execution.md#build-run-and-publish) for commands you can use today.
 
 ## Command ownership
 
 The `neo` SDK command will own project builds and runs, AOT publishing, debugging, assembly inspection and other developer tools. Raven continues to evaluate and compile projects. The `neoclr` host will load a compiled application, resolve its dependencies, select an execution engine, forward arguments and return the application’s exit status. A runtime-only install should be able to do that without the project compiler or publisher.
 
-The first development slice adds direct assembly launch to the host. Existing SDK subcommands remain available during migration. The separate `neo` executable is still proposed.
+The first SDK slice supports project build, project run and direct assembly launch. Existing subcommands on `neoclr` remain available during migration.
 
 ## Working with a Raven project
 
-From the directory containing `Trip.rvnproj`, the proposed commands are:
+From the directory containing `Trip.rvnproj`, use:
 
 ```sh
 neo build
 neo run
 ```
 
-`neo build` would ask Raven to compile the project against the neoCLR SDK. `neo run` would ask Raven to build the project as needed and launch its output. Either command could be the first command in a fresh checkout. This follows the project-oriented workflow of `dotnet build` and `dotnet run`.
+`neo build` calls the Raven compiler bundled with the SDK. `neo run` asks Raven to build the project and run its actual output with the matching runtime. Both accept `--project path/to/Trip.rvnproj`. Without it, the current directory must contain exactly one Raven project. Both work from a fresh checkout. This follows the project-oriented workflow of `dotnet build` and `dotnet run`.
 
 ## Running a compiled application
 
-From a directory containing the built `Trip.dll`, either proposed command would launch it:
+From a directory containing the built `Trip.dll`, either command launches it:
 
 ```sh
 neo Trip.dll
 neoclr Trip.dll
 ```
 
-The first spelling would let developers stay with the Neo CLI. The second would call the standalone runtime host directly, including on a machine without the Raven compiler. Both would use the same host, default JIT policy, installed framework and application dependency lookup. A relocated application would carry its private DLLs and `Trip.deps.json` just as it does in Preview 25.
+The first spelling delegates to the adjacent runtime host. The second calls that host directly, including on a machine without the Raven compiler. Both use the same default JIT policy, installed framework and application dependency lookup. A relocated application carries its private DLLs and `Trip.deps.json` just as it does in Preview 25.
 
 ## Migrating from Preview 25
 
-| Task | Preview 25 | Proposed command |
+| Task | Preview 25 | Development SDK |
 | --- | --- | --- |
 | Build from the project directory | `rvnc neoclr --project Trip.rvnproj` | `neo build` |
 | Build and run from the project directory | `rvnc neoclr --project Trip.rvnproj`, then `neoclr run bin/neoclr/Trip.dll` | `neo run` |
@@ -40,7 +40,7 @@ The first spelling would let developers stay with the Neo CLI. The second would 
 
 A staged rollout would introduce the new commands alongside the Preview 25 spellings. Project scripts could move to `neo build` and `neo run` as their minimum SDK advances. Deployment scripts that already point at a DLL could switch directly to `neoclr Trip.dll`. Before retiring an old spelling, the migration guide should cover application arguments after `--`, interpreter selection and the equivalent of `neoclr publish -r` for AOT.
 
-The proposal places developer subcommands under `neo` and keeps `neoclr` independently callable. Flag syntax, the compatibility period and any eventual unification of Raven and neoCLR under the Neo name remain open.
+Moving the remaining developer subcommands under `neo` is planned. The compatibility period and any eventual unification of Raven and neoCLR under the Neo name remain open.
 
 ## Exploring a Neo target framework
 

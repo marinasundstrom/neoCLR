@@ -21972,3 +21972,7 @@ Native builds of `Neo.Humanizer` require Raven’s typed match-result store for 
 ### Private dependencies in native application builds (development)
 
 Raven’s native SDK project build stages the private managed libraries from project and assembly references into the executable’s output directory. It records their exact identities and relative paths in an adjacent version-1 `<app>.deps.json`. The neoCLR JIT and interpreter can run the copied directory with the matching shared SDK. This host contract leaves the Runtime Contract configuration, assembly format and verifier unchanged. See [runtime discovery](jit-execution.md) and [the relocation fixture](../scripts/verify-app-dependencies.py).
+
+### Development SDK project launcher (2027-01-01)
+
+`neo build` and `neo run` use the installed Raven driver’s `neoclr --project` path. Raven supplies the effective project output and runtime references. For a run, the launcher selects the adjacent host and requests JIT or interpreter execution. Forwarding arguments after `--` requires Raven commit `9c7720a9b` on `feat/neo-project-arguments` or a compiler incorporating it. The neoCLR launcher is on `feat/neo-cli-host`. This change only affects invocation. Runtime Contract selection, emission and metadata formats follow the existing project configuration. [Command guide](jit-execution.md#build-run-and-publish).

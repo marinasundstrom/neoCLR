@@ -21,7 +21,7 @@ bundle = args.kit / "bundle"
 with tempfile.TemporaryDirectory() as tmp:
     sdk = Path(tmp) / f"neoclr-{args.rid}"
     (sdk / "bin").mkdir(parents=True)
-    for name in ("neoclr", "neoclr-codegen"):
+    for name in ("neo", "neoclr", "neoclr-codegen"):
         native = args.bin / (name + ".exe" if args.rid == "win-x64" else name)
         with native.open("rb") as stream:
             if args.rid == "win-x64":

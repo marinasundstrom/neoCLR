@@ -1,6 +1,16 @@
 # Application arguments
 
-`Echo` prints each argument on its own line. Build with the Raven CLI and use the neoCLR CLI from the same development SDK.
+`Echo` prints each argument on its own line. In the development SDK, put its `bin` directory on your path. From this sample directory:
+
+```sh
+neo build
+neo run -- "two words" "" café --interpreter
+neo bin/neoclr/Echo.dll -- "two words" "" café --interpreter
+```
+
+Project execution builds through Raven and uses the JIT by default. To run the same project with the interpreter, use `neo run --interpreter -- "two words" "" café --interpreter`.
+
+With Preview 25, use Raven and the runtime host directly:
 
 ```sh
 rvnc neoclr --project Echo.rvnproj

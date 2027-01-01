@@ -11,7 +11,7 @@ tracks priorities and implementation work; the ideas here are not release commit
 
 ## Neo CLI
 
-**Proposal.** From a Raven project directory, `neo build` would build the project and `neo run` would build and run it through Raven. From a compiled application's directory, `neo Trip.dll` would launch the app. The development runtime host accepts `neoclr Trip.dll` directly. Preview 25 uses `neoclr run Trip.dll` for the same launch.
+**Development SDK.** From a Raven project directory, `neo build` builds the project and `neo run` builds and launches it through Raven. To launch a compiled application, use `neo Trip.dll`. The development runtime host accepts `neoclr Trip.dll` directly. Preview 25 uses `neoclr run Trip.dll` for the same launch.
 
 [Proposed migration from Preview 25](https://github.com/marinasundstrom/neoCLR/blob/main/docs/design/neo-cli.md)
 

@@ -2,7 +2,7 @@
 
 ## 2027-01-01 — Separate the SDK commands from the runtime host
 
-Robert paused Windows x64 Shipping qualification pending faster publishing or AOT compilation, then prioritized the [CLI roadmap](platform-roadmap.md#next-version-after-preview-25). He clarified that SDK commands should move to a separate command and the runtime executable should remain simple. The first implementation adds standalone assembly launch using the existing JIT and interpreter paths. The [CLI design](design/neo-cli.md#command-ownership) records which responsibilities will move to the SDK.
+Robert paused Windows x64 Shipping qualification pending faster publishing or AOT compilation, then prioritized the [CLI roadmap](platform-roadmap.md#next-version-after-preview-25). He clarified that SDK commands should move to a separate command and the runtime executable should remain simple. The first implementation adds standalone assembly launch using the existing JIT and interpreter paths. Robert then requested a separate `neo` executable, project delegation to Raven and an Echo argument check. The SDK command now delegates the evaluated project run to Raven, which forwards guest arguments after `--` to the adjacent runtime host. Direct assembly launch calls the host without loading the compiler. The [CLI design](design/neo-cli.md#command-ownership) records the remaining migration.
 
 ## 2027-01-01 — Sorted collection types and potential library callers
 

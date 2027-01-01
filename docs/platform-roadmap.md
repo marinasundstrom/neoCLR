@@ -12,7 +12,7 @@ The following five priorities set the direction for the next version (author dec
 | JIT compiler | Shorten the time to first observable application output and improve warm execution. Track both using the [Shipping workload](../benchmarks/execution/managed-startup/demand-integration/README.md). |
 | AOT publishing | Extend packaged native publishing from macOS ARM64 to **Linux x64 and Windows x64**. The [Echo clean-install gate](x64-console-aot.md#qualification) passed on both x64 targets. Web hosting remains a separate qualification. |
 
-**Current CLI work (2027-01-01).** Prioritize the SDK and runtime command split before further Shipping AOT work. Start with direct assembly launch by the runtime host, then introduce the project-oriented SDK command using Raven’s existing build path. Windows x64 Shipping qualification remains on hold pending improvements to publishing or AOT compilation. [CLI migration](design/neo-cli.md)
+**Current CLI work (2027-01-01).** Prioritize the SDK and runtime command split before further Shipping AOT work. The development SDK now supports project build and run through Raven, plus direct assembly launch through the adjacent runtime host. [Echo sample](../samples/cli-arguments/README.md). Windows x64 Shipping qualification remains on hold pending improvements to publishing or AOT compilation. [CLI migration](design/neo-cli.md)
 
 One proposed demonstration connects the CLI, UI and Hot Reload: launch a small app with `neo run`, change a value using the UI, edit its rendering code, and observe the updated display with the value preserved. The UI backend, supported edit set and implementation order remain open. A native console sample can qualify AOT independently of the UI backend.
 

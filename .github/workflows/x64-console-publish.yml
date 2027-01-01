@@ -29,7 +29,7 @@ jobs:
             libs="libneoclr_native_tls.a libneoclr_filewatch_provider.a"
           fi
           cargo build --locked --profile native-ffi --target "$triple" -p neoclr-native-tls -p neoclr-filewatch-provider
-          tar czf native.tar.gz -C target/release neoclr${{ matrix.ext }} neoclr-codegen${{ matrix.ext }} -C "../$triple/native-ffi" $libs
+          tar czf native.tar.gz -C target/release neo${{ matrix.ext }} neoclr${{ matrix.ext }} neoclr-codegen${{ matrix.ext }} -C "../$triple/native-ffi" $libs
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.rid }}

@@ -38,7 +38,7 @@ for name, expected in framework["files"].items():
 shutil.copytree(args.framework, bundle / "lib")
 shutil.copytree(args.compiler, bundle / "sdk/tools/rvnc",
                 ignore=shutil.ignore_patterns("*.runtimeconfig.dev.json"))
-for name in ("neoclr", "neoclr-codegen"):
+for name in ("neo", "neoclr", "neoclr-codegen"):
     shutil.copy2(args.bin / name, bundle / "bin" / name)
 evidence = json.loads((args.framework / "build-evidence.json").read_text())
 revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
