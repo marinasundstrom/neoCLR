@@ -558,26 +558,17 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         flags = ['--compile-system', '--bind-user-fault', '--reference-arena', '--native-gc',
                  '--bind-console-read-byte', '--bind-console-write-line', '--bind-console-stream-output',
                  '--bind-int32-to-string', '--bind-utf8-text', '--bind-stack-trace', '--native-stack-budget', '--bind-integer-text', '--bind-character-text', '--bind-system-culture', '--bind-environment-platform', '--bind-time-zone-rules']
-        # The x64 SDK ships the synchronous console host. Only advertise
-        # bindings backed by its packaged adapters.
-        if linux or (windows and bundle == ROOT):
-            flags = [flag for flag in flags if flag not in
-                     ('--bind-character-text', '--bind-integer-text', '--bind-time-zone-rules')]
-            flags += file_binding_flags(profile)
-        else:
-            if not kit_path.exists():
-                flags += ['--bind-cryptography']
-            flags += ['--bind-tls']
-            if http or not windows:
-                flags += ['--bind-socket-listener']
-            flags += ['--bind-scheduler', '--bind-task-queue', '--bind-timers', '--bind-file-watch']
-            flags += ['--bind-runtime-async']
-            flags += file_binding_flags(profile)
-            if http:
-                if not windows:
-                    flags += ['--bind-storage', '--bind-paths']
-                flags += [
-                          '--bind-socket-accept', '--bind-socket-transfer', '--bind-socket-client']
+        if not kit_path.exists():
+            flags += ['--bind-cryptography']
+        flags += ['--bind-tls']
+        # Framework disposal methods can retain Socket.Close in console apps.
+        flags += ['--bind-socket-listener', '--bind-scheduler', '--bind-task-queue',
+                  '--bind-timers', '--bind-file-watch', '--bind-runtime-async']
+        flags += file_binding_flags(profile)
+        if http:
+            if not windows:
+                flags += ['--bind-storage', '--bind-paths']
+            flags += ['--bind-socket-accept', '--bind-socket-transfer', '--bind-socket-client']
         if windows:
             flags += ['--target', 'x86_64-pc-windows-msvc', '--windows-http-experiment' if http else '--windows-console-experiment']
         if linux:
@@ -693,7 +684,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         report['managedTls'] = managed_tls
         if https_server or managed_tls:
             if kit_path.exists():
-                archive = ROOT / 'lib/libneoclr_native_tls.a'
+                archive = ROOT / 'lib' / ('neoclr_native_tls.lib' if windows else 'libneoclr_native_tls.a')
             else:
                 for path in native_tls_sources():
                     report['inputs'][str(path)] = sha(path)
@@ -709,7 +700,7 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
         file_watch = any(binding.get('implementation') == 'file-watch-v1' for binding in selection.get('nativeBindings', []))
         if file_watch:
             if kit_path.exists():
-                archive = ROOT / 'lib/libneoclr_filewatch_provider.a'
+                archive = ROOT / 'lib' / ('neoclr_filewatch_provider.lib' if windows else 'libneoclr_filewatch_provider.a')
                 header = ROOT / 'tools/filewatch-provider/include/neoclr_filewatch.h'
                 report['inputs'][str(header)] = sha(header)
             else:
@@ -741,12 +732,12 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
             platform_flags = (['-D_GNU_SOURCE', '-pthread', '-Wl,--gc-sections'] if linux else
                               ['-isysroot', sdk, '-arch', 'arm64', '-Wl,-dead_strip'])
             run([clang, *platform_flags, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
-                 '-DNEOCLR_NATIVE_GC', *(['-DNEOCLR_FILE_WATCH'] if file_watch else []), *(['-pthread', '-DNEOCLR_HTTP_WORKERS=' + str(http_workers)] if http_workers else []), *(['-DNEOCLR_NO_DEFAULT_QUEUE'] if no_default_queue else []), *(['-DNEOCLR_RUNTIME_ASYNC', '-I', ROOT / 'runtime/native/async', '-Wno-deprecated-declarations'] if runtime_async else []), *(['-DNEOCLR_MANAGED_TLS'] if managed_tls else []), *(['-DNEOCLR_HTTPS_SERVER'] if https_server else []), '-DNEOCLR_HTTP_HEAP_BYTES=' + str(http_heap_bytes), '-DNEOCLR_NATIVE_BYTE_ARRAY_LIMIT=' + str(byte_array_limit), *(['-DNEOCLR_ENTRY_ARGUMENTS'] if selection.get('entryArguments') else []), '-I', base, '-I', ROOT / 'runtime/native/memory', *adapters, obj, *native_text, *native_tls, *native_crypto, *native_filewatch, *(['-framework', 'CoreFoundation'] if not linux and (system_culture or file_watch) else []), *(['-framework', 'CoreServices'] if file_watch else []), '-o', pending], phase='host-compile-link')
+                 '-DNEOCLR_NATIVE_GC', *(['-DNEOCLR_FILE_WATCH'] if file_watch else []), *(['-pthread', '-DNEOCLR_HTTP_WORKERS=' + str(http_workers)] if http_workers else []), *(['-DNEOCLR_NO_DEFAULT_QUEUE'] if no_default_queue else []), *(['-DNEOCLR_RUNTIME_ASYNC', '-I', ROOT / 'runtime/native/async', '-Wno-deprecated-declarations'] if runtime_async else []), *(['-DNEOCLR_MANAGED_TLS'] if managed_tls else []), *(['-DNEOCLR_HTTPS_SERVER'] if https_server else []), '-DNEOCLR_HTTP_HEAP_BYTES=' + str(http_heap_bytes), '-DNEOCLR_NATIVE_BYTE_ARRAY_LIMIT=' + str(byte_array_limit), *(['-DNEOCLR_ENTRY_ARGUMENTS'] if selection.get('entryArguments') else []), '-I', base, '-I', ROOT / 'runtime/native/memory', *adapters, obj, *native_text, *native_tls, *native_crypto, *native_filewatch, *(['-framework', 'CoreFoundation'] if not linux and (system_culture or file_watch) else []), *(['-framework', 'CoreServices'] if file_watch and not linux else []), *(['-ldl', '-lm'] if linux else []), '-o', pending], phase='host-compile-link')
             if linux:
                 import re
                 dynamic = run(['readelf', '-d', pending], phase='dependency-check')
                 dependencies = re.findall(r'\(NEEDED\).*?\[([^\]]+)\]', dynamic)
-                if 'libc.so.6' not in dependencies or set(dependencies) - {'libc.so.6', 'libpthread.so.0'}:
+                if 'libc.so.6' not in dependencies or set(dependencies) - {'libc.so.6', 'libpthread.so.0', 'libm.so.6', 'libdl.so.2', 'libgcc_s.so.1'}:
                     raise RuntimeError('Unexpected native dependencies: ' + repr(dependencies))
             else:
                 dependencies = [line.split()[0] for line in run(['xcrun', 'otool', '-L', pending], phase='dependency-check').splitlines()[1:]]

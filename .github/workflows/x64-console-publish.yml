@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [feat/x64-console-aot]
+    paths-ignore: [CHANGELOG.md, docs/platform-roadmap.md, docs/x64-console-aot.md, docs/jit-execution.md]
 permissions:
   contents: read
 jobs:
@@ -18,7 +19,17 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo build --locked --release -p neoclr -p neoclr-codegen --bins
       - shell: bash
-        run: tar czf native.tar.gz -C target/release neoclr${{ matrix.ext }} neoclr-codegen${{ matrix.ext }}
+        run: |
+          if [[ "${{ matrix.rid }}" == win-x64 ]]; then
+            triple=x86_64-pc-windows-msvc
+            export RUSTFLAGS="-C target-feature=+crt-static"
+            libs="neoclr_native_tls.lib neoclr_filewatch_provider.lib"
+          else
+            triple=x86_64-unknown-linux-gnu
+            libs="libneoclr_native_tls.a libneoclr_filewatch_provider.a"
+          fi
+          cargo build --locked --profile native-ffi --target "$triple" -p neoclr-native-tls -p neoclr-filewatch-provider
+          tar czf native.tar.gz -C target/release neoclr${{ matrix.ext }} neoclr-codegen${{ matrix.ext }} -C "../$triple/native-ffi" $libs
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.rid }}

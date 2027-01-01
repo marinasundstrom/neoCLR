@@ -32,7 +32,8 @@ def check_output(command):
 
 with tempfile.TemporaryDirectory(prefix="neoclr cli ") as tmp:
     project = Path(tmp) / "source"
-    shutil.copytree((cli.parent.parent / "samples/cli-arguments" if args.r != "osx-arm64" else ROOT / "samples/cli-arguments"), project, ignore=shutil.ignore_patterns("bin", "obj"))
+    sample_root = ROOT if args.r == "osx-arm64" else cli.parent.parent
+    shutil.copytree(sample_root / "samples/cli-arguments", project, ignore=shutil.ignore_patterns("bin", "obj"))
     subprocess.run([args.rvnc, "neoclr", "--project", project / "Echo.rvnproj", "--no-build-references"],
                    env=env, check=True, timeout=180)
     assembly = Path(tmp) / "Echo.dll"
@@ -44,7 +45,7 @@ with tempfile.TemporaryDirectory(prefix="neoclr cli ") as tmp:
     publish = [cli, "publish", "-r", args.r, assembly]
     subprocess.run(publish, env=env, check=True, timeout=1200)
     native = Path(tmp) / "publish" / args.r / ("Echo.exe" if args.r == "win-x64" else "Echo")
-    assembly.rename(assembly.with_suffix(".original"))
+    assembly.unlink()
     check_output([native, *guest])
     digest = hashlib.sha256(native.read_bytes()).digest()
     assembly.write_bytes(b"invalid assembly")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage an x64 JIT development SDK using Preview 23's managed SDK inputs."""
+"""Stage a native x64 SDK using the managed inputs from a matching framework kit."""
 import argparse
 import json
 import runpy
@@ -10,7 +10,7 @@ import tempfile
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--rid", required=True, choices=("linux-x64", "win-x64"))
-parser.add_argument("--kit", required=True, type=Path, help="extracted Preview 23 native build kit")
+parser.add_argument("--kit", required=True, type=Path, help="extracted native build kit")
 parser.add_argument("--framework", type=Path, help="override the entire managed framework with one qualified build")
 parser.add_argument("--bin", required=True, type=Path, help="native cargo output directory")
 parser.add_argument("--console-aot", action="store_true", help="include the native console publish driver and host sources")
@@ -61,6 +61,11 @@ with tempfile.TemporaryDirectory() as tmp:
             shutil.copy2(source, sdk / name)
             files[name] = driver["sha"](sdk / name)
         backend = "bin/neoclr-codegen.exe" if args.rid == "win-x64" else "bin/neoclr-codegen"
+        providers = ("neoclr_native_tls", "neoclr_filewatch_provider")
+        for provider in providers:
+            archive = provider + ".lib" if args.rid == "win-x64" else "lib" + provider + ".a"
+            shutil.copy2(args.bin / archive, sdk / "lib" / archive)
+            files["lib/" + archive] = driver["sha"](sdk / "lib" / archive)
         for name in (backend, "lib/bundle.json"):
             files[name] = driver["sha"](sdk / name)
         profile = "windows-console" if args.rid == "win-x64" else "linux-console"
