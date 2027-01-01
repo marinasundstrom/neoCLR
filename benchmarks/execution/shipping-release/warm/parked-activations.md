@@ -1,6 +1,6 @@
 # Parked activations and Shipping quote latency
 
-The [accounting audit](array-accounting.md) found that one eight-client quote visited 13.40 million parked frames. This prototype keeps one pair of live-array counts (elements and bytes) per suspended activation. Every quota check still adds that activation’s contribution to the current invocation total.
+The [accounting audit](array-accounting.md) found that one eight-client quote visited 13.40 million parked frames. The VM keeps one pair of live-array counts (elements and bytes) per suspended activation. Every quota check still adds that activation’s contribution to the current invocation total.
 
 ## What changes during suspension
 
@@ -24,3 +24,18 @@ All 356 quotes matched the expected response, including the sequential recovery 
 ## Correctness checks
 
 The regression tests change the payload of an array element through an alias on another thread while its owner is parked. They also tighten an element limit after a successful check, combine a parked array with an invocation result, resume and write through the same alias, change the evaluation stack and park again. A separate case changes construction storage during suspension. The suspension (19), payload-summary (6) and array (27) test selections all passed. Some selections overlap.
+
+## macOS ARM64 and Windows x64 qualification
+
+Both targets ran the same four-launch sequence against local PostgreSQL. All 356 quotes per target returned the expected SEK 120.00 response, including recovery after eight concurrent clients. Both targets passed 19 suspension tests and six payload-summary tests. With the deliberately restrictive 16 MiB ceiling both reproduced the failure at eight clients. The completed Windows comparison used the MSVC linker after an initial build selected Git Bash’s link utility. [Per-launch measurements and binary fingerprints](parked-activation-cross-target.csv) · [macOS job](https://github.com/marinasundstrom/neoCLR/actions/runs/53192471331/job/164720777415) · [Windows job](https://github.com/marinasundstrom/neoCLR/actions/runs/53192778264/job/164721758213)
+
+| Target | Clients | CPU ms/quote, baseline → parked | Median request time, baseline → parked | End-of-window RSS, baseline → parked |
+| --- | ---: | ---: | ---: | ---: |
+| macOS ARM64 | 1 | 898 → 940 | 913 → 962 ms | 812 → 790 MiB |
+| macOS ARM64 | 8 | 870 → 864 | 7.04 → 7.20 s | 826 → 757 MiB |
+| Windows x64 | 1 | 904 → 887 | 905 → 888 ms | 508 → 510 MiB |
+| Windows x64 | 8 | 933 → 882 | 7.50 → 7.10 s | 531 → 531 MiB |
+
+Windows reproduced the eight-client saving in both launches. macOS performance remains inconclusive. At eight clients its baseline CPU ranged from 618 to 1,123 ms per quote. Both parked runs (848 and 879 ms) fell inside that range, as did their median and p95 request latencies. The sequential measurements showed similar baseline variation.
+
+Include the change in the release candidate on all three targets. Live-array limits and recovery passed everywhere, and Linux and Windows show a repeatable CPU saving under concurrency. The [release checklist](../../../../docs/tracking/toolchain-release.md#next-sdk-after-preview-25) calls for a final comparison using each packaged SDK.
