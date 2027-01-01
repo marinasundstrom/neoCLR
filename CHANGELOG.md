@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Compared [default JIT and paced native Shipping quotes](benchmarks/execution/shipping-aot-profile/jit-quote-macos.md) on macOS ARM64. The eight-client JIT run exposed an array-limit fault during form parsing.
+
 - Native HTTP publishing on macOS ARM64 and Linux x64 now selects paced garbage collection. Shipping qualification covers PostgreSQL quote latency and process memory under concurrent load on [macOS](benchmarks/execution/shipping-aot-profile/paced-gc.md) and [Linux with Docker Compose](benchmarks/execution/shipping-aot-profile/linux-paced-gc.md).
 
 - Widened the website start page to match Raven and removed the development notice from that page. The HTTP example has more room and shows the request and response beneath the code.
