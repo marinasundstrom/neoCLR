@@ -96,26 +96,37 @@ To use selectors or typed elements later, pass the syntax tree to `System.Web.Do
 
 ## Query a rendered response
 
-In an integration test, parse the response body once and query the resulting document. For the menu above, this check succeeds only when exactly one option is selected and its value is `lb`.
+XML and HTML share the same structural principles. Elements have names and attributes, and their children can include both text and other elements in a defined order. That makes XML-style child and descendant traversal useful in HTML too. Each format has its own rules. In Shipping’s HTML, for example, `<input>` is a void element and the presence of `selected` gives an option its default selection.
+
+Shipping renders two menus, one for the destination country and one for the price unit. After a rejected quote, the test needs to know whether `lb` is the only selected **price unit**. Parse the response once with `HtmlDocument.Parse(body)`. Traversal, selectors, and typed helpers all query the same tree. Choose the operation that expresses the scope of the question.
+
+| What do you want to know? | What does the query visit, and when? |
+| --- | --- |
+| **Which controls are children of the form?** Use XML-style traversal when the parent-child relationship matters. | `form.Element("select")` checks direct children and stops at the first select. `form.Elements("select")` collects all direct selects immediately. If controls can be nested inside a wrapper, `form.Descendants("select")` searches the entire subtree and collects matches at the call. The typed variants `Elements<HtmlSelectElement>()` and `Descendants<HtmlSelectElement>()` walk the corresponding scope as you enumerate. Breaking early skips the rest, and enumerating again starts a fresh walk. |
+| **Which destination options carry the selection attribute?** Use a DOM selector when the combination of ancestry, ID, and attribute identifies the elements. | Shipping uses `document.QuerySelectorAll("#country option[selected]")`. It parses the selector and walks the document at the call, collecting every matching option in document order. `QuerySelector` stops at the first match. On an element, selector results come from its descendants. On a document, the root is eligible too. |
+| **Is pounds the only selected price unit?** Use the typed helper when the question is about a particular HTML control. | `document.GetElementById("priceUnit")` scans in document order and stops at the first matching ID. Once the control is a typed select, `select.Options` visits direct options and options in its immediate option groups as you enumerate. It skips unrelated subtrees. Reading `option.IsDefaultSelected` checks that option’s markup for `selected`. |
+
+The price-unit check needs to inspect every option in that control. Finding a selected `lb` alone would also pass a form that accidentally selected both `lb` and `kg`.
 
 ```raven
+import System.Optional.*
 import System.Web.Dom.*
-import System.Web.Html.*
+import System.Web.Dom.Elements.*
 
-func OnlyPoundsSelected(body: string) -> Result<bool, HtmlParseError | HtmlSelectorError> {
-    let document = HtmlDocument.Parse(body)?
-    let selected = document.QuerySelectorAll("select option[selected]")?
-    var count = 0
-    for option in selected {
-        if option.AttributeValue("value") is not Some("lb") { return Ok(false) }
-        count += 1
+func OnlyPoundsSelected(document: HtmlDocument) -> bool {
+    let Some(control) = document.GetElementById("priceUnit") else { return false }
+    if control is not HtmlSelectElement select { return false }
+    var selectedCount = 0
+    for option in select.Options {
+        if option.IsDefaultSelected {
+            if option.AttributeValue("value") is not Some("lb") { return false }
+            selectedCount += 1
+        }
     }
-    return Ok(count == 1)
+    return selectedCount == 1
 }
 ```
 
-Use `QuerySelector` when the first match is enough and `QuerySelectorAll` when the number of matches matters. Parsing retains the full tree and expects one explicitly nested root. Shipping’s integration test finds the price-unit control by ID, matches it as an `HtmlSelectElement`, and iterates its typed `Options`. Each option’s `IsDefaultSelected` reports the presence of the `selected` attribute. [Shipping form test](/features/neo-web/#test-the-rendered-shipping-quote-form) · [DOM API reference](/docs/api/System/Web/Dom/index.html)
-
-A parsed document owns one node tree. Its root, child elements and selector results have their tag-specific types when you access them. For example, an option returned as `HtmlElement` can be matched directly with `is HtmlOptionElement` after importing `System.Web.Dom.Elements.*`. Use `form.Element<HtmlSelectElement>()` for the first direct select or `form.Descendants<HtmlSelectElement>()` to enumerate nested selects on demand. Keeping an element view keeps its document storage alive. When a component or cache only needs the option, keep `option.Detach()`. The copy has its own tree, including the option’s attributes and text.
+**What stays alive?** The parser reads the whole document up front. A lazy traversal or option collection keeps the source tree available for iteration. A collected result holds its matching element views, and even one view keeps the source tree alive for navigation. If a form test only needs a yes-or-no answer, return the boolean as above. If a component needs to keep the option and its contents after releasing the page, `option.Detach()` copies that subtree into independent storage. [Shipping form test](/features/neo-web/#test-the-rendered-shipping-quote-form) · [DOM API reference](/docs/api/System/Web/Dom/index.html)
 
 From a selected option, `option.ParentElement` returns the containing element, such as a `select` or `optgroup`. Text nodes support the same navigation. The document root’s `ParentNode` is the owning `HtmlDocument`. A standalone or detached root has no parent.

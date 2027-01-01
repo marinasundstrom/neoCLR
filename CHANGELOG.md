@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-01
 
+- Documented how to choose between XML-style traversal, DOM selectors and typed control helpers in the Shipping form, including query timing and tree retention.
+
 - Added typed HTML DOM traversal. `Element<T>()` finds the first matching child, and `Elements<T>()` and `Descendants<T>()` enumerate matching elements on demand. Native metadata now recognizes imported classes that satisfy an interface constraint through their base class.
 
 - Added typed select options and default selection to the HTML DOM. Shipping checks that the pound option alone is selected in the rendered form.
