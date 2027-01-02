@@ -167,8 +167,14 @@ def make_reference_links_relative():
             value = relative(unescape(match.group(3)), page)
             return f'{match.group(1)}={match.group(2)}{escape(value, quote=True)}{match.group(2)}'
 
-        html = re.sub(r'<[^>]+>', lambda tag: attribute.sub(replace_attribute, tag.group(0)),
-                      page.read_text(encoding='utf-8'))
+        html = page.read_text(encoding='utf-8')
+        # Both RavenDoc passes use a text-only footer. Add the project links
+        # before relativizing so nested API pages also work on GitHub Pages.
+        if '<footer>' in html and 'class="project-footer-links"' not in html:
+            html = html.replace('</footer>', ' · <span class="project-footer-links">'
+                                '<a href="/about/">About neoCLR</a> · '
+                                '<a href="/proposals/">Project direction</a></span></footer>')
+        html = re.sub(r'<[^>]+>', lambda tag: attribute.sub(replace_attribute, tag.group(0)), html)
         page.write_text(html, encoding='utf-8')
 
     for page in (OUTPUT / 'docs').rglob('toc.json'):

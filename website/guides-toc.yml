@@ -1,5 +1,7 @@
 - name: Guides overview
   href: guides/index.md
+- name: Write a Raven application
+  href: raven/index.md
 - name: Who it’s for
   href: who-its-for/index.md
 - name: Cases
@@ -40,8 +42,6 @@
   items:
     - name: "Reference types and value types"
       href: features/types/index.md
-    - name: "Raven for neoCLR"
-      href: raven/index.md
     - name: "Option and Result"
       href: features/outcomes/index.md
     - name: "Error handling"

@@ -15,16 +15,8 @@
   "name": "neoCLR",
   "links": [
     {
-      "label": "Overview",
-      "url": "index.html"
-    },
-    {
       "label": "Get started",
       "url": "try/"
-    },
-    {
-      "label": "Raven",
-      "url": "raven/"
     },
     {
       "label": "Guides",
@@ -55,14 +47,6 @@
     {
       "label": "Blog",
       "url": "blog/"
-    },
-    {
-      "label": "Direction",
-      "url": "proposals/"
-    },
-    {
-      "label": "About",
-      "url": "about/"
     }
   ],
   "showToc": true,
