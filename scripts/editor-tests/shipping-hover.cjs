@@ -12,7 +12,13 @@ exports.run = async function () {
   const registration = 'AddSingleton<QuoteViews>';
   const benchmark = 'benchmark/CountryMenuBenchmarks.rvn';
   const tomlOnly = process.env.NEOCLR_TOML_EDITOR_PROBE === '1';
+  const test = 'test/GreetingTests.rvn';
   const probes = tomlOnly ? [
+    { file: test, token: 'Message', signature: /Message.*string/is,
+      source: 'src/Greeting.rvn', declaration: /func Message\(/ },
+    { file: test, marker: '[Test]', token: 'Test', signature: /TestAttribute/,
+      metadata: 'TestAttribute.txt' },
+    { file: test, token: 'Equal', signature: /Equal/ },
     { file: main, token: 'WriteLine', signature: /WriteLine/ },
     { file: main, token: 'Message', signature: /Message.*string/is,
       source: 'src/Greeting.rvn', declaration: /func Message\(/ },
@@ -67,8 +73,10 @@ exports.run = async function () {
     if (source || metadata) assert.ok(target, `${token}: missing definition in ${source ?? metadata}. Returned ${JSON.stringify(destinations)}`);
     results.push({ file, token, hover: text, target });
   }
-  const errors = vscode.languages.getDiagnostics(vscode.Uri.joinPath(root, tomlOnly ? main : benchmark))
-    .filter(d => d.severity === vscode.DiagnosticSeverity.Error).map(d => d.message);
-  assert.deepEqual(errors, [], benchmark);
+  for (const file of tomlOnly ? [test, main] : [benchmark]) {
+    const errors = vscode.languages.getDiagnostics(vscode.Uri.joinPath(root, file))
+      .filter(d => d.severity === vscode.DiagnosticSeverity.Error).map(d => d.message);
+    assert.deepEqual(errors, [], file);
+  }
   require('node:fs').writeFileSync(process.env.NEOCLR_HOVER_RECEIPT, JSON.stringify(results, null, 2));
 };
