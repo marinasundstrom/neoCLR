@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- The native project builder stages compiler-reported binary dependencies alongside project references. A standalone macOS ARM64 build of the migrated Base64 suite passed all 19 generated cases.
+
 - Shipping uses installed test discovery when available. Cross-host SDK packaging preserves the compiler/plugin pairing and runs both example projects during clean-install qualification.
 
 - Added a benchmark regression check for combined selection, calibrated operation counts, raw control ticks and baseline ratios. Updated the benchmark guides with the supported timing modes.

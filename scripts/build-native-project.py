@@ -512,6 +512,23 @@ def build(project, bundle, aot, output, profile=PROFILE, bootstrap_root=None, re
                      if line.startswith('Native build output: ')]
             if not paths or not Path(paths[-1]).is_absolute() or not Path(paths[-1]).is_file():
                 raise RuntimeError('Raven did not report a valid native project output')
+            # Binary references from SDK props have no project build output line.
+            # Raven copies the full private dependency set beside the root assembly.
+            root_output = Path(paths[-1])
+            sidecar = root_output.with_suffix('.deps.json')
+            if sidecar.exists():
+                dependency_manifest = json.loads(sidecar.read_text())
+                if dependency_manifest['version'] != 1:
+                    raise ValueError('Unsupported private dependency manifest: ' + str(sidecar))
+                report['inputs'][str(sidecar)] = sha(sidecar)
+                private_modules = []
+                for dependency in dependency_manifest['dependencies']:
+                    name = dependency['path']
+                    if (not name or Path(name).name != name or '/' in name or '\\' in name
+                            or name != dependency['identity'][0] + '.dll'):
+                        raise ValueError('Invalid private dependency path: ' + name)
+                    private_modules.append(str(root_output.parent / name))
+                paths = [*paths[:-1], *private_modules, paths[-1]]
         assembly = output / 'app.dll'
         shutil.copy2(paths[-1], assembly)
         # Project references are executable dependencies, not merely compiler inputs.
