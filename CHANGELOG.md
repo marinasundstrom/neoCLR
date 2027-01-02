@@ -14,6 +14,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Consolidated Shipping’s test suite under the conventional `test/` directory. Direct SDK builds now use `test/ShippingQuoteTests.rvnproj` or `test/raven.toml`; `neo test` and the compatibility runner both use the same test sources. Shipping now loads its private HTML templates from `assets/`, with account pages under `assets/account/`. Live checks and the HTTP benchmark run from `scripts/`. Use `neo run` and `neo test` from the Shipping root. The explicit-module and closed-JIT launcher moved to `scripts/run-compat.sh`.
 
+- Pin SDK candidate builds to Raven `b8ffa8a05`. The Shipping editor check verifies that selecting `QuoteViews` inside `AddSingleton<QuoteViews>` opens its declaration and that the benchmark project resolves its attributes and linked application source.
+
 - Build the Raven VS Code extension and native-metadata language server from the SDK compiler revision for all three SDK packages. Pass the qualified compiler path when building editor macros on a fresh checkout. The server discovers the installed framework on PATH when no explicit bundle root is set. The x64 candidate workflow checks Shipping hover with the packaged extension on Linux and Windows and can repeat the checks against the same candidate archives.
 
 - Document the XML project requirement for VS Code, distinguish logical Raven modules from deployable assemblies and show Shipping as a project-layout example.

@@ -43,7 +43,7 @@ jobs:
             curl -fsSL --retry 3 https://update.code.visualstudio.com/1.151.1/win32-x64-archive/stable -o code.zip
             python -m zipfile -e code.zip vscode
           fi
-      - name: Open Shipping and verify hover
+      - name: Verify Shipping hover, type navigation and benchmark resolution
         shell: bash
         run: |
           export PATH="$PWD/vscode/bin:$PATH"

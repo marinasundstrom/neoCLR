@@ -7,27 +7,59 @@ exports.run = async function () {
   const extension = vscode.extensions.getExtension('raven.raven-vscode');
   await extension.activate();
   const results = [];
-  for (const [file, token, signature] of [
-    ['src/Main.rvn', 'CreateBuilder', /WebApplicationBuilder/],
-    ['src/QuoteHandlers.rvn', 'IsShippingPriceUnit', /MassUnit/],
-    ['src/QuoteHandlers.rvn', 'Kilograms', /MassUnit/],
-  ]) {
+  const main = 'src/Main.rvn';
+  const registration = 'AddSingleton<QuoteViews>';
+  const benchmark = 'benchmark/CountryMenuBenchmarks.rvn';
+  const probes = [
+    { file: main, token: 'CreateBuilder', signature: /WebApplicationBuilder/ },
+    { file: 'src/QuoteHandlers.rvn', token: 'IsShippingPriceUnit', signature: /MassUnit/ },
+    { file: 'src/QuoteHandlers.rvn', token: 'Kilograms', signature: /MassUnit/ },
+    { file: main, marker: registration, token: 'QuoteViews', signature: /class QuoteViews/,
+      source: 'src/QuoteViews.rvn', declaration: /\bclass QuoteViews\b/ },
+    { file: main, marker: registration, token: 'AddSingleton', signature: /func AddSingleton/,
+      metadata: 'ServiceCollectionExtensions.txt' },
+    { file: benchmark, marker: '[Benchmark]', token: 'Benchmark', signature: /BenchmarkAttribute/,
+      metadata: 'BenchmarkAttribute.txt' },
+    { file: benchmark, marker: '[Category', token: 'Category', signature: /CategoryAttribute/,
+      metadata: 'CategoryAttribute.txt' },
+    { file: benchmark, token: 'CountryMenuTemplate', signature: /class CountryMenuTemplate/,
+      source: 'src/CountryMenu.rvn', declaration: /\bclass CountryMenuTemplate\b/ },
+  ];
+  for (const { file, token, marker = token, signature, source, declaration, metadata } of probes) {
     const uri = vscode.Uri.joinPath(root, file);
     const doc = await vscode.workspace.openTextDocument(uri);
     await vscode.window.showTextDocument(doc);
-    const offset = doc.getText().indexOf(token);
-    assert.ok(offset >= 0, token);
+    const offset = doc.getText().indexOf(marker);
+    assert.ok(offset >= 0 && marker.includes(token), marker);
+    const position = doc.positionAt(offset + marker.indexOf(token) + 1);
     const deadline = Date.now() + 90000;
-    let text;
+    let text, target;
     do {
-      const hovers = await vscode.commands.executeCommand('vscode.executeHoverProvider',
-        uri, doc.positionAt(offset + 1));
+      const hovers = await vscode.commands.executeCommand('vscode.executeHoverProvider', uri, position);
       text = (hovers ?? []).flatMap(h => h.contents.map(c => c.value ?? c)).join('\n');
-      if (text.includes(token) && signature.test(text)) break;
+      if (text.includes(token) && signature.test(text)) {
+        if (!source && !metadata) break;
+        const links = await vscode.commands.executeCommand('vscode.executeDefinitionProvider', uri, position);
+        for (const link of links ?? []) {
+          const dest = link.targetUri ?? link.uri;
+          if (source && dest.toString() === vscode.Uri.joinPath(root, source).toString()) {
+            const line = (link.targetSelectionRange ?? link.range ?? link.targetRange).start.line;
+            const targetDoc = await vscode.workspace.openTextDocument(dest);
+            if (declaration.test(targetDoc.lineAt(line).text)) target = { source, line: line + 1 };
+          } else if (metadata && dest.scheme === 'raven-metadata' && dest.path.endsWith('/' + metadata)) {
+            target = { metadata };
+          }
+        }
+        if (target) break;
+      }
       await new Promise(resolve => setTimeout(resolve, 300));
     } while (Date.now() < deadline);
     assert.ok(text.includes(token) && signature.test(text), `${file} ${token}: ${text}`);
-    results.push({ file, token, hover: text });
+    if (source || metadata) assert.ok(target, `${token}: missing definition in ${source ?? metadata}`);
+    results.push({ file, token, hover: text, target });
   }
+  const errors = vscode.languages.getDiagnostics(vscode.Uri.joinPath(root, benchmark))
+    .filter(d => d.severity === vscode.DiagnosticSeverity.Error).map(d => d.message);
+  assert.deepEqual(errors, [], benchmark);
   require('node:fs').writeFileSync(process.env.NEOCLR_HOVER_RECEIPT, JSON.stringify(results, null, 2));
 };
