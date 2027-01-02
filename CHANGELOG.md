@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Migrate web authentication contracts to Neo.Testing.
+
 - Migrate form binding and filter contracts to Neo.Testing.
 
 - Migrate quantity and rate contracts to Neo.Testing.
