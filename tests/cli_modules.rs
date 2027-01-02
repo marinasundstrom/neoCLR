@@ -310,3 +310,37 @@ fn native_assembler_rejects_bad_bodies_and_options_before_output_creation() {
     let legacy: serde_json::Value = serde_json::from_slice(&fs::read(json).unwrap()).unwrap();
     assert_eq!(legacy["name"], "HelloWorld");
 }
+
+#[test]
+fn interpreter_reports_the_first_load_error_before_running_main() {
+    let fixture = Fixture::new();
+    let app = fixture.write(
+        "App.neoil",
+        ".module App\n.references (Missing)\n.entry Main\n.function Main() -> Void\nret\n.end\n",
+    );
+    let seed = fixture.write("System.neoil", ".module System\n");
+    for (source, expected) in [
+        (
+            ".module Dep\nBADTOKEN\n",
+            "line 2: expected .module, .entry, .type or .function",
+        ),
+        (
+            ".module App\n.entry Other\n",
+            "empty or duplicate module name in load set",
+        ),
+        (
+            ".module Dep\n.entry Other\n",
+            "dependency module must not declare an entry point",
+        ),
+        (".module Dep\n", "missing referenced module Missing for App"),
+    ] {
+        let dependency = fixture.write("Dep.neoil", source);
+        let result = cli(&["run", &app, "--module", &dependency, "--system", &seed]);
+        assert_eq!(result.status.code(), Some(1));
+        assert!(result.stdout.is_empty());
+        assert_eq!(
+            String::from_utf8(result.stderr).unwrap().trim_end(),
+            format!("Fault: {expected} [code=RuntimeError]")
+        );
+    }
+}

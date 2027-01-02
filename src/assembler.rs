@@ -43,7 +43,7 @@ pub enum ModuleInput<'a> {
 /// First input is the root; remaining inputs are dependencies. Returned source
 /// artifacts retain their identities and scopes, including absent legacy rows.
 pub fn read_modules(inputs: &[ModuleInput<'_>], library: &Module) -> Result<Vec<Module>, Fault> {
-    read_modules_core(inputs, library, None)
+    read_linked_modules(inputs, library, None).map(|(modules, _)| modules)
 }
 
 /// Parse a mixed load set with an explicitly selected Object root definition.
@@ -54,14 +54,16 @@ pub fn read_modules_with_object_root(
     library: &Module,
     object_root: &crate::metadata::TypeDefId,
 ) -> Result<Vec<Module>, Fault> {
-    read_modules_core(inputs, library, Some(object_root))
+    read_linked_modules(inputs, library, Some(object_root)).map(|(modules, _)| modules)
 }
 
-fn read_modules_core(
+/// Read source artifacts in input order and prepare their validated execution snapshot.
+/// The optional Object root is host configuration and does not change the artifacts.
+pub fn read_linked_modules(
     inputs: &[ModuleInput<'_>],
     library: &Module,
     object_root: Option<&crate::metadata::TypeDefId>,
-) -> Result<Vec<Module>, Fault> {
+) -> Result<(Vec<Module>, crate::LoadedProgram), Fault> {
     if inputs.is_empty() {
         return Err(Fault::new("expected at least one module input"));
     }
@@ -98,13 +100,16 @@ fn read_modules_core(
         resolve_fields(&mut module, &context, fixups)?;
         modules.push(module);
     }
-    crate::library::link_modules_with_object_root(
-        &modules[0],
-        library,
-        &modules[1..],
-        object_root,
-    )?;
-    Ok(modules)
+    let program = match object_root {
+        Some(root) => crate::LoadedProgram::with_modules_and_object_root(
+            &modules[0],
+            library,
+            &modules[1..],
+            root,
+        ),
+        None => crate::LoadedProgram::with_modules(&modules[0], library, &modules[1..]),
+    }?;
+    Ok((modules, program))
 }
 
 type FieldFixup = (usize, usize, Type, String, usize);

@@ -74,10 +74,11 @@ Single-input System assembly/checking/verification remains supported without opt
 
 ## Library API and limits
 
-The CLI uses `assembler::read_modules(&[ModuleInput::Source(...), ModuleInput::Json(...)],
-system)` to validate mixed inputs while retaining separate Module artifacts, then
-prepares a LoadedProgram. Existing `assemble_modules` and `load_modules` helpers use
-the same reader with bundled System.
+The CLI uses `assembler::read_linked_modules(inputs, system, object_root)` to read
+the mixed inputs and prepare one validated execution snapshot. Assembly output uses
+the original module artifacts returned in input order. Interpreter execution uses
+the accompanying `LoadedProgram` directly. The `read_modules`, `assemble_modules`
+and `load_modules` helpers still return the separate artifacts.
 
 The caller must supply the entire dependency set. There is no search path, manifest
 discovery, automatic rebuild, or file downloading. References, exact revision pins,

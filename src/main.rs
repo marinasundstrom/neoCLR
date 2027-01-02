@@ -479,24 +479,8 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
                 )
             })
             .collect::<Result<Vec<_>, _>>()?;
-        let modules = if let Some(root) = &object_root {
-            neoclr::assembler::read_modules_with_object_root(&inputs, &system, root)
-        } else {
-            neoclr::assembler::read_modules(&inputs, &system)
-        }
-        .map_err(|e| e.to_string())?;
-        let program = if let Some(root) = &object_root {
-            neoclr::LoadedProgram::with_modules_and_object_root(
-                &modules[0],
-                &system,
-                &modules[1..],
-                root,
-            )
-        } else {
-            neoclr::LoadedProgram::with_modules(&modules[0], &system, &modules[1..])
-        }
-        .map_err(|e| e.to_string())?;
-        (modules, program)
+        neoclr::assembler::read_linked_modules(&inputs, &system, object_root.as_ref())
+            .map_err(|e| e.to_string())?
     };
     let module = &modules[0];
     match command {

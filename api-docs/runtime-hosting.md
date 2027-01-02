@@ -22,8 +22,8 @@ method tokens, validates stack/local/return rules, and returns the internal runt
 Module without executing code. Full linking and runtime verification remain separate.
 
 `load` adds existing bundled-System validation. For explicit dependency sets, pass
-`assembler::ModuleInput::MetadataPe(image)` to `assembler::read_modules`, then create
-and verify a LoadedProgram. The input variant name covers both supported PE formats.
+`assembler::ModuleInput::MetadataPe(image)` to `assembler::read_linked_modules`, then call
+`verify()` on the returned program for typed verification. The input variant name covers both supported PE formats.
 Malformed images, unsupported tables/signatures/instructions or unknown streams return
 Fault. A #Neo marker/stream selects the legacy path and cannot fall back to ordinary
 CLI after a validation failure. Existing NEOX/JSON inputs remain supported separately.
@@ -110,6 +110,12 @@ impl LoadedProgram {
     ) -> Result<Self, Fault>;
 }
 
+pub fn assembler::read_linked_modules(
+    inputs: &[ModuleInput<'_>],
+    library: &Module,
+    object_root: Option<&metadata::TypeDefId>,
+) -> Result<(Vec<Module>, LoadedProgram), Fault>;
+
 pub fn assembler::read_modules_with_object_root(
     inputs: &[ModuleInput<'_>],
     library: &Module,
@@ -135,10 +141,10 @@ pub fn assembler::read_modules_with_object_root(
   list and uses are validated against the complete load set. Default loading retains
   its self-contained System requirement.
 
-The reader returns the original separate artifacts, preserving scopes and identities.
-It validates a temporary linked copy. `LoadedProgram` keeps an immutable linked
-snapshot. Neither operation mutates input artifacts or executes guest code. Call
-`verify()` explicitly before execution; structural validation is not typed verification.
+`read_linked_modules` returns the separate artifacts in input order alongside the
+validated, immutable program for that load set. Pass `None` for ordinary loading.
+Hosts can execute or analyze that program directly. The artifact-only readers
+discard the snapshot. Typed verification remains a separate call to `verify()`.
 
 Selection is load-context state, never serialized in JSON, NEOX or PE/#Neo. It must be
 supplied again after reading artifacts. Existing `read_modules`, `with_library`,
