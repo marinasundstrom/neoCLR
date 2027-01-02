@@ -340,6 +340,7 @@ fn run(version: &str) -> Result<i32, String> {
     let mut command = Command::new("dotnet");
     command
         .env("NeoClrBundleRoot", &sdk)
+        .env("NEO_BUILD_OUTPUT_LABEL", "managed")
         .arg(&compiler)
         .args(["neoclr", "--project"])
         .arg(project);

@@ -9,6 +9,10 @@ The shared header offers Get started, Guides, API reference and Blog. The brand 
 
 Use the blog for dated announcements and accounts of how the project develops. Give each post a concrete subject, explain why it matters and link to the guide readers can use today. Keep evolving instructions in that guide. The homepage introduces the platform and features the latest post; the blog archive keeps earlier announcements discoverable. [How to publish a post](../../website/README.md#publishing-a-blog-post)
 
+## Compiler terminology
+
+Call the Raven build artifact a **managed assembly**, its instructions **neoIL** and its type and member descriptions **neoCLR metadata**. Use **neoIL emitter** for the compiler component that writes those instructions. Use **machine code** for processor instructions. Qualify the producer when it matters: **JIT-compiled machine code** during execution or **native executable** for an ahead-of-time publish artifact. A historical option or identifier containing `Native` may refer to the neoCLR metadata format; keep its spelling in commands and explain its meaning in prose.
+
 ## Editing a platform page
 
 Start an API contract with a question an application author can answer by

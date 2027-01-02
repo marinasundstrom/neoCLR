@@ -2,6 +2,8 @@
 
 The standalone `neo` command lets you build, run and publish Raven applications with an SDK you select. Install the CLI once and switch SDKs as projects need them. If you already use the command bundled with Preview 26, you can continue using it to build and run apps.
 
+`neo build` produces a managed assembly, such as `Echo.dll`, containing neoIL and metadata. `neo run` starts the app with the JIT, which compiles methods to machine code as they are needed. To produce a native executable for a particular processor and operating system ahead of time, use `neo publish`.
+
 ## Install the command
 
 Download the CLI 0.3.0 binary for your machine. The installer and updater use Python 3.9 or later (`python3` on macOS and Linux, `python` on Windows).

@@ -48,14 +48,21 @@ def project(directory, name, files, kind, props=None, reference=None):
 
 
 def build(sdk, path, entry=None):
+    environment = dict(os.environ, NEO_BUILD_OUTPUT_LABEL="managed")
+    if entry:
+        environment["NeoSuiteEntryPoint"] = str(entry)
     result = subprocess.run(["dotnet", sdk / "sdk/tools/rvnc/rvnc.dll", "neoclr", "--project", path],
-                            stdout=subprocess.PIPE, text=True,
-                            env={**os.environ, "NeoSuiteEntryPoint": str(entry)} if entry else None)
-    print(result.stdout, end="", flush=True)
+                            stdout=subprocess.PIPE, text=True, env=environment)
+    prefix = "Build output: "
+    legacy = "Native build output: "
+    lines = result.stdout.splitlines(keepends=True)
+    for line in lines:
+        print(prefix + line[len(legacy):] if line.startswith(legacy) else line, end="")
+    sys.stdout.flush()
     result.check_returncode()
     for line in reversed(result.stdout.splitlines()):
-        if line.startswith("Native build output: "):
-            output = Path(line[len("Native build output: "):])
+        if line.startswith((prefix, legacy)):
+            output = Path(line.partition(": ")[2])
             if output.is_file():
                 return output.resolve()
     raise ValueError(f"Compiler did not report an assembly for {path}")

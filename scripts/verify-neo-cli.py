@@ -31,7 +31,7 @@ def verify(sdk, sample):
             assert result.returncode == 0, (result.args, result.stdout, result.stderr)
             # Raven reports the build output before handing control to the host.
             output = result.stdout
-            if output.startswith("Native build output: "):
+            if output.startswith(("Build output: ", "Native build output: ")):
                 _, _, output = output.partition("\n")
             assert output == expected, repr(result.stdout)
 

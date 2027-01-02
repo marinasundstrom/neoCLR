@@ -29,7 +29,10 @@ with tempfile.TemporaryDirectory(prefix="Neo projects ") as tmp:
     assert run(parcel, "run", "--interpreter").stdout.splitlines()[-1] == "3"
     with ThreadPoolExecutor(max_workers=2) as pool:
         tests = [pool.submit(run, parcel, "test", "--interpreter") for _ in range(2)]
-        assert all("Tests: 3, passed: 3" in job.result().stdout for job in tests)
+        for job in tests:
+            output = job.result().stdout
+            assert "Tests: 3, passed: 3" in output
+            assert "Build output: " in output and "Native build output: " not in output
     assert len(list((parcel / "obj/neo").glob("test-*/Main.rvn"))) == 2
     assert not (parcel / "artifacts").exists()
     run(parcel, "benchmark", "--interpreter", "--category", "packing")

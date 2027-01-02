@@ -2,6 +2,8 @@
 
 Use Raven `main` for compiler changes. It contains the C# seed and the self-built Raven compiler. To build an application with the released SDK, start with the [Raven and SDK guides](../guides/README.md).
 
+Raven emits a managed assembly containing neoIL and neoCLR metadata. Older SDKs label this path `Native build output:`. In the timing data below, **native emission** measures machine-code generation and finalization in the JIT. Native publishing produces a target-specific executable ahead of time.
+
 ## Change a compiler contract
 
 | Task | Start here |
@@ -12,7 +14,7 @@ Use Raven `main` for compiler changes. It contains the C# seed and the self-buil
 
 ## Qualify a project build
 
-The development SDK pins Raven [`41b4d9216`](https://github.com/marinasundstrom/raven/commit/41b4d92166ed22fc375061d9d999e43d6a05544c). Its project driver checks each project's evaluated inputs and outputs in dependency order. A valid record under `obj/neo/build/` lets both `neo build` and `neo run` use the existing managed assembly. Launch still uses the selected execution engine. Runtime Contracts, assembly encoding and the runtime host are unchanged. Test a candidate compiler inside a disposable SDK with Raven’s `scripts/test-neoclr-project-freshness.py`. The check exercises source membership changes, local project references, private dependency staging and a compile failure before launch.
+The development SDK includes the project driver introduced in Raven [`41b4d9216`](https://github.com/marinasundstrom/raven/commit/41b4d92166ed22fc375061d9d999e43d6a05544c). Its project driver checks each project's evaluated inputs and outputs in dependency order. A valid record under `obj/neo/build/` lets both `neo build` and `neo run` use the existing managed assembly. Launch still uses the selected execution engine. Runtime Contracts, assembly encoding and the runtime host are unchanged. Test a candidate compiler inside a disposable SDK with Raven’s `scripts/test-neoclr-project-freshness.py`. The check exercises source membership changes, local project references, private dependency staging and a compile failure before launch.
 
 ### Shipping and test-worker timings
 
