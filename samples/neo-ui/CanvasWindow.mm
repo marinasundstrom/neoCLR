@@ -268,6 +268,17 @@ static void require(bool condition, const char *description) {
     return neo_surface_pixel(surface, v.x * CGBitmapContextGetWidth(bitmap) / NSWidth(self.bounds),
                              v.y * CGBitmapContextGetHeight(bitmap) / NSHeight(self.bounds));
 }
+- (void)verifySkyCoverage {
+    // After the drag this column is clear daylight sky. Scan across band
+    // boundaries at sub-point intervals to catch a single bright backing pixel.
+    int lastRed = 0;
+    for (int q = 8; q < 4 * (boardHeight / 2); ++q) {
+        NSPoint point = NSMakePoint(surfaceLeft + 5, surfaceTop + q / 4.0);
+        int red = ([self colorAtScenePoint:point] >> 16) & 255;
+        require(q == 8 || std::abs(red - lastRed) <= 5, "horizontal seam in resized sky");
+        lastRed = red;
+    }
+}
 // Sample the rendered TextBlock region for the native window interaction check.
 - (uint64_t)labelPixels {
     uint64_t hash = 14695981039346656037ULL;
@@ -489,6 +500,7 @@ struct Samples {
         [CATransaction flush];
         require(NSEqualSizes(view.bounds.size, target) && view.frameNumber > before, "resize failed");
         resizeSamples.append(view, start);
+        [view verifySkyCoverage];
     }
     require([view colorAtScenePoint:NSMakePoint(ui_x(view.state), ui_y(view.state))] == 0xffffd09b,
             "rendered sun did not follow input");
@@ -677,6 +689,14 @@ struct Samples {
     [window displayIfNeeded];
     [CATransaction flush];
     require([view colorAtScenePoint:manual] == 0xffffd09b, "could not drag the hidden sun back into daylight");
+    for (NSSize size : {NSMakeSize(361, 203), NSMakeSize(507, 367), NSMakeSize(723, 399)}) {
+        [window setContentSize:size];
+        [window displayIfNeeded];
+        [CATransaction flush];
+        require(NSEqualSizes(view.bounds.size, size), "resize coverage check missed target size");
+        [view verifySkyCoverage];
+    }
+    puts("Verified sky coverage at 30 growing sizes and three smaller window sizes.");
     puts("Verified full sunset, night sky and water, next sunrise, and dragging below and above the horizon.");
     [view clearControlEnabled];
     puts("Verified shared style, independent button states, animated sunrise and sunset, sky color, moon motion and manual takeover.");

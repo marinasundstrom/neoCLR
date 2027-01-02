@@ -28,7 +28,9 @@ func PaintBoard(context: DrawingContext, model: int, width: int, height: int) ->
         let g = topG + (horizonG - topG) * y / horizon
         let b = topB + (horizonB - topB) * y / horizon
         let ink = (uint)0xff000000 + (uint)(r * 65536 + g * 256 + b)
-        FillRectangle(context, 0, y, width, 3, ink)
+        // Underpaint the next strip so its antialiased edge blends with sky
+        // even at fractional window scales. The sea covers the last overlap.
+        FillRectangle(context, 0, y, width, 6, ink)
         y += 3
     }
     if light < 35 {
