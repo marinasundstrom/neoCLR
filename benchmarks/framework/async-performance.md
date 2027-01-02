@@ -17,6 +17,8 @@ The original workers at `af4c7ab44` and the migrated workers used the same stage
 
 The completed-await operation increased from 11.15 to 12.27 ms at the median. The pending-await series included one 136.57 ms framework sample. Three pairs on one host do not establish a general async dispatch cost.
 
+The [async runner follow-up](../scheduler/runner-cost/README.md) repeats these two comparisons, measures the runner around the shared scheduler workload, and checks the revised external timing boundary.
+
 ## Calibrated guest measurements
 
 The values are median milliseconds per operation, before any overhead subtraction. Each column comes from three independent worker processes. These qualification runs shared the machine with other builds and benchmarks. Use the paired external comparison above to assess migration cost on JIT.

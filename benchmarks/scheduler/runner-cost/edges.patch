@@ -1,0 +1,134 @@
+--- a/benchmarks/framework/Worker.rvn
++++ b/benchmarks/framework/Worker.rvn
+@@ -252,6 +252,23 @@
+         }
+         watch.Stop()
+         return watch.ElapsedTicks
++    }
++
++    private async func TraceBatch(item: AsyncBenchmarkCase, count: int) -> Task<long> {
++        Console.WriteLine("ENTER")
++        let watch = Stopwatch.StartNew()
++        var index = 0
++        Console.WriteLine("LOOP")
++        while index < count {
++            let checksum = await item.InvokeAsync()
++            if checksum != 1 { Panic("Async benchmark correctness check failed") }
++            index += 1
++        }
++        Console.WriteLine("CHECKED")
++        watch.Stop()
++        let ticks = watch.ElapsedTicks
++        Console.WriteLine("EXIT")
++        return ticks
+     }
+
+     private async func NoClock(item: AsyncBenchmarkCase, count: int) -> Task<long> {
+@@ -306,7 +323,7 @@
+                 Console.WriteLine("NEOBENCH/1 END")
+             } else {
+                 Console.WriteLine("NEOBENCH/1 BEGIN")
+-                _ = await MeasureAsync(item, count)
++                _ = await TraceBatch(item, count)
+                 Console.WriteLine("NEOBENCH/1 END")
+             }
+             validate()
+--- a/benchmarks/scheduler/StateMachineBenchmarks.rvn
++++ b/benchmarks/scheduler/StateMachineBenchmarks.rvn
+@@ -22,6 +22,7 @@
+     let suite = BenchmarkSuite()
+     RegisterDiscoveredBenchmarks(suite)
+     for index in 2..arguments.Length {
++        PayloadMeter.Reset()
+         let mode = arguments[index]
+         if mode == "direct" {
+             if name == "Empty" {
+@@ -34,6 +35,8 @@
+             suite.ProbeMode(mode)
+             await suite.RunAsync(request)
+         }
++        Console.WriteLine(PayloadMeter.Count)
++        Console.WriteLine(PayloadMeter.Elapsed)
+     }
+     return 0
+ }
+--- a/benchmarks/scheduler/controls/StateMachine.rvn
++++ b/benchmarks/scheduler/controls/StateMachine.rvn
+@@ -43,13 +43,17 @@
+             index += 1
+         }
+         Console.WriteLine("NEOBENCH/1 BEGIN")
++        Console.WriteLine("ENTER")
+         index = 0
+         var checksum = 0
++        Console.WriteLine("LOOP")
+         while index < operations {
+             let result = await RunOperation(pending)
+             checksum += result
+             index += 1
+         }
++        Console.WriteLine("CHECKED")
++        Console.WriteLine("EXIT")
+         Console.WriteLine("NEOBENCH/1 END")
+         Console.WriteLine(checksum)
+         return 0
+--- a/benchmarks/scheduler/controls/Empty.rvn
++++ b/benchmarks/scheduler/controls/Empty.rvn
+@@ -43,13 +43,17 @@
+             index += 1
+         }
+         Console.WriteLine("NEOBENCH/1 BEGIN")
++        Console.WriteLine("ENTER")
+         index = 0
+         var checksum = 0
++        Console.WriteLine("LOOP")
+         while index < operations {
+             let result = await Task.FromResult(1)
+             checksum += result
+             index += 1
+         }
++        Console.WriteLine("CHECKED")
++        Console.WriteLine("EXIT")
+         Console.WriteLine("NEOBENCH/1 END")
+         Console.WriteLine(checksum)
+         return 0
+--- a/benchmarks/scheduler/StateMachine.rvn
++++ b/benchmarks/scheduler/StateMachine.rvn
+@@ -2,6 +2,7 @@
+     import System.*
+     import System.Concurrency.Tasks.*
+     import System.Result.*
++    import System.Diagnostics.*
+
+     // Internal projection under test; not a public class-library Scheduler.
+     class Completion {
+@@ -15,7 +16,20 @@
+         }
+     }
+
++    static class PayloadMeter {
++        private static var calls = 0
++        private static var ticks = 0L
++        static func Reset() { calls = 0; ticks = 0L }
++        static func Record(value: long) {
++            if calls > 0 { ticks += value }
++            calls += 1
++        }
++        static val Count: int => calls
++        static val Elapsed: long => ticks
++    }
++
+     async func RunOperation(pending: bool) -> Task<int> {
++        let watch = Stopwatch.StartNew()
+         var total = 0
+         var index = 0
+         while index < 32 {
+@@ -39,6 +53,8 @@
+         if total != 32 {
+             Panic("Await checksum mismatch")
+         }
++        watch.Stop()
++        PayloadMeter.Record(watch.ElapsedTicks)
+         return 1
+     }
+ }

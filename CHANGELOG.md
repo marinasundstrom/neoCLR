@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Quantify the async runner timing boundary and workload variability with paired scheduler controls, replayable probes and fresh-process verification.
+
 - Move external async benchmark timing markers inside the warmed batch helper to exclude its invocation, completion and guest clock from the reported interval.
 
 - Record six async workload comparisons with the original JIT workers and calibrated interpreter, JIT and native samples.

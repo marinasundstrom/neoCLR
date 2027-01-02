@@ -1,0 +1,169 @@
+--- a/benchmarks/framework/Worker.rvn
++++ b/benchmarks/framework/Worker.rvn
+@@ -254,6 +254,18 @@
+         return watch.ElapsedTicks
+     }
+
++    private async func NoClock(item: AsyncBenchmarkCase, count: int) -> Task<long> {
++        var index = 0
++        while index < count {
++            let checksum = await item.InvokeAsync()
++            if checksum != 1 { Panic("Async benchmark correctness check failed") }
++            index += 1
++        }
++        return 0L
++    }
++
++    private var mode = "stock"
++    func ProbeMode(value: string) { mode = value }
+     /// Run mixed suites serially, awaiting each operation before starting the next.
+     async func RunAsync(arguments: string[]) -> Task<unit> {
+         let Some(run) = Select(arguments) else { return () }
+@@ -279,9 +291,24 @@
+             Console.WriteLine(overhead)
+             Console.WriteLine(elapsed)
+         } else {
+-            Console.WriteLine("NEOBENCH/1 BEGIN")
+-            _ = await MeasureAsync(item, count)
+-            Console.WriteLine("NEOBENCH/1 END")
++            if mode == "inline" {
++                Console.WriteLine("NEOBENCH/1 BEGIN")
++                var index = 0
++                while index < count {
++                    let checksum = await item.InvokeAsync()
++                    if checksum != 1 { Panic("Async benchmark correctness check failed") }
++                    index += 1
++                }
++                Console.WriteLine("NEOBENCH/1 END")
++            } else if mode == "bare" {
++                Console.WriteLine("NEOBENCH/1 BEGIN")
++                _ = await NoClock(item, count)
++                Console.WriteLine("NEOBENCH/1 END")
++            } else {
++                Console.WriteLine("NEOBENCH/1 BEGIN")
++                _ = await MeasureAsync(item, count)
++                Console.WriteLine("NEOBENCH/1 END")
++            }
+             validate()
+             Console.WriteLine(count)
+         }
+--- a/benchmarks/scheduler/StateMachineBenchmarks.rvn
++++ b/benchmarks/scheduler/StateMachineBenchmarks.rvn
+@@ -13,9 +13,27 @@
+ [Trait("operation", "await")]
+ func `await.pending`() -> Task<int> => RunOperation(true)
+
++[Benchmark]
++func Empty() -> Task<int> => Task.FromResult(1)
++
+ async func Main(arguments: string[]) -> Task<int> {
++    let name = arguments[0]
++    let request: string[] = [name, "1", arguments[1]]
+     let suite = BenchmarkSuite()
+     RegisterDiscoveredBenchmarks(suite)
+-    await suite.RunAsync(arguments)
++    for index in 2..arguments.Length {
++        let mode = arguments[index]
++        if mode == "direct" {
++            if name == "Empty" {
++                let emptyRequest: string[] = ["await.completed", "1", arguments[1]]
++                _ = await RunEmpty(emptyRequest)
++            } else {
++                _ = await RunDirect(request)
++            }
++        } else {
++            suite.ProbeMode(mode)
++            await suite.RunAsync(request)
++        }
++    }
+     return 0
+ }
+--- a/benchmarks/scheduler/controls/StateMachine.rvn
++++ b/benchmarks/scheduler/controls/StateMachine.rvn
+@@ -9,7 +9,7 @@
+         return value
+     }
+
+-    async func Main(arguments: string[]) -> Task<int> {
++    async func RunDirect(arguments: string[]) -> Task<int> {
+         if arguments.Length != 3 {
+             Panic("Expected case, warmups and operations")
+         }
+--- /dev/null
++++ b/benchmarks/scheduler/controls/Empty.rvn
+@@ -0,0 +1,57 @@
++module Benchmarks.Scheduler {
++    import System.*
++    import System.Result.*
++    import System.Concurrency.Tasks.*
++    func ParseEmptyCount(text: string) -> int {
++        let Ok(value) = Int32.Parse(text) else {
++            Panic("Invalid count")
++        }
++        return value
++    }
++
++    async func RunEmpty(arguments: string[]) -> Task<int> {
++        if arguments.Length != 3 {
++            Panic("Expected case, warmups and operations")
++        }
++        let name = arguments[0]
++        if name != "await.completed" && name != "await.pending" {
++            Panic("Unknown scheduler benchmark")
++        }
++        let warmups = ParseEmptyCount(arguments[1])
++        let operations = ParseEmptyCount(arguments[2])
++        if warmups < 0 {
++            Panic("Benchmark count outside supported range")
++        }
++        if warmups > 10000 {
++            Panic("Benchmark count outside supported range")
++        }
++        if operations < 1 {
++            Panic("Benchmark count outside supported range")
++        }
++        if operations > 10000 {
++            Panic("Benchmark count outside supported range")
++        }
++
++        let pending = name == "await.pending"
++        Console.WriteLine("NEOBENCH/1 READY")
++        var index = 0
++        while index < warmups {
++            let result = await Task.FromResult(1)
++            if result != 1 {
++                Panic("Warmup failed")
++            }
++            index += 1
++        }
++        Console.WriteLine("NEOBENCH/1 BEGIN")
++        index = 0
++        var checksum = 0
++        while index < operations {
++            let result = await Task.FromResult(1)
++            checksum += result
++            index += 1
++        }
++        Console.WriteLine("NEOBENCH/1 END")
++        Console.WriteLine(checksum)
++        return 0
++    }
++}
+--- a/benchmarks/scheduler/StateMachine.rvnproj
++++ b/benchmarks/scheduler/StateMachine.rvnproj
+@@ -2,6 +2,7 @@
+   <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+   <Import Project="$(NeoClrBundleRoot)/sdk/frameworks/Neo.Benchmarking.props" />
+   <PropertyGroup>
++    <AssemblyName>Probe</AssemblyName>
+     <TargetFramework>net10.0</TargetFramework>
+     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+     <!-- Measure compiler-generated state machines, including custom awaiters. -->
+@@ -11,5 +12,7 @@
+   <ItemGroup>
+     <Compile Include="StateMachine.rvn" />
+     <Compile Include="StateMachineBenchmarks.rvn" />
++    <Compile Include="controls/StateMachine.rvn" />
++    <Compile Include="controls/Empty.rvn" />
+   </ItemGroup>
+ </Project>
