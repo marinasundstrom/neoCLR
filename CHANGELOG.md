@@ -12,7 +12,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Promoted Neo.Testing and Neo.Benchmarking to independent Neo Framework library projects. Both have compiled type and member references in the Neo Framework API browser. Existing source includes continue to work.
 
-- Execution benchmark preparation now runs the interpreter and JIT without a native build. Select `aot` explicitly to build for macOS ARM64, Linux x64 or Windows x64. Benchmark manifests can contain only the selected engines.
+- Execution benchmark preparation now runs the interpreter and JIT without a native build. Select `aot` explicitly to build for macOS ARM64, Linux x64 or Windows x64. Benchmark manifests can contain only the selected engines. The release benchmark explicitly prepares all three for its native comparison.
 
 - Added the Raven compiler plugin `Neo.Testing.SourceGenerator` for one-pass test registration. Existing metadata registries still work. Migrated the JSON converter and XML serializer suites while preserving their 52 exact selectors through optional test IDs.
 
