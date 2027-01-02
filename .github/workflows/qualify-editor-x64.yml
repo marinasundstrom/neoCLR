@@ -45,7 +45,7 @@ jobs:
           revision=$(python3 -c 'import json;print(json.load(open("neoclr-native-build-kit/bundle/lib/build-evidence.json"))["sourceRevision"])')
           git fetch origin "$revision"
           git worktree add --detach "$RUNNER_TEMP/framework-source" "$revision"
-          bash scripts/build-sdk-editor.sh raven-compiler "$RAVEN_SHA" "$RUNNER_TEMP/editor"
+          bash scripts/build-sdk-editor.sh raven-compiler "$RAVEN_SHA" "$RUNNER_TEMP/editor" "$bundle/sdk/tools/rvnc/rvnc.dll"
           repo="$PWD"
           (cd "$RUNNER_TEMP/framework-source" && python3 "$repo/scripts/stage-preview-mac-bundle.py" --seed "$bundle" --framework "$bundle/lib" --compiler "$bundle/sdk/tools/rvnc" --editor "$RUNNER_TEMP/editor" --bin "$bundle/bin" --base-release v0.1.0-preview.26 --output "$RUNNER_TEMP/bundle")
           mv "$bundle" "$RUNNER_TEMP/original"
