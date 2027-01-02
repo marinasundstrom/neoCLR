@@ -4,19 +4,19 @@ The standalone `neo` command lets you build, run and publish Raven applications 
 
 ## Install the command
 
-Download the CLI 0.1.0 binary for your machine. The installer and updater use Python 3.9 or later (`python3` on macOS and Linux, `python` on Windows).
+Download the CLI 0.2.0 binary for your machine. The installer and updater use Python 3.9 or later (`python3` on macOS and Linux, `python` on Windows).
 
 | Platform | Download |
 | --- | --- |
-| macOS ARM64 | [neo-cli-osx-arm64](https://github.com/marinasundstrom/neoCLR/releases/download/neo-cli-v0.1.0/neo-cli-osx-arm64) |
-| Linux x64 | [neo-cli-linux-x64](https://github.com/marinasundstrom/neoCLR/releases/download/neo-cli-v0.1.0/neo-cli-linux-x64) |
-| Windows x64 | [neo-cli-win-x64.exe](https://github.com/marinasundstrom/neoCLR/releases/download/neo-cli-v0.1.0/neo-cli-win-x64.exe) |
+| macOS ARM64 | [neo-cli-osx-arm64](https://github.com/marinasundstrom/neoCLR/releases/download/neo-cli-v0.2.0/neo-cli-osx-arm64) |
+| Linux x64 | [neo-cli-linux-x64](https://github.com/marinasundstrom/neoCLR/releases/download/neo-cli-v0.2.0/neo-cli-linux-x64) |
+| Windows x64 | [neo-cli-win-x64.exe](https://github.com/marinasundstrom/neoCLR/releases/download/neo-cli-v0.2.0/neo-cli-win-x64.exe) |
 
 Open a terminal in the download directory. On **macOS**, run the following commands. On **Linux**, use `neo-cli-linux-x64` in the first two commands.
 
 ```sh
 chmod +x ./neo-cli-osx-arm64
-./neo-cli-osx-arm64 self update --version 0.1.0
+./neo-cli-osx-arm64 self update --version 0.2.0
 export PATH="$HOME/.neo/bin:$PATH"
 neo --version
 ```
@@ -24,12 +24,12 @@ neo --version
 On **Windows**, use PowerShell:
 
 ```powershell
-.\neo-cli-win-x64.exe self update --version 0.1.0
+.\neo-cli-win-x64.exe self update --version 0.2.0
 $env:Path = "$HOME\.neo\bin;$env:Path"
 neo --version
 ```
 
-You should see `neo 0.1.0`. Keep the printed bin directory first on PATH in future terminals, ahead of any SDK's `bin` directory. Add it to your shell profile or Windows user PATH.
+You should see `neo 0.2.0`. Keep the printed bin directory first on PATH in future terminals, ahead of any SDK's `bin` directory. Add it to your shell profile or Windows user PATH.
 
 ## Select an SDK and run Echo
 
@@ -50,7 +50,18 @@ cd samples/cli-arguments
 neo run -- "two words" café
 ```
 
-Echo prints `two words` and `café` on separate lines. For a one-off SDK choice, use `neo --sdk /path/to/sdk run`. Development builds after CLI 0.1.0 also support `neo sdk info` to show the resolved SDK and the reason it was selected.
+Echo prints `two words` and `café` on separate lines. For a one-off SDK choice, use `neo --sdk /path/to/sdk run`. Run `neo sdk info` to see which SDK the CLI found and why it selected that directory.
+
+## Create an application
+
+From a new project directory, create and run an app:
+
+```sh
+neo init
+neo run
+```
+
+The app prints `Hello, Neo!`. Use `neo init --interactive` to choose a project name, version and whether to include a starter test. [See the project layout](structuring-a-project.md).
 
 ## Update the CLI
 

@@ -1,6 +1,6 @@
 # Structuring a project
 
-The development Neo CLI finds application code, tests and benchmarks by folder convention. Start with `src/` and add a folder when you need it. The parcel-count sample shows the complete layout. [Browse the reference project](https://github.com/marinasundstrom/neoCLR/tree/main/samples/cli/parcel-count)
+The standalone Neo CLI finds application code, tests and benchmarks by folder convention. Start with `src/` and add a folder when you need it. The parcel-count sample shows the complete layout. [Browse the reference project](https://github.com/marinasundstrom/neoCLR/tree/main/samples/cli/parcel-count)
 
 ```text
 parcel-count/
@@ -25,7 +25,7 @@ neo init
 neo run
 ```
 
-The development CLI creates `raven.toml` and `src/Main.rvn`. The app prints `Hello, Neo!`. Use `neo init --interactive` to choose the project name and initial version, then whether to include a starter test, or `neo init --tests` to include it directly. Run the test with `neo test`.
+Neo CLI 0.2.0 creates `raven.toml` and `src/Main.rvn`. The app prints `Hello, Neo!`. Use `neo init --interactive` to choose the project name and initial version, then whether to include a starter test, or `neo init --tests` to include it directly. Run the test with `neo test`.
 
 A project usually builds one assembly, the unit you deploy. A Raven module is a logical unit of code corresponding to a namespace. Source files can contribute to a module or to several submodules in the same assembly. The folder conventions guide discovery without imposing a module hierarchy.
 
@@ -77,6 +77,6 @@ The [standalone Neo CLI](neo-cli.md) updates independently of the SDK. The selec
 
 **Current editor requirement.** For project-aware hover, diagnostics and Go to Definition, the SDK-matched Raven extension needs an XML `.rvnproj` that includes the files you edit and their references. Opening a folder containing only `raven.toml` or the conventional directories gives you syntax highlighting, but cross-file symbols may be unresolved. The CLI can build and run those layouts directly. Keep the editor project alongside the CLI manifest for this iteration.
 
-Install the Raven extension that matches your development SDK. Its language server runs on .NET 11. With the development CLI on PATH, select the SDK with `neo sdk use /path/to/sdk` and open the project folder with `code .`. Run `neo sdk info` to see which installation was selected and why. If you switch SDKs with the project open, reload the VS Code window. The parcel-count sample includes an editor project that gives the language server the application, test and benchmark sources and their framework references. From a call to `Cartons.Required`, use hover to inspect its signature or Go to Definition to open the implementation in `src/`. Choose **Tasks: Run Test Task** to run `neo test`.
+Install the Raven extension that matches your development SDK. Its language server runs on .NET 11. With the standalone CLI on PATH, select the SDK with `neo sdk use /path/to/sdk` and open the project folder with `code .`. Run `neo sdk info` to see which installation was selected and why. If you switch SDKs with the project open, reload the VS Code window. The parcel-count sample includes an editor project that gives the language server the application, test and benchmark sources and their framework references. From a call to `Cartons.Required`, use hover to inspect its signature or Go to Definition to open the implementation in `src/`. Choose **Tasks: Run Test Task** to run `neo test`.
 
 The sibling-project sample has a one-way reference from the Quote application to the Packing library. Open their common parent so VS Code sees `Parcels.slnx`. Choose **Tasks: Run Build Task** to build both projects before inspecting the library call. The native Raven language server can open a read-only metadata declaration for a referenced library. To edit the library implementation, open `Packing/src/Packing.rvn`. [Browse the sibling-project sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/cli/parcel-solution)
