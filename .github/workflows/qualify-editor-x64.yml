@@ -1,0 +1,101 @@
+name: Qualify Shipping editor on x64
+on:
+  push:
+    branches: [qualify/sdk-editor-x64]
+    paths: [.github/workflows/qualify-editor-x64.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  RAVEN_SHA: 60f83073ba09c045a2e638f641bdaf16010ff039
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: marinasundstrom/raven
+          ref: ${{ env.RAVEN_SHA }}
+          path: raven-compiler
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-osx-arm64
+          run-id: 53233361052
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          run-id: 53233361052
+          github-token: ${{ github.token }}
+      - name: Stage matched editor with qualified runtime and compiler
+        run: |
+          tar xzf neoclr-preview26-osx-arm64.tar.gz
+          bundle="$PWD/neoclr-native-build-kit/bundle"
+          revision=$(python3 -c 'import json;print(json.load(open("neoclr-native-build-kit/bundle/lib/build-evidence.json"))["sourceRevision"])')
+          git fetch origin "$revision"
+          git worktree add --detach "$RUNNER_TEMP/framework-source" "$revision"
+          bash scripts/build-sdk-editor.sh raven-compiler "$RAVEN_SHA" "$RUNNER_TEMP/editor"
+          repo="$PWD"
+          (cd "$RUNNER_TEMP/framework-source" && python3 "$repo/scripts/stage-preview-mac-bundle.py" --seed "$bundle" --framework "$bundle/lib" --compiler "$bundle/sdk/tools/rvnc" --editor "$RUNNER_TEMP/editor" --bin "$bundle/bin" --base-release v0.1.0-preview.26 --output "$RUNNER_TEMP/bundle")
+          mv "$bundle" "$RUNNER_TEMP/original"
+          mv "$RUNNER_TEMP/bundle" "$bundle"
+          for rid in linux-x64 win-x64; do
+            tar xzf "native-$rid/native.tar.gz" -C "native-$rid"
+            python3 scripts/package-jit-sdk.py --http-aot --rid "$rid" --kit neoclr-native-build-kit --bin "native-$rid" --output "editor-$rid.tar.gz"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: editor-kits
+          path: editor-*.tar.gz
+          retention-days: 7
+  hover:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {rid: linux-x64, os: ubuntu-24.04}
+          - {rid: win-x64, os: windows-2022}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: editor-kits
+      - name: Extract fresh SDK and desktop editor
+        shell: bash
+        run: |
+          mkdir -p 'clean install' vscode
+          tar xzf editor-${{ matrix.rid }}.tar.gz -C 'clean install'
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            curl -fsSL --retry 3 https://update.code.visualstudio.com/1.151.1/linux-x64/stable | tar xz --strip-components=1 -C vscode
+          else
+            curl -fsSL --retry 3 https://update.code.visualstudio.com/1.151.1/win32-x64-archive/stable -o code.zip
+            unzip -q code.zip -d vscode
+          fi
+      - name: Open Shipping and verify hover
+        shell: bash
+        run: |
+          export PATH="$PWD/vscode/bin:$PATH"
+          code --version
+          sdk="$PWD/clean install/neoclr-${{ matrix.rid }}"
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a bash scripts/check-shipping-editor.sh "$sdk"
+          else
+            bash scripts/check-shipping-editor.sh "$sdk"
+          fi
