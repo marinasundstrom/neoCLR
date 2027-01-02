@@ -11,7 +11,7 @@ env:
   RAVEN_SHA: 60f83073ba09c045a2e638f641bdaf16010ff039
 jobs:
   package:
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

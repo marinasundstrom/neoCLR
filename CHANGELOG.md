@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
-- Add clean-install Linux x64 and Windows x64 VS Code qualification for Shipping hover using the packaged editor.
+- Add clean-install Linux x64 and Windows x64 VS Code qualification for Shipping hover using the packaged editor and portable SDK staging on Linux.
 
 - Build the Raven VS Code extension and native-metadata language server from the SDK compiler revision for all three SDK packages. The server discovers the installed framework from the SDK on PATH when no explicit bundle root is set.
 
