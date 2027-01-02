@@ -1,12 +1,24 @@
 import System.*
 import System.IO.*
 import System.Result.*
+import Neo.Testing.*
 import System.Optional.*
 import System.Text.*
 import System.Web.Html.*
 import System.Web.Markdown.*
 
-func Check(source: string, expected: string) {
+[Test]
+[Category("markdown")]
+[Arguments(" \t\r\n", "")]
+[Arguments("#\n## two\n### three\n#### four\n##### five\n###### six", "<h1></h1><h2>two</h2><h3>three</h3><h4>four</h4><h5>five</h5><h6>six</h6>")]
+[Arguments("one\r\ntwo\r \t\rthree\n#four\n####### five\n# six", "<p>one two</p><p>three #four ####### five</p><h1>six</h1>")]
+[Arguments("## [茶](HTTPS://example.org) & [日](#day)", "<h2><a href=\"HTTPS://example.org\">茶</a> &amp; <a href=\"#day\">日</a></h2>")]
+[Arguments("[<x>](/q?a=\"b\"&c=1)", "<p><a href=\"/q?a=&quot;b&quot;&amp;c=1\">&lt;x&gt;</a></p>")]
+[Arguments("<br> [x](JaVaScRiPt:noop) [x](//host) [broken](", "<p>&lt;br&gt; [x](JaVaScRiPt:noop) [x](//host) [broken](</p>")]
+[Arguments("intro\r\n- [茶](/tea)\n- <two> & three\r## Next", "<p>intro</p><ul><li><a href=\"/tea\">茶</a></li><li>&lt;two&gt; &amp; three</li></ul><h2>Next</h2>")]
+[Arguments("* one\n+\ttwo\n+\n\n+ three\nend", "<ul><li>one</li></ul><ul><li>two</li><li></li></ul><ul><li>three</li></ul><p>end</p>")]
+[Arguments("-word\n***\n- [x](javascript:noop)", "<p>-word ***</p><ul><li>[x](javascript:noop)</li></ul>")]
+func `Markdown renders the expected article contents`(source: string, expected: string) -> Result<unit, TestFailure> {
     let buffer = MemoryStream()
     let html = HtmlWriter(buffer, indent: false)
     html.StartElement("article")!
@@ -16,41 +28,43 @@ func Check(source: string, expected: string) {
     let bytes = System.Array<byte>.Create(size)
     buffer.Seek(0)!
     let input: SyncInputStream = buffer
-    if input.Read(bytes)! != size { Panic("Incomplete rendering") }
+    let count = input.Read(bytes)!
     buffer.Close()
+    Assert.Equal(size, count)?
     let text = Encodings.Utf8.Decode(bytes[..])!
-    if text != "<article>" + expected + "</article>" { Panic("Unexpected Markdown output: " + text) }
+    return Assert.Equal("<article>" + expected + "</article>", text)
 }
 
-func Main() {
-    CheckDocuments()
-    Check(" \t\r\n", "")
-    Check("#\n## two\n### three\n#### four\n##### five\n###### six", "<h1></h1><h2>two</h2><h3>three</h3><h4>four</h4><h5>five</h5><h6>six</h6>")
-    Check("one\r\ntwo\r \t\rthree\n#four\n####### five\n# six", "<p>one two</p><p>three #four ####### five</p><h1>six</h1>")
-    Check("## [茶](HTTPS://example.org) & [日](#day)", "<h2><a href=\"HTTPS://example.org\">茶</a> &amp; <a href=\"#day\">日</a></h2>")
-    Check("[<x>](/q?a=\"b\"&c=1)", "<p><a href=\"/q?a=&quot;b&quot;&amp;c=1\">&lt;x&gt;</a></p>")
-    Check("<br> [x](JaVaScRiPt:noop) [x](//host) [broken](", "<p>&lt;br&gt; [x](JaVaScRiPt:noop) [x](//host) [broken](</p>")
-    Check("intro\r\n- [茶](/tea)\n- <two> & three\r## Next", "<p>intro</p><ul><li><a href=\"/tea\">茶</a></li><li>&lt;two&gt; &amp; three</li></ul><h2>Next</h2>")
-    Check("* one\n+\ttwo\n+\n\n+ three\nend", "<ul><li>one</li></ul><ul><li>two</li><li></li></ul><ul><li>three</li></ul><p>end</p>")
-    Check("-word\n***\n- [x](javascript:noop)", "<p>-word ***</p><ul><li>[x](javascript:noop)</li></ul>")
+[Test]
+[Category("markdown")]
+func `Rendering Markdown reports a closed destination`() -> Result<unit, TestFailure> {
     let closed = MemoryStream()
     closed.Close()
     if MarkdownRenderer.Render("hello", HtmlWriter(closed, indent: false)) is not Failure(StreamError.Closed) {
-        Panic("Expected closed destination")
+        return Failure(TestFailure("Expected closed destination", "", ""))
     }
-    Console.WriteLine("Markdown renderer checks passed")
+    return Ok(())
 }
 
-func CheckDocuments() {
+[Test]
+[Category("markdown")]
+func `Markdown preserves the body and reports front matter diagnostics`() -> Result<unit, TestFailure> {
     let source = "# Hello\n---\n"
     let plain = MarkdownDocument.Parse(source)!
-    if plain.Body != source || plain.FrontMatter is Some(_) { Panic("Plain document changed") }
+    if plain.Body != source || plain.FrontMatter is Some(_) { return Failure(TestFailure("Plain document changed", "", "")) }
     let fenced = MarkdownDocument.Parse("---\r\ntitle: Hello\r\n---\r\n# 茶\r\n")!
-    if fenced.Body != "# 茶\r\n" || fenced.FrontMatter is None { Panic("Incorrect fenced document") }
+    if fenced.Body != "# 茶\r\n" || fenced.FrontMatter is None { return Failure(TestFailure("Incorrect fenced document", "", "")) }
     if MarkdownDocument.Parse("---\nname: text") is not Failure(MarkdownParseError.UnclosedFrontMatter) {
-        Panic("Expected a missing closing fence")
+        return Failure(TestFailure("Expected a missing closing fence", "", ""))
     }
     if let Failure(MarkdownParseError.InvalidYaml(cause)) = MarkdownDocument.Parse("---\nok: 1\nbad: [\n---") {
-        if cause.Line != 2 { Panic("Incorrect YAML line") }
-    } else { Panic("Expected a YAML cause") }
+        if cause.Line != 2 { return Failure(TestFailure("Incorrect YAML line", "", "")) }
+    } else { return Failure(TestFailure("Expected a YAML cause", "", "")) }
+    return Ok(())
+}
+
+func Main(arguments: string[]) -> int {
+    let suite = TestSuite()
+    RegisterDiscoveredTests(suite)
+    return TestRunner.Run(suite, arguments)
 }

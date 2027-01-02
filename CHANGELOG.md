@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Migrate Markdown rendering and front matter checks to Neo.Testing.
+
 - Migrate YAML parsing and diagnostic cases to Neo.Testing.
 
 - Migrate keyed-cache and collision checks to Neo.Testing.
