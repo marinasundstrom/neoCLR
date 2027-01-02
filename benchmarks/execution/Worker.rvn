@@ -1,7 +1,7 @@
 import System.*
 import System.Data.Json.*
 import System.Result.*
-import NeoClr.Benchmarking.*
+import Neo.Benchmarking.*
 
 func Main(arguments: string[]) {
     let text = "{\"name\":\"Café 🌍\",\"station\":{\"active\":true},\"readings\":[21,22,null],\"tags\":[\"indoor\",\"north\"]}"
@@ -23,7 +23,7 @@ func Main(arguments: string[]) {
             Panic("Serialized document changed")
         }
         return 1
-    })
+    }, ["json"], ["format=json"])
     suite.Add("json.deserialize", () => {
         let Ok(value) = JsonSerializer.DeserializeNode(text) else {
             Panic("Deserialization failed")
@@ -35,16 +35,20 @@ func Main(arguments: string[]) {
         }
         Panic("Deserialized document changed")
         return 0
-    })
-    suite.Add("cpu.sum", () => {
-        var sum = 0
-        for value in 0..10000 {
-            sum += value
-        }
-        if sum != 49995000 {
-            Panic("CPU checksum changed")
-        }
-        return 1
-    })
+    }, ["json"], ["format=json"])
+    suite.Add("control", () => 1)
+    suite.Add("cpu.sum.small", () => Sum(100, 4950), ["cpu"], ["size=small"])
+    suite.Add("cpu.sum", () => Sum(10000, 49995000), ["cpu"], ["size=large"])
     suite.Run(arguments)
+}
+
+func Sum(limit: int, expected: int) -> int {
+    var sum = 0
+    for value in 0..limit {
+        sum += value
+    }
+    if sum != expected {
+        Panic("CPU checksum changed")
+    }
+    return 1
 }

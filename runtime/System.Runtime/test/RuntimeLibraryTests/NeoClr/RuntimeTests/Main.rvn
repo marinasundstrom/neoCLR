@@ -1,6 +1,6 @@
 module NeoClr.RuntimeTests
 
-import NeoClr.Testing.*
+import Neo.Testing.*
 import System.*
 import System.Collections.*
 import System.Optional.*

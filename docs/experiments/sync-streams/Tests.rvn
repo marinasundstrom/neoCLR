@@ -5,7 +5,7 @@ import System.IO.*
 import System.Result.*
 import System.Concurrency.Tasks.*
 
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func Count(result: Result<int, StreamError>, expected: int) -> Result<unit, TestFailure> {
     return match result {

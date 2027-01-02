@@ -29,7 +29,7 @@ def main():
                            for p in fixture.iterdir() if p.suffix in ('.rvn', '.rvnproj')})
     if args.suite in ('timers', 'cancel-after', 'http-timeout'):
         report['frameworkSources'] = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in (ROOT / 'tools/testing/NeoCLR.Testing/NeoClr/Testing').glob('*.rvn')}
+            for p in (ROOT / 'tools/testing/Neo.Testing/Neo/Testing').glob('*.rvn')}
         report['runtimeSha256'] = hashlib.sha256(args.runtime.resolve().read_bytes()).hexdigest()
         report['aotSha256'] = hashlib.sha256(args.aot.resolve().read_bytes()).hexdigest()
         report['validatorSha256'] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()

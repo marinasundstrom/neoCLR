@@ -2,7 +2,7 @@ module NeoClr.RuntimeTests
 
 import System.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 open record Entity(Id: int)
 record Other(Id: int) : Entity(Id)

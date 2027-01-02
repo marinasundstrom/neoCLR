@@ -9,6 +9,9 @@ cd "$work"
 tar -xzf "$archive"
 export NeoClrBundleRoot="$PWD/neoclr-linux-x64"
 export PATH="$NeoClrBundleRoot/bin:$NeoClrBundleRoot/sdk/bin:$PATH"
+if [ -d "$NeoClrBundleRoot/sdk/frameworks" ]; then
+    python3 "$NeoClrBundleRoot/sdk/frameworks/verify-framework-sdk.py" "$NeoClrBundleRoot"
+fi
 cp -R "$NeoClrBundleRoot/samples/cli-arguments" app
 rvnc neoclr --project "$PWD/app/Echo.rvnproj" --no-build-references
 cp app/bin/neoclr/Echo.dll .

@@ -28,6 +28,17 @@ class NativeApiSnapshot(unittest.TestCase):
             self.assertIn('self[index: Index]', indexer)
             self.assertIn('self[range: Range]', indexer)
 
+    def test_framework_helpers_have_member_pages_and_navigation(self):
+        docs = Path(__file__).resolve().parents[1] / 'api-docs'
+        manifest = json.loads((docs / 'native-reference.json').read_text())
+        with zipfile.ZipFile(docs / manifest['archive']) as archive:
+            navigation = archive.read('site/docs/api/api-navigation.html').decode()
+            for module, member in [('Testing', 'TestSuite/method_RunId.html'),
+                                   ('Benchmarking', 'BenchmarkSuite/method_Run.html')]:
+                self.assertIn(f'Neo/{module}/index.html', navigation)
+                self.assertIn(f'site/docs/api/Neo/{module}/{member}', archive.namelist())
+                self.assertIn(f'Neo.{module}.dll', manifest['libraryArtifacts'])
+
     def test_native_operator_extension_has_its_declared_receiver(self):
         docs = Path(__file__).resolve().parents[1] / 'api-docs'
         manifest = json.loads((docs / 'native-reference.json').read_text())

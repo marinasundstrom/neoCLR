@@ -1,0 +1,21 @@
+import Neo.Benchmarking.*
+import Benchmarks.Scheduler.*
+import System.*
+import System.Concurrency.Tasks.*
+
+[Benchmark]
+[Category("scheduler")]
+[Trait("operation", "await")]
+func `await.completed`() -> Task<int> => RunOperation(false)
+
+[Benchmark]
+[Category("scheduler")]
+[Trait("operation", "await")]
+func `await.pending`() -> Task<int> => RunOperation(true)
+
+async func Main(arguments: string[]) -> Task<int> {
+    let suite = BenchmarkSuite()
+    RegisterDiscoveredBenchmarks(suite)
+    await suite.RunAsync(arguments)
+    return 0
+}

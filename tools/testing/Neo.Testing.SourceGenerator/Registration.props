@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <NeoTestingGeneratorPath Condition="'$(NeoTestingGeneratorPath)' == ''">$(MSBuildThisFileDirectory)bin/Debug/net10.0/Neo.Testing.SourceGenerator.dll</NeoTestingGeneratorPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <SourceGenerator Include="$(NeoTestingGeneratorPath)" Condition="'$(NeoClrTestRegistry)' == ''" />
+    <Compile Include="$(NeoClrTestRegistry)" Condition="'$(NeoClrTestRegistry)' != ''" />
+  </ItemGroup>
+</Project>

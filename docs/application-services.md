@@ -13,7 +13,7 @@ source projects and zero or more test projects; it could form its own solution,
 but no solution files are required or added. For example, IO sources live under
 `runtime/System.Runtime/src/System.Runtime/System/IO`. Raven test suites move to
 the component whose API they exercise; the shared framework lives under
-`tools/testing/NeoCLR.Testing`. The [suite catalog](../scripts/runtime-test-projects.json)
+`tools/testing/Neo.Testing`. The [suite catalog](../scripts/runtime-test-projects.json)
 preserves command-line suite selectors. Each Neo component has an abstraction source project, an implementation source
 project and its component tests.
 Contracts and provider-neutral helpers live in the sibling `.Abstractions` projects;

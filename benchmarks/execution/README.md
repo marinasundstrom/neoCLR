@@ -23,7 +23,7 @@ JSON workload and must not be inferred from node results.
 ```sh
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
 python3 benchmarks/execution/prepare.py --bundle /path/to/neoclr-native-poc \
-  --output /fresh/path/to/execution
+  --output /fresh/path/to/execution --mode interpreter --mode jit --mode aot
 python3 benchmarks/framework/runner.py \
   --manifest /fresh/path/to/execution/manifest.json \
   --output /fresh/path/to/execution/results.json \
@@ -85,7 +85,7 @@ python3 benchmarks/framework/runner.py --manifest /fresh/path/to/execution/manif
 
 ## Candidate host preparation
 
-Preparation selects `console` on macOS ARM64 and `windows-console` on Windows x64,
+Preparation defaults to interpreter and JIT, compiling the worker once with the bundle compiler. Pass repeated `--mode` flags to select the engines. Selecting `aot` adds a native build outside measurement. Preparation selects `console` on macOS ARM64, `linux-console` on Linux x64 and `windows-console` on Windows x64,
 including the native executable suffix. Use a matching optimized bundle and run
 Windows preparation from an MSVC x64 developer shell. The active Python interpreter
 is used for child tooling. Host-selection tests are not Windows runtime qualification;

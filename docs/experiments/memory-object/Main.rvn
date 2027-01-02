@@ -3,7 +3,7 @@ module NeoClr.RuntimeTests
 import System.*
 import System.Collections.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func Equal(left: Object, right: Object) -> Result<unit, TestFailure> {
     Assert.True(left.Equals(right) && right.Equals(left), "Memory region equality")?

@@ -4,7 +4,7 @@
 `<runtime|extensions>/<component>/test/<project>`, with Raven sources in namespace
 folders. The [suite catalog](../../../../scripts/runtime-test-projects.json) preserves
 existing `--suite` names. Shared source lives in
-[NeoCLR.Testing](../../../../tools/testing/NeoCLR.Testing). This directory retains
+[Neo.Testing](../../../../tools/testing/Neo.Testing). This directory retains
 historical validation receipts; their recorded source paths are not current inputs.
 
 Development tooling, written in Raven and executed by neoCLR. Tests are ordinary
@@ -61,7 +61,7 @@ fixtures and generic/collection assertions are not implemented yet.
 
 ## TestAttribute discovery (development)
 
-`NeoClr.Testing.TestAttribute : System.Attribute` is now source-included with the
+`Neo.Testing.TestAttribute : System.Attribute` is now source-included with the
 framework. Its `[AttributeUsage(AttributeTargets.Method)]` contract rejects other
 targets and duplicate annotations. Use `[Test]` with a meaningful function name.
 Prefer a backtick name when stating behavior; traditional names remain valid.

@@ -5,7 +5,7 @@ import System.Optional.*
 import System.Result.*
 import System.Concurrency.Tasks.*
 import System.Web.Http.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 async func `Invalid media types are rejected before DNS`(value: string) -> Task<Result<unit, TestFailure>> {

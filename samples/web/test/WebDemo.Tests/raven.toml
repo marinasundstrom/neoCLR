@@ -9,5 +9,5 @@ target = "neoclr"
 "Neo.Web" = "0.1.0-preview.26"
 
 [build]
-sources = ["../../../../tools/testing/NeoCLR.Testing/NeoClr/Testing/*.rvn", "*.rvn"]
+sources = ["../../../../tools/testing/Neo.Testing/Neo/Testing/*.rvn", "*.rvn"]
 project-references = ["../../src/WebDemo.Logic/raven.toml"]

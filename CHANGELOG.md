@@ -14,6 +14,106 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Replaced historical preview walkthroughs in the repository README with the Preview 26 SDK quick start, the Shipping sample and links to current developer documentation. The contributor index now leads with the roadmap and published guides, links to a contribution guide with checks for runtime, library and documentation changes, and points to the history index for older preview workflows and release procedures. The guides index now starts with the SDK, Raven projects and interpreter debugging. The runtime reference groups neoIL and runtime contracts by task and moves the earlier Neo language entries to history. The integration index now links Raven compiler contracts to neoCLR metadata and qualification guides, with earlier bridge and bootstrap workflows in history. The design index separates API guidelines, settled decisions and open proposals, and links earlier milestones from history. The proposals index links open questions and adopted ideas to current contracts, with superseded alternatives in history.
 
+- Quantify the async runner timing boundary and workload variability with paired scheduler controls, replayable probes and fresh-process verification.
+
+- Move external async benchmark timing markers inside the warmed batch helper to exclude its invocation, completion and guest clock from the reported interval.
+
+- Record six async workload comparisons with the original JIT workers and calibrated interpreter, JIT and native samples.
+
+- Measure positional and named PostgreSQL queries through discovered asynchronous benchmarks, retaining native mapper metadata and an external fixed-batch control.
+
+- Measure direct and captured continuation registrations with async framework workers and retain the independent queue-placement control.
+
+- Run the completed and pending scheduler benchmarks through generated asynchronous registrations, retaining the fixed-batch external control and compiler state-machine lowering.
+
+- Discover Task<int> benchmarks with typed dispatch, await each operation and report calibrated asynchronous timings with a completed-task control.
+
+- Measure the DOM option-edit experiment with Neo.Benchmarking and preserve the separate allocation and retained-heap controls.
+
+- Refresh the compiled Neo.Testing API reference with assertion kinds, failure data and assertion overloads.
+
+- Add reference identity and absolute floating-point tolerance assertions with typed failure operands and coverage for nulls, range boundaries, infinities and NaN.
+
+- Use Boolean and Optional assertions in UI property tests.
+
+- Use byte-sequence equality for the Base64 binary round trip.
+
+- Expand Neo.Testing assertions for scalars, text, byte sequences, array counts, ranges and Raven Optional/Result cases. TestFailure retains typed operands, and JUnit identifies each failed assertion.
+
+- Migrate child process lifecycle checks to Neo.Testing and retain the independent stream, signal and exit-status checks. The host validator can select closed-jit for its process binding.
+
+- Migrate file logging and reload contracts to Neo.Testing.
+
+- Migrate standalone UI property checks into the discovered control suite.
+
+- Migrate Humanizer culture and formatting contracts to Neo.Testing.
+
+- Migrate options lifetime and reload contracts to Neo.Testing.
+
+- Migrate UTF-8 file append contracts to Neo.Testing.
+
+- Allow native compilation of discovered asynchronous tests by passing the sync fallback directly to the base constructor.
+
+- Migrate web authentication contracts to Neo.Testing.
+
+- Migrate form binding and filter contracts to Neo.Testing.
+
+- Migrate quantity and rate contracts to Neo.Testing.
+
+- Migrated the Shipping DOM typed-query and selector-reuse benchmark project to calibrated Neo.Benchmarking workers. The Python allocation and instrumented-JIT controls retain their rotating runs and CSV output.
+
+- Migrate localized enum display checks to Neo.Testing.
+
+- Migrate async HTTP form checks to Neo.Testing.
+
+- Migrate Markdown rendering and front matter checks to Neo.Testing.
+
+- Migrate YAML parsing and diagnostic cases to Neo.Testing.
+
+- Migrate keyed-cache and collision checks to Neo.Testing.
+
+- Linked the Neo.Testing, Neo.Benchmarking and Stopwatch API guides from the contributor documentation index.
+
+- The installed framework imports accept explicit metadata-generated registries for both tests and benchmarks alongside their default one-pass compiler discovery.
+
+- The native project builder stages compiler-reported binary dependencies alongside project references. A standalone macOS ARM64 build of the migrated Base64 suite passed all 19 generated cases.
+
+- Shipping uses installed test discovery when available. Cross-host SDK packaging preserves the compiler/plugin pairing and runs both example projects during clean-install qualification.
+
+- Added a benchmark regression check for combined selection, calibrated operation counts, raw control ticks and baseline ratios. Updated the benchmark guides with the supported timing modes.
+
+- Migrated the Shipping country-menu rendering benchmark to Neo.Benchmarking. All 16 strategy/country cases preserve the HTML checks, support trait selection, and report calibrated timings separately from setup.
+
+- Migrated the Base64 text vectors, full byte-range round trip and invalid offsets to 19 discoverable Neo.Testing cases. All cases passed on the interpreter and JIT; the input=invalid trait selected the 11 rejection rows.
+
+- Documented Neo.Testing, Neo.Benchmarking and monotonic in-program Stopwatch measurements in the contributor guidelines and Raven conventions.
+
+- Development SDK staging now builds compiler-matched testing and benchmarking libraries and discovery plugins, ships standalone examples and the benchmark controller, and exercises the examples through the installed compiler.
+
+- Testing and benchmarking now support repeatable category and key/value trait attributes on every data row. Combine exact category and trait filters in generated or metadata-discovered suites; the API reference includes the new contracts.
+
+- Added non-executing test inventory and JUnit XML with per-case durations, failures and skip reasons. Benchmark runs now print median and range by case and engine, with optional baseline ratios.
+
+- Neo.Benchmarking measures calibrated steady-state batches with a guest monotonic clock, records an empty control and supports setup and validation outside the timed interval.
+
+- Neo.Testing discovers and awaits async tests with optional per-case setup and cleanup. Shipping now filters before starting its handlers or clients and preserves its existing test IDs.
+
+- Identified Neo.Testing and Neo.Benchmarking as the recommended frameworks for behavior tests and performance measurements. BenchmarkDotNet is the design reference for the benchmark workflow.
+
+- Added `Neo.Benchmarking.SourceGenerator`. A Raven project can call `RegisterDiscoveredBenchmarks(suite)` once to register attributed functions, inline arguments and array-source rows during a one-pass build. Metadata discovery remains available.
+
+- Recorded future integration of test execution and benchmark measurement into the Neo CLI on the platform roadmap.
+
+- Promoted Neo.Testing and Neo.Benchmarking to independent Neo Framework library projects. Both have compiled type and member references in the Neo Framework API browser. Existing source includes continue to work.
+
+- Execution benchmark preparation now runs the interpreter and JIT without a native build. Select `aot` explicitly to build for macOS ARM64, Linux x64 or Windows x64. Benchmark manifests can contain only the selected engines. The release benchmark explicitly prepares all three for its native comparison.
+
+- Added the Raven compiler plugin `Neo.Testing.SourceGenerator` for one-pass test registration. Existing metadata registries still work. Migrated the JSON converter and XML serializer suites while preserving their 52 exact selectors through optional test IDs.
+
+- Renamed the benchmark worker and attributes to `Neo.Benchmarking`. Update benchmark imports before rebuilding workers.
+
+- Renamed the source-included testing library to `Neo.Testing`. Update imports and project source includes to `tools/testing/Neo.Testing/Neo/Testing`.
+
 - Removed the development documentation banner and its release link across the website, including the API reference. The Raven getting-started guide now shows the program, project manifest and run command in that order.
 
 - Pinned the Preview 26 compiler to parity-qualified Raven main at `60f83073`. The candidate builds Raven.Core with that compiler and checks the MoneyRates sample independently with the extracted SDK and an explicit two-billion-instruction budget for decimal arithmetic. Echo and short Shipping qualifications retain their default limits. Published the three checked SDKs and updated the installation guide.

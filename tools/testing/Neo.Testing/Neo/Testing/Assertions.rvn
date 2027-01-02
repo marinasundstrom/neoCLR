@@ -1,0 +1,235 @@
+module Neo.Testing
+
+import System.*
+import System.Optional.*
+import System.Result.*
+
+public enum AssertionKind { Custom, True, False, Equal, NotEqual, Contains, DoesNotContain, SequenceEqual, InRange, Empty, Single, IsSome, IsNone, IsOk, IsFailure, Same, NotSame, ApproximatelyEqual }
+
+/// Operands at the time the assertion failed. Byte differences retain no mutable arrays.
+public union AssertionData {
+    case Booleans(expected: bool, actual: bool)
+    case Integers(expected: int, actual: int)
+    case Longs(expected: long, actual: long)
+    case Strings(expected: string, actual: string)
+    case References(expected: Object?, actual: Object?)
+    case FloatingPoint(expected: double, actual: double, tolerance: double)
+    case Range(minimum: long, maximum: long, actual: long)
+    case Cases(expected: string, actual: string)
+    case SequenceLengths(expected: int, actual: int)
+    case ByteMismatch(length: int, index: int, expected: byte, actual: byte)
+}
+
+// Returned failures keep ordinary assertions recoverable without runtime unwinding.
+public class TestFailure {
+    val Kind: AssertionKind
+    val Data: AssertionData
+    val Message: string
+    val Expected: string
+    val Actual: string
+
+    init(message: string, expected: string, actual: string) {
+        Kind = AssertionKind.Custom
+        Data = AssertionData.Strings(expected, actual)
+        Message = message
+        Expected = expected
+        Actual = actual
+    }
+
+    internal init(kind: AssertionKind, data: AssertionData, message: string, expected: string, actual: string) {
+        Kind = kind
+        Data = data
+        Message = message
+        Expected = expected
+        Actual = actual
+    }
+
+    val AssertionName: string => match Kind {
+        AssertionKind.True => "True"
+        AssertionKind.False => "False"
+        AssertionKind.Equal => "Equal"
+        AssertionKind.NotEqual => "NotEqual"
+        AssertionKind.Contains => "Contains"
+        AssertionKind.DoesNotContain => "DoesNotContain"
+        AssertionKind.SequenceEqual => "SequenceEqual"
+        AssertionKind.InRange => "InRange"
+        AssertionKind.Empty => "Empty"
+        AssertionKind.Single => "Single"
+        AssertionKind.IsSome => "IsSome"
+        AssertionKind.IsNone => "IsNone"
+        AssertionKind.IsOk => "IsOk"
+        AssertionKind.IsFailure => "IsFailure"
+        AssertionKind.Same => "Same"
+        AssertionKind.NotSame => "NotSame"
+        AssertionKind.ApproximatelyEqual => "ApproximatelyEqual"
+        _ => "Custom"
+    }
+}
+
+public static class Assert {
+    static func True(condition: bool, message: string) -> Result<unit, TestFailure> {
+        if condition {
+            return Ok(())
+        }
+        return Failure(TestFailure(AssertionKind.True, AssertionData.Booleans(true, condition), message, "true", "false"))
+    }
+
+    static func False(condition: bool, message: string) -> Result<unit, TestFailure> {
+        if !condition { return Ok(()) }
+        return Failure(TestFailure(AssertionKind.False, AssertionData.Booleans(false, condition), message, "false", "true"))
+    }
+
+    private static func Difference(data: AssertionData, expected: string, actual: string) -> Result<unit, TestFailure> =>
+        Failure(TestFailure(AssertionKind.Equal, data, "Expected " + expected + ", actual " + actual, expected, actual))
+
+    static func Equal(expected: bool, actual: bool) -> Result<unit, TestFailure> {
+        if expected == actual { return Ok(()) }
+        return Difference(AssertionData.Booleans(expected, actual), if expected { "true" } else { "false" }, if actual { "true" } else { "false" })
+    }
+
+    static func Equal(expected: long, actual: long) -> Result<unit, TestFailure> {
+        if expected == actual { return Ok(()) }
+        return Difference(AssertionData.Longs(expected, actual), expected.ToString(), actual.ToString())
+    }
+
+    static func Equal(expected: int, actual: int) -> Result<unit, TestFailure> {
+        if expected == actual {
+            return Ok(())
+        }
+        return Difference(AssertionData.Integers(expected, actual), expected.ToString(), actual.ToString())
+    }
+
+    static func Equal(expected: string, actual: string) -> Result<unit, TestFailure> {
+        if expected == actual {
+            return Ok(())
+        }
+        return Failure(TestFailure(AssertionKind.Equal, AssertionData.Strings(expected, actual), "Expected '" + expected + "', actual '" + actual + "'", expected, actual))
+    }
+
+    private static func Unexpected(data: AssertionData, value: string) -> Result<unit, TestFailure> =>
+        Failure(TestFailure(AssertionKind.NotEqual, data, "Unexpected value " + value, "different from " + value, value))
+
+    static func NotEqual(unexpected: int, actual: int) -> Result<unit, TestFailure> {
+        if unexpected != actual { return Ok(()) }
+        return Unexpected(AssertionData.Integers(unexpected, actual), actual.ToString())
+    }
+
+    static func NotEqual(unexpected: long, actual: long) -> Result<unit, TestFailure> {
+        if unexpected != actual { return Ok(()) }
+        return Unexpected(AssertionData.Longs(unexpected, actual), actual.ToString())
+    }
+
+    static func NotEqual(unexpected: bool, actual: bool) -> Result<unit, TestFailure> {
+        if unexpected != actual { return Ok(()) }
+        return Unexpected(AssertionData.Booleans(unexpected, actual), if actual { "true" } else { "false" })
+    }
+
+    static func NotEqual(unexpected: string, actual: string) -> Result<unit, TestFailure> {
+        if unexpected != actual { return Ok(()) }
+        return Unexpected(AssertionData.Strings(unexpected, actual), actual)
+    }
+
+    static func Contains(substring: string, actual: string) -> Result<unit, TestFailure> {
+        if actual.ContainsOrdinal(substring) { return Ok(()) }
+        return Failure(TestFailure(AssertionKind.Contains, AssertionData.Strings(substring, actual), "Missing substring '" + substring + "'", substring, actual))
+    }
+
+    static func DoesNotContain(substring: string, actual: string) -> Result<unit, TestFailure> {
+        if !actual.ContainsOrdinal(substring) { return Ok(()) }
+        return Failure(TestFailure(AssertionKind.DoesNotContain, AssertionData.Strings(substring, actual), "Unexpected substring '" + substring + "'", "without '" + substring + "'", actual))
+    }
+
+    static func SequenceEqual(expected: byte[], actual: byte[]) -> Result<unit, TestFailure> {
+        if expected.Length != actual.Length {
+            return Failure(TestFailure(AssertionKind.SequenceEqual, AssertionData.SequenceLengths(expected.Length, actual.Length),
+                "Byte sequence lengths differ", expected.Length.ToString(), actual.Length.ToString()))
+        }
+        for index in 0..expected.Length {
+            if expected[index] != actual[index] {
+                let wanted = (int)expected[index]
+                let found = (int)actual[index]
+                return Failure(TestFailure(AssertionKind.SequenceEqual,
+                    AssertionData.ByteMismatch(expected.Length, index, expected[index], actual[index]),
+                    "Byte sequences differ at index " + index.ToString(), wanted.ToString(), found.ToString()))
+            }
+        }
+        return Ok(())
+    }
+
+    static func InRange(actual: long, minimum: long, maximum: long) -> Result<unit, TestFailure> {
+        if actual >= minimum && actual <= maximum { return Ok(()) }
+        let bounds = "[" + minimum.ToString() + ", " + maximum.ToString() + "]"
+        return Failure(TestFailure(AssertionKind.InRange, AssertionData.Range(minimum, maximum, actual),
+            "Expected " + bounds + ", actual " + actual.ToString(), bounds, actual.ToString()))
+    }
+
+    private static func CountFailure(kind: AssertionKind, expected: int, actual: int) -> Result<unit, TestFailure> =>
+        Failure(TestFailure(kind, AssertionData.SequenceLengths(expected, actual),
+            "Expected length " + expected.ToString() + ", actual " + actual.ToString(), expected.ToString(), actual.ToString()))
+
+    static func Empty<T>(items: T[]) -> Result<unit, TestFailure> {
+        if items.Length == 0 { return Ok(()) }
+        return CountFailure(AssertionKind.Empty, 0, items.Length)
+    }
+
+    static func Single<T>(items: T[]) -> Result<unit, TestFailure> {
+        if items.Length == 1 { return Ok(()) }
+        return CountFailure(AssertionKind.Single, 1, items.Length)
+    }
+
+    private static func WrongCase(kind: AssertionKind, expected: string, actual: string) -> Result<unit, TestFailure> =>
+        Failure(TestFailure(kind, AssertionData.Cases(expected, actual),
+            "Expected " + expected + ", actual " + actual, expected, actual))
+
+    static func IsSome<T>(value: Optional<T>) -> Result<unit, TestFailure> {
+        if value is Some(_) { return Ok(()) }
+        return WrongCase(AssertionKind.IsSome, "Some", "None")
+    }
+
+    static func IsNone<T>(value: Optional<T>) -> Result<unit, TestFailure> {
+        if value is None { return Ok(()) }
+        return WrongCase(AssertionKind.IsNone, "None", "Some")
+    }
+
+    static func IsOk<T, E>(value: Result<T, E>) -> Result<unit, TestFailure> {
+        if value is Ok(_) { return Ok(()) }
+        return WrongCase(AssertionKind.IsOk, "Ok", "Failure")
+    }
+
+    static func IsFailure<T, E>(value: Result<T, E>) -> Result<unit, TestFailure> {
+        if value is Failure(_) { return Ok(()) }
+        return WrongCase(AssertionKind.IsFailure, "Failure", "Ok")
+    }
+
+    static func Same(expected: Object?, actual: Object?) -> Result<unit, TestFailure> {
+        if Object.ReferenceEquals(expected, actual) { return Ok(()) }
+        return Failure(TestFailure(AssertionKind.Same, AssertionData.References(expected, actual),
+            "Expected the same object reference", "same reference", "different references"))
+    }
+
+    static func NotSame(unexpected: Object?, actual: Object?) -> Result<unit, TestFailure> {
+        if !Object.ReferenceEquals(unexpected, actual) { return Ok(()) }
+        return Failure(TestFailure(AssertionKind.NotSame, AssertionData.References(unexpected, actual),
+            "Expected distinct object references", "different references", "same reference"))
+    }
+
+    static func ApproximatelyEqual(expected: double, actual: double, tolerance: double) -> Result<unit, TestFailure> {
+        let validTolerance = Double.IsFinite(tolerance) && tolerance >= 0.0
+        if validTolerance {
+            if expected == actual { return Ok(()) }
+            if Double.IsFinite(expected) && Double.IsFinite(actual) {
+                let difference = if expected >= actual { expected - actual } else { actual - expected }
+                if difference <= tolerance { return Ok(()) }
+            }
+        }
+        let wanted = expected.ToString()
+        let found = actual.ToString()
+        let message = if validTolerance {
+            "Expected " + wanted + " within " + tolerance.ToString() + ", actual " + found
+        } else {
+            "Expected a finite nonnegative absolute tolerance, actual " + tolerance.ToString()
+        }
+        return Failure(TestFailure(AssertionKind.ApproximatelyEqual, AssertionData.FloatingPoint(expected, actual, tolerance),
+            message, wanted, found))
+    }
+}

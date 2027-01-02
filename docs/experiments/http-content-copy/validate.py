@@ -82,7 +82,7 @@ def main():
     report['sources'] = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
         for p in [Path(__file__), *Path(__file__).parent.glob('*.rvn'), *Path(__file__).parent.glob('*.rvnproj')]}
     report['frameworkSources'] = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
-        for p in (ROOT / 'tools/testing/NeoCLR.Testing/NeoClr/Testing').glob('*.rvn')}
+        for p in (ROOT / 'tools/testing/Neo.Testing/Neo/Testing').glob('*.rvn')}
     report['bundleManifestSha256'] = hashlib.sha256((bundle / 'manifest.json').read_bytes()).hexdigest()
     report['executions'] = {}
     try:

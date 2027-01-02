@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <Import Project="$(NeoClrBundleRoot)/sdk/frameworks/Neo.Benchmarking.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Configuration.rvn" />
+    <Compile Include="Worker.rvn" />
+    <Compile Include="Queries.rvn" />
+  </ItemGroup>
+</Project>

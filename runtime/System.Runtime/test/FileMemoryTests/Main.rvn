@@ -1,7 +1,7 @@
 module NeoClr.RuntimeTests
 
 import System.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 static class FileFixture {
     private static var path = ""

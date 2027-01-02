@@ -3,26 +3,62 @@ module NeoClr.RuntimeTests
 import System.*
 import System.Result.*
 import System.Text.*
+import Neo.Testing.*
 
-func Main() -> int {
-    let inputs = ["", "f", "fo", "foo", "foob", "fooba", "foobar"]
-    let encoded = ["", "Zg==", "Zm8=", "Zm9v", "Zm9vYg==", "Zm9vYmE=", "Zm9vYmFy"]
-    for i in 0..inputs.Length {
-        if Base64.Encode(inputs[i].Utf8Bytes) != encoded[i] { return 1 }
-        let Ok(decoded) = Base64.Decode(encoded[i]) else { return 2 }
-        if Encodings.Utf8.Decode(decoded[..])! != inputs[i] { return 3 }
+[Test]
+[Category("encoding")]
+[Trait("format", "base64")]
+[Arguments("", "")]
+[Arguments("f", "Zg==")]
+[Arguments("fo", "Zm8=")]
+[Arguments("foo", "Zm9v")]
+[Arguments("foob", "Zm9vYg==")]
+[Arguments("fooba", "Zm9vYmE=")]
+[Arguments("foobar", "Zm9vYmFy")]
+func `Base64 encodes and decodes the text vector`(input: string, encoded: string) -> Result<unit, TestFailure> {
+    Assert.Equal(encoded, Base64.Encode(input.Utf8Bytes))?
+    let Ok(decoded) = Base64.Decode(encoded) else {
+        return Failure(TestFailure("Base64 rejected a valid vector", encoded, "decode failure"))
     }
+    return Assert.Equal(input, Encodings.Utf8.Decode(decoded[..])!)
+}
+
+[Test]
+[Category("encoding")]
+[Trait("format", "base64")]
+func `Base64 preserves every byte in a binary round trip`() -> Result<unit, TestFailure> {
     let bytes = System.Array<byte>.Create(256)
     for i in 0..bytes.Length { bytes[i] = (byte)i }
-    let Ok(all) = Base64.Decode(Base64.Encode(bytes[..])) else { return 4 }
-    if all.Length != 256 { return 5 }
-    for i in 0..all.Length { if all[i] != bytes[i] { return 6 } }
-    let invalid = ["Zg", "Z g=", "_w==", "AA-A", "====", "AA=A", "AA==AAAA", "Zg=a", "Zh==", "Zm9=", "AAé"]
-    let offsets = [2, 1, 0, 2, 0, 3, 2, 3, 1, 2, 2]
-    for i in 0..invalid.Length {
-        let Failure(error) = Base64.Decode(invalid[i]) else { return 7 }
-        if error.ByteOffset != offsets[i] { return 8 }
+    let Ok(all) = Base64.Decode(Base64.Encode(bytes[..])) else {
+        return Failure(TestFailure("Base64 rejected encoded binary data", "256 bytes", "decode failure"))
     }
-    Console.WriteLine("Base64 vectors, binary round-trip and invalid offsets passed")
-    return 0
+    return Assert.SequenceEqual(bytes, all)
+}
+
+[Test]
+[Category("encoding")]
+[Trait("format", "base64")]
+[Trait("input", "invalid")]
+[Arguments("Zg", 2)]
+[Arguments("Z g=", 1)]
+[Arguments("_w==", 0)]
+[Arguments("AA-A", 2)]
+[Arguments("====", 0)]
+[Arguments("AA=A", 3)]
+[Arguments("AA==AAAA", 2)]
+[Arguments("Zg=a", 3)]
+[Arguments("Zh==", 1)]
+[Arguments("Zm9=", 2)]
+[Arguments("AAé", 2)]
+func `Base64 reports the invalid byte offset`(input: string, offset: int) -> Result<unit, TestFailure> {
+    let Failure(error) = Base64.Decode(input) else {
+        return Failure(TestFailure("Base64 accepted invalid input", "decode failure", input))
+    }
+    return Assert.Equal(offset, error.ByteOffset)
+}
+
+func Main(arguments: string[]) -> int {
+    let suite = TestSuite()
+    RegisterDiscoveredTests(suite)
+    return TestRunner.Run(suite, arguments)
 }

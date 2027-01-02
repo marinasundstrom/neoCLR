@@ -6,7 +6,7 @@ import System.Optional.*
 import System.Concurrency.Tasks.*
 import System.Time.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 async func Pause() -> Task<()> {
     let done = Promise<()>()

@@ -2,7 +2,7 @@ module NeoClr.RuntimeTests
 
 import System.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 // Non-byte slice lowering is currently interpreter-only; separate from the common suite.
 [Test]

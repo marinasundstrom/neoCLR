@@ -1,7 +1,7 @@
 module NeoClr.RuntimeTests
 
 import System.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 import System.Result.*
 import System.Collections.*
 import System.Concurrency.Tasks.*

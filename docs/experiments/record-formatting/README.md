@@ -266,7 +266,7 @@ API snapshots, 23 website tests and the 5,626-page local website build pass.
 
 ## Framework migration — 2026-11-01
 
-Program.rvn now registers three named NeoClr.Testing cases for scalar/nested display,
+Program.rvn now registers three named Neo.Testing cases for scalar/nested display,
 quoted Unicode text and boxed dispatch. The assertions retain ordinal string equality,
 including the original decomposed text and escaping expectations. The old `char`
 field annotation is updated to `System.Character`. TestSuite/ConsoleReporter replace

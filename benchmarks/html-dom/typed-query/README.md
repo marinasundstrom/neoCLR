@@ -72,13 +72,32 @@ The intermediate interpreter build ran eight measured rounds. For the final buil
 
 Reproduce the final measurements with `--selector-reuse` and the optimized System.Web assembly (measured SHA-256 prefix `661ca5780f37`).
 
-## Reproduce
+## Run with Neo.Benchmarking
+
+Use a development SDK that ships Neo.Benchmarking. The default run measures
+four lookup strategies. Pass `--selector-reuse` to measure string lookup,
+preparsed lookup and parsing alone. Each isolated worker reads and verifies the
+generated Shipping form before timing. A timed operation checks the returned
+option or the parsed selector. Change fixture size with `--extra` and select
+one case with `--filter`.
+
+```sh
+python3 measure.py --execution interpreter --output lookup.json
+python3 measure.py --execution jit --selector-reuse --output reuse.json
+```
+
+The Python-driven control runs eight rotating rounds in the same process, forces
+collection before each lookup and captures interpreter object counts. Use it
+for allocation questions and comparisons with the historical CSVs. The
+instrumented demand-JIT probe uses this control automatically.
+
+## Reproduce the external control
 
 From this directory, set `NeoClrBundleRoot` to a development SDK containing the typed queries, `DefaultSelectedOptions` and the inherited-interface constraint fix. The runner compiles the guest in a temporary directory. The first two commands use the measured SDK’s interpreter and closed-world JIT. For demand JIT use the demand-capable CLI and raised-budget compiler described in the [retention benchmark](../retention/README.md).
 
 ```sh
-python3 measure.py --execution interpreter
-python3 measure.py --execution jit
+python3 measure.py --execution interpreter --allocation-control
+python3 measure.py --execution jit --allocation-control
 python3 measure.py --execution demand-jit --probe "$cli" "$instrumented_codegen" "$host"
 ```
 

@@ -9,7 +9,7 @@ import System.Web.Http.*
 import Neo.DependencyInjection.*
 import Neo.Web.*
 import Neo.Web.HttpContext
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 public class MiddlewareProbe {
     val Tracker = Counts()

@@ -6,7 +6,7 @@ Run against a matching native library/runtime bundle:
 python3 runtime/System.Web/test/HttpMemoryTests/verify.py --bundle path/to/bundle --output target/http-memory-validation
 ```
 
-One named async `NeoClr.Testing` case exercises the internal borrowed request-parser input and retained
+One named async `Neo.Testing` case exercises the internal borrowed request-parser input and retained
 body destination through `HttpServer.AcceptHeaders` and `HttpClient.Send` with
 `ResponseHeadersRead`. It sends selected readonly socket windows, splits headers
 across submissions, reads fixed-length and chunked bodies into nonzero destination

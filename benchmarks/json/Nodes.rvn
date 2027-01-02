@@ -3,7 +3,7 @@ module Benchmarks.Json
 import System.*
 import System.Data.Json.*
 import System.Result.*
-import NeoClr.Benchmarking.*
+import Neo.Benchmarking.*
 
 func Main(arguments: string[]) {
     let text = DocumentText()

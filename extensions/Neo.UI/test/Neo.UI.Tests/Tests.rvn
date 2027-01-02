@@ -1,7 +1,7 @@
 module Neo.UI.Tests
 
 import Neo.UI.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 import System.*
 import System.Optional.*
 import System.Result.*

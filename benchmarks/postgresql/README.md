@@ -19,28 +19,27 @@ Use a disposable, loopback-only trust-authenticated PostgreSQL server, as descri
 application database. Record the image ID, server version and host/container settings
 with results. The server must remain running at the recorded port through all rounds.
 
-First obtain a passing query qualification recipe with `--queries-only --aot`.
-Then build and run using the existing [benchmark runner](../framework/README.md):
+Prepare the discovered Neo.Benchmarking worker with the server's published port.
+Each measured process opens one connection before READY and reuses it through
+warmup, calibration and measurement. Listing the benchmarks does not open a connection.
 
 ```sh
-python3 benchmarks/postgresql/prepare.py \
-  --recipe target/sql-query-validation/validation.json \
+python3 benchmarks/postgresql/prepare.py --sdk "$NeoClrBundleRoot" \
   --postgres-port PORT --output target/postgresql-benchmark
-python3 benchmarks/framework/runner.py \
-  --manifest target/postgresql-benchmark/manifest.json \
-  --output target/postgresql-benchmark/results.json \
-  --rounds 3 --warmups 2 --operations 8 --timeout 300
+python3 benchmarks/framework/runner.py --manifest target/postgresql-benchmark/manifest.json \
+  --output target/postgresql-benchmark/results.json --warmups 2 --operations 8 --timeout 300
 ```
 
-Preparation verifies qualification input hashes and fingerprints the worker, generated
-port configuration, reflection roots and native artifacts. The runner verifies its
-manifest inputs before/after all rounds and retains every sample. This is currently a
-macOS host recipe; AOT emits the application ahead of time and links the same shared
-native host used by JIT. It is not a self-contained deployment qualification. Windows and .NET/Go/JavaScript comparison programs remain work. The separate
-[HTTP benchmark](../http-server/README.md) records the composed HTTP+JSON+SQL workload;
-its results are not measurements of these mapper-only cases.
-The worker is explicitly registered through the runner's marker protocol because
-attribute discovery does not yet support Task-returning benchmark methods.
+The default measurement is guest-clock steady-state time. Select `--measurement
+batch-throughput` or `--measurement startup` for externally timed runs. To include
+AOT, pass a supported `--native-profile` when preparing the worker. The project
+retains mapper constructors and properties for native materialization. Generated
+benchmark dispatch calls the two query methods directly.
+
+To replay the independent fixed-batch worker, supply `--recipe` with a passing
+`--queries-only --aot` SQL qualification in place of `--sdk`. It shares the same
+queries, row checks, port and connection lifetime. The separate
+[HTTP benchmark](../http-server/README.md) measures the composed HTTP, JSON and SQL workload.
 
 ## Validation status — 2026-10-13
 
@@ -57,7 +56,7 @@ They are compiler gaps, not permanent Raven or neoCLR contracts.
 
 ## Frame decoding
 
-[Frames.rvn](Frames.rvn) registers synchronous cases with `NeoClr.Benchmarking.BenchmarkSuite`. The project compiles the provider's [Wire.rvn](../../runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/Wire.rvn) into the worker so it exercises the same header decoder and body reader as the provider. The header and body are slices of the same prebuilt array. Each complete-frame operation decodes the header in place, reads the body with a `PacketReader` and checks its contents and cursor. The header-only case stops after the tag and length. The control case measures the benchmark callback alone.
+[Frames.rvn](Frames.rvn) registers synchronous cases with `Neo.Benchmarking.BenchmarkSuite`. The project compiles the provider's [Wire.rvn](../../runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/Wire.rvn) into the worker so it exercises the same header decoder and body reader as the provider. The header and body are slices of the same prebuilt array. Each complete-frame operation decodes the header in place, reads the body with a `PacketReader` and checks its contents and cursor. The header-only case stops after the tag and length. The control case measures the benchmark callback alone.
 
 The cases cover an idle ReadyForQuery, a client_encoding ParameterStatus and a DataRow containing “Café 茶”. A diagnostic variant of ParameterStatus decodes the same two strings with lengths known to the benchmark and checks both NUL terminators. Comparing it with the real C-string path measures the effect of searching for the terminators. The benchmark excludes socket I/O, fragmented frame assembly and SQL row construction.
 

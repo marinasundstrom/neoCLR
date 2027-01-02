@@ -9,8 +9,8 @@ Run commands from the repository root. Start with the check closest to the behav
 | Change | How to check it |
 | --- | --- |
 | Rust runtime | Run the relevant integration test. For example, `cargo test --locked --test arrays` runs [the array tests](../../tests/arrays.rs). |
-| Raven library | Add or update a behavior test using [NeoClr.Testing](../../tools/testing/README.md#running-repository-tests). Select the affected suite and execution mode, and run a sample that calls the API. |
-| Runtime performance | Compare the same workload on the interpreter and JIT. For a specific operation, use [NeoClr.Benchmarking](../../tools/benchmarking/README.md). For native deployment, measure the published executable on the target platform. |
+| Raven library | Add or update a behavior test using [Neo.Testing](../../api-docs/testing.md). Select the affected suite and execution mode, and run a sample that calls the API. |
+| Runtime performance | Compare the same workload on the interpreter and JIT. For a specific operation, use [Neo.Benchmarking](../../api-docs/benchmarking.md). For elapsed time inside a running program, use [System.Diagnostics.Stopwatch](../../api-docs/stopwatch.md). For native deployment, measure the published executable on the target platform. |
 | Website or API reference | Use the [editorial checklist](../design/feature-pages.md#editing-a-platform-page). For site changes, [build and preview the site](../../website/README.md#build-and-preview). For public API changes, [update and validate the reference snapshot](../../api-docs/README.md). |
 
 ## Prepare the commit

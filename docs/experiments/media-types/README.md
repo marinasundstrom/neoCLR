@@ -67,10 +67,10 @@ its probe is independently runnable. Website source content is updated, but a fu
 website build and deployment were not part of this focused slice.
 
 
-## NeoClr.Testing wire-fixture migration — 2026-11-01
+## Neo.Testing wire-fixture migration — 2026-11-01
 
 Client invalid-content rejection, client response type/length and server quoted
-boundary parsing now use three named NeoClr.Testing cases. The seven invalid inputs
+boundary parsing now use three named Neo.Testing cases. The seven invalid inputs
 still run in separate client processes. Main explicitly awaits each selected
 lifecycle and reports its Result through TestSuite and ConsoleReporter, returning
 the report's exit code. The server records callback assertions and exposes them

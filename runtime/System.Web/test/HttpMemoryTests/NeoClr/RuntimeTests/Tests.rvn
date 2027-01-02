@@ -10,7 +10,7 @@ import System.Concurrency.*
 import System.Concurrency.Tasks.*
 import System.Networking.Sockets.*
 import System.Web.Http.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 class CancellationObserver {
     private val operation: Task<Result<int, StreamError>>

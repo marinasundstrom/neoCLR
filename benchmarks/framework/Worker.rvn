@@ -1,49 +1,182 @@
-module NeoClr.Benchmarking
+module Neo.Benchmarking
 
 import System.*
 import System.Collections.*
 import System.Result.*
+import System.Diagnostics.*
+import System.Optional.*
+import System.Concurrency.Tasks.*
 
-// Development tooling contract; not part of the distributed runtime library.
-class BenchmarkCase {
+internal func ValidTrait(text: string) -> bool {
+    if text.StartsWithOrdinal("=") { return false }
+    var separator = false
+    for scalar in text.GetScalars() {
+        if separator { return true }
+        if scalar == 61 { separator = true }
+    }
+    return false
+}
+
+open class BenchmarkCase {
     val Name: string
+    val Categories: string[]
+    val Traits: string[]
     private val operation: () -> int
 
-    init(name: string, operation: () -> int) {
+    init(name: string, operation: () -> int, categories: string[], traits: string[]) {
         Name = name
+        Categories = categories
+        Traits = traits
         self.operation = operation
     }
+
+    private func Includes(labels: string[], value: string) -> bool {
+        if value == "" { return true }
+        for label in labels {
+            if label == value { return true }
+        }
+        return false
+    }
+
+    func Matches(category: string, trait: string) -> bool => Includes(Categories, category) && Includes(Traits, trait)
 
     func Invoke() -> int => operation()
 }
 
-class BenchmarkSuite {
+internal func AsyncRunnerRequired() -> int => Panic("Use BenchmarkSuite.RunAsync for async benchmarks")
+internal func CompletedControl() -> Task<int> => Task.FromResult(1)
+
+class AsyncBenchmarkCase : BenchmarkCase {
+    val InvokeAsync: () -> Task<int>
+
+    init(name: string, fallback: () -> int, operation: () -> Task<int>, categories: string[], traits: string[])
+        : base(name, fallback, categories, traits) {
+        InvokeAsync = operation
+    }
+}
+
+class BenchmarkRun {
+    val Item: BenchmarkCase
+    val Warmups: int
+    val Operations: int
+    val Timed: bool
+
+    init(item: BenchmarkCase, warmups: int, operations: int, timed: bool) {
+        Item = item
+        Warmups = warmups
+        Operations = operations
+        Timed = timed
+    }
+}
+
+public class BenchmarkSuite {
     private val cases = ArrayList<BenchmarkCase>()
 
+    private var setup: () -> unit = () => ()
+    private var validate: () -> unit = () => ()
+
+    func SetLifecycle(beforeMeasurement: () -> unit, afterMeasurement: () -> unit) {
+        setup = beforeMeasurement
+        validate = afterMeasurement
+    }
+
     func Add(name: string, operation: () -> int) {
-        if name == "" {
+        Add(name, operation, [], [])
+    }
+
+    func Add(name: string, operation: () -> int, categories: string[], traits: string[]) {
+        Register(BenchmarkCase(name, operation, categories, traits))
+    }
+
+    /// Register an operation whose awaited result must be one.
+    func AddAsync(name: string, operation: () -> Task<int>) {
+        AddAsync(name, operation, [], [])
+    }
+
+    func AddAsync(name: string, operation: () -> Task<int>, categories: string[], traits: string[]) {
+        Register(AsyncBenchmarkCase(name, AsyncRunnerRequired, operation, categories, traits))
+    }
+
+    private func Register(candidate: BenchmarkCase) {
+        for category in candidate.Categories {
+            if category == "" { Panic("Benchmark categories must be nonempty") }
+        }
+        for trait in candidate.Traits {
+            if !ValidTrait(trait) { Panic("Expected a trait in key=value form") }
+        }
+        if candidate.Name == "" {
             Panic("Benchmark name must not be empty")
         }
         for item in cases {
-            if item.Name == name {
+            if item.Name == candidate.Name {
                 Panic("Duplicate benchmark name")
             }
         }
-        cases.Add(BenchmarkCase(name, operation))
+        cases.Add(candidate)
     }
 
-    func Run(arguments: string[]) {
-        if arguments.Length == 1 {
-            if arguments[0] == "--list" {
-                Console.WriteLine("NEOBENCH/1 CASES")
-                for item in cases {
-                    Console.WriteLine(item.Name)
-                }
-                Console.WriteLine("NEOBENCH/1 END")
-                return
+    private func Measure(item: BenchmarkCase, count: int) -> long {
+        var valid = true
+        var index = 0
+        let watch = Stopwatch.StartNew()
+        while index < count {
+            valid = (item.Invoke() == 1) && valid
+            index += 1
+        }
+        watch.Stop()
+        if !valid {
+            Panic("Benchmark batch checksum failed")
+        }
+        return watch.ElapsedTicks
+    }
+
+    private func RunTimed(item: BenchmarkCase, warmups: int, minimum: int) {
+        Console.WriteLine("NEOBENCH/2 READY")
+        for index in 0..warmups {
+            if item.Invoke() != 1 {
+                Panic("Warmup correctness check failed")
             }
         }
-        if arguments.Length != 3 {
+        var count = minimum
+        while Measure(item, count) < 100000L && count < 10000 {
+            count *= 2
+            if count > 10000 { count = 10000 }
+        }
+        let control = BenchmarkCase("control", () => 1, [], [])
+        let overhead = Measure(control, count)
+        let elapsed = Measure(item, count)
+        validate()
+        Console.WriteLine(count)
+        Console.WriteLine(overhead)
+        Console.WriteLine(elapsed)
+    }
+
+    private func Select(arguments: string[]) -> Optional<BenchmarkRun> {
+        if arguments.Length > 0 && arguments[0] == "--list" {
+            var category = ""
+            var trait = ""
+            var index = 1
+            while index < arguments.Length {
+                if index + 1 >= arguments.Length { Panic("Missing selection value") }
+                let value = arguments[index + 1]
+                if arguments[index] == "--category" && category == "" && value != "" {
+                    category = value
+                } else if arguments[index] == "--trait" && trait == "" && ValidTrait(value) {
+                    trait = value
+                } else {
+                    Panic("Invalid benchmark selection")
+                }
+                index += 2
+            }
+            Console.WriteLine("NEOBENCH/1 CASES")
+            for item in cases {
+                if item.Matches(category, trait) { Console.WriteLine(item.Name) }
+            }
+            Console.WriteLine("NEOBENCH/1 END")
+            return None
+        }
+        let timed = arguments.Length == 4 && arguments[3] == "--timed"
+        if arguments.Length != 3 && !timed {
             Panic("Expected benchmark name, warmup count and operation count")
         }
         let Ok(warmups) = Int32.Parse(arguments[1]) else {
@@ -66,30 +199,96 @@ class BenchmarkSuite {
         }
         for item in cases {
             if item.Name == arguments[0] {
-                Console.WriteLine("NEOBENCH/1 READY")
-                var index = 0
-                while index < warmups {
-                    if item.Invoke() != 1 {
-                        Panic("Warmup correctness check failed")
-                    }
-                    index += 1
-                }
-                Console.WriteLine("NEOBENCH/1 BEGIN")
-                index = 0
-                var checksum = 0
-                while index < operations {
-                    let result = item.Invoke()
-                    if result != 1 {
-                        Panic("Benchmark correctness check failed")
-                    }
-                    checksum += result
-                    index += 1
-                }
-                Console.WriteLine("NEOBENCH/1 END")
-                Console.WriteLine(checksum)
-                return
+                return Some(BenchmarkRun(item, warmups, operations, timed))
             }
         }
         Panic("Unknown benchmark name")
+    }
+
+    func Run(arguments: string[]) {
+        if Select(arguments) is Some(let run) { RunSync(run) }
+    }
+
+    private func RunSync(run: BenchmarkRun) {
+        let item = run.Item
+        let warmups = run.Warmups
+        let operations = run.Operations
+        setup()
+        if run.Timed {
+            RunTimed(item, warmups, operations)
+            return
+        }
+        Console.WriteLine("NEOBENCH/1 READY")
+        var index = 0
+        while index < warmups {
+            if item.Invoke() != 1 {
+                Panic("Warmup correctness check failed")
+            }
+            index += 1
+        }
+        Console.WriteLine("NEOBENCH/1 BEGIN")
+        index = 0
+        var checksum = 0
+        while index < operations {
+            let result = item.Invoke()
+            if result != 1 {
+                Panic("Benchmark correctness check failed")
+            }
+            checksum += result
+            index += 1
+        }
+        Console.WriteLine("NEOBENCH/1 END")
+        validate()
+        Console.WriteLine(checksum)
+    }
+
+    private async func MeasureAsync(item: AsyncBenchmarkCase, count: int, hostTimed: bool = false) -> Task<long> {
+        let watch = Stopwatch()
+        if hostTimed { Console.WriteLine("NEOBENCH/1 BEGIN") }
+        else { watch.Start() }
+        var index = 0
+        while index < count {
+            let checksum = await item.InvokeAsync()
+            if checksum != 1 { Panic("Async benchmark correctness check failed") }
+            index += 1
+        }
+        if hostTimed {
+            Console.WriteLine("NEOBENCH/1 END")
+            return 0L
+        }
+        watch.Stop()
+        return watch.ElapsedTicks
+    }
+
+    /// Run mixed suites serially, awaiting each operation before starting the next.
+    async func RunAsync(arguments: string[]) -> Task<unit> {
+        let Some(run) = Select(arguments) else { return () }
+        let item: AsyncBenchmarkCase = run.Item as AsyncBenchmarkCase else {
+            RunSync(run)
+            return ()
+        }
+        setup()
+        if run.Timed { Console.WriteLine("NEOBENCH/2 READY") }
+        else { Console.WriteLine("NEOBENCH/1 READY") }
+        _ = await MeasureAsync(item, run.Warmups)
+        var count = run.Operations
+        if run.Timed {
+            while (await MeasureAsync(item, count)) < 100000L && count < 10000 {
+                count *= 2
+                if count > 10000 { count = 10000 }
+            }
+            let control = AsyncBenchmarkCase("control", AsyncRunnerRequired, CompletedControl, [], [])
+            let overhead = await MeasureAsync(control, count)
+            let elapsed = await MeasureAsync(item, count)
+            validate()
+            Console.WriteLine(count)
+            Console.WriteLine(overhead)
+            Console.WriteLine(elapsed)
+        } else {
+            _ = await MeasureAsync(item, count, true)
+            validate()
+            Console.WriteLine(count)
+        }
+        return ()
     }
 }

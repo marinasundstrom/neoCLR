@@ -1,8 +1,8 @@
-module NeoClr.Benchmarking
+module Neo.Benchmarking
 
 import System.*
 
-/// Marks a module function returning the worker correctness token.
+/// Marks a module function returning the worker correctness token as int or Task<int>.
 /// Discovery reads metadata without invoking the function or attribute constructor.
 [AttributeUsage(AttributeTargets.Method)]
 public class BenchmarkAttribute : Attribute {
@@ -34,4 +34,26 @@ public class ArgumentsAttribute : Attribute {
 [AttributeUsage(AttributeTargets.Method, AllowMultiple: true)]
 public class ArgumentsSourceAttribute : Attribute {
     init(methodName: string) { }
+}
+
+/// Groups a benchmark and every parameter row.
+[AttributeUsage(AttributeTargets.Method, AllowMultiple: true)]
+public class CategoryAttribute : Attribute {
+    val Name: string
+
+    init(name: string) {
+        Name = name
+    }
+}
+
+/// Associates a case and each of its parameter rows with an exact key/value pair.
+[AttributeUsage(AttributeTargets.Method, AllowMultiple: true)]
+public class TraitAttribute : Attribute {
+    val Key: string
+    val Value: string
+
+    init(key: string, value: string) {
+        Key = key
+        Value = value
+    }
 }

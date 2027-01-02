@@ -4,7 +4,7 @@ import System.*
 import System.Result.*
 import System.Time.*
 import System.Globalization.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `Date parsing accepts bounds and Gregorian leap years`() -> Result<unit, TestFailure> {

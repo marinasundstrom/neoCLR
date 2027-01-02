@@ -4,7 +4,7 @@ import System.*
 import System.Collections.*
 import System.Result.*
 import System.Text.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func Decoded(result: Result<string, EncodingError>, expected: string) -> Result<unit, TestFailure> {
     let Ok(text) = result else {

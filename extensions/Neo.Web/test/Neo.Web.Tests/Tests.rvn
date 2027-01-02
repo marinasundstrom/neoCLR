@@ -13,7 +13,7 @@ import Neo.Web.*
 import Neo.Web.Http.*
 import Neo.Options.*
 import Neo.Web.HttpContext
-import NeoClr.Testing.*
+import Neo.Testing.*
 import System.Web.Http.*
 
 alias Http = Neo.Web.Http

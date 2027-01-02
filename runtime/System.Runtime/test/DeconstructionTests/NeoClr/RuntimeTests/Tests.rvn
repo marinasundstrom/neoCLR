@@ -3,7 +3,7 @@ module NeoClr.RuntimeTests
 import System.*
 import System.Globalization.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 record class ReferencePair(val First: int, val Second: int)
 open class Parent {

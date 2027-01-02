@@ -47,7 +47,7 @@ internal static class MemberAttributeChecks
         finally { context.Unload(); }
 
         var graph = new AssemblyBuilder(new("TestDiscovery", new(1, 0, 0, 0)), new("Core", new(1, 0, 0, 0)));
-        var attributeType = graph.AddClass("NeoClr.Testing", "TestAttribute");
+        var attributeType = graph.AddClass("Neo.Testing", "TestAttribute");
         var ctor = attributeType.AddConstructor(new MethodSignature(PrimitiveType.Void, []));
         ctor.GetILGenerator().Fail("Discovery must never execute attribute constructors");
         var nativeTargets = graph.AddEnum("System", "AttributeTargets");

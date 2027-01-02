@@ -456,7 +456,7 @@ class NativePreviewPublication(unittest.TestCase):
             routes = {'index.html': 'overview', 'standard-library/index.html': 'standard-library',
                       'api/System/Member/index.html': 'standard-library', 'api/System.String.html': 'standard-library',
                       'neo-framework/index.html': 'neo-framework', 'api/Neo/Web/Member/index.html': 'neo-framework',
-                      'testing.html': 'other-libraries', 'macros/index.html': 'macros'}
+                      'testing.html': 'neo-framework', 'benchmarking.html': 'neo-framework', 'macros/index.html': 'macros'}
             for route in routes:
                 page = site / 'docs' / route
                 page.parent.mkdir(parents=True, exist_ok=True)
@@ -474,7 +474,7 @@ class NativePreviewPublication(unittest.TestCase):
                 self.assertEqual('System/Member/index.html' in tree, family == 'standard-library')
                 self.assertEqual('Neo/Web/Member/index.html' in tree, family == 'neo-framework')
                 self.assertEqual('macros/index.html#queries' in tree, family == 'macros')
-                self.assertEqual('../testing.html' in tree, family == 'other-libraries')
+                self.assertEqual('../testing.html' in tree, family == 'neo-framework')
                 self.assertEqual('Neo/Web/index.html' in content, family == 'neo-framework' and not route.startswith('api/'))
                 self.assertIn('API reference', content)
             self.assertEqual(shared.read_text(), native)

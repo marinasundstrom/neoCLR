@@ -5,7 +5,7 @@ import System.Concurrency.Tasks.*
 import System.IO.*
 import System.Result.*
 import System.Web.Http.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 async func `Incoming HTTP body copy preserves framing bytes and single consumption`(url: string) -> Task<Result<unit, TestFailure>> {

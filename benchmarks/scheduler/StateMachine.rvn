@@ -41,59 +41,6 @@ module Benchmarks.Scheduler {
         }
         return 1
     }
-
-    func ParseCount(text: string) -> int {
-        let Ok(value) = Int32.Parse(text) else {
-            Panic("Invalid count")
-        }
-        return value
-    }
-
-    async func Main(arguments: string[]) -> Task<int> {
-        if arguments.Length != 3 {
-            Panic("Expected case, warmups and operations")
-        }
-        let name = arguments[0]
-        if name != "await.completed" && name != "await.pending" {
-            Panic("Unknown scheduler benchmark")
-        }
-        let warmups = ParseCount(arguments[1])
-        let operations = ParseCount(arguments[2])
-        if warmups < 0 {
-            Panic("Benchmark count outside supported range")
-        }
-        if warmups > 10000 {
-            Panic("Benchmark count outside supported range")
-        }
-        if operations < 1 {
-            Panic("Benchmark count outside supported range")
-        }
-        if operations > 10000 {
-            Panic("Benchmark count outside supported range")
-        }
-
-        let pending = name == "await.pending"
-        Console.WriteLine("NEOBENCH/1 READY")
-        var index = 0
-        while index < warmups {
-            let result = await RunOperation(pending)
-            if result != 1 {
-                Panic("Warmup failed")
-            }
-            index += 1
-        }
-        Console.WriteLine("NEOBENCH/1 BEGIN")
-        index = 0
-        var checksum = 0
-        while index < operations {
-            let result = await RunOperation(pending)
-            checksum += result
-            index += 1
-        }
-        Console.WriteLine("NEOBENCH/1 END")
-        Console.WriteLine(checksum)
-        return 0
-    }
 }
 
 module neoCLR.Runtime {

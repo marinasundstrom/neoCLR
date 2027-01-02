@@ -14,7 +14,7 @@ import Neo.Localization.*
 import System.Optional.*
 import System.Result.*
 import System.Text.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 // The memory and current blocking file providers complete inline; observe that fixture contract.
 func CompletedValue<T>(operation: Task<T>) -> T {

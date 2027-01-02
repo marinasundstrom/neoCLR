@@ -4,9 +4,9 @@ import System.*
 import System.Data.Json.*
 import System.Result.*
 import System.Optional.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
-[Test]
+[Test(Id: "json.unions.values")]
 func `Union contracts preserve result and optional payloads`() -> Result<unit, TestFailure> {
     let settings = JsonSerializerOptions()
     settings.Converters.Add(JsonUnionContracts.ForResult<int, string>())!
@@ -24,7 +24,7 @@ func `Union contracts preserve result and optional payloads`() -> Result<unit, T
     return Assert.True(present is Some("text"), "String selects Some")
 }
 
-[Test]
+[Test(Id: "json.unions.errors")]
 func `Union contracts reject ambiguous and unmatched input`() -> Result<unit, TestFailure> {
     let settings = JsonSerializerOptions()
     settings.Converters.Add(JsonUnionContracts.ForResult<string, string>())!
@@ -39,7 +39,7 @@ union Command {
     case Stop(string)
 }
 
-[Test]
+[Test(Id: "json.unions.classifier")]
 func `A custom classifier selects among cases with the same token shape`() -> Result<unit, TestFailure> {
     let contract = JsonUnionContract<Command>([typeof(string), typeof(string)], value => {
         if value is Command.Start(let name) { return JsonUnionValue(0, name) }

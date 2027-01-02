@@ -7,7 +7,7 @@ import System.Introspection.*
 import Neo.Localization.*
 import System.Optional.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 public class TransientService { }
 public class ScopedService { }

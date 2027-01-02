@@ -52,6 +52,8 @@ try:
                        'Neo.Configuration.Json', 'Neo.Configuration.EnvironmentVariables', 'Neo.Options.Abstractions',
                        'Neo.Options', 'Neo.Options.Configuration'):
             interpreted += ['--module', str(lib / (module + '.dll'))]
+        if name == 'contracts':
+            interpreted += ['--module', str(build / 'modules/Neo.Testing.dll')]
         commands = {
             'native': [str(build / ('app' + exe))],
             'interpreter': [*interpreted, '--execution', 'interpreter', '--instructions', '100000000'],
@@ -68,7 +70,10 @@ try:
                 result = subprocess.run(command, cwd=cwd, env=environment, capture_output=True, text=True, timeout=180)
                 key = name + '-' + mode + '-' + variant
                 report['cases'][key] = dict(command=command, returncode=result.returncode, stdout=result.stdout, stderr=result.stderr)
-                expected = 'options foundation contracts: PASS\n' if name == 'contracts' else (
+                if name == 'contracts':
+                    assert result.returncode == 0 and result.stdout.endswith('Tests: 5, passed: 5, failed: 0, skipped: 0\n'), report['cases'][key]
+                    continue
+                expected = (
                     f'Initial: {greeting} ({repeat})\nReloaded: Updated\nCurrent: Updated ({repeat})\n'
                     f'Cached: {greeting}\nExisting scope: {greeting}\nNew scope: Updated\n')
                 assert result.returncode == 0 and result.stdout == expected, report['cases'][key]

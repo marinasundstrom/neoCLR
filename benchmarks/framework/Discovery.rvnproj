@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <Import Project="../../tools/benchmarking/Neo.Benchmarking.SourceGenerator/Registration.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>BenchmarkNames</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Discovery.rvn" />
+    <Compile Include="Worker.rvn" />
+    <Compile Include="BenchmarkAttribute.rvn" />
+  </ItemGroup>
+</Project>

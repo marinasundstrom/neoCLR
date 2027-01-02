@@ -1,7 +1,7 @@
 # Guest module-function discovery
 
 Development interpreter consumer, 2026-10-10. Uses the real source-included
-NeoClr.Testing.TestAttribute from the runtime test framework. RuntimeContext traverses
+Neo.Testing.TestAttribute from the runtime test framework. RuntimeContext traverses
 the executing assembly's modules, and ModuleInfo.GetFunctions enumerates the two
 functions in Example.Tests. Type-owned methods, child namespaces and an empty module
 are checked separately. Each method has an absent DeclaringType, static signature,

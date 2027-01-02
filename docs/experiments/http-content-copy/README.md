@@ -66,7 +66,7 @@ proof of execution.
 
 ## Framework migration — 2026-11-01
 
-The current wire probe keeps all five exchanges in one named NeoClr.Testing
+The current wire probe keeps all five exchanges in one named Neo.Testing
 lifecycle in Tests.rvn. Main explicitly awaits it and reports its completed result
 through TestSuite and ConsoleReporter, returning report.ExitCode. This does not add
 async/parameterized discovery. Python retains the HEADERS/CASE handshake, independent

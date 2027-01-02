@@ -31,9 +31,12 @@ Sharing is useful while a framework already keeps the form alive and needs multi
 Use a development SDK containing the current HTML APIs. The runner patches and compiles a private copy of the HTML and DOM modules in a temporary directory, leaving the installed libraries untouched. Run from this directory.
 
 ```sh
-python3 measure.py --execution jit
-python3 measure.py --execution interpreter
+python3 measure.py --execution jit --output reports
+python3 measure.py --execution interpreter --output reports
+python3 measure.py --execution interpreter --allocation-control
 python3 measure.py --execution jit --probe "$cli" "$instrumented_codegen" "$host"
 ```
 
-The timing runs used the macOS ARM64 development SDK runner with SHA-256 prefix `cc643ea5fc0a2963`. The byte probe uses the same [allocator instrumentation and explicit-sweep protocol](../retention/README.md) as the prior Shipping retention experiment. The ordinary interpreter run also independently reports retained object counts.
+The default path runs four Neo.Benchmarking cases per size. Each report contains separate calibrated edit and render samples for rebuilt and shared menus. The fixture verifies both outputs before timing. Use the allocation control to reproduce the alternating paired samples and tracked-object deltas.
+
+The historical timing runs used the macOS ARM64 development SDK runner with SHA-256 prefix `cc643ea5fc0a2963`. The byte probe uses the same [allocator instrumentation and explicit-sweep protocol](../retention/README.md) as the prior Shipping retention experiment. The interpreter allocation control also reports retained object counts.

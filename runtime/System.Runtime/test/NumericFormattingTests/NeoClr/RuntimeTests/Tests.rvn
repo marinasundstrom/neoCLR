@@ -3,7 +3,7 @@ module NeoClr.RuntimeTests
 import System.*
 import System.Globalization.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `Integral formatting preserves widths culture and interface dispatch`() -> Result<unit, TestFailure> {

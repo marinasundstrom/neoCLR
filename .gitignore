@@ -70,3 +70,8 @@
 
 /tests/fixtures/cli-authoritative/generator/bin/
 /tests/fixtures/cli-authoritative/generator/obj/
+
+/benchmarks/framework/bin/
+/benchmarks/framework/obj/
+/tools/benchmarking/Neo.Benchmarking.SourceGenerator/bin/
+/tools/benchmarking/Neo.Benchmarking.SourceGenerator/obj/

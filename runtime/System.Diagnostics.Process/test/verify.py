@@ -13,6 +13,8 @@ parser.add_argument("--compiler", type=Path, required=True, help="Raven rvnc.dll
 parser.add_argument("--runtime", type=Path, required=True)
 parser.add_argument("--jit-host", type=Path, required=True)
 parser.add_argument("--jit-compiler", type=Path, required=True)
+parser.add_argument("--jit-mode", choices=("jit", "closed-jit"), default="jit",
+                    help="JIT engine with a child-process host binding")
 args = parser.parse_args()
 bundle = args.bundle.resolve()
 lib = bundle / "lib"
@@ -29,7 +31,9 @@ def execute(project, mode, arguments, stdin=""):
     command = [args.runtime, "run", assembly, "--execution", mode,
                "--system", lib / "System.runtime.neox", "--object-root", lib / "System.Runtime.dll",
                "--module", lib / "System.Runtime.dll", "--module", lib / "System.Diagnostics.Process.dll"]
-    if mode == "jit":
+    if project == projects[1]:
+        command.extend(["--module", assembly.parent / "Neo.Testing.dll"])
+    if mode != "interpreter":
         command.extend(["--jit-host", args.jit_host, "--jit-compiler", args.jit_compiler])
     else:
         command.extend(["--instructions", "100000000"])
@@ -37,7 +41,7 @@ def execute(project, mode, arguments, stdin=""):
                           text=True, timeout=400)
 
 with tempfile.TemporaryDirectory() as temporary:
-    for mode in ("interpreter", "jit"):
+    for mode in ("interpreter", args.jit_mode):
         script = ("import sys; print(repr(sys.argv[1:])); print(input()); "
                   "print('child stderr', file=sys.stderr); sys.exit(7)")
         demo = execute(projects[0], mode, [sys.executable, "-c", script, "hello world", "", "雪"],
@@ -52,6 +56,6 @@ with tempfile.TemporaryDirectory() as temporary:
             if signaled.returncode != 1 or f"signal {int(signal.SIGTERM)}" not in signaled.stdout:
                 sys.exit(f"{mode} signal reporting failed: {signaled}")
         suite = execute(projects[1], mode, [sys.executable, str(Path(temporary).resolve())])
-        if suite.returncode != 0 or "process checks passed" not in suite.stdout:
+        if suite.returncode != 0 or "Tests: 3, passed: 3, failed: 0, skipped: 0" not in suite.stdout:
             sys.exit(f"{mode} lifecycle checks failed: {suite}")
         print(f"{mode}: inherited streams, argv, exit status and lifecycle passed", flush=True)

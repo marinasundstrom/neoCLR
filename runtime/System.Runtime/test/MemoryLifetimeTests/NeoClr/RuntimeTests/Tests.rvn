@@ -6,7 +6,7 @@ import System.Concurrency.Tasks.*
 import System.Concurrency.Tasks.TaskOutcome.*
 import System.Optional.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 // Test-only pending transfer contract. The production stream migration must
 // qualify native I/O completion ownership separately from managed suspension.

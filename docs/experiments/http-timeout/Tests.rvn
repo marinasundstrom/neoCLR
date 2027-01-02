@@ -8,7 +8,7 @@ import System.Result.*
 import System.Concurrency.Tasks.*
 import System.Time.*
 import System.Web.Http.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func Response() -> HttpClientResponse {
     return HttpClientResponse(200, ArrayList<HttpHeader>(), HttpMemoryContent(default(ReadOnlyMemory<byte>)))

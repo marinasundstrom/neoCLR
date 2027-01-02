@@ -64,7 +64,7 @@ are not a throughput measurement, and they do not count host Rust allocations.
 
 ## Framework migration — 2026-11-01
 
-Main.rvn now registers three named NeoClr.Testing cases for newline normalization,
+Main.rvn now registers three named Neo.Testing cases for newline normalization,
 other text bytes and unchanged string identity. TestSuite/ConsoleReporter replace
 generic Panic checks and the handwritten PASS line, and Main returns report.ExitCode.
 All original behavior assertions remain, including the platform's LF default,

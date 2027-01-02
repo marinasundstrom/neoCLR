@@ -43,7 +43,7 @@ for name, directory, fault in [('lines', args.public, False)]:
         print(f'{name} {engine}: {"PASS" if passed else "FAIL"}', flush=True)
 args.output.parent.mkdir(parents=True, exist_ok=True)
 inputs = [Path(__file__), *Path(__file__).parent.glob('Main.rvn*'),
-          *(ROOT / 'tools/testing/NeoCLR.Testing/NeoClr/Testing').glob('*.rvn'),
+          *(ROOT / 'tools/testing/Neo.Testing/Neo/Testing').glob('*.rvn'),
           bundle / 'manifest.json', args.public / 'app', args.public / 'app.dll']
 args.output.write_text(json.dumps(dict(passed=all(row['passed'] for row in rows), executions=rows,
     inputs={str(p.resolve()): hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}), indent=2) + '\n')

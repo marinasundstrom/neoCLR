@@ -41,7 +41,7 @@
   and `val` for read-only properties. Compile target examples instead of assuming
   every host Raven/.NET API or syntax spelling is supported.
 
-- For tests written in `NeoClr.Testing`, prefer descriptive backtick identifiers
+- For tests written in `Neo.Testing`, prefer descriptive backtick identifiers
   when stating behavior. Traditional method/function names remain valid when they
   already communicate the test clearly. Whenever a test needs a prose description,
   put it in the backtick identifier and use `[Test]`, not a Test attribute description.
@@ -74,6 +74,23 @@
   stored at construction. Use expression-bodied getters to compute or forward a
   value on each read. Use short union cases such as `None`, `Some(value)`,
   `Ok(value)`, and `Failure(error)` when imports and the expected type resolve them.
+
+## Testing and measurement tools
+
+- Use Neo.Testing for behavior tests. Mark cases with `[Test]` and register them
+  through `RegisterDiscoveredTests(suite)`. Use categories for groups and traits
+  for key/value selections. Keep external fixtures when the host owns an input or
+  must observe a process boundary.
+- Use Neo.Benchmarking for repeatable performance experiments. Register
+  attributed workloads through `RegisterDiscoveredBenchmarks(suite)`, keep setup
+  and validation outside steady-state timing, and record the engine, inputs,
+  sample count and spread. Qualify native compilation on the target platform.
+- Use `System.Diagnostics.Stopwatch` for elapsed time inside a running program.
+  Start immediately before the operation and stop immediately after it. Use
+  `ElapsedTicks` for 100 ns units or `ElapsedMilliseconds` for whole milliseconds.
+
+See the [Raven conventions](docs/raven-conventions.md#tests-benchmarks-and-in-program-timing)
+for an example and the framework guides.
 
 ## Friend-assembly conventions
 
@@ -180,11 +197,11 @@ See [the changelog workflow](docs/changelog.md) for consolidation and release ha
 
 ### Choosing a test or benchmark
 
-- Use [NeoClr.Testing](tools/testing/README.md) for observable behavior. For example,
+- Use [Neo.Testing](tools/testing/README.md) for observable behavior. For example,
   feed a decoder a valid message split across two reads and assert the resulting
   value. Include failure cases when they are part of the contract. Prefer a
   deterministic assertion over an elapsed-time threshold.
-- Use [NeoClr.Benchmarking](tools/benchmarking/README.md) for a specific cost
+- Use [Neo.Benchmarking](tools/benchmarking/README.md) for a specific cost
   question, such as how much time decoding that message takes. Prepare reusable
   inputs outside measurement, verify the result, warm up, and repeat batches.
   Compare the same input, build settings and engine before and after the change.

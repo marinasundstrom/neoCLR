@@ -8,7 +8,7 @@ import Neo.Configuration.*
 import Neo.Logging.*
 import Neo.Web.*
 import Neo.Web.Http.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 import Examples.Web.*
 
 alias Http = Neo.Web.Http

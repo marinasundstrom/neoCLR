@@ -1,245 +1,255 @@
 import Neo.Humanizer.*
 import Neo.Localization.*
 import System.Text.*
+import Neo.Testing.*
+import System.Result.*
 import System.*
 import System.Globalization.*
 import System.Time.*
 
-func Check(actual: string, expected: string) {
-    if actual != expected { Panic("Expected " + expected + ", got " + actual) }
-}
+func Check(actual: string, expected: string) -> Result<unit, TestFailure> => Assert.Equal(expected, actual)
 
-func Main() {
-    CheckFrenchOrdinals()
-    CheckFrenchQuantities()
-    CheckQuantities()
-    CheckCountedPlaceholders()
-    CheckGender()
-    CheckIdentifiers()
-    CheckTemporal()
-    CheckTemporalArguments()
-    CheckSwedishDurationProvider()
-    CheckSwedishRelativeProvider()
-    Check(2.Ordinalize(), "2nd")
+[Test]
+[Category("humanizer")]
+func `Integer words and ordinals follow language and format provider`() -> Result<unit, TestFailure> {
+    Check(2.Ordinalize(), "2nd")?
     let sv = Culture.SwedishSweden
-    Check(3.Ordinalize(sv), "3:e")
-    Check(0.Ordinalize(), "0th")
-    Check(11.Ordinalize(), "11th")
-    Check(112.Ordinalize(), "112th")
-    Check(113.Ordinalize(), "113th")
-    Check(21.Ordinalize(Culture.EnglishUnitedKingdom), "21st")
-    Check(23.Ordinalize(Culture.EnglishUnitedStates), "23rd")
-    Check(21.Ordinalize(sv), "21:a")
-    Check(22.Ordinalize(sv), "22:a")
-    Check(111.Ordinalize(sv), "111:e")
-    Check(112.Ordinalize(sv), "112:e")
-    Check((-21).Ordinalize(), "-21st")
-    Check((-2147483647 - 1).Ordinalize(), "-2147483648th")
+    Check(3.Ordinalize(sv), "3:e")?
+    Check(0.Ordinalize(), "0th")?
+    Check(11.Ordinalize(), "11th")?
+    Check(112.Ordinalize(), "112th")?
+    Check(113.Ordinalize(), "113th")?
+    Check(21.Ordinalize(Culture.EnglishUnitedKingdom), "21st")?
+    Check(23.Ordinalize(Culture.EnglishUnitedStates), "23rd")?
+    Check(21.Ordinalize(sv), "21:a")?
+    Check(22.Ordinalize(sv), "22:a")?
+    Check(111.Ordinalize(sv), "111:e")?
+    Check(112.Ordinalize(sv), "112:e")?
+    Check((-21).Ordinalize(), "-21st")?
+    Check((-2147483647 - 1).Ordinalize(), "-2147483648th")?
     let ar = Culture.ArabicEgypt
     let dozen = 12
-    Check(dozen.Ordinalize(ar), dozen.ToString("D", ar))
-    Check(42.ToWords(), "forty-two")
-    Check(42.ToOrdinalWords(), "forty-second")
-    Check(42.ToWords(sv), "fyrtiotvå")
-    Check(42.ToOrdinalWords(sv), "fyrtioandra")
-    Check(0.ToWords(), "zero")
-    Check(0.ToOrdinalWords(sv), "nollte")
-    Check(12.ToOrdinalWords(), "twelfth")
-    Check(8.ToOrdinalWords(sv), "åttonde")
-    Check(90.ToOrdinalWords(), "ninetieth")
-    Check(20.ToOrdinalWords(sv), "tjugonde")
-    Check(100.ToOrdinalWords(sv), "etthundrade")
-    Check(101.ToWords(sv), "etthundraett")
-    Check(1000.ToOrdinalWords(sv), "ettusende")
-    Check(21000.ToWords(sv), "tjugoettusen")
-    Check(21000000.ToWords(sv), "tjugoen miljoner")
-    Check(2000000.ToOrdinalWords(sv), "två miljonte")
-    Check(1000001.ToOrdinalWords(sv), "en miljon första")
-    Check(2000000000.ToWords(sv), "två miljarder")
-    Check(1000.ToOrdinalWords(), "one thousandth")
-    Check(1001.ToOrdinalWords(Culture.EnglishUnitedKingdom), "one thousand and first")
-    Check(101.ToWords(Culture.EnglishUnitedStates), "one hundred one")
-    Check((-18).ToOrdinalWords(sv), "minus artonde")
-    Check((-2147483647 - 1).ToWords(), "minus two billion one hundred forty-seven million four hundred eighty-three thousand six hundred forty-eight")
-    Check(2147483647.ToOrdinalWords(), "two billion one hundred forty-seven million four hundred eighty-three thousand six hundred forty-seventh")
-    Check(dozen.ToWords(ar), dozen.ToString("D", ar))
-    Check(dozen.ToOrdinalWords(ar), dozen.ToString("D", ar))
+    Check(dozen.Ordinalize(ar), dozen.ToString("D", ar))?
+    Check(42.ToWords(), "forty-two")?
+    Check(42.ToOrdinalWords(), "forty-second")?
+    Check(42.ToWords(sv), "fyrtiotvå")?
+    Check(42.ToOrdinalWords(sv), "fyrtioandra")?
+    Check(0.ToWords(), "zero")?
+    Check(0.ToOrdinalWords(sv), "nollte")?
+    Check(12.ToOrdinalWords(), "twelfth")?
+    Check(8.ToOrdinalWords(sv), "åttonde")?
+    Check(90.ToOrdinalWords(), "ninetieth")?
+    Check(20.ToOrdinalWords(sv), "tjugonde")?
+    Check(100.ToOrdinalWords(sv), "etthundrade")?
+    Check(101.ToWords(sv), "etthundraett")?
+    Check(1000.ToOrdinalWords(sv), "ettusende")?
+    Check(21000.ToWords(sv), "tjugoettusen")?
+    Check(21000000.ToWords(sv), "tjugoen miljoner")?
+    Check(2000000.ToOrdinalWords(sv), "två miljonte")?
+    Check(1000001.ToOrdinalWords(sv), "en miljon första")?
+    Check(2000000000.ToWords(sv), "två miljarder")?
+    Check(1000.ToOrdinalWords(), "one thousandth")?
+    Check(1001.ToOrdinalWords(Culture.EnglishUnitedKingdom), "one thousand and first")?
+    Check(101.ToWords(Culture.EnglishUnitedStates), "one hundred one")?
+    Check((-18).ToOrdinalWords(sv), "minus artonde")?
+    Check((-2147483647 - 1).ToWords(), "minus two billion one hundred forty-seven million four hundred eighty-three thousand six hundred forty-eight")?
+    Check(2147483647.ToOrdinalWords(), "two billion one hundred forty-seven million four hundred eighty-three thousand six hundred forty-seventh")?
+    Check(dozen.ToWords(ar), dozen.ToString("D", ar))?
+    Check(dozen.ToOrdinalWords(ar), dozen.ToString("D", ar))?
     let rank = HumanizedInteger(2)
     let forms = "{0:ordinal} / {0:words} / {0:ordinal-words}"
-    Check(String.Format(Culture.EnglishUnitedStates, forms, rank), "2nd / two / second")
-    Check(String.Format(sv, forms, rank), "2:a / två / andra")
-    Check(String.Format(sv, "{0} / {0:D3}", rank), "2 / 002")
-    Check(String.Format(ar, forms, HumanizedInteger(dozen)), dozen.ToString("D", ar) + " / " + dozen.ToString("D", ar) + " / " + dozen.ToString("D", ar))
+    Check(String.Format(Culture.EnglishUnitedStates, forms, rank), "2nd / two / second")?
+    Check(String.Format(sv, forms, rank), "2:a / två / andra")?
+    Check(String.Format(sv, "{0} / {0:D3}", rank), "2 / 002")?
+    Check(String.Format(ar, forms, HumanizedInteger(dozen)), dozen.ToString("D", ar) + " / " + dozen.ToString("D", ar) + " / " + dozen.ToString("D", ar))?
     let provider = FormatProvider.Combine(ar.NumberFormat, sv)
     let expected = "٢:a / två / andra"
-    Check(String.Format(provider, forms, rank), expected)
+    Check(String.Format(provider, forms, rank), expected)?
     let captured: FormattableText = "${rank:ordinal} / ${rank:words} / ${rank:ordinal-words}"
-    Check(captured.Render(provider), expected)
+    Check(captured.Render(provider), expected)?
     let resources = JsonLocalizerProvider.Create("{\"Rank\":\"{0:ordinal} / {0:words} / {0:ordinal-words}\"}")!
-    Check(resources.Format("Rank", provider, rank), expected)
+    Check(resources.Format("Rank", provider, rank), expected)?
     let fallback = FormatProvider.Combine(sv.NumberFormat, ar)
-    Check(String.Format(fallback, forms, rank), "2 / 2 / 2")
+    Check(String.Format(fallback, forms, rank), "2 / 2 / 2")?
+    return Ok(())
 }
 
-func CheckTemporal() {
+[Test]
+[Category("humanizer")]
+func `Relative dates and durations use localized terms`() -> Result<unit, TestFailure> {
     let en = Culture.EnglishUnitedStates
     let sv = Culture.SwedishSweden
     let leap = Date.Create(2024, 2, 29)!
     let march = Date.Create(2024, 3, 1)!
     let publication = HumanizedDate(leap, march)
-    Check(String.Format(en, "{0:relative}", publication), "yesterday")
-    Check(String.Format(sv, "{0:relative}", publication), "i går")
-    Check(String.Format(sv, "{0:dddd d MMMM yyyy}", publication), "torsdag 29 februari 2024")
-    Check(String.Format(en, "{0}", publication), leap.ToString(en))
-    Check(publication.ToString(), leap.ToString(Culture.Invariant))
+    Check(String.Format(en, "{0:relative}", publication), "yesterday")?
+    Check(String.Format(sv, "{0:relative}", publication), "i går")?
+    Check(String.Format(sv, "{0:dddd d MMMM yyyy}", publication), "torsdag 29 februari 2024")?
+    Check(String.Format(en, "{0}", publication), leap.ToString(en))?
+    Check(publication.ToString(), leap.ToString(Culture.Invariant))?
     for culture in [Culture.FrenchFrance, Culture.FrenchSwitzerland] {
-        Check(String.Format(culture, "{0:relative}", publication), "hier")
-        Check(march.Humanize(march, culture), "aujourd’hui")
-        Check(march.Humanize(leap, culture), "demain")
-        Check(leap.AddDays(-1)!.Humanize(march, culture), "il y a 2 jours")
-        Check(march.AddDays(1)!.Humanize(leap, culture), "dans 2 jours")
-        Check(leap.Humanize(leap.AddDays(21)!, culture), "il y a 21 jours")
+        Check(String.Format(culture, "{0:relative}", publication), "hier")?
+        Check(march.Humanize(march, culture), "aujourd’hui")?
+        Check(march.Humanize(leap, culture), "demain")?
+        Check(leap.AddDays(-1)!.Humanize(march, culture), "il y a 2 jours")?
+        Check(march.AddDays(1)!.Humanize(leap, culture), "dans 2 jours")?
+        Check(leap.Humanize(leap.AddDays(21)!, culture), "il y a 21 jours")?
     }
-    Check(String.Format(Culture.HindiIndia, "{0:relative}", publication), leap.ToString(Culture.HindiIndia))
-    Check(leap.Humanize(march, en), "yesterday")
-    Check(leap.Humanize(march, sv), "i går")
-    Check(march.Humanize(leap, sv), "i morgon")
-    Check(march.Humanize(march, en), "today")
-    Check(march.Humanize(leap.AddDays(-1)!, en), "in 2 days")
-    Check(leap.Humanize(march.AddDays(1)!, sv), "för 2 dagar sedan")
+    Check(String.Format(Culture.HindiIndia, "{0:relative}", publication), leap.ToString(Culture.HindiIndia))?
+    Check(leap.Humanize(march, en), "yesterday")?
+    Check(leap.Humanize(march, sv), "i går")?
+    Check(march.Humanize(leap, sv), "i morgon")?
+    Check(march.Humanize(march, en), "today")?
+    Check(march.Humanize(leap.AddDays(-1)!, en), "in 2 days")?
+    Check(leap.Humanize(march.AddDays(1)!, sv), "för 2 dagar sedan")?
 
     let epoch = Instant.FromUnixTimeTicks(0L)
-    Check(epoch.Humanize(epoch, en), "now")
-    Check(Instant.FromUnixTimeTicks(9999999L).Humanize(epoch, sv), "nu")
-    Check(Instant.FromUnixTimeTicks(-9999999L).Humanize(Instant.FromUnixTimeTicks(1L), en), "1 second ago")
-    Check(Instant.FromUnixTimeTicks(599999999L).Humanize(epoch, en), "in 59 seconds")
-    Check(Instant.FromUnixTimeTicks(600000000L).Humanize(epoch, sv), "om 1 minut")
-    Check(Instant.FromUnixTimeTicks(-71999999999L).Humanize(epoch, sv), "för 1 timme sedan")
-    Check(Instant.FromUnixTimeTicks(864000000000L).Humanize(epoch, en), "in 1 day")
+    Check(epoch.Humanize(epoch, en), "now")?
+    Check(Instant.FromUnixTimeTicks(9999999L).Humanize(epoch, sv), "nu")?
+    Check(Instant.FromUnixTimeTicks(-9999999L).Humanize(Instant.FromUnixTimeTicks(1L), en), "1 second ago")?
+    Check(Instant.FromUnixTimeTicks(599999999L).Humanize(epoch, en), "in 59 seconds")?
+    Check(Instant.FromUnixTimeTicks(600000000L).Humanize(epoch, sv), "om 1 minut")?
+    Check(Instant.FromUnixTimeTicks(-71999999999L).Humanize(epoch, sv), "för 1 timme sedan")?
+    Check(Instant.FromUnixTimeTicks(864000000000L).Humanize(epoch, en), "in 1 day")?
     for culture in [Culture.FrenchFrance, Culture.FrenchSwitzerland] {
-        Check(epoch.Humanize(epoch, culture), "maintenant")
-        Check(Instant.FromUnixTimeTicks(-9999999L).Humanize(epoch, culture), "maintenant")
-        Check(Instant.FromUnixTimeTicks(10000000L).Humanize(epoch, culture), "dans 1 seconde")
-        Check(Instant.FromUnixTimeTicks(-599999999L).Humanize(epoch, culture), "il y a 59 secondes")
-        Check(Instant.FromUnixTimeTicks(600000000L).Humanize(epoch, culture), "dans 1 minute")
-        Check(Instant.FromUnixTimeTicks(-108000000000L).Humanize(epoch, culture), "il y a 3 heures")
-        Check(Instant.FromUnixTimeTicks(864000000000L).Humanize(epoch, culture), "dans 1 jour")
-        Check(Duration.FromTicks(-1L).Humanize(culture), "0 seconde")
-        Check(Duration.Parse("02:05:00")!.Humanize(culture), "2 heures et 5 minutes")
-        Check(Duration.FromTicks(-864019999999L).Humanize(culture), "-1 jour et 1 seconde")
-        Check(Duration.FromTicks(937840000000L).Humanize(culture), "1 jour, 2 heures, 3 minutes et 4 secondes")
+        Check(epoch.Humanize(epoch, culture), "maintenant")?
+        Check(Instant.FromUnixTimeTicks(-9999999L).Humanize(epoch, culture), "maintenant")?
+        Check(Instant.FromUnixTimeTicks(10000000L).Humanize(epoch, culture), "dans 1 seconde")?
+        Check(Instant.FromUnixTimeTicks(-599999999L).Humanize(epoch, culture), "il y a 59 secondes")?
+        Check(Instant.FromUnixTimeTicks(600000000L).Humanize(epoch, culture), "dans 1 minute")?
+        Check(Instant.FromUnixTimeTicks(-108000000000L).Humanize(epoch, culture), "il y a 3 heures")?
+        Check(Instant.FromUnixTimeTicks(864000000000L).Humanize(epoch, culture), "dans 1 jour")?
+        Check(Duration.FromTicks(-1L).Humanize(culture), "0 seconde")?
+        Check(Duration.Parse("02:05:00")!.Humanize(culture), "2 heures et 5 minutes")?
+        Check(Duration.FromTicks(-864019999999L).Humanize(culture), "-1 jour et 1 seconde")?
+        Check(Duration.FromTicks(937840000000L).Humanize(culture), "1 jour, 2 heures, 3 minutes et 4 secondes")?
     }
     let minimum = -9223372036854775807L - 1L
     let maximum = 9223372036854775807L
-    Check(Instant.FromUnixTimeTicks(minimum).Humanize(Instant.FromUnixTimeTicks(maximum), en), "21350398 days ago")
+    Check(Instant.FromUnixTimeTicks(minimum).Humanize(Instant.FromUnixTimeTicks(maximum), en), "21350398 days ago")?
 
-    Check(Duration.FromTicks(0L).Humanize(sv), "0 sekunder")
-    Check(Duration.FromTicks(-1L).Humanize(en), "0 seconds")
-    Check(Duration.FromTicks(75000000000L).Humanize(sv), "2 timmar, 5 minuter")
-    Check(Duration.FromTicks(-864019999999L).Humanize(en), "-1 day, 1 second")
-    Check(Duration.FromTicks(minimum).Humanize(en), "-10675199 days, 2 hours, 48 minutes, 5 seconds")
+    Check(Duration.FromTicks(0L).Humanize(sv), "0 sekunder")?
+    Check(Duration.FromTicks(-1L).Humanize(en), "0 seconds")?
+    Check(Duration.FromTicks(75000000000L).Humanize(sv), "2 timmar, 5 minuter")?
+    Check(Duration.FromTicks(-864019999999L).Humanize(en), "-1 day, 1 second")?
+    Check(Duration.FromTicks(minimum).Humanize(en), "-10675199 days, 2 hours, 48 minutes, 5 seconds")?
 
     let ar = Culture.ArabicEgypt
-    Check(march.Humanize(leap, ar), march.ToString(ar))
-    Check(epoch.Humanize(epoch, ar), epoch.ToString())
+    Check(march.Humanize(leap, ar), march.ToString(ar))?
+    Check(epoch.Humanize(epoch, ar), epoch.ToString())?
     let fraction = Duration.FromTicks(15L)
-    Check(fraction.Humanize(ar), fraction.ToString("g", ar))
+    Check(fraction.Humanize(ar), fraction.ToString("g", ar))?
+    return Ok(())
 }
 
-func CheckIdentifiers() {
+[Test]
+[Category("humanizer")]
+func `Identifiers can be humanized and dehumanized`() -> Result<unit, TestFailure> {
     let name = "HTTPServerResponseID"
-    Check(name.Humanize(), "HTTP server response ID")
-    Check(name.ToPascalCase(), "HttpServerResponseId")
-    Check(name.ToCamelCase(), "httpServerResponseId")
-    Check(name.ToSnakeCase(), "http_server_response_id")
-    Check(name.ToKebabCase(), "http-server-response-id")
+    Check(name.Humanize(), "HTTP server response ID")?
+    Check(name.ToPascalCase(), "HttpServerResponseId")?
+    Check(name.ToCamelCase(), "httpServerResponseId")?
+    Check(name.ToSnakeCase(), "http_server_response_id")?
+    Check(name.ToKebabCase(), "http-server-response-id")?
 
-    Check("customerOrderHistory".Humanize(), "Customer order history")
-    Check("XML".Humanize(), "XML")
-    Check("XML".ToCamelCase(), "xml")
-    Check("XMLHttpRequest".ToSnakeCase(), "xml_http_request")
-    Check("readHTTP2Response".Humanize(), "Read HTTP 2 response")
-    Check("URL42Value".ToSnakeCase(), "url_42_value")
-    Check("  mixed__Case--ID\t".ToCamelCase(), "mixedCaseId")
-    Check("customer-order-history".ToPascalCase(), "CustomerOrderHistory")
-    Check("first_name".ToKebabCase(), "first-name")
-    Check("v2".ToSnakeCase(), "v_2")
-    Check("".Humanize(), "")
-    Check(" _--\t".ToPascalCase(), "")
-    Check("ÖppenDörr".ToSnakeCase(), "öppen_dörr")
-    Check("étatCivil".ToKebabCase(), "état-civil")
-    Check("déjà vu".Humanize(), "Déjà vu")
+    Check("customerOrderHistory".Humanize(), "Customer order history")?
+    Check("XML".Humanize(), "XML")?
+    Check("XML".ToCamelCase(), "xml")?
+    Check("XMLHttpRequest".ToSnakeCase(), "xml_http_request")?
+    Check("readHTTP2Response".Humanize(), "Read HTTP 2 response")?
+    Check("URL42Value".ToSnakeCase(), "url_42_value")?
+    Check("  mixed__Case--ID\t".ToCamelCase(), "mixedCaseId")?
+    Check("customer-order-history".ToPascalCase(), "CustomerOrderHistory")?
+    Check("first_name".ToKebabCase(), "first-name")?
+    Check("v2".ToSnakeCase(), "v_2")?
+    Check("".Humanize(), "")?
+    Check(" _--\t".ToPascalCase(), "")?
+    Check("ÖppenDörr".ToSnakeCase(), "öppen_dörr")?
+    Check("étatCivil".ToKebabCase(), "état-civil")?
+    Check("déjà vu".Humanize(), "Déjà vu")?
+    return Ok(())
 }
 
-func CheckGender() {
+[Test]
+[Category("humanizer")]
+func `Number words honor grammatical gender`() -> Result<unit, TestFailure> {
     let sv = Culture.SwedishSweden
     let common = GrammaticalGender.Common
     let neuter = GrammaticalGender.Neuter
-    Check(1.ToWords(sv), "ett")
-    Check(1.ToWords(sv, common), "en")
-    Check(1.ToWords(sv, neuter), "ett")
-    Check(11.ToWords(sv, common), "elva")
-    Check((-21).ToWords(sv, common), "minus tjugoen")
-    Check(21.ToWords(sv, neuter), "tjugoett")
-    Check(101.ToWords(sv, common), "etthundraen")
-    Check(1001.ToWords(sv, common), "ettusen en")
-    Check(21000.ToWords(sv, common), "tjugoentusen")
-    Check(21000001.ToWords(sv, neuter), "tjugoen miljoner ett")
-    Check(1000000001.ToWords(sv, common), "en miljard en")
-    Check(21.ToWords(Culture.EnglishUnitedStates, common), "twenty-one")
+    Check(1.ToWords(sv), "ett")?
+    Check(1.ToWords(sv, common), "en")?
+    Check(1.ToWords(sv, neuter), "ett")?
+    Check(11.ToWords(sv, common), "elva")?
+    Check((-21).ToWords(sv, common), "minus tjugoen")?
+    Check(21.ToWords(sv, neuter), "tjugoett")?
+    Check(101.ToWords(sv, common), "etthundraen")?
+    Check(1001.ToWords(sv, common), "ettusen en")?
+    Check(21000.ToWords(sv, common), "tjugoentusen")?
+    Check(21000001.ToWords(sv, neuter), "tjugoen miljoner ett")?
+    Check(1000000001.ToWords(sv, common), "en miljard en")?
+    Check(21.ToWords(Culture.EnglishUnitedStates, common), "twenty-one")?
     let ar = Culture.ArabicEgypt
-    Check(21.ToWords(ar, neuter), 21.ToWords(ar))
+    Check(21.ToWords(ar, neuter), 21.ToWords(ar))?
+    return Ok(())
 }
 
-func CheckQuantities() {
+[Test]
+[Category("humanizer")]
+func `Counted quantities follow locale and number`() -> Result<unit, TestFailure> {
     let en = Culture.EnglishUnitedStates
     let sv = Culture.SwedishSweden
     let people = CountedNoun("person", "people")
     let files = CountedNoun("fil", "filer", GrammaticalGender.Common)
     let letters = CountedNoun("brev", "brev", GrammaticalGender.Neuter)
     let words = QuantityDisplay.Words
-    Check(0.ToQuantity(people, en), "0 people")
-    Check(1.ToQuantity(people, en), "1 person")
-    Check(2.ToQuantity(people, en, words), "two people")
-    Check((-1).ToQuantity(people, en, words), "minus one person")
-    Check(1.ToQuantity(files, sv, words), "en fil")
-    Check(1.ToQuantity(letters, sv, words), "ett brev")
-    Check(2.ToQuantity(files, sv, QuantityDisplay.Digits), "2 filer")
-    Check(21.ToQuantity(files, sv, words), "tjugoen filer")
-    Check(21.ToQuantity(letters, sv, words), "tjugoett brev")
-    Check((-1).ToQuantity(files, sv), "-1 fil")
-    Check((-2147483647 - 1).ToQuantity(people, en), "-2147483648 people")
+    Check(0.ToQuantity(people, en), "0 people")?
+    Check(1.ToQuantity(people, en), "1 person")?
+    Check(2.ToQuantity(people, en, words), "two people")?
+    Check((-1).ToQuantity(people, en, words), "minus one person")?
+    Check(1.ToQuantity(files, sv, words), "en fil")?
+    Check(1.ToQuantity(letters, sv, words), "ett brev")?
+    Check(2.ToQuantity(files, sv, QuantityDisplay.Digits), "2 filer")?
+    Check(21.ToQuantity(files, sv, words), "tjugoen filer")?
+    Check(21.ToQuantity(letters, sv, words), "tjugoett brev")?
+    Check((-1).ToQuantity(files, sv), "-1 fil")?
+    Check((-2147483647 - 1).ToQuantity(people, en), "-2147483648 people")?
     let provider = FormatProvider.Combine(Culture.ArabicEgypt.NumberFormat, sv)
-    Check(1.ToQuantity(files, provider), "١ fil")
-    Check(2.ToQuantity(files, provider, QuantityDisplay.Digits), "٢ filer")
-    Check((-1).ToQuantity(files, provider), "؜-١ fil")
-    Check(2.ToQuantity(files, provider, words), "två filer")
-    Check(1.ToQuantity(files, provider, words), "en fil")
-    Check(1.ToQuantity(letters, provider, words), "ett brev")
-    Check(21.ToQuantity(files, provider, words), "tjugoen filer")
-    Check(21.ToQuantity(letters, provider, words), "tjugoett brev")
+    Check(1.ToQuantity(files, provider), "١ fil")?
+    Check(2.ToQuantity(files, provider, QuantityDisplay.Digits), "٢ filer")?
+    Check((-1).ToQuantity(files, provider), "؜-١ fil")?
+    Check(2.ToQuantity(files, provider, words), "två filer")?
+    Check(1.ToQuantity(files, provider, words), "en fil")?
+    Check(1.ToQuantity(letters, provider, words), "ett brev")?
+    Check(21.ToQuantity(files, provider, words), "tjugoen filer")?
+    Check(21.ToQuantity(letters, provider, words), "tjugoett brev")?
     let fallback = FormatProvider.Combine(sv.NumberFormat, Culture.ArabicEgypt)
-    Check(3.ToQuantity(CountedNoun("كتاب", "كتب"), fallback, words), "3 كتب")
+    Check(3.ToQuantity(CountedNoun("كتاب", "كتب"), fallback, words), "3 كتب")?
+    return Ok(())
 }
 
-func CheckCountedPlaceholders() {
+[Test]
+[Category("humanizer")]
+func `Counted placeholders honor the format provider`() -> Result<unit, TestFailure> {
     let provider = FormatProvider.Combine(Culture.ArabicEgypt.NumberFormat, Culture.SwedishSweden)
     let files = CountedNoun("fil", "filer", GrammaticalGender.Common)
     let letters = CountedNoun("brev", "brev", GrammaticalGender.Neuter)
     let resources = JsonLocalizerProvider.Create("{\"Label\":\"Antal: {0:digits}\",\"Narration\":\"Du har {0:words}.\"}")!
     let inbox = HumanizedQuantity(21, files)
-    Check(resources.Format("Label", provider, inbox), "Antal: ٢١ filer")
-    Check(resources.Format("Narration", provider, inbox), "Du har tjugoen filer.")
-    Check(resources.Format("Narration", provider, HumanizedQuantity(21, letters)), "Du har tjugoett brev.")
+    Check(resources.Format("Label", provider, inbox), "Antal: ٢١ filer")?
+    Check(resources.Format("Narration", provider, inbox), "Du har tjugoen filer.")?
+    Check(resources.Format("Narration", provider, HumanizedQuantity(21, letters)), "Du har tjugoett brev.")?
     let file = HumanizedQuantity(1, files)
     let letter = HumanizedQuantity(1, letters)
     let captured: FormattableText = "${file:words} / ${letter:words}"
-    Check(captured.Render(provider), "en fil / ett brev")
-    Check(String.Format(provider, "{0} / {0:G}", file), "١ fil / ١ fil")
-    Check(inbox.ToString(), "21 filer")
+    Check(captured.Render(provider), "en fil / ett brev")?
+    Check(String.Format(provider, "{0} / {0:G}", file), "١ fil / ١ fil")?
+    Check(inbox.ToString(), "21 filer")?
+    return Ok(())
 }
 
-func CheckFrenchQuantities() {
+[Test]
+[Category("humanizer")]
+func `French quantities use localized forms`() -> Result<unit, TestFailure> {
     let fr = Culture.FrenchFrance
     let ch = Culture.FrenchSwitzerland
     let files = CountedNoun("fichier", "fichiers", GrammaticalGender.Masculine)
@@ -247,73 +257,82 @@ func CheckFrenchQuantities() {
     let trees = CountedNoun("arbre", "arbres", GrammaticalGender.Masculine, "d’arbres")
     let words = QuantityDisplay.Words
     for culture in [fr, ch] {
-        Check(0.ToQuantity(files, culture), "0 fichier")
-        Check(1.ToQuantity(files, culture, words), "un fichier")
-        Check((-1).ToQuantity(letters, culture, words), "moins une lettre")
-        Check(21.ToQuantity(letters, culture, words), "vingt-et-une lettres")
-        Check(1000000.ToQuantity(trees, culture, words), "un million d’arbres")
-        Check(1000000.ToQuantity(files, culture, words), "un million de fichiers")
+        Check(0.ToQuantity(files, culture), "0 fichier")?
+        Check(1.ToQuantity(files, culture, words), "un fichier")?
+        Check((-1).ToQuantity(letters, culture, words), "moins une lettre")?
+        Check(21.ToQuantity(letters, culture, words), "vingt-et-une lettres")?
+        Check(1000000.ToQuantity(trees, culture, words), "un million d’arbres")?
+        Check(1000000.ToQuantity(files, culture, words), "un million de fichiers")?
     }
-    Check(fr.NumberFormat.NumberDecimalSeparator, ",")
-    Check(fr.NumberFormat.NumberGroupSeparator, " ")
-    Check(fr.NumberFormat.CurrencyDecimalSeparator, ",")
-    Check(ch.NumberFormat.CurrencyDecimalSeparator, ".")
-    Check(SystemCultureProvider.FromPreference("fr_FR.UTF-8").Current.Name, fr.Name)
-    Check(71.ToQuantity(letters, fr, words), "soixante-et-onze lettres")
-    Check(71.ToQuantity(letters, ch, words), "septante-et-une lettres")
-    Check(80.ToWords(fr), "quatre-vingts")
-    Check(80.ToWords(ch), "huitante")
-    Check(91.ToWords(fr), "quatre-vingt-onze")
-    Check(91.ToWords(ch), "nonante-et-un")
-    Check(280000.ToWords(fr), "deux cent quatre-vingt mille")
-    Check(200000000.ToWords(fr), "deux cents millions")
+    Check(fr.NumberFormat.NumberDecimalSeparator, ",")?
+    Check(fr.NumberFormat.NumberGroupSeparator, " ")?
+    Check(fr.NumberFormat.CurrencyDecimalSeparator, ",")?
+    Check(ch.NumberFormat.CurrencyDecimalSeparator, ".")?
+    Check(SystemCultureProvider.FromPreference("fr_FR.UTF-8").Current.Name, fr.Name)?
+    Check(71.ToQuantity(letters, fr, words), "soixante-et-onze lettres")?
+    Check(71.ToQuantity(letters, ch, words), "septante-et-une lettres")?
+    Check(80.ToWords(fr), "quatre-vingts")?
+    Check(80.ToWords(ch), "huitante")?
+    Check(91.ToWords(fr), "quatre-vingt-onze")?
+    Check(91.ToWords(ch), "nonante-et-un")?
+    Check(280000.ToWords(fr), "deux cent quatre-vingt mille")?
+    Check(200000000.ToWords(fr), "deux cents millions")?
+    return Ok(())
 }
 
-func CheckFrenchOrdinals() {
+[Test]
+[Category("humanizer")]
+func `French ordinals use the requested form`() -> Result<unit, TestFailure> {
     let fr = Culture.FrenchFrance
     let ch = Culture.FrenchSwitzerland
     let feminine = GrammaticalGender.Feminine
     for culture in [fr, ch] {
-        Check(1.Ordinalize(culture), "1er")
-        Check(1.Ordinalize(culture, feminine), "1re")
-        Check((-1).Ordinalize(culture, feminine), "-1re")
-        Check(1.ToOrdinalWords(culture), "premier")
-        Check(1.ToOrdinalWords(culture, feminine), "première")
-        Check((-1).ToOrdinalWords(culture, feminine), "moins première")
-        Check(0.ToOrdinalWords(culture), "zéroième")
-        Check(2.ToOrdinalWords(culture, feminine), "deuxième")
-        Check(5.ToOrdinalWords(culture), "cinquième")
-        Check(19.ToOrdinalWords(culture), "dix-neuvième")
-        Check(21.Ordinalize(culture, feminine), "21e")
-        Check(21.ToOrdinalWords(culture, feminine), "vingt-et-unième")
-        Check(200.ToOrdinalWords(culture), "deux centième")
-        Check(1000.ToOrdinalWords(culture), "millième")
-        Check(1001.ToOrdinalWords(culture), "mille et unième")
-        Check(1000000.ToOrdinalWords(culture), "millionième")
-        Check((-2147483647 - 1).Ordinalize(culture), "-2147483648e")
+        Check(1.Ordinalize(culture), "1er")?
+        Check(1.Ordinalize(culture, feminine), "1re")?
+        Check((-1).Ordinalize(culture, feminine), "-1re")?
+        Check(1.ToOrdinalWords(culture), "premier")?
+        Check(1.ToOrdinalWords(culture, feminine), "première")?
+        Check((-1).ToOrdinalWords(culture, feminine), "moins première")?
+        Check(0.ToOrdinalWords(culture), "zéroième")?
+        Check(2.ToOrdinalWords(culture, feminine), "deuxième")?
+        Check(5.ToOrdinalWords(culture), "cinquième")?
+        Check(19.ToOrdinalWords(culture), "dix-neuvième")?
+        Check(21.Ordinalize(culture, feminine), "21e")?
+        Check(21.ToOrdinalWords(culture, feminine), "vingt-et-unième")?
+        Check(200.ToOrdinalWords(culture), "deux centième")?
+        Check(1000.ToOrdinalWords(culture), "millième")?
+        Check(1001.ToOrdinalWords(culture), "mille et unième")?
+        Check(1000000.ToOrdinalWords(culture), "millionième")?
+        Check((-2147483647 - 1).Ordinalize(culture), "-2147483648e")?
     }
-    Check(70.ToOrdinalWords(fr), "soixante-dixième")
-    Check(70.ToOrdinalWords(ch), "septantième")
-    Check(80.ToOrdinalWords(fr), "quatre-vingtième")
-    Check(80.ToOrdinalWords(ch), "huitantième")
-    Check(90.ToOrdinalWords(fr), "quatre-vingt-dixième")
-    Check(90.ToOrdinalWords(ch), "nonantième")
+    Check(70.ToOrdinalWords(fr), "soixante-dixième")?
+    Check(70.ToOrdinalWords(ch), "septantième")?
+    Check(80.ToOrdinalWords(fr), "quatre-vingtième")?
+    Check(80.ToOrdinalWords(ch), "huitantième")?
+    Check(90.ToOrdinalWords(fr), "quatre-vingt-dixième")?
+    Check(90.ToOrdinalWords(ch), "nonantième")?
+    return Ok(())
 }
 
-func CheckSwedishDurationProvider() {
+[Test]
+[Category("humanizer")]
+func `Swedish duration text respects numeric providers`() -> Result<unit, TestFailure> {
     let provider = FormatProvider.Combine(Culture.ArabicEgypt.NumberFormat, Culture.SwedishSweden)
     let elapsed = HumanizedDuration(Duration.Parse("-01:02:00")!)
     let expected = "Tid: ؜-١ timme, ٢ minuter"
     let resources = JsonLocalizerProvider.Create("{\"Elapsed\":\"Tid: {0:humanized}\"}")!
 
-    Check(String.Format(provider, "Tid: {0:humanized}", elapsed), expected)
+    Check(String.Format(provider, "Tid: {0:humanized}", elapsed), expected)?
     let captured: FormattableText = "Tid: ${elapsed:humanized}"
-    Check(captured.Render(provider), expected)
-    Check(resources.Format("Elapsed", provider, elapsed), expected)
-    Check(String.Format(provider, "{0:humanized}", HumanizedDuration(Duration.FromTicks(1L))), "٠ sekunder")
+    Check(captured.Render(provider), expected)?
+    Check(resources.Format("Elapsed", provider, elapsed), expected)?
+    Check(String.Format(provider, "{0:humanized}", HumanizedDuration(Duration.FromTicks(1L))), "٠ sekunder")?
+    return Ok(())
 }
 
-func CheckSwedishRelativeProvider() {
+[Test]
+[Category("humanizer")]
+func `Swedish relative time respects numeric providers`() -> Result<unit, TestFailure> {
     let provider = FormatProvider.Combine(Culture.ArabicEgypt.NumberFormat, Culture.SwedishSweden)
     let date = Date.Create(2024, 3, 1)!
     let publication = HumanizedDate(date.AddDays(-12)!, date)
@@ -322,17 +341,20 @@ func CheckSwedishRelativeProvider() {
     let expected = "Publicerad för ١٢ dagar sedan, nästa om ١ timme"
     let resources = JsonLocalizerProvider.Create("{\"Schedule\":\"Publicerad {0:relative}, nästa {1:relative}\"}")!
 
-    Check(String.Format(provider, "Publicerad {0:relative}, nästa {1:relative}", publication, next), expected)
+    Check(String.Format(provider, "Publicerad {0:relative}, nästa {1:relative}", publication, next), expected)?
     let captured: FormattableText = "Publicerad ${publication:relative}, nästa ${next:relative}"
-    Check(captured.Render(provider), expected)
-    Check(resources.Format("Schedule", provider, publication, next), expected)
-    Check(String.Format(provider, "{0:relative} / {1:relative}", HumanizedDate(date, date), HumanizedInstant(now, now)), "i dag / nu")
+    Check(captured.Render(provider), expected)?
+    Check(resources.Format("Schedule", provider, publication, next), expected)?
+    Check(String.Format(provider, "{0:relative} / {1:relative}", HumanizedDate(date, date), HumanizedInstant(now, now)), "i dag / nu")?
     let calendar = Culture.HebrewIsrael.DateTimeFormat.WithCalendar(Calendar.Hebrew)
     let fallback = FormatProvider.Combine(calendar, Culture.HindiIndia)
-    Check(String.Format(fallback, "{0:relative}", publication), publication.Value.ToString("", calendar))
+    Check(String.Format(fallback, "{0:relative}", publication), publication.Value.ToString("", calendar))?
+    return Ok(())
 }
 
-func CheckTemporalArguments() {
+[Test]
+[Category("humanizer")]
+func `Temporal placeholders preserve presentation arguments`() -> Result<unit, TestFailure> {
     let fr = Culture.FrenchSwitzerland
     let sv = Culture.SwedishSweden
     let start = Instant.Parse("2024-03-01T09:00:00.0000001Z")!
@@ -340,14 +362,21 @@ func CheckTemporalArguments() {
     let started = HumanizedInstant(start, later)
     let duration = Duration.Parse("-02:05:00.0000001")!
     let elapsed = HumanizedDuration(duration)
-    Check(String.Format(fr, "{0:relative} / {1:humanized}", started, elapsed), "il y a 3 heures / -2 heures et 5 minutes")
-    Check(String.Format(sv, "{0:relative}", HumanizedInstant(later, start)), "om 3 timmar")
-    Check(String.Format(sv, "{0:O}", started), start.ToString())
-    Check(String.Format(fr, "{0}", started), start.ToString())
-    Check(started.ToString(), start.ToString())
-    Check(elapsed.ToString(), duration.ToString())
-    Check(String.Format(fr, "{0}", elapsed), duration.ToString())
+    Check(String.Format(fr, "{0:relative} / {1:humanized}", started, elapsed), "il y a 3 heures / -2 heures et 5 minutes")?
+    Check(String.Format(sv, "{0:relative}", HumanizedInstant(later, start)), "om 3 timmar")?
+    Check(String.Format(sv, "{0:O}", started), start.ToString())?
+    Check(String.Format(fr, "{0}", started), start.ToString())?
+    Check(started.ToString(), start.ToString())?
+    Check(elapsed.ToString(), duration.ToString())?
+    Check(String.Format(fr, "{0}", elapsed), duration.ToString())?
     for format in ["c", "g", "G", "t", "T"] {
-        Check(String.Format(sv, "{0:" + format + "}", elapsed), duration.ToString(format, sv))
+        Check(String.Format(sv, "{0:" + format + "}", elapsed), duration.ToString(format, sv))?
     }
+    return Ok(())
+}
+
+func Main(arguments: string[]) -> int {
+    let suite = TestSuite()
+    RegisterDiscoveredTests(suite)
+    return TestRunner.Run(suite, arguments)
 }

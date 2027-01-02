@@ -1,6 +1,6 @@
 # Filesystem-watcher behavior tests
 
-Three named NeoClr.Testing cases cover defaults/disposal, typed setup errors and
+Three named Neo.Testing cases cover defaults/disposal, typed setup errors and
 physical notifications through create, atomic replacement, stop, restart and disposal.
 The physical case retains subscription-removal, descendant filtering and callback
 payload checks, with the existing two-second settling intervals and acceptance of

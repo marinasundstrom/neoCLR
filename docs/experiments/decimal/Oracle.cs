@@ -3,7 +3,7 @@ using System.Globalization;
 class Oracle {
 static void Main() {
 string[] values = ["0", "-0.00", "1.00", "-1.25", "0.1", "3", "79228162514264337593543950335", "0.0000000000000000000000000001", "123456789012345.6789", "-999999999.999999999", "2.5", "0.0000000000000000000000000003"];
-Console.WriteLine("module NeoClr.RuntimeTests\nimport System.*\nimport System.Result.*\nimport NeoClr.Testing.*\n\n[Test(\"Decimal arithmetic agrees with CLR boundary vectors\")]\nfunc FOracle() -> Result<unit, TestFailure> {");
+Console.WriteLine("module NeoClr.RuntimeTests\nimport System.*\nimport System.Result.*\nimport Neo.Testing.*\n\n[Test(\"Decimal arithmetic agrees with CLR boundary vectors\")]\nfunc FOracle() -> Result<unit, TestFailure> {");
 int n=0;
 for(int i=0;i<values.Length;i++) {
 string a=values[i],b=values[(i+3)%values.Length];

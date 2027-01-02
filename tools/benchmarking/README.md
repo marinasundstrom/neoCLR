@@ -1,16 +1,14 @@
 # neoCLR benchmarking project (development)
 
-The benchmarking project supplies Raven benchmark workers, metadata discovery and
-an external process runner. It has no testing-framework dependency. Its API reference
-is BenchmarkDotNet; it implements a small experimental subset as workloads need it,
-not API or measurement equivalence with BenchmarkDotNet.
+Use Neo.Benchmarking to measure Raven workloads on neoCLR. Its design follows BenchmarkDotNet’s attributed benchmarks, parameter rows, isolated workers and warmup. The benchmark suite owns registration and correctness checks. The host runner selects engines and records timing samples.
 
 ## Components and APIs
 
 | Component | Owner and contract |
 | --- | --- |
 | Raven worker | [`benchmarks/framework`](../../benchmarks/framework): BenchmarkSuite, callback protocol and attributes |
-| Discovery | [`NeoCLR.BenchmarkDiscovery`](NeoCLR.BenchmarkDiscovery): metadata-only typed registrations |
+| Compiler source generator | [Neo.Benchmarking.SourceGenerator](Neo.Benchmarking.SourceGenerator) emits typed registrations during project compilation |
+| Metadata discovery | [`NeoCLR.BenchmarkDiscovery`](NeoCLR.BenchmarkDiscovery): metadata-only typed registrations |
 | Host runner | [`runner.py`](../../benchmarks/framework/runner.py): isolated processes, configuration, validation and JSON reports |
 | Preparation | [`benchmarks/json/prepare.py`](../../benchmarks/json/prepare.py): current macOS build-recipe adapter |
 | API reference | [Benchmark APIs](../../api-docs/benchmarking.md), site route `/docs/benchmarking.html` |
@@ -21,9 +19,71 @@ Independent benchmark-owned `[Arguments]`/`[ArgumentsSource]` create separately
 selectable rows. Manual `BenchmarkSuite.Add` supports captured setup data. The
 [reference](../../api-docs/benchmarking.md) documents signatures and current limits.
 
+## What you can measure
+
+A synchronous benchmark performs one operation, checks the result and returns `1`. The [execution worker](../../benchmarks/execution/Worker.rvn) sums integers, serializes a prepared JSON tree, and deserializes a document. Parameter rows let you ask how cost changes with input size. Run two implementations as separate cases, or run the same case on different engines.
+
+| Measurement | Question it answers |
+| --- | --- |
+| Startup | How long does a fresh worker take to reach READY, including registration and setup? |
+| First invocation | How long does one checked operation take immediately after setup, with zero warmups? |
+| Batch latency | How long does a fixed number of checked operations take after warmup? |
+| Steady state | What is the median guest-clock time per operation after warmup and batch calibration? |
+| Batch throughput | How many checked operations per second does that batch sustain? |
+
+The host records raw samples, reports median and range, and can display ratios
+to a selected baseline engine. For steady state it calibrates batch size and
+records an empty-loop control. For external batch measurements it uses the
+requested counts. Use categories and key/value traits to select rows before
+timing. For async callbacks the steady-state control awaits a completed task.
+
+
+## Compile a benchmark suite
+
+With `NeoClrBundleRoot` set to the SDK bundle directory, build the compiler plugin once. From the repository root, build and list the [discovery worker](../../benchmarks/framework/Discovery.rvnproj):
+
+```sh
+dotnet build tools/benchmarking/Neo.Benchmarking.SourceGenerator
+dotnet "$NeoClrBundleRoot/sdk/tools/rvnc/rvnc.dll" neoclr \
+  --project benchmarks/framework/Discovery.rvnproj \
+  --run "$NeoClrBundleRoot/bin/neoclr" --execution interpreter -- --list
+```
+
+In your Raven project, reference Neo.Benchmarking or include its sources. Import `tools/benchmarking/Neo.Benchmarking.SourceGenerator/Registration.props` using a project-relative path. Mark each benchmark with `[Benchmark]` and register the entire suite once:
+
+```raven
+module Benchmarks.Example
+import System.*
+import Neo.Benchmarking.*
+
+[Benchmark]
+[Arguments(100)]
+[Arguments(1000)]
+func `Sum consecutive integers`(count: int) -> int {
+    var total = 0
+    for value in 0..count {
+        total += value
+    }
+    if total != count * (count - 1) / 2 {
+        Panic("Unexpected sum")
+    }
+    return 1
+}
+
+func Main(arguments: string[]) {
+    let suite = BenchmarkSuite()
+    RegisterDiscoveredBenchmarks(suite)
+    suite.Run(arguments)
+}
+```
+
+Use `NeoBenchmarkingGeneratorPath` for a plugin built at a different location. To compile an existing metadata-generated registry instead, set `NeoClrBenchmarkRegistry` to its absolute Raven source path. Both workflows use the same selectors and accept additional manual registrations.
+
 ## Prepare and run
 
-The current preparation adapter requires a passing macOS HTTP recipe and matching
+The [execution benchmark](../../benchmarks/execution/README.md) prepares interpreter and JIT workers with a release bundle. Add `--mode aot` to an explicit engine selection for a native build on the current host.
+
+The JSON preparation adapter requires a passing macOS HTTP recipe and matching
 Raven compiler; it does not bootstrap the toolchain or qualify Windows automatically.
 The following uses the same project-local inputs as the recorded validation:
 
@@ -68,15 +128,12 @@ unknown selector or changed hashed input fails the run. The runner retains failu
 information rather than turning it into a valid sample. Each case/mode/round gets
 an isolated worker; mode order rotates. Benchmark jobs are not test scheduling jobs.
 
-The current worker is synchronous. Typed-object/collection JSON workloads, internal
-monotonic timing, async operations, lifecycle/reset hooks and diagnostics remain
-incremental work. Migrate workloads as needed. Existing timings are exploratory;
-functional framework checks do not establish performance rankings.
+An asynchronous benchmark returns `Task<int>` with success token `1`. Call
+`RegisterDiscoveredBenchmarks(suite)` and `await suite.RunAsync(arguments)`.
+Synchronous and asynchronous benchmarks can share a suite. Each sample waits
+for the full operation and checks its result. The host can also time entire
+processes and fixed batches through the existing worker protocol.
 
-The [scheduler baseline](../../benchmarks/scheduler/README.md) uses a dedicated async
-worker over the same external protocol. General async attribute discovery/lifecycle
-support is still unimplemented; this worker does not change the synchronous API.
-
-The scheduler preparation adapter also accepts `--registrations` for the
-[direct versus captured continuation comparison](../../benchmarks/scheduler/registrations.md).
-It uses two dedicated async cases in one assembly, without expanding attribute APIs.
+The [scheduler workloads](../../benchmarks/scheduler/README.md) measure completed
+and pending awaits and direct versus captured registrations. The
+[PostgreSQL workloads](../../benchmarks/postgresql/README.md) use a live external server.

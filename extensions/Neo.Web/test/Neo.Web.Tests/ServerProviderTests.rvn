@@ -11,7 +11,7 @@ import Neo.DependencyInjection.*
 import Neo.Web.*
 import Neo.Web.HttpContext
 import System.Web.Http.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 class InProcessEndpoint {
     val Tracker = Counts()

@@ -4,7 +4,7 @@ import System.*
 import System.Collections.*
 import System.Result.*
 import System.Optional.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `Index preserves direction and resolves end boundaries`() -> Result<unit, TestFailure> {

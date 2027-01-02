@@ -677,7 +677,7 @@ def main():
               ROOT / 'scripts/runtime-test-projects.json',
               *[p for name in TEST_PROJECTS for p in suite_directory(name).rglob('*')
                 if p.suffix in ('.rvn', '.rvnproj') and not {'bin', 'obj'}.intersection(p.parts)],
-              *sorted((ROOT / 'tools/testing/NeoCLR.Testing').rglob('*.rvn')),
+              *sorted((ROOT / 'tools/testing/Neo.Testing').rglob('*.rvn')),
               *sorted((ROOT / 'extensions/Neo.UI').glob('*.rvn')),
               *sorted(suite_directory('localization').rglob('*.json')),
               *sorted((ROOT / 'docs/experiments/dependency-injection/sample').glob('*.rvn')),
@@ -691,6 +691,9 @@ def main():
     validation_spec.loader.exec_module(validation)
     relationship_names = ['NeoClr.RuntimeTests.Arrays preserve element identity', 'NeoClr.RuntimeTests.Closed generic types remain distinct', 'NeoClr.RuntimeTests.Type identity and assignment direction', 'NeoClr.RuntimeTests.Boxing and instance checks reject null', 'NeoClr.RuntimeTests.Interface assignment includes inherited contracts', 'NeoClr.RuntimeTests.Subclass checks are strict and exclude interfaces']
     ui_names = [
+        'Neo.UI.Tests.Button property changes update revisions and pointer interaction',
+        'Neo.UI.Tests.Custom boolean properties register once and store values per control',
+        'Neo.UI.Tests.Drawing surfaces and text blocks inherit control defaults',
         'Neo.UI.Tests.Clearing a local value restores the default on only that control',
         'Neo.UI.Tests.Button visual states follow capture and restore base colors',
         'Neo.UI.Tests.A button cancels a press when disabled before release',
@@ -1061,7 +1064,7 @@ unsafe extern func Identity(buffer: Ptr<int>) -> Ptr<int>;
                 'discovery-contract': [(['--id', '21:TestDiscoveryContract21:NeoClr.DiscoveryTests45:NeoClr.DiscoveryTests.D preserves café. 世界 😀()'], 0, 'PASS NeoClr.DiscoveryTests.D preserves café. 世界 😀\nTests: 1, passed: 1, failed: 0, skipped: 0\n'), (['--filter', 'café. 世界 😀'], 0, 'PASS NeoClr.DiscoveryTests.D preserves café. 世界 😀\nTests: 1, passed: 1, failed: 0, skipped: 0\n'), (['--category', 'fast'], 0, 'PASS first discovered test\nPASS NeoClr.DiscoveryTests.E adds integers(2, 3, 5)\nPASS NeoClr.DiscoveryTests.E adds integers(5, 6, 11)\nTests: 3, passed: 3, failed: 0, skipped: 0\n'),
                                        (['--category', 'data'], 0, 'PASS NeoClr.DiscoveryTests.F accepts data rows/NeoClr.DiscoveryTests.Inputs with spaces. λ[0]\nPASS NeoClr.DiscoveryTests.F accepts data rows/NeoClr.DiscoveryTests.Inputs with spaces. λ[1]\nTests: 2, passed: 2, failed: 0, skipped: 0\n'),
                                        (['--category', 'FAST'], 2, 'ERROR No tests matched the selection\n'),
-                                       (['--category', ''], 2, 'ERROR Expected --filter <text>, --id <id> or --category <name>\n'), (['--filter', 'Inputs with spaces. λ[1]'], 0, 'PASS NeoClr.DiscoveryTests.F accepts data rows/NeoClr.DiscoveryTests.Inputs with spaces. λ[1]\nTests: 1, passed: 1, failed: 0, skipped: 0\n'), (['--filter', 'E adds integers(2, 3, 5)'], 0, 'PASS NeoClr.DiscoveryTests.E adds integers(2, 3, 5)\nTests: 1, passed: 1, failed: 0, skipped: 0\n'), (['--id', 'manual'], 0, 'PASS manually registered companion\nTests: 1, passed: 1, failed: 0, skipped: 0\n'),
+                                       (['--category', ''], 2, 'ERROR Expected [--list | --junit <path>] [--filter <text> | --id <id>] [--category <name>] [--trait <key=value>]\n'), (['--filter', 'Inputs with spaces. λ[1]'], 0, 'PASS NeoClr.DiscoveryTests.F accepts data rows/NeoClr.DiscoveryTests.Inputs with spaces. λ[1]\nTests: 1, passed: 1, failed: 0, skipped: 0\n'), (['--filter', 'E adds integers(2, 3, 5)'], 0, 'PASS NeoClr.DiscoveryTests.E adds integers(2, 3, 5)\nTests: 1, passed: 1, failed: 0, skipped: 0\n'), (['--id', 'manual'], 0, 'PASS manually registered companion\nTests: 1, passed: 1, failed: 0, skipped: 0\n'),
                                        (['--filter', 'after discovered'], 0, 'PASS after discovered failure\nTests: 1, passed: 1, failed: 0, skipped: 0\n')],
                 'runner-contract': [
                     (['--entry-probe', '', 'two words', 'Räven ☕ 😀', 'quote"slash\\', '--id'], 0, 'PASS entry arguments preserve text\nTests: 1, passed: 1, failed: 0, skipped: 0\n'),
@@ -1070,11 +1073,11 @@ unsafe extern func Identity(buffer: Ptr<int>) -> Ptr<int>;
                     (['--id', 'runner.skipped'], 0, 'SKIP intentional skip: contract probe\nTests: 1, passed: 0, failed: 0, skipped: 1\n'),
                     (['--filter', 'failure'], 1, 'PASS before failure\nFAIL intentional assertion failure: Expected 1, actual 2\nPASS after failure\nTests: 3, passed: 2, failed: 1, skipped: 0\n'),
                     (['--filter', 'RUNNER'], 2, 'ERROR No tests matched the selection\n'),
-                    (['--filter'], 2, 'ERROR Expected --filter <text>, --id <id> or --category <name>\n'),
-                    (['--filter', ''], 2, 'ERROR Expected --filter <text>, --id <id> or --category <name>\n'),
-                    (['--unknown', 'after'], 2, 'ERROR Expected --filter <text>, --id <id> or --category <name>\n'),
-                    (['--jit-managed', '--jit-run', '--target', '--jit-entry-argument'], 2, 'ERROR Expected --filter <text>, --id <id> or --category <name>\n'),
-                    (['--id', 'runner.after', '--filter', 'after'], 2, 'ERROR Expected --filter <text>, --id <id> or --category <name>\n'),
+                    (['--filter'], 2, 'ERROR Expected [--list | --junit <path>] [--filter <text> | --id <id>] [--category <name>] [--trait <key=value>]\n'),
+                    (['--filter', ''], 2, 'ERROR Expected [--list | --junit <path>] [--filter <text> | --id <id>] [--category <name>] [--trait <key=value>]\n'),
+                    (['--unknown', 'after'], 2, 'ERROR Expected [--list | --junit <path>] [--filter <text> | --id <id>] [--category <name>] [--trait <key=value>]\n'),
+                    (['--jit-managed', '--jit-run', '--target', '--jit-entry-argument'], 2, 'ERROR Expected [--list | --junit <path>] [--filter <text> | --id <id>] [--category <name>] [--trait <key=value>]\n'),
+                    (['--id', 'runner.after', '--filter', 'after'], 2, 'ERROR Expected [--list | --junit <path>] [--filter <text> | --id <id>] [--category <name>] [--trait <key=value>]\n'),
                 ],
             }.get(name, [])
             for arguments, selected_exit, selected_stdout in selections:

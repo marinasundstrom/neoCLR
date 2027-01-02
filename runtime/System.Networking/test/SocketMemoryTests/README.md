@@ -2,7 +2,7 @@
 
 Run `python3 runtime/System.Networking/test/SocketMemoryTests/verify.py --bundle target/socket-memory-final-bundle/bundle --output target/socket-memory-consumer`.
 
-One named async `NeoClr.Testing` case opens a bounded loopback pair and qualifies the production
+One named async `Neo.Testing` case opens a bounded loopback pair and qualifies the production
 Memory/ReadOnlyMemory API in interpreter/JIT/AOT: nonzero windows and sentinels, send
 snapshot stability after alias mutation, GC during pending receives, sole-owner
 receive buffers, default/end-position empty windows, deadlines, cancellation

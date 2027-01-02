@@ -36,6 +36,7 @@ try:
     lib = bundle / 'lib'
     interpreted = [str(runtime), 'run', str(build / 'app.dll'), '--system', str(lib / 'System.runtime.neox'),
                    '--object-root', str(lib / 'System.Runtime.dll'), '--module', str(lib / 'System.Runtime.dll')]
+    interpreted += ['--module', str(build / 'modules/Neo.Testing.dll')]
     commands = {
         'native': [str(build / ('app' + exe))],
         'interpreter': [*interpreted, '--execution', 'interpreter', '--instructions', '100000000'],
@@ -46,7 +47,7 @@ try:
         cwd.mkdir()
         result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=180)
         report['cases'][mode] = dict(command=command, returncode=result.returncode, stdout=result.stdout, stderr=result.stderr)
-        assert result.returncode == 0 and result.stdout == 'file append managed contracts: PASS\n', report['cases'][mode]
+        assert result.returncode == 0 and result.stdout.endswith('Tests: 2, passed: 2, failed: 0, skipped: 0\n'), report['cases'][mode]
         assert (cwd / 'append.txt').read_bytes() == 'seed雪\n'.encode()
         assert (cwd / 'created.txt').read_bytes() == b''
         assert not (cwd / 'cancelled.txt').exists() and not (cwd / 'absent.txt').exists()

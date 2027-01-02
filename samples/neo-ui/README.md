@@ -277,7 +277,7 @@ The check constructs the merged window, exercises its generated click binding an
 
 ### Headless control tests
 
-From the repository root, run the discovered NeoClr.Testing suite with a matching development bundle. Use a fresh output directory for each run. These tests run without AppKit, Skia or a display.
+From the repository root, run the discovered Neo.Testing suite with a matching development bundle. Use a fresh output directory for each run. These tests run without AppKit, Skia or a display.
 
 ```sh
 python3 scripts/test-runtime-library.py --bundle "$NeoClrBundleRoot" \

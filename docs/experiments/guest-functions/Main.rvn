@@ -1,6 +1,6 @@
 module Example.Tests {
     import System.*
-    import NeoClr.Testing.*
+    import Neo.Testing.*
 
     [Test("discovered description")]
     func Discovered(value: int) -> int {
@@ -28,7 +28,7 @@ module Example.Runner {
     import System.Runtime.*
     import System.Introspection.*
     import System.Optional.*
-    import NeoClr.Testing.*
+    import Neo.Testing.*
 
     func Main() -> int {
         var found = 0

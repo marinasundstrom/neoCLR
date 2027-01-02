@@ -3,7 +3,7 @@ module NeoClr.WebTests
 import System.*
 import System.Result.*
 import Neo.Web.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func GroupRegistrationClosed(result: Result<RouteGroup, RouteGroupRegistrationError>) -> bool {
     if let Failure(error) = result { return error is EndpointRegistrationClosedError }

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from zipfile import ZipFile
 
 
@@ -41,6 +42,7 @@ shutil.copytree(args.compiler, bundle / "sdk/tools/rvnc",
                 ignore=shutil.ignore_patterns("*.runtimeconfig.dev.json"))
 for name in ("neo", "neoclr", "neoclr-codegen"):
     shutil.copy2(args.bin / name, bundle / "bin" / name)
+subprocess.run([sys.executable, Path(__file__).with_name("stage-framework-tools.py"), bundle], check=True)
 evidence = json.loads((args.framework / "build-evidence.json").read_text())
 revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
 if evidence["sourceRevision"] != revision:

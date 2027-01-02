@@ -8,7 +8,7 @@ import System.Concurrency.Tasks.*
 import System.Concurrency.*
 import System.Result.*
 import System.Text.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 // Streams expose Close, not Disposable; these ownership tests close explicitly.
 // One byte at a time deliberately splits multibyte UTF-8 characters.

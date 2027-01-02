@@ -1,5 +1,7 @@
 # API reference maintenance
 
+The Neo Framework snapshot includes the compiled [Neo.Testing](/docs/api/Neo/Testing/) and [Neo.Benchmarking](/docs/api/Neo/Benchmarking/) libraries. The [testing guide](testing.md) covers generated registration and the [benchmarking guide](benchmarking.md) covers execution modes. Source-included projects and library references share the same definitions.
+
 `FileInputStream.GetOpenMetadata()` returns a `FileReadMetadata` snapshot with the
 byte length and UTC modification instant observed at open. `HttpFileValidators`
 uses this metadata for conditional GET and HEAD. See the [static file contract](neo-web.md#static-files-development). The native snapshot includes both type pages and their members. The refresh preserves existing hand-reviewed signatures elsewhere in the reference.
@@ -1640,7 +1642,7 @@ claim. Primitive bootstrap pruning is separate from this complete API reference.
 
 ### Test framework source surface (2026-10-10)
 
-`NeoClr.Testing.TestAttribute` belongs to the source-included test framework, not
+`Neo.Testing.TestAttribute` belongs to the source-included test framework, not
 System.Runtime/CoreProbe. It is therefore outside the guest RavenDoc type selection;
 [the linked manual reference](testing.md) covers both constructors, Description,
 discovery errors/limits, and the existing assembly-internal runner contract.
@@ -1865,7 +1867,7 @@ slice; the internal SpecialNameAttribute exists only in the aggregate C# facade.
 
 ## Independent testing and benchmarking tooling (2026-10-11)
 
-The source-included NeoClr.Testing and NeoClr.Benchmarking projects are not members
+The source-included Neo.Testing and Neo.Benchmarking projects are not members
 of the distributed runtime reference assembly. Their manual references are
 [testing](testing.md) and [benchmarking](benchmarking.md), linked from the API index.
 They cover public attribute constructors and the assembly-internal suite/runner

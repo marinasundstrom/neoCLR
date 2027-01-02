@@ -3,7 +3,7 @@ module NeoClr.RuntimeTests
 import System.*
 import System.Result.*
 import System.Optional.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `SByte parsing preserves values and reports overflow`() -> Result<unit, TestFailure> {

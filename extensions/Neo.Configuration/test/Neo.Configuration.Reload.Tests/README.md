@@ -1,6 +1,6 @@
 # Configuration reload lifecycle test
 
-One named NeoClr.Testing case preserves the combined opt-in JSON reload lifecycle:
+One named Neo.Testing case preserves the combined opt-in JSON reload lifecycle:
 live DI/section reads, unchanged non-reloading configuration, malformed input
 retaining valid data and exposing an error, atomic replacement clearing that error,
 required-file deletion retaining data, optional-file creation/deletion, and disposal

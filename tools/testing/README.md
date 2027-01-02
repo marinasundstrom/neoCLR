@@ -1,7 +1,7 @@
 # neoCLR testing project (development)
 
-The testing project supplies Raven assertions, test discovery and serial execution.
-It is source-included repository tooling today, not a released test SDK. It has no
+Use Neo.Testing to verify observable behavior in Raven projects on neoCLR. It provides assertions, test discovery and serial execution.
+It can be referenced as a Neo Framework project or source-included. It has no
 benchmark project dependency. Its API direction follows TUnit; features are added
 when required, without promising full TUnit compatibility.
 
@@ -9,11 +9,12 @@ when required, without promising full TUnit compatibility.
 
 | Component | Owner and contract |
 | --- | --- |
-| Raven library | [`tools/testing/NeoCLR.Testing`](../../tools/testing/NeoCLR.Testing): assertions, result reports, suite and runner |
-| Discovery | [`NeoCLR.TestDiscovery`](NeoCLR.TestDiscovery): native metadata inspection and typed registration generation |
+| Raven library | [`tools/testing/Neo.Testing`](../../tools/testing/Neo.Testing): assertions, result reports, suite and runner |
+| Compiler source generator | [Neo.Testing.SourceGenerator](Neo.Testing.SourceGenerator) discovers attributed module functions and emits their typed registrations in the same build |
+| Metadata discovery | [`NeoCLR.TestDiscovery`](NeoCLR.TestDiscovery): native metadata inspection and typed registration generation |
 | Repository harness | [`scripts/test-runtime-library.py`](../../scripts/test-runtime-library.py): build and validate named suites in selected modes |
 | API reference | [Testing APIs](../../api-docs/testing.md), published on the site at `/docs/testing.html` |
-| Examples and evidence | [Runtime tests](../../runtime/raven/tests/README.md), including data and category contracts |
+| Examples and evidence | [Runtime tests](../../runtime/legacy/raven/tests/README.md), including data and category contracts |
 
 Use `[Test]` with a descriptive backtick identifier when stating behavior, for
 example ``func `ArrayList copy has independent storage`()``. Traditional names remain
@@ -56,9 +57,20 @@ metadata registration, checks unchanged inputs and saves `report.json` plus logs
 Intentional failure fixtures are successful harness checks only when they match.
 Use a fresh output directory. Native builds need the platform's supported C toolchain.
 
-For a new source-included test project, follow
-[`discovery-contract/Tests.rvnproj`](../../runtime/System.Runtime/test/TestDiscoveryContract/TestDiscoveryContract.rvnproj):
-include Assertions, TestSuite, TestAttribute and `$(NeoClrTestRegistry)`. Generate
+## Compiler source generation
+
+Build the host plugin once against the compiler used by your SDK. Run from the repository root with `NeoClrBundleRoot` set to the bundle directory.
+
+```sh
+dotnet build tools/testing/Neo.Testing.SourceGenerator
+dotnet "$NeoClrBundleRoot/sdk/tools/rvnc/rvnc.dll" neoclr --project runtime/System.Data/test/XmlSerializerTests/XmlSerializerTests.rvnproj
+```
+
+Reference the Neo.Testing library or include its sources, import `tools/testing/Neo.Testing.SourceGenerator/Registration.props` using a project-relative path, and call `RegisterDiscoveredTests(suite)` in Main. Each new `[Test]` function gets a deterministic ID automatically. An optional `[Test(Id: "xml.xpath")]` preserves a pre-existing selector. The generator supports backtick identifiers, descriptions, categories, inline arguments and array providers. Raven type-checks the generated callbacks. Set `NeoTestingGeneratorPath` to use a plugin DLL at another location.
+
+## Two-pass metadata discovery
+
+For an explicit registry and JSON inventory, use the same project with the metadata tool. Generate
 that file with:
 
 ```sh
@@ -75,9 +87,11 @@ A project's `Main(arguments: string[]) -> int` creates a suite, calls
 
 ## Guest runner selection and results
 
-A built test executable accepts no arguments (all cases), `--filter <substring>`,
-`--id <exact-id>`, or `--category <exact-category>`. Selectors are case-sensitive;
-choose one selector per run. Runtime CLI launches use `--` before guest arguments;
+A built test executable accepts no arguments to run every case. Select by
+`--filter <substring>` or `--id <exact-id>`, optionally combined with an exact
+`--category <name>` and `--trait <key=value>`. All supplied conditions must match.
+Add `--list` to inspect the selection or `--junit <path>` to export the results.
+Runtime CLI launches use `--` before guest arguments;
 standalone native executables receive them directly.
 
 The console reporter prints PASS/FAIL/SKIP and totals. Exit codes are 0 for success,
@@ -89,8 +103,8 @@ terminal. Reports carry individual case IDs, names and outcomes.
 ## Scope and next work
 
 The current contract supports module functions, synchronous result-based tests,
-inline scalars and typed array sources. Async tests, class fixtures, lifecycle hooks,
-parallel execution and source generators remain gaps. See the
-[parallelism proposal](../../runtime/raven/tests/README.md#parallel-execution-and-class-grouping--proposal-2026-10-11).
+inline scalars and typed array sources. Async tests, class fixtures, lifecycle hooks
+and parallel execution remain gaps. See the
+[parallelism proposal](../../runtime/legacy/raven/tests/README.md#parallel-execution-and-class-grouping--proposal-2026-10-11).
 Categories select cases and never imply scheduling constraints. Migrate existing
 program-style tests incrementally when that work benefits from the framework.

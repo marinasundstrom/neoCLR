@@ -33,7 +33,8 @@ def steps(bundle, output, rounds):
     def command(script, *args):
         return [sys.executable, str(ROOT / script), *map(str, args)]
     return [
-        ('prepare', command('benchmarks/execution/prepare.py', '--bundle', bundle, '--output', execution), manifest, False),
+        ('prepare', command('benchmarks/execution/prepare.py', '--bundle', bundle, '--output', execution,
+                            '--mode', 'interpreter', '--mode', 'jit', '--mode', 'aot'), manifest, False),
         ('execution', command('benchmarks/framework/runner.py', '--manifest', manifest, '--output', execution / 'results.json', '--rounds', rounds, '--warmups', 2, '--operations', 16, '--timeout', 300), execution / 'results.json', True),
         ('cpu-native', command('benchmarks/framework/runner.py', '--manifest', manifest, '--output', execution / 'cpu-native-longer.json', '--filter', 'cpu.sum', '--mode', 'jit', '--mode', 'aot', '--rounds', rounds, '--warmups', 20, '--operations', 10000, '--timeout', 300), execution / 'cpu-native-longer.json', True),
         *[(f'http-{workload}', command('benchmarks/http-server/benchmark.py', '--bundle', bundle, '--output', output / f'http-{workload}', '--workload', workload, '--rounds', rounds), output / f'http-{workload}/results.json', True) for workload in ('plain', 'json')],

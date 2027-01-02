@@ -37,7 +37,7 @@ def main():
             folder = out/name
             folder.mkdir()
             source = folder/'Input.rvn'
-            source.write_text('module DiscoveryValidation\nimport System.*\nimport NeoClr.Benchmarking.*\n'+body+'\nfunc Main() { }\n')
+            source.write_text('module DiscoveryValidation\nimport System.*\nimport Neo.Benchmarking.*\n'+body+'\nfunc Main() { }\n')
             registry = folder/'Registry.rvn'
             manifest = folder/'benchmarks.json'
             artifact = folder/'app.dll'

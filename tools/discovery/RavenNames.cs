@@ -20,6 +20,7 @@ internal static class RavenNames
             result.Append(character switch
             {
                 '\\' => "\\\\",
+                '$' => "\\$",
                 '"' => "\\\"",
                 '\r' => "\\r",
                 '\n' => "\\n",

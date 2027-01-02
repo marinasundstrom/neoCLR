@@ -2,39 +2,61 @@ import System.*
 import System.Caching.*
 import System.Collections.*
 import System.Optional.*
+import System.Result.*
+import Neo.Testing.*
 
 class Collisions : EqualityComparer<int> {
     func Equals(left: int, right: int) -> bool => left == right
     func GetHashCode(value: int) -> int => value % 2
 }
 
-func Main() {
+[Test]
+[Category("caching")]
+func `Cache entries can be replaced, invalidated once and refilled`() -> Result<unit, TestFailure> {
     let cache: KeyedCache<string, int> = MemoryCache<string, int>()
-    if cache.Find("page") is not None { Panic("Expected a miss") }
+    if cache.Find("page") is not None { return Failure(TestFailure("Expected a miss", "", "")) }
     cache.Set("page", 0)
-    if cache.Find("page") is not Some(0) { Panic("Default value was lost") }
+    if cache.Find("page") is not Some(0) { return Failure(TestFailure("Default value was lost", "", "")) }
     cache.Set("page", 7)
-    if cache.Find("page") is not Some(7) { Panic("Replacement failed") }
-    if !cache.Invalidate("page") || cache.Invalidate("page") { Panic("Invalidation must report removal once") }
+    if cache.Find("page") is not Some(7) { return Failure(TestFailure("Replacement failed", "", "")) }
+    if !cache.Invalidate("page") || cache.Invalidate("page") { return Failure(TestFailure("Invalidation must report removal once", "", "")) }
     cache.Set("page", 8)
-    if cache.Find("page") is not Some(8) { Panic("Refill failed") }
+    if cache.Find("page") is not Some(8) { return Failure(TestFailure("Refill failed", "", "")) }
 
+    return Ok(())
+}
+
+[Test]
+[Category("collections")]
+func `Removing colliding map keys preserves survivors and earlier key snapshots`() -> Result<unit, TestFailure> {
     let map = HashMap<int, int>(Collisions())
     for i in 0..20 { map.Set(i, i + 1) }
     let before = map.Keys
     let removed: int[] = [19, 0, 3, 10, 8, 18, 12, 4]
     for key in removed {
-        if !map.Remove(key) || map.ContainsKey(key) { Panic("Bucket chain removal failed") }
+        if !map.Remove(key) || map.ContainsKey(key) { return Failure(TestFailure("Bucket chain removal failed", "", "")) }
     }
-    if map.Keys.Count != 12 || before.Count != 20 { Panic("Invalid key snapshot") }
+    if map.Keys.Count != 12 || before.Count != 20 { return Failure(TestFailure("Invalid key snapshot", "", "")) }
     for i in 0..20 {
         var present = true
         for key in removed { if key == i { present = false } }
-        if present && map.Find(i)! != i + 1 { Panic("Moved entry lost") }
+        if present && map.Find(i)! != i + 1 { return Failure(TestFailure("Moved entry lost", "", "")) }
     }
+    return Ok(())
+}
+
+[Test]
+[Category("caching")]
+func `Ordinal cache keys distinguish composed and decomposed text`() -> Result<unit, TestFailure> {
     let ordinal = MemoryCache<string, int>(StringComparer.Ordinal)
     ordinal.Set("Café", 1)
     ordinal.Set("Café", 2)
-    if !ordinal.Invalidate("Café") || ordinal.Find("Café") is not Some(2) { Panic("Key equality changed") }
-    Console.WriteLine("Keyed cache checks passed")
+    if !ordinal.Invalidate("Café") || ordinal.Find("Café") is not Some(2) { return Failure(TestFailure("Key equality changed", "", "")) }
+    return Ok(())
+}
+
+func Main(arguments: string[]) -> int {
+    let suite = TestSuite()
+    RegisterDiscoveredTests(suite)
+    return TestRunner.Run(suite, arguments)
 }

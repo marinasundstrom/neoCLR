@@ -5,7 +5,7 @@ import System.Result.*
 import System.Concurrency.Tasks.*
 import Neo.Web.*
 import Neo.Web.Http.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 alias Http = Neo.Web.Http
 alias TextOk = Neo.Web.Http.Ok<string>

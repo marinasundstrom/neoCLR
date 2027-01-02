@@ -3,7 +3,7 @@ module NeoClr.RuntimeTests
 import System.*
 import System.IO.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `Console memory windows preserve bytes flush and closed state`() -> Result<unit, TestFailure> {

@@ -1,7 +1,7 @@
 module Benchmarks.Discovery
 
 import System.*
-import NeoClr.Benchmarking.*
+import Neo.Benchmarking.*
 
 [Benchmark]
 func `Sum a sequence of integers`() -> int {
@@ -52,5 +52,12 @@ func `Accept source rows`(value: int) -> int {
     if value != 3 {
         if value != 7 { Panic("Wrong source argument") }
     }
+    return 1
+}
+
+[Benchmark]
+[Arguments("\$price")]
+func `Read a literal $value`(value: string) -> int {
+    if value != "\$price" { Panic("String argument changed") }
     return 1
 }

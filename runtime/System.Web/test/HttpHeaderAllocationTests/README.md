@@ -1,6 +1,6 @@
 # HTTP header allocation tests
 
-Three named NeoClr.Testing cases check warmed header lookup and cached views,
+Three named Neo.Testing cases check warmed header lookup and cached views,
 lazy entry materialization on real parsed request/response headers, and response
 configuration that retains headers when content has no media type.
 

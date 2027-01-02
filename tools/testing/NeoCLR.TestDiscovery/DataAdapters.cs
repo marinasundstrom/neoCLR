@@ -7,7 +7,7 @@ internal static class DataAdapters
 {
     internal record Registration(string Suffix, string Callback, string? Provider = null, string? ProviderReference = null);
     internal static List<Registration> Read(MethodDefinition definition, MethodInfo method,
-        AssemblyDefinition snapshot, MetadataLoadContext context, string scope, string sourceAttribute)
+        AssemblyDefinition snapshot, MetadataLoadContext context, AssemblyInfo framework, string scope, string sourceAttribute)
     {
         var rows = new List<Registration>();
         var parameters = method.GetParameters();
@@ -15,7 +15,7 @@ internal static class DataAdapters
                      a.AttributeType.Name is "ArgumentsAttribute" || a.AttributeType.Namespace == scope && a.AttributeType.Name == sourceAttribute))
         {
             var type = context.Resolve(data.AttributeType);
-            var own = context.Resolve(snapshot.Identity).GetTypes().Single(t => t.FullName == scope + "." + data.AttributeType.Name);
+            var own = framework.GetTypes().Single(t => t.FullName == scope + "." + data.AttributeType.Name);
             if (!ReferenceEquals(type, own)) continue;
             if (data.GetNamedArguments().Count != 0) throw new InvalidDataException("Data attributes do not support named arguments yet");
             var values = data.GetArguments();

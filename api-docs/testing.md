@@ -2,10 +2,7 @@
 
 <a id="raven-testing-helpers-development"></a>
 
-`NeoClr.Testing` is a source-included repository test framework, not a released
-System.Runtime assembly or an installed test SDK. Include the framework Raven
-sources from `tools/testing/NeoCLR.Testing`. These types are outside the guest
-CoreProbe/RavenDoc selection; this manual reference covers that separate surface.
+The [Neo.Testing API](/docs/api/Neo/Testing/) provides assertions, serial test execution and reports. Reference the `Neo.Testing` project under `extensions/Neo.Testing/src` or include its Raven sources in your test project. The compiler source generator is a separate host dependency.
 
 ## TestAttribute
 
@@ -15,6 +12,7 @@ public class TestAttribute : Attribute {
     init()
     init(description: string)
     var Description: string { get; set; }
+    var Id: string { get; set; }
 }
 ```
 
@@ -54,6 +52,9 @@ named form, analogous to NUnit's Description property.
 
 ## Discovery and registration
 
+`Neo.Testing.SourceGenerator` implements Raven’s compiler generator interface. Import its `Registration.props` into a Raven project and call `RegisterDiscoveredTests(suite: TestSuite)` once. Mark each module function with `[Test]`. The compiler generates typed calls in ordinal name order, including inline and provider rows. `Id` is optional. When supplied it must be nonempty and unique after row expansion. Use it to keep a selector stable across renames. [Build and project setup](https://github.com/marinasundstrom/neoCLR/tree/main/tools/testing#compiler-source-generation)
+
+
 The host `NeoCLR.TestDiscovery` tool accepts a native test assembly, output registry
 path, output JSON manifest path and explicit dependency files. It resolves exact
 metadata identities through neoCLR introspection. It does not load executable code
@@ -62,7 +63,7 @@ IDs and an empty discovered set fail with exit code 2. Failure diagnostics ident
 the declaration when its signature is available.
 
 Supported tests are public/internal, nongeneric module functions
-returning exactly `System.Result<System.Void, NeoClr.Testing.TestFailure>` from the
+returning exactly `System.Result<System.Void, Neo.Testing.TestFailure>` from the
 selected runtime/test catalogs. Other attributed declarations fail rather than
 being ignored. Development discovery accepts Unicode and spaced function names,
 including Raven backtick identifiers. Generated references quote namespace
@@ -81,7 +82,7 @@ This is not a compiler source-generator API.
 
 ## Runner contract
 
-These source-included helpers are currently assembly-internal:
+The runner exposes the following APIs.
 
 - `TestSuite.Add(id: string, name: string, body: () -> Result<unit, TestFailure>)`
   registers an executable case. `Skip(id, name, reason)` registers a skipped case.
@@ -94,11 +95,52 @@ These source-included helpers are currently assembly-internal:
   is 0 for successful runs, 1 for test failures, and 2 for configuration errors.
 - `TestOutcome` has Passed, Failed(TestFailure) and Skipped(string) cases.
   `TestExecution` carries Id, Name and Outcome.
-- `Assert.Equal` supports int and string; `Assert.True` accepts a Boolean and a
-  message. Both return `Result<unit, TestFailure>`. Propagate or return failures.
-  TestFailure has Message, Expected and Actual string properties.
+- `Assert.True(condition, message)` and `Assert.False(condition, message)` check Boolean conditions.
+- `Assert.Equal(expected, actual)` and `Assert.NotEqual(unexpected, actual)` accept
+  `bool`, `int`, `long` and `string` values.
+- `Assert.Contains(substring, actual)` and `Assert.DoesNotContain(substring, actual)`
+  use ordinal, case-sensitive string matching.
+- `Assert.SequenceEqual(expected, actual)` compares two byte arrays in order. A failure
+  identifies a length difference or the first mismatching index. Expected and Actual
+  contain the lengths or decimal byte values.
+- `Assert.Same(expected, actual)` and `Assert.NotSame(unexpected, actual)` compare object identity, including null references.
+- `Assert.ApproximatelyEqual(expected, actual, tolerance)` accepts doubles and an inclusive, finite, nonnegative absolute tolerance. Equal infinities pass. Any NaN operand fails.
+- `Assert.InRange(actual, minimum, maximum)` checks inclusive 64-bit integer bounds.
+  An inverted range fails with both supplied bounds.
+- `Assert.Empty(items)` and `Assert.Single(items)` check the length of a Raven array.
+- `Assert.IsSome(value)` and `Assert.IsNone(value)` check an `Optional<T>`.
+  `Assert.IsOk(value)` and `Assert.IsFailure(value)` check a `Result<T, E>`.
+  Use a Raven case pattern when the test also needs to inspect a payload.
+- Assertions return `Result<unit, TestFailure>`. Use `?` or return the result to
+  propagate a failure. `TestFailure` provides Message, Expected and Actual strings.
 - `ConsoleReporter.Write(report)` writes human-readable results. Its text is not a
   versioned machine protocol.
+
+### Assertion failure data
+
+A failed assertion returns `Failure(TestFailure)`. The suite stores that value in
+`TestOutcome.Failed`. Read `failure.Kind` to identify the assertion and pattern-match
+`failure.Data` to retrieve its operands. The runner does no reflection or serialization
+of the values under test.
+
+| Assertion | `AssertionData` on failure |
+| --- | --- |
+| Boolean condition or scalar comparison | `Booleans`, `Integers`, `Longs` or `Strings` with both original operands |
+| Ordinal substring check | `Strings(substring, actualText)` |
+| Object identity | `References(expected, actual)` retains both references |
+| Floating-point proximity | `FloatingPoint(expected, actual, tolerance)` |
+| Inclusive range | `Range(minimum, maximum, actual)` |
+| Array count or unequal sequence lengths | `SequenceLengths(expected, actual)` |
+| Equal-length byte arrays | `ByteMismatch(length, index, expected, actual)` for the first difference |
+| Optional or Result case check | `Cases(expected, actual)` with the Raven case names |
+| Custom failure | `Strings(expected, actual)` supplied to the constructor |
+
+For `NotEqual`, the first operand holds the disallowed value. A byte mismatch keeps
+a snapshot of the differing bytes even if the caller later mutates the arrays.
+Existing fixtures can construct `TestFailure(message, expected, actual)`; these
+failures have kind `Custom`. The console uses `Message`. JUnit writes
+`AssertionName` as the failure's `type`, with the expected and actual display values
+in the failure body.
 
 Test IDs use length-prefixed assembly name, logical module name and qualified
 function name followed by `()`. IDs are scoped to the selected assembly; descriptions,
@@ -106,7 +148,7 @@ metadata tokens and assembly versions are excluded. Discovery sorts ordinally by
 qualified function name; manual additions retain their chosen registration order.
 
 See the [complete repository contract and validation](https://github.com/marinasundstrom/neoCLR/blob/main/runtime/legacy/raven/tests/README.md).
-Parallel scheduling, class fixtures and future source generators remain proposals.
+Parallel scheduling and class fixtures remain proposals.
 
 
 <a id="argumentsattribute-and-methoddatasourceattribute-development"></a>
@@ -115,7 +157,7 @@ Parallel scheduling, class fixtures and future source generators remain proposal
 
 Testing follows [TUnit's attribute names](https://tunit.dev/docs/comparison/attributes/).
 Both attributes target methods, allow multiple annotations and accompany `[Test]`.
-They belong to `NeoClr.Testing`; they have no benchmark framework dependency.
+They belong to `Neo.Testing`; they have no benchmark framework dependency.
 
 `ArgumentsAttribute` constructor overloads are `(int)`, `(string)`, `(bool)`,
 `(int, int)`, `(int, int, int)`, `(string, string)`, and `(string, int)`.
@@ -155,9 +197,19 @@ Class/assembly category inheritance is not supported yet.
 copying the array contents. Empty category names produce a registration error.
 The existing three-argument overload registers an untagged test.
 `RunCategory(category: string) -> TestRunReport` selects exact, case-sensitive category
-matches. The CLI spelling is `--category <name>`; choose one of category, substring
-`--filter`, or exact `--id`. Empty input and unmatched selection return configuration
-exit code 2. Execution remains serial; categories are not concurrency constraints.
+matches. Combine `--category <name>` with an exact `--id` or substring
+`--filter`. Empty input and unmatched selections return exit code 2.
+
+### TraitAttribute
+
+Use repeatable `[Trait("feature", "shipping")]` attributes for key/value
+metadata. Generated and metadata-based registrations apply them to every row.
+`--list --category integration --trait feature=shipping` shows their
+intersection without executing tests. Omit `--list` to run it. The first
+equals sign separates a nonempty key and value. Both match exactly and are
+case sensitive. Manual registration accepts category and trait arrays, such
+as `["integration"], ["feature=shipping"]`. `suite.RunTrait(key, value)`
+selects a trait programmatically.
 
 See the [testing project guide](https://github.com/marinasundstrom/neoCLR/blob/main/tools/testing/README.md)
 for build/discovery commands, runner selection and project ownership.
@@ -175,3 +227,25 @@ it cannot represent in generated Raven source. These are source limitations, not
 neoCLR metadata restrictions. Namespace metadata is still interpreted as dotted
 qualification. Flattened qualified-name collisions are rejected as duplicate IDs;
 this change does not introduce a new identity format.
+
+### Async tests and per-case fixtures
+
+Apply `[Test]` to a module function returning `Task<Result<unit, TestFailure>>`.
+Generated registrations bind each test directly, including async methods and data rows.
+Metadata discovery can supply the same typed registrations at build time.
+Register the suite with `RegisterDiscoveredTests(suite)` and return
+`await TestRunner.RunAsync(suite, arguments)` from async Main. A mixed suite
+can contain synchronous and asynchronous cases. ID, name and category filters
+run before the selected body starts. Manual registration uses `AddAsync`.
+
+`suite.SetLifecycle(setup, cleanup)` installs synchronous callbacks around
+each selected, runnable case. Cleanup runs after an awaited assertion failure
+as well as success. For asynchronous resources, await release in the fixture
+before returning the saved test outcome. Shipping’s integration tests demonstrate
+this pattern and keep their original IDs for existing callers.
+
+Use `--list` to print registered IDs and names without running fixtures or
+test bodies. Add `--junit <path>` to a run (including a filtered run) for
+a JUnit XML file with per-case elapsed seconds, expected and actual failure
+values, and skip reasons. The console keeps its existing pass/fail summary.
+Exit codes are 0 for success, 1 for failed assertions and 2 for runner errors.

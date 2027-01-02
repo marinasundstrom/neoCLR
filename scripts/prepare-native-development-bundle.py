@@ -95,6 +95,7 @@ def main():
     (bundle / 'tools').mkdir(exist_ok=True)
     shutil.copy2(helper, bundle / 'tools' / helper.name)
     report['reflectionHelperSha256'] = sha(helper)
+    run([sys.executable, ROOT / 'scripts/stage-framework-tools.py', bundle])
     catalog = json.loads((bundle / 'lib/bundle.json').read_text())
     manifest['modules'] = ['lib/' + name + '.dll' for name in catalog['assemblyNames']]
     manifest['files'] = {p.relative_to(bundle).as_posix(): sha(p) for p in sorted(bundle.rglob('*')) if p.is_file()}

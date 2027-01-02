@@ -4,7 +4,7 @@ import System.*
 import System.Collections.*
 import System.Introspection.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 class MethodOwner<T> {
     func Read(value: T) -> T => value

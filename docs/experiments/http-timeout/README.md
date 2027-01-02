@@ -1,6 +1,6 @@
 # HTTP timeout behavior fixture
 
-Nine named NeoClr.Testing cases preserve the controlled-handler timeout lifecycle:
+Nine named Neo.Testing cases preserve the controlled-handler timeout lifecycle:
 default timeout and acknowledgement, caller cancellation, client disposal, caller
 cancellation after timeout, disabling, completion removing the countdown, independent
 concurrent requests, 96 completed sends releasing timer capacity, and successful
@@ -38,7 +38,7 @@ This changes no HttpClient API, timeout/cancellation semantics or execution-mode
 
 ## Real-socket timeout fixture
 
-Network.rvn now contains two named NeoClr.Testing cases: reporting HttpError.TimedOut
+Network.rvn now contains two named Neo.Testing cases: reporting HttpError.TimedOut
 for a two-second request timeout, and accepting HTTP 200 after a delayed response
 with the timeout disabled. NetworkMain explicitly awaits the selected case and
 reports its completed Result through TestSuite and ConsoleReporter, returning the

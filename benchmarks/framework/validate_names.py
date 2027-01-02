@@ -16,12 +16,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bundle', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--source-generator', action='store_true',
+                        help='Compile worker registrations with the Raven plugin and cross-check metadata discovery')
     args = parser.parse_args()
     bundle, out = args.bundle.resolve(), args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    inputs = [Path(__file__), ROOT / 'tools/discovery/RavenNames.cs',
+    example = ROOT / 'benchmarks/framework/Discovery.rvnproj'
+    inputs = [Path(__file__), example, ROOT / 'tools/discovery/RavenNames.cs',
               *sorted((ROOT / 'tools/benchmarking/NeoCLR.BenchmarkDiscovery').glob('*.cs*')),
               *sorted((ROOT / 'benchmarks/framework').glob('*.rvn'))]
+    generator = ROOT / 'tools/benchmarking/Neo.Benchmarking.SourceGenerator'
+    if args.source_generator:
+        inputs += sorted(generator.glob('*.cs*')) + [generator / 'Registration.props']
     report = dict(passed=False, commands=[], inputs={str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs},
                   bundleManifestSha256=hashlib.sha256((bundle / 'manifest.json').read_bytes()).hexdigest())
     env = dict(os.environ, NeoClrBundleRoot=str(bundle))
@@ -37,17 +43,22 @@ def main():
 
     try:
         registry = out / 'BenchmarkRegistry.rvn'
-        registry.write_text('module NeoClr.Benchmarking\nfunc RegisterDiscoveredBenchmarks(suite: BenchmarkSuite) { }\n')
-        project = ET.Element('Project', Sdk='Microsoft.NET.Sdk')
-        ET.SubElement(project, 'Import', Project='$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props')
-        properties = ET.SubElement(project, 'PropertyGroup')
-        for key, value in dict(TargetFramework='net10.0', OutputType='Exe', AssemblyName='BenchmarkNames', EnableDefaultCompileItems='false').items():
-            ET.SubElement(properties, key).text = value
-        items = ET.SubElement(project, 'ItemGroup')
-        for path in [ROOT / 'benchmarks/framework' / name for name in ('Discovery.rvn', 'Worker.rvn', 'BenchmarkAttribute.rvn')] + [registry]:
-            ET.SubElement(items, 'Compile', Include=str(path))
+        if args.source_generator:
+            env.pop('NeoClrBenchmarkRegistry', None)
+            run(['dotnet', 'build', generator])
+        else:
+            registry.write_text('module Neo.Benchmarking\nfunc RegisterDiscoveredBenchmarks(suite: BenchmarkSuite) { }\n')
+            env['NeoClrBenchmarkRegistry'] = str(registry)
+
+        # Isolate all build outputs while exercising the same imports and sources as the example.
+        project = ET.parse(example)
+        for tag, attribute in [('Import', 'Project'), ('Compile', 'Include')]:
+            for item in project.findall('.//' + tag):
+                path = item.attrib[attribute]
+                if not path.startswith('$('):
+                    item.set(attribute, str((example.parent / path).resolve()))
         project_path = out / 'Benchmarks.rvnproj'
-        ET.ElementTree(project).write(project_path, encoding='unicode')
+        project.write(project_path, encoding='unicode')
         compiler = bundle / 'sdk/tools/rvnc/rvnc.dll'
         stdout = run(['dotnet', compiler, 'neoclr', '--project', project_path])
         artifact = Path(next(line.removeprefix('Native build output: ') for line in stdout.splitlines() if line.startswith('Native build output: ')))
@@ -76,7 +87,8 @@ def main():
         names = ['manual', 'Benchmarks.Discovery.Accept source rows/Benchmarks.Discovery.Inputs with spaces. λ[0]',
                  'Benchmarks.Discovery.Accept source rows/Benchmarks.Discovery.Inputs with spaces. λ[1]',
                  'Benchmarks.Discovery.Add café. 世界 😀(5)', 'Benchmarks.Discovery.Add café. 世界 😀(9)',
-                 'Benchmarks.Discovery.Multiply', 'Benchmarks.Discovery.Sum a sequence of integers']
+                 'Benchmarks.Discovery.Multiply', 'Benchmarks.Discovery.Read a literal $value("$price")',
+                 'Benchmarks.Discovery.Sum a sequence of integers']
         report['cases'] = names
         for mode, command in commands.items():
             if run(command + ['--list']) != 'NEOBENCH/1 CASES\n' + '\n'.join(names) + '\nNEOBENCH/1 END\n':

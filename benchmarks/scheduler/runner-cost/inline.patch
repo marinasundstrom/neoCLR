@@ -1,0 +1,18 @@
+--- a/benchmarks/framework/Worker.rvn
++++ b/benchmarks/framework/Worker.rvn
+@@ -279,8 +279,14 @@
+             Console.WriteLine(overhead)
+             Console.WriteLine(elapsed)
+         } else {
++            // The host times this interval. Await each operation in the current runner frame.
+             Console.WriteLine("NEOBENCH/1 BEGIN")
+-            _ = await MeasureAsync(item, count)
++            var index = 0
++            while index < count {
++                let checksum = await item.InvokeAsync()
++                if checksum != 1 { Panic("Async benchmark correctness check failed") }
++                index += 1
++            }
+             Console.WriteLine("NEOBENCH/1 END")
+             validate()
+             Console.WriteLine(count)

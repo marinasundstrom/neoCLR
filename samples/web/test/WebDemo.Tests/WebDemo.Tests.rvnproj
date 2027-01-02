@@ -8,7 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/WebDemo.Logic/WebDemo.Logic.rvnproj" />
-    <Compile Include="../../../../tools/testing/NeoCLR.Testing/NeoClr/Testing/*.rvn" />
+    <Compile Include="../../../../tools/testing/Neo.Testing/Neo/Testing/*.rvn" />
     <Compile Include="*.rvn" />
   </ItemGroup>
 </Project>

@@ -1,23 +1,37 @@
 #!/usr/bin/env python3
-"""Prepare async PostgreSQL workers from a passing SQL query/AOT qualification recipe."""
+"""Prepare live PostgreSQL benchmarks with the installed SDK or a qualified control."""
 import argparse
 import hashlib
 import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+
+sys.path.insert(0, str(ROOT / 'benchmarks/framework'))
+from prepare_project import prepare
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--recipe', type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--sdk', type=Path, help='Installed SDK with Neo.Benchmarking')
+    source.add_argument('--recipe', type=Path, help='Replay the independent historical batch control')
+    parser.add_argument('--native-profile', help='Also build the SDK worker for this native host profile')
     parser.add_argument('--postgres-port', type=int, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if not 1 <= args.postgres_port <= 65535:
         parser.error('Expected a valid loopback port')
+    if args.sdk:
+        configuration = f'internal static class Configuration {{ static val Port: int => {args.postgres_port} }}\n'
+        prepare(args.sdk, args.output, Path(__file__).with_name('PostgresQueries.rvnproj'),
+                generated={'Configuration.rvn': configuration}, native_profile=args.native_profile)
+        return
+    if args.native_profile:
+        parser.error('--native-profile requires --sdk')
     recipe = json.loads(args.recipe.read_text())
     if not recipe.get('passed'):
         raise ValueError('Passing SQL qualification required')
@@ -32,6 +46,7 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     old = Path(commands['Main-compile'][commands['Main-compile'].index('-o') + 1]).parent
     source = Path(__file__).with_name('Worker.rvn').resolve()
+    control = source.parent / 'controls/QueryWorker.rvn'
     config = out / 'Configuration.rvn'
     config.write_text('internal static class Configuration {\n    static val Port: int => '
                       + str(args.postgres_port) + '\n}\n')
@@ -51,7 +66,7 @@ def main():
             raise RuntimeError(result.stdout + result.stderr)
 
     try:
-        run('compile', replace(commands['Main-compile']) + [str(config)])
+        run('compile', replace(commands['Main-compile']) + [str(control), str(config)])
         run('metadata', replace(commands['metadata']))
         listing = (out / 'Main.neoil').read_text()
         module, _ = json.JSONDecoder().raw_decode(listing[listing.index('{'):])
@@ -78,7 +93,7 @@ def main():
         native = commands['postgres-jit']
         host = native[native.index('@entry') + 1]
         jit += ['--jit-host', host, '--jit-compiler', native[0], '--reflection-roots', str(out / 'reflection.json')]
-        paths = [Path(__file__).resolve(), source, config, args.recipe.resolve(), out / 'main.c',
+        paths = [Path(__file__).resolve(), source, control, config, args.recipe.resolve(), out / 'main.c',
                  out / 'Main.dll', out / 'Main.o', out / 'app', out / 'reflection.json']
         for path in paths:
             report['inputs'][str(path)] = hashlib.sha256(path.read_bytes()).hexdigest()

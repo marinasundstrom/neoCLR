@@ -1,0 +1,12 @@
+// Generated from native metadata. Do not edit.
+module Neo.Testing
+
+import System.*
+
+func RegisterDiscoveredTests(suite: TestSuite) {
+    suite.AddAsync("shipping.forms", "Posting a quote renders localized prices and validation errors", `Posting a quote renders localized prices and validation errors`, ["integration"], ["feature=shipping"])
+    suite.AddAsync("shipping.quote", "The quote handler prices the parcel using the supplied rate service", `The quote handler prices the parcel using the supplied rate service`, ["handler"], ["feature=shipping"])
+    suite.AddAsync("shipping.failures", "The quote handler rejects zero weight before looking up a rate", `The quote handler rejects zero weight before looking up a rate`, ["handler"], ["feature=shipping"])
+    suite.AddAsync("shipping.rates.unavailable", "The quote handler returns 503 when the rate service is unavailable", `The quote handler returns 503 when the rate service is unavailable`, ["handler"], ["feature=shipping"])
+    suite.AddAsync("shipping.form.roundtrip", "The rendered quote form submits a parcel and displays its price", `The rendered quote form submits a parcel and displays its price`, ["integration"], ["feature=shipping"])
+}

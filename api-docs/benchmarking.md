@@ -2,17 +2,14 @@
 
 <a id="raven-benchmark-helpers-development"></a>
 
-`NeoClr.Benchmarking` is source-included repository tooling, not a released runtime
-library or installed benchmark SDK. Its types are outside the runtime reference
-assembly/RavenDoc selection; this manual page covers that independent surface.
-There is no dependency on `NeoClr.Testing`.
+The [Neo.Benchmarking API](/docs/api/Neo/Benchmarking/) provides benchmark attributes and the worker suite. Reference the `Neo.Benchmarking` project under `extensions/Neo.Benchmarking/src` or include its Raven sources. The host runner launches workers on the selected engines.
 
 ## Attributes
 
-All three attributes derive from `System.Attribute` and target methods.
+The discovery attributes derive from `System.Attribute` and target methods.
 
 - `BenchmarkAttribute()` or `BenchmarkAttribute(description: string)` marks an
-  accessible nongeneric module function returning the `int` correctness token.
+  accessible nongeneric module function returning `int` or `Task<int>`. In either case the success token is `1`.
   `Description: string { get; set; }` defaults to empty. Named Description is
   supported. The marker may occur once; it does not alter the qualified selector.
 - Repeatable `ArgumentsAttribute` supplies one complete row per annotation.
@@ -31,14 +28,27 @@ BenchmarkDotNet library dependency is introduced.
 
 ## Discovery and worker
 
+With the `Neo.Benchmarking.SourceGenerator` compiler plugin, call `RegisterDiscoveredBenchmarks(suite: BenchmarkSuite)` once. Every `[Benchmark]` module function in the project contributes its qualified selector and a typed callback. Inline rows and array sources follow the same naming rules as metadata discovery. Registration evaluates each source and captures the individual values before worker warmup. [Project setup and example](https://github.com/marinasundstrom/neoCLR/tree/main/tools/benchmarking#compile-a-benchmark-suite)
+
 Metadata discovery emits typed Raven registrations without invoking attributes,
 sources or benchmark bodies. Invalid signatures/data and duplicate rows fail and
 remove stale outputs. Source templates are marked `dynamic: true` in the inventory.
 Runtime registration calls sources once, capturing each input for reuse during
-warmup and measurement. Mutable workloads must account for this reuse; reset and
-lifecycle hooks are not implemented.
+warmup and measurement. Mutable workloads must account for this reuse. `SetLifecycle` supplies per-worker setup and validation.
 
-The assembly-internal `BenchmarkSuite.Add(name: string, operation: () -> int)`
+The generator emits typed function references or typed calls for argument rows.
+The suite selects a registered callback by name and invokes it directly. Metadata
+discovery is an optional build-time registration path with the same invocation semantics.
+
+For an asynchronous or mixed suite, register once and `await suite.RunAsync(arguments)`
+from async Main. Manual registration uses `AddAsync(name, operation)`, optionally
+followed by categories and traits. Each warmup, calibration and measured operation
+finishes before the next starts. A cancelled task, fault or non-1 token fails the worker.
+In steady-state mode the reported overhead comes from awaiting a completed control
+task. Elapsed time includes suspension and resumption. Synchronous cases in mixed
+suites use their ordinary synchronous measurement loop.
+
+The public `BenchmarkSuite.Add(name: string, operation: () -> int)`
 registers a unique nonempty selector and callback. Each invocation must return `1`;
 any other value or fault fails the process. Inline selectors append `(values)` and
 source selectors append `/Qualified.Provider[index]` with zero-based indices.
@@ -79,3 +89,40 @@ The discovery sample's renamed selectors are `Benchmarks.Discovery.Sum` →
 `Benchmarks.Discovery.Accept source rows`. Its provider is now
 `Benchmarks.Discovery.Inputs with spaces. λ`; argument values and source indices
 are unchanged. These are qualification workloads, not new performance evidence.
+
+
+## Engine selection
+
+The [execution preparation tool](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/execution) builds one worker for the interpreter and JIT by default. Repeat `--mode` during preparation to select `interpreter`, `jit`, or host-native `aot`. The console native profiles cover macOS ARM64, Linux x64 and Windows x64 and require the matching toolchain. The runner defaults to the prepared commands, rotates engine order, and reports startup and batch samples per engine. An explicitly requested engine requires a command in the manifest.
+
+### Measuring steady-state work
+
+Select `--measurement steady-state` in the benchmark runner to measure a batch
+with the worker’s monotonic clock. After setup and warmup the worker doubles
+the batch from the requested operation count until it reaches 10 ms or 10,000
+operations. JSON retains the actual count, 100 ns elapsed ticks, empty callback
+control ticks and a short-batch flag. The primary metric is elapsed ns/op with
+the callback overhead included. Process startup is recorded separately.
+
+Use `suite.SetLifecycle(setup, validate)` for work that belongs outside the
+measured batch. Calibration invokes the workload, so each invocation must be
+repeatable. The worker checks every invocation’s correctness token.
+
+The final console table shows the parameterized selector, engine, median and
+range for the selected metric. `--baseline jit` adds each median divided by
+the JIT median for the same case. The notes flag short steady-state batches
+and ranges wider than 20% of the median. All individual samples remain in JSON.
+
+### Selecting categories and traits
+
+Apply `[Category("cpu")]` for a label and `[Trait("size", "small")]` for a
+key/value pair. Both attributes are repeatable. All inline and provider rows
+inherit their method’s labels. Manual registrations accept arrays of category
+names and `key=value` traits after the callback.
+
+Pass `--category cpu --trait size=small` to the host runner to measure
+the intersection across the selected engines. Either flag also works alone.
+The host asks the worker for matching registrations before scheduling timed
+jobs. To inspect them directly, pass `--list --category cpu --trait size=small`
+to a worker. Keys and values use exact, case-sensitive matches. The first
+equals sign separates the key from the value.

@@ -7,7 +7,7 @@ import System.Introspection.*
 import System.Result.*
 import System.Runtime.Reflection.*
 import System.Text.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 import JsonConvertersDemo.*
 
 class RejectingCodeConverter : JsonConverter<ProductCode> {
@@ -23,7 +23,7 @@ class RejectingCodeConverter : JsonConverter<ProductCode> {
 public record PublicInbox(count: int, label: string)
 internal record InternalInbox(count: int, label: string)
 
-[Test]
+[Test(Id: "json.mapping.record-visibility")]
 func `Record serialization respects the declaring type visibility`() -> Result<unit, TestFailure> {
     let written = JsonSerializer.Serialize(PublicInbox(21, "inbox"))
     Assert.True(written is Ok("{\"count\":21,\"label\":\"inbox\"}"), "Serialize the public record properties")?
@@ -32,7 +32,7 @@ func `Record serialization respects the declaring type visibility`() -> Result<u
         "Preserve the reflection error for an internal record")
 }
 
-[Test]
+[Test(Id: "json.mapping.callback-errors")]
 func `Nested converter failures preserve their original cases and payloads`() -> Result<unit, TestFailure> {
     let options = JsonSerializerOptions()
     options.Converters.Add(RejectingCodeConverter())!
@@ -115,7 +115,7 @@ public class MissingConstructorModel {
     init() { }
 }
 
-[Test]
+[Test(Id: "json.factories.creation")]
 func `Converter creation distinguishes invalid options from missing constructors`() -> Result<unit, TestFailure> {
     let invalid = JsonConverterAttribute(typeof(string)).CreateConverter(typeof(AttributeCode))
     Assert.True(invalid is Failure(JsonConverterFactoryError.InvalidOptions(_)), "Require a converter type")?
@@ -127,7 +127,7 @@ func `Converter creation distinguishes invalid options from missing constructors
     return Assert.True(write is Failure(JsonWriteMappingError.Reflection(ReflectionError.MissingConstructor)), "Write reports reflection cause")
 }
 
-[Test]
+[Test(Id: "json.factories.rejection")]
 func `Custom factory rejections preserve their case and payload in both directions`() -> Result<unit, TestFailure> {
     let direct = RejectingFactoryAttribute().CreateConverter(typeof(FactoryRejectedModel))
     Assert.True(direct is Failure(JsonConverterFactoryError.ConverterFailure(JsonError.InvalidIndex(73))), "Direct factory cause")?
@@ -211,7 +211,7 @@ public class WrongConverterTarget {
     init() { }
 }
 
-[Test]
+[Test(Id: "json.converters.scalar")]
 func `Registered scalar converters override defaults and can consume null`() -> Result<unit, TestFailure> {
     let options = JsonSerializerOptions()
     options.Converters.Add(IntegerTextConverter())!
@@ -223,12 +223,12 @@ func `Registered scalar converters override defaults and can consume null`() -> 
     return Assert.True(JsonSerializer.Deserialize<int>("42", options) is Failure(JsonReadMappingError err) && err is JsonReadMappingError.TokenMismatch(let token) && token.Actual == JsonTokenType.Number && token.Expected == "string token", "Converter overrides numeric default")
 }
 
-[Test]
+[Test(Id: "json.converters.invalid-attribute")]
 func `Incompatible attribute converters fail before invoking conversion`() -> Result<unit, TestFailure> {
     return Assert.True(JsonSerializer.Serialize(WrongConverterTarget()) is Failure(JsonWriteMappingError.InvalidOptions(_)), "Attribute converter must match declared type")
 }
 
-[Test]
+[Test(Id: "json.converters.nested")]
 func `Converters map root properties arrays and maps exactly once`() -> Result<unit, TestFailure> {
     let converter = CountingConverter()
     let options = JsonSerializerOptions()
@@ -247,7 +247,7 @@ func `Converters map root properties arrays and maps exactly once`() -> Result<u
     return Assert.Equal(4, converter.Reads)
 }
 
-[Test]
+[Test(Id: "json.converters.delegate")]
 func `Converters delegate nested values through the same options`() -> Result<unit, TestFailure> {
     let options = JsonSerializerOptions()
     _ = options.Converters.Add(ProductCodeConverter())!
@@ -257,7 +257,7 @@ func `Converters delegate nested values through the same options`() -> Result<un
     return Assert.Equal("[\"nested\"]", JsonSerializer.Serialize<Box>(box, options)!)
 }
 
-[Test]
+[Test(Id: "json.converters.delegated-errors")]
 func `Delegating callbacks preserve the inner converter cause`() -> Result<unit, TestFailure> {
     let options = JsonSerializerOptions()
     options.Converters.Add(RejectingCodeConverter())!
@@ -268,7 +268,7 @@ func `Delegating callbacks preserve the inner converter cause`() -> Result<unit,
     return Assert.True(written is Failure(JsonWriteMappingError.ConverterFailure(JsonError.MissingField("external code"))), "Keep the inner write payload")
 }
 
-[Test]
+[Test(Id: "json.converters.token-errors")]
 func `Converter adapters retain numeric input and writer diagnostics`() -> Result<unit, TestFailure> {
     let reader = Utf8JsonReader.Create("2147483648")!
     _ = reader.Read()
@@ -280,7 +280,7 @@ func `Converter adapters retain numeric input and writer diagnostics`() -> Resul
     return Assert.True(state is Failure(JsonWriteMappingError.WriterState(_)), "Keep writer state distinct from a custom rejection")
 }
 
-[Test]
+[Test(Id: "json.converters.boundaries")]
 func `Converter boundaries reject underread overread and incomplete writes`() -> Result<unit, TestFailure> {
     let under = JsonSerializerOptions()
     under.Converters.Add(BrokenConverter(false))!
@@ -291,7 +291,7 @@ func `Converter boundaries reject underread overread and incomplete writes`() ->
     return Assert.True(JsonSerializer.Serialize<ProductCode>(ProductCode("x"), under) is Failure(JsonWriteMappingError.ConverterContract(_)), "Incomplete write")
 }
 
-[Test]
+[Test(Id: "json.converters.options")]
 func `Options freeze and copies keep independent registration storage`() -> Result<unit, TestFailure> {
     let options = JsonSerializerOptions()
     _ = options.Converters.Add(ProductCodeConverter())!
@@ -306,7 +306,7 @@ func `Options freeze and copies keep independent registration storage`() -> Resu
     return Assert.Equal(2, copy.Converters.Count)
 }
 
-[Test]
+[Test(Id: "json.tokens.read")]
 func `Token reader owns data and preserves number text and cursor boundaries`() -> Result<unit, TestFailure> {
     let reader = Utf8JsonReader.Create("{\"escaped\":\"caf\\u00e9\",\"n\":[1.20e+2,null,true]}")!
     Assert.True(reader.Read() && reader.TokenType == JsonTokenType.StartObject, "Object start")?
@@ -334,9 +334,10 @@ func `Token reader owns data and preserves number text and cursor boundaries`() 
     return Assert.True(Utf8JsonReader.Create("{\"x\":1,\"x\":2}") is Failure(JsonParseError.DuplicateProperty("x")), "Duplicate policy retained")
 }
 
-[Test]
+[Test(Id: "json.tokens.read-errors")]
 func `Token creation and access expose only input and cursor failures`() -> Result<unit, TestFailure> {
-    let bad = [(byte)255]
+    let bytes: byte[] = [255]
+    let bad: ReadOnlySpan<byte> = bytes
     var options = JsonDocumentOptions()
     options.MaxDepth = -1
     Assert.True(Utf8JsonReader.Create(bad, options) is Failure(JsonDocumentOptionsError), "Validate options first")?
@@ -352,7 +353,7 @@ func `Token creation and access expose only input and cursor failures`() -> Resu
     return Assert.True(reader.Skip() is Failure(let end) && end.Actual == JsonTokenType.EndArray, "Cannot skip a closing token")
 }
 
-[Test]
+[Test(Id: "json.tokens.write-errors")]
 func `Token writes preserve the failure at the operation that detects it`() -> Result<unit, TestFailure> {
     let invalid = Utf8JsonWriter()
     Assert.True(invalid.WriteNumberText("01") is Failure(JsonInvalidNumberError number) && number.Text == "01", "Preserve rejected lexeme")?
@@ -365,7 +366,7 @@ func `Token writes preserve the failure at the operation that detects it`() -> R
     return Assert.True(writer.WriteNullValue() is Failure(JsonWriteLimitError limit) && limit.Message == "Document exceeds 32 values", "The next value exceeds the quota")
 }
 
-[Test]
+[Test(Id: "json.tokens.write")]
 func `Token writer validates structure and never finishes partial output`() -> Result<unit, TestFailure> {
     let writer = Utf8JsonWriter()
     writer.WriteStartObject()!
@@ -388,7 +389,7 @@ func `Token writer validates structure and never finishes partial output`() -> R
     return Assert.True(invalid.Finish() is Failure(_), "No incomplete result")
 }
 
-[Test]
+[Test(Id: "json.converters.attributes")]
 func `Property attributes precede options and type attributes`() -> Result<unit, TestFailure> {
     Assert.Equal("\"type\"", JsonSerializer.Serialize(AttributeCode("x"))!)?
     let options = JsonSerializerOptions()
@@ -412,7 +413,7 @@ public class ColorEnvelope {
 [Flags]
 public enum Access { None = 0, Read = 1, Write = 2 }
 
-[Test]
+[Test(Id: "json.enums.names")]
 func `Enum strings preserve names aliases flags and nested values`() -> Result<unit, TestFailure> {
     let options = JsonSerializerOptions()
     options.Converters.Add(JsonStringEnumConverter<Color>())!
@@ -429,7 +430,7 @@ func `Enum strings preserve names aliases flags and nested values`() -> Result<u
     return Assert.True(JsonSerializer.Deserialize<Color>("\"unknown\"", options) is Failure(_), "Unknown names fail")
 }
 
-[Test]
+[Test(Id: "json.enums.integers")]
 func `Enum integer policy covers quoted values bounds and unnamed output`() -> Result<unit, TestFailure> {
     let options = JsonSerializerOptions()
     options.Converters.Add(JsonStringEnumConverter<Color>())!
@@ -456,7 +457,7 @@ public class NumericColorEnvelope {
     var Value: Color = Color.Red
 }
 
-[Test]
+[Test(Id: "json.enums.defaults")]
 func `Enums default to numbers preserving the full Int32 domain`() -> Result<unit, TestFailure> {
     let defaults = JsonSerializerOptions()
     Assert.Equal("1", JsonSerializer.Serialize<Color>(Color.Alias, defaults)!)?
@@ -484,32 +485,6 @@ func `Enums default to numbers preserving the full Int32 domain`() -> Result<uni
 
 func Main(arguments: string[]) -> int {
     let suite = TestSuite()
-    suite.Add("json.mapping.record-visibility", "Record serialization respects the declaring type visibility", `Record serialization respects the declaring type visibility`)
-    suite.Add("json.unions.classifier", "A custom classifier selects among cases with the same token shape", `A custom classifier selects among cases with the same token shape`)
-    suite.Add("json.unions.values", "Union contracts preserve result and optional payloads", `Union contracts preserve result and optional payloads`)
-    suite.Add("json.unions.errors", "Union contracts reject ambiguous and unmatched input", `Union contracts reject ambiguous and unmatched input`)
-    suite.Add("json.enums.defaults", "Enums default to numbers preserving the full Int32 domain", `Enums default to numbers preserving the full Int32 domain`)
-    suite.Add("json.converters.nested", "Converters map root properties arrays and maps exactly once", `Converters map root properties arrays and maps exactly once`)
-    suite.Add("json.converters.delegate", "Converters delegate nested values through the same options", `Converters delegate nested values through the same options`)
-    suite.Add("json.converters.delegated-errors", "Delegating callbacks preserve the inner converter cause", `Delegating callbacks preserve the inner converter cause`)
-    suite.Add("json.converters.token-errors", "Converter adapters retain numeric input and writer diagnostics", `Converter adapters retain numeric input and writer diagnostics`)
-    suite.Add("json.converters.boundaries", "Converter boundaries reject underread overread and incomplete writes", `Converter boundaries reject underread overread and incomplete writes`)
-    suite.Add("json.converters.options", "Options freeze and copies keep independent registration storage", `Options freeze and copies keep independent registration storage`)
-    suite.Add("json.mapping.callback-errors", "Nested converter failures preserve their original cases and payloads", `Nested converter failures preserve their original cases and payloads`)
-    suite.Add("json.tokens.read-errors", "Token creation and access expose only input and cursor failures", `Token creation and access expose only input and cursor failures`)
-    suite.Add("json.tokens.write-errors", "Token writes preserve the failure at the operation that detects it", `Token writes preserve the failure at the operation that detects it`)
-    suite.Add("json.tokens.read", "Token reader owns data and preserves number text and cursor boundaries", `Token reader owns data and preserves number text and cursor boundaries`)
-    suite.Add("json.tokens.write", "Token writer validates structure and never finishes partial output", `Token writer validates structure and never finishes partial output`)
-    suite.Add("json.factories.creation", "Converter creation distinguishes invalid options from missing constructors", `Converter creation distinguishes invalid options from missing constructors`)
-    suite.Add("json.factories.rejection", "Custom factory rejections preserve their case and payload in both directions", `Custom factory rejections preserve their case and payload in both directions`)
-    suite.Add("json.converters.attributes", "Property attributes precede options and type attributes", `Property attributes precede options and type attributes`)
-    suite.Add("json.converters.scalar", "Registered scalar converters override defaults and can consume null", `Registered scalar converters override defaults and can consume null`)
-    suite.Add("json.converters.invalid-attribute", "Incompatible attribute converters fail before invoking conversion", `Incompatible attribute converters fail before invoking conversion`)
-    suite.Add("json.enums.names", "Enum strings preserve names aliases flags and nested values", `Enum strings preserve names aliases flags and nested values`)
-    suite.Add("json.enums.integers", "Enum integer policy covers quoted values bounds and unnamed output", `Enum integer policy covers quoted values bounds and unnamed output`)
-    suite.Add("json.hierarchy.root", "Declared hierarchy round trips derived and inherited properties", `Declared hierarchy round trips derived and inherited properties`)
-    suite.Add("json.hierarchy.nested", "Hierarchy conversion works in properties arrays and closed classes", `Hierarchy conversion works in properties arrays and closed classes`)
-    suite.Add("json.hierarchy.errors", "Hierarchy metadata rejects unknown malformed and conflicting registrations", `Hierarchy metadata rejects unknown malformed and conflicting registrations`)
-    suite.Add("json.hierarchy.precedence", "Explicit converters take precedence over hierarchy metadata", `Explicit converters take precedence over hierarchy metadata`)
+    RegisterDiscoveredTests(suite)
     return TestRunner.Run(suite, arguments)
 }

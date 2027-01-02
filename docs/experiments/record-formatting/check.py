@@ -53,7 +53,7 @@ for case in ['CopyConstructorCollision']:
     print(f'{case}: {"PASS" if passed else "FAIL"}', flush=True)
 paths = [Path(__file__), *Path(__file__).parent.glob('*.rvn'),
          *Path(__file__).parent.glob('*.rvnproj'),
-         *(ROOT / 'tools/testing/NeoCLR.Testing/NeoClr/Testing').glob('*.rvn'),
+         *(ROOT / 'tools/testing/Neo.Testing/Neo/Testing').glob('*.rvn'),
          bundle / 'manifest.json', application / 'app', application / 'app.dll', compiler,
          compiler.with_name('Raven.CodeAnalysis.NeoClr.dll'), bundle / 'bin/neoclr',
          bundle / 'bin/neoclr-codegen', bundle / 'lib/System.Runtime.dll']

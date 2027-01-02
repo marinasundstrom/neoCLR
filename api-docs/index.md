@@ -9,9 +9,9 @@ Choose the library that owns the API. Each section has its own reference navigat
 | Section | Contents |
 | --- | --- |
 | [Standard library](/docs/standard-library/) | Runtime types and `System.*` modules, including collections, I/O and data access. |
-| [Neo framework](/docs/neo-framework/) | Application services and `Neo.*` modules, including Neo.Web. |
+| [Neo framework](/docs/neo-framework/) | Application services and `Neo.*` modules, including Neo.Web, testing and benchmarking. |
 | [Macros](/docs/macros/) | Compiler-hosted macros, their syntax and the code or values they produce. |
-| [Other libraries](/docs/other-libraries/) | Testing, benchmarking and experimental host libraries. |
+| [Other libraries](/docs/other-libraries/) | Additional library references. |
 
 ## Find an API
 

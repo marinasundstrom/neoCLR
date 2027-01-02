@@ -1,0 +1,67 @@
+module Neo.UI.Tests
+
+import Neo.Testing.*
+import Neo.UI.*
+import System.*
+import System.Optional.*
+import System.Result.*
+
+[Test]
+[Category("properties")]
+func `Button property changes update revisions and pointer interaction`() -> Result<unit, TestFailure> {
+    let a = Button("A")
+    let b = Button("B")
+    let first: DependencyObject = a
+    let visible = Control.IsVisibleProperty
+    let enabled = Control.IsEnabledProperty
+    Assert.True(a.IsEnabled && a.IsVisible, "A new button is enabled and visible")?
+    Assert.False(first.HasLocalValue(enabled), "Enabled comes from the default")?
+    first.SetValue(enabled, true)
+    Assert.True(a.HasLocalValue(enabled), "An explicit default creates a local value")?
+    Assert.Equal(0, a.Revision)?
+    a.PointerDown(true)
+    a.SetValue(enabled, false)
+    a.ClearValue(enabled)
+    Assert.True(a.IsEnabled, "Clearing enabled restores the default")?
+    Assert.False(a.PointerUp(true), "Reenabling the button revived a cancelled press")?
+    Assert.Equal(2, a.Revision)?
+    a.SetValue(visible, false)
+    Assert.False(a.IsVisible, "Button still visible after hiding")?
+    Assert.True(b.IsVisible && a.IsEnabled, "Visibility changed another property or control")?
+    a.PointerDown(true)
+    Assert.False(a.PointerUp(true), "Hidden button accepted input")?
+    a.ClearValue(visible)
+    a.PointerDown(true)
+    a.PointerMove(false)
+    a.PointerMove(true)
+    return Assert.True(a.PointerUp(true), "Restored button lost click")
+}
+
+[Test]
+[Category("properties")]
+func `Custom boolean properties register once and store values per control`() -> Result<unit, TestFailure> {
+    let a = Button("A")
+    let b = Button("B")
+    let Some(custom) = DependencyProperty.RegisterBoolean("Toggle", "IsChecked", false) else {
+        return Failure(TestFailure("Property registration failed", "Some", "None"))
+    }
+    Assert.Equal("Toggle", custom.Owner)?
+    Assert.False(custom.DefaultValue, "Registered default changed")?
+    Assert.False(b.GetValue(custom), "New control must read the registered default")?
+    b.SetValue(custom, true)
+    Assert.True(b.GetValue(custom) && b.IsEnabled, "Setting the custom property changed the wrong value")?
+    Assert.False(a.GetValue(custom), "Custom value leaked between buttons")?
+    Assert.IsNone(DependencyProperty.RegisterBoolean("Toggle", "IsChecked", false))?
+    b.ClearValue(custom)
+    Assert.False(b.HasLocalValue(custom), "Clearing the override left a local value")?
+    return Assert.False(b.GetValue(custom), "Clearing the override lost the default")
+}
+
+[Test]
+[Category("properties")]
+func `Drawing surfaces and text blocks inherit control defaults`() -> Result<unit, TestFailure> {
+    let surface: Control = DrawingSurface()
+    let label: Control = TextBlock("Canvas controls")
+    Assert.True(surface.IsVisible, "Drawing surface should be visible")?
+    return Assert.True(label.IsEnabled, "Text block should be enabled")
+}

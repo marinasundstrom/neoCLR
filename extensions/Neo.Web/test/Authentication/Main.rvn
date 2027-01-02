@@ -1,6 +1,7 @@
 module NeoClr.WebTests
 
 import System.*
+import Neo.Testing.*
 import System.Concurrency.*
 import System.Concurrency.Tasks.*
 import System.Result.*
@@ -46,7 +47,9 @@ func Who(context: HttpContext) -> string {
     }
 }
 
-async func Main() -> Task<int> {
+[Test]
+[Category("web")]
+async func `Authorization checks policy before binding and bypasses the response cache`() -> Task<Result<unit, TestFailure>> {
     let server = InProcessServer()
     let fake = TestHandler()
     use builder = WebApplication.CreateBuilder()
@@ -85,11 +88,11 @@ async func Main() -> Task<int> {
     passed = (await Status(server, "/private", 401)) && passed
     app.Stop()
     (await lifetime)!
-    if !passed || policy.Calls != 3 || allowed.Calls != 3 || cache.Hits != 0 || cache.Misses != 0 || closed is Ok(_) { return 1 }
-    if !(await CheckBasic()) { return 2 }
-    Console.WriteLine("HTTP Basic fixture passed")
-    Console.WriteLine("Authentication, challenge, policy denial and authorization before binding passed")
-    return 0
+    Assert.True(passed, "Authentication and authorization responses")?
+    Assert.Equal(3, policy.Calls)?
+    Assert.Equal(3, allowed.Calls)?
+    Assert.True(cache.Hits == 0 && cache.Misses == 0, "Protected responses bypass the cache")?
+    return Assert.True(closed is not Ok(_), "A running endpoint cannot change its policy")
 }
 
 // These credentials are test vectors for the in-process server.
@@ -116,7 +119,9 @@ class ClientCancellationProbe {
 
 func Echo([FromBody] value: string, label: string) -> string => label + ":" + value
 
-async func CheckBasic() -> Task<bool> {
+[Test]
+[Category("web")]
+async func `The in-process client observes Basic challenges, credentials and cancellation`() -> Task<Result<unit, TestFailure>> {
     let server = InProcessServer()
     use builder = WebApplication.CreateBuilder()
     builder.Services.AddSingleton<WebServer>(server)!
@@ -157,7 +162,7 @@ async func CheckBasic() -> Task<bool> {
     passed = (await BasicResponse(second, [valid], 200)) && passed
     app.Stop()
     (await lifetime)!
-    return passed
+    return Assert.True(passed, "Basic responses, body binding and client cancellation")
 }
 
 async func BasicResponse(client: HttpClient, headers: HttpHeader[], status: int) -> Task<bool> {
@@ -181,4 +186,10 @@ async func Status(server: InProcessServer, path: string, expected: int) -> Task<
     let challenges = response.GetHeaderValues("WWW-Authenticate")
     if expected == 401 { return challenges.Count == 1 && challenges[0] == "Test realm=\"shipping\"" }
     return challenges.Count == 0
+}
+
+async func Main(arguments: string[]) -> Task<int> {
+    let suite = TestSuite()
+    RegisterDiscoveredTests(suite)
+    return await TestRunner.RunAsync(suite, arguments)
 }

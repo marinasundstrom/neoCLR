@@ -4,7 +4,7 @@ import System.*
 import System.Collections.*
 import System.Optional.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `SortedSet retains representatives and snapshots in comparer order`() -> Result<unit, TestFailure> {

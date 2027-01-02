@@ -4,7 +4,7 @@ import System.*
 import System.Globalization.*
 import System.Time.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func Profile(culture: Culture, dateText: string, decimalSeparator: string, groupSeparator: string) -> Result<unit, TestFailure> {
     let format = culture.DateTimeFormat

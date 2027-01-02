@@ -4,7 +4,7 @@ import System.*
 import System.Time.*
 import System.Globalization.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 class CultureSnapshot : Formattable {
     private var previous: Culture? = null
