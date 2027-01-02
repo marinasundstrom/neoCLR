@@ -53,7 +53,14 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copy2(bundle / "sdk/VERSION", sdk / "sdk")
     shutil.copytree(bundle / "sdk/tools/rvnc", sdk / "sdk/tools/rvnc",
                     ignore=shutil.ignore_patterns("rvnc", "RavenDoc", "*.pdb"))
-    runpy.run_path(str(Path(__file__).with_name("stage-framework-tools.py")))["stage"](sdk)
+    # The plugins target the compiler API in the seed kit. Preserve that pairing
+    # when moving the portable framework assemblies to a different host.
+    if (bundle / "sdk/frameworks").is_dir():
+        if args.framework:
+            runpy.run_path(str(Path(__file__).with_name("stage-framework-tools.py")))["stage"](sdk)
+        else:
+            for relative in ("sdk/frameworks", "samples/frameworks"):
+                shutil.copytree(bundle / relative, sdk / relative)
     if args.console_aot or args.http_aot:
         driver = runpy.run_path(str(Path(__file__).with_name("build-native-project.py")))
         files = {}

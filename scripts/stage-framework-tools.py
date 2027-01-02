@@ -47,6 +47,7 @@ def stage(sdk):
   </ItemGroup>
 </Project>
 ''')
+        shutil.copy2(ROOT / 'scripts/verify-framework-sdk.py', output)
         runner = output / 'benchmark-runner'
         runner.mkdir()
         for filename in ('runner.py', 'process.py', 'configuration.py'):

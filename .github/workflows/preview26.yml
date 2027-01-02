@@ -235,6 +235,7 @@ jobs:
           python -c "import os; os.mkdir('clean install')"
           tar xzf neoclr-preview26-${{ matrix.rid }}.tar.gz -C 'clean install'
           python scripts/verify-app-dependencies.py --bundle "clean install/${{ matrix.root }}"
+          python scripts/verify-framework-sdk.py "clean install/${{ matrix.root }}"
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
         with:

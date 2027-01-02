@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Shipping uses installed test discovery when available. Cross-host SDK packaging preserves the compiler/plugin pairing and runs both example projects during clean-install qualification.
+
 - Added a benchmark regression check for combined selection, calibrated operation counts, raw control ticks and baseline ratios. Updated the benchmark guides with the supported timing modes.
 
 - Migrated the Shipping country-menu rendering benchmark to Neo.Benchmarking. All 16 strategy/country cases preserve the HTML checks, support trait selection, and report calibrated timings separately from setup.
