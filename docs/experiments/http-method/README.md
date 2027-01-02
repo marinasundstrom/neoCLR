@@ -24,7 +24,7 @@ for the .NET comparison, source compatibility change and protocol limits. This i
 library API; no new compiler capability or metadata encoding is introduced.
 
 
-## NeoClr.Testing migration — 2026-11-01
+## Neo.Testing migration — 2026-11-01
 
 The client, CONNECT rejection and server request checks now return TestFailure from
 three named tests. Main explicitly awaits the selected lifecycle and uses TestSuite,

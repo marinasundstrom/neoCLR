@@ -3,7 +3,7 @@ module NeoClr.RuntimeTests
 import System.*
 import System.Result.*
 import System.Text.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `UTF-8 decoder quota rejection preserves an incomplete scalar`() -> Result<unit, TestFailure> {

@@ -12,7 +12,7 @@ import System.Text.*
 import System.Web.Http.*
 import System.Web.Http.Json.*
 import System.Concurrency.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `JSON streams retry single-byte reads and writes without taking ownership`() -> Result<unit, TestFailure> {

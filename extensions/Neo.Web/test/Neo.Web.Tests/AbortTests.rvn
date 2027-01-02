@@ -11,7 +11,7 @@ import System.Web.Http.*
 import Neo.Web.*
 import Neo.Web.Http.*
 import Neo.Web.HttpContext
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 alias Http = Neo.Web.Http
 

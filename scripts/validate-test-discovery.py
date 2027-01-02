@@ -38,7 +38,7 @@ def validate(bundle, output, selected=None):
             case = output / name
             case.mkdir()
             source = case / 'Main.rvn'
-            source.write_text('module DiscoveryValidation\nimport System.*\nimport System.Result.*\nimport NeoClr.Testing.*\n' + body + '\nfunc Main() -> int => 0\n')
+            source.write_text('module DiscoveryValidation\nimport System.*\nimport System.Result.*\nimport Neo.Testing.*\n' + body + '\nfunc Main() -> int => 0\n')
             project = ET.Element('Project', Sdk='Microsoft.NET.Sdk')
             ET.SubElement(project, 'Import', Project='$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props')
             properties = ET.SubElement(project, 'PropertyGroup')
@@ -46,7 +46,7 @@ def validate(bundle, output, selected=None):
                 ET.SubElement(properties, key).text = value
             items = ET.SubElement(project, 'ItemGroup')
             for file in ['Assertions.rvn', 'TestSuite.rvn', 'TestAttribute.rvn']:
-                ET.SubElement(items, 'Compile', Include=str(ROOT / 'tools/testing/NeoCLR.Testing/NeoClr/Testing' / file))
+                ET.SubElement(items, 'Compile', Include=str(ROOT / 'tools/testing/Neo.Testing/Neo/Testing' / file))
             ET.SubElement(items, 'Compile', Include=str(source.resolve()))
             ET.SubElement(items, 'Compile', Include='$(NeoClrTestRegistry)')
             project_path = case / 'Tests.rvnproj'

@@ -4,7 +4,7 @@ import System.*
 import System.Collections.*
 import System.Result.*
 import System.Web.Http.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `HTTP predefined method values use canonical tokens`() -> Result<unit, TestFailure> {

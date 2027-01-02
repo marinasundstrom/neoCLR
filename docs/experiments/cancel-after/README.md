@@ -1,6 +1,6 @@
 # CancelAfter behavior fixture
 
-Four named NeoClr.Testing cases cover resetting the countdown and deferred zero,
+Four named Neo.Testing cases cover resetting the countdown and deferred zero,
 disabling/reenabling it, disposal suppressing pending cancellation, and manual
 cancellation removing the countdown without duplicate notification. Tests.rvn keeps
 the original ordering, durations, timer-backed waits, registrations and disposal.

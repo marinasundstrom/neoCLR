@@ -9,7 +9,7 @@ when required, without promising full TUnit compatibility.
 
 | Component | Owner and contract |
 | --- | --- |
-| Raven library | [`tools/testing/NeoCLR.Testing`](../../tools/testing/NeoCLR.Testing): assertions, result reports, suite and runner |
+| Raven library | [`tools/testing/Neo.Testing`](../../tools/testing/Neo.Testing): assertions, result reports, suite and runner |
 | Discovery | [`NeoCLR.TestDiscovery`](NeoCLR.TestDiscovery): native metadata inspection and typed registration generation |
 | Repository harness | [`scripts/test-runtime-library.py`](../../scripts/test-runtime-library.py): build and validate named suites in selected modes |
 | API reference | [Testing APIs](../../api-docs/testing.md), published on the site at `/docs/testing.html` |

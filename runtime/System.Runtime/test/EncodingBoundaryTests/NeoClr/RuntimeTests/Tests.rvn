@@ -7,7 +7,7 @@ import System.IO.*
 import System.Optional.*
 import System.Result.*
 import System.Text.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func ReadText(result: Result<string, TextReadError>, expected: string) -> Result<unit, TestFailure> {
     let Ok(text) = result else {

@@ -4,7 +4,7 @@ import System.Globalization.*
 import System.Result.*
 import System.Web.Http.*
 import Neo.Units.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func FormRequest(data: string) -> HttpServerRequest =>
     HttpServerRequest.Create(HttpMethod.Post, "/quote", "test.local",

@@ -2,7 +2,7 @@ module NeoClr.RuntimeTests
 
 import System.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `Decimal arithmetic preserves exact base ten values`() -> Result<unit, TestFailure> {

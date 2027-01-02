@@ -6,7 +6,7 @@ import System.Data.Xml.*
 import System.Data.Xml.Serialization.*
 import System.Result.*
 import System.Runtime.Reflection.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 public class Item {
     var Id: int = 0

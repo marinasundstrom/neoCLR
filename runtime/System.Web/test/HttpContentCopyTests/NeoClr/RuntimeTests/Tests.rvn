@@ -9,7 +9,7 @@ import System.Optional.*
 import System.Result.*
 import System.Runtime.*
 import System.Web.Http.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 class CopyInput : InputStream {
     private val size: int

@@ -5,7 +5,7 @@ import System.Concurrency.*
 import System.Concurrency.Tasks.*
 import System.Time.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 class Counter {
     var Value = 0

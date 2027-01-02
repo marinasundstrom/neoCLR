@@ -8,7 +8,7 @@ import System.Web.Http.*
 import Neo.DependencyInjection.*
 import Neo.Web.*
 import NeoClr.WebTests.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func ShippingFactory(views: QuoteViews) -> WebApplicationFactory {
     return WebApplicationFactory(builder => {

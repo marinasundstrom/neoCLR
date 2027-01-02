@@ -1,4 +1,4 @@
-import NeoClr.Testing.*
+import Neo.Testing.*
 import System.*
 import System.Result.*
 import System.Runtime.InteropServices.*

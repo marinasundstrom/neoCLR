@@ -3,7 +3,7 @@ module NeoClr.RuntimeTests
 import System.*
 import System.Globalization.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `Currency identity is independent of culture and amount`() -> Result<unit, TestFailure> {

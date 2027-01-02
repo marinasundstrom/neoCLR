@@ -50,7 +50,7 @@ No runtime ABI or compiler contract change is intended.
 
 ## Framework migration — 2026-11-01
 
-Main.rvn now registers four named NeoClr.Testing cases for culture-aware formats,
+Main.rvn now registers four named Neo.Testing cases for culture-aware formats,
 zero/precision boundaries, signed extremes and boxed/composite dispatch across GC.
 All original assertions remain. TestSuite and ConsoleReporter replace generic Panic
 checks and the handwritten success line; Main returns report.ExitCode. Registration

@@ -21,7 +21,7 @@ Neo.Localization, Neo.Logging and Neo.Configuration use the same structure. See 
 [class-library build](../runtime/class-library-projects.md).
 
 The shared test driver selects these projects with `--suite dependency-injection`
-and `--suite localization` / `--suite logging` / `--suite configuration`; they share tools/testing/NeoCLR.Testing without
+and `--suite localization` / `--suite logging` / `--suite configuration`; they share tools/testing/Neo.Testing without
 including another suite's test entry point.
 
 `Neo.Web` is an optional experimental hosting extension with a single implementation

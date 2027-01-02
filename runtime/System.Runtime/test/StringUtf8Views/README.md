@@ -2,7 +2,7 @@
 
 The existing String.Utf8Bytes API now lowers to a readonly borrowed byte window in
 JIT/AOT, sharing literal or managed text without allocating an encoding array.
-Four discovered `NeoClr.Testing` cases check literal bytes and NUL/multibyte text,
+Four discovered `Neo.Testing` cases check literal bytes and NUL/multibyte text,
 nested and empty windows, invalid split-scalar decoding, independent mutable copies
 and collection after the method constructing the string returns. The lifetime test
 keeps decoding, copying, invalid decoding and a second collection together, preserving

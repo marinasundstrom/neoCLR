@@ -198,7 +198,7 @@ process and uses the existing cooperative dispatcher model.
 The handlers in `Endpoints.rvn` are ordinary functions with explicit arguments.
 The sample's `test/WebDemo.Tests` project calls those functions without starting a
 server and asserts the payloads and closed HTTP outcomes. Shared testing helpers
-remain local to the sample. Framework behavior has its own NeoClr.Testing project
+remain local to the sample. Framework behavior has its own Neo.Testing project
 under `extensions/Neo.Web/test`.
 
 Build the direct handler tests with the same bundle:

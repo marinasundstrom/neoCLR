@@ -21,7 +21,7 @@ JSON suites in System.Data, HTTP suites in System.Web, networking suites in
 System.Networking, and DI/localization suites in their Neo components. The
 [suite catalog](../scripts/runtime-test-projects.json) maps stable command-line
 suite names to project files. Shared test-framework source lives under
-`tools/testing/NeoCLR.Testing`.
+`tools/testing/Neo.Testing`.
 
 ## Supporting implementation and fixtures
 

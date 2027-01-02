@@ -50,7 +50,7 @@ python3 docs/experiments/memory-object/check.py \
 
 ## Framework migration — 2026-11-01
 
-Main.rvn now uses one explicitly registered NeoClr.Testing lifecycle. TestSuite and
+Main.rvn now uses one explicitly registered Neo.Testing lifecycle. TestSuite and
 ConsoleReporter replace generic Panic assertions and the handwritten success line;
 Main returns report.ExitCode. The original mutation, boxing, dictionary and collection
 sequence remains intact, including a box retaining the sole owner and exact unboxing.

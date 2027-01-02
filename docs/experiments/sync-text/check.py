@@ -39,7 +39,7 @@ for engine in ['interpreter', 'jit', 'aot']:
 args.output.parent.mkdir(parents=True, exist_ok=True)
 paths = [Path(__file__), *Path(__file__).parent.glob('*.rvn'),
          *Path(__file__).parent.glob('*.rvnproj'),
-         *(ROOT / 'tools/testing/NeoCLR.Testing/NeoClr/Testing').glob('*.rvn'),
+         *(ROOT / 'tools/testing/Neo.Testing/Neo/Testing').glob('*.rvn'),
          bundle / 'manifest.json', application / 'app', application / 'app.dll']
 args.output.write_text(json.dumps(dict(passed=all(row['passed'] for row in rows), executions=rows,
     hashes={str(p.resolve()): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}), indent=2) + '\n')

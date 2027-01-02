@@ -5,7 +5,7 @@ import System.Collections.*
 import System.Linq.*
 import System.Optional.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `All stops at the first failed predicate`() -> Result<unit, TestFailure> {

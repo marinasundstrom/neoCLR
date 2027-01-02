@@ -12,7 +12,7 @@ import Neo.Configuration.*
 import Neo.Logging.*
 import Neo.Configuration.Json.*
 import Neo.DependencyInjection.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 async func Delay(ticks: long) -> Task<()> {
     let done = Promise<()>()

@@ -11,7 +11,7 @@ import System.Storage.*
 import System.IO.*
 import System.Data.Json.*
 import Neo.DependencyInjection.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 class ConfigurationProbe : ConfigurationProvider, Disposable {
     var Loads = 0

@@ -13,7 +13,7 @@ is a separate choice: an in-process request can use real PostgreSQL, and a
 listening server can use a fake rate service.
 
 
-`Neo.Web.Tests` is a separate executable test project using `NeoClr.Testing` and
+`Neo.Web.Tests` is a separate executable test project using `Neo.Testing` and
 referencing the matching development bundle's `Neo.Web` assembly. It verifies
 public framework behavior: builder ownership, route registration, generic binding,
 closed typed results, function/typed middleware ordering, lazy scoped activation,

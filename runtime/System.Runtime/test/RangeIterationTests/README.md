@@ -1,6 +1,6 @@
 # Signed range behavior tests
 
-Fourteen discovered `NeoClr.Testing` cases replace the active numeric-exit probe
+Fourteen discovered `Neo.Testing` cases replace the active numeric-exit probe
 in `docs/validation/range-iteration/Main.rvn`. That original source and its reports
 remain historical evidence. The current semantic contract is unchanged: signed
 progression stops before leaving its domain, bounds/step evaluate once in order,

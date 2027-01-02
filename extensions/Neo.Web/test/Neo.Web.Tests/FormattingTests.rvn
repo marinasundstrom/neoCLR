@@ -13,7 +13,7 @@ import Neo.Options.*
 import Neo.Web.*
 import Neo.Web.Http.*
 import Neo.Web.HttpContext
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 class FormattingEndpoints {
     func Vary(context: HttpContext, next: RequestDelegate) -> Task<Result<unit, WebError>> {

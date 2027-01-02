@@ -12,7 +12,7 @@
     <Compile Include="../CountryMenu.rvn" />
     <Compile Include="../QuoteViews.rvn" />
     <Compile Include="../../../../extensions/Neo.Web/test/Neo.Web.Tests/InProcessServer.rvn" />
-    <Compile Include="../../../../tools/testing/NeoCLR.Testing/NeoClr/Testing/*.rvn" />
+    <Compile Include="../../../../tools/testing/Neo.Testing/Neo/Testing/*.rvn" />
     <Compile Include="../../../../extensions/Neo.Web/test/Neo.Web.Tests/WebApplicationFactory.rvn" />
     <Compile Include="ShippingTestFixtures.rvn" />
     <Compile Include="QuoteHandlerTests.rvn" />

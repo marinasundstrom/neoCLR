@@ -7,7 +7,7 @@ import System.Introspection.*
 import Neo.Localization.*
 import System.Optional.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 public class Feature { }
 public class Strings : Localizer<Feature> {

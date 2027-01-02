@@ -10,7 +10,7 @@ import Neo.Configuration.*
 import Neo.Configuration.Json.*
 import System.Storage.FileText.*
 import Neo.DependencyInjection.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 class LoggingCounter {
     var Count: int = 0

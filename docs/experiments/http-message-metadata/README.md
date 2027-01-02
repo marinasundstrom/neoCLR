@@ -36,7 +36,7 @@ checks pass. See `evidence/reason-phrase.json` for inputs and three-mode results
 
 ## Framework migration — 2026-11-01
 
-The current reason-phrase probe uses one named NeoClr.Testing lifecycle, explicitly
+The current reason-phrase probe uses one named Neo.Testing lifecycle, explicitly
 awaited and reported through TestSuite/ConsoleReporter with the actual exit code.
 It preserves all seven wire scenarios, repeated reason access and HEADERS_READY
 before the peer releases the streaming body. Python verifies the exact transcript

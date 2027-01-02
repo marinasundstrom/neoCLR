@@ -3,7 +3,7 @@ module NeoClr.RuntimeTests
 import System.*
 import Neo.Configuration.*
 import Neo.Logging.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func Main(arguments: string[]) -> int {
     if arguments.Length == 2 && arguments[0] == "--guard" {

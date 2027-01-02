@@ -61,7 +61,7 @@ checks 4913 pages; no publication or release qualification is implied.
 
 ## Framework migration — 2026-11-01
 
-Program.rvn now registers one named NeoClr.Testing lifecycle and reports its actual
+Program.rvn now registers one named Neo.Testing lifecycle and reports its actual
 outcome through TestSuite/ConsoleReporter. All duration, civil-format, boxing and
 culture-propagation assertions remain. CultureSnapshot records a sticky identity
 mismatch during ToString; the lifecycle checks that observation immediately after

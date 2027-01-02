@@ -6,7 +6,7 @@ import System.Optional.*
 import System.Diagnostics.*
 import System.Storage.*
 import System.IO.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 class Counter {
     var Value: int = 0

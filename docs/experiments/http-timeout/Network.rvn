@@ -6,7 +6,7 @@ import System.Result.*
 import System.Concurrency.Tasks.*
 import System.Time.*
 import System.Web.Http.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 async func `Network timeout reports TimedOut`(url: string) -> Task<Result<unit, TestFailure>> {

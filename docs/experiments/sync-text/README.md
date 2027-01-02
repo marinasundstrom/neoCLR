@@ -71,7 +71,7 @@ website check renders 4690 pages with 124 legacy pages retained.
 
 ## Framework migration — 2026-11-01
 
-Main.rvn now runs one explicitly registered NeoClr.Testing lifecycle. TestSuite and
+Main.rvn now runs one explicitly registered Neo.Testing lifecycle. TestSuite and
 ConsoleReporter replace standalone Panic checks and the handwritten success line;
 Main returns report.ExitCode. The full mixed cursor, delimiter, retry and ownership
 sequence stays together, including all four input chunk sizes and six delimiters.

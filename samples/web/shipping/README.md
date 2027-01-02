@@ -116,7 +116,7 @@ The sample rates are illustrative. Accepted weights run from one gram to 1,000 k
 
 See [Choose how to test a web application](../../../website/content/features/neo-web/index.md#choose-how-to-test-a-web-application) for a comparison of handler calls, in-process HTTP, a running server and browser tests.
 
-Run the [NeoClr.Testing suite](tests/Main.rvn) from this directory in the repository checkout:
+Run the [Neo.Testing suite](tests/Main.rvn) from this directory in the repository checkout:
 
 ```sh
 ./run.sh test interpreter

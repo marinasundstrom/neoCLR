@@ -100,7 +100,7 @@ culture propagation, supported formats and matching-library validation.
 
 ## Framework migration — 2026-11-01
 
-The current Main.rvn uses one named NeoClr.Testing lifecycle, with explicit TestSuite
+The current Main.rvn uses one named Neo.Testing lifecycle, with explicit TestSuite
 registration and ConsoleReporter output. It retains all formatting assertions, the
 boxed payload/unrelated-allocation sequence and every console write. The entry point
 is now synchronous because the fixture contains no awaits and current Console.Write

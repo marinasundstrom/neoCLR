@@ -8,7 +8,7 @@ import System.Text.*
 import System.Collections.*
 import System.Concurrency.*
 import System.Concurrency.Tasks.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 class FragmentedInput : SyncInputStream {
     private val text: string

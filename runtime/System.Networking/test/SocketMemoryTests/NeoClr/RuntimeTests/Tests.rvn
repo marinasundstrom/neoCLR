@@ -7,7 +7,7 @@ import System.Concurrency.*
 import System.Concurrency.Tasks.*
 import System.Networking.*
 import System.Networking.Sockets.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 class CancellationObserver {
     private val operation: Task<Result<int, SocketError>>

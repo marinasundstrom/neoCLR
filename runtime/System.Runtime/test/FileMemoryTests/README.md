@@ -8,7 +8,7 @@ python3 runtime/System.Runtime/test/FileMemoryTests/verify.py \
   --bundle <bundle> --output <fresh-output-directory>
 ```
 
-Two discovered `NeoClr.Testing` cases replace the numeric-exit consumer. They
+Two discovered `Neo.Testing` cases replace the numeric-exit consumer. They
 write a selected readonly window, read into a writable window, and check untouched prefix/tail bytes, short reads,
 EOF, end-position empty windows, invalid-range cursor preservation, closed-state
 precedence and pre-cancellation. The current provider completes inline; the test

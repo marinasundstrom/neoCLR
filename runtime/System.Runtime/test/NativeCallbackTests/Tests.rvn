@@ -1,6 +1,6 @@
 import System.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 class CallbackState {
     var Value: int = 0

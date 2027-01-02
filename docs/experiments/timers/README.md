@@ -1,6 +1,6 @@
 # Timer behavior fixture
 
-Six named NeoClr.Testing tests preserve the original ten reported checkpoints.
+Six named Neo.Testing tests preserve the original ten reported checkpoints.
 The five synchronous phases remain one combined test so the one-shot timer's
 start/stop/dispose history and the repeat/reschedule sequence stay intact. Five
 separate tests cover async repeat serialization, restart without overlap, disposal

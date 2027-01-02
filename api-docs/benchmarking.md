@@ -5,7 +5,7 @@
 `NeoClr.Benchmarking` is source-included repository tooling, not a released runtime
 library or installed benchmark SDK. Its types are outside the runtime reference
 assembly/RavenDoc selection; this manual page covers that independent surface.
-There is no dependency on `NeoClr.Testing`.
+There is no dependency on `Neo.Testing`.
 
 ## Attributes
 

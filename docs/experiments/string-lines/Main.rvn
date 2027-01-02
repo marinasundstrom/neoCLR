@@ -2,7 +2,7 @@ module NeoClr.RuntimeTests
 
 import System.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func Check(actual: string, expected: string) -> Result<unit, TestFailure> {
     return Assert.Equal(expected, actual)

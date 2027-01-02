@@ -5,7 +5,7 @@ import System.Collections.*
 import System.Linq.*
 import System.Optional.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 // A fixture has state; the test functions above do not require a fixture class.
 class ObservedNumbers : Iterable<int> {

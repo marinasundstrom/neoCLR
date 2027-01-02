@@ -1,6 +1,6 @@
 # HTTP content-copy behavior tests
 
-Eight named async NeoClr.Testing cases cover copy backpressure and buffer ownership,
+Eight named async Neo.Testing cases cover copy backpressure and buffer ownership,
 memory windows/aliasing/replay, read/write failures and invalid counts, declared
 lengths and empty I/O, cancellation, disposal, string decoding/quotas and stream
 creation validation. Assertions and lifecycle sequencing live in Tests.rvn.

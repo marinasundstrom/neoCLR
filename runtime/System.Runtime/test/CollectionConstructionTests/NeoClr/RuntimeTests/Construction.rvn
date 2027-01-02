@@ -5,7 +5,7 @@ import System.Collections.*
 import System.Linq.*
 import System.Optional.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `Collection constructors consume and dispose each input once`() -> Result<unit, TestFailure> {

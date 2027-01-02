@@ -12,8 +12,8 @@ try
     var dependencies = args.Skip(3).Select(path => AssemblyDefinition.ReadNativeAssembly(File.ReadAllBytes(path))).ToArray();
     var context = new MetadataLoadContext(new[] { snapshot }.Concat(dependencies));
     var assembly = context.Resolve(snapshot.Identity);
-    var marker = assembly.GetTypes().Single(t => t.FullName == "NeoClr.Testing.TestAttribute");
-    var failure = assembly.GetTypes().Single(t => t.FullName == "NeoClr.Testing.TestFailure");
+    var marker = assembly.GetTypes().Single(t => t.FullName == "Neo.Testing.TestAttribute");
+    var failure = assembly.GetTypes().Single(t => t.FullName == "Neo.Testing.TestFailure");
     var runtime = context.Assemblies.Single(a => a.Name == "System.Runtime");
     var attribute = runtime.GetTypes().Single(t => t.FullName == "System.Attribute");
     if (!ReferenceEquals(marker.BaseType, attribute))
@@ -24,7 +24,7 @@ try
     {
         // Filter before projecting signatures so unrelated unsupported methods do not
         // become accidental prerequisites of test discovery.
-        var matches = definition.CustomAttributes.Where(a => a.AttributeType.Namespace == "NeoClr.Testing" && a.AttributeType.Name == "TestAttribute" && ReferenceEquals(context.Resolve(a.AttributeType), marker)).ToArray();
+        var matches = definition.CustomAttributes.Where(a => a.AttributeType.Namespace == "Neo.Testing" && a.AttributeType.Name == "TestAttribute" && ReferenceEquals(context.Resolve(a.AttributeType), marker)).ToArray();
         if (matches.Length == 0) continue;
         var method = context.Resolve(definition);
         var name = method.DeclaringType is NominalTypeInfo owner ? owner.FullName + "." + method.Name :
@@ -53,9 +53,9 @@ try
         }
         var reference = RavenNames.Reference(method.Namespace, method.Name);
         var categories = new List<string>();
-        foreach (var category in definition.CustomAttributes.Where(a => a.AttributeType.Namespace == "NeoClr.Testing" && a.AttributeType.Name == "CategoryAttribute"))
+        foreach (var category in definition.CustomAttributes.Where(a => a.AttributeType.Namespace == "Neo.Testing" && a.AttributeType.Name == "CategoryAttribute"))
         {
-            var own = assembly.GetTypes().Single(t => t.FullName == "NeoClr.Testing.CategoryAttribute");
+            var own = assembly.GetTypes().Single(t => t.FullName == "Neo.Testing.CategoryAttribute");
             if (!ReferenceEquals(context.Resolve(category.AttributeType), own)) continue;
             var values = category.GetArguments();
             if (values.Count != 1 || values[0].Value is not string label || label.Length == 0 || category.GetNamedArguments().Count != 0)
@@ -68,7 +68,7 @@ try
         static string Part(string value) => value.Length + ":" + value;
         var id = Part(assembly.Name) + Part(method.Module.Name) + Part(name) + "()";
         if (tests.Any(test => test.Id == id)) throw new InvalidDataException("Duplicate test ID: " + id);
-        foreach (var row in DataAdapters.Read(definition, method, snapshot, context, "NeoClr.Testing", "MethodDataSourceAttribute"))
+        foreach (var row in DataAdapters.Read(definition, method, snapshot, context, "Neo.Testing", "MethodDataSourceAttribute"))
         {
             var rowName = name + row.Suffix;
             var rowId = id + row.Suffix;
@@ -86,7 +86,7 @@ try
     if (tests.Count == 0) throw new InvalidDataException("No tests discovered");
     tests.Sort((left, right) => StringComparer.Ordinal.Compare(left.Name, right.Name));
     static string Quote(string value) => RavenNames.StringLiteral(value);
-    var source = "// Generated from native metadata. Do not edit.\nmodule NeoClr.Testing\n\nimport System.*\n\nfunc RegisterDiscoveredTests(suite: TestSuite) {\n" +
+    var source = "// Generated from native metadata. Do not edit.\nmodule Neo.Testing\n\nimport System.*\n\nfunc RegisterDiscoveredTests(suite: TestSuite) {\n" +
         string.Concat(tests.Select(item => item.Code)) + "}\n";
     File.WriteAllText(args[1], source);
     File.WriteAllText(args[2], JsonSerializer.Serialize(new { assembly = assembly.Name, tests = tests.Select(t => new { id = t.Id, name = t.Name, description = t.Description, dynamic = t.Dynamic, categories = t.Categories }) }, new JsonSerializerOptions { WriteIndented = true }) + "\n");

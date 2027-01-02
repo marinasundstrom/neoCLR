@@ -6,7 +6,7 @@ import System.Result.*
 import System.Web.Html.*
 import System.Web.Dom.*
 import System.Web.Dom.Elements.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `Parsed standard tags have distinct types and unknown tags retain their names`() -> Result<unit, TestFailure> {

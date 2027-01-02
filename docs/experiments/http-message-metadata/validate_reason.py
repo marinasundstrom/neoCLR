@@ -92,7 +92,7 @@ def main():
     commands['aot'].pop()
     report = dict(passed=False, cases={}, commands=commands, inputs={})
     for path in (Path(__file__), *Path(__file__).parent.glob('*.rvn'), *Path(__file__).parent.glob('*.rvnproj'),
-                 *(ROOT / 'tools/testing/NeoCLR.Testing/NeoClr/Testing').glob('*.rvn'), build / 'app', build / 'app.dll', bundle / 'manifest.json'):
+                 *(ROOT / 'tools/testing/Neo.Testing/Neo/Testing').glob('*.rvn'), build / 'app', build / 'app.dll', bundle / 'manifest.json'):
         report['inputs'][str(path)] = hashlib.sha256(path.read_bytes()).hexdigest()
     try:
         for mode, command in commands.items():

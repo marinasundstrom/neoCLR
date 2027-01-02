@@ -2,7 +2,7 @@ module NeoClr.RunnerTests
 
 import System.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func Before() -> Result<unit, TestFailure> => Assert.Equal("same", "same")
 

@@ -9,7 +9,7 @@ import System.Concurrency.*
 import System.Concurrency.Tasks.*
 import System.Concurrency.Tasks.TaskOutcome.*
 import System.Runtime.CompilerServices.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func CompletedValue<T>(operation: Task<T>) -> T {
     let Some(Completed(value)) = operation.Outcome else {

@@ -5,7 +5,7 @@ import System.Result.*
 import System.Web.Http.*
 import Neo.Web.*
 import Neo.Web.Http.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func GroupRead([FromRoute(Name: "team")] owner: string, id: int) -> Neo.Web.Http.Ok<string> {
     return TypedResults.Ok(owner + id.ToString())

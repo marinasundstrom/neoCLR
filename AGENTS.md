@@ -41,7 +41,7 @@
   and `val` for read-only properties. Compile target examples instead of assuming
   every host Raven/.NET API or syntax spelling is supported.
 
-- For tests written in `NeoClr.Testing`, prefer descriptive backtick identifiers
+- For tests written in `Neo.Testing`, prefer descriptive backtick identifiers
   when stating behavior. Traditional method/function names remain valid when they
   already communicate the test clearly. Whenever a test needs a prose description,
   put it in the backtick identifier and use `[Test]`, not a Test attribute description.
@@ -180,7 +180,7 @@ See [the changelog workflow](docs/changelog.md) for consolidation and release ha
 
 ### Choosing a test or benchmark
 
-- Use [NeoClr.Testing](tools/testing/README.md) for observable behavior. For example,
+- Use [Neo.Testing](tools/testing/README.md) for observable behavior. For example,
   feed a decoder a valid message split across two reads and assert the resulting
   value. Include failure cases when they are part of the contract. Prefer a
   deterministic assertion over an elapsed-time threshold.

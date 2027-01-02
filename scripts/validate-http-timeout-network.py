@@ -31,7 +31,7 @@ def main():
     report['sources'] = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
         for p in [fixture, fixture.with_suffix('.rvn'), fixture.with_name('NetworkMain.rvn')]}
     report['frameworkSources'] = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
-        for p in (ROOT / 'tools/testing/NeoCLR.Testing/NeoClr/Testing').glob('*.rvn')}
+        for p in (ROOT / 'tools/testing/Neo.Testing/Neo/Testing').glob('*.rvn')}
     report['validatorSha256'] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     report['runtimeSha256'] = hashlib.sha256(args.runtime.resolve().read_bytes()).hexdigest()
     report['aotSha256'] = hashlib.sha256(args.aot.resolve().read_bytes()).hexdigest()

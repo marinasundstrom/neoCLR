@@ -1,7 +1,7 @@
 module NeoClr.RuntimeTests
 
 import System.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func Main(arguments: string[]) -> int {
     let suite = TestSuite()

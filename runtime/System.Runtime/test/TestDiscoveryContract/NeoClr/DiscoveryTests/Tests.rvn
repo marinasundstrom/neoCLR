@@ -2,7 +2,7 @@ module NeoClr.DiscoveryTests
 
 import System.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 // Source order deliberately differs from declaration-name order.
 [Test("after discovered failure")]

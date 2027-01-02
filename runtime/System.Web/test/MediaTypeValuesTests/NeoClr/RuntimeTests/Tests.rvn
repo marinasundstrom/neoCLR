@@ -6,7 +6,7 @@ import System.IO.*
 import System.Optional.*
 import System.Result.*
 import System.Web.Http.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func ParseMedia(text: string) -> MediaType {
     let Ok(value) = MediaType.Parse(text) else {

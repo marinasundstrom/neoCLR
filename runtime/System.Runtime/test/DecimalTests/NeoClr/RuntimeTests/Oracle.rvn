@@ -1,7 +1,7 @@
 module NeoClr.RuntimeTests
 import System.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `Decimal arithmetic agrees with CLR boundary vectors`() -> Result<unit, TestFailure> {

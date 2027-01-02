@@ -356,7 +356,7 @@ REFERENCE_FAMILIES = {
     'other-libraries': 'Other libraries',
 }
 OTHER_REFERENCES = {
-    'testing.html': 'NeoClr.Testing',
+    'testing.html': 'Neo.Testing',
     'benchmarking.html': 'NeoClr.Benchmarking',
 }
 STRUCTURAL_REFERENCES = {'structural-types', 'arrays', 'functions', 'tuples', 'unions',

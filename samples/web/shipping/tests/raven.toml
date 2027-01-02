@@ -19,7 +19,7 @@ sources = [
     "../CountryMenu.rvn",
     "../QuoteViews.rvn",
     "../../../../extensions/Neo.Web/test/Neo.Web.Tests/InProcessServer.rvn",
-    "../../../../tools/testing/NeoCLR.Testing/NeoClr/Testing/*.rvn",
+    "../../../../tools/testing/Neo.Testing/Neo/Testing/*.rvn",
     "../../../../extensions/Neo.Web/test/Neo.Web.Tests/WebApplicationFactory.rvn",
     "ShippingTestFixtures.rvn",
     "QuoteHandlerTests.rvn",

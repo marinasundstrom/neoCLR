@@ -48,7 +48,7 @@ for name, directory, fault in cases:
 args.output.parent.mkdir(parents=True, exist_ok=True)
 paths = [Path(__file__), *Path(__file__).parent.glob('*.rvn'),
          *Path(__file__).parent.glob('*.rvnproj'),
-         *(ROOT / 'tools/testing/NeoCLR.Testing/NeoClr/Testing').glob('*.rvn'),
+         *(ROOT / 'tools/testing/Neo.Testing/Neo/Testing').glob('*.rvn'),
          bundle / 'manifest.json', args.public / 'app', args.public / 'app.dll']
 if args.invalid:
     paths += [args.invalid / 'app', args.invalid / 'app.dll']

@@ -2,9 +2,9 @@
 
 <a id="raven-testing-helpers-development"></a>
 
-`NeoClr.Testing` is a source-included repository test framework, not a released
+`Neo.Testing` is a source-included repository test framework, not a released
 System.Runtime assembly or an installed test SDK. Include the framework Raven
-sources from `tools/testing/NeoCLR.Testing`. These types are outside the guest
+sources from `tools/testing/Neo.Testing`. These types are outside the guest
 CoreProbe/RavenDoc selection; this manual reference covers that separate surface.
 
 ## TestAttribute
@@ -62,7 +62,7 @@ IDs and an empty discovered set fail with exit code 2. Failure diagnostics ident
 the declaration when its signature is available.
 
 Supported tests are public/internal, nongeneric module functions
-returning exactly `System.Result<System.Void, NeoClr.Testing.TestFailure>` from the
+returning exactly `System.Result<System.Void, Neo.Testing.TestFailure>` from the
 selected runtime/test catalogs. Other attributed declarations fail rather than
 being ignored. Development discovery accepts Unicode and spaced function names,
 including Raven backtick identifiers. Generated references quote namespace
@@ -115,7 +115,7 @@ Parallel scheduling, class fixtures and future source generators remain proposal
 
 Testing follows [TUnit's attribute names](https://tunit.dev/docs/comparison/attributes/).
 Both attributes target methods, allow multiple annotations and accompany `[Test]`.
-They belong to `NeoClr.Testing`; they have no benchmark framework dependency.
+They belong to `Neo.Testing`; they have no benchmark framework dependency.
 
 `ArgumentsAttribute` constructor overloads are `(int)`, `(string)`, `(bool)`,
 `(int, int)`, `(int, int, int)`, `(string, string)`, and `(string, int)`.

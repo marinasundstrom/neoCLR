@@ -515,7 +515,7 @@ claiming typed generation or fewer wrappers improve throughput or allocation.
    middleware/filter pipelines, auth, OpenAPI and arbitrary Task<T> generation out
    of the first acceptance slice.
 
-Use descriptive NeoClr.Testing tests for framework behavior and thin host harnesses
+Use descriptive Neo.Testing tests for framework behavior and thin host harnesses
 only for independent HTTP peers, packaging and execution-mode orchestration. Include
 negative controls: equal F with different parameter names, ambiguous patterns,
 invalid scalar input without handler entry, unsupported ref/out/aggregate shapes,

@@ -5,7 +5,7 @@ import System.Collections.*
 import System.Linq.*
 import System.Optional.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `Set collision chains survive removal growth and slot reuse`() -> Result<unit, TestFailure> {

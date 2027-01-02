@@ -9,7 +9,7 @@ import Neo.DependencyInjection.*
 import Neo.Web.*
 import Neo.Web.Http.*
 import Neo.Web.HttpContext
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func EchoBody([FromBody] value: string) -> Neo.Web.Http.Ok<string> => TypedResults.Ok(value)
 

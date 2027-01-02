@@ -3,7 +3,7 @@ module Neo.Configuration.Tests
 import System.*
 import System.Concurrency.Tasks.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 // Store the completed result in a reference owner; the native compiler does not
 // support directly capturing this Result value in a closure.

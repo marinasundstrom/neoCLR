@@ -6,7 +6,7 @@ import System.Concurrency.*
 import System.Concurrency.Tasks.*
 import System.Time.*
 import System.Result.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 [Test]
 func `Watchers start disabled and disposal permanently closes them`() -> Result<unit, TestFailure> {

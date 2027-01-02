@@ -55,7 +55,7 @@ set was correctly empty); the final fixture constructs the receiver and passes.
 
 ## Framework migration — 2026-11-01
 
-Tests.rvn now holds one named NeoClr.Testing lifecycle. It preserves the shared
+Tests.rvn now holds one named Neo.Testing lifecycle. It preserves the shared
 sync/async MemoryStream sequence, borrowed windows, sentinels, EOF, quota rejection,
 shared close state and synchronous-only provider. Borrowed slices stay inside
 synchronous helpers; Main explicitly awaits the result and reports it through a

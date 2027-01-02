@@ -5,7 +5,7 @@ import System.Collections.*
 import System.Result.*
 import System.Concurrency.Tasks.*
 import System.Web.Http.*
-import NeoClr.Testing.*
+import Neo.Testing.*
 
 func OpenServer() -> HttpServer {
     let Ok(server) = HttpServer.Listen("127.0.0.1", 0, 4) else { Panic("Listen failed") }
