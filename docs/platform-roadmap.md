@@ -12,7 +12,7 @@ The following five priorities set the direction for the next version (author dec
 | JIT compiler | Shorten the time to first observable application output and improve warm execution. Track both using the [Shipping workload](../benchmarks/execution/managed-startup/demand-integration/README.md) and its [warm concurrency profile](../benchmarks/execution/shipping-release/warm/README.md). |
 | AOT publishing | Extend packaged native publishing from macOS ARM64 to **Linux x64 and Windows x64**. The [Echo clean-install gate](x64-console-aot.md#qualification) passed on both x64 targets. Web hosting remains a separate qualification. |
 
-**Testing and benchmarking (2027-01-02).** Neo.Testing and Neo.Benchmarking are the recommended frameworks for verifying behavior and measuring performance, respectively. BenchmarkDotNet is the design reference for Neo.Benchmarking.
+**Testing and benchmarking (2027-01-02).** Neo.Testing and Neo.Benchmarking are the recommended frameworks for verifying behavior and measuring performance, respectively. BenchmarkDotNet is the design reference for Neo.Benchmarking. The migration priority is existing behavior tests and repeatable benchmarks. Keep their correctness checks and measure execution cost on the engines involved. The [Base64 suite](../runtime/System.Runtime/test/Base64Tests/Main.rvn) now exposes all 19 original checks as selectable cases.
 
 **Future CLI integration (2027-01-02).** Robert intends to integrate test execution and benchmark measurement into the Neo CLI. The current [test runner](../tools/testing/README.md) and [benchmark host](../tools/benchmarking/README.md) establish the execution contracts. Command syntax and release timing remain open.
 

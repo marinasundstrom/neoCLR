@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Migrated the Base64 text vectors, full byte-range round trip and invalid offsets to 19 discoverable Neo.Testing cases. All cases passed on the interpreter and JIT; the input=invalid trait selected the 11 rejection rows.
+
 - Documented Neo.Testing, Neo.Benchmarking and monotonic in-program Stopwatch measurements in the contributor guidelines and Raven conventions.
 
 - Development SDK staging now builds compiler-matched testing and benchmarking libraries and discovery plugins, ships standalone examples and the benchmark controller, and exercises the examples through the installed compiler.
