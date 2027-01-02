@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Linked the Neo.Testing, Neo.Benchmarking and Stopwatch API guides from the contributor documentation index.
+
 - The installed framework imports accept explicit metadata-generated registries for both tests and benchmarks alongside their default one-pass compiler discovery.
 
 - The native project builder stages compiler-reported binary dependencies alongside project references. A standalone macOS ARM64 build of the migrated Base64 suite passed all 19 generated cases.
