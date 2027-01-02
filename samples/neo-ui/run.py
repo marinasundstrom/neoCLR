@@ -58,9 +58,9 @@ context = ["--system", sdk / "lib/System.runtime.neox", "--module", core,
            "--object-root", core]
 
 
-def run(phase, command):
+def run(phase, command, env=None):
     start = time.perf_counter()
-    subprocess.run(command, check=True)
+    subprocess.run(command, check=True, env=env)
     print(f"{phase}: {time.perf_counter() - start:.3f} s", flush=True)
 
 
@@ -105,8 +105,11 @@ if args.benchmark:
         print(message, flush=True)
 
     check_model(window_model, "Verified merged MainWindow, named controls, nested panels and click binding", ("--", "--check"))
-    checks = compile_raven("PropertyChecks", [*model, root / "extensions/Neo.UI/test/PropertyChecks.rvn"])
-    check_model(checks, "Verified control hierarchy and dependency properties")
+    project = ui / "test/Neo.UI.Tests/Neo.UI.Tests.rvnproj"
+    run("UI property checks", ["dotnet", sdk / "sdk/tools/rvnc/rvnc.dll", "neoclr", "--project", project],
+        env=dict(os.environ, NeoTestingGeneratorPath=str(sdk / "sdk/frameworks/Neo.Testing.SourceGenerator.dll")))
+    checks = project.parent / "bin/neoclr/Neo.UI.Tests.dll"
+    check_model(checks, "Tests: 3, passed: 3, failed: 0, skipped: 0", ("--", "--category", "properties"))
 # The native target accepts free scalar functions. Only lift a compiled instance
 # handler when its complete body forwards its arguments without reading the receiver.
 listing = subprocess.check_output([sdk / "bin/neoclr", "disassemble", window_model], text=True)

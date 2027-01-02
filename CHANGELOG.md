@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Migrate standalone UI property checks into the discovered control suite.
+
 - Migrate Humanizer culture and formatting contracts to Neo.Testing.
 
 - Migrate options lifetime and reload contracts to Neo.Testing.

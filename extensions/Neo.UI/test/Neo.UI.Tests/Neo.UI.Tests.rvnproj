@@ -20,5 +20,6 @@
     <Compile Include="../../PropertyValues.rvn" />
     <Compile Include="../../Shapes.rvn" />
     <Compile Include="Tests.rvn" />
+    <Compile Include="PropertyChecks.rvn" />
   </ItemGroup>
 </Project>

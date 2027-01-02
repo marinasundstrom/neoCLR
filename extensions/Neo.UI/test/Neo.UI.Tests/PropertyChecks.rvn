@@ -1,0 +1,58 @@
+module Neo.UI.Tests
+
+import Neo.Testing.*
+import Neo.UI.*
+import System.*
+import System.Optional.*
+import System.Result.*
+
+[Test]
+[Category("properties")]
+func `Button property changes update revisions and pointer interaction`() -> Result<unit, TestFailure> {
+    let a = Button("A")
+    let b = Button("B")
+    let first: DependencyObject = a
+    let visible = Control.IsVisibleProperty
+    let enabled = Control.IsEnabledProperty
+    if !a.IsEnabled || !a.IsVisible || first.HasLocalValue(enabled) { return Failure(TestFailure("Unexpected button defaults", "", "")) }
+    first.SetValue(enabled, true)
+    if !a.HasLocalValue(enabled) || a.Revision != 0 { return Failure(TestFailure("Explicit default must preserve revision", "", "")) }
+    a.PointerDown(true)
+    a.SetValue(enabled, false)
+    a.ClearValue(enabled)
+    if !a.IsEnabled || a.PointerUp(true) || a.Revision != 2 { return Failure(TestFailure("Reenabling revived a cancelled press or lost a revision", "", "")) }
+    a.SetValue(visible, false)
+    if a.IsVisible || !b.IsVisible || !a.IsEnabled { return Failure(TestFailure("Visibility leaked across controls", "", "")) }
+    a.PointerDown(true)
+    if a.PointerUp(true) { return Failure(TestFailure("Hidden button accepted input", "", "")) }
+    a.ClearValue(visible)
+    a.PointerDown(true)
+    a.PointerMove(false)
+    a.PointerMove(true)
+    if !a.PointerUp(true) { return Failure(TestFailure("Restored button lost click", "", "")) }
+    return Ok(())
+}
+
+[Test]
+[Category("properties")]
+func `Custom boolean properties register once and store values per control`() -> Result<unit, TestFailure> {
+    let a = Button("A")
+    let b = Button("B")
+    let Some(custom) = DependencyProperty.RegisterBoolean("Toggle", "IsChecked", false) else { return Failure(TestFailure("Property registration failed", "", "")) }
+    if custom.Owner != "Toggle" || custom.DefaultValue || b.GetValue(custom) { return Failure(TestFailure("Registered defaults changed", "", "")) }
+    b.SetValue(custom, true)
+    if !b.GetValue(custom) || a.GetValue(custom) || !b.IsEnabled { return Failure(TestFailure("Custom value leaked between buttons", "", "")) }
+    if DependencyProperty.RegisterBoolean("Toggle", "IsChecked", false) is Some(_) { return Failure(TestFailure("Duplicate registration was accepted", "", "")) }
+    b.ClearValue(custom)
+    if b.HasLocalValue(custom) || b.GetValue(custom) { return Failure(TestFailure("Clearing the override lost the default", "", "")) }
+    return Ok(())
+}
+
+[Test]
+[Category("properties")]
+func `Drawing surfaces and text blocks inherit control defaults`() -> Result<unit, TestFailure> {
+    let surface: Control = DrawingSurface()
+    let label: Control = TextBlock("Canvas controls")
+    if !surface.IsVisible || !label.IsEnabled { return Failure(TestFailure("Unexpected control hierarchy defaults", "", "")) }
+    return Ok(())
+}

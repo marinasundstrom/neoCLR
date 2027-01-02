@@ -691,6 +691,9 @@ def main():
     validation_spec.loader.exec_module(validation)
     relationship_names = ['NeoClr.RuntimeTests.Arrays preserve element identity', 'NeoClr.RuntimeTests.Closed generic types remain distinct', 'NeoClr.RuntimeTests.Type identity and assignment direction', 'NeoClr.RuntimeTests.Boxing and instance checks reject null', 'NeoClr.RuntimeTests.Interface assignment includes inherited contracts', 'NeoClr.RuntimeTests.Subclass checks are strict and exclude interfaces']
     ui_names = [
+        'Neo.UI.Tests.Button property changes update revisions and pointer interaction',
+        'Neo.UI.Tests.Custom boolean properties register once and store values per control',
+        'Neo.UI.Tests.Drawing surfaces and text blocks inherit control defaults',
         'Neo.UI.Tests.Clearing a local value restores the default on only that control',
         'Neo.UI.Tests.Button visual states follow capture and restore base colors',
         'Neo.UI.Tests.A button cancels a press when disabled before release',
