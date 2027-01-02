@@ -93,6 +93,12 @@ fn checked_sdk(root: PathBuf) -> Result<PathBuf, String> {
     root.canonicalize().map_err(|e| e.to_string())
 }
 
+fn installed_executable() -> Result<PathBuf, String> {
+    env::current_exe()
+        .and_then(fs::canonicalize)
+        .map_err(|e| format!("Cannot resolve neo executable: {e}"))
+}
+
 fn resolve_sdk(explicit: Option<PathBuf>) -> Result<PathBuf, String> {
     if let Some(root) = explicit.or_else(|| env::var_os("NeoClrBundleRoot").map(PathBuf::from)) {
         return checked_sdk(root);
@@ -104,7 +110,7 @@ fn resolve_sdk(explicit: Option<PathBuf>) -> Result<PathBuf, String> {
             Err(e) => return Err(e.to_string()),
         }
     }
-    let exe = env::current_exe().map_err(|e| e.to_string())?;
+    let exe = installed_executable()?;
     if let Some(root) = exe.parent().and_then(Path::parent) {
         if let Ok(root) = checked_sdk(root.to_owned()) {
             return Ok(root);
@@ -191,9 +197,8 @@ fn run(version: &str) -> Result<i32, String> {
                     .any(|e| ext.eq_ignore_ascii_case(e))
             }))
     {
-        let sibling = env::current_exe()
-            .map_err(|e| e.to_string())?
-            .with_file_name(format!("neoclr{}", env::consts::EXE_SUFFIX));
+        let sibling =
+            installed_executable()?.with_file_name(format!("neoclr{}", env::consts::EXE_SUFFIX));
         if sibling.is_file() {
             let mut command = Command::new(sibling);
             command.arg(first).args(args);

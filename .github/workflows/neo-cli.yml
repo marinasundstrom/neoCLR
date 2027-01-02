@@ -31,6 +31,9 @@ jobs:
           mkdir dist
           cp "$EXE" "dist/$ASSET"
           python tools/neo-cli/test_update.py "$EXE"
+          if [[ "$RUNNER_OS" != Windows ]]; then
+            python tools/neo-cli/test_symlink.py "$EXE"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: neo-cli-${{ matrix.rid }}

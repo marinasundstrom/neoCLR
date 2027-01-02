@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Resolve the installed `neo` executable through symbolic links before locating its adjacent SDK or runtime host. A launcher on PATH can point into an SDK installation.
+
 - Adopt the conventional source, test and benchmark layout for Neo.UI and its canvas sample. Build the Skia backend with its Neo.UI library reference and run discovered UI tests and a pointer bounds benchmark with the standalone CLI.
 
 - Consolidated Shipping’s test suite under the conventional `test/` directory. Direct SDK builds now use `test/ShippingQuoteTests.rvnproj` or `test/raven.toml`; `neo test` and the compatibility runner both use the same test sources. Shipping now loads its private HTML templates from `assets/`, with account pages under `assets/account/`. Live checks and the HTTP benchmark run from `scripts/`. Use `neo run` and `neo test` from the Shipping root. The explicit-module and closed-JIT launcher moved to `scripts/run-compat.sh`.
