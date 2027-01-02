@@ -136,6 +136,17 @@ class PageLinks(unittest.TestCase):
             page.check(path, self.pages)
 
 
+    def test_native_snapshot_reuses_the_rendered_site_menu(self):
+        menu = '<nav class="site-navigation"><a href="blog/">Blog</a></nav>'
+        self.page('index.html', menu)
+        path, _ = self.page('docs/api/System/String/index.html',
+                            '<nav class="site-navigation">Old menu</nav><footer>neoCLR</footer>')
+        build.make_reference_links_relative(refresh_snapshot_navigation=True)
+        page = path.read_text()
+        self.assertIn(menu.replace('href="blog/', 'href="../../../../blog/'), page)
+        self.assertIn('href="../../../../about/"', page)
+        self.assertIn('href="../../../../proposals/"', page)
+
     def test_reference_links_work_under_a_project_base_path(self):
         from urllib.parse import urljoin
         self.page('index.html', '<main>Platform</main>')

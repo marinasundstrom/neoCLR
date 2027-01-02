@@ -14,7 +14,7 @@ import subprocess
 import sys
 from textwrap import dedent
 from zipfile import ZIP_DEFLATED, ZipFile
-from urllib.parse import urlsplit, urlunsplit, unquote
+from urllib.parse import urljoin, urlsplit, urlunsplit, unquote
 from native_api_snapshot import extract_snapshot
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -142,7 +142,7 @@ def repository_links(markdown, repository):
                   source, markdown)
 
 
-def make_reference_links_relative():
+def make_reference_links_relative(*, refresh_snapshot_navigation=False):
     # DocFX treats links into the surrounding site as external root-relative URLs.
     # Relativize HTML and the client-side navigation data for Pages project paths.
     def relative(value, page):
@@ -162,12 +162,21 @@ def make_reference_links_relative():
         return urlunsplit(('', '', path, url.query, url.fragment))
 
     attribute = re.compile(r'\b(href|src)=("|\')(/[^"\']*)\2')
+    if refresh_snapshot_navigation:
+        # The native snapshot ships its own page headers. Take the rendered menu
+        # from the surrounding site so dropdowns and future changes carry over.
+        menu = re.compile(r'<nav class="site-navigation"[^>]*>.*?</nav>', re.S)
+        homepage_menu = menu.search((OUTPUT / 'index.html').read_text())[0]
+        root_menu = re.sub(r'href="([^"]+)"',
+                           lambda m: 'href="' + urljoin('/', m[1]) + '"', homepage_menu)
     for page in OUTPUT.rglob('*.html'):
         def replace_attribute(match):
             value = relative(unescape(match.group(3)), page)
             return f'{match.group(1)}={match.group(2)}{escape(value, quote=True)}{match.group(2)}'
 
         html = page.read_text(encoding='utf-8')
+        if refresh_snapshot_navigation and page.is_relative_to(OUTPUT / 'docs/api'):
+            html = menu.sub(lambda _: root_menu, html, count=1)
         # Both RavenDoc passes use a text-only footer. Add the project links
         # before relativizing so nested API pages also work on GitHub Pages.
         if '<footer>' in html and 'class="project-footer-links"' not in html:

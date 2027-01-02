@@ -115,7 +115,7 @@ def main():
         checks.OUTPUT = staging
         checks.remove_snapshot_release_notices(staging)
         subprocess.run(['python3', str(ROOT / 'scripts/ravendoc.py'), '--finalize-site', str(config)], check=True)
-        checks.make_reference_links_relative()
+        checks.make_reference_links_relative(refresh_snapshot_navigation=True)
         navigation_pages = checks.share_api_navigation(staging)
         print(f"Unified shared API navigation on {navigation_pages} pages")
         pages = {}
