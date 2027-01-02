@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Show the active test in an interactive terminal and print each completed result immediately. Keep final counts, elapsed suite time and JUnit output for synchronous and asynchronous runners.
+
 - Measure time from invoking `neo test` to the first printed result and process exit on a generated app, a framework suite and Shipping. Separate project evaluation, test generation, runtime verification, fixture setup and request execution across clean, unchanged, edited and prebuilt runs. [Developer workflow results](benchmarks/execution/shipping-tests/developer-workflow.md)
 
 - Profile method resolution by caller during linked validation on the frozen Shipping worker. Reuse the already-resolved callee when checking constructor instructions, preserving operand, constructor and access diagnostic order. Borrow eligible effective declarations in signature-access validation while preserving caller visibility and full resolution for substitutions and adapters. Measure cumulative resolver work and command-to-PASS time on both engines. [Measurements and candidates](benchmarks/execution/shipping-tests/linked-validation/resolution.md)

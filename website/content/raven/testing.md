@@ -20,6 +20,6 @@ Use the standalone Neo CLI with a development SDK containing Neo.Testing. From t
 neo test
 ```
 
-The CLI discovers the three tests. The summary should show three passes and zero failures. To see a failure, change the empty-order expectation from `0` to `1` and run the suite again. The failed test’s name identifies the behavior to investigate. Restore the expectation before continuing.
+With the development SDK, the terminal shows `RUN` and the test name as each case starts. Its result appears as soon as the case finishes. The CLI discovers the three tests. The summary should show three passes and zero failures. To see a failure, change the empty-order expectation from `0` to `1` and run the suite again. The failed test’s name identifies the behavior to investigate. Restore the expectation before continuing.
 
 For parameterized cases, async tests, filters and JUnit reports, see the [testing contracts](/docs/testing.html). To measure how long a calculation takes, [write a benchmark](benchmarking.md).

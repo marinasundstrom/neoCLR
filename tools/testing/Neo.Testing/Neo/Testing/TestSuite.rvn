@@ -270,19 +270,29 @@ public class TestSuite {
         }
     }
 
-    internal func RunMatching(filter: string, exactId: bool, category: string, trait: string) -> TestRunReport {
+    internal func RunMatching(filter: string, exactId: bool, category: string, trait: string) -> TestRunReport =>
+        RunMatching(filter, exactId, category, trait, false)
+
+    internal func RunMatching(filter: string, exactId: bool, category: string, trait: string, reportProgress: bool) -> TestRunReport {
+        let color = reportProgress && ConsoleReporter.UseColor()
+        let showRunning = reportProgress && Environment.GetEnvironmentVariable("NEO_TEST_PROGRESS") is Ok(Some("1"))
         let runWatch = Stopwatch.StartNew()
         let results = ArrayList<TestExecution>()
         if registrationError == "" {
             for test in cases {
                 if Matches(test, filter, exactId, category, trait) {
                     if let Some(reason) = test.SkipReason {
-                        results.Add(TestExecution(test.Id, test.Name, TestOutcome.Skipped(reason)))
+                        let item = TestExecution(test.Id, test.Name, TestOutcome.Skipped(reason))
+                        results.Add(item)
+                        if reportProgress { ConsoleReporter.WriteResult(item, color) }
                     } else {
+                        if showRunning { Console.WriteLine("RUN  " + test.Name) }
                         beforeEach()
                         let watch = Stopwatch.StartNew()
                         let result = test.Invoke()
-                        results.Add(Record(test, result, watch.ElapsedTicks))
+                        let item = Record(test, result, watch.ElapsedTicks)
+                        results.Add(item)
+                        if reportProgress { ConsoleReporter.WriteResult(item, color) }
                     }
                 }
             }
@@ -297,19 +307,29 @@ public class TestSuite {
         return await RunMatchingAsync(filter, exactId, "", "")
     }
 
-    internal async func RunMatchingAsync(filter: string, exactId: bool, category: string, trait: string) -> Task<TestRunReport> {
+    internal async func RunMatchingAsync(filter: string, exactId: bool, category: string, trait: string) -> Task<TestRunReport> =>
+        await RunMatchingAsync(filter, exactId, category, trait, false)
+
+    internal async func RunMatchingAsync(filter: string, exactId: bool, category: string, trait: string, reportProgress: bool) -> Task<TestRunReport> {
+        let color = reportProgress && ConsoleReporter.UseColor()
+        let showRunning = reportProgress && Environment.GetEnvironmentVariable("NEO_TEST_PROGRESS") is Ok(Some("1"))
         let runWatch = Stopwatch.StartNew()
         let results = ArrayList<TestExecution>()
         if registrationError == "" {
             for test in cases {
                 if Matches(test, filter, exactId, category, trait) {
                     if let Some(reason) = test.SkipReason {
-                        results.Add(TestExecution(test.Id, test.Name, TestOutcome.Skipped(reason)))
+                        let item = TestExecution(test.Id, test.Name, TestOutcome.Skipped(reason))
+                        results.Add(item)
+                        if reportProgress { ConsoleReporter.WriteResult(item, color) }
                     } else {
+                        if showRunning { Console.WriteLine("RUN  " + test.Name) }
                         beforeEach()
                         let watch = Stopwatch.StartNew()
                         let result = await test.InvokeAsync()
-                        results.Add(Record(test, result, watch.ElapsedTicks))
+                        let item = Record(test, result, watch.ElapsedTicks)
+                        results.Add(item)
+                        if reportProgress { ConsoleReporter.WriteResult(item, color) }
                     }
                 }
             }
@@ -333,19 +353,30 @@ public static class ConsoleReporter {
         return text
     }
 
+    internal static func UseColor() -> bool => Environment.GetEnvironmentVariable("NEO_TEST_COLOR") is Ok(Some("1"))
+
+    internal static func WriteResult(test: TestExecution, color: bool) {
+        match test.Outcome {
+            TestOutcome.Passed => Console.WriteLine(Label("PASS", "32", color) + " " + test.Name)
+            TestOutcome.Failed(let failure) => Console.WriteLine(Label("FAIL", "31", color) + " " + test.Name + ": " + failure.Message)
+            TestOutcome.Skipped(let reason) => Console.WriteLine(Label("SKIP", "33", color) + " " + test.Name + ": " + reason)
+        }
+    }
+
     static func Write(report: TestRunReport) {
-        let color = Environment.GetEnvironmentVariable("NEO_TEST_COLOR") is Ok(Some("1"))
+        let color = UseColor()
+        if report.Error == "" {
+            for test in report.Results { WriteResult(test, color) }
+        }
+        WriteSummary(report)
+    }
+
+    internal static func WriteSummary(report: TestRunReport) {
+        let color = UseColor()
         if report.Error != "" {
             Console.WriteLine(Label("ERROR", "31", color) + " " + report.Error)
             Console.WriteLine("Finished in: " + ElapsedSeconds(report.suiteTicks, 3) + " s")
             return
-        }
-        for test in report.Results {
-            match test.Outcome {
-                TestOutcome.Passed => Console.WriteLine(Label("PASS", "32", color) + " " + test.Name)
-                TestOutcome.Failed(let failure) => Console.WriteLine(Label("FAIL", "31", color) + " " + test.Name + ": " + failure.Message)
-                TestOutcome.Skipped(let reason) => Console.WriteLine(Label("SKIP", "33", color) + " " + test.Name + ": " + reason)
-            }
         }
         Console.WriteLine(Label("Tests:", "1", color) + " " + report.Results.Count.ToString() + ", passed: " + report.Passed.ToString() + ", failed: " + report.Failed.ToString() + ", skipped: " + report.Skipped.ToString())
         Console.WriteLine("Finished in: " + ElapsedSeconds(report.suiteTicks, 3) + " s")
@@ -404,7 +435,7 @@ class RunnerOptions {
     }
 
     func Write(report: TestRunReport) -> int {
-        ConsoleReporter.Write(report)
+        ConsoleReporter.WriteSummary(report)
         if ReportPath != "" && !JUnitReporter.Write(report, ReportPath) {
             Console.WriteLine("ERROR Could not write JUnit report to " + ReportPath)
             return 2
@@ -423,7 +454,7 @@ public static class TestRunner {
         let options = RunnerOptions(arguments)
         if !options.Valid { return InvalidArguments() }
         if options.ListOnly { return suite.ListMatching(options.Filter, options.Option == "--id", options.Category, options.Trait) }
-        let report = await suite.RunMatchingAsync(options.Filter, options.Option == "--id", options.Category, options.Trait)
+        let report = await suite.RunMatchingAsync(options.Filter, options.Option == "--id", options.Category, options.Trait, true)
         return options.Write(report)
     }
 
@@ -431,7 +462,7 @@ public static class TestRunner {
         let options = RunnerOptions(arguments)
         if !options.Valid { return InvalidArguments() }
         if options.ListOnly { return suite.ListMatching(options.Filter, options.Option == "--id", options.Category, options.Trait) }
-        let report = suite.RunMatching(options.Filter, options.Option == "--id", options.Category, options.Trait)
+        let report = suite.RunMatching(options.Filter, options.Option == "--id", options.Category, options.Trait, true)
         return options.Write(report)
     }
 }
