@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <NeoBenchmarkingGeneratorPath Condition="'$(NeoBenchmarkingGeneratorPath)' == ''">$(MSBuildThisFileDirectory)bin/Debug/net10.0/Neo.Benchmarking.SourceGenerator.dll</NeoBenchmarkingGeneratorPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <SourceGenerator Include="$(NeoBenchmarkingGeneratorPath)" Condition="'$(NeoClrBenchmarkRegistry)' == ''" />
+    <Compile Include="$(NeoClrBenchmarkRegistry)" Condition="'$(NeoClrBenchmarkRegistry)' != ''" />
+  </ItemGroup>
+</Project>

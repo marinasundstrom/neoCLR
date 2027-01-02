@@ -1,16 +1,14 @@
 # neoCLR benchmarking project (development)
 
-The benchmarking project supplies Raven benchmark workers, metadata discovery and
-an external process runner. It has no testing-framework dependency. Its API reference
-is BenchmarkDotNet; it implements a small experimental subset as workloads need it,
-not API or measurement equivalence with BenchmarkDotNet.
+Use Neo.Benchmarking to measure Raven workloads on neoCLR. Its design follows BenchmarkDotNet’s attributed benchmarks, parameter rows, isolated workers and warmup. The benchmark suite owns registration and correctness checks. The host runner selects engines and records timing samples.
 
 ## Components and APIs
 
 | Component | Owner and contract |
 | --- | --- |
 | Raven worker | [`benchmarks/framework`](../../benchmarks/framework): BenchmarkSuite, callback protocol and attributes |
-| Discovery | [`NeoCLR.BenchmarkDiscovery`](NeoCLR.BenchmarkDiscovery): metadata-only typed registrations |
+| Compiler source generator | [Neo.Benchmarking.SourceGenerator](Neo.Benchmarking.SourceGenerator) emits typed registrations during project compilation |
+| Metadata discovery | [`NeoCLR.BenchmarkDiscovery`](NeoCLR.BenchmarkDiscovery): metadata-only typed registrations |
 | Host runner | [`runner.py`](../../benchmarks/framework/runner.py): isolated processes, configuration, validation and JSON reports |
 | Preparation | [`benchmarks/json/prepare.py`](../../benchmarks/json/prepare.py): current macOS build-recipe adapter |
 | API reference | [Benchmark APIs](../../api-docs/benchmarking.md), site route `/docs/benchmarking.html` |
@@ -20,6 +18,60 @@ not API or measurement equivalence with BenchmarkDotNet.
 Independent benchmark-owned `[Arguments]`/`[ArgumentsSource]` create separately
 selectable rows. Manual `BenchmarkSuite.Add` supports captured setup data. The
 [reference](../../api-docs/benchmarking.md) documents signatures and current limits.
+
+## What you can measure
+
+A synchronous benchmark performs one operation, checks the result and returns `1`. The [execution worker](../../benchmarks/execution/Worker.rvn) sums integers, serializes a prepared JSON tree, and deserializes a document. Parameter rows let you ask how cost changes with input size. Run two implementations as separate cases, or run the same case on different engines.
+
+| Measurement | Question it answers |
+| --- | --- |
+| Startup | How long does a fresh worker take to reach READY, including registration and setup? |
+| First invocation | How long does one checked operation take immediately after setup, with zero warmups? |
+| Batch latency | How long does a fixed number of checked operations take after warmup? |
+| Batch throughput | How many checked operations per second does that batch sustain? |
+
+The host records raw samples and reports median, minimum and maximum. Callback dispatch, result checks and worker communication contribute to batch time. The runner currently uses fixed counts. Automatic calibration, allocation and GC diagnostics, baseline ratios and general async benchmark methods remain future work.
+
+## Compile a benchmark suite
+
+With `NeoClrBundleRoot` set to the SDK bundle directory, build the compiler plugin once. From the repository root, build and list the [discovery worker](../../benchmarks/framework/Discovery.rvnproj):
+
+```sh
+dotnet build tools/benchmarking/Neo.Benchmarking.SourceGenerator
+dotnet "$NeoClrBundleRoot/sdk/tools/rvnc/rvnc.dll" neoclr \
+  --project benchmarks/framework/Discovery.rvnproj \
+  --run "$NeoClrBundleRoot/bin/neoclr" --execution interpreter -- --list
+```
+
+In your Raven project, reference Neo.Benchmarking or include its sources. Import `tools/benchmarking/Neo.Benchmarking.SourceGenerator/Registration.props` using a project-relative path. Mark each benchmark with `[Benchmark]` and register the entire suite once:
+
+```raven
+module Benchmarks.Example
+import System.*
+import Neo.Benchmarking.*
+
+[Benchmark]
+[Arguments(100)]
+[Arguments(1000)]
+func `Sum consecutive integers`(count: int) -> int {
+    var total = 0
+    for value in 0..count {
+        total += value
+    }
+    if total != count * (count - 1) / 2 {
+        Panic("Unexpected sum")
+    }
+    return 1
+}
+
+func Main(arguments: string[]) {
+    let suite = BenchmarkSuite()
+    RegisterDiscoveredBenchmarks(suite)
+    suite.Run(arguments)
+}
+```
+
+Use `NeoBenchmarkingGeneratorPath` for a plugin built at a different location. To compile an existing metadata-generated registry instead, set `NeoClrBenchmarkRegistry` to its absolute Raven source path. Both workflows use the same selectors and accept additional manual registrations.
 
 ## Prepare and run
 

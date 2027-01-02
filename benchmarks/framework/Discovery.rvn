@@ -54,3 +54,10 @@ func `Accept source rows`(value: int) -> int {
     }
     return 1
 }
+
+[Benchmark]
+[Arguments("\$price")]
+func `Read a literal $value`(value: string) -> int {
+    if value != "\$price" { Panic("String argument changed") }
+    return 1
+}

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Added `Neo.Benchmarking.SourceGenerator`. A Raven project can call `RegisterDiscoveredBenchmarks(suite)` once to register attributed functions, inline arguments and array-source rows during a one-pass build. Metadata discovery remains available.
+
 - Recorded future integration of test execution and benchmark measurement into the Neo CLI on the platform roadmap.
 
 - Promoted Neo.Testing and Neo.Benchmarking to independent Neo Framework library projects. Both have compiled type and member references in the Neo Framework API browser. Existing source includes continue to work.

@@ -28,6 +28,8 @@ BenchmarkDotNet library dependency is introduced.
 
 ## Discovery and worker
 
+With the `Neo.Benchmarking.SourceGenerator` compiler plugin, call `RegisterDiscoveredBenchmarks(suite: BenchmarkSuite)` once. Every `[Benchmark]` module function in the project contributes its qualified selector and a typed callback. Inline rows and array sources follow the same naming rules as metadata discovery. Registration evaluates each source and captures the individual values before worker warmup. [Project setup and example](https://github.com/marinasundstrom/neoCLR/tree/main/tools/benchmarking#compile-a-benchmark-suite)
+
 Metadata discovery emits typed Raven registrations without invoking attributes,
 sources or benchmark bodies. Invalid signatures/data and duplicate rows fail and
 remove stale outputs. Source templates are marked `dynamic: true` in the inventory.
