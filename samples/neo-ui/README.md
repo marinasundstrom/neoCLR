@@ -2,7 +2,7 @@
 
 A macOS ARM64 prototype of a Raven window authored in XAML. Click **Cycle sky** to animate the sun through sunrise, sunset and night, or grab it mid-flight and drag it above or below the horizon. The label shows its center in logical units from the surface’s top-left corner, with X increasing rightward and Y downward. Click **Reset sun** to return it to the center. The [Afterglow sample](../skia/README.md) is a separate application.
 
-![Neo.UI Canvas window with its sun position label, Afterglow drawing surface and two styled buttons](canvas-controls.png)
+![The native Neo.UI window animating sunrise, sunset, full night and the return to sunrise](day-night-cycle.gif)
 
 ## Run
 
@@ -47,7 +47,36 @@ Custom controls can override `Render(context: DrawingContext)`. The generated Dr
 
 The scene paints the sky, stars, moon, translucent halo, sun, water, waves and reflection in order. Raising the sun brightens the blue sky. Lowering it darkens the sky toward navy, with amber at the eastern horizon and rose at the western horizon. Stars fade through twilight and disappear completely in daylight. A cratered moon travels across the opposite side of the sky on every frame, faint by day and bright near nightfall. The reflection follows the sun horizontally. Both pointer drags and animation frames update the same position and coordinate label.
 
-**Cycle sky** moves from sunrise across the sky to sunset. The next click sinks the sun behind the water until the disc, halo and reflection disappear. Another click brings it back at the eastern horizon. Each transition takes 900 ms. You can also drag below the waterline and pull the hidden sun up again from its last position. AppKit supplies the clock. Raven computes each position in [Scene.rvn](Scene.rvn), so a delayed frame still progresses by elapsed time. Grabbing the sun stops the animation, and **Reset sun** restores the center immediately. Historical timing tables below use the earlier dotted scene and single button.
+**Cycle sky** moves from sunrise across the sky to sunset. The next click sinks the sun behind the water until the disc, halo and reflection disappear. Another click brings it back at the eastern horizon. Each transition takes 900 ms. You can also drag below the waterline and pull the hidden sun up again from its last position. AppKit supplies the clock. Raven computes each position in [Scene.rvn](Scene.rvn), so a delayed frame still progresses by elapsed time. Grabbing the sun stops the animation, and **Reset sun** restores the center immediately. The earlier button and drawing-context profiles below use the dotted scene and single button.
+
+### Full day/night animation benchmark
+
+Run these commands from the sample directory with the SDK and release runtime described above.
+
+```sh
+python3 run.py --compare-engines ../../target/release --animation --repeat 3
+python3 animation_benchmark.py build/animation.csv
+```
+
+The benchmark clicks **Cycle sky** and lets the production 60 Hz timer and AppKit redraw the 720 × 400 point window. Each launch positions the sun at sunrise, warms up for a complete cycle, then records two cycles. Each cycle includes the daylight arc from sunrise to sunset, the descent into night, and the return to sunrise. The benchmark checks the final position and coordinate label after every leg. It records a frame only when an animation update reaches the end of the window draw. Coalesced timer updates therefore count as a single draw.
+
+Apple M1, macOS 27.0.1, 2× backing scale. Three fresh launches per engine used rotating launch order, for six measured cycles per engine. The target interval was 16.67 ms.
+
+| Engine | Completed draws/s | Median draw | Median frame gap | 95th-percentile gap | Gaps over 25 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Native | 58.8 | 2.17 ms | 16.70 ms | 20.43 ms | 2.0% |
+| JIT | 39.3 | 18.74 ms | 23.20 ms | 35.34 ms | 32.1% |
+| Interpreter | 43.4 | 16.82 ms | 21.24 ms | 32.45 ms | 22.4% |
+
+| Animation leg | Native draws/s | JIT draws/s | Interpreter draws/s |
+| --- | ---: | ---: | ---: |
+| Sunrise to sunset through daylight | 58.9 | 42.5 | 45.2 |
+| Sunset to night | 59.0 | 39.5 | 42.9 |
+| Night to sunrise | 58.4 | 35.8 | 42.0 |
+
+Native stayed closest to the timer cadence. JIT’s least even leg was night to sunrise, when 52% of gaps exceeded 25 ms. The interpreter also slowed on that leg. The timing measures the complete paint and event-loop path. Attributing the difference to a particular scene element would require a separate profile.
+
+Draws/s divides the total completed draws by active time from each animation start through its final completed draw. The frame-gap statistics pool successive draw completions within each leg and exclude the pauses between clicks. A timer tick can draw the same integer sun coordinates twice near an endpoint. These are CPU draw completions, and physical display presentation is outside the measurement. The GIF was captured in a separate native run and encoded at 25 FPS for playback. [Per-frame times and coordinates](../../benchmarks/execution/neo-ui/day-night-animation-macos-arm64.csv).
 
 ## A button drawn from XAML
 
@@ -281,15 +310,15 @@ AppKit view. The JIT-to-AOT difference includes these interop costs.
 
 ### Pointer event results on macOS ARM64
 
-Three fresh launches per engine on an Apple M1, macOS 27.0.1, at 2× backing scale. The engines were built in release mode from `926334eb9` with SDK `shipping-html-8juElf` and Skia m124. All nine windows passed the input and rendering checks. Values are medians of the three launch medians on a shared development machine.
+The current day/night scene ran on an Apple M1, macOS 27.0.1, at 2× backing scale using the release engines, SDK `shipping-html-8juElf` and Skia m124. All nine windows passed the input and rendering checks. Values are medians of three launch medians per engine.
 
 | Engine | Hover dispatch | Hover to draw end | Drag to draw end | Resize to draw end |
 | --- | ---: | ---: | ---: | ---: |
-| AOT | 0.057 ms | 2.422 ms | 2.523 ms | 10.080 ms |
-| JIT | 4.228 ms | 11.826 ms | 11.343 ms | 14.751 ms |
-| Interpreter | 3.704 ms | 10.872 ms | 10.275 ms | 14.741 ms |
+| Native | 0.07 ms | 2.44 ms | 2.56 ms | 11.07 ms |
+| JIT | 5.15 ms | 25.85 ms | 20.28 ms | 25.23 ms |
+| Interpreter | 4.34 ms | 22.33 ms | 17.92 ms | 23.45 ms |
 
-Hover dispatch starts before synthetic AppKit event creation and ends when the handler returns to the host, before the forced redraw. Each measured hover changes the label. The other columns include dispatch and CPU drawing. The interpreter and JIT run the same Raven object tree, instance handlers and UTF-8 transfer back to the presenter. AOT runs a fixed-tree projection with native label updates, so the gap includes differences in routing and text handling. The CSV records each launch’s median and p95 for dispatch, drawing and the combined path. [Per-launch pointer measurements](../../benchmarks/execution/neo-ui/pointer-events-macos-arm64.csv).
+Hover dispatch starts before synthetic AppKit event creation and ends when the handler returns to the host, before the forced redraw. Each measured hover changes the label. The other columns include dispatch and CPU drawing. The interpreter and JIT run the same Raven object tree, instance handlers and UTF-8 transfer back to the presenter. AOT runs a fixed-tree projection with native label updates, so the gap includes differences in routing and text handling. The CSV records each launch’s median and p95 for dispatch, drawing and the combined path. [Current per-launch measurements](../../benchmarks/execution/neo-ui/day-night-pointer-macos-arm64.csv) · [Earlier dotted scene](../../benchmarks/execution/neo-ui/pointer-events-macos-arm64.csv).
 
 ### Earlier macOS ARM64 results (before pointer events)
 

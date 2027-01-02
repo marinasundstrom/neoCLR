@@ -10,7 +10,7 @@ Afterglow draws the sky, water, reflections and button on a Skia canvas. Draggin
 
 ## A window defined in XAML
 
-![Neo.UI Canvas with a coordinate label above an Afterglow seascape and two styled buttons below](../../samples/canvas-controls.png)
+![Native Neo.UI animation showing sunrise, sunset, a moonlit night and the next sunrise](../../samples/day-night-cycle.gif)
 
 The second sample places a text label, a drawing surface and two buttons sharing a XAML style inside a window. A grid and stack panel arrange them. The sun belongs to the drawing surface, so moving it updates coordinates relative to that surface’s top-left corner. In the initial layout, resetting the sun restores **X: 336, Y: 126**.
 
@@ -20,14 +20,18 @@ Hovering over the board shows pointer coordinates in surface-local units. The ex
 
 The Reset sun button draws its rounded face, accent and label from XAML. Its visual states change the colors on hover, press and disable. Dragging a press outside and back inside updates its appearance before release. Cycle sky uses the same style and animates an amber sunrise, a rose sunset and a moonlit night. The sun can sink completely behind the water during animation or a manual drag. Grab the moving sun to take over. Its altitude controls the blue of the sky and the brightness of the stars, which disappear in daylight. The moon travels opposite the sun, growing brighter as the sky darkens. The DrawingSurface paints this scene through a Neo.UI DrawingContext. The renderer owns the underlying Skia canvas and paints. Both use the same logical coordinates and Skia renderer.
 
+## Full day/night animation
+
+On an Apple M1 with a 2× backing scale, native completed 58.8 window draws per second against a 60 Hz timer. JIT averaged 39.3 and the interpreter averaged 43.4. The 95th-percentile gaps between completed draws were 20.4 ms, 35.3 ms and 32.5 ms respectively. The return from night to sunrise was the slowest leg for both managed engines. The benchmark follows six full cycles per engine and measures through CPU draw completion. The looping GIF is a separate native recording. [Method and phase breakdown](https://github.com/marinasundstrom/neoCLR/tree/main/samples/neo-ui#full-daynight-animation-benchmark) · [Per-frame data](https://github.com/marinasundstrom/neoCLR/blob/main/benchmarks/execution/neo-ui/day-night-animation-macos-arm64.csv).
+
 ## Drag and resize latency
 
-These measurements use the earlier dotted scene and single button. On an Apple M1 with a 2× backing scale, six fresh launches per engine each dispatched 60 drags and 30 resizes. Each launch checked that the label and rendered sun followed the pointer and that reset restored both. The table shows the median of the launch medians, from event dispatch to completion of the CPU draw.
+For the current day/night scene, three fresh launches per engine each dispatched 60 drags and 30 resizes. Each launch verified the moving label, sun position, nightfall and reset. The table shows the median of the launch medians, from event dispatch through CPU drawing on the same Apple M1 at 2× backing scale.
 
 | Engine | Drag | Resize |
 | --- | ---: | ---: |
-| Native compilation | 2.13 ms | 8.77 ms |
-| Demand JIT | 8.12 ms | 14.68 ms |
-| Interpreter | 7.21 ms | 13.38 ms |
+| Native | 2.56 ms | 11.07 ms |
+| JIT | 20.28 ms | 25.23 ms |
+| Interpreter | 17.92 ms | 23.45 ms |
 
-The JIT and interpreter ran the same Raven assembly through the same AppKit callback adapter. The native executable linked the Raven handlers directly. The figures include the cost of those calls and exclude display presentation. [Reproduce the benchmark](https://github.com/marinasundstrom/neoCLR/tree/main/samples/neo-ui#compare-execution-engines) · [Per-launch measurements](https://github.com/marinasundstrom/neoCLR/blob/main/benchmarks/execution/neo-ui/macos-arm64.csv).
+The JIT and interpreter ran the same Raven assembly through the same AppKit callback adapter. The native executable linked the Raven handlers directly. The figures include the cost of those calls and exclude display presentation. [Reproduce the benchmark](https://github.com/marinasundstrom/neoCLR/tree/main/samples/neo-ui#compare-execution-engines) · [Per-launch measurements](https://github.com/marinasundstrom/neoCLR/blob/main/benchmarks/execution/neo-ui/day-night-pointer-macos-arm64.csv).

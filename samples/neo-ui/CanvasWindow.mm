@@ -31,6 +31,8 @@ uint32_t neo_surface_pixel(void *, int, int);
 static double nowMs() { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1e6; }
 static double launched;
 static bool benchmark;
+static bool measureAnimation;
+struct AnimationFrame { double elapsed, draw; int state; };
 
 static void require(bool condition, const char *description) {
     if (!condition) {
@@ -52,6 +54,8 @@ static void require(bool condition, const char *description) {
     NSTimer *sunTimer;
     int startSun, targetSun;
     double animationStart;
+    bool pendingAnimationFrame;
+    std::vector<AnimationFrame> animationFrames;
     int controlValues, controlState;
     NSPoint grab, original;
 }
@@ -98,6 +102,7 @@ static void require(bool condition, const char *description) {
 - (void)advanceSunAt:(double)now {
     if (!sunTimer) return;
     int progress = lround(std::clamp((now - animationStart) / 900.0, 0.0, 1.0) * 1000);
+    pendingAnimationFrame = measureAnimation;
     [self applySunState:ui_sun_frame(startSun, targetSun, progress)];
     if (progress == 1000) [self stopSunAnimation];
 }
@@ -105,6 +110,7 @@ static void require(bool condition, const char *description) {
     [self stopSunAnimation];
     startSun = state;
     targetSun = next;
+    if (measureAnimation) animationFrames.clear();
     animationStart = nowMs();
     __weak SunsetView *weakView = self;
     sunTimer = [NSTimer timerWithTimeInterval:1.0 / 60 repeats:YES block:^(NSTimer *timer) {
@@ -317,9 +323,24 @@ static void require(bool condition, const char *description) {
     _frameNumber++;
     _finishedMs = nowMs();
     _drawMs = _finishedMs - start;
+    if (pendingAnimationFrame) {
+        animationFrames.push_back({_finishedMs - animationStart, _drawMs, state});
+        pendingAnimationFrame = false;
+    }
     if (_frameNumber == 1 && benchmark)
         printf("first draw completed %.3f ms; backing scale %.1f\n", _finishedMs - launched, self.window.backingScaleFactor);
 }
+- (BOOL)animationComplete {
+    return !sunTimer && !pendingAnimationFrame && !animationFrames.empty();
+}
+- (void)reportAnimationCycle:(int)cycle phase:(const char *)phase {
+    require(animationFrames.size() >= 3 && animationFrames.back().state == targetSun,
+            "animation did not draw intermediate frames and finish on target");
+    for (const auto& frame : animationFrames)
+        printf("FRAME,%d,%s,%.3f,%.3f,%d,%d\n", cycle, phase, frame.elapsed, frame.draw,
+               frame.state % 8192, frame.state / 8192);
+}
+
 @end
 
 static void sendMouse(NSWindow *window, SunsetView *view, NSEventType type, NSPoint scene) {
@@ -418,11 +439,44 @@ struct Samples {
     [window center];
     [window makeKeyAndOrderFront:nil];
     [NSApp activateIgnoringOtherApps:YES];
-    if (benchmark) [self performSelector:@selector(benchmarkStep) withObject:nil afterDelay:0.1];
+    if (benchmark) {
+        SEL action = measureAnimation ? @selector(animationStep) : @selector(benchmarkStep);
+        [self performSelector:action withObject:nil afterDelay:0.1];
+    }
 }
 - (void)windowDidResignKey:(NSNotification *)note {
     // The benchmark owns its synthetic pointer sequence even if the user switches apps.
     if (!benchmark) [view cancelPointer];
+}
+- (void)animationStep {
+    // One positioning click, a warmup cycle, then two measured cycles.
+    // Endpoints are collected after drawing, outside the 900 ms animation.
+    if (step > 0) {
+        if (![view animationComplete]) {
+            [self performSelector:@selector(animationStep) withObject:nil afterDelay:0.1];
+            return;
+        }
+        int phase = (step - 1) % 3;  // 0 sunrise, 1 sunset, 2 night
+        int east = boardWidth / 5;
+        int x = phase == 0 ? east : boardWidth - east;
+        int y = phase == 2 ? boardHeight - 1 : boardHeight * 3 / 4 - 3;
+        require(view.state == ui_move(surfaceLeft + x, surfaceTop + y), "wrong animation endpoint");
+        checkPositionLabel(view, x, y);
+        if (step > 4) {
+            const char *names[] = {"night-to-sunrise", "sunrise-to-sunset", "sunset-to-night"};
+            [view reportAnimationCycle:1 + (step - 5) / 3 phase:names[phase]];
+        }
+    }
+    if (step == 10) {
+        puts("Verified two complete real-time animation cycles.");
+        [self finishBenchmark];
+        return;
+    }
+    NSPoint button = NSMakePoint(button1Left + 60, button1Top + 8);
+    sendMouse(window, view, NSEventTypeLeftMouseDown, button);
+    sendMouse(window, view, NSEventTypeLeftMouseUp, button);
+    ++step;
+    [self performSelector:@selector(animationStep) withObject:nil afterDelay:1.05];
 }
 - (void)benchmarkStep {
     NSPoint startPoint = NSMakePoint(ui_x(ui_initial()), ui_y(ui_initial()) - 18);
@@ -707,6 +761,9 @@ struct Samples {
     hoverSamples.report("hover");
     dragSamples.report("drag");
     resizeSamples.report("resize");
+    [self finishBenchmark];
+}
+- (void)finishBenchmark {
     [window orderOut:nil];
     [NSApp stop:nil];
     // The timer fires inside nextEventMatchingMask. Wake it so run returns
@@ -724,6 +781,7 @@ int runCanvasWindow(bool measure) {
         fflush(stderr);
     }
     benchmark = measure;
+    measureAnimation = measure && getenv("NEO_UI_ANIMATION_BENCHMARK");
     @autoreleasepool {
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];

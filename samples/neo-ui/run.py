@@ -23,7 +23,10 @@ parser.add_argument("--render-cost", action="store_true", help="also measure pai
 parser.add_argument("--render-breakdown", action="store_true", help="measure managed frame setup and fill dispatch")
 parser.add_argument("--button-cost", type=Path, metavar="BIN_DIR", help="compare original and XAML button paints offscreen")
 parser.add_argument("--button-repaint", type=Path, metavar="BIN_DIR", help="profile unchanged button repaints on JIT and interpreter")
+parser.add_argument("--animation", action="store_true", help="measure real-time full-window Cycle sky animation")
 args = parser.parse_args()
+if args.animation and not args.compare_engines:
+    parser.error("--animation requires --compare-engines BIN_DIR")
 if args.button_repaint and (args.button_cost or args.benchmark or args.jit or args.compare_engines):
     parser.error("--button-repaint runs its own two-engine benchmark")
 if args.button_cost and (args.benchmark or args.jit or args.compare_engines):
@@ -194,6 +197,10 @@ if args.benchmark:
         sys.path.insert(0, str(Path("render-benchmark").resolve()))
         from breakdown import measure_layers
         measure_layers(build, compile_raven, run, args.compare_engines, context, model)
+    if args.animation:
+        from animation_benchmark import measure_animation
+        measure_animation(engines, args.repeat, build / "animation.csv")
+        sys.exit(0)
     timings = []
     for launch in range(args.repeat):
         offset = launch % len(engines)
