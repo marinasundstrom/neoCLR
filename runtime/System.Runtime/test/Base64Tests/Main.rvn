@@ -32,9 +32,7 @@ func `Base64 preserves every byte in a binary round trip`() -> Result<unit, Test
     let Ok(all) = Base64.Decode(Base64.Encode(bytes[..])) else {
         return Failure(TestFailure("Base64 rejected encoded binary data", "256 bytes", "decode failure"))
     }
-    Assert.Equal(256, all.Length)?
-    for i in 0..all.Length { Assert.Equal((int)bytes[i], (int)all[i])? }
-    return Ok(())
+    return Assert.SequenceEqual(bytes, all)
 }
 
 [Test]

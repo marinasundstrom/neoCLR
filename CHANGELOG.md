@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Use byte-sequence equality for the Base64 binary round trip.
+
 - Expand Neo.Testing assertions for scalars, text, byte sequences, array counts, ranges and Raven Optional/Result cases. TestFailure retains typed operands, and JUnit identifies each failed assertion.
 
 - Migrate child process lifecycle checks to Neo.Testing and retain the independent stream, signal and exit-status checks. The host validator can select closed-jit for its process binding.
