@@ -14,6 +14,28 @@ Use Raven `main` for compiler changes. It contains the C# seed and the self-buil
 
 The development SDK pins Raven [`41b4d9216`](https://github.com/marinasundstrom/raven/commit/41b4d92166ed22fc375061d9d999e43d6a05544c). Its project driver checks each project's evaluated inputs and outputs in dependency order. A valid record under `obj/neo/build/` lets both `neo build` and `neo run` use the existing managed assembly. Launch still uses the selected execution engine. Runtime Contracts, assembly encoding and the runtime host are unchanged. Test a candidate compiler inside a disposable SDK with Raven’s `scripts/test-neoclr-project-freshness.py`. The check exercises source membership changes, local project references, private dependency staging and a compile failure before launch.
 
+### Shipping and test-worker timings
+
+Two local macOS ARM64 Shipping launches used the same compiler, 24 framework assemblies, project inputs and PostgreSQL database. The second launch preserved the managed DLL and receipt byte for byte, including their modification times and inodes. Both returned the English home page and the SEK 120.00 quote. These fresh-process wall times on a shared machine illustrate the scope of build reuse.
+
+| From invoking `neo run` | First build | Existing build |
+| --- | ---: | ---: |
+| Compiler reports the assembly | 7.63 s | 4.10 s |
+| Listener accepts connections | 16.23 s | 12.35 s |
+| First correct home page | 16.58 s | 12.69 s |
+| First correct database quote | 17.09 s | 13.23 s |
+
+A second `neo test` still generated a fresh suite entry. The starter CLI also created a fresh app project. Raven conservatively rebuilds suites that use discovery generators. The Shipping test worker was rewritten on the second build. Two direct launches of that same precompiled DLL preserved its modification time.
+
+| Test workload | First and second `neo test` | Two direct worker launches | Native emission in a separate traced launch |
+| --- | --- | --- | --- |
+| Generated Greeting, one test | 16.08 s / 15.92 s | 5.51 s / 5.83 s | 14 bodies in TestWorker.dll, 2.95 ms |
+| Shipping, five tests | 45.68 s / 57.05 s | 39.43 s / 38.75 s | 173 bodies in ShippingQuoteTests.dll, 86.56 ms |
+
+The default JIT kept framework methods in the source tier. With `NEOCLR_DEMAND_TRACE=1 NEOCLR_QUALIFY=1`, each `ENTRY_PUBLISHED` had a corresponding `NATIVE_EMISSION_NS` and there were zero framework publications. The emission timer covers native definition and finalization. Caller verification and continuation IR construction are outside this timer. Shipping reached its first publication at 5.03 s in the traced launch. An independent two-second startup sample found 313 of 320 main-thread samples inside linked-input validation during program loading.
+
+For a repeatable comparison, run `neo test` twice, then run `neoclr run test/bin/neoclr/ShippingQuoteTests.dll --execution jit --instructions 2000000000 --` from the Shipping folder. Keep the untraced timings separate from diagnostic runs. The two next investigations are safe reuse of generated suite projects and the cost of validating framework inputs before entry.
+
 ## Qualify the SDK editor
 
 Run `bash scripts/check-shipping-editor.sh /path/to/sdk` with VS Code on PATH after extracting a candidate SDK. The check installs the packaged Raven extension into a fresh profile, checks Shipping’s mixed project layout and creates a TOML-only app using the installed `neo init --tests`.
