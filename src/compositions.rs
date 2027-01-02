@@ -462,24 +462,14 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
                     }
                 }
                 _ => {
-                    // Reuse the authoritative operand traversal. Only functions
-                    // containing compounds enter this path; product code avoids it.
-                    let mut operand = function.as_ref().clone();
-                    operand.owner = None;
-                    operand.parameters.clear();
-                    operand.locals.clear();
-                    operand.returns = Type::Void;
-                    operand.generic_constraints.clear();
-                    operand.interface_implementations.clear();
-                    operand.body = vec![op.clone()];
-                    operand.map_types(|ty| {
+                    function.visit_contextual_instruction_types(op, |ty, _| {
                         if contains(ty) {
                             return Err(Fault::new(format!(
                                 "compound instruction operand is not supported in {}: {op:?}",
                                 function.name,
                             )));
                         }
-                        Ok(ty.clone())
+                        Ok(())
                     })?;
                 }
             }
@@ -492,6 +482,50 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
 mod surface_scan_tests {
     use super::*;
     use crate::metadata::Instruction;
+
+    #[test]
+    fn instruction_fallback_checks_dependent_and_boxed_types_at_the_current_instruction() {
+        let mut module = crate::assemble(
+            ".module Shapes\n.interface A\n.end\n.interface B\n.end\n.function F(union<A,B> value) -> Int32\nldc.i4 0\nret\n.end",
+        )
+        .unwrap();
+        let method = &mut module.functions[0];
+        let compound = method.parameters[0].clone();
+        method.body = vec![
+            Instruction::Int(0),
+            Instruction::SizeOf(compound.clone()),
+            Instruction::Return,
+        ];
+        let shape = crate::metadata::FunctionType {
+            parameters: vec![],
+            returns: compound.clone(),
+            no_result: false,
+            out_parameters: vec![],
+            out_when_true: vec![],
+        };
+        module.functions[0].function_type = Some(Type::Function(Box::new(shape)));
+        let first = "compound instruction operand is not supported in F: Int(0)";
+        assert_eq!(validate_surface(&module).unwrap_err().message, first);
+
+        if let Some(Type::Function(shape)) = &mut module.functions[0].function_type {
+            shape.no_result = true;
+        }
+        assert_eq!(
+            validate_surface(&module).unwrap_err().message,
+            "no-result Function must return Void"
+        );
+
+        module.functions[0].function_type = None;
+        module.functions[0].boxed_arguments = Some(compound);
+        assert_eq!(validate_surface(&module).unwrap_err().message, first);
+
+        module.functions[0].boxed_arguments = None;
+        let op = &module.functions[0].body[1];
+        assert_eq!(
+            validate_surface(&module).unwrap_err().message,
+            format!("compound instruction operand is not supported in F: {op:?}")
+        );
+    }
 
     #[test]
     fn malformed_shape_after_a_compound_operand_precedes_the_body_error() {

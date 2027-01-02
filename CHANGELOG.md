@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
-- Borrow method operands when checking for compound types during linked validation. A compound used only as a generic bound still constrains instantiation, and malformed dependent signatures retain their diagnostic order. [Frozen Shipping worker comparison](benchmarks/execution/shipping-tests/linked-validation/README.md#borrowing-method-operands-for-composition-validation)
+- Borrow method operands in both the full-method scan and the single-instruction fallback when checking for compound types during linked validation. The fallback retains the dependent signature and boxed arguments when checking each instruction. A compound used only as a generic bound still constrains instantiation, and malformed dependent signatures retain their diagnostic order. [Frozen Shipping worker comparison](benchmarks/execution/shipping-tests/linked-validation/README.md#borrowing-method-operands-for-composition-validation) and [single-instruction results](benchmarks/execution/shipping-tests/linked-validation/README.md#checking-a-single-instruction-without-copying-the-method).
 
 - Use the existing method-owner index when validating inherited abstract methods and inherited interface contracts. Keep declaration order, generic substitution and dispatch checks, and compare time to the first prebuilt Shipping test on JIT and interpreter.
 

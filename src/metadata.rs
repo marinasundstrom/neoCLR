@@ -1584,6 +1584,55 @@ macro_rules! reference_operands {
     }};
 }
 
+macro_rules! instruction_operands {
+    ($op:ident, $operand:ident $(, $mutable:ident)?) => {{
+        match $op {
+            Instruction::LoadTypeToken(ty) => $operand(ty, true)?,
+            Instruction::StaticField { owner, .. } | Instruction::SetStaticField { owner, .. } =>
+                $operand(owner, false)?,
+            Instruction::BindNativeFunction { function_type, .. } => $operand(function_type, false)?,
+            Instruction::BindFunction { function_type, target } => {
+                $operand(function_type, false)?;
+                reference_operands!(target, $operand $(, $mutable)?);
+            }
+            Instruction::CallSelf { self_type, target, .. } => {
+                $operand(self_type, false)?;
+                reference_operands!(target, $operand $(, $mutable)?);
+            }
+            Instruction::Call(target) | Instruction::CallVirtual(target) | Instruction::Construct(target) =>
+                reference_operands!(target, $operand $(, $mutable)?),
+            Instruction::New(ty)
+            | Instruction::ReserveArray(ty)
+            | Instruction::AllocateArray(ty)
+            | Instruction::NewArray(ty)
+            | Instruction::NewValueArray(ty)
+            | Instruction::CreateArray(ty)
+            | Instruction::ArrayElement(ty)
+            | Instruction::StoreArrayElement(ty)
+            | Instruction::ArrayAddress(ty)
+            | Instruction::BoxValue(ty)
+            | Instruction::UnboxAny(ty)
+            | Instruction::CastClass(ty)
+            | Instruction::IsInstance(ty)
+            | Instruction::BorrowInterface(ty)
+            | Instruction::PackValue(ty)
+            | Instruction::IsValue(ty)
+            | Instruction::UnpackValue(ty)
+            | Instruction::SizeOf(ty)
+            | Instruction::AlignOf(ty)
+            | Instruction::Allocate(ty)
+            | Instruction::LoadObject(ty)
+            | Instruction::StoreObject(ty)
+            | Instruction::CopyObject(ty)
+            | Instruction::InitializeObject(ty)
+            | Instruction::NullPointer(ty)
+            | Instruction::PointerCast(ty)
+            | Instruction::PointerFromInt(ty) => $operand(ty, false)?,
+            _ => (),
+        }
+    }};
+}
+
 macro_rules! function_operands {
     ($f:ident, $operand:ident, $signature:ident, $include_bounds:expr $(, $mutable:ident)?) => {{
         if let Some(owner) = & $($mutable)? $f.owner {
@@ -1614,50 +1663,7 @@ macro_rules! function_operands {
             reference_operands!(target, $operand $(, $mutable)?);
         }
         for op in & $($mutable)? $f.body {
-            match op {
-                Instruction::LoadTypeToken(ty) => $operand(ty, true)?,
-                Instruction::StaticField { owner, .. } | Instruction::SetStaticField { owner, .. } =>
-                    $operand(owner, false)?,
-                Instruction::BindNativeFunction { function_type, .. } => $operand(function_type, false)?,
-                Instruction::BindFunction { function_type, target } => {
-                    $operand(function_type, false)?;
-                    reference_operands!(target, $operand $(, $mutable)?);
-                }
-                Instruction::CallSelf { self_type, target, .. } => {
-                    $operand(self_type, false)?;
-                    reference_operands!(target, $operand $(, $mutable)?);
-                }
-                Instruction::Call(target) | Instruction::CallVirtual(target) | Instruction::Construct(target) =>
-                    reference_operands!(target, $operand $(, $mutable)?),
-                Instruction::New(ty)
-                | Instruction::ReserveArray(ty)
-                | Instruction::AllocateArray(ty)
-                | Instruction::NewArray(ty)
-                | Instruction::NewValueArray(ty)
-                | Instruction::CreateArray(ty)
-                | Instruction::ArrayElement(ty)
-                | Instruction::StoreArrayElement(ty)
-                | Instruction::ArrayAddress(ty)
-                | Instruction::BoxValue(ty)
-                | Instruction::UnboxAny(ty)
-                | Instruction::CastClass(ty)
-                | Instruction::IsInstance(ty)
-                | Instruction::BorrowInterface(ty)
-                | Instruction::PackValue(ty)
-                | Instruction::IsValue(ty)
-                | Instruction::UnpackValue(ty)
-                | Instruction::SizeOf(ty)
-                | Instruction::AlignOf(ty)
-                | Instruction::Allocate(ty)
-                | Instruction::LoadObject(ty)
-                | Instruction::StoreObject(ty)
-                | Instruction::CopyObject(ty)
-                | Instruction::InitializeObject(ty)
-                | Instruction::NullPointer(ty)
-                | Instruction::PointerCast(ty)
-                | Instruction::PointerFromInt(ty) => $operand(ty, false)?,
-                _ => (),
-            }
+            instruction_operands!(op, $operand $(, $mutable)?);
         }
     }};
 }
@@ -1694,6 +1700,24 @@ impl Function {
         mut operand: impl FnMut(&Type, bool) -> Result<(), crate::Fault>,
     ) -> Result<(), crate::Fault> {
         function_operands!(self, operand, validate_function_shape, true);
+        Ok(())
+    }
+
+    /// Inspect one instruction in its dependent-signature and boxed-argument context.
+    /// These two operands can reject the instruction before its own operands are visited.
+    pub(crate) fn visit_contextual_instruction_types(
+        &self,
+        op: &Instruction,
+        mut operand: impl FnMut(&Type, bool) -> Result<(), crate::Fault>,
+    ) -> Result<(), crate::Fault> {
+        if let Some(signature) = &self.function_type {
+            operand(signature, false)?;
+        }
+        if let Some(boxed) = &self.boxed_arguments {
+            operand(boxed, false)?;
+        }
+        self.validate_function_shape()?;
+        instruction_operands!(op, operand);
         Ok(())
     }
 

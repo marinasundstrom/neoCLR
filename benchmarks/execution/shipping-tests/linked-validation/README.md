@@ -84,3 +84,22 @@ Across the entire composition check, both engines went from 5,427,340 allocation
 The composition check saved 67 ms of CPU on JIT and 60 ms on interpreter. Mean launch-to-test elapsed fell by 0.18 s on JIT and rose by 0.14 s on interpreter. The startup samples overlap within each engine, so a consistent end-to-end gain has yet to be established.
 
 The control was `2f51e2322`. Both release builds used matching probes, SDK libraries and the frozen worker fingerprinted above (1,876 types and 11,004 methods). Timing used two serial rounds in opposite order on macOS ARM64. Four separate launches counted allocations. Each of the twelve launches passed all 23 in-process POSTs in `shipping.forms`. Startup ends at the first instruction of the selected test and includes launcher CPU through child spawn on JIT. [Individual launches](composition-startup.csv)
+
+## Checking a single instruction without copying the method
+
+After the full-method scan finds a compound type, the validator applies instruction-specific storage rules. The fallback used to copy the enclosing method, clear its ordinary signature and body, attach a copy of the current instruction and map the temporary method. The earlier Shipping audit counted 17,692 such checks. The fallback now borrows the dependent function type and boxed-argument type, checks the function shape, then visits the instruction through the same operand traversal used by method mapping. The old synthetic return type was always `Void` and contains no compound.
+
+The ordering matters even for an instruction with no type operand. A compound in either retained context causes the fallback to reject the current `ldc.i4`. Removing those contexts exposes a later unsupported `sizeof`. A malformed no-result function shape is rejected by the enclosing scan before either instruction error.
+
+| Engine and fallback | Composition CPU, ms | Linked validation CPU, ms | First test elapsed, s | First test CPU, s |
+| --- | ---: | ---: | ---: | ---: |
+| JIT, copied | 227.615 | 1378.807 | 4.638 | 4.358 |
+| JIT, borrowed | 72.186 | 1268.112 | 4.628 | 4.197 |
+| Interpreter, copied | 246.905 | 1437.540 | 3.959 | 3.619 |
+| Interpreter, borrowed | 74.607 | 1218.448 | 3.252 | 3.207 |
+
+Both engines recorded 4,267,870 → 595,982 allocation calls and 1,359,003,816 → 121,967,578 cumulative requested bytes during composition validation. Borrowing eliminated 3,671,888 calls and 1,179.7 MiB per launch. The counters cover Rust allocations on the validating thread.
+
+The control was `b4c73751c`, which already borrowed the full-method scan. Both optimized builds used matching probes, identical SDK dependencies and the fingerprinted frozen worker above. Two serial timing rounds ran in opposite order on macOS ARM64. Four separate launches measured allocations. Each launch passed all 23 POSTs in `shipping.forms` and validated 1,876 types and 11,004 methods. Startup ends at the first instruction of the selected test. The JIT CPU measurement includes the launcher through child spawn. [Individual launches](instruction-startup.csv)
+
+Both timing pairs on each engine used less validation CPU with borrowing. Mean time to first test changed by 0.01 s on JIT, with opposite wall-time changes in its two pairs. The interpreter reached the test sooner in both pairs, by 0.24 s and 1.18 s. The spread limits the precision of the observed startup saving.
