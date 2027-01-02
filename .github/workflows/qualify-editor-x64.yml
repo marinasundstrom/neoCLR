@@ -88,6 +88,7 @@ jobs:
           cargo build --locked --release --manifest-path tools/neo-cli/Cargo.toml --target-dir target/standalone
           suffix=""
           if [[ "$RUNNER_OS" == Windows ]]; then suffix=.exe; fi
+          python tools/neo-cli/test_sdk_info.py "target/standalone/release/neo$suffix"
           for install in 'path SDK' 'selected SDK'; do
             mkdir "$install"
             tar xzf "$archive" -C "$install"

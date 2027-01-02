@@ -22,7 +22,10 @@ with tempfile.TemporaryDirectory(prefix="Neo SDK selection ") as tmp:
 
     def verify(expected, reason, *args):
         lines = subprocess.check_output([neo, *args, "sdk", "info"], env=env, text=True).splitlines()
-        assert Path(lines[0].removeprefix("SDK root: ")).samefile(expected), lines
+        reported = lines[0].removeprefix("SDK root: ")
+        assert Path(reported).samefile(expected), lines
+        if os.name == "nt":
+            assert not reported.startswith("\\\\?"), lines
         assert lines[1:] == ["Selected by: " + reason, "Raven SDK version: " + expected.name], lines
 
     verify(first, "next to the neo executable")
