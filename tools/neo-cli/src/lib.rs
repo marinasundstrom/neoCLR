@@ -8,6 +8,7 @@ use std::{
 const USAGE: &str = "Usage:
   neo [--sdk <directory>] <command>
   neo --version
+  neo sdk info
   neo sdk use <directory>
   neo self update [--version X.Y.Z]
   neo test | benchmark [--project <directory>] [--help]
@@ -99,13 +100,16 @@ fn installed_executable() -> Result<PathBuf, String> {
         .map_err(|e| format!("Cannot resolve neo executable: {e}"))
 }
 
-fn resolve_sdk(explicit: Option<PathBuf>) -> Result<PathBuf, String> {
-    if let Some(root) = explicit.or_else(|| env::var_os("NeoClrBundleRoot").map(PathBuf::from)) {
-        return checked_sdk(root);
+fn resolve_sdk(explicit: Option<PathBuf>) -> Result<(PathBuf, &'static str), String> {
+    if let Some(root) = explicit {
+        return Ok((checked_sdk(root)?, "--sdk"));
+    }
+    if let Some(root) = env::var_os("NeoClrBundleRoot") {
+        return Ok((checked_sdk(root.into())?, "NeoClrBundleRoot"));
     }
     if let Ok(path) = config_path() {
         match fs::read_to_string(path) {
-            Ok(raw) => return checked_sdk(PathBuf::from(raw)),
+            Ok(raw) => return Ok((checked_sdk(PathBuf::from(raw))?, "neo sdk use")),
             Err(e) if e.kind() == io::ErrorKind::NotFound => (),
             Err(e) => return Err(e.to_string()),
         }
@@ -113,7 +117,7 @@ fn resolve_sdk(explicit: Option<PathBuf>) -> Result<PathBuf, String> {
     let exe = installed_executable()?;
     if let Some(root) = exe.parent().and_then(Path::parent) {
         if let Ok(root) = checked_sdk(root.to_owned()) {
-            return Ok(root);
+            return Ok((root, "next to the neo executable"));
         }
     }
     Err("Select an installed SDK with neo sdk use <directory> or --sdk <directory>".into())
@@ -147,10 +151,23 @@ fn run(version: &str) -> Result<i32, String> {
         return invoke(command).map_err(|e| format!("Cannot start Python 3 for CLI updates: {e}"));
     }
     if first == "sdk" {
-        let path = config_path()?;
-        if args.next().as_deref() != Some(std::ffi::OsStr::new("use")) {
-            return Err("Usage: neo sdk use <sdk-directory>".into());
+        let action = args.next();
+        if action.as_deref() == Some(std::ffi::OsStr::new("info")) {
+            if args.next().is_some() {
+                return Err("Usage: neo sdk info".into());
+            }
+            let (root, reason) = resolve_sdk(explicit_sdk)?;
+            println!("SDK root: {}", root.display());
+            println!("Selected by: {reason}");
+            if let Ok(version) = fs::read_to_string(root.join("sdk/VERSION")) {
+                println!("Raven SDK version: {}", version.trim());
+            }
+            return Ok(0);
         }
+        if action.as_deref() != Some(std::ffi::OsStr::new("use")) {
+            return Err("Usage: neo sdk info | neo sdk use <sdk-directory>".into());
+        }
+        let path = config_path()?;
         let root = checked_sdk(PathBuf::from(args.next().ok_or("Expected SDK directory")?))?;
         if args.next().is_some() {
             return Err("Expected one SDK directory".into());
@@ -205,7 +222,7 @@ fn run(version: &str) -> Result<i32, String> {
             return invoke(command).map_err(|e| e.to_string());
         }
     }
-    let sdk = resolve_sdk(explicit_sdk)?;
+    let (sdk, _) = resolve_sdk(explicit_sdk)?;
     let host = sdk
         .join("bin")
         .join(format!("neoclr{}", env::consts::EXE_SUFFIX));

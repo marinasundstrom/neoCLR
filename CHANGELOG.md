@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Added `neo sdk info` to report the selected SDK directory and selection rule. The packaged Raven language server honors `NeoClrBundleRoot` and the saved `neo sdk use` selection before looking next to the CLI on PATH. Reload the VS Code window after switching SDKs.
+
 - Resolve the installed `neo` executable through symbolic links before locating its adjacent SDK or runtime host. A launcher on PATH can point into an SDK installation.
 
 - Adopt the conventional source, test and benchmark layout for Neo.UI and its canvas sample. Build the Skia backend with its Neo.UI library reference and run discovered UI tests and a pointer bounds benchmark with the standalone CLI.

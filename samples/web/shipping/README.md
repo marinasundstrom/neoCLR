@@ -23,7 +23,7 @@ With the development SDK, install its Raven extension once. From the extracted S
 code --install-extension editor/raven-vscode.vsix --force
 ```
 
-With the SDK’s `bin` on your PATH, run `code .` from the Shipping folder. Hover over
+Run `neo sdk info` to see which development SDK the CLI selected and why. To choose another installation, run `neo sdk use /path/to/sdk` and reload the VS Code window. Open the Shipping folder with `code .`. Hover over
 `CreateBuilder` in `src/Main.rvn` to see the framework method and its return type.
 This editor update is newer than the published Preview 26 downloads.
 

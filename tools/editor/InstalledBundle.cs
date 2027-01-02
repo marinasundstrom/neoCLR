@@ -6,30 +6,69 @@ namespace NeoCLR.Editor;
 
 internal static class InstalledBundle
 {
-    // VS Code launches an isolated copy of the server DLL. Discover the SDK
-    // the same way a shell locates neo, before MSBuild snapshots its environment.
+    // Match neo's process-level selection before MSBuild snapshots its environment.
+    // The --sdk switch applies only to the CLI invocation that received it.
     [ModuleInitializer]
     internal static void ConfigureProjectEnvironment()
     {
-        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NeoClrBundleRoot")))
-            return;
+        try
+        {
+            var root = Environment.GetEnvironmentVariable("NeoClrBundleRoot")
+                ?? ReadSelectedRoot()
+                ?? FindAdjacentRoot();
+            if (root == null)
+                return;
 
+            var host = OperatingSystem.IsWindows() ? "neoclr.exe" : "neoclr";
+            if (root.Length == 0 || !File.Exists(Path.Combine(root, "bin", host)))
+                throw new IOException($"Missing neoCLR host in '{root}/bin'.");
+
+            Environment.SetEnvironmentVariable("NeoClrBundleRoot", Path.GetFullPath(root));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            // Keep the language server available for ordinary Raven projects.
+            Environment.SetEnvironmentVariable("NeoClrBundleRoot", null);
+            Console.Error.WriteLine($"Cannot select neoCLR SDK: {error.Message}");
+        }
+    }
+
+    private static string? ReadSelectedRoot()
+    {
+        var config = Environment.GetEnvironmentVariable("NEO_CLI_HOME");
+        if (config == null)
+        {
+            var home = Environment.GetEnvironmentVariable(OperatingSystem.IsWindows() ? "USERPROFILE" : "HOME");
+            if (home == null)
+                return null;
+            config = Path.Combine(home, ".neo");
+        }
+
+        try
+        {
+            return File.ReadAllText(Path.Combine(config, "sdk-root"));
+        }
+        catch (FileNotFoundException) { return null; }
+        catch (DirectoryNotFoundException) { return null; }
+    }
+
+    private static string? FindAdjacentRoot()
+    {
         var executable = OperatingSystem.IsWindows() ? "neo.exe" : "neo";
         foreach (var entry in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
         {
             var directory = entry.Trim('"');
             if (!Path.IsPathFullyQualified(directory))
                 continue;
-            var host = new FileInfo(Path.Combine(directory, executable));
-            if (!host.Exists)
+            var cli = new FileInfo(Path.Combine(directory, executable));
+            if (!cli.Exists)
                 continue;
-            var target = host.ResolveLinkTarget(returnFinalTarget: true);
-            var root = Directory.GetParent(target?.FullName ?? host.FullName)?.Parent;
-            if (root != null && File.Exists(Path.Combine(root.FullName, "lib", "NeoCLR.ClassLibrary.props")))
-            {
-                Environment.SetEnvironmentVariable("NeoClrBundleRoot", root.FullName);
-                return;
-            }
+            if (!OperatingSystem.IsWindows() && (File.GetUnixFileMode(cli.FullName) &
+                (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) == 0)
+                continue;
+            var resolved = cli.ResolveLinkTarget(returnFinalTarget: true);
+            return Directory.GetParent(resolved?.FullName ?? cli.FullName)?.Parent?.FullName;
         }
+        return null;
     }
 }
