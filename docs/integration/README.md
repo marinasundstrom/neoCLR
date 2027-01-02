@@ -12,7 +12,11 @@ Use Raven `main` for compiler changes. It contains the C# seed and the self-buil
 
 ## Qualify the SDK editor
 
-The candidate extension discovers `raven.toml` and XML projects and opens them through Raven’s project evaluator. Run `bash scripts/check-shipping-editor.sh /path/to/sdk` to check Shipping’s mixed project layout and a fresh TOML application before its first build. Keep an authored suite project when it supplies references or compiler generators beyond the application manifest.
+Run `bash scripts/check-shipping-editor.sh /path/to/sdk` with VS Code on PATH after extracting a candidate SDK. The check installs the packaged Raven extension into a fresh profile, checks Shipping’s mixed project layout and creates a TOML-only app using the installed `neo init --tests`.
+
+The January 2 candidate with Raven `7bdbf42aa` and CLI 0.3.0 passed on macOS ARM64, Linux x64 and Windows x64. Before the first build, VS Code showed the signature of `Console.WriteLine` and navigated from `Greeting.Message()` in `src/Main.rvn` to its declaration in `src/Greeting.rvn` on line 2. `neo build` produced `bin/neoclr/Starter.dll`, `neo run` printed `Hello, Neo!` on the default JIT, and `neo test` reported one pass. Compare source targets by canonical file path because Windows can return the long spelling of the workspace path. [Linux qualification](https://github.com/marinasundstrom/neoCLR/actions/runs/53314668631/job/165113711759) · [Windows qualification](https://github.com/marinasundstrom/neoCLR/actions/runs/53316907146/job/165116453426)
+
+**Open editor gap.** On macOS, hover on `Greeting.Message()` inside the generated `test/GreetingTests.rvn` returned no result before a build. The application manifest includes `src/*.rvn`. The CLI constructs the suite project when running tests. Editor project discovery still needs to supply that suite context for unbuilt conventional test sources. Shipping’s authored suite projects already supply their source and framework references.
 
 ## Verify the change across repositories
 

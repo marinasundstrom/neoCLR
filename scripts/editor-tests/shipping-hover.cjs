@@ -1,6 +1,7 @@
 // Runs in VS Code's extension host with a fresh profile and the packaged VSIX.
 const assert = require('node:assert/strict');
 const vscode = require('vscode');
+const { realpathSync } = require('node:fs');
 
 exports.run = async function () {
   const root = vscode.workspace.workspaceFolders[0].uri;
@@ -39,18 +40,21 @@ exports.run = async function () {
     const position = doc.positionAt(offset + marker.indexOf(token) + 1);
     const deadline = Date.now() + 90000;
     let text, target;
+    let destinations = [];
     do {
       const hovers = await vscode.commands.executeCommand('vscode.executeHoverProvider', uri, position);
       text = (hovers ?? []).flatMap(h => h.contents.map(c => c.value ?? c)).join('\n');
       if (text.includes(token) && signature.test(text)) {
         if (!source && !metadata) break;
         const links = await vscode.commands.executeCommand('vscode.executeDefinitionProvider', uri, position);
+        destinations = (links ?? []).map(link => (link.targetUri ?? link.uri).toString());
         for (const link of links ?? []) {
           const dest = link.targetUri ?? link.uri;
-          if (source && dest.toString() === vscode.Uri.joinPath(root, source).toString()) {
+          if (source && dest.scheme === 'file' &&
+              realpathSync.native(dest.fsPath) === realpathSync.native(vscode.Uri.joinPath(root, source).fsPath)) {
             const line = (link.targetSelectionRange ?? link.range ?? link.targetRange).start.line;
             const targetDoc = await vscode.workspace.openTextDocument(dest);
-            if (declaration.test(targetDoc.lineAt(line).text)) target = { source, line: line + 1 };
+            if (declaration.test(targetDoc.lineAt(line).text)) target = { source, line: line + 1, uri: dest.toString() };
           } else if (metadata && dest.scheme === 'raven-metadata' && dest.path.endsWith('/' + metadata)) {
             target = { metadata };
           }
@@ -60,7 +64,7 @@ exports.run = async function () {
       await new Promise(resolve => setTimeout(resolve, 300));
     } while (Date.now() < deadline);
     assert.ok(text.includes(token) && signature.test(text), `${file} ${token}: ${text}`);
-    if (source || metadata) assert.ok(target, `${token}: missing definition in ${source ?? metadata}`);
+    if (source || metadata) assert.ok(target, `${token}: missing definition in ${source ?? metadata}. Returned ${JSON.stringify(destinations)}`);
     results.push({ file, token, hover: text, target });
   }
   const errors = vscode.languages.getDiagnostics(vscode.Uri.joinPath(root, tomlOnly ? main : benchmark))
