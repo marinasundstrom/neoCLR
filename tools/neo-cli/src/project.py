@@ -26,6 +26,19 @@ def sources(folder, work_root):
     return files
 
 
+def write_generated(path, content):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        if path.read_bytes() == content:
+            return
+    except FileNotFoundError:
+        pass
+    with tempfile.TemporaryDirectory(dir=path.parent) as temp:
+        prepared = Path(temp) / path.name
+        prepared.write_bytes(content)
+        os.replace(prepared, path)
+
+
 def project(directory, name, files, kind, props=None, reference=None):
     directory.mkdir(parents=True, exist_ok=True)
     root = ET.Element("Project", Sdk="Microsoft.NET.Sdk")
@@ -43,15 +56,18 @@ def project(directory, name, files, kind, props=None, reference=None):
         item = ET.SubElement(items, "Reference", Include=reference.stem)
         ET.SubElement(item, "HintPath").text = str(reference)
     path = directory / (name + ".rvnproj")
-    ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
+    write_generated(path, ET.tostring(root, encoding="utf-8", xml_declaration=True))
     return path
 
 
-def build(sdk, path, entry=None):
+def build(sdk, path, entry=None, library_dir=None):
     environment = dict(os.environ, NEO_BUILD_OUTPUT_LABEL="managed")
     if entry:
         environment["NeoSuiteEntryPoint"] = str(entry)
-    result = subprocess.run(["dotnet", sdk / "sdk/tools/rvnc/rvnc.dll", "neoclr", "--project", path],
+    command = ["dotnet", sdk / "sdk/tools/rvnc/rvnc.dll", "neoclr", "--project", path]
+    if library_dir:
+        command.extend(["--suite-library", library_dir])
+    result = subprocess.run(command,
                             stdout=subprocess.PIPE, text=True, env=environment)
     prefix = "Build output: "
     legacy = "Native build output: "
@@ -94,18 +110,8 @@ def stage_binary(assembly, destination):
 
 def stable_suite_entry(work_root, content):
     directory = work_root / "suite-entries" / hashlib.sha256(content).hexdigest()
-    directory.mkdir(parents=True, exist_ok=True)
     entry = directory / "Main.rvn"
-    try:
-        if entry.read_bytes() == content:
-            return entry
-    except FileNotFoundError:
-        pass
-    # Another invocation may be preparing this same entry at the same time.
-    with tempfile.TemporaryDirectory(dir=directory) as temp:
-        prepared = Path(temp) / entry.name
-        prepared.write_bytes(content)
-        os.replace(prepared, entry)
+    write_generated(entry, content)
     return entry
 
 
@@ -125,7 +131,7 @@ async func Main(arguments: string[]) -> Task<int> {{
     if suite_project:
         return build(sdk, suite_project, stable_suite_entry(work_root, content))
     entry = work / "Main.rvn"
-    entry.write_bytes(content)
+    write_generated(entry, content)
     return build(sdk, project(work, suite + "Worker", [*suite_files, entry], "Exe", props, assembly))
 
 
@@ -161,6 +167,11 @@ def main():
         budget = ["--instructions", str(opts.instructions)]
     if action == "build" and forwarded:
         parser.error("unexpected build arguments")
+    interactive_tests = action == "test" and sys.stdout.isatty() and "--list" not in forwarded
+    if action == "test":
+        os.environ["NEO_TEST_BUILD"] = "1"
+    if interactive_tests:
+        print("Preparing tests…", flush=True)
     sdk = Path(os.environ["NeoClrBundleRoot"])
     host = sdk / "bin" / ("neoclr.exe" if os.name == "nt" else "neoclr")
     if action == "build" and opts.solution:
@@ -214,7 +225,13 @@ def main():
         parser.error("No raven.toml or .rvnproj file or source directory. Use --project <path> or --source-dir.")
     work = None
     generates_project = not existing and (not suite_project if framework else not manifest)
-    if generates_project or action == "benchmark":
+    if generates_project and action == "test":
+        # Separate selections can build concurrently. Keep paths stable for
+        # subsequent invocations, including after a source file is added.
+        inputs = [str(root), str(selected), str((root / opts.source_dir).resolve()), str(suite_dir), str(sdk)]
+        key = hashlib.sha256(json.dumps(inputs).encode()).hexdigest()
+        work = work_root / "test-projects" / key
+    elif generates_project or action == "benchmark":
         work_root.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix=action + "-", dir=work_root))
     src = root / opts.source_dir
@@ -232,15 +249,16 @@ def main():
             return 0
         return subprocess.call([host, "run", assembly, "--execution", mode, *budget, "--", *forwarded])
 
-    if action == "test" and sys.stdout.isatty() and "--list" not in forwarded:
-        print("Preparing tests…", flush=True)
     if existing:
         if not manifest:
             raise ValueError(f"No Raven suite project at {selected}")
         worker = build(sdk, manifest)
     else:
         library = None
-        if not suite_project and selected.is_file():
+        if (action == "test" and not suite_project and manifest and
+                (sdk / "sdk/tools/rvnc/neoclr-test-project-v1").is_file() and opts.source_dir == "src"):
+            library = build(sdk, manifest, library_dir=work / "app" / "bin" / "neoclr")
+        elif not suite_project and selected.is_file():
             library = build(sdk, selected)
         elif not suite_project and src.is_dir():
             app = project(work / "app", "App", sources(src.resolve(), work_root), "Library")
@@ -248,7 +266,7 @@ def main():
         worker = suite_worker(action, framework, sdk, work_root, work, suite_files, props, library, suite_project)
     cmd = [str(host), "run", str(worker), "--execution", mode, *budget]
     if action == "test":
-        if sys.stdout.isatty() and "--list" not in forwarded:
+        if interactive_tests:
             print("Starting test worker…", flush=True)
         # The reporter owns the labels. Pass the terminal capability to the worker
         # without changing its arguments (older SDK workers accept the same command).
@@ -256,7 +274,7 @@ def main():
                  and os.getenv("TERM") != "dumb" and "--list" not in forwarded
                  and (os.name != "nt" or os.getenv("WT_SESSION") or os.getenv("TERM")))
         env = dict(os.environ, NEO_TEST_COLOR="1" if color else "0",
-                   NEO_TEST_PROGRESS="1" if sys.stdout.isatty() else "0")
+                   NEO_TEST_PROGRESS="1" if interactive_tests else "0")
         return subprocess.call([*cmd, "--", *forwarded], env=env)
     if "--list" in forwarded:
         return subprocess.call([*cmd, "--", *forwarded])

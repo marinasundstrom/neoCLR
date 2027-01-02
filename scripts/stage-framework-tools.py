@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build optional Neo framework libraries and discovery plugins with the staged SDK."""
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -26,6 +27,12 @@ def stage(sdk):
                             '-p:RavenCompilerDir=' + str(compiler.parent),
                             '-o', str(work / 'plugins')], env=environment, check=True)
             shutil.copy2(work / 'plugins' / (plugin + '.dll'), output)
+            if kind == 'Testing':
+                generator = output / (plugin + '.dll')
+                # Registration reads only the compilation. Replacing the binary
+                # makes the build driver run the generator live again.
+                (output / (generator.name + '.compilation-only.sha256')).write_text(
+                    hashlib.sha256(generator.read_bytes()).hexdigest() + '\n')
             project = work / name
             project.mkdir()
             sources = ((ROOT / 'tools/testing/Neo.Testing/Neo/Testing').glob('*.rvn') if kind == 'Testing'

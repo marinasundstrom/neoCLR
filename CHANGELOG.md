@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
-- Show the active test in an interactive terminal and print each completed result immediately. Keep final counts, elapsed suite time and JUnit output for synchronous and asynchronous runners.
+- Show the active test in an interactive terminal and print each completed result immediately. Keep final counts, elapsed suite time and JUnit output for synchronous and asynchronous runners. Reuse unchanged generated test projects and their outputs after checking the complete supported build inputs. [Test feedback measurements](benchmarks/execution/shipping-tests/test-feedback.md)
 
 - Measure time from invoking `neo test` to the first printed result and process exit on a generated app, a framework suite and Shipping. Separate project evaluation, test generation, runtime verification, fixture setup and request execution across clean, unchanged, edited and prebuilt runs. [Developer workflow results](benchmarks/execution/shipping-tests/developer-workflow.md)
 

@@ -1,6 +1,6 @@
 # Shipping test execution profile
 
-For the full development loop, see [time from `neo test` to a useful result](developer-workflow.md), covering a generated project, localization and Shipping across clean, unchanged, edited and prebuilt runs.
+For the full development loop, see [time from `neo test` to a useful result](developer-workflow.md), covering a generated project, localization and Shipping across clean, unchanged, edited and prebuilt runs. The [build reuse and live reporting comparison](test-feedback.md) measures the subsequent changes on the same workloads.
 
 The current `shipping.forms` case sends **23 POSTs** through the in-process client with a fake rate service. Three responses are parsed as HTML documents to check the selected options. Each engine passed every assertion. The largest measured request cost was buffering the rendered response on its way back to the client.
 

@@ -33,7 +33,15 @@ with tempfile.TemporaryDirectory(prefix="Neo projects ") as tmp:
             output = job.result().stdout
             assert "Tests: 3, passed: 3" in output
             assert "Build output: " in output and "Native build output: " not in output
-    assert len(list((parcel / "obj/neo").glob("test-*/Main.rvn"))) == 2
+    assert len(list((parcel / "obj/neo").glob("test-projects/*/Main.rvn"))) == 1
+    worker, = (parcel / "obj/neo/test-projects").glob("*/bin/neoclr/TestWorker.dll")
+    stamp = worker.stat().st_mtime_ns
+    env["NEO_TRACE_BUILD"] = "1"
+    repeated = run(parcel, "test", "--interpreter")
+    if (sdk / "sdk/tools/rvnc/neoclr-test-project-v1").is_file():
+        assert worker.stat().st_mtime_ns == stamp
+        assert repeated.stderr.count("before opening workspace") == 2, repeated.stderr
+    del env["NEO_TRACE_BUILD"]
     assert not (parcel / "artifacts").exists()
     run(parcel, "benchmark", "--interpreter", "--category", "packing")
     report, = (parcel / "bin/benchmarks").glob("*/results.json")
@@ -68,6 +76,21 @@ with tempfile.TemporaryDirectory(prefix="Neo projects ") as tmp:
     assert run(root, exe, "--interpreter").stdout.strip() == "24"
     assert not (quote / "artifacts").exists()
     assert run(solution, quote / "bin/neoclr/Quote.dll", "--interpreter").stdout.strip() == "24"
+    if (sdk / "sdk/tools/rvnc/neoclr-test-project-v1").is_file():
+        # This executable has a private project reference. Build its library
+        # view for tests and keep the normal runnable application intact.
+        (quote / "test").mkdir()
+        (quote / "test/QuoteTests.rvn").write_text(
+            'import Neo.Testing.*\nimport System.*\nimport Packing.*\n'
+            '[Test]\nfunc `the current packing dependency is used`() -> Result<unit, TestFailure> => '
+            'Assert.Equal(24, Carton.Capacity())\n')
+        assert "Tests: 1, passed: 1" in run(quote, "test", "--interpreter").stdout
+        assert run(quote, "run", "--interpreter").stdout.splitlines()[-1] == "24"
+        lib.write_text(lib.read_text().replace("24", "25"))
+        assert "FAIL " in run(quote, "test", "--interpreter", check=False).stdout
+        lib.write_text("invalid Raven source")
+        broken = run(quote, "test", "--interpreter", check=False)
+        assert broken.returncode and "PASS " not in broken.stdout and "FAIL " not in broken.stdout
     lib.write_text("invalid Raven source")
     assert run(quote, "build", check=False).returncode
     print("Convention discovery, reports, exit codes and one-way sibling rebuild passed.")

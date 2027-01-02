@@ -30,7 +30,7 @@ Run `neo init --interactive` to choose the project name and initial version, the
 | `docs/` | Project documentation. |
 | `raven.toml` | Optional project identity, explicit build inputs, dependencies and project references, evaluated by Raven. |
 | `bin/` | Project binaries and completed benchmark reports. |
-| `obj/neo/` | CLI-generated projects and suite workers in a separate directory per invocation. |
+| `obj/neo/` | Stable generated test projects and suite entries. Benchmark reports have separate run directories. |
 
 A project usually builds a deployable assembly. Raven modules correspond to logical namespaces, and a single assembly can contain a module and multiple submodules. The source layout is independent of that choice.
 
@@ -38,7 +38,7 @@ When the `test/` or `benchmark/` folder contains a single XML suite project, the
 
 Use `--source-dir`, `--test-dir`, `--benchmark-dir` or `--artifacts-dir` to change the corresponding convention. Paths are relative to the selected project directory. Keep generated output outside source directories. With an explicit Raven project, Raven still owns its configured output, normally `bin/neoclr/`. To adopt this layout in a manifest that recursively discovers source files, set `[build].sources` to the application sources, as in the sample.
 
-With a directory as the project, the CLI compiles conventional `src/` files into a library for each suite. This lets a suite call production code even when the application declares a `Main`. For dependencies, compiler options or source inputs specific to an existing library, pass its actual library manifest with `--project`. For an already executable test or benchmark project with its own entry point, pass `--suite-project path/to/Suite.rvnproj`. Both kinds of suite use the framework's own runners and selection options. Conventional entry points call generated registrations and await the runner. Benchmarks default to a calibrated JIT run and print a JSON report path. Use `--interpreter` to measure the interpreter. Native measurement continues to use the framework's platform-specific preparation path.
+With the development compiler, `neo test` builds an application manifest as a library under `obj/neo/test-projects/` so tests can use its sources, settings and private dependencies. A separate library output preserves the runnable executable in `bin/`. A folder-only project or an explicit source-directory override uses a generated source library. Older SDKs retain the conventional source-library adapter. This lets a suite call production code even when the application declares a `Main`. For dependencies, compiler options or source inputs specific to an existing library, pass its actual library manifest with `--project`. For an already executable test or benchmark project with its own entry point, pass `--suite-project path/to/Suite.rvnproj`. Both kinds of suite use the framework's own runners and selection options. Conventional entry points call generated registrations and await the runner. Benchmarks default to a calibrated JIT run and print a JSON report path. Use `--interpreter` to measure the interpreter. Native measurement continues to use the framework's platform-specific preparation path.
 
 Group existing Raven projects with `neo build --solution Collection.slnx`. This first implementation builds the Raven manifests listed by XML `Project Path` entries. Raven resolves their project references. Select one project with `--project` for app or suite runs. Solution configurations and solution-wide suite selection are future work.
 
