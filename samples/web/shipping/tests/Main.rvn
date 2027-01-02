@@ -1,29 +1,8 @@
-import System.*
 import System.Concurrency.Tasks.*
-import System.Result.*
 import Neo.Testing.*
 
-async func Main() -> Task<int> {
-    let views = LoadQuoteViews()!
-    let direct = `The quote handler prices the parcel using the supplied rate service`(views)
-    _ = await direct
-    let invalid = `The quote handler rejects zero weight before looking up a rate`(views)
-    _ = await invalid
-    let offline = `The quote handler returns 503 when the rate service is unavailable`(views)
-    _ = await offline
-    let factory = ShippingFactory(views)
-    use shopper = factory.CreateClient()
-    let form = `The rendered quote form submits a parcel and displays its price`(shopper)
-    _ = await form
-    use client = factory.CreateClient()
-    let pipeline = `Posting a quote renders localized prices and validation errors`(client)
-    _ = await pipeline
-    (await factory.StopAsync())!
+async func Main(arguments: string[]) -> Task<int> {
     let suite = TestSuite()
-    suite.Add("shipping.quote", "The quote handler prices the parcel using the supplied rate service", () => direct.GetResult())
-    suite.Add("shipping.failures", "The quote handler rejects zero weight before looking up a rate", () => invalid.GetResult())
-    suite.Add("shipping.rates.unavailable", "The quote handler returns 503 when the rate service is unavailable", () => offline.GetResult())
-    suite.Add("shipping.form.roundtrip", "The rendered quote form submits a parcel and displays its price", () => form.GetResult())
-    suite.Add("shipping.forms", "Posting a quote renders localized prices and validation errors", () => pipeline.GetResult())
-    return TestRunner.Run(suite, [])
+    RegisterDiscoveredTests(suite)
+    return await TestRunner.RunAsync(suite, arguments)
 }

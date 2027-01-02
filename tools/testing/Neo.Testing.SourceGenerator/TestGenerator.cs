@@ -82,7 +82,8 @@ public sealed class TestGenerator : ISourceGenerator
             if (!ids.Add(id + suffix)) throw new InvalidDataException("Duplicate test ID: " + id + suffix);
             string Label(string text) => RavenNames.StringLiteral(text + suffix) + (provider == null ? "" : " + \"[\" + index.ToString() + \"]\"");
             var display = string.IsNullOrEmpty(description) ? name : description;
-            var add = $"suite.Add({Label(id)}, {Label(display)}, {callback}, {labels})";
+            var registration = method.ReturnType.Name == "Task" && Namespace(method.ReturnType.ContainingNamespace) == "System.Concurrency.Tasks" ? "AddAsync" : "Add";
+            var add = $"suite.{registration}({Label(id)}, {Label(display)}, {callback}, {labels})";
             var source = provider == null ? "    " + add :
                 $"    if true {{\n        let rows = {provider}()\n        if rows.Length == 0 || rows.Length > 10000 {{ Panic(\"Expected 1..10000 data rows\") }}\n        for index in 0..rows.Length {{\n            let value = rows[index]\n            {add}\n        }}\n    }}";
             if (!registrations.TryAdd(name + suffix, source))

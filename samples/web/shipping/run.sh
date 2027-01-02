@@ -42,7 +42,9 @@ fi
 if [[ $project == ShippingQuotes.rvnproj ]]; then
     set -- -- "${2:-5080}" "${3:-5432}"
 else
-    set --
+    if [[ $# -gt 0 ]]; then shift; fi
+    if [[ ${1:-} == -- ]]; then shift; fi
+    set -- -- "$@"
 fi
 "${NEOCLR:-neoclr}" run "$output.dll" "${execution[@]}" "${modules[@]}" \
     --system "$lib/System.runtime.neox" --object-root "$lib/System.Runtime.dll" "$@"

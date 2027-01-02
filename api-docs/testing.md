@@ -176,3 +176,17 @@ it cannot represent in generated Raven source. These are source limitations, not
 neoCLR metadata restrictions. Namespace metadata is still interpreted as dotted
 qualification. Flattened qualified-name collisions are rejected as duplicate IDs;
 this change does not introduce a new identity format.
+
+### Async tests and per-case fixtures
+
+Apply `[Test]` to a module function returning `Task<Result<unit, TestFailure>>`.
+Register the suite with `RegisterDiscoveredTests(suite)` and return
+`await TestRunner.RunAsync(suite, arguments)` from async Main. A mixed suite
+can contain synchronous and asynchronous cases. ID, name and category filters
+run before the selected body starts. Manual registration uses `AddAsync`.
+
+`suite.SetLifecycle(setup, cleanup)` installs synchronous callbacks around
+each selected, runnable case. Cleanup runs after an awaited assertion failure
+as well as success. For asynchronous resources, await release in the fixture
+before returning the saved test outcome. Shipping’s integration tests demonstrate
+this pattern and keep their original IDs for existing callers.

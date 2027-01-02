@@ -559,7 +559,7 @@ def main():
         'FIELD_NOTES_INDEX': ('samples/web/html/pages/index.md', '---', '## Recent posts', True),
         'SHIPPING_INVALID_WEIGHT_TEST': ('samples/web/shipping/tests/QuoteHandlerTests.rvn', 'async func `The quote handler rejects zero weight', '\n}', True),
         'SHIPPING_TEST_FACTORY': ('samples/web/shipping/tests/QuoteIntegrationTests.rvn', 'func ShippingFactory(', '\n}', True),
-        'SHIPPING_RENDERED_FORM_TEST': ('samples/web/shipping/tests/QuoteIntegrationTests.rvn', 'async func `The rendered quote form', '\n}', True),
+        'SHIPPING_RENDERED_FORM_TEST': ('samples/web/shipping/tests/QuoteIntegrationTests.rvn', 'async func SubmitForm(', '\n}', True),
         'NEO_WEB_HELLO_PROGRAM': ('samples/web/hello/Main.rvn', 'import System.*', '\n}', True),
         'NEO_WEB_TYPED_ITEM': ('samples/web/src/WebDemo.Logic/Endpoints.rvn', 'public func Item(', '\n}', True),
         'NEO_WEB_MAPPED_ITEM': ('samples/web/src/WebDemo.Logic/ResultMapping.rvn', 'public func MappedItem(', '\n}', True),

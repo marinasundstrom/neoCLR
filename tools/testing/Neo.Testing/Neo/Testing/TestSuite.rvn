@@ -2,6 +2,7 @@ module Neo.Testing
 
 import System.*
 import System.Collections.*
+import System.Concurrency.Tasks.*
 import System.Optional.*
 import System.Result.*
 
@@ -11,7 +12,7 @@ public union TestOutcome {
     case Skipped(reason: string)
 }
 
-class TestCase {
+open class TestCase {
     val Id: string
     val Name: string
     val SkipReason: Optional<string>
@@ -37,7 +38,22 @@ class TestCase {
         return false
     }
 
+    virtual func InvokeAsync() -> Task<Result<unit, TestFailure>> => Task.FromResult(body())
+
     func Invoke() -> Result<unit, TestFailure> => body()
+}
+
+internal func AsyncRunnerRequired() -> Result<unit, TestFailure> => Failure(TestFailure("Use TestRunner.RunAsync for async tests", "", ""))
+
+class AsyncTestCase : TestCase {
+    private val callback: () -> Task<Result<unit, TestFailure>>
+
+    init(id: string, name: string, callback: () -> Task<Result<unit, TestFailure>>, reason: Optional<string>, categories: string[])
+        : base(id, name, AsyncRunnerRequired, reason, categories) {
+        self.callback = callback
+    }
+
+    override func InvokeAsync() -> Task<Result<unit, TestFailure>> => callback()
 }
 
 public class TestExecution {
@@ -84,12 +100,24 @@ public class TestSuite {
     private val cases = ArrayList<TestCase>()
     private var registrationError = ""
 
+    private var beforeEach: () -> unit = () => ()
+    private var afterEach: () -> unit = () => ()
+
+    func SetLifecycle(setup: () -> unit, cleanup: () -> unit) {
+        beforeEach = setup
+        afterEach = cleanup
+    }
+
     private func Register(test: TestCase) {
         if registrationError != "" {
             return
         }
         if test.Id == "" || test.Name == "" {
             registrationError = "Test IDs and names must be nonempty"
+            return
+        }
+        if test.HasCategory("") {
+            registrationError = "Test categories must be nonempty"
             return
         }
         for existing in cases {
@@ -106,13 +134,11 @@ public class TestSuite {
     }
 
     func Add(id: string, name: string, body: () -> Result<unit, TestFailure>, categories: string[]) {
-        for category in categories {
-            if category == "" {
-                registrationError = "Test categories must be nonempty"
-                return
-            }
-        }
         Register(TestCase(id, name, body, None, categories))
+    }
+
+    func AddAsync(id: string, name: string, body: () -> Task<Result<unit, TestFailure>>, categories: string[]) {
+        Register(AsyncTestCase(id, name, body, None, categories))
     }
 
     func Skip(id: string, name: string, reason: string) {
@@ -141,48 +167,76 @@ public class TestSuite {
         return RunSelected(category, false, true)
     }
 
-    private func RunSelected(filter: string, exactId: bool, byCategory: bool) -> TestRunReport {
-        let results = ArrayList<TestExecution>()
-        if registrationError != "" {
-            return TestRunReport(results, 0, 0, 0, registrationError)
+    private func Matches(test: TestCase, filter: string, exactId: bool, byCategory: bool) -> bool {
+        return if byCategory {
+            test.HasCategory(filter)
+        } else if exactId {
+            test.Id == filter
+        } else {
+            filter == "" || test.Id.ContainsOrdinal(filter) || test.Name.ContainsOrdinal(filter)
         }
-        if cases.Count == 0 {
-            return TestRunReport(results, 0, 0, 0, "No tests registered")
-        }
+    }
+
+    private func Finish(results: ArrayList<TestExecution>) -> TestRunReport {
         var passed = 0
         var failed = 0
         var skipped = 0
-        for test in cases {
-            let selected = if byCategory {
-                test.HasCategory(filter)
-            } else if exactId {
-                test.Id == filter
-            } else {
-                filter == "" || test.Id.ContainsOrdinal(filter) || test.Name.ContainsOrdinal(filter)
+        var error = registrationError
+        if error == "" && results.Count == 0 {
+            error = if cases.Count == 0 { "No tests registered" } else { "No tests matched the selection" }
+        }
+        for item in results {
+            match item.Outcome {
+                TestOutcome.Passed => passed += 1
+                TestOutcome.Failed(_) => failed += 1
+                TestOutcome.Skipped(_) => skipped += 1
             }
-            if !selected {
-                continue
-            }
-            if let Some(reason) = test.SkipReason {
-                results.Add(TestExecution(test.Id, test.Name, TestOutcome.Skipped(reason)))
-                skipped = skipped + 1
-            } else {
-                match test.Invoke() {
-                    Ok(_) => {
-                        results.Add(TestExecution(test.Id, test.Name, TestOutcome.Passed()))
-                        passed = passed + 1
-                    }
-                    Failure(let failure) => {
-                        results.Add(TestExecution(test.Id, test.Name, TestOutcome.Failed(failure)))
-                        failed = failed + 1
+        }
+        return TestRunReport(results, passed, failed, skipped, error)
+    }
+
+    private func Record(test: TestCase, result: Result<unit, TestFailure>) -> TestExecution {
+        afterEach()
+        match result {
+            Ok(_) => return TestExecution(test.Id, test.Name, TestOutcome.Passed())
+            Failure(let failure) => return TestExecution(test.Id, test.Name, TestOutcome.Failed(failure))
+        }
+    }
+
+    private func RunSelected(filter: string, exactId: bool, byCategory: bool) -> TestRunReport {
+        let results = ArrayList<TestExecution>()
+        if registrationError == "" {
+            for test in cases {
+                if Matches(test, filter, exactId, byCategory) {
+                    if let Some(reason) = test.SkipReason {
+                        results.Add(TestExecution(test.Id, test.Name, TestOutcome.Skipped(reason)))
+                    } else {
+                        beforeEach()
+                        let result = test.Invoke()
+                        results.Add(Record(test, result))
                     }
                 }
             }
         }
-        if results.Count == 0 {
-            return TestRunReport(results, 0, 0, 0, "No tests matched the selection")
+        return Finish(results)
+    }
+
+    async func RunSelectedAsync(filter: string, exactId: bool, byCategory: bool) -> Task<TestRunReport> {
+        let results = ArrayList<TestExecution>()
+        if registrationError == "" {
+            for test in cases {
+                if Matches(test, filter, exactId, byCategory) {
+                    if let Some(reason) = test.SkipReason {
+                        results.Add(TestExecution(test.Id, test.Name, TestOutcome.Skipped(reason)))
+                    } else {
+                        beforeEach()
+                        let result = await test.InvokeAsync()
+                        results.Add(Record(test, result))
+                    }
+                }
+            }
         }
-        return TestRunReport(results, passed, failed, skipped, "")
+        return Finish(results)
     }
 }
 
@@ -205,6 +259,26 @@ public static class ConsoleReporter {
 
 
 public static class TestRunner {
+    static async func RunAsync(suite: TestSuite, arguments: string[]) -> Task<int> {
+        var filter = ""
+        var option = ""
+        if arguments.Length != 0 {
+            if arguments.Length != 2 || arguments[1] == "" {
+                Console.WriteLine("ERROR Expected --filter <text>, --id <id> or --category <name>")
+                return 2
+            }
+            option = arguments[0]
+            filter = arguments[1]
+            if option != "--filter" && option != "--id" && option != "--category" {
+                Console.WriteLine("ERROR Unknown selection option " + option)
+                return 2
+            }
+        }
+        let report = await suite.RunSelectedAsync(filter, option == "--id", option == "--category")
+        ConsoleReporter.Write(report)
+        return report.ExitCode
+    }
+
     static func Run(suite: TestSuite, arguments: string[]) -> int {
         return RunArguments(suite, arguments, 0)
     }

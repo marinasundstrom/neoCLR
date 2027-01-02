@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Neo.Testing discovers and awaits async tests with optional per-case setup and cleanup. Shipping now filters before starting its handlers or clients and preserves its existing test IDs.
+
 - Identified Neo.Testing and Neo.Benchmarking as the recommended frameworks for behavior tests and performance measurements. BenchmarkDotNet is the design reference for the benchmark workflow.
 
 - Added `Neo.Benchmarking.SourceGenerator`. A Raven project can call `RegisterDiscoveredBenchmarks(suite)` once to register attributed functions, inline arguments and array-source rows during a one-pass build. Metadata discovery remains available.

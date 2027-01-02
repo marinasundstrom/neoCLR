@@ -35,7 +35,15 @@ try
         if (method.DeclaringType is not null || !method.IsStatic || method.IsAbstract || method.IsGenericMethodDefinition ||
             method.Accessibility is not (MetadataAccessibility.Public or MetadataAccessibility.Assembly))
             throw new InvalidDataException(name + ": tests require accessible nongeneric module functions");
-        if (method.ReturnType is not ConstructedTypeInfo result || result.Definition.FullName != "System.Result`2" ||
+        var resultType = method.ReturnType;
+        var registration = "Add";
+        if (resultType is ConstructedTypeInfo task && task.Definition.FullName == "System.Concurrency.Tasks.Task`1" &&
+            ReferenceEquals(task.Definition.Module.Assembly, runtime))
+        {
+            registration = "AddAsync";
+            resultType = task.TypeArguments.Single();
+        }
+        if (resultType is not ConstructedTypeInfo result || result.Definition.FullName != "System.Result`2" ||
             !ReferenceEquals(result.Definition.Module.Assembly, runtime) || result.TypeArguments.Count != 2 ||
             !ReferenceEquals(result.TypeArguments[1], failure) || !ReferenceEquals(result.TypeArguments[0], unit))
             throw new InvalidDataException(name + ": tests require Result<unit, TestFailure>");
@@ -79,7 +87,7 @@ try
             if (tests.Any(test => test.Id == rowId)) throw new InvalidDataException("Duplicate test ID: " + rowId);
             var display = description + row.Suffix;
             var callback = row.Suffix.Length == 0 ? reference : "() => " + reference + "(" + row.Callback + ")";
-            string Registration(string suffix) => "suite.Add(" + Quote(rowId) + suffix + ", " + Quote(display) + suffix + ", " + callback + ", [" + string.Join(", ", categories.Select(Quote)) + "])";
+            string Registration(string suffix) => "suite." + registration + "(" + Quote(rowId) + suffix + ", " + Quote(display) + suffix + ", " + callback + ", [" + string.Join(", ", categories.Select(Quote)) + "])";
             var code = row.Provider is null ? "    " + Registration("") + "\n" :
                 "    if true {\n        let rows = " + row.ProviderReference + "()\n" +
                 "        if rows.Length == 0 { Panic(\"Data source returned no rows\") }\n" +

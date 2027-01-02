@@ -24,5 +24,7 @@ sources = [
     "ShippingTestFixtures.rvn",
     "QuoteHandlerTests.rvn",
     "QuoteIntegrationTests.rvn",
+    # TOML projects cannot load Raven source generators yet.
+    "TomlRegistry.rvn",
     "Main.rvn",
 ]

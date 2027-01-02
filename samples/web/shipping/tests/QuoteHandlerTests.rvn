@@ -10,7 +10,9 @@ func FormRequest(data: string) -> HttpServerRequest =>
     HttpServerRequest.Create(HttpMethod.Post, "/quote", "test.local",
         [HttpHeader("Content-Type", "application/x-www-form-urlencoded")], Form(data))!
 
-async func `The quote handler prices the parcel using the supplied rate service`(views: QuoteViews) -> Task<Result<unit, TestFailure>> {
+[Test(Id: "shipping.quote")]
+async func `The quote handler prices the parcel using the supplied rate service`() -> Task<Result<unit, TestFailure>> {
+    let views = LoadQuoteViews()!
     let rates = TestShippingRates()
     use request = FormRequest("country=se&weight=2.5")
     let page = await Calculate(request, rates, views)
@@ -25,7 +27,9 @@ async func `The quote handler prices the parcel using the supplied rate service`
     return Assert.Equal("SE", rates.LastCountry)
 }
 
-async func `The quote handler rejects zero weight before looking up a rate`(views: QuoteViews) -> Task<Result<unit, TestFailure>> {
+[Test(Id: "shipping.failures")]
+async func `The quote handler rejects zero weight before looking up a rate`() -> Task<Result<unit, TestFailure>> {
+    let views = LoadQuoteViews()!
     let rates = TestShippingRates()
     use invalid = FormRequest("country=SE&weight=0")
     let invalidPage = await Calculate(invalid, rates, views)
@@ -33,7 +37,9 @@ async func `The quote handler rejects zero weight before looking up a rate`(view
     return Assert.Equal(0, rates.Lookups)
 }
 
-async func `The quote handler returns 503 when the rate service is unavailable`(views: QuoteViews) -> Task<Result<unit, TestFailure>> {
+[Test(Id: "shipping.rates.unavailable")]
+async func `The quote handler returns 503 when the rate service is unavailable`() -> Task<Result<unit, TestFailure>> {
+    let views = LoadQuoteViews()!
     let rates = TestShippingRates()
     rates.Unavailable = true
     use offline = FormRequest("country=SE&weight=2.5")
