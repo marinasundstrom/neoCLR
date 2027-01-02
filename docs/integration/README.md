@@ -18,6 +18,8 @@ The January 2 candidate with Raven `7bdbf42aa` and CLI 0.3.0 passed on macOS ARM
 
 For TOML starters, the candidate SDK supplies the same conventional test project to the language server and `neo test`. It references the application sources as a library and imports the installed testing framework. The editor opens this companion project in a temporary directory when a test file needs it. Authored suite projects take precedence.
 
+With Raven `60d12db5e`, clean macOS ARM64, Linux x64 and Windows x64 installs passed the test-first check. Opening `test/GreetingTests.rvn` before building resolved `Assert.Equal`, navigated from `[Test]` to the SDK metadata and from `Greeting.Message()` to line 2 of `src/Greeting.rvn`. The app and test had zero editor errors. Shipping’s editor checks passed, and the starter built, printed `Hello, Neo!` and passed its test. [Linux result](https://github.com/marinasundstrom/neoCLR/actions/runs/53319373571/job/165128192431) · [Windows result](https://github.com/marinasundstrom/neoCLR/actions/runs/53319373571/job/165128192418)
+
 ## Verify the change across repositories
 
 Follow [Raven’s compiler rebuild guide](https://github.com/marinasundstrom/raven/blob/main/docs/compiler/api/compiler-rebuild.md) to check compiler parity. For a native metadata change, the [self-built Raven qualification](../validation/self-built-raven-main-20261230.md#repeating-the-native-check) shows how to compile the core and a consumer, then verify the result on the interpreter and JIT. The [Preview 26 clean-install results](../preview-26-release-notes.md#clean-install-results) record what shipped.
