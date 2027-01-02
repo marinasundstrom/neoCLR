@@ -131,8 +131,21 @@ class InProcessClientHandler : HttpHandler {
         if request.Method.Equals(HttpMethod.Head) || status < 200 || status == 204 || status == 304 {
             return Ok(HttpClientResponse(response.StatusCode, response.Headers, HttpMemoryContent(default(ReadOnlyMemory<byte>))))
         }
-        let content = (await Snapshot(response.Content, token))?
+        let content = (await SnapshotResponse(response.Content, token))?
         return Ok(HttpClientResponse(response.StatusCode, response.Headers, content))
+    }
+
+    internal static async func SnapshotResponse(content: HttpContent, token: CancellationToken) -> Task<Result<HttpContent, HttpError>> {
+        // Let CopyTo observe cancellation before inspecting the body or allocating its storage.
+        if token.IsCancellationRequested || !content.IsBuffered || content.Length > 65536 {
+            return await Snapshot(content, token)
+        }
+        let destination = ResponseBuffer(content.Length)
+        (await content.CopyTo(destination, token))?
+        let kind = content.GetContentType()?
+        let memory = destination.Written
+        if let Some(mediaType) = kind { return Ok(HttpMemoryContent(memory, mediaType)) }
+        return Ok(HttpMemoryContent(memory))
     }
 
     private static async func Snapshot(content: HttpContent, token: CancellationToken) -> Task<Result<HttpContent, HttpError>> {
@@ -148,6 +161,47 @@ class InProcessClientHandler : HttpHandler {
         if let Some(mediaType) = kind { return Ok(HttpMemoryContent(memory, mediaType)) }
         return Ok(HttpMemoryContent(memory))
     }
+}
+
+// Owns the final response storage. CopyTo may reuse its input buffer between writes.
+internal class ResponseBuffer : OutputStream {
+    private val bytes: byte[]
+    private var written = 0
+
+    init(length: int) { bytes = System.Array<byte>.Create(length) }
+
+    val Written: ReadOnlyMemory<byte> {
+        get {
+            let memory: ReadOnlyMemory<byte> = bytes
+            return memory.Slice(0, written)
+        }
+    }
+
+    func Write(buffer: byte[], offset: int, count: int, cancellationToken: CancellationToken = default) -> Task<Result<unit, StreamError>> {
+        if cancellationToken.IsCancellationRequested { return Flush(cancellationToken) }
+        if count > bytes.Length - written {
+            return Task.FromResult<Result<unit, StreamError>>(Result<unit, StreamError>.Failure(StreamError.LimitExceeded))
+        }
+        let start = written
+        let destination = bytes
+        for index in 0..count {
+            destination[start + index] = buffer[offset + index]
+        }
+        written += count
+        return Flush(cancellationToken)
+    }
+
+    func Flush(cancellationToken: CancellationToken = default) -> Task<Result<unit, StreamError>> {
+        if cancellationToken.IsCancellationRequested {
+            let cancelled = Promise<Result<unit, StreamError>>()
+            _ = cancelled.Cancel()
+            return cancelled.Task
+        }
+        let result: Result<unit, StreamError> = Ok(())
+        return Task.FromResult(result)
+    }
+
+    func Close() { }
 }
 
 class InProcessCancellation : Disposable {

@@ -1,0 +1,49 @@
+module NeoClr.WebTests
+
+import System.*
+import System.IO.*
+import System.Optional.*
+import System.Result.*
+import System.Concurrency.*
+import System.Concurrency.Tasks.*
+import System.Web.Http.*
+import Neo.Testing.*
+
+[Test]
+async func `Buffered responses own their byte window and preserve content metadata`() -> Task<Result<unit, TestFailure>> {
+    let source = System.Array<byte>.Create(2052)
+    source[1] = (byte)17
+    source[1025] = (byte)34
+    source[2050] = (byte)255
+    let memory: ReadOnlyMemory<byte> = source
+    let mediaType = MediaType.Parse("application/octet-stream")!
+    let original = HttpMemoryContent(memory.Slice(1, 2050), mediaType)
+    use copy = (await InProcessClientHandler.SnapshotResponse(original, default))!
+    original.Dispose()
+    source[1] = (byte)0
+    source[1025] = (byte)0
+    source[2050] = (byte)0
+    if copy is not HttpMemoryContent buffered { return Assert.True(false, "Expected buffered response") }
+    let bytes = buffered.Memory.ToArray()
+    Assert.Equal(2050, bytes.Length)?
+    Assert.Equal(17, (int)bytes[0])?
+    Assert.Equal(34, (int)bytes[1024])?
+    Assert.Equal(255, (int)bytes[2049])?
+    let Some(kind) = copy.GetContentType()! else { return Assert.True(false, "Expected content type") }
+    Assert.Equal(mediaType.ToString(), kind.ToString())?
+    let invalid = HttpMemoryContent(memory, "missing-slash")
+    Assert.True(await InProcessClientHandler.SnapshotResponse(invalid, default) is Failure(_), "Reject malformed content type")?
+    let empty = HttpMemoryContent(default(ReadOnlyMemory<byte>))
+    use emptyCopy = (await InProcessClientHandler.SnapshotResponse(empty, default))!
+    Assert.Equal(0, emptyCopy.Length)?
+    Assert.True(emptyCopy.GetContentType()! is None, "Absent content type stays absent")?
+    empty.Dispose()
+    Assert.True(await InProcessClientHandler.SnapshotResponse(empty, default) is Failure(HttpError.Content(StreamError.Closed)), "Disposed content fails")?
+    use cancellation = CancellationTokenSource()
+    cancellation.Cancel()
+    let operation = InProcessClientHandler.SnapshotResponse(empty, cancellation.Token)
+    let observed = Promise<bool>()
+    // Observe cancellation without propagating it into the test runner.
+    operation.OnCompleted(() => { _ = observed.Complete(operation.IsCancelled) })
+    return Assert.True(await observed.Task, "Pre-cancellation takes precedence over disposed content")
+}

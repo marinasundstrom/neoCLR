@@ -362,6 +362,8 @@ async func Main() -> Task<int> {
     _ = await abort
     let inProcess = InProcessServerContract()
     _ = await inProcess
+    let snapshot = `Buffered responses own their byte window and preserve content metadata`()
+    _ = await snapshot
     let mapping = MappingContract()
     _ = await mapping
     let overrides = MappingOverridesContract()
@@ -395,6 +397,7 @@ async func Main() -> Task<int> {
     suite.Add("web.in-process", "Custom server executes the endpoint pipeline without sockets", () => inProcess.GetResult())
     suite.Add("web.request-factory", "Server request factories validate targets and snapshot headers", `Server request factories validate targets and snapshot headers`)
     suite.Add("web.server-selection", "Server selection preserves external ownership and validation failures", `Server selection preserves external ownership and validation failures`)
+    suite.Add("web.response-snapshot", "Buffered responses own their byte window and preserve content metadata", () => snapshot.GetResult())
     suite.Add("web.mapping", "Result mapping preserves payload and outcome semantics", () => mapping.GetResult())
     suite.Add("web.mapping-overrides", "DI mapper precedence and request ownership", () => overrides.GetResult())
     suite.Add("web.mapping-failure", "Mapper failure activation and cancellation release request scope", () => mappingFailure.GetResult())

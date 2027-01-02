@@ -14,6 +14,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Reuse the generated entry file across invocations of authored test and benchmark projects. Pin the development SDK to Raven `2693259c8`. Live discovery runs on every invocation and Shipping reuses its managed test DLL when the generator results, inputs and outputs match.
 
+- Prototype single-pass buffering for owned responses in the Neo Web in-process test client. Compare all 23 Shipping form requests on JIT and interpreter and cover content lifetime, cancellation and media type.
+
 - Profile all 23 in-process POSTs in the Shipping form test on JIT and interpreter. Separate runtime loading, test setup, response buffering, JIT emission and managed collections.
 
 - Record local Shipping launch and test-worker timings, including isolated JIT/interpreter comparisons for discovery alone and the in-process quote test and a controlled comparison of test discovery and suite entry paths. Distinguish managed build reuse, linked-input validation and JIT emission. Pin the development SDK compiler and editor to Raven `41b4d9216` and document qualification of its up-to-date check for neoCLR project builds and runs. Released SDKs retain their pinned compiler behavior.

@@ -50,3 +50,5 @@ The first focused experiment should exercise a bulk copy of a rendered UTF-8 res
 ## Reproducing the detailed trace
 
 Apply [the diagnostic patch](phases.patch) with `git apply --unidiff-zero` in a disposable checkout of `c489cdfc0`. Set `NeoClrBundleRoot` to the selected SDK and run `dotnet "$NeoClrBundleRoot/sdk/tools/rvnc/rvnc.dll" neoclr --project test/ShippingQuoteTests.rvnproj` from Shipping so the authored runner entry is included. Run the prebuilt-worker command above with `NEOCLR_DEMAND_TRACE=1 NEOCLR_QUALIFY=1`. Record a monotonic timestamp for each stdout and stderr line through one pipe. [Recorded events](phase-events.csv) contain the detailed phase markers and GC counters (completed collections, allocated objects, reclaimed objects). Use the original worker for uninstrumented control timings and OS stack sampling. On macOS sample the JIT's `neoclr-codegen` child and the interpreter's `neoclr` process.
+
+The [response copy experiment](response-copy.md) measures the proposed transport change on the same case.
