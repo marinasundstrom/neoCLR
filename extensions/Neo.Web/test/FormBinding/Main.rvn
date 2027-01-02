@@ -1,6 +1,7 @@
 module NeoClr.WebTests
 
 import System.*
+import Neo.Testing.*
 import System.Collections.*
 import System.Concurrency.Tasks.*
 import System.Optional.*
@@ -39,13 +40,15 @@ async func RawFilter(call: EndpointFilterInvocationContext, next: EndpointFilter
     return Ok(null)
 }
 
-async func Main() -> Task<int> {
+[Test]
+[Category("web")]
+async func `Form binding enforces endpoint contracts, filters and OpenAPI metadata`() -> Task<Result<unit, TestFailure>> {
     let server = InProcessServer()
     use builder = WebApplication.CreateBuilder()
     builder.Services.AddSingleton<WebServer>(server)!
     builder.Services.AddOpenApi()!
     use app = builder.Build()!
-    if app.MapPost("/invalid", Conflict) is Ok(_) { return 1 }
+    if app.MapPost("/invalid", Conflict) is Ok(_) { return Failure(TestFailure("Conflicting request body bindings were accepted", "", "")) }
     app.MapPost("/upload", Upload)!
     app.MapPost("/label", Label)!
     app.MapPost("/body", Mirror)!
@@ -57,13 +60,13 @@ async func Main() -> Task<int> {
     })!.AddEndpointFilter(RawFilter)!
     let doc = app.GenerateOpenApi("Form binding", "v1")!
     if !doc.ContainsOrdinal("multipart/form-data") || !doc.ContainsOrdinal("application/x-www-form-urlencoded") ||
-        !doc.ContainsOrdinal("\"attachment\":{\"type\":\"string\",\"format\":\"binary\"}") { return 2 }
+        !doc.ContainsOrdinal("\"attachment\":{\"type\":\"string\",\"format\":\"binary\"}") { return Failure(TestFailure("OpenAPI omitted form or file metadata", "", "")) }
     let lifetime = app.RunAsync()
     let closed = filtered.AddEndpointFilter(InnerFilter)
     let outcome = await Check(server)
     app.Stop()
     (await lifetime)!
-    if closed is Ok(_) { return 12 }
+    if closed is Ok(_) { return Failure(TestFailure("Running endpoint accepted another filter", "", "")) }
     return outcome
 }
 
@@ -74,21 +77,26 @@ async func Expect(server: InProcessServer, path: string, header: HttpHeader, bod
     return (await HttpStringContent.Read(response.Content))! == expected
 }
 
-async func Check(server: InProcessServer) -> Task<int> {
+async func Check(server: InProcessServer) -> Task<Result<unit, TestFailure>> {
     let encoded = HttpHeader("Content-Type", "application/x-www-form-urlencoded")
-    if !(await Expect(server, "/label", encoded, "title=Hello+Raven", 200, "Hello Raven")) { return 3 }
+    if !(await Expect(server, "/label", encoded, "title=Hello+Raven", 200, "Hello Raven")) { return Failure(TestFailure("URL-encoded binding failed", "", "")) }
     let multipart = HttpHeader("Content-Type", "multipart/form-data; boundary=a")
     let data = "--a\r\nContent-Disposition: form-data; name=\"copies\"\r\n\r\n2\r\n--a\r\nContent-Disposition: form-data; name=\"extra\"; filename=\"extra.txt\"\r\n\r\nabc\r\n--a\r\nContent-Disposition: form-data; name=\"attachment\"; filename=\"invoice.pdf\"\r\n\r\nxyz\r\n--a--\r\n"
-    if !(await Expect(server, "/upload", multipart, data, 200, "invoice.pdf/2/1/2")) { return 4 }
-    if !(await Expect(server, "/upload", multipart, "--a--\r\n", 400, "Bad request")) { return 5 }
-    if !(await Expect(server, "/label", encoded, "title=a&title=b", 400, "Bad request")) { return 6 }
+    if !(await Expect(server, "/upload", multipart, data, 200, "invoice.pdf/2/1/2")) { return Failure(TestFailure("Multipart binding failed", "", "")) }
+    if !(await Expect(server, "/upload", multipart, "--a--\r\n", 400, "Bad request")) { return Failure(TestFailure("Missing upload was accepted", "", "")) }
+    if !(await Expect(server, "/label", encoded, "title=a&title=b", 400, "Bad request")) { return Failure(TestFailure("Repeated label was accepted", "", "")) }
     let json = HttpHeader("Content-Type", "application/json")
-    if !(await Expect(server, "/label", json, "{}", 415, "Unsupported media type")) { return 7 }
-    if !(await Expect(server, "/body", json, "\"hello\"", 200, "hello")) { return 8 }
-    if !(await Expect(server, "/filtered", encoded, "title=test", 200, "test-outer-inner-done")) { return 9 }
-    if !(await Expect(server, "/filtered", encoded, "title=stop", 400, "")) { return 10 }
-    if !(await Expect(server, "/filtered", encoded, "wrong=field", 400, "Bad request")) { return 11 }
-    if !(await Expect(server, "/raw", encoded, "unused=yes", 200, "raw response")) { return 13 }
-    Console.WriteLine("Form binding, endpoint filters and OpenAPI passed")
-    return 0
+    if !(await Expect(server, "/label", json, "{}", 415, "Unsupported media type")) { return Failure(TestFailure("Unsupported content type was accepted", "", "")) }
+    if !(await Expect(server, "/body", json, "\"hello\"", 200, "hello")) { return Failure(TestFailure("JSON body binding failed", "", "")) }
+    if !(await Expect(server, "/filtered", encoded, "title=test", 200, "test-outer-inner-done")) { return Failure(TestFailure("Endpoint filters executed out of order", "", "")) }
+    if !(await Expect(server, "/filtered", encoded, "title=stop", 400, "")) { return Failure(TestFailure("Short-circuit filter response changed", "", "")) }
+    if !(await Expect(server, "/filtered", encoded, "wrong=field", 400, "Bad request")) { return Failure(TestFailure("Filter accepted a missing field", "", "")) }
+    if !(await Expect(server, "/raw", encoded, "unused=yes", 200, "raw response")) { return Failure(TestFailure("Raw endpoint filter mapping changed", "", "")) }
+    return Ok(())
+}
+
+async func Main(arguments: string[]) -> Task<int> {
+    let suite = TestSuite()
+    RegisterDiscoveredTests(suite)
+    return await TestRunner.RunAsync(suite, arguments)
 }
