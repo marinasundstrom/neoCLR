@@ -27,3 +27,27 @@ From the repository root, set `NeoClrBundleRoot` to a development SDK containing
 python3 benchmarks/html-dom/shipping-menu/measure.py --execution jit
 python3 benchmarks/html-dom/shipping-menu/measure.py --execution interpreter
 ```
+
+## Neo.Benchmarking runs
+
+The current worker registers 16 cases covering four rendering strategies and
+four country selections. Each case renders the same input during warmup,
+calibration and measurement. After the measured batch, the worker reparses the
+last rendered page and checks the same option shape, order, values, labels and
+selected state as the original comparison. Template and cache preparation still
+print as a separate `prepare` line. The table above describes the earlier
+rotating, same-process experiment.
+
+Use a development SDK containing Neo.Benchmarking. The host writes a new JSON
+file with raw samples, control ticks and the actual operation counts. For example:
+
+```sh
+python3 benchmarks/html-dom/shipping-menu/measure.py --execution jit \
+  --trait country=SE --output menu-se-jit.json
+```
+
+A three-process macOS ARM64 check of `prepared.SE` measured 0.737 ms/op median
+with JIT (0.516–0.759) and 0.454 ms/op with the interpreter (0.375–0.818).
+Both ranges exceeded 20% of the median. One or more interpreter batches fell
+below the 10 ms target. These measurements include callback dispatch and
+correctness-token handling. Compare future runs using the same worker protocol.
