@@ -101,3 +101,17 @@ The final console table shows the parameterized selector, engine, median and
 range for the selected metric. `--baseline jit` adds each median divided by
 the JIT median for the same case. The notes flag short steady-state batches
 and ranges wider than 20% of the median. All individual samples remain in JSON.
+
+### Selecting categories and traits
+
+Apply `[Category("cpu")]` for a label and `[Trait("size", "small")]` for a
+key/value pair. Both attributes are repeatable. All inline and provider rows
+inherit their method’s labels. Manual registrations accept arrays of category
+names and `key=value` traits after the callback.
+
+Pass `--category cpu --trait size=small` to the host runner to measure
+the intersection across the selected engines. Either flag also works alone.
+The host asks the worker for matching registrations before scheduling timed
+jobs. To inspect them directly, pass `--list --category cpu --trait size=small`
+to a worker. Keys and values use exact, case-sensitive matches. The first
+equals sign separates the key from the value.

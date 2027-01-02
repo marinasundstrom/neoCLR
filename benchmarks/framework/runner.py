@@ -49,6 +49,31 @@ def timed_sample(command, minimum, timeout, mode):
         guest.close()
 
 
+def selected_inventory(command, mode, cases, category, trait, timeout):
+    options = ['--list']
+    for flag, value in [('--category', category), ('--trait', trait)]:
+        if value is not None:
+            options.extend([flag, value])
+    guest = Guest([*command, *([] if mode == 'aot' else ['--']), *options], timeout)
+    try:
+        guest.line(b'NEOBENCH/1 CASES')
+        selected = set()
+        while True:
+            line, _ = guest.line()
+            if line == b'NEOBENCH/1 END':
+                break
+            name = line.decode('utf-8')
+            if name not in cases or name in selected:
+                raise ValueError('Unexpected or duplicate selector: ' + name)
+            selected.add(name)
+        guest.finish(allowed_stderr=(b'', RETENTION_WARNING) if mode == 'jit' else (b'',))
+        if len(guest.output) != len(selected) + 2:
+            raise ValueError('Unexpected inventory output')
+        return selected
+    finally:
+        guest.close()
+
+
 def write_summary(report, baseline=None):
     metric = report['primaryMetric']['name']
     unit = report['primaryMetric']['unit']
@@ -70,7 +95,7 @@ def write_summary(report, baseline=None):
 
 
 def run(manifest, output, rounds=None, warmups=None, operations=None, selected=None,
-        config_path=None, measurement=None, modes=None, timeout=None, baseline=None):
+        config_path=None, measurement=None, modes=None, timeout=None, baseline=None, category=None, trait=None):
     if output.exists():
         raise ValueError('Use a new output file')
     config = json.loads(manifest.read_text())
@@ -106,9 +131,17 @@ def run(manifest, output, rounds=None, warmups=None, operations=None, selected=N
             if sha(path) != expected:
                 raise ValueError('Benchmark input changed: '+path)
     check_inputs()
+    if category is not None or trait is not None:
+        if category == '' or trait is not None and not all(trait.partition('=')):
+            raise ValueError('Expected a nonempty category or a trait in key=value form')
+        inventory = selected_inventory(config['commands'][modes[0]], modes[0], set(config['cases']),
+                                       category, trait, effective['timeout'])
+        cases = [case for case in cases if case in inventory]
+        if not cases:
+            raise ValueError('No benchmarks matched the selection')
     report = dict(schemaVersion=2, passed=False, platform=platform.platform(),
                   measurement=description, effectiveConfiguration=effective, configurationOrigins=origins,
-                  primaryMetric=dict(name=metric, unit=unit), selectedCases=cases,
+                  primaryMetric=dict(name=metric, unit=unit), selectedCases=cases, category=category, trait=trait,
                   rounds=rounds, warmupsPerProcess=warmups, operationsPerProcess=operations,
                   inputs=inputs, commands=config['commands'], samples=[], summary={})
     try:
@@ -155,6 +188,8 @@ if __name__ == '__main__':
     parser.add_argument('--measurement', choices=tuple(MEASUREMENTS))
     parser.add_argument('--mode', action='append', help='Execution mode; repeat to select multiple modes')
     parser.add_argument('--timeout', type=float, help='Seconds per output/exit wait')
+    parser.add_argument('--category', help='Exact category shared by matching benchmark rows')
+    parser.add_argument('--trait', help='Exact key=value trait shared by matching benchmark rows')
     parser.add_argument('--baseline', help='Selected engine used as the denominator for median ratios')
     parser.add_argument('--rounds', type=int)
     parser.add_argument('--warmups', type=int)
@@ -162,4 +197,4 @@ if __name__ == '__main__':
     parser.add_argument('--filter', help='Exact registered case name')
     args = parser.parse_args()
     run(args.manifest, args.output, args.rounds, args.warmups, args.operations, args.filter,
-        args.config, args.measurement, args.mode, args.timeout, args.baseline)
+        args.config, args.measurement, args.mode, args.timeout, args.baseline, args.category, args.trait)

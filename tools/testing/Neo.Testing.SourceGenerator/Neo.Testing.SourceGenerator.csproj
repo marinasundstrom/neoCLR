@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Raven.CodeAnalysis" HintPath="$(RavenCompilerDir)/Raven.CodeAnalysis.dll" Private="false" />
+    <Compile Include="../../discovery/CaseLabels.cs" Link="CaseLabels.cs" />
     <Compile Include="../../discovery/RavenNames.cs" Link="RavenNames.cs" />
   </ItemGroup>
 </Project>

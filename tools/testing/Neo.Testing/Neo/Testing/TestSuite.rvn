@@ -18,14 +18,16 @@ open class TestCase {
     val Id: string
     val Name: string
     val SkipReason: Optional<string>
+    val Traits: string[]
     private val categories = ArrayList<string>()
     private val body: () -> Result<unit, TestFailure>
 
-    init(id: string, name: string, body: () -> Result<unit, TestFailure>, skipReason: Optional<string>, categories: string[]) {
+    init(id: string, name: string, body: () -> Result<unit, TestFailure>, skipReason: Optional<string>, categories: string[], traits: string[]) {
         Id = id
         Name = name
         self.body = body
         SkipReason = skipReason
+        Traits = traits
         for category in categories {
             self.categories.Add(category)
         }
@@ -40,6 +42,13 @@ open class TestCase {
         return false
     }
 
+    func HasTrait(value: string) -> bool {
+        for trait in Traits {
+            if trait == value { return true }
+        }
+        return false
+    }
+
     virtual func InvokeAsync() -> Task<Result<unit, TestFailure>> => Task.FromResult(body())
 
     func Invoke() -> Result<unit, TestFailure> => body()
@@ -50,8 +59,8 @@ internal func AsyncRunnerRequired() -> Result<unit, TestFailure> => Failure(Test
 class AsyncTestCase : TestCase {
     private val callback: () -> Task<Result<unit, TestFailure>>
 
-    init(id: string, name: string, callback: () -> Task<Result<unit, TestFailure>>, reason: Optional<string>, categories: string[])
-        : base(id, name, AsyncRunnerRequired, reason, categories) {
+    init(id: string, name: string, callback: () -> Task<Result<unit, TestFailure>>, reason: Optional<string>, categories: string[], traits: string[])
+        : base(id, name, AsyncRunnerRequired, reason, categories, traits) {
         self.callback = callback
     }
 
@@ -132,6 +141,12 @@ public class TestSuite {
             registrationError = "Test categories must be nonempty"
             return
         }
+        for trait in test.Traits {
+            if !ValidTrait(trait) {
+                registrationError = "Expected a trait in key=value form"
+                return
+            }
+        }
         for existing in cases {
             if existing.Id == test.Id {
                 registrationError = "Duplicate test ID: " + test.Id
@@ -146,54 +161,82 @@ public class TestSuite {
     }
 
     func Add(id: string, name: string, body: () -> Result<unit, TestFailure>, categories: string[]) {
-        Register(TestCase(id, name, body, None, categories))
+        Add(id, name, body, categories, [])
+    }
+
+    func Add(id: string, name: string, body: () -> Result<unit, TestFailure>, categories: string[], traits: string[]) {
+        Register(TestCase(id, name, body, None, categories, traits))
     }
 
     func AddAsync(id: string, name: string, body: () -> Task<Result<unit, TestFailure>>, categories: string[]) {
-        Register(AsyncTestCase(id, name, body, None, categories))
+        AddAsync(id, name, body, categories, [])
+    }
+
+    func AddAsync(id: string, name: string, body: () -> Task<Result<unit, TestFailure>>, categories: string[], traits: string[]) {
+        Register(AsyncTestCase(id, name, body, None, categories, traits))
     }
 
     func Skip(id: string, name: string, reason: string) {
+        Skip(id, name, reason, [], [])
+    }
+
+    func Skip(id: string, name: string, reason: string, categories: string[], traits: string[]) {
         if reason == "" {
             registrationError = "Skipped tests require a reason"
             return
         }
-        Register(TestCase(id, name, () => Ok(()), Some(reason), []))
+        Register(TestCase(id, name, () => Ok(()), Some(reason), categories, traits))
     }
 
-    func List() -> int {
+    func List() -> int => ListMatching("", false, "", "")
+
+    internal func ListMatching(filter: string, exactId: bool, category: string, trait: string) -> int {
         if registrationError != "" || cases.Count == 0 {
             ConsoleReporter.Write(Finish(ArrayList<TestExecution>()))
             return 2
         }
+        var count = 0
         for item in cases {
+            if !Matches(item, filter, exactId, category, trait) { continue }
+            count += 1
             Console.WriteLine(item.Id + "\t" + item.Name)
+        }
+        if count == 0 {
+            Console.WriteLine("ERROR No tests matched the selection")
+            return 2
         }
         return 0
     }
 
-    func Run() -> TestRunReport => RunSelected("", false, false)
+    func Run() -> TestRunReport => RunMatching("", false, "", "")
 
-    func Run(filter: string) -> TestRunReport => RunSelected(filter, false, false)
+    func Run(filter: string) -> TestRunReport => RunMatching(filter, false, "", "")
 
     func RunId(id: string) -> TestRunReport {
         if id == "" {
             return TestRunReport(ArrayList<TestExecution>(), 0, 0, 0, "Test ID must be nonempty")
         }
-        return RunSelected(id, true, false)
+        return RunMatching(id, true, "", "")
     }
 
     func RunCategory(category: string) -> TestRunReport {
         if category == "" {
             return TestRunReport(ArrayList<TestExecution>(), 0, 0, 0, "Test category must be nonempty")
         }
-        return RunSelected(category, false, true)
+        return RunMatching("", false, category, "")
     }
 
-    private func Matches(test: TestCase, filter: string, exactId: bool, byCategory: bool) -> bool {
-        return if byCategory {
-            test.HasCategory(filter)
-        } else if exactId {
+    func RunTrait(key: string, value: string) -> TestRunReport {
+        if key == "" || key.ContainsOrdinal("=") || value == "" {
+            return TestRunReport(ArrayList<TestExecution>(), 0, 0, 0, "Invalid trait key or value")
+        }
+        return RunMatching("", false, "", key + "=" + value)
+    }
+
+    private func Matches(test: TestCase, filter: string, exactId: bool, category: string, trait: string) -> bool {
+        if category != "" && !test.HasCategory(category) { return false }
+        if trait != "" && !test.HasTrait(trait) { return false }
+        return if exactId {
             test.Id == filter
         } else {
             filter == "" || test.Id.ContainsOrdinal(filter) || test.Name.ContainsOrdinal(filter)
@@ -226,11 +269,11 @@ public class TestSuite {
         }
     }
 
-    private func RunSelected(filter: string, exactId: bool, byCategory: bool) -> TestRunReport {
+    internal func RunMatching(filter: string, exactId: bool, category: string, trait: string) -> TestRunReport {
         let results = ArrayList<TestExecution>()
         if registrationError == "" {
             for test in cases {
-                if Matches(test, filter, exactId, byCategory) {
+                if Matches(test, filter, exactId, category, trait) {
                     if let Some(reason) = test.SkipReason {
                         results.Add(TestExecution(test.Id, test.Name, TestOutcome.Skipped(reason)))
                     } else {
@@ -246,10 +289,15 @@ public class TestSuite {
     }
 
     async func RunSelectedAsync(filter: string, exactId: bool, byCategory: bool) -> Task<TestRunReport> {
+        if byCategory { return await RunMatchingAsync("", false, filter, "") }
+        return await RunMatchingAsync(filter, exactId, "", "")
+    }
+
+    internal async func RunMatchingAsync(filter: string, exactId: bool, category: string, trait: string) -> Task<TestRunReport> {
         let results = ArrayList<TestExecution>()
         if registrationError == "" {
             for test in cases {
-                if Matches(test, filter, exactId, byCategory) {
+                if Matches(test, filter, exactId, category, trait) {
                     if let Some(reason) = test.SkipReason {
                         results.Add(TestExecution(test.Id, test.Name, TestOutcome.Skipped(reason)))
                     } else {
@@ -283,9 +331,22 @@ public static class ConsoleReporter {
 }
 
 
+internal func ValidTrait(text: string) -> bool {
+    if text.StartsWithOrdinal("=") { return false }
+    var separator = false
+    for scalar in text.GetScalars() {
+        if separator { return true }
+        if scalar == 61 { separator = true }
+    }
+    return false
+}
+
 class RunnerOptions {
     var Option: string = ""
     var Filter: string = ""
+    var ListOnly: bool = false
+    var Category: string = ""
+    var Trait: string = ""
     var ReportPath: string = ""
     var Valid: bool = true
 
@@ -293,18 +354,23 @@ class RunnerOptions {
         var index = 0
         while index < arguments.Length {
             let option = arguments[index]
-            if option == "--list" && arguments.Length == 1 {
-                Option = option
-                return
+            if option == "--list" && !ListOnly && ReportPath == "" {
+                ListOnly = true
+                index += 1
+                continue
             }
             if index + 1 >= arguments.Length || arguments[index + 1] == "" {
                 Valid = false
                 return
             }
             let value = arguments[index + 1]
-            if option == "--junit" && ReportPath == "" {
+            if option == "--category" && Category == "" {
+                Category = value
+            } else if option == "--trait" && Trait == "" && ValidTrait(value) {
+                Trait = value
+            } else if option == "--junit" && ReportPath == "" && !ListOnly {
                 ReportPath = value
-            } else if Option == "" && (option == "--filter" || option == "--id" || option == "--category") {
+            } else if Option == "" && (option == "--filter" || option == "--id") {
                 Option = option
                 Filter = value
             } else {
@@ -327,29 +393,23 @@ class RunnerOptions {
 
 public static class TestRunner {
     private static func InvalidArguments() -> int {
-        Console.WriteLine("ERROR Expected --list or [--filter <text> | --id <id> | --category <name>] [--junit <path>]")
+        Console.WriteLine("ERROR Expected [--list | --junit <path>] [--filter <text> | --id <id>] [--category <name>] [--trait <key=value>]")
         return 2
     }
 
     static async func RunAsync(suite: TestSuite, arguments: string[]) -> Task<int> {
         let options = RunnerOptions(arguments)
         if !options.Valid { return InvalidArguments() }
-        if options.Option == "--list" { return suite.List() }
-        let report = await suite.RunSelectedAsync(options.Filter, options.Option == "--id", options.Option == "--category")
+        if options.ListOnly { return suite.ListMatching(options.Filter, options.Option == "--id", options.Category, options.Trait) }
+        let report = await suite.RunMatchingAsync(options.Filter, options.Option == "--id", options.Category, options.Trait)
         return options.Write(report)
     }
 
     static func Run(suite: TestSuite, arguments: string[]) -> int {
         let options = RunnerOptions(arguments)
         if !options.Valid { return InvalidArguments() }
-        if options.Option == "--list" { return suite.List() }
-        let report = if options.Option == "--category" {
-            suite.RunCategory(options.Filter)
-        } else if options.Option == "--id" {
-            suite.RunId(options.Filter)
-        } else {
-            suite.Run(options.Filter)
-        }
+        if options.ListOnly { return suite.ListMatching(options.Filter, options.Option == "--id", options.Category, options.Trait) }
+        let report = suite.RunMatching(options.Filter, options.Option == "--id", options.Category, options.Trait)
         return options.Write(report)
     }
 }
@@ -384,14 +444,14 @@ public static class JUnitReporter {
         let total = report.Results.Count + errors
         var xml = "<testsuite name=\"Neo.Testing\" tests=\"" + total.ToString() + "\" failures=\"" + report.Failed.ToString() + "\" skipped=\"" + report.Skipped.ToString() + "\" errors=\"" + errors.ToString() + "\">\n"
         if errors != 0 {
-            xml += "<testcase name=\"registration or selection\"><error message=\"" + Escape(report.Error) + "\"/></testcase>\n"
+            xml += "<testcase name=\"registration or selection\"><error message=\"" + JUnitReporter.Escape(report.Error) + "\"/></testcase>\n"
         }
         for item in report.Results {
-            xml += "<testcase classname=\"Neo.Testing\" name=\"" + Escape(item.Name) + "\" id=\"" + Escape(item.Id) + "\" time=\"" + Seconds(item.DurationTicks) + "\">"
+            xml += "<testcase classname=\"Neo.Testing\" name=\"" + JUnitReporter.Escape(item.Name) + "\" id=\"" + JUnitReporter.Escape(item.Id) + "\" time=\"" + Seconds(item.DurationTicks) + "\">"
             match item.Outcome {
                 TestOutcome.Passed => ()
-                TestOutcome.Skipped(let reason) => xml += "<skipped message=\"" + Escape(reason) + "\"/>"
-                TestOutcome.Failed(let failure) => xml += "<failure message=\"" + Escape(failure.Message) + "\">Expected: " + Escape(failure.Expected) + "\nActual: " + Escape(failure.Actual) + "</failure>"
+                TestOutcome.Skipped(let reason) => xml += "<skipped message=\"" + JUnitReporter.Escape(reason) + "\"/>"
+                TestOutcome.Failed(let failure) => xml += "<failure message=\"" + JUnitReporter.Escape(failure.Message) + "\">Expected: " + JUnitReporter.Escape(failure.Expected) + "\nActual: " + JUnitReporter.Escape(failure.Actual) + "</failure>"
             }
             xml += "</testcase>\n"
         }

@@ -35,3 +35,25 @@ public class ArgumentsAttribute : Attribute {
 public class ArgumentsSourceAttribute : Attribute {
     init(methodName: string) { }
 }
+
+/// Groups a benchmark and every parameter row.
+[AttributeUsage(AttributeTargets.Method, AllowMultiple: true)]
+public class CategoryAttribute : Attribute {
+    val Name: string
+
+    init(name: string) {
+        Name = name
+    }
+}
+
+/// Associates a case and each of its parameter rows with an exact key/value pair.
+[AttributeUsage(AttributeTargets.Method, AllowMultiple: true)]
+public class TraitAttribute : Attribute {
+    val Key: string
+    val Value: string
+
+    init(key: string, value: string) {
+        Key = key
+        Value = value
+    }
+}

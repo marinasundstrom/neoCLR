@@ -63,6 +63,15 @@ public sealed class BenchmarkGenerator : ISourceGenerator
         var scope = Namespace(method.ContainingNamespace);
         var name = QualifiedName(method);
         var reference = RavenNames.Reference(scope, method.Name);
+        var labels = new CaseLabels();
+        foreach (var attribute in method.GetAttributes())
+        {
+            if (IsAttribute(attribute, "CategoryAttribute"))
+                labels.AddCategory(attribute.ConstructorArguments[0].Value as string);
+            if (IsAttribute(attribute, "TraitAttribute"))
+                labels.AddTrait(attribute.ConstructorArguments[0].Value as string, attribute.ConstructorArguments[1].Value as string);
+        }
+        var labelArguments = labels.Arguments(testing: false);
         var rows = method.GetAttributes().Where(a => IsAttribute(a, "ArgumentsAttribute") || IsAttribute(a, "ArgumentsSourceAttribute")).ToArray();
         void Add(string selector, string code)
         {
@@ -73,7 +82,7 @@ public sealed class BenchmarkGenerator : ISourceGenerator
         {
             if (method.Parameters.Length != 0)
                 throw new InvalidDataException("Parameterized benchmarks require Arguments or ArgumentsSource");
-            Add(name, $"    suite.Add({RavenNames.StringLiteral(name)}, {reference})");
+            Add(name, $"    suite.Add({RavenNames.StringLiteral(name)}, {reference}{labelArguments})");
         }
         foreach (var row in rows)
         {
@@ -96,7 +105,7 @@ public sealed class BenchmarkGenerator : ISourceGenerator
                 }
                 var selector = name + "(" + string.Join(", ", values.Select(v => JsonSerializer.Serialize(v.Value))) + ")";
                 var literals = string.Join(", ", values.Select(v => v.Value is string s ? RavenNames.StringLiteral(s) : JsonSerializer.Serialize(v.Value)));
-                Add(selector, $"    suite.Add({RavenNames.StringLiteral(selector)}, () => {reference}({literals}))");
+                Add(selector, $"    suite.Add({RavenNames.StringLiteral(selector)}, () => {reference}({literals}){labelArguments})");
             }
             else
             {
@@ -120,7 +129,7 @@ public sealed class BenchmarkGenerator : ISourceGenerator
                             if rows.Length > 10000 { Panic("Data source exceeded 10000 rows") }
                             for index in 0..rows.Length {
                                 let value = rows[index]
-                                suite.Add({{RavenNames.StringLiteral(selector)}} + "[" + index.ToString() + "]", () => {{reference}}(value))
+                                suite.Add({{RavenNames.StringLiteral(selector)}} + "[" + index.ToString() + "]", () => {{reference}}(value){{labelArguments}})
                             }
                         }
                     """);

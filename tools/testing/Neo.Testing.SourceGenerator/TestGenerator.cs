@@ -72,10 +72,15 @@ public sealed class TestGenerator : ISourceGenerator
         var id = marker.NamedArguments.FirstOrDefault(a => a.Key == "Id").Value.Value as string
             ?? Part(assembly) + Part(scope) + Part(name) + "()";
         if (id.Length == 0) throw new InvalidDataException("Test ID must be nonempty");
-        var categories = attributes.Where(a => FullName(a) == Scope + "CategoryAttribute")
-            .Select(a => (string)a.ConstructorArguments.Single().Value!).Distinct().Order(StringComparer.Ordinal).ToArray();
-        if (categories.Contains("")) throw new InvalidDataException("Category must be nonempty");
-        var labels = "[" + string.Join(", ", categories.Select(RavenNames.StringLiteral)) + "]";
+        var labels = new CaseLabels();
+        foreach (var attribute in method.GetAttributes())
+        {
+            if (FullName(attribute) == Scope + "CategoryAttribute")
+                labels.AddCategory(attribute.ConstructorArguments[0].Value as string);
+            if (FullName(attribute) == Scope + "TraitAttribute")
+                labels.AddTrait(attribute.ConstructorArguments[0].Value as string, attribute.ConstructorArguments[1].Value as string);
+        }
+        var labelArguments = labels.Arguments(testing: true);
         var data = attributes.Where(a => FullName(a) is Scope + "ArgumentsAttribute" or Scope + "MethodDataSourceAttribute").ToArray();
         void Add(string suffix, string callback, string? provider = null)
         {
@@ -83,7 +88,7 @@ public sealed class TestGenerator : ISourceGenerator
             string Label(string text) => RavenNames.StringLiteral(text + suffix) + (provider == null ? "" : " + \"[\" + index.ToString() + \"]\"");
             var display = string.IsNullOrEmpty(description) ? name : description;
             var registration = method.ReturnType.Name == "Task" && Namespace(method.ReturnType.ContainingNamespace) == "System.Concurrency.Tasks" ? "AddAsync" : "Add";
-            var add = $"suite.{registration}({Label(id)}, {Label(display)}, {callback}, {labels})";
+            var add = $"suite.{registration}({Label(id)}, {Label(display)}, {callback}{labelArguments})";
             var source = provider == null ? "    " + add :
                 $"    if true {{\n        let rows = {provider}()\n        if rows.Length == 0 || rows.Length > 10000 {{ Panic(\"Expected 1..10000 data rows\") }}\n        for index in 0..rows.Length {{\n            let value = rows[index]\n            {add}\n        }}\n    }}";
             if (!registrations.TryAdd(name + suffix, source))

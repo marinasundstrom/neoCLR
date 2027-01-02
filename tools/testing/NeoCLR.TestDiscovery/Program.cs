@@ -20,7 +20,7 @@ try
     if (!ReferenceEquals(marker.BaseType, attribute))
         throw new InvalidDataException("TestAttribute must derive from the catalog's System.Attribute");
     var unit = runtime.GetTypes().Single(t => t.FullName == "System.Void");
-    var tests = new List<(string Id, string Name, string Description, string Code, bool Dynamic, string[] Categories)>();
+    var tests = new List<(string Id, string Name, string Description, string Code, bool Dynamic, string[] Categories, string[] Traits)>();
     foreach (var definition in snapshot.MainModule.Methods)
     {
         // Filter before projecting signatures so unrelated unsupported methods do not
@@ -65,17 +65,20 @@ try
                 description = text.Length == 0 ? name : text;
         }
         var reference = RavenNames.Reference(method.Namespace, method.Name);
-        var categories = new List<string>();
-        foreach (var category in definition.CustomAttributes.Where(a => a.AttributeType.Namespace == "Neo.Testing" && a.AttributeType.Name == "CategoryAttribute"))
+        var labels = new CaseLabels();
+        foreach (var label in definition.CustomAttributes.Where(a => a.AttributeType.Namespace == "Neo.Testing" &&
+                     a.AttributeType.Name is "CategoryAttribute" or "TraitAttribute"))
         {
-            var own = framework.GetTypes().Single(t => t.FullName == "Neo.Testing.CategoryAttribute");
-            if (!ReferenceEquals(context.Resolve(category.AttributeType), own)) continue;
-            var values = category.GetArguments();
-            if (values.Count != 1 || values[0].Value is not string label || label.Length == 0 || category.GetNamedArguments().Count != 0)
-                throw new InvalidDataException(name + ": Category requires one nonempty string");
-            if (!categories.Contains(label, StringComparer.Ordinal)) categories.Add(label);
+            var own = framework.GetTypes().SingleOrDefault(t => t.FullName == "Neo.Testing." + label.AttributeType.Name);
+            if (!ReferenceEquals(context.Resolve(label.AttributeType), own)) continue;
+            var values = label.GetArguments();
+            if (label.GetNamedArguments().Count != 0) throw new InvalidDataException("Unexpected named label arguments");
+            if (label.AttributeType.Name == "CategoryAttribute" && values.Count == 1)
+                labels.AddCategory(values[0].Value as string);
+            else if (label.AttributeType.Name == "TraitAttribute" && values.Count == 2)
+                labels.AddTrait(values[0].Value as string, values[1].Value as string);
+            else throw new InvalidDataException("Unexpected number of label arguments");
         }
-        categories.Sort(StringComparer.Ordinal);
         // Length-prefixed components avoid punctuation ambiguities. Versions are intentionally
         // excluded: IDs remain stable across rebuilds and assembly version increments.
         static string Part(string value) => value.Length + ":" + value;
@@ -87,13 +90,13 @@ try
             if (tests.Any(test => test.Id == rowId)) throw new InvalidDataException("Duplicate test ID: " + rowId);
             var display = description + row.Suffix;
             var callback = row.Suffix.Length == 0 ? reference : "() => " + reference + "(" + row.Callback + ")";
-            string Registration(string suffix) => "suite." + registration + "(" + Quote(rowId) + suffix + ", " + Quote(display) + suffix + ", " + callback + ", [" + string.Join(", ", categories.Select(Quote)) + "])";
+            string Registration(string suffix) => "suite." + registration + "(" + Quote(rowId) + suffix + ", " + Quote(display) + suffix + ", " + callback + labels.Arguments(testing: true) + ")";
             var code = row.Provider is null ? "    " + Registration("") + "\n" :
                 "    if true {\n        let rows = " + row.ProviderReference + "()\n" +
                 "        if rows.Length == 0 { Panic(\"Data source returned no rows\") }\n" +
                 "        if rows.Length > 10000 { Panic(\"Data source exceeded 10000 rows\") }\n" +
                 "        for index in 0..rows.Length {\n            let value = rows[index]\n            " + Registration(" + \"[\" + index.ToString() + \"]\"") + "\n        }\n    }\n";
-            tests.Add((rowId, rowName, display, code, row.Provider is not null, categories.ToArray()));
+            tests.Add((rowId, rowName, display, code, row.Provider is not null, labels.Categories.ToArray(), labels.Traits.ToArray()));
         }
     }
     if (tests.Count == 0) throw new InvalidDataException("No tests discovered");
@@ -102,7 +105,7 @@ try
     var source = "// Generated from native metadata. Do not edit.\nmodule Neo.Testing\n\nimport System.*\n\nfunc RegisterDiscoveredTests(suite: TestSuite) {\n" +
         string.Concat(tests.Select(item => item.Code)) + "}\n";
     File.WriteAllText(args[1], source);
-    File.WriteAllText(args[2], JsonSerializer.Serialize(new { assembly = assembly.Name, tests = tests.Select(t => new { id = t.Id, name = t.Name, description = t.Description, dynamic = t.Dynamic, categories = t.Categories }) }, new JsonSerializerOptions { WriteIndented = true }) + "\n");
+    File.WriteAllText(args[2], JsonSerializer.Serialize(new { assembly = assembly.Name, tests = tests.Select(t => new { id = t.Id, name = t.Name, description = t.Description, dynamic = t.Dynamic, categories = t.Categories, traits = t.Traits }) }, new JsonSerializerOptions { WriteIndented = true }) + "\n");
     Console.WriteLine("Discovered " + tests.Count + " tests");
     return 0;
 }

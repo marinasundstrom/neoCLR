@@ -156,9 +156,19 @@ Class/assembly category inheritance is not supported yet.
 copying the array contents. Empty category names produce a registration error.
 The existing three-argument overload registers an untagged test.
 `RunCategory(category: string) -> TestRunReport` selects exact, case-sensitive category
-matches. The CLI spelling is `--category <name>`; choose one of category, substring
-`--filter`, or exact `--id`. Empty input and unmatched selection return configuration
-exit code 2. Execution remains serial; categories are not concurrency constraints.
+matches. Combine `--category <name>` with an exact `--id` or substring
+`--filter`. Empty input and unmatched selections return exit code 2.
+
+### TraitAttribute
+
+Use repeatable `[Trait("feature", "shipping")]` attributes for key/value
+metadata. Generated and metadata-based registrations apply them to every row.
+`--list --category integration --trait feature=shipping` shows their
+intersection without executing tests. Omit `--list` to run it. The first
+equals sign separates a nonempty key and value. Both match exactly and are
+case sensitive. Manual registration accepts category and trait arrays, such
+as `["integration"], ["feature=shipping"]`. `suite.RunTrait(key, value)`
+selects a trait programmatically.
 
 See the [testing project guide](https://github.com/marinasundstrom/neoCLR/blob/main/tools/testing/README.md)
 for build/discovery commands, runner selection and project ownership.

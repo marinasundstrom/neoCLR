@@ -87,9 +87,11 @@ A project's `Main(arguments: string[]) -> int` creates a suite, calls
 
 ## Guest runner selection and results
 
-A built test executable accepts no arguments (all cases), `--filter <substring>`,
-`--id <exact-id>`, or `--category <exact-category>`. Selectors are case-sensitive;
-choose one selector per run. Runtime CLI launches use `--` before guest arguments;
+A built test executable accepts no arguments to run every case. Select by
+`--filter <substring>` or `--id <exact-id>`, optionally combined with an exact
+`--category <name>` and `--trait <key=value>`. All supplied conditions must match.
+Add `--list` to inspect the selection or `--junit <path>` to export the results.
+Runtime CLI launches use `--` before guest arguments;
 standalone native executables receive them directly.
 
 The console reporter prints PASS/FAIL/SKIP and totals. Exit codes are 0 for success,

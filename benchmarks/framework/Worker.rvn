@@ -5,14 +5,38 @@ import System.Collections.*
 import System.Result.*
 import System.Diagnostics.*
 
+internal func ValidTrait(text: string) -> bool {
+    if text.StartsWithOrdinal("=") { return false }
+    var separator = false
+    for scalar in text.GetScalars() {
+        if separator { return true }
+        if scalar == 61 { separator = true }
+    }
+    return false
+}
+
 class BenchmarkCase {
     val Name: string
+    val Categories: string[]
+    val Traits: string[]
     private val operation: () -> int
 
-    init(name: string, operation: () -> int) {
+    init(name: string, operation: () -> int, categories: string[], traits: string[]) {
         Name = name
+        Categories = categories
+        Traits = traits
         self.operation = operation
     }
+
+    private func Includes(labels: string[], value: string) -> bool {
+        if value == "" { return true }
+        for label in labels {
+            if label == value { return true }
+        }
+        return false
+    }
+
+    func Matches(category: string, trait: string) -> bool => Includes(Categories, category) && Includes(Traits, trait)
 
     func Invoke() -> int => operation()
 }
@@ -29,6 +53,16 @@ public class BenchmarkSuite {
     }
 
     func Add(name: string, operation: () -> int) {
+        Add(name, operation, [], [])
+    }
+
+    func Add(name: string, operation: () -> int, categories: string[], traits: string[]) {
+        for category in categories {
+            if category == "" { Panic("Benchmark categories must be nonempty") }
+        }
+        for trait in traits {
+            if !ValidTrait(trait) { Panic("Expected a trait in key=value form") }
+        }
         if name == "" {
             Panic("Benchmark name must not be empty")
         }
@@ -37,7 +71,7 @@ public class BenchmarkSuite {
                 Panic("Duplicate benchmark name")
             }
         }
-        cases.Add(BenchmarkCase(name, operation))
+        cases.Add(BenchmarkCase(name, operation, categories, traits))
     }
 
     private func Measure(item: BenchmarkCase, count: int) -> long {
@@ -67,7 +101,7 @@ public class BenchmarkSuite {
             count *= 2
             if count > 10000 { count = 10000 }
         }
-        let control = BenchmarkCase("control", () => 1)
+        let control = BenchmarkCase("control", () => 1, [], [])
         let overhead = Measure(control, count)
         let elapsed = Measure(item, count)
         validate()
@@ -77,15 +111,28 @@ public class BenchmarkSuite {
     }
 
     func Run(arguments: string[]) {
-        if arguments.Length == 1 {
-            if arguments[0] == "--list" {
-                Console.WriteLine("NEOBENCH/1 CASES")
-                for item in cases {
-                    Console.WriteLine(item.Name)
+        if arguments.Length > 0 && arguments[0] == "--list" {
+            var category = ""
+            var trait = ""
+            var index = 1
+            while index < arguments.Length {
+                if index + 1 >= arguments.Length { Panic("Missing selection value") }
+                let value = arguments[index + 1]
+                if arguments[index] == "--category" && category == "" && value != "" {
+                    category = value
+                } else if arguments[index] == "--trait" && trait == "" && ValidTrait(value) {
+                    trait = value
+                } else {
+                    Panic("Invalid benchmark selection")
                 }
-                Console.WriteLine("NEOBENCH/1 END")
-                return
+                index += 2
             }
+            Console.WriteLine("NEOBENCH/1 CASES")
+            for item in cases {
+                if item.Matches(category, trait) { Console.WriteLine(item.Name) }
+            }
+            Console.WriteLine("NEOBENCH/1 END")
+            return
         }
         let timed = arguments.Length == 4 && arguments[3] == "--timed"
         if arguments.Length != 3 && !timed {
