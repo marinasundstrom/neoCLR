@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <Import Project="$(NeoClrBundleRoot)/sdk/frameworks/Neo.Benchmarking.props" Condition="'$(AllocationControl)' != 'true'" />
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
@@ -8,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Main.rvn" />
-    <Compile Include="Counters.rvn" />
+    <Compile Include="Lookup.rvn" />
+    <Compile Include="Counters.rvn" Condition="'$(AllocationControl)' == 'true'" />
   </ItemGroup>
 </Project>

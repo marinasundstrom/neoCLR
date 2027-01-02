@@ -1,0 +1,41 @@
+import System.*
+import System.Diagnostics.*
+import System.Storage.FileText.*
+import System.Web.Dom.*
+
+func Main() -> int {
+    let source = ReadAllTextSync("form.html", 65536)!
+    let menu = HtmlDocument.Parse(source)!.GetElementById("priceUnit")!
+    let pattern = "option[selected]"
+    let parsed = HtmlSelector.Parse(pattern)!
+    let matches = menu.QuerySelectorAll(parsed)
+    if matches.Count != 1 || matches[0].AttributeValue("value")! != "lb" { Panic("Invalid fixture") }
+    for round in 0..9 {
+        for step in 0..2 {
+            let mode = (round + step) % 2
+            let watch = Stopwatch()
+            Prepare()
+            let before = Allocations()
+            watch.Start()
+            let option = if mode == 0 { menu.QuerySelector(pattern)!! } else { menu.QuerySelector(parsed)! }
+            watch.Stop()
+            let objects = Allocations() - before
+            if option.AttributeValue("value")! != "lb" || option.Value != "pound" { Panic("Incorrect option") }
+            if round > 0 {
+                Console.WriteLine(round.ToString() + "," + mode.ToString() + "," + watch.ElapsedTicks.ToString() + "," + objects.ToString())
+            }
+        }
+        let watch = Stopwatch()
+        Prepare()
+        let before = Allocations()
+        watch.Start()
+        let fresh = HtmlSelector.Parse(pattern)!
+        watch.Stop()
+        let objects = Allocations() - before
+        if !matches[0].Matches(fresh) { Panic("Incorrect selector") }
+        if round > 0 {
+            Console.WriteLine(round.ToString() + ",2," + watch.ElapsedTicks.ToString() + "," + objects.ToString())
+        }
+    }
+    return 0
+}

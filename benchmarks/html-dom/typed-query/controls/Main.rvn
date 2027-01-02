@@ -1,0 +1,30 @@
+import System.*
+import System.Diagnostics.*
+import System.Storage.FileText.*
+import System.Web.Dom.*
+import System.Web.Dom.Elements.*
+
+func Main() -> int {
+    let source = ReadAllTextSync("form.html", 65536)!
+    let document = HtmlDocument.Parse(source)!
+    let select = (HtmlSelectElement)document.GetElementById("priceUnit")!
+    let matches = select.QuerySelectorAll("option[selected]")!
+    if matches.Count != 1 || matches[0].AttributeValue("value")! != "lb" { Panic("Invalid fixture") }
+    for round in 0..9 {
+        for step in 0..4 {
+            let mode = (round + step) % 4
+            let watch = Stopwatch()
+            Prepare()
+            let before = Allocations()
+            watch.Start()
+            let selected = Find(select, mode)
+            watch.Stop()
+            let count = Allocations() - before
+            if selected.AttributeValue("value")! != "lb" || selected.Value != "pound" { Panic("Incorrect option") }
+            if round > 0 {
+                Console.WriteLine(round.ToString() + "," + mode.ToString() + "," + watch.ElapsedTicks.ToString() + "," + count.ToString())
+            }
+        }
+    }
+    return 0
+}
