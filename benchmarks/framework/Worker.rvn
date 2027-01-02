@@ -242,13 +242,19 @@ public class BenchmarkSuite {
         Console.WriteLine(checksum)
     }
 
-    private async func MeasureAsync(item: AsyncBenchmarkCase, count: int) -> Task<long> {
-        let watch = Stopwatch.StartNew()
+    private async func MeasureAsync(item: AsyncBenchmarkCase, count: int, hostTimed: bool = false) -> Task<long> {
+        let watch = Stopwatch()
+        if hostTimed { Console.WriteLine("NEOBENCH/1 BEGIN") }
+        else { watch.Start() }
         var index = 0
         while index < count {
             let checksum = await item.InvokeAsync()
             if checksum != 1 { Panic("Async benchmark correctness check failed") }
             index += 1
+        }
+        if hostTimed {
+            Console.WriteLine("NEOBENCH/1 END")
+            return 0L
         }
         watch.Stop()
         return watch.ElapsedTicks
@@ -279,9 +285,7 @@ public class BenchmarkSuite {
             Console.WriteLine(overhead)
             Console.WriteLine(elapsed)
         } else {
-            Console.WriteLine("NEOBENCH/1 BEGIN")
-            _ = await MeasureAsync(item, count)
-            Console.WriteLine("NEOBENCH/1 END")
+            _ = await MeasureAsync(item, count, true)
             validate()
             Console.WriteLine(count)
         }
