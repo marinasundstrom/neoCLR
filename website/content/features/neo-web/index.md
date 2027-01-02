@@ -174,7 +174,7 @@ access rule. A denied user receives 403.
 The [shipping sample](https://github.com/marinasundstrom/neoCLR/tree/main/samples/web/shipping#sign-in-to-the-customer-account) shows a public parcel quote that carries its destination and weight through form login. The customer confirms the shipment on a protected page and sees it in their account history.
 [Authentication contract](/docs/neo-web.html#request-authentication)
 
-The Basic authentication fixture uses `HttpClient` to call `GET /private`. Missing credentials produce `401` with a `WWW-Authenticate` challenge. Valid credentials produce `200` with the body `customer-42`. Shipping’s browser test follows a customer through cookie-based sign-in and logout. [HttpClient fixture](https://github.com/marinasundstrom/neoCLR/blob/main/extensions/Neo.Web/test/Authentication/Main.rvn) · [Shipping account test](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/check-account.py)
+The Basic authentication fixture uses `HttpClient` to call `GET /private`. Missing credentials produce `401` with a `WWW-Authenticate` challenge. Valid credentials produce `200` with the body `customer-42`. Shipping’s browser test follows a customer through cookie-based sign-in and logout. [HttpClient fixture](https://github.com/marinasundstrom/neoCLR/blob/main/extensions/Neo.Web/test/Authentication/Main.rvn) · [Shipping account test](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/scripts/check-account.py)
 
 ## Routing and lifetime
 
@@ -362,11 +362,11 @@ A quote can have the right price even when the form posts to the wrong route. Ch
 | HTTP against a running server | Does `GET /api/weight?grams=1250` return 1.25 kg when the client requests XML? | An independent client checks the status, headers and body over a socket. | Requires a running listener. The client constructs the request itself, so a broken form can go undetected. |
 | Browser end to end | Can a Swedish-speaking customer fill in the form, click the submit button and see `120,00 SEK`? | Playwright drives Chromium’s controls and follows the resulting navigation. | Requires a running app and a browser. Failures can span the page, server and data. |
 
-**Choose dependencies separately.** A fixed rate makes a price assertion repeatable. When the question is whether two simultaneous submissions with the same key create one shipment, use a disposable, seeded PostgreSQL database and count the stored rows. [Concurrent submission test](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/check-submission.py)
+**Choose dependencies separately.** A fixed rate makes a price assertion repeatable. When the question is whether two simultaneous submissions with the same key create one shipment, use a disposable, seeded PostgreSQL database and count the stored rows. [Concurrent submission test](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/scripts/check-submission.py)
 
 **Choose what each case shares.** The factory registers an in-memory `WebServer` through dependency injection. Several clients can share it, so the suite starts the host once. Each request gets its own service scope. Clients have separate default headers but share the app’s singletons. Create a fresh factory when a case needs independent singleton state. [Server provider contract](/docs/neo-web.html#server-providers-development-2026-11-14) · [In-process server tests](https://github.com/marinasundstrom/neoCLR/blob/main/extensions/Neo.Web/test/Neo.Web.Tests/ServerProviderTests.rvn)
 
-For authentication, an HTTP client can check the challenge header. A browser can check that the session survives navigation after sign-in. [Authentication example](#read-the-authenticated-user) · [Live HTTP format checks](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/check-api.py) · [Browser quote test](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/check.py)
+For authentication, an HTTP client can check the challenge header. A browser can check that the session survives navigation after sign-in. [Authentication example](#read-the-authenticated-user) · [Live HTTP format checks](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/scripts/check-api.py) · [Browser quote test](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/scripts/check.py)
 
 ### Test a Shipping endpoint handler directly
 

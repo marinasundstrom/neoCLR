@@ -38,7 +38,7 @@ A separate comparison on both engines checked English and Swedish responses, inc
 
 ## Concurrency
 
-Start a dedicated instance with the sample's seeded rates, then run `python3 samples/web/shipping/benchmark.py PORT --rounds 8 --clients 1 4`. The client checks status, media type and a payload marker. It reports successful requests per second, p50 and nearest-rank p95 for successful responses, and errors by route. At eight requests per route, p95 is the slowest observed success. Each client issues its next request after its previous one completes.
+Start a dedicated instance with the sample's seeded rates, then run `python3 samples/web/shipping/scripts/benchmark.py PORT --rounds 8 --clients 1 4`. The client checks status, media type and a payload marker. It reports successful requests per second, p50 and nearest-rank p95 for successful responses, and errors by route. At eight requests per route, p95 is the slowest observed success. Each client issues its next request after its previous one completes.
 
 | Engine | One client, successes | Successful req/s | Four clients, successes | Successful req/s |
 | --- | ---: | ---: | ---: | ---: |

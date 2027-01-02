@@ -123,7 +123,7 @@ The first submission and a matching retry both return HTTP 201 and the same ship
 
 The endpoint filter requires one key of 1–128 ASCII letters, digits, hyphens or underscores. Registration requires sign-in. Keys are case-sensitive and scoped to the signed-in customer. The unique database constraint arbitrates concurrent inserts before a retry reads the winning row.
 
-With `SHIPPING_DEMO_PASSWORD` set in both shells, run `python3 check-submission.py 5081 <postgres-container>` against a disposable sample database. It races two requests, retries the winner, checks conflicts and verifies the stored rows through PostgreSQL.
+With `SHIPPING_DEMO_PASSWORD` set in both shells, run `python3 scripts/check-submission.py 5081 <postgres-container>` against a disposable sample database. It races two requests, retries the winner, checks conflicts and verifies the stored rows through PostgreSQL.
 
 ## Request a shipment representation
 
@@ -143,7 +143,7 @@ the shipment and weight elements belong to `urn:shipping`, and the weight
 carries an unqualified `unit="kg"` attribute. Both representations use the
 [shipping label converters](../../shipping-labels/README.md).
 
-Run `python3 check-api.py http://127.0.0.1:5081` to check the HTML form, both representations and the error responses.
+Run `python3 scripts/check-api.py http://127.0.0.1:5081` to check the HTML form, both representations and the error responses.
 
 [Main.rvn](src/Main.rvn) wires the services and routes. [QuoteHandlers.rvn](src/QuoteHandlers.rvn) handles form submissions.
 [QuoteViews.rvn](src/QuoteViews.rvn) owns the HTML and the choice to show ISO currency codes.
@@ -199,7 +199,7 @@ For the full-server smoke test, start the app with the sample database as descri
 python3 -m venv .venv
 .venv/bin/pip install playwright
 .venv/bin/playwright install chromium
-.venv/bin/python check.py http://127.0.0.1:5081
+.venv/bin/python scripts/check.py http://127.0.0.1:5081
 ```
 
 
@@ -216,7 +216,7 @@ The CLI prints a timing summary and the path to the JSON report. This benchmark 
 ## Measure warm requests
 
 Start a separate local instance with the seeded rates and run
-`python3 benchmark.py 5081` from this directory. The client warms the four routes,
+`python3 scripts/benchmark.py 5081` from this directory. The client warms the four routes,
 then reports latency, successful requests per second and failures with one and four
 clients. Use `--rounds` and `--clients` to change the workload.
 
@@ -244,7 +244,7 @@ route requires authorization. Run the browser check with the same environment
 variable and the running app’s address:
 
 ```sh
-.venv/bin/python check-account.py http://127.0.0.1:5081
+.venv/bin/python scripts/check-account.py http://127.0.0.1:5081
 ```
 
-Use `check-account.py URL --register` against a disposable, freshly seeded database to exercise the full registration and replay flow. Existing sample databases can rerun `rates.sql` to add the owner column. Earlier unowned shipments stay out of account history.
+Use `scripts/check-account.py URL --register` against a disposable, freshly seeded database to exercise the full registration and replay flow. Existing sample databases can rerun `rates.sql` to add the owner column. Earlier unowned shipments stay out of account history.
