@@ -19,6 +19,10 @@ The CLI has its own version and can run outside the SDK directory. To build it f
 | `raven.toml` | Optional project identity, explicit build inputs, dependencies and project references, evaluated by Raven. |
 | `artifacts/` | Generated projects, assemblies and benchmark reports. A new directory per convention-based invocation retains previous results. |
 
+A project usually builds a deployable assembly. Raven modules correspond to logical namespaces, and a single assembly can contain a module and multiple submodules. The source layout is independent of that choice.
+
+When the `test/` or `benchmark/` folder contains a single XML suite project, the CLI evaluates it with `NeoSuiteEntryPoint` set to the generated entry-point source. Use a `Compile` item for that path when the suite needs custom source inputs. [Shipping suite example](../../samples/web/shipping/test/ShippingQuoteTests.props)
+
 Use `--source-dir`, `--test-dir`, `--benchmark-dir` or `--artifacts-dir` to change the corresponding convention. Paths are relative to the selected project directory. Keep generated output outside source directories. With an explicit Raven project, Raven still owns its configured output, normally `bin/neoclr/`. To adopt this layout in a manifest that recursively discovers source files, set `[build].sources` to the application sources, as in the sample.
 
 With a directory as the project, the CLI compiles conventional `src/` files into a library for each suite. This lets a suite call production code even when the application declares a `Main`. For dependencies, compiler options or source inputs specific to an existing library, pass its actual library manifest with `--project`. For an already executable test or benchmark project with its own entry point, pass `--suite-project path/to/Suite.rvnproj`. Both kinds of suite use the framework's own runners and selection options. Conventional entry points call generated registrations and await the runner. Benchmarks default to a calibrated JIT run and print a JSON report path. Use `--interpreter` to measure the interpreter. Native measurement continues to use the framework's platform-specific preparation path.

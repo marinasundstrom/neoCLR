@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Document the XML project requirement for VS Code, distinguish logical Raven modules from deployable assemblies and show Shipping as a project-layout example.
+
 - Move Shipping application and test sources into their conventional folders, add a discovered country-menu benchmark, and retain the existing test projects, root scripts and external controls.
 
 - Allow a conventional suite folder to supply an XML project for linked sources and SDK imports, while the CLI supplies its async entry point through NeoSuiteEntryPoint.
