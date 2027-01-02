@@ -2,7 +2,7 @@
 
 ## 2027-01-02 — Test registration and benchmark engines
 
-Robert requested compiler-generated registration for backtick-named tests, independent Neo Framework testing and benchmarking projects and engine-specific measurements. He clarified that an ID should be optional and reflection discovery should remain available. The [source generator](../tools/testing/README.md#compiler-source-generation) emits a single registration function and the existing metadata discovery tool remains usable. The execution worker ran on the interpreter, JIT and native macOS ARM64 host. Robert deferred a corresponding benchmark compiler generator until after this slice.
+Robert requested compiler-generated registration for backtick-named tests, independent Neo Framework testing and benchmarking projects and engine-specific measurements. He clarified that an ID should be optional and reflection discovery should remain available. The [source generator](../tools/testing/README.md#compiler-source-generation) emits a single registration function and the existing metadata discovery tool remains usable. The execution worker ran on the interpreter, JIT and native macOS ARM64 host. Robert deferred a corresponding benchmark compiler generator until after this slice. He also set future integration of both runners into the Neo CLI as a direction. The [roadmap](platform-roadmap.md) records it without assigning command syntax or a release.
 
 ## 2027-01-02 — Give project announcements a home
 
