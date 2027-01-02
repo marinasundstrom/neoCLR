@@ -12,7 +12,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Highlight test outcomes, benchmark medians and measurement warnings in supported terminals. Test and benchmark summaries print `Finished in:`; JUnit records suite seconds and benchmark JSON records `durationSeconds`. Set `NO_COLOR=1` for plain output. Redirected output and machine-readable reports keep their existing formats.
 
-- Reuse the generated entry file across invocations of authored test and benchmark projects. Raven can reuse eligible builds. Suites using live discovery still run their generators.
+- Reuse the generated entry file across invocations of authored test and benchmark projects. Pin the development SDK to Raven `2693259c8`. Live discovery runs on every invocation and Shipping reuses its managed test DLL when the generator results, inputs and outputs match.
 
 - Record local Shipping launch and test-worker timings, including isolated JIT/interpreter comparisons for discovery alone and the in-process quote test and a controlled comparison of test discovery and suite entry paths. Distinguish managed build reuse, linked-input validation and JIT emission. Pin the development SDK compiler and editor to Raven `41b4d9216` and document qualification of its up-to-date check for neoCLR project builds and runs. Released SDKs retain their pinned compiler behavior.
 

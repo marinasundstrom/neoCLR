@@ -60,6 +60,14 @@ Both registries initially listed the same five tests. After adding a sixth attri
 
 The CLI now gives the generated entry a stable, content-based path when it discovers an authored suite project. In a local Shipping check, `neo test --list` with the explicit registry took 13.62 s on the initial build and 8.81 s on repeat, including JIT startup and listing. The repeat preserved the worker DLL modification time. With normal live discovery the CLI listed all five tests, then six after a test was added. `neo benchmark --list` also discovered `ParseCountryMenu`. Generator-free build reuse and live discovery remain distinct cases.
 
+### Reuse after live test discovery
+
+With Raven `2693259c8` and the stable suite entry, Shipping can reuse its test DLL with its normal discovery generator. The driver runs discovery each time, so a generator can observe external inputs. It compares the ordered compilation trees, generator binaries, project inputs and existing outputs before skipping emission. Generator diagnostics take the full reporting path.
+
+Three local macOS ARM64 `neo test --list` launches took **15.04 s, 10.62 s and 9.76 s**. All three printed the same five IDs. The second and third preserved the DLL modification time. These wall times include JIT startup and listing. The short series was measured on a shared machine. A separate Shipping fixture added a sixth test, rejected a duplicate ID with `NEOTEST001`, then returned to the original five after removal. Raven’s `scripts/test-neoclr-generator-freshness.py` also changes an environment variable read by a generator while leaving the project files untouched. It checks both a changed executable result and an error with otherwise identical generated code.
+
+With the local development SDK selected, two complete JIT runs passed all five tests. The initial run took 44.38 s elapsed, with 30.03 s inside the test runner. The repeat preserved the worker, took 40.94 s elapsed and spent 30.51 s inside the runner. The remaining 10.43 s includes project evaluation, live discovery, receipt checks, process startup and work outside the runner timer.
+
 ## Qualify the SDK editor
 
 Run `bash scripts/check-shipping-editor.sh /path/to/sdk` with VS Code on PATH after extracting a candidate SDK. The check installs the packaged Raven extension into a fresh profile, checks Shipping’s mixed project layout and creates a TOML-only app using the installed `neo init --tests`.
