@@ -25,7 +25,7 @@ neo init
 neo run
 ```
 
-Neo CLI 0.2.0 creates `raven.toml` and `src/Main.rvn`. The app prints `Hello, Neo!`. Use `neo init --interactive` to choose the project name and initial version, then whether to include a starter test, or `neo init --tests` to include it directly. Run the test with `neo test`.
+Neo CLI 0.2.1 creates `raven.toml` and `src/Main.rvn`. The app prints `Hello, Neo!`. Use `neo init --interactive` to choose the project name and initial version, then whether to include a starter test, or `neo init --tests` to include it directly. Run the test with `neo test`.
 
 A project usually builds one assembly, the unit you deploy. A Raven module is a logical unit of code corresponding to a namespace. Source files can contribute to a module or to several submodules in the same assembly. The folder conventions guide discovery without imposing a module hierarchy.
 

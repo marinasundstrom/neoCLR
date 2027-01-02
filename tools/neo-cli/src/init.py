@@ -1,6 +1,7 @@
 """Create a runnable Raven application in the current directory."""
 import argparse
 import json
+import ntpath
 from pathlib import Path, PureWindowsPath
 import sys
 
@@ -23,6 +24,12 @@ def project_field(value, prompt, default, interactive):
     return default
 
 
+def reserved_project_name(name):
+    if hasattr(ntpath, "isreserved"):
+        return ntpath.isreserved(name)
+    return PureWindowsPath(name).is_reserved()
+
+
 def create_project():
     parser = argparse.ArgumentParser(prog="neo init", description=__doc__, allow_abbrev=False)
     parser.add_argument("--name", help="project name (defaults to the directory name)")
@@ -31,7 +38,7 @@ def create_project():
     parser.add_argument("--interactive", action="store_true", help="prompt for the name, version and test suite")
     opts = parser.parse_args()
     name = project_field(opts.name, "Project name", Path.cwd().name or "App", opts.interactive)
-    if (not name.strip() or name.endswith((".", " ")) or PureWindowsPath(name).is_reserved()
+    if (not name.strip() or name.endswith((".", " ")) or reserved_project_name(name)
             or any(ord(c) < 32 or c in '<>:"/\\|?*' for c in name)):
         parser.error("Choose a project name that can be used as an assembly filename.")
     version = project_field(opts.version, "Initial version", "0.1.0", opts.interactive)

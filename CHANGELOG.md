@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
-- Updated the standalone Neo CLI to 0.2.0 and its installation guide to cover creating a project and inspecting SDK selection. The SDK remains at Preview 26.
+- Updated the standalone Neo CLI to 0.2.1 with project-name validation compatible with newer Python versions, and updated its installation guide to cover creating a project and inspecting SDK selection. The SDK remains at Preview 26.
 
 - Added `neo init` to create a runnable app in the current folder. Use `--interactive` to choose the project name and version, then whether to add a test, or pass `--name`, `--version` and `--tests` in scripts. Existing files are preserved.
 

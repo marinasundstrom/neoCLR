@@ -24,6 +24,9 @@ with tempfile.TemporaryDirectory(prefix="Neo init ") as temp:
     init(app, "--tests", success=False)
     assert not (app / "test").exists()
 
+    init(root / "reserved", "--name", "CON.txt", success=False)
+    assert not list((root / "reserved").iterdir())
+
     named = root / "scripted"
     init(named, "--name", "Trip", "--version", "1.2.3", "--tests")
     assert 'version = "1.2.3"' in (named / "raven.toml").read_text()
