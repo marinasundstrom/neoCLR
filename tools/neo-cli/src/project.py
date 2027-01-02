@@ -92,22 +92,40 @@ def stage_binary(assembly, destination):
     return destination / assembly.name
 
 
-def suite_worker(action, framework, sdk, work, suite_files, props, assembly, suite_project):
+def stable_suite_entry(work_root, content):
+    directory = work_root / "suite-entries" / hashlib.sha256(content).hexdigest()
+    directory.mkdir(parents=True, exist_ok=True)
+    entry = directory / "Main.rvn"
+    try:
+        if entry.read_bytes() == content:
+            return entry
+    except FileNotFoundError:
+        pass
+    # Another invocation may be preparing this same entry at the same time.
+    with tempfile.TemporaryDirectory(dir=directory) as temp:
+        prepared = Path(temp) / entry.name
+        prepared.write_bytes(content)
+        os.replace(prepared, entry)
+    return entry
+
+
+def suite_worker(action, framework, sdk, work_root, work, suite_files, props, assembly, suite_project):
     suite = "Test" if action == "test" else "Benchmark"
     register = f"RegisterDiscovered{suite}s(suite)"
     execute = ("return await TestRunner.RunAsync(suite, arguments)" if action == "test"
                else "await suite.RunAsync(arguments)\n    return 0")
-    entry = work / "Main.rvn"
-    entry.write_text(f"""import Neo.{framework}.*
+    content = f"""import Neo.{framework}.*
 import System.Concurrency.Tasks.*
 async func Main(arguments: string[]) -> Task<int> {{
     let suite = {suite}Suite()
     {register}
     {execute}
 }}
-""", encoding="utf-8")
+""".encode("utf-8")
     if suite_project:
-        return build(sdk, suite_project, entry)
+        return build(sdk, suite_project, stable_suite_entry(work_root, content))
+    entry = work / "Main.rvn"
+    entry.write_bytes(content)
     return build(sdk, project(work, suite + "Worker", [*suite_files, entry], "Exe", props, assembly))
 
 
@@ -181,6 +199,7 @@ def main():
             manifest = next(iter(projects), None)
     work_root = ((root / opts.artifacts_dir).resolve() if opts.artifacts_dir is not None
                  else root / "obj" / "neo")
+    suite_project = None
     if framework and not existing:
         props = sdk / "sdk/frameworks" / ("Neo." + framework + ".props")
         if not props.is_file():
@@ -193,7 +212,9 @@ def main():
         suite_files = [] if suite_project else sources(suite_dir, work_root)
     if not framework and not manifest and not (root / opts.source_dir).is_dir():
         parser.error("No raven.toml or .rvnproj file or source directory. Use --project <path> or --source-dir.")
-    if not manifest or framework and (not existing or action == "benchmark"):
+    work = None
+    generates_project = not existing and (not suite_project if framework else not manifest)
+    if generates_project or action == "benchmark":
         work_root.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix=action + "-", dir=work_root))
     src = root / opts.source_dir
@@ -222,7 +243,7 @@ def main():
         elif not suite_project and src.is_dir():
             app = project(work / "app", "App", sources(src.resolve(), work_root), "Library")
             library = build(sdk, app)
-        worker = suite_worker(action, framework, sdk, work, suite_files, props, library, suite_project)
+        worker = suite_worker(action, framework, sdk, work_root, work, suite_files, props, library, suite_project)
     cmd = [str(host), "run", str(worker), "--execution", mode, *budget]
     if action == "test":
         # The reporter owns the labels. Pass the terminal capability to the worker

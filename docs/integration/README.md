@@ -58,6 +58,8 @@ To reproduce in a disposable Shipping checkout, point `NeoClrBundleRoot` to the 
 
 Both registries initially listed the same five tests. After adding a sixth attributed test, the committed registry still listed five even though the DLL rebuilt. Live discovery listed all six. This exposes two independent requirements for safe automatic reuse: a stable generated entry path and evidence that the generator would produce the same registrations and diagnostics. A fixed registry alone can silently omit tests. The roughly four seconds remaining on a receipt hit include starting the compiler and checking inputs.
 
+The CLI now gives the generated entry a stable, content-based path when it discovers an authored suite project. In a local Shipping check, `neo test --list` with the explicit registry took 13.62 s on the initial build and 8.81 s on repeat, including JIT startup and listing. The repeat preserved the worker DLL modification time. With normal live discovery the CLI listed all five tests, then six after a test was added. `neo benchmark --list` also discovered `ParseCountryMenu`. Generator-free build reuse and live discovery remain distinct cases.
+
 ## Qualify the SDK editor
 
 Run `bash scripts/check-shipping-editor.sh /path/to/sdk` with VS Code on PATH after extracting a candidate SDK. The check installs the packaged Raven extension into a fresh profile, checks Shipping’s mixed project layout and creates a TOML-only app using the installed `neo init --tests`.
