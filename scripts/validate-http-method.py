@@ -12,6 +12,8 @@ import subprocess
 import sys
 import threading
 
+from suite_transcript import result_lines
+
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('http_json', ROOT / 'scripts/verify-native-http-json.py')
 http_json = importlib.util.module_from_spec(spec)
@@ -40,7 +42,7 @@ def main():
     commands = {}
     def passed_test(record, name):
         expected = 'PASS ' + name + '\nTests: 1, passed: 1, failed: 0, skipped: 0\n'
-        return record['exitCode'] == 0 and record['stdout'] == expected and not record['stderr']
+        return record['exitCode'] == 0 and result_lines(record['stdout']) == expected and not record['stderr']
     def run_case(case, mode, command, parameters):
         result = subprocess.run([*command, *(['--'] if mode == 'interpreter' else []), *parameters],
                                 cwd=ROOT, capture_output=True, text=True, timeout=30)

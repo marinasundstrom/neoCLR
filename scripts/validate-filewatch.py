@@ -11,6 +11,8 @@ import subprocess
 import sys
 import threading
 
+from suite_transcript import result_lines
+
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / 'runtime/System.Runtime/test/FileSystemWatcherTests/FileSystemWatcherTests.rvnproj'
 
@@ -67,7 +69,7 @@ def execute(command, root, env, mode):
         stderr = ''.join(errors)
         warning = 'warning: DAM2004: dynamic-dispatch implementation bodies are not analyzed; reflection inside them may require explicit retention\n'
         diagnostic = warning if mode == 'jit' and stderr == warning else ''
-        if code != 0 or transcript != expected or stderr != diagnostic or phases != ['create', 'replace', 'stopped', 'restart', 'disposed']:
+        if code != 0 or result_lines(transcript) != expected or stderr != diagnostic or phases != ['create', 'replace', 'stopped', 'restart', 'disposed']:
             raise RuntimeError(f'Watcher consumer failed ({code}): {output}\n{"".join(errors)}')
         return dict(exitCode=code, stdout=output, stderr=stderr, compilerDiagnostic=diagnostic, phases=phases)
     finally:

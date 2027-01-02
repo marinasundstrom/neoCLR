@@ -6,6 +6,8 @@
 
 For a first test, follow [Test a Raven application](/raven/testing.html). This page covers discovery, assertions, execution and reporting. [Browse the Neo.Testing API](/docs/api/Neo/Testing/).
 
+The console prints `Finished in:` with elapsed suite time in seconds. JUnit records the same interval on `testsuite/@time`. This includes selection, lifecycle hooks and awaited test execution, starting after runner initialization.
+
 ## TestAttribute
 
 ```raven

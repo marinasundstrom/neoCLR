@@ -12,6 +12,8 @@ import subprocess
 import sys
 import threading
 
+from suite_transcript import result_lines
+
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / 'extensions/Neo.Configuration/test/Neo.Configuration.Reload.Tests/Neo.Configuration.Reload.Tests.rvnproj'
 
@@ -76,7 +78,7 @@ def execute(command, root, env, mode, *, startup_timeout=180, phase_timeout=30):
         stderr = ''.join(errors)
         warning = 'warning: DAM2004: dynamic-dispatch implementation bodies are not analyzed; reflection inside them may require explicit retention\n'
         diagnostic = warning if mode == 'jit' and stderr == warning else ''
-        if code != 0 or transcript != expected or stderr != diagnostic or phases != ['changed', 'malformed', 'replaced', 'deleted', 'optional-created', 'optional-deleted', 'disposed']:
+        if code != 0 or result_lines(transcript) != expected or stderr != diagnostic or phases != ['changed', 'malformed', 'replaced', 'deleted', 'optional-created', 'optional-deleted', 'disposed']:
             raise RuntimeError(f'Configuration reload consumer failed ({code}): {output}\n{"".join(errors)}')
         return dict(exitCode=code, stdout=output, stderr=stderr, compilerDiagnostic=diagnostic, phases=phases)
     finally:

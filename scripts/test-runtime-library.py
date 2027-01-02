@@ -13,6 +13,8 @@ import subprocess
 import sys
 import time
 
+from suite_transcript import result_lines
+
 ROOT = Path(__file__).resolve().parents[1]
 TEST_PROJECTS = json.loads((ROOT / 'scripts/runtime-test-projects.json').read_text())
 RETENTION_WARNING = ('warning: DAM2004: dynamic-dispatch implementation bodies are not analyzed; '
@@ -1020,7 +1022,7 @@ unsafe extern func Identity(buffer: Ptr<int>) -> Ptr<int>;
                               stderr=result.stderr.decode('utf-8').replace('\r\n', '\n'))
                 report['cases'].append(record)
                 print(name + ' (' + mode + '):\n' + record['stdout'], end='', flush=True)
-                if (record['exitCode'], record['stdout']) != (exit_code, stdout) or not expected_diagnostics(record['stderr'], mode, name):
+                if (record['exitCode'], result_lines(record['stdout'])) != (exit_code, stdout) or not expected_diagnostics(record['stderr'], mode, name):
                     raise RuntimeError(name + ' ' + mode + ' did not match the runner contract')
             if name in ('index-range', 'collections', 'guid', 'logging'):
                 guards = {
@@ -1091,7 +1093,7 @@ unsafe extern func Identity(buffer: Ptr<int>) -> Ptr<int>;
                                   stdout=result.stdout.decode('utf-8').replace('\r\n', '\n'),
                                   stderr=result.stderr.decode('utf-8').replace('\r\n', '\n'))
                     report['cases'].append(record)
-                    if (record['exitCode'], record['stdout'], record['stderr']) != (selected_exit, selected_stdout, ''):
+                    if (record['exitCode'], result_lines(record['stdout']), record['stderr']) != (selected_exit, selected_stdout, ''):
                         raise RuntimeError(name + ' ' + mode + ' selection did not match: ' + repr(record))
             if selections:
                 print(name + ': filtering checks passed', flush=True)

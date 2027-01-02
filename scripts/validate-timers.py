@@ -9,6 +9,8 @@ import platform
 import subprocess
 import sys
 
+from suite_transcript import result_lines
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -79,10 +81,10 @@ def main():
                                       'PASS disposal suppresses timed cancellation\n'
                                       'PASS manual cancellation removes countdown\n'
                                       'Tests: 4, passed: 4, failed: 0, skipped: 0\n')
-                        valid = result.returncode == 0 and result.stdout == transcript and not result.stderr
+                        valid = result.returncode == 0 and result_lines(result.stdout) == transcript and not result.stderr
                     if args.suite == 'timers' and message is None:
                         transcript = 'PASS Synchronous timers preserve one shot stop disposal repeat and reschedule lifecycles\nPASS Async repeating timers wait for callback completion\nPASS Restarting an async timer does not overlap callbacks\nPASS Disposal allows the active async callback to finish\nPASS Cancelled callbacks stop repeating timers\nPASS Pending callback cancellation stops repeating timers\nTests: 6, passed: 6, failed: 0, skipped: 0\n'
-                        valid = result.returncode == 0 and result.stdout == transcript and not result.stderr
+                        valid = result.returncode == 0 and result_lines(result.stdout) == transcript and not result.stderr
                     if args.suite == 'http-timeout' and message is None:
                         transcript = (
                             'PASS Timeout waits for handler acknowledgement\n'
@@ -96,7 +98,7 @@ def main():
                             'PASS Normally completing handler retains its result after cancellation request\n'
                             'Tests: 9, passed: 9, failed: 0, skipped: 0\n'
                         )
-                        valid = result.returncode == 0 and result.stdout == transcript and not result.stderr
+                        valid = result.returncode == 0 and result_lines(result.stdout) == transcript and not result.stderr
                     if not valid:
                         raise RuntimeError(f'{case} {mode} failed: {record}')
             if args.suite == 'http-timeout' and project == 'Timers':
@@ -104,7 +106,7 @@ def main():
                 result = subprocess.run([*native, 'long'], cwd=ROOT, capture_output=True, text=True, timeout=30)
                 report['cases'].append(dict(case='long-request', mode='native', exitCode=result.returncode,
                                             stdout=result.stdout, stderr=result.stderr))
-                if (result.returncode or result.stderr or result.stdout !=
+                if (result.returncode or result.stderr or result_lines(result.stdout) !=
                         'PASS Default timeout permits requests beyond fifteen seconds\n'
                         'Tests: 1, passed: 1, failed: 0, skipped: 0\n'):
                     raise RuntimeError('Long request was cut short by the native host')

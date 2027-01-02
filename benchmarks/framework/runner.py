@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 import platform
 import statistics
+import time
 
 from process import Guest, RETENTION_WARNING
 from configuration import resolve, MEASUREMENTS
@@ -106,6 +107,7 @@ def write_summary(report, baseline=None):
 
 def run(manifest, output, rounds=None, warmups=None, operations=None, selected=None,
         config_path=None, measurement=None, modes=None, timeout=None, baseline=None, category=None, trait=None):
+    started = time.monotonic()
     if output.exists():
         raise ValueError('Use a new output file')
     config = json.loads(manifest.read_text())
@@ -185,6 +187,8 @@ def run(manifest, output, rounds=None, warmups=None, operations=None, selected=N
         report['error'] = str(error)
         raise
     finally:
+        report['durationSeconds'] = time.monotonic() - started
+        print(f"Finished in: {report['durationSeconds']:.3f} s")
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps(report, indent=2)+'\n')
     return report

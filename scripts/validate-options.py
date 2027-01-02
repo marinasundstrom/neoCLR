@@ -9,6 +9,8 @@ import shutil
 import subprocess
 import sys
 
+from suite_transcript import result_lines
+
 ROOT = Path(__file__).resolve().parents[1]
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--bundle', type=Path, required=True)
@@ -71,7 +73,7 @@ try:
                 key = name + '-' + mode + '-' + variant
                 report['cases'][key] = dict(command=command, returncode=result.returncode, stdout=result.stdout, stderr=result.stderr)
                 if name == 'contracts':
-                    assert result.returncode == 0 and result.stdout.endswith('Tests: 5, passed: 5, failed: 0, skipped: 0\n'), report['cases'][key]
+                    assert result.returncode == 0 and result_lines(result.stdout).endswith('Tests: 5, passed: 5, failed: 0, skipped: 0\n'), report['cases'][key]
                     continue
                 expected = (
                     f'Initial: {greeting} ({repeat})\nReloaded: Updated\nCurrent: Updated ({repeat})\n'

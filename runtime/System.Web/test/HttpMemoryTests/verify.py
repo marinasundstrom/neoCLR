@@ -9,6 +9,8 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(ROOT / 'scripts'))
+from suite_transcript import result_lines
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--bundle', type=Path, required=True)
 parser.add_argument('--output', type=Path, required=True)
@@ -47,7 +49,7 @@ cases = []
 for mode, run in commands.items():
     result = subprocess.run(run, capture_output=True, timeout=300)
     diagnostic = RETENTION_WARNING if mode == 'jit' and result.stderr == RETENTION_WARNING else b''
-    passed = result.returncode == 0 and result.stdout == EXPECTED and result.stderr == diagnostic
+    passed = result.returncode == 0 and result_lines(result.stdout) == EXPECTED and result.stderr == diagnostic
     cases.append(dict(mode=mode, passed=passed, command=run, exitCode=result.returncode,
                       stdoutHex=result.stdout.hex(), stderrHex=result.stderr.hex(),
                       compilerDiagnostic=diagnostic.decode()))

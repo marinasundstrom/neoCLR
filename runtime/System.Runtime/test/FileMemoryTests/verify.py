@@ -7,9 +7,12 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(ROOT / 'scripts'))
+from suite_transcript import result_lines
 spec = importlib.util.spec_from_file_location('discovery', ROOT / 'scripts/discover-runtime-tests.py')
 discovery = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(discovery)
@@ -54,7 +57,7 @@ with tempfile.TemporaryDirectory(prefix='neoclr-file-memory-') as temporary:
                 'PASS NeoClr.RuntimeTests.File memory windows preserve bytes sentinels EOF and range position\n'
                 'Tests: 2, passed: 2, failed: 0, skipped: 0\n')
     passed = (result.returncode == 0 and contents == '2802' and closed_contents == '' and
-              result.stderr == '' and result.stdout == expected)
+              result.stderr == '' and result_lines(result.stdout) == expected)
     report = dict(passed=passed, compileCommand=command, command=run,
                   exitCode=result.returncode, stdout=result.stdout, stderr=result.stderr,
                   fileHex=contents, closedFileHex=closed_contents, mode='interpreter',

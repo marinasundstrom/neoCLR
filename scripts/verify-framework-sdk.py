@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Build standalone projects with the installed compiler, libraries and discovery plugins."""
 import os
+import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 import shutil
 import subprocess
@@ -23,11 +25,20 @@ def verify(sdk):
             project = Path(directory) / kind
             shutil.copytree(sdk / 'samples/frameworks' / kind, project,
                             ignore=shutil.ignore_patterns('bin', 'obj'))
+            if kind == 'testing':
+                selection += ['--junit', str(project / 'tests.xml')]
             result = subprocess.run(['dotnet', compiler, 'neoclr', '--project', project / 'Example.rvnproj',
                                      '--no-build-references', '--run', runtime, '--execution', 'interpreter',
                                      '--', *selection], cwd=project, env=env, text=True,
                                     capture_output=True, timeout=240)
-            if result.returncode or not result.stdout.rstrip().endswith(expected):
+            transcript = result.stdout.rstrip()
+            if kind == 'testing' and result.returncode == 0:
+                transcript, _, duration = transcript.rpartition('\n')
+                suite = ET.parse(project / 'tests.xml').getroot()
+                seconds = suite.attrib['time']
+                if not re.fullmatch(r'[0-9]+\.[0-9]{7}', seconds) or duration != f'Finished in: {seconds[:-4]} s':
+                    raise RuntimeError(f'Inconsistent suite timing: {duration!r}, {seconds!r}')
+            if result.returncode or not transcript.endswith(expected):
                 raise RuntimeError(result.stdout + result.stderr)
             if kind == 'benchmarking':
                 asynchronous = subprocess.run([runtime, 'run', project / 'bin/neoclr/Example.dll',

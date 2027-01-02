@@ -6,6 +6,8 @@
 
 For a first benchmark, follow [Benchmark a Raven application](/raven/benchmarking.html). This page covers attributes, worker execution and measurement. [Browse the Neo.Benchmarking API](/docs/api/Neo/Benchmarking/).
 
+The host prints `Finished in:` and records elapsed seconds in the JSON report’s `durationSeconds`. This covers runner preparation and worker rounds, including worker startup. Project compilation happens before the host starts.
+
 ## Attributes
 
 The discovery attributes derive from `System.Attribute` and target methods.

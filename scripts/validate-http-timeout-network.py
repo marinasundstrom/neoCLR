@@ -12,6 +12,8 @@ import sys
 import threading
 import time
 
+from suite_transcript import result_lines
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -86,7 +88,7 @@ def main():
                 name = ('Network timeout reports TimedOut' if case == 'timeout'
                         else 'Disabled timeout permits a delayed network response')
                 expected = 'PASS ' + name + '\nTests: 1, passed: 1, failed: 0, skipped: 0\n'
-                if result.returncode or result.stdout != expected or result.stderr or not peer.get('closed') or peer.get('error'):
+                if result.returncode or result_lines(result.stdout) != expected or result.stderr or not peer.get('closed') or peer.get('error'):
                     raise RuntimeError(f'{mode} {case} did not finish and close its socket: {report["cases"][-1]}')
         report['passed'] = True
     finally:

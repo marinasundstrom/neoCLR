@@ -52,6 +52,9 @@ else:
             with contextlib.redirect_stdout(console):
                 report = run(manifest, root / 'results.json', category='cpu', trait='size=small',
                              measurement='steady-state', baseline='jit')
+            duration = json.loads((root / 'results.json').read_text())['durationSeconds']
+            self.assertGreaterEqual(duration, 0)
+            self.assertIn(f'Finished in: {duration:.3f} s', console.getvalue())
             self.assertEqual(report['selectedCases'], ['sum(100)'])
             self.assertEqual(len(report['samples']), 6)
             self.assertTrue(all(row['operations'] == 16 and row['overheadTicks'] == 100

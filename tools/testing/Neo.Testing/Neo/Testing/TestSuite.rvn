@@ -90,6 +90,7 @@ public class TestExecution {
 }
 
 public class TestRunReport {
+    internal var suiteTicks: long = 0L
     val Results: Sequence<TestExecution>
     val Passed: int
     val Failed: int
@@ -270,6 +271,7 @@ public class TestSuite {
     }
 
     internal func RunMatching(filter: string, exactId: bool, category: string, trait: string) -> TestRunReport {
+        let runWatch = Stopwatch.StartNew()
         let results = ArrayList<TestExecution>()
         if registrationError == "" {
             for test in cases {
@@ -285,7 +287,9 @@ public class TestSuite {
                 }
             }
         }
-        return Finish(results)
+        let report = Finish(results)
+        report.suiteTicks = runWatch.ElapsedTicks
+        return report
     }
 
     async func RunSelectedAsync(filter: string, exactId: bool, byCategory: bool) -> Task<TestRunReport> {
@@ -294,6 +298,7 @@ public class TestSuite {
     }
 
     internal async func RunMatchingAsync(filter: string, exactId: bool, category: string, trait: string) -> Task<TestRunReport> {
+        let runWatch = Stopwatch.StartNew()
         let results = ArrayList<TestExecution>()
         if registrationError == "" {
             for test in cases {
@@ -309,8 +314,17 @@ public class TestSuite {
                 }
             }
         }
-        return Finish(results)
+        let report = Finish(results)
+        report.suiteTicks = runWatch.ElapsedTicks
+        return report
     }
+}
+
+internal func ElapsedSeconds(ticks: long, places: int) -> string {
+    let digits = 10000000L + ticks % 10000000L
+    let whole = ticks / 10000000L
+    let fraction = digits.ToString()
+    return whole.ToString() + "." + fraction.Slice(1..(places + 1))!
 }
 
 public static class ConsoleReporter {
@@ -323,6 +337,7 @@ public static class ConsoleReporter {
         let color = Environment.GetEnvironmentVariable("NEO_TEST_COLOR") is Ok(Some("1"))
         if report.Error != "" {
             Console.WriteLine(Label("ERROR", "31", color) + " " + report.Error)
+            Console.WriteLine("Finished in: " + ElapsedSeconds(report.suiteTicks, 3) + " s")
             return
         }
         for test in report.Results {
@@ -333,6 +348,7 @@ public static class ConsoleReporter {
             }
         }
         Console.WriteLine(Label("Tests:", "1", color) + " " + report.Results.Count.ToString() + ", passed: " + report.Passed.ToString() + ", failed: " + report.Failed.ToString() + ", skipped: " + report.Skipped.ToString())
+        Console.WriteLine("Finished in: " + ElapsedSeconds(report.suiteTicks, 3) + " s")
     }
 }
 
@@ -438,22 +454,15 @@ public static class JUnitReporter {
         return text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;").Replace("\r", "&#13;").Replace("\n", "&#10;").Replace("\t", "&#9;")
     }
 
-    private static func Seconds(ticks: long) -> string {
-        let digits = 10000000L + ticks % 10000000L
-        let whole = ticks / 10000000L
-        let fraction = digits.ToString()
-        return whole.ToString() + "." + fraction.Slice(1..8)!
-    }
-
     static func Write(report: TestRunReport, path: string) -> bool {
         let errors = if report.Error == "" { 0 } else { 1 }
         let total = report.Results.Count + errors
-        var xml = "<testsuite name=\"Neo.Testing\" tests=\"" + total.ToString() + "\" failures=\"" + report.Failed.ToString() + "\" skipped=\"" + report.Skipped.ToString() + "\" errors=\"" + errors.ToString() + "\">\n"
+        var xml = "<testsuite name=\"Neo.Testing\" tests=\"" + total.ToString() + "\" failures=\"" + report.Failed.ToString() + "\" skipped=\"" + report.Skipped.ToString() + "\" errors=\"" + errors.ToString() + "\" time=\"" + ElapsedSeconds(report.suiteTicks, 7) + "\">\n"
         if errors != 0 {
             xml += "<testcase name=\"registration or selection\"><error message=\"" + JUnitReporter.Escape(report.Error) + "\"/></testcase>\n"
         }
         for item in report.Results {
-            xml += "<testcase classname=\"Neo.Testing\" name=\"" + JUnitReporter.Escape(item.Name) + "\" id=\"" + JUnitReporter.Escape(item.Id) + "\" time=\"" + Seconds(item.DurationTicks) + "\">"
+            xml += "<testcase classname=\"Neo.Testing\" name=\"" + JUnitReporter.Escape(item.Name) + "\" id=\"" + JUnitReporter.Escape(item.Id) + "\" time=\"" + ElapsedSeconds(item.DurationTicks, 7) + "\">"
             match item.Outcome {
                 TestOutcome.Passed => ()
                 TestOutcome.Skipped(let reason) => xml += "<skipped message=\"" + JUnitReporter.Escape(reason) + "\"/>"
