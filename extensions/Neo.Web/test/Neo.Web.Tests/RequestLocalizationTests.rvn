@@ -31,8 +31,8 @@ async func RequestLocalizationContract() -> Task<Result<unit, TestFailure>> {
     use builder = WebApplication.CreateBuilder()
     builder.Services.AddSingleton<WebServer>(provider => Ok(server))!
     use app = builder.Build()!
-    let cultures = [Culture.SwedishSweden]
-    let languages = [Language.French]
+    let cultures: Culture[] = [Culture.SwedishSweden]
+    let languages: Language[] = [Language.French]
     _ = app.UseRequestLocalization(Culture.EnglishUnitedStates, Language.English, cultures, languages)!
     cultures[0] = Culture.HindiIndia
     languages[0] = Language.Hindi

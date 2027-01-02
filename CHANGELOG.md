@@ -14,7 +14,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Reuse the generated entry file across invocations of authored test and benchmark projects. Pin the development SDK to Raven `2693259c8`. Live discovery runs on every invocation and Shipping reuses its managed test DLL when the generator results, inputs and outputs match.
 
-- Prototype single-pass buffering for owned responses in the Neo Web in-process test client. Compare all 23 Shipping form requests on JIT and interpreter and cover content lifetime, cancellation and media type.
+- Copy buffered responses directly into client-owned storage in the Neo Web in-process test client. Qualify content lifetime, cancellation and media type, and compare all 23 Shipping form requests on JIT and interpreter. Fix the localization fixture's array declarations and align the Neo Web validation script with the 30 registered tests.
 
 - Profile all 23 in-process POSTs in the Shipping form test on JIT and interpreter. Separate runtime loading, test setup, response buffering, JIT emission and managed collections.
 
