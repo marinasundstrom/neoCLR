@@ -1,4 +1,5 @@
 """Qualify the standalone CLI against both reference layouts using an installed SDK."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -26,10 +27,18 @@ with tempfile.TemporaryDirectory(prefix="Neo projects ") as tmp:
     parcel = root / "parcel-count"
     shutil.copytree(repo / "samples/cli/parcel-count", parcel, ignore=ignore)
     assert run(parcel, "run", "--interpreter").stdout.splitlines()[-1] == "3"
-    assert "Tests: 3, passed: 3" in run(parcel, "test", "--interpreter").stdout
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        tests = [pool.submit(run, parcel, "test", "--interpreter") for _ in range(2)]
+        assert all("Tests: 3, passed: 3" in job.result().stdout for job in tests)
+    assert len(list((parcel / "obj/neo").glob("test-*/Main.rvn"))) == 2
+    assert not (parcel / "artifacts").exists()
+    run(parcel, "benchmark", "--interpreter", "--category", "packing")
+    report, = (parcel / "bin/benchmarks").glob("*/results.json")
+    assert json.loads(report.read_text())["selectedCases"] == ["CountCartons"]
     (parcel / "raven.toml").unlink()
     (parcel / "test").rename(parcel / "checks")
     assert run(parcel, "run", "--interpreter").stdout.splitlines()[-1] == "3"
+    assert (parcel / "bin/neoclr/App.dll").is_file()
     assert "Tests: 3, passed: 3" in run(parcel, "test", "--test-dir", "checks", "--interpreter").stdout
     run(parcel, "benchmark", "--interpreter", "--artifacts-dir", "out", "--category", "packing")
     report, = (parcel / "out").glob("*/results.json")
@@ -48,7 +57,13 @@ with tempfile.TemporaryDirectory(prefix="Neo projects ") as tmp:
     assert (quote / "bin/neoclr/Packing.dll").is_file()
     lib = solution / "Packing/src/Packing.rvn"
     lib.write_text(lib.read_text().replace("=> 12", "=> 24"))
-    run(solution, "build", "--solution", "Parcels.slnx")
+    run(quote, "build", "--solution", "../Parcels.slnx")
+    shared = solution / "artifacts/bin"
+    assert (shared / "Packing/neoclr/Packing.dll").is_file()
+    exe = shared / "Quote/neoclr/Quote.dll"
+    assert exe.with_suffix(".deps.json").is_file() and (exe.parent / "Packing.dll").is_file()
+    assert run(root, exe, "--interpreter").stdout.strip() == "24"
+    assert not (quote / "artifacts").exists()
     assert run(solution, quote / "bin/neoclr/Quote.dll", "--interpreter").stdout.strip() == "24"
     lib.write_text("invalid Raven source")
     assert run(quote, "build", check=False).returncode

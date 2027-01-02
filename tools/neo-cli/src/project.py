@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -10,10 +11,16 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 
-def sources(folder, artifacts):
+def sources(folder, work_root):
     if not folder.is_dir():
         raise ValueError(f"Missing source directory: {folder}")
-    files = sorted(p for p in folder.rglob("*.rvn") if artifacts not in p.parents)
+    files = []
+    for directory, subdirs, names in os.walk(folder):
+        current = Path(directory)
+        subdirs[:] = [name for name in subdirs if name not in ("bin", "obj", "artifacts")
+                      and current / name != work_root]
+        files.extend(current / name for name in names if name.endswith(".rvn"))
+    files.sort()
     if not files:
         raise ValueError(f"No Raven sources in {folder}")
     return files
@@ -54,6 +61,30 @@ def build(sdk, path, entry=None):
     raise ValueError(f"Compiler did not report an assembly for {path}")
 
 
+def stage_binary(assembly, destination):
+    """Export the assembly and the private files named by its compiler manifest."""
+    if destination == assembly.parent:
+        return assembly
+    manifest = assembly.with_suffix(".deps.json")
+    files = []
+    if manifest.is_file():
+        for dep in json.loads(manifest.read_text(encoding="utf-8"))["dependencies"]:
+            name = dep["path"]
+            if Path(name).name != name or name in (".", "..") or "\\" in name:
+                raise ValueError(f"Invalid staged dependency in {manifest}: {name}")
+            files.append(assembly.parent / name)
+        files.append(manifest)
+    files.append(assembly)
+    destination.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".staging-", dir=destination) as temp:
+        staging = Path(temp)
+        for source in files:
+            shutil.copy2(source, staging / source.name)
+        for source in files:
+            os.replace(staging / source.name, destination / source.name)
+    return destination / assembly.name
+
+
 def suite_worker(action, framework, sdk, work, suite_files, props, assembly, suite_project):
     suite = "Test" if action == "test" else "Benchmark"
     register = f"RegisterDiscovered{suite}s(suite)"
@@ -81,7 +112,8 @@ def main():
     if action == "build":
         selection.add_argument("--solution", type=Path, help="build the Raven projects listed in a .slnx file")
     parser.add_argument("--source-dir", default="src")
-    parser.add_argument("--artifacts-dir", default="artifacts")
+    parser.add_argument("--artifacts-dir", type=Path,
+                        help="shared output directory, relative to the selected solution or project")
     parser.add_argument("--interpreter", action="store_true")
     if action != "build":
         parser.add_argument("--instructions", type=int, help="host instruction budget per worker process")
@@ -119,8 +151,14 @@ def main():
             members.append(path.resolve())
         if not members:
             raise ValueError(f"No Raven projects in {solution}")
-        for path in dict.fromkeys(members):
-            build(sdk, path)
+        outputs = [build(sdk, path) for path in dict.fromkeys(members)]
+        shared = (solution.parent / (opts.artifacts_dir or "artifacts") / "bin").resolve()
+        project_names = [assembly.stem.casefold() for assembly in outputs]
+        if len(set(project_names)) != len(project_names):
+            raise ValueError("Shared solution output requires distinct assembly names")
+        for assembly in outputs:
+            output = stage_binary(assembly, shared / assembly.stem / "neoclr")
+            print(f"Solution output: {output}", flush=True)
         return 0
     existing = getattr(opts, "suite_project", None)
     selected = (existing or opts.project).resolve(strict=True)
@@ -134,7 +172,8 @@ def main():
             if len(projects) > 1:
                 parser.error("Multiple projects. Select a manifest with --project.")
             manifest = next(iter(projects), None)
-    artifacts = (root / opts.artifacts_dir).resolve()
+    work_root = ((root / opts.artifacts_dir).resolve() if opts.artifacts_dir is not None
+                 else root / "obj" / "neo")
     if framework and not existing:
         props = sdk / "sdk/frameworks" / ("Neo." + framework + ".props")
         if not props.is_file():
@@ -144,18 +183,23 @@ def main():
         if len(projects) > 1:
             parser.error("Multiple suite projects. Select one with --suite-project.")
         suite_project = next(iter(projects), None)
-        suite_files = [] if suite_project else sources(suite_dir, artifacts)
+        suite_files = [] if suite_project else sources(suite_dir, work_root)
     if not framework and not manifest and not (root / opts.source_dir).is_dir():
         parser.error("No raven.toml or .rvnproj file or source directory. Use --project <path> or --source-dir.")
     if not manifest or framework and (not existing or action == "benchmark"):
-        artifacts.mkdir(parents=True, exist_ok=True)
-        work = Path(tempfile.mkdtemp(prefix=action + "-", dir=artifacts))
+        work_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(prefix=action + "-", dir=work_root))
     src = root / opts.source_dir
     mode = "interpreter" if opts.interpreter else "jit"
     if not framework:
         if not manifest:
-            manifest = project(work / "app", "App", sources(src.resolve(), artifacts), "Exe")
-        assembly = build(sdk, manifest)
+            manifest = project(work / "app", "App", sources(src.resolve(), work_root), "Exe")
+            assembly = build(sdk, manifest)
+            if opts.artifacts_dir is None:
+                assembly = stage_binary(assembly, root / "bin" / "neoclr")
+                print(f"Application output: {assembly}", flush=True)
+        else:
+            assembly = build(sdk, manifest)
         if action == "build":
             return 0
         return subprocess.call([host, "run", assembly, "--execution", mode, *budget, "--", *forwarded])
@@ -169,7 +213,7 @@ def main():
         if not suite_project and selected.is_file():
             library = build(sdk, selected)
         elif not suite_project and src.is_dir():
-            app = project(work / "app", "App", sources(src.resolve(), artifacts), "Library")
+            app = project(work / "app", "App", sources(src.resolve(), work_root), "Library")
             library = build(sdk, app)
         worker = suite_worker(action, framework, sdk, work, suite_files, props, library, suite_project)
     cmd = [str(host), "run", str(worker), "--execution", mode, *budget]
@@ -186,7 +230,12 @@ def main():
     path.write_text(json.dumps(dict(schemaVersion=1, commands={mode: cmd}, cases=inventory[1:-1],
         inputs={str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in files},
         benchmarkConfig=dict(modes=[mode], measurement="steady-state"))))
-    report = opts.output.resolve() if opts.output else work / "results.json"
+    if opts.output:
+        report = opts.output.resolve()
+    elif opts.artifacts_dir is not None:
+        report = work / "results.json"
+    else:
+        report = root / "bin" / "benchmarks" / work.name / "results.json"
     print(f"Benchmark report: {report}", flush=True)
     return subprocess.call([sys.executable, runner, "--manifest", path, "--output", report, *forwarded])
 

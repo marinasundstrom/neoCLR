@@ -53,7 +53,7 @@ A folder-only project can build and run without a manifest. Add `raven.toml` whe
 {{PARCEL_COUNT_MANIFEST}}
 ```
 
-Generated suite projects, workers and reports go in a new directory under `artifacts/` for each run. Raven writes the named application to `bin/neoclr/`. Keep domain notes such as the packing rules under `docs/`.
+Standalone CLI 0.2.1 writes suite workers and reports under `artifacts/`. In the development CLI, generated workers go under `obj/neo/`, completed reports under `bin/benchmarks/`, and solution builds collect assemblies under `artifacts/bin/` beside the solution. Raven writes the named application to `bin/neoclr/`. Keep domain notes such as the packing rules under `docs/`.
 
 | If the project uses… | Run… |
 | --- | --- |

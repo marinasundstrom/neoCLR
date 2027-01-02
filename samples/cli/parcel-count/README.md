@@ -19,7 +19,8 @@ The app prints `3`. The test summary reports three passes. The benchmark prints 
 | `benchmark/` | One discovered benchmark with a correctness check |
 | `docs/` | The domain rule shared by all three |
 | `raven.toml` | Names the application and limits its compiler inputs to `src/` |
-| `artifacts/` | Generated suite projects, workers and reports for individual runs |
+| `obj/neo/` | Generated suite projects and workers in the development CLI |
+| `bin/benchmarks/` | Completed benchmark reports, grouped by run (CLI 0.2.1 uses `artifacts/`) |
 
 Only the application defines a `Main`. The CLI generates the suite entry points. Raven puts the named application's output in `bin/neoclr/`. To try the folder-only convention, copy the four source and documentation folders into an empty directory and run the same commands there.
 

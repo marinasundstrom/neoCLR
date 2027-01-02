@@ -23,7 +23,8 @@ Run `neo init --interactive` to choose the project name and initial version, the
 | `benchmark/` | Raven methods marked with `[Benchmark]`. Run `neo benchmark`. |
 | `docs/` | Project documentation. |
 | `raven.toml` | Optional project identity, explicit build inputs, dependencies and project references, evaluated by Raven. |
-| `artifacts/` | Generated projects, assemblies and benchmark reports. A new directory per convention-based invocation retains previous results. |
+| `bin/` | Project binaries and completed benchmark reports. |
+| `obj/neo/` | CLI-generated projects and suite workers in a separate directory per invocation. |
 
 A project usually builds a deployable assembly. Raven modules correspond to logical namespaces, and a single assembly can contain a module and multiple submodules. The source layout is independent of that choice.
 
@@ -37,11 +38,24 @@ Group existing Raven projects with `neo build --solution Collection.slnx`. This 
 
 The parcel-count sample is the reference for reviewing these conventions as the ecosystem grows. New package metadata, feeds and a possible `neo.toml` remain open design questions. The first release uses existing `raven.toml` dependency metadata. [Reference project](../../samples/cli/parcel-count/README.md)
 
-### Proposed project and solution output layout
+### Where the conventions live
 
-Keep final project binaries under `bin/` and put intermediate files, including generated suite projects and registrations, under `obj/`. A shared solution can opt into an `artifacts/` root with output kind and project name beneath it. Choose the root from project or solution configuration so invoking the same build from a different directory gives the same paths. This follows [.NET’s centralized artifacts layout](https://learn.microsoft.com/en-us/dotnet/core/sdk/artifacts-output).
+The folder layout gives `neo` enough information to run common commands with no arguments. A Raven project can choose its own source layout. A TOML manifest lists those inputs under `[build].sources`; an XML project can express them with MSBuild `Compile` items. Raven loads both formats through its project system. An ordinary project build uses the selected SDK’s Raven compiler.
 
-CLI 0.2.1 still uses the per-invocation suite directories described above. Before changing that default, specify where readers and CI can find completed reports, preserve explicit output overrides, and separate concurrent invocations. Test both a single project and sibling projects sharing one solution root.
+| To change | Start here |
+| --- | --- |
+| The files a new app starts with | [CLI scaffolding](../../tools/neo-cli/src/init.py) |
+| Project selection and delegation to Raven or the runtime | [CLI command dispatch](../../tools/neo-cli/src/lib.rs) |
+| Folder discovery, generated suite entry points, report placement and solution output collection | [CLI project commands](../../tools/neo-cli/src/project.py) |
+| How TOML or XML declares sources and references | Raven’s `Workspaces/ProjectSystem` and its shared `RavenProjectSystemService` |
+
+For a folder-only project or a convention-based suite, the CLI can generate a small MSBuild project and invoke Raven on it. Authored suite projects can include the generated entry point directly. The testing and benchmarking frameworks supply registration and execution. If Raven gains a project API for describing suites directly, the generated project adapter is the piece to revisit. The [project checks](../../tools/neo-cli/test_projects.py) exercise the user-visible conventions independently of that implementation.
+
+### Project and solution output layout
+
+In the development CLI, a project build produces `bin/neoclr/<assembly>.dll` by default. A benchmark prints its report path under `bin/benchmarks/<run>/results.json`. Use `--output` to choose a stable file for CI. CLI 0.2.1 puts generated projects and benchmark reports under `artifacts/`. An explicit suite `--artifacts-dir` preserves that layout.
+
+A solution build collects each assembly, its dependency manifest when present and its private DLLs under `artifacts/bin/<assembly>/neoclr/` beside the solution. For example, run `neo artifacts/bin/Quote/neoclr/Quote.dll` after building Parcels.slnx. Use `--artifacts-dir <directory>` on the solution build to change the collection root. Members need distinct assembly names. Raven still builds each project in its own output directory, so project references work the same when built independently. The collected files are a second copy. This arrangement follows the output-kind and project grouping used by [.NET](https://learn.microsoft.com/en-us/dotnet/core/sdk/artifacts-output).
 
 ## Command ownership
 

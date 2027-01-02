@@ -2,7 +2,7 @@
 
 ## 2027-01-02 — Project and solution output directories
 
-Robert proposed project-local `bin/` and `obj/` directories with `artifacts/` reserved for shared solution output. The assistant recommended explicit solution opt-in and identified generated suite workers and reports as the migration point in CLI 0.2.1. The [CLI design](design/neo-cli.md#proposed-project-and-solution-output-layout) records the proposal. Report placement and migration are open.
+Robert proposed project-local `bin/` and `obj/` directories with `artifacts/` reserved for shared solution output. The assistant recommended explicit solution opt-in and identified generated suite workers and reports as the migration point in CLI 0.2.1. Robert approved the change. The development CLI now uses a solution build to request shared outputs. Completed benchmark reports have a per-run directory under project-local `bin/benchmarks/`. The [CLI design](design/neo-cli.md#project-and-solution-output-layout) records the paths and migration.
 
 ## 2027-01-02 — Use project manifests directly in the editor
 
