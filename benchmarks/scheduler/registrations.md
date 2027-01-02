@@ -1,5 +1,20 @@
 # Captured continuation registration measurements
 
+The installed-SDK worker exposes `registration.direct` and `registration.captured`
+as discovered asynchronous benchmarks. It preserves the compiler-generated custom
+awaiter path, the unpumped producer queue and the once-per-registration capture.
+
+```sh
+python3 benchmarks/scheduler/prepare.py --sdk "$NeoClrBundleRoot" --registrations --output target/registrations
+python3 benchmarks/framework/runner.py --manifest target/registrations/manifest.json --output target/registrations/timing.json
+```
+
+For a matched external batch comparison use `--measurement batch-throughput` and
+the same warmup and operation counts in both workers. The historical adapter remains
+available through `--recipe`.
+
+## Historical control
+
 Development measurement, 2026-10-11. This compares two source-included pending-await
 adapters on the same compiler-generated state-machine path. It is **not** a comparison
 with runtime suspension, which is still unimplemented, or with .NET/Go/JavaScript.

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Measure direct and captured continuation registrations with async framework workers and retain the independent queue-placement control.
+
 - Run the completed and pending scheduler benchmarks through generated asynchronous registrations, retaining the fixed-batch external control and compiler state-machine lowering.
 
 - Discover Task<int> benchmarks with typed dispatch, await each operation and report calibrated asynchronous timings with a completed-task control.

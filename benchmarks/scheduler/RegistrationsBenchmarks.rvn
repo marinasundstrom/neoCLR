@@ -1,0 +1,27 @@
+import Neo.Benchmarking.*
+import Benchmarks.Scheduler.*
+import System.*
+import System.Concurrency.Tasks.*
+
+static class ProducerFixture {
+    private static var queue = TaskQueue()
+    static val Queue: TaskQueue => queue
+}
+
+[Benchmark]
+[Category("scheduler")]
+[Trait("operation", "registration")]
+func `registration.direct`() -> Task<int> => RunOperation(false, ProducerFixture.Queue)
+
+[Benchmark]
+[Category("scheduler")]
+[Trait("operation", "registration")]
+func `registration.captured`() -> Task<int> => RunOperation(true, ProducerFixture.Queue)
+
+async func Main(arguments: string[]) -> Task<int> {
+    let suite = BenchmarkSuite()
+    RegisterDiscoveredBenchmarks(suite)
+    suite.SetLifecycle(() => { ProducerFixture.Queue.Post(ProducerPumpForbidden) }, () => ())
+    await suite.RunAsync(arguments)
+    return 0
+}

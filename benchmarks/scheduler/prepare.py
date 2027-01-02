@@ -27,9 +27,7 @@ def main():
     parser.add_argument('--registrations', action='store_true', help='Build matched direct/captured continuation workers')
     args = parser.parse_args()
     if args.sdk:
-        if args.registrations:
-            parser.error('Use --recipe for registration controls')
-        project = 'StateMachine.rvnproj'
+        project = 'Registrations.rvnproj' if args.registrations else 'StateMachine.rvnproj'
         prepare(args.sdk, args.output, Path(__file__).with_name(project), native_profile=args.native_profile)
         return
     if args.native_profile:
@@ -44,7 +42,7 @@ def main():
     old_host = host[host.index('-o')+1]
     old_dir = Path(compile_command[compile_command.index('-o')+1]).parent
     source = Path(__file__).with_name('Registrations.rvn' if args.registrations else 'StateMachine.rvn').resolve()
-    control = None if args.registrations else source.parent / "controls" / source.name
+    control = source.parent / "controls" / source.name
     lib = Path(compile_command[compile_command.index('--core-reference')+1]).parent
 
     def replace(command):
@@ -52,9 +50,8 @@ def main():
         for part in command:
             path = Path(part)
             if part == compile_command[-1]:
-                if control:
-                    result.append(str(source))
-                part = str(control or source)
+                result.append(str(source))
+                part = str(control)
             elif part == old_host:
                 part = str(out/'host.dylib')
             elif path.is_absolute() and path.parent == old_dir:
@@ -75,7 +72,7 @@ def main():
         'neoclr_entry_args_v1, 1, argc, (const char **)argv); }\n')
     report = dict(passed=False, sourceBaseRevision=subprocess.check_output(
         ['git','rev-parse','HEAD'], cwd=ROOT, text=True).strip(), builds=[], inputs={})
-    provenance = [Path(__file__).resolve(), source, *([control] if control else []), args.recipe.resolve(), out/'main.c']
+    provenance = [Path(__file__).resolve(), source, control, args.recipe.resolve(), out/'main.c']
     provenance += list(Path(compile_command[1]).parent.glob('*.dll'))
     provenance += list(Path(compile_command[1]).parent.glob('*.json'))
     provenance += list((ROOT/'docs/experiments/aot-console').glob('*.h'))
