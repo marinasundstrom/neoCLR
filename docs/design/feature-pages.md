@@ -86,6 +86,13 @@ guides can likewise assume programming experience and reuse a familiar example.
 
 ### Keep the article focused
 
+Introduce a tool or file when the reader first needs it. In a first-app guide,
+give the command to run and the output to expect. When a library needs a
+dependency, show the manifest entry that makes that example work. Link to the
+CLI guide for SDK selection and updates, and to the manifest guide for field
+definitions and project-selection rules. A reader should be able to finish the
+task before following either link.
+
 - Give each example one point. Use tested source, identify the input, and show
   the output or state change. Keep setup that the reader needs beside the example.
 - Assume familiarity with programming. Explain a platform-specific term at its

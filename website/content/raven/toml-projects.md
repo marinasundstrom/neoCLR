@@ -50,4 +50,4 @@ See [Build a Raven library](build-a-library.md) for a complete library and consu
 
 TOML and XML projects use the same neoCLR SDK resolver. See [Run Echo](../try/#run) for an example from the SDK.
 
-For the development CLI folder conventions and a complete example, see [Structuring a project](structuring-a-project.md).
+For a project with separate application, test and benchmark folders, see [Structuring a project](structuring-a-project.md).

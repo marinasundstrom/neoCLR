@@ -9,8 +9,6 @@ Use the Preview 26 SDK to compile Raven applications. What you install depends o
 | Run a compiled neoCLR assembly | The matching neoCLR runtime and the application's files. No .NET installation is required. |
 | Run a published native executable | The target OS and architecture. The executable includes its runtime support and needs no separate neoCLR or .NET installation. |
 
-Raven also builds its compiler for .NET 11. Bootstrapping Raven and moving its development tools onto neoCLR are ongoing efforts.
-
 <a id="install"></a>
 
 ## Download your SDK
@@ -77,7 +75,7 @@ neo build
 neo bin/neoclr/Echo.dll -- encore
 ```
 
-To distribute Echo as a native executable, follow [Build once, then run or publish](/features/native-compilation/#build-once-then-run-or-publish). To start your own project, follow [Use a library in a Raven application](../raven/project-references.md).
+To distribute Echo as a native executable, follow [Build once, then run or publish](/features/native-compilation/#build-once-then-run-or-publish). To start your own project, [create and run your first app](../raven/structuring-a-project.md#create-your-first-app) with the standalone CLI.
 
 <a id="explore"></a>
 <a id="limits"></a>

@@ -39,14 +39,7 @@ neo run
 The program prints `201`. Change `201` to `202` in `Main.rvn` and run again.
 Use `neo build` to produce `bin/neoclr/Shipping.dll` without launching it.
 
-Both commands look for `raven.toml` in the current directory. With no manifest,
-they select a single `.rvnproj`. Use `neo run --project Shipping.rvnproj` to
-choose the XML project explicitly when both exist. An invalid manifest reports
-an error at its own path.
-
-See the [raven.toml project format](toml-projects.md) for field meanings and project selection. Next, [reference a local library](project-references.md) or
-[serve an HTTP request with Neo Web](../features/neo-web/). For the published
-Preview 26 SDK, follow [Run Echo](../try/#run).
+When you add another project or assembly, follow [Reference a library](project-references.md). The [manifest guide](toml-projects.md) explains the fields and how the CLI chooses a project. To turn this example into a server, see [Serve an HTTP request with Neo Web](../features/neo-web/).
 
 <a id="try"></a>
 

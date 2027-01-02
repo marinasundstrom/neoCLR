@@ -31,7 +31,9 @@ neo --version
 
 You should see `neo 0.2.1`. Keep the printed bin directory first on PATH in future terminals, ahead of any SDK's `bin` directory. Add it to your shell profile or Windows user PATH.
 
-## Select an SDK and run Echo
+<a id="select-an-sdk-and-run-echo"></a>
+
+## Select an SDK
 
 [Download and extract a neoCLR SDK](../try/index.md#install). From the extracted directory, select it once. On macOS, the SDK root is the inner `bundle` directory:
 
@@ -43,25 +45,11 @@ On Linux, use `neo sdk use "$PWD"`. In Windows PowerShell, use `neo sdk use $PWD
 
 If you previously set `NeoClrBundleRoot`, clear it to use the saved selection. Run `unset NeoClrBundleRoot` in a POSIX shell or `Remove-Item Env:NeoClrBundleRoot -ErrorAction SilentlyContinue` in PowerShell.
 
-From the same extracted directory, run the bundled sample:
+Run `neo sdk info` to see the selected SDK directory and the selection rule. After the commands above, expect `Selected by: neo sdk use`. For one command, you can select another SDK with `neo --sdk /path/to/sdk run`.
 
-```sh
-cd samples/cli-arguments
-neo run -- "two words" café
-```
+<a id="create-an-application"></a>
 
-Echo prints `two words` and `café` on separate lines. For a one-off SDK choice, use `neo --sdk /path/to/sdk run`. Run `neo sdk info` to see which SDK the CLI found and why it selected that directory.
-
-## Create an application
-
-From a new project directory, create and run an app:
-
-```sh
-neo init
-neo run
-```
-
-The app prints `Hello, Neo!`. Use `neo init --interactive` to choose a project name, version and whether to include a starter test. [See the project layout](structuring-a-project.md).
+From here, [run the bundled Echo sample](../try/#run) or [create your own app with `neo init`](structuring-a-project.md#create-your-first-app).
 
 ## Update the CLI
 

@@ -1,6 +1,23 @@
 # Structuring a project
 
-The standalone Neo CLI finds application code, tests and benchmarks by folder convention. Start with `src/` and add a folder when you need it. The parcel-count sample shows the complete layout. [Browse the reference project](https://github.com/marinasundstrom/neoCLR/tree/main/samples/cli/parcel-count)
+The standalone Neo CLI finds application code, tests and benchmarks by folder convention. Start with a runnable app and add tests and benchmarks as you need them.
+
+<a id="cli-and-sdk-versions"></a>
+
+## Create your first app
+
+With the [standalone CLI](neo-cli.md) installed and an SDK selected, run these commands from a new project directory:
+
+```sh
+neo init
+neo run
+```
+
+Neo CLI 0.2.1 creates `raven.toml` and `src/Main.rvn`. The app prints `Hello, Neo!`. Use `neo init --interactive` to choose the project name and initial version, then whether to include a starter test, or `neo init --tests` to include it directly. With an SDK that includes Neo.Testing, run the test with `neo test`.
+
+## Organize application and test code
+
+Start with `src/` and add a folder when you need it. The parcel-count sample shows the complete layout. [Browse the reference project](https://github.com/marinasundstrom/neoCLR/tree/main/samples/cli/parcel-count)
 
 ```text
 parcel-count/
@@ -16,22 +33,9 @@ parcel-count/
   raven.toml
 ```
 
-## Create your first app
-
-In a new project directory, run:
-
-```sh
-neo init
-neo run
-```
-
-Neo CLI 0.2.1 creates `raven.toml` and `src/Main.rvn`. The app prints `Hello, Neo!`. Use `neo init --interactive` to choose the project name and initial version, then whether to include a starter test, or `neo init --tests` to include it directly. Run the test with `neo test`.
-
-A project usually builds one assembly, the unit you deploy. A Raven module is a logical unit of code corresponding to a namespace. Source files can contribute to a module or to several submodules in the same assembly. The folder conventions guide discovery without imposing a module hierarchy.
-
 ## Run the application and its suites
 
-Select a development SDK containing Neo.Testing and Neo.Benchmarking with `neo sdk use /path/to/sdk`. From the project directory, run:
+Select a development SDK containing Neo.Testing and Neo.Benchmarking with `neo sdk use /path/to/sdk`. From the parcel-count sample directory, run:
 
 ```sh
 neo run
@@ -68,10 +72,6 @@ Generated suite projects, workers and reports go in a new directory under `artif
 For a library with its own manifest and dependencies, select that library using `neo test --project path/to/raven.toml`. Raven evaluates the project references. [Referencing a library](project-references.md) · [Manifest field guide](toml-projects.md)
 
 Shipping uses the same conventions in a larger application. Its test and benchmark folders each contain a project that includes shared source files. The CLI supplies the suite entry point. Run `neo test` for the handler and HTTP checks, or `neo benchmark --category render` for the country-menu parser. [Shipping project layout](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/docs/project-layout.md)
-
-## CLI and SDK versions
-
-The [standalone Neo CLI](neo-cli.md) updates independently of the SDK. The selected SDK supplies the runtime, compiler and framework assemblies.
 
 ## Open the project in VS Code
 
