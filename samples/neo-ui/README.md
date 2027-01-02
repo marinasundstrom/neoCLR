@@ -169,6 +169,29 @@ python3 button-benchmark/compare_versions.py /path/to/previous/ButtonCostManaged
 python3 run.py --button-repaint ../../target/release
 ```
 
+### Full-window drag and resize after the button change
+
+The AppKit benchmark compares the managed window from `67129c9e0` with the optimized button in `1108bb31a`, using the same release runtime, Skia adapter and window host on an Apple M1 running macOS 27.0.1 at 2× backing scale. Each engine runs six pairs of fresh processes, with each revision going first three times. Each window warms up with pointer moves, then draws 60 sun drags at 720 × 400 points and 30 resizes up to 840 × 460. The Reset button stays in its normal state during both timed sequences.
+
+Draw time covers the whole window, including Skia painting, the bitmap snapshot and AppKit drawing. Resizing also recreates the bitmap, surface and drawing layer. Dispatch-to-draw-end starts just before the synthetic drag or size change and ends when the CPU finishes drawing. Physical display latency is outside that interval.
+
+| Engine and input | Dispatch-to-draw-end before (ms) | After (ms) | Paired saving (ms) | Draw-only paired saving (ms) | Faster pairs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| JIT drag | 26.009 | 25.450 | 0.564 | 0.534 | 4/6 |
+| JIT resize | 30.553 | 29.843 | 1.565 | 1.326 | 4/6 |
+| Interpreter drag | 22.995 | 22.960 | 0.194 | 0.021 | 4/6 |
+| Interpreter resize | 27.913 | 27.629 | 0.144 | 0.052 | 3/6 |
+
+The JIT drag draw saving of 0.53 ms is close to the 0.57 ms isolated repaint saving. The full-window signal is less consistent. JIT drag latency ranged from 2.09 ms faster to 3.99 ms slower across pairs. JIT resize varied even more, from 4.89 ms faster to 7.41 ms slower, so the 1.57 ms median saving cannot be attributed to the button alone. Interpreter draws changed by only 0.02–0.05 ms at the paired median, leaving its isolated 0.59 ms repaint saving unresolved at window scale. Neither engine showed a consistent reduction in dispatch-to-draw-end p95.
+
+Each before and after time is the median of six launch medians. Paired saving is the median of the six differences (before minus after). The last column counts pairs with a shorter dispatch-to-draw-end time after the change. Every window verified the rendered sun position, coordinate label, button state colors and reset after resizing. [Per-launch medians and p95s](../../benchmarks/execution/neo-ui/reset-button-full-window-macos-arm64.csv).
+
+To reproduce, build the window with `python3 run.py --compare-engines ../../target/release` from the sample directory at each revision, using the same SDK and release runtime. Save each `build/BenchmarkManaged.dll`. From the updated sample directory, run the two assemblies against that directory's host libraries with a fresh output filename.
+
+```sh
+python3 button-benchmark/compare_windows.py /path/to/before/BenchmarkManaged.dll /path/to/after/BenchmarkManaged.dll ../../target/release build/window-comparison.csv
+```
+
 ## Drawing context overhead
 
 Run `python3 run.py --compare-engines ../../target/release --render-cost` from this folder. Both paths draw the same 672 × 252 board at 1× into CPU surfaces using the same Raven loop, colors, clip and Skia primitives. One path binds fills directly to native imports. The other goes through the framework's DrawingSurface and scoped context. Each run warms both paths, compares every pixel, and checks known sun and background colors before timing.
