@@ -33,8 +33,16 @@ try
         if (method.DeclaringType is not null || !method.IsStatic || method.IsAbstract || method.IsGenericMethodDefinition ||
             method.Accessibility is not (MetadataAccessibility.Public or MetadataAccessibility.Assembly))
             throw new InvalidDataException(name + ": benchmarks require accessible nongeneric module functions");
-        if (method.ReturnType is not PrimitiveTypeInfo { Kind: PrimitiveType.Int32 })
-            throw new InvalidDataException(name + ": benchmarks require int (the worker correctness token)");
+        var resultType = method.ReturnType;
+        var registration = "Add";
+        if (resultType is ConstructedTypeInfo task && task.Definition.FullName == "System.Concurrency.Tasks.Task`1" &&
+            ReferenceEquals(task.Definition.Module.Assembly, runtime))
+        {
+            resultType = task.TypeArguments.Single();
+            registration = "AddAsync";
+        }
+        if (resultType is not PrimitiveTypeInfo { Kind: PrimitiveType.Int32 })
+            throw new InvalidDataException(name + ": benchmarks require int or Task<int> (the worker correctness token)");
         var arguments = matches[0].GetArguments();
         var description = name;
         if (arguments.Count == 1)
@@ -74,7 +82,7 @@ try
             var rowId = id + row.Suffix;
             var display = description + row.Suffix;
             var callback = row.Suffix.Length == 0 ? reference : "() => " + reference + "(" + row.Callback + ")";
-            string Registration(string suffix) => "suite.Add(" + Quote(rowName) + suffix + ", " + callback + labels.Arguments(testing: false) + ")";
+            string Registration(string suffix) => "suite." + registration + "(" + Quote(rowName) + suffix + ", " + callback + labels.Arguments(testing: false) + ")";
             var code = row.Provider is null ? "    " + Registration("") + "\n" :
                 "    if true {\n        let rows = " + row.ProviderReference + "()\n" +
                 "        if rows.Length == 0 { Panic(\"Data source returned no rows\") }\n" +

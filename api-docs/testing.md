@@ -231,6 +231,8 @@ this change does not introduce a new identity format.
 ### Async tests and per-case fixtures
 
 Apply `[Test]` to a module function returning `Task<Result<unit, TestFailure>>`.
+Generated registrations bind each test directly, including async methods and data rows.
+Metadata discovery can supply the same typed registrations at build time.
 Register the suite with `RegisterDiscoveredTests(suite)` and return
 `await TestRunner.RunAsync(suite, arguments)` from async Main. A mixed suite
 can contain synchronous and asynchronous cases. ID, name and category filters

@@ -13,7 +13,7 @@
       "runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/PostgresDatabase.rvn": "078a8e58b23a15a2ce51337ed15ca58aed26e99f"
     }
   },
-  "sha256": "3ff04927226f837568b917a0d69089ab0f1ddd77a5dc1a5e3c493389b5f0037f",
+  "sha256": "8dd6103a7b71bef74a423a17b3b719ad427e808c23fbb9d57da0e7587628fe38",
   "librarySourceRevision": "System.Runtime source tree f2ab28f89010a1b912053c79fde34ec5ad6187de",
   "compilerRevision": "Mixed native inputs. See libraryArtifacts and inputBundles.",
   "libraryBuildEvidence": {
@@ -48,7 +48,7 @@
     "Neo.Humanizer.dll": "781f0a272e7010cc9e0d8a378153326a33264302b4879ad7e332d4b88dbb06e9",
     "System.runtime.neox": "0c72a8656e7158d6bb2f31c0b019d8747dd61a6c4127b278155e104de437769b",
     "Neo.Testing.dll": "1b16e0465db00fc0468298333a71d8e28417deed4b191a9ae722cdd4e376e45d",
-    "Neo.Benchmarking.dll": "6412ebf735a661abb29d17cd647fcab5dd775d93f883bbac104d7ebc22da3cfc"
+    "Neo.Benchmarking.dll": "2cb8d225b75ff2a90bbea7429fce54621d65e98cf80f13cde8690d8e796d933c"
   },
   "renderingEvidence": {
     "normalized-sidecars.json": "44abb3a22c25fd2b14d9ee8563a109efb9cd2d87c45bc540a2d1206d2f30ba2d",
@@ -143,6 +143,17 @@
       ],
       "sourceRevision": "73e4eb4a45c4c728132ee88e68ae42e52450e0c7",
       "sourcePath": "tools/testing/Neo.Testing/Neo/Testing",
+      "compilerEntryAssemblySha256": "4fccd56c069ce33b8397b016ef348a293fc8066f2b7a118800ef9bee3f1e845c",
+      "renderer": "Preview 26 SDK RavenDoc"
+    },
+    {
+      "artifacts": [
+        "Neo.Benchmarking.dll"
+      ],
+      "sources": {
+        "benchmarks/framework/Worker.rvn": "c69f9a9ada4f0ff34afb02385b14dd548c720e6e923eaa148870a7c65669120f",
+        "benchmarks/framework/BenchmarkAttribute.rvn": "5d78c4562ed14603ff90fcbda3f3693a71997a1bcc891835121baf1e2b506974"
+      },
       "compilerEntryAssemblySha256": "4fccd56c069ce33b8397b016ef348a293fc8066f2b7a118800ef9bee3f1e845c",
       "renderer": "Preview 26 SDK RavenDoc"
     }

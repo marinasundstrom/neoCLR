@@ -40,10 +40,13 @@ public sealed class BenchmarkGenerator : ISourceGenerator
         {
             try
             {
+                var asyncResult = method.ReturnType is NamedTypeSymbol task && task.Name == "Task" &&
+                    Namespace(task.ContainingNamespace) == "System.Concurrency.Tasks" &&
+                    task.TypeArguments is [{ SpecialType: SpecialType.System_Int32 }];
                 if (node is not FunctionStatementSyntax || node.Parent is not GlobalStatementSyntax ||
-                    !IsAccessibleFunction(method) || method.ReturnType.SpecialType != SpecialType.System_Int32)
-                    throw new InvalidDataException("Expected an accessible nongeneric module function returning int");
-                Register(method, functions, registrations);
+                    !IsAccessibleFunction(method) || (!asyncResult && method.ReturnType.SpecialType != SpecialType.System_Int32))
+                    throw new InvalidDataException("Expected an accessible nongeneric module function returning int or Task<int>");
+                Register(method, functions, registrations, asyncResult ? "AddAsync" : "Add");
             }
             catch (InvalidDataException error)
             {
@@ -58,7 +61,7 @@ public sealed class BenchmarkGenerator : ISourceGenerator
         context.AddSource("BenchmarkRegistry.rvn", source.AppendLine("}").ToString());
     }
 
-    private static void Register(MethodSymbol method, List<MethodSymbol> functions, SortedDictionary<string, string> registrations)
+    private static void Register(MethodSymbol method, List<MethodSymbol> functions, SortedDictionary<string, string> registrations, string registration)
     {
         var scope = Namespace(method.ContainingNamespace);
         var name = QualifiedName(method);
@@ -82,7 +85,7 @@ public sealed class BenchmarkGenerator : ISourceGenerator
         {
             if (method.Parameters.Length != 0)
                 throw new InvalidDataException("Parameterized benchmarks require Arguments or ArgumentsSource");
-            Add(name, $"    suite.Add({RavenNames.StringLiteral(name)}, {reference}{labelArguments})");
+            Add(name, $"    suite.{registration}({RavenNames.StringLiteral(name)}, {reference}{labelArguments})");
         }
         foreach (var row in rows)
         {
@@ -105,7 +108,7 @@ public sealed class BenchmarkGenerator : ISourceGenerator
                 }
                 var selector = name + "(" + string.Join(", ", values.Select(v => JsonSerializer.Serialize(v.Value))) + ")";
                 var literals = string.Join(", ", values.Select(v => v.Value is string s ? RavenNames.StringLiteral(s) : JsonSerializer.Serialize(v.Value)));
-                Add(selector, $"    suite.Add({RavenNames.StringLiteral(selector)}, () => {reference}({literals}){labelArguments})");
+                Add(selector, $"    suite.{registration}({RavenNames.StringLiteral(selector)}, () => {reference}({literals}){labelArguments})");
             }
             else
             {
@@ -129,7 +132,7 @@ public sealed class BenchmarkGenerator : ISourceGenerator
                             if rows.Length > 10000 { Panic("Data source exceeded 10000 rows") }
                             for index in 0..rows.Length {
                                 let value = rows[index]
-                                suite.Add({{RavenNames.StringLiteral(selector)}} + "[" + index.ToString() + "]", () => {{reference}}(value){{labelArguments}})
+                                suite.{{registration}}({{RavenNames.StringLiteral(selector)}} + "[" + index.ToString() + "]", () => {{reference}}(value){{labelArguments}})
                             }
                         }
                     """);

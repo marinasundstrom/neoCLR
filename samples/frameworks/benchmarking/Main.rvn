@@ -1,4 +1,5 @@
 import System.*
+import System.Concurrency.Tasks.*
 import Neo.Benchmarking.*
 
 [Category("cpu")]
@@ -12,8 +13,14 @@ func Sum(limit: int) -> int {
     return if total == limit * (limit - 1) / 2 { 1 } else { 0 }
 }
 
-func Main(arguments: string[]) {
+[Benchmark]
+[Category("async")]
+[Arguments(2)]
+func Completed(value: int) -> Task<int> => Task.FromResult(if value == 2 { 1 } else { 0 })
+
+async func Main(arguments: string[]) -> Task<int> {
     let suite = BenchmarkSuite()
     RegisterDiscoveredBenchmarks(suite)
-    suite.Run(arguments)
+    await suite.RunAsync(arguments)
+    return 0
 }

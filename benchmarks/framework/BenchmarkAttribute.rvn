@@ -2,7 +2,7 @@ module Neo.Benchmarking
 
 import System.*
 
-/// Marks a module function returning the worker correctness token.
+/// Marks a module function returning the worker correctness token as int or Task<int>.
 /// Discovery reads metadata without invoking the function or attribute constructor.
 [AttributeUsage(AttributeTargets.Method)]
 public class BenchmarkAttribute : Attribute {

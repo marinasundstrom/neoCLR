@@ -35,8 +35,7 @@ The host records raw samples, reports median and range, and can display ratios
 to a selected baseline engine. For steady state it calibrates batch size and
 records an empty-loop control. For external batch measurements it uses the
 requested counts. Use categories and key/value traits to select rows before
-timing. Allocation diagnostics, GC counters and async benchmark callbacks
-remain open.
+timing. For async callbacks the steady-state control awaits a completed task.
 
 
 ## Compile a benchmark suite
@@ -129,15 +128,12 @@ unknown selector or changed hashed input fails the run. The runner retains failu
 information rather than turning it into a valid sample. Each case/mode/round gets
 an isolated worker; mode order rotates. Benchmark jobs are not test scheduling jobs.
 
-The current worker is synchronous. Typed-object/collection JSON workloads, internal
-monotonic timing, async operations, lifecycle/reset hooks and diagnostics remain
-incremental work. Migrate workloads as needed. Existing timings are exploratory;
-functional framework checks do not establish performance rankings.
+An asynchronous benchmark returns `Task<int>` with success token `1`. Call
+`RegisterDiscoveredBenchmarks(suite)` and `await suite.RunAsync(arguments)`.
+Synchronous and asynchronous benchmarks can share a suite. Each sample waits
+for the full operation and checks its result. The host can also time entire
+processes and fixed batches through the existing worker protocol.
 
-The [scheduler baseline](../../benchmarks/scheduler/README.md) uses a dedicated async
-worker over the same external protocol. General async attribute discovery/lifecycle
-support is still unimplemented; this worker does not change the synchronous API.
-
-The scheduler preparation adapter also accepts `--registrations` for the
-[direct versus captured continuation comparison](../../benchmarks/scheduler/registrations.md).
-It uses two dedicated async cases in one assembly, without expanding attribute APIs.
+The [scheduler workloads](../../benchmarks/scheduler/README.md) measure completed
+and pending awaits and direct versus captured registrations. The
+[PostgreSQL workloads](../../benchmarks/postgresql/README.md) use a live external server.

@@ -9,7 +9,7 @@ The [Neo.Benchmarking API](/docs/api/Neo/Benchmarking/) provides benchmark attri
 The discovery attributes derive from `System.Attribute` and target methods.
 
 - `BenchmarkAttribute()` or `BenchmarkAttribute(description: string)` marks an
-  accessible nongeneric module function returning the `int` correctness token.
+  accessible nongeneric module function returning `int` or `Task<int>`. In either case the success token is `1`.
   `Description: string { get; set; }` defaults to empty. Named Description is
   supported. The marker may occur once; it does not alter the qualified selector.
 - Repeatable `ArgumentsAttribute` supplies one complete row per annotation.
@@ -35,6 +35,18 @@ sources or benchmark bodies. Invalid signatures/data and duplicate rows fail and
 remove stale outputs. Source templates are marked `dynamic: true` in the inventory.
 Runtime registration calls sources once, capturing each input for reuse during
 warmup and measurement. Mutable workloads must account for this reuse. `SetLifecycle` supplies per-worker setup and validation.
+
+The generator emits typed function references or typed calls for argument rows.
+The suite selects a registered callback by name and invokes it directly. Metadata
+discovery is an optional build-time registration path with the same invocation semantics.
+
+For an asynchronous or mixed suite, register once and `await suite.RunAsync(arguments)`
+from async Main. Manual registration uses `AddAsync(name, operation)`, optionally
+followed by categories and traits. Each warmup, calibration and measured operation
+finishes before the next starts. A cancelled task, fault or non-1 token fails the worker.
+In steady-state mode the reported overhead comes from awaiting a completed control
+task. Elapsed time includes suspension and resumption. Synchronous cases in mixed
+suites use their ordinary synchronous measurement loop.
 
 The public `BenchmarkSuite.Add(name: string, operation: () -> int)`
 registers a unique nonempty selector and callback. Each invocation must return `1`;

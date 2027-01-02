@@ -29,6 +29,13 @@ def verify(sdk):
                                     capture_output=True, timeout=240)
             if result.returncode or not result.stdout.rstrip().endswith(expected):
                 raise RuntimeError(result.stdout + result.stderr)
+            if kind == 'benchmarking':
+                asynchronous = subprocess.run([runtime, 'run', project / 'bin/neoclr/Example.dll',
+                                               '--execution', 'interpreter', '--', 'Completed(2)', '1', '2'],
+                                              cwd=project, env=env, text=True, capture_output=True, timeout=240)
+                if asynchronous.returncode or asynchronous.stdout.splitlines() != [
+                        'NEOBENCH/1 READY', 'NEOBENCH/1 BEGIN', 'NEOBENCH/1 END', '2']:
+                    raise RuntimeError(asynchronous.stdout + asynchronous.stderr)
             print(f'Passed installed {kind} example')
 
 

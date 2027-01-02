@@ -62,9 +62,8 @@ identify the historical script before this transport extraction.
 ## Attribute-driven function discovery
 
 `BenchmarkAttribute` marks accessible nongeneric module functions.
-Classes are not required. The current worker requires `int` with success token `1`;
-other return types and async functions remain unsupported, rather than silently
-omitted. For example, from the executable discovery sample:
+Classes are not required. A worker accepts `int` and `Task<int>` with success token `1`. Select
+`RunAsync` when the suite contains asynchronous cases. For example, from the executable discovery sample:
 
 ```raven
 [Benchmark]
@@ -120,7 +119,7 @@ stale registry/inventory outputs. Generated adapters currently require plain ASC
 Raven identifiers. The worker and attributes ship together in Neo.Benchmarking.
 
 Compared with BenchmarkDotNet's method attributes, module functions avoid compulsory
-fixture classes. This first contract has narrower return/setup/async support and
+fixture classes. This first contract has narrower return and setup support and
 uses generated direct calls instead of runtime reflective invocation. Those are
 current implementation limits, not permanent API choices.
 

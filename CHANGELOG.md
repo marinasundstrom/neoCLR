@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Discover Task<int> benchmarks with typed dispatch, await each operation and report calibrated asynchronous timings with a completed-task control.
+
 - Measure the DOM option-edit experiment with Neo.Benchmarking and preserve the separate allocation and retained-heap controls.
 
 - Refresh the compiled Neo.Testing API reference with assertion kinds, failure data and assertion overloads.
