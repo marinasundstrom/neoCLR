@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Migrate child process lifecycle checks to Neo.Testing and retain the independent stream, signal and exit-status checks. The host validator can select closed-jit for its process binding.
+
 - Migrate file logging and reload contracts to Neo.Testing.
 
 - Migrate standalone UI property checks into the discovered control suite.
