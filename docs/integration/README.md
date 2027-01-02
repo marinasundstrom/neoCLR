@@ -44,6 +44,20 @@ In a separate eight-second sample during JIT execution of that case, 1,288 of 1,
 
 A discovery-only control used the same prebuilt Shipping worker for four fresh local launches, in JIT, interpreter, interpreter, JIT order. Append `-- --list` to the direct worker invocation. All four printed the same five IDs and names. The JIT took 4.75 s and 4.50 s wall time and the interpreter took 7.09 s and 6.83 s. This includes host launch, load checks, managed entry, registration and listing. No test bodies ran. The worker SHA-256 was `55d8a6c9925343f5c6e2e00218ea99ad200d3ec88af81b924f3ad8a605d5bd60`.
 
+### What makes the Shipping test worker rebuild?
+
+On macOS ARM64, Raven `41b4d9216` built `test/ShippingQuoteTests.rvnproj` directly in serial compiler processes. The table measures wall time from starting the compiler to its exit. JIT worker startup and test execution were timed separately above.
+
+| Discovery input | Suite entry | Build elapsed | Observed DLL behavior |
+| --- | --- | --- | --- |
+| Live generator | Same authored file twice | 8.12 s, 7.98 s | Rewritten both times, identical SHA-256 |
+| Committed registry | Same authored file | 8.21 s initial, 4.03 s and 4.15 s on repeat | Both repeats preserved SHA-256 and modification time |
+| Committed registry | Identical file contents at two successive new paths | 8.05 s, 7.61 s | Rewritten each time |
+
+To reproduce in a disposable Shipping checkout, point `NeoClrBundleRoot` to the installed SDK and run `dotnet "$NeoClrBundleRoot/sdk/tools/rvnc/rvnc.dll" neoclr --project test/ShippingQuoteTests.rvnproj`. For the registry control, set `NeoClrTestRegistry` to the absolute path of `test/runner/TomlRegistry.rvn`. For the entry-path control, set `NeoSuiteEntryPoint` to a new copy of `test/runner/Main.rvn` before each build. Compare worker inventories with `neoclr run test/bin/neoclr/ShippingQuoteTests.dll --execution jit -- --list`.
+
+Both registries initially listed the same five tests. After adding a sixth attributed test, the committed registry still listed five even though the DLL rebuilt. Live discovery listed all six. This exposes two independent requirements for safe automatic reuse: a stable generated entry path and evidence that the generator would produce the same registrations and diagnostics. A fixed registry alone can silently omit tests. The roughly four seconds remaining on a receipt hit include starting the compiler and checking inputs.
+
 ## Qualify the SDK editor
 
 Run `bash scripts/check-shipping-editor.sh /path/to/sdk` with VS Code on PATH after extracting a candidate SDK. The check installs the packaged Raven extension into a fresh profile, checks Shipping’s mixed project layout and creates a TOML-only app using the installed `neo init --tests`.
