@@ -96,6 +96,34 @@ func `Raven carriers expose their case and custom failures keep their text`() ->
     return CheckFailure(Failure(TestFailure("custom", "wanted", "found")), AssertionKind.Custom, "Custom", "wanted", "found")
 }
 
+[Test]
+func `Reference comparisons preserve identity including null references`() -> Result<unit, TestFailure> {
+    let first = TestFailure("same text", "", "")
+    let second = TestFailure("same text", "", "")
+    Assert.Same(first, first)?
+    Assert.Same(null, null)?
+    Assert.NotSame(first, second)?
+    Assert.NotSame(first, null)?
+    CheckFailure(Assert.NotSame(first, first), AssertionKind.NotSame, "NotSame", "different references", "same reference")?
+    let Failure(error) = Assert.Same(first, second) else { return Failure(TestFailure("Expected distinct objects", "", "")) }
+    let AssertionData.References(left, right) = error.Data else { return Failure(TestFailure("Missing references", "", "")) }
+    Assert.Same(first, left)?
+    return Assert.Same(second, right)
+}
+
+[Test]
+func `Floating point comparisons use a finite inclusive absolute tolerance`() -> Result<unit, TestFailure> {
+    Assert.ApproximatelyEqual(1.0, 1.25, 0.25)?
+    Assert.ApproximatelyEqual(1.25, 1.0, 0.25)?
+    Assert.ApproximatelyEqual(Double.PositiveInfinity, Double.PositiveInfinity, 0.0)?
+    Assert.IsFailure(Assert.ApproximatelyEqual(1.0, 1.0, -0.5))?
+    Assert.IsFailure(Assert.ApproximatelyEqual(1.0, 1.0, Double.PositiveInfinity))?
+    Assert.IsFailure(Assert.ApproximatelyEqual(Double.NaN, Double.NaN, 0.0))?
+    let Failure(error) = Assert.ApproximatelyEqual(1.0, 1.5, 0.25) else { return Failure(TestFailure("Expected tolerance failure", "", "")) }
+    let AssertionData.FloatingPoint(left, right, tolerance) = error.Data else { return Failure(TestFailure("Missing floating point data", "", "")) }
+    return Assert.True(left == 1.0 && right == 1.5 && tolerance == 0.25, "Original operands and tolerance")
+}
+
 func Main(arguments: string[]) -> int {
     let suite = TestSuite()
     RegisterDiscoveredTests(suite)

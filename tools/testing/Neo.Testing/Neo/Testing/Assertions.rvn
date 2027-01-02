@@ -4,7 +4,7 @@ import System.*
 import System.Optional.*
 import System.Result.*
 
-public enum AssertionKind { Custom, True, False, Equal, NotEqual, Contains, DoesNotContain, SequenceEqual, InRange, Empty, Single, IsSome, IsNone, IsOk, IsFailure }
+public enum AssertionKind { Custom, True, False, Equal, NotEqual, Contains, DoesNotContain, SequenceEqual, InRange, Empty, Single, IsSome, IsNone, IsOk, IsFailure, Same, NotSame, ApproximatelyEqual }
 
 /// Operands at the time the assertion failed. Byte differences retain no mutable arrays.
 public union AssertionData {
@@ -12,6 +12,8 @@ public union AssertionData {
     case Integers(expected: int, actual: int)
     case Longs(expected: long, actual: long)
     case Strings(expected: string, actual: string)
+    case References(expected: Object?, actual: Object?)
+    case FloatingPoint(expected: double, actual: double, tolerance: double)
     case Range(minimum: long, maximum: long, actual: long)
     case Cases(expected: string, actual: string)
     case SequenceLengths(expected: int, actual: int)
@@ -57,6 +59,9 @@ public class TestFailure {
         AssertionKind.IsNone => "IsNone"
         AssertionKind.IsOk => "IsOk"
         AssertionKind.IsFailure => "IsFailure"
+        AssertionKind.Same => "Same"
+        AssertionKind.NotSame => "NotSame"
+        AssertionKind.ApproximatelyEqual => "ApproximatelyEqual"
         _ => "Custom"
     }
 }
@@ -194,5 +199,37 @@ public static class Assert {
     static func IsFailure<T, E>(value: Result<T, E>) -> Result<unit, TestFailure> {
         if value is Failure(_) { return Ok(()) }
         return WrongCase(AssertionKind.IsFailure, "Failure", "Ok")
+    }
+
+    static func Same(expected: Object?, actual: Object?) -> Result<unit, TestFailure> {
+        if Object.ReferenceEquals(expected, actual) { return Ok(()) }
+        return Failure(TestFailure(AssertionKind.Same, AssertionData.References(expected, actual),
+            "Expected the same object reference", "same reference", "different references"))
+    }
+
+    static func NotSame(unexpected: Object?, actual: Object?) -> Result<unit, TestFailure> {
+        if !Object.ReferenceEquals(unexpected, actual) { return Ok(()) }
+        return Failure(TestFailure(AssertionKind.NotSame, AssertionData.References(unexpected, actual),
+            "Expected distinct object references", "different references", "same reference"))
+    }
+
+    static func ApproximatelyEqual(expected: double, actual: double, tolerance: double) -> Result<unit, TestFailure> {
+        let validTolerance = Double.IsFinite(tolerance) && tolerance >= 0.0
+        if validTolerance {
+            if expected == actual { return Ok(()) }
+            if Double.IsFinite(expected) && Double.IsFinite(actual) {
+                let difference = if expected >= actual { expected - actual } else { actual - expected }
+                if difference <= tolerance { return Ok(()) }
+            }
+        }
+        let wanted = expected.ToString()
+        let found = actual.ToString()
+        let message = if validTolerance {
+            "Expected " + wanted + " within " + tolerance.ToString() + ", actual " + found
+        } else {
+            "Expected a finite nonnegative absolute tolerance, actual " + tolerance.ToString()
+        }
+        return Failure(TestFailure(AssertionKind.ApproximatelyEqual, AssertionData.FloatingPoint(expected, actual, tolerance),
+            message, wanted, found))
     }
 }

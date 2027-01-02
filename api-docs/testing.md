@@ -103,6 +103,8 @@ The runner exposes the following APIs.
 - `Assert.SequenceEqual(expected, actual)` compares two byte arrays in order. A failure
   identifies a length difference or the first mismatching index. Expected and Actual
   contain the lengths or decimal byte values.
+- `Assert.Same(expected, actual)` and `Assert.NotSame(unexpected, actual)` compare object identity, including null references.
+- `Assert.ApproximatelyEqual(expected, actual, tolerance)` accepts doubles and an inclusive, finite, nonnegative absolute tolerance. Equal infinities pass. Any NaN operand fails.
 - `Assert.InRange(actual, minimum, maximum)` checks inclusive 64-bit integer bounds.
   An inverted range fails with both supplied bounds.
 - `Assert.Empty(items)` and `Assert.Single(items)` check the length of a Raven array.
@@ -125,6 +127,8 @@ of the values under test.
 | --- | --- |
 | Boolean condition or scalar comparison | `Booleans`, `Integers`, `Longs` or `Strings` with both original operands |
 | Ordinal substring check | `Strings(substring, actualText)` |
+| Object identity | `References(expected, actual)` retains both references |
+| Floating-point proximity | `FloatingPoint(expected, actual, tolerance)` |
 | Inclusive range | `Range(minimum, maximum, actual)` |
 | Array count or unequal sequence lengths | `SequenceLengths(expected, actual)` |
 | Equal-length byte arrays | `ByteMismatch(length, index, expected, actual)` for the first difference |
