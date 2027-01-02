@@ -95,11 +95,48 @@ The runner exposes the following APIs.
   is 0 for successful runs, 1 for test failures, and 2 for configuration errors.
 - `TestOutcome` has Passed, Failed(TestFailure) and Skipped(string) cases.
   `TestExecution` carries Id, Name and Outcome.
-- `Assert.Equal` supports int and string; `Assert.True` accepts a Boolean and a
-  message. Both return `Result<unit, TestFailure>`. Propagate or return failures.
-  TestFailure has Message, Expected and Actual string properties.
+- `Assert.True(condition, message)` and `Assert.False(condition, message)` check Boolean conditions.
+- `Assert.Equal(expected, actual)` and `Assert.NotEqual(unexpected, actual)` accept
+  `bool`, `int`, `long` and `string` values.
+- `Assert.Contains(substring, actual)` and `Assert.DoesNotContain(substring, actual)`
+  use ordinal, case-sensitive string matching.
+- `Assert.SequenceEqual(expected, actual)` compares two byte arrays in order. A failure
+  identifies a length difference or the first mismatching index. Expected and Actual
+  contain the lengths or decimal byte values.
+- `Assert.InRange(actual, minimum, maximum)` checks inclusive 64-bit integer bounds.
+  An inverted range fails with both supplied bounds.
+- `Assert.Empty(items)` and `Assert.Single(items)` check the length of a Raven array.
+- `Assert.IsSome(value)` and `Assert.IsNone(value)` check an `Optional<T>`.
+  `Assert.IsOk(value)` and `Assert.IsFailure(value)` check a `Result<T, E>`.
+  Use a Raven case pattern when the test also needs to inspect a payload.
+- Assertions return `Result<unit, TestFailure>`. Use `?` or return the result to
+  propagate a failure. `TestFailure` provides Message, Expected and Actual strings.
 - `ConsoleReporter.Write(report)` writes human-readable results. Its text is not a
   versioned machine protocol.
+
+### Assertion failure data
+
+A failed assertion returns `Failure(TestFailure)`. The suite stores that value in
+`TestOutcome.Failed`. Read `failure.Kind` to identify the assertion and pattern-match
+`failure.Data` to retrieve its operands. The runner does no reflection or serialization
+of the values under test.
+
+| Assertion | `AssertionData` on failure |
+| --- | --- |
+| Boolean condition or scalar comparison | `Booleans`, `Integers`, `Longs` or `Strings` with both original operands |
+| Ordinal substring check | `Strings(substring, actualText)` |
+| Inclusive range | `Range(minimum, maximum, actual)` |
+| Array count or unequal sequence lengths | `SequenceLengths(expected, actual)` |
+| Equal-length byte arrays | `ByteMismatch(length, index, expected, actual)` for the first difference |
+| Optional or Result case check | `Cases(expected, actual)` with the Raven case names |
+| Custom failure | `Strings(expected, actual)` supplied to the constructor |
+
+For `NotEqual`, the first operand holds the disallowed value. A byte mismatch keeps
+a snapshot of the differing bytes even if the caller later mutates the arrays.
+Existing fixtures can construct `TestFailure(message, expected, actual)`; these
+failures have kind `Custom`. The console uses `Message`. JUnit writes
+`AssertionName` as the failure's `type`, with the expected and actual display values
+in the failure body.
 
 Test IDs use length-prefixed assembly name, logical module name and qualified
 function name followed by `()`. IDs are scoped to the selected assembly; descriptions,

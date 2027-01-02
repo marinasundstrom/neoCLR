@@ -1,0 +1,103 @@
+module Neo.Testing.Tests
+
+import Neo.Testing.*
+import System.*
+import System.Optional.*
+import System.Result.*
+
+func CheckFailure(outcome: Result<unit, TestFailure>, kind: AssertionKind, name: string, expected: string, actual: string) -> Result<unit, TestFailure> {
+    let Failure(error) = outcome else { return Failure(TestFailure("Expected a failed assertion", name, "success")) }
+    Assert.True(error.Kind == kind, "Assertion kind changed")?
+    Assert.Equal(name, error.AssertionName)?
+    Assert.Equal(expected, error.Expected)?
+    return Assert.Equal(actual, error.Actual)
+}
+
+[Test]
+func `Scalar comparisons preserve types and both operands`() -> Result<unit, TestFailure> {
+    Assert.True(true, "truth")?
+    Assert.False(false, "falsehood")?
+    Assert.Equal(true, true)?
+    Assert.Equal(5000000000L, 5000000000L)?
+    Assert.NotEqual(false, true)?
+    Assert.NotEqual(0, 1)?
+    Assert.NotEqual(0L, 5000000000L)?
+    Assert.NotEqual("A", "a")?
+    CheckFailure(Assert.True(false, "truth"), AssertionKind.True, "True", "true", "false")?
+    CheckFailure(Assert.False(true, "falsehood"), AssertionKind.False, "False", "false", "true")?
+    CheckFailure(Assert.Equal(true, false), AssertionKind.Equal, "Equal", "true", "false")?
+    let Failure(integers) = Assert.NotEqual(7, 7) else { return Failure(TestFailure("Expected equal integers to fail", "", "")) }
+    let AssertionData.Integers(disallowed, present) = integers.Data else { return Failure(TestFailure("Lost integer operands", "", "")) }
+    Assert.Equal(7, disallowed)?
+    Assert.Equal(7, present)?
+    CheckFailure(Assert.NotEqual("A", "A"), AssertionKind.NotEqual, "NotEqual", "different from A", "A")?
+    let Failure(error) = Assert.Equal(5000000000L, -2L) else { return Failure(TestFailure("Expected long mismatch", "", "")) }
+    let AssertionData.Longs(wanted, found) = error.Data else { return Failure(TestFailure("Lost long operands", "", "")) }
+    Assert.Equal(5000000000L, wanted)?
+    return Assert.Equal(-2L, found)
+}
+
+[Test]
+func `Text checks use ordinal matching and retain the search text`() -> Result<unit, TestFailure> {
+    Assert.Contains("茶", "Café 茶")?
+    Assert.DoesNotContain("café", "Café 茶")?
+    CheckFailure(Assert.Contains("x", "茶"), AssertionKind.Contains, "Contains", "x", "茶")?
+    let Failure(missing) = Assert.Contains("x", "茶") else { return Failure(TestFailure("Missing substring check passed", "", "")) }
+    let AssertionData.Strings(search, text) = missing.Data else { return Failure(TestFailure("Lost text operands", "", "")) }
+    Assert.Equal("x", search)?
+    Assert.Equal("茶", text)?
+    return CheckFailure(Assert.DoesNotContain("茶", "Café 茶"), AssertionKind.DoesNotContain, "DoesNotContain", "without '茶'", "Café 茶")
+}
+
+[Test]
+func `Byte comparisons report lengths or the first mismatching index`() -> Result<unit, TestFailure> {
+    let expected: byte[] = [1, 255, 2]
+    let actual: byte[] = [1, 128, 9]
+    let empty: byte[] = []
+    Assert.SequenceEqual(expected, expected)?
+    Assert.SequenceEqual(empty, empty)?
+    CheckFailure(Assert.SequenceEqual(expected, empty), AssertionKind.SequenceEqual, "SequenceEqual", "3", "0")?
+    let Failure(error) = Assert.SequenceEqual(expected, actual) else { return Failure(TestFailure("Missing byte mismatch", "", "")) }
+    actual[1] = 0
+    let AssertionData.ByteMismatch(length, index, wanted, found) = error.Data else { return Failure(TestFailure("Lost byte mismatch", "", "")) }
+    Assert.Equal(3, length)?
+    Assert.Equal(1, index)?
+    Assert.Equal(255, (int)wanted)?
+    return Assert.Equal(128, (int)found)
+}
+
+[Test]
+func `Range endpoints and array counts are inclusive and exact`() -> Result<unit, TestFailure> {
+    let none: string[] = []
+    let one: string[] = ["one"]
+    Assert.Empty(none)?
+    Assert.Single(one)?
+    CheckFailure(Assert.Empty(one), AssertionKind.Empty, "Empty", "0", "1")?
+    CheckFailure(Assert.Single(none), AssertionKind.Single, "Single", "1", "0")?
+    Assert.InRange(-5L, -5L, 7L)?
+    Assert.InRange(7L, -5L, 7L)?
+    return CheckFailure(Assert.InRange(8L, -5L, 7L), AssertionKind.InRange, "InRange", "[-5, 7]", "8")
+}
+
+[Test]
+func `Raven carriers expose their case and custom failures keep their text`() -> Result<unit, TestFailure> {
+    let some: Optional<int> = Some(3)
+    let none: Optional<int> = None
+    let ok: Result<int, string> = Ok(3)
+    let failed: Result<int, string> = Failure("bad input")
+    Assert.IsSome(some)?
+    Assert.IsNone(none)?
+    Assert.IsOk(ok)?
+    Assert.IsFailure(failed)?
+    CheckFailure(Assert.IsNone(some), AssertionKind.IsNone, "IsNone", "None", "Some")?
+    CheckFailure(Assert.IsSome(none), AssertionKind.IsSome, "IsSome", "Some", "None")?
+    CheckFailure(Assert.IsOk(failed), AssertionKind.IsOk, "IsOk", "Ok", "Failure")?
+    CheckFailure(Assert.IsFailure(ok), AssertionKind.IsFailure, "IsFailure", "Failure", "Ok")?
+    return CheckFailure(Failure(TestFailure("custom", "wanted", "found")), AssertionKind.Custom, "Custom", "wanted", "found")
+}
+
+func Main(arguments: string[]) -> int {
+    let suite = TestSuite()
+    RegisterDiscoveredTests(suite)
+    return TestRunner.Run(suite, arguments)
+}

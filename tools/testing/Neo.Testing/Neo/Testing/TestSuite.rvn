@@ -451,7 +451,7 @@ public static class JUnitReporter {
             match item.Outcome {
                 TestOutcome.Passed => ()
                 TestOutcome.Skipped(let reason) => xml += "<skipped message=\"" + JUnitReporter.Escape(reason) + "\"/>"
-                TestOutcome.Failed(let failure) => xml += "<failure message=\"" + JUnitReporter.Escape(failure.Message) + "\">Expected: " + JUnitReporter.Escape(failure.Expected) + "\nActual: " + JUnitReporter.Escape(failure.Actual) + "</failure>"
+                TestOutcome.Failed(let failure) => xml += "<failure type=\"" + failure.AssertionName + "\" message=\"" + JUnitReporter.Escape(failure.Message) + "\">Expected: " + JUnitReporter.Escape(failure.Expected) + "\nActual: " + JUnitReporter.Escape(failure.Actual) + "</failure>"
             }
             xml += "</testcase>\n"
         }
