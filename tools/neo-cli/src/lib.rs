@@ -8,6 +8,7 @@ use std::{
 const USAGE: &str = "Usage:
   neo [--sdk <directory>] <command>
   neo --version
+  neo init [--name <project-name>] [--version <project-version>] [--tests] [--interactive]
   neo sdk info
   neo sdk use <directory>
   neo self update [--version X.Y.Z]
@@ -157,6 +158,12 @@ fn run(version: &str) -> Result<i32, String> {
     if first == "--version" || first == "-V" {
         println!("neo {}", version);
         return Ok(0);
+    }
+    if first == "init" {
+        let mut command = python();
+        command.arg("-c").arg(include_str!("init.py")).args(args);
+        return invoke(command)
+            .map_err(|e| format!("Cannot start Python 3 for project setup: {e}"));
     }
     if first == "self" {
         let mut command = python();

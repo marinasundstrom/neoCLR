@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Added `neo init` to create a runnable app in the current folder. Use `--interactive` to choose the project name and version, then whether to add a test, or pass `--name`, `--version` and `--tests` in scripts. Existing files are preserved.
+
 - Clarify the .NET prerequisites for the Preview 26 Raven compiler and VS Code language server, and the runtime requirements for managed and native deployments.
 
 - Added `neo sdk info` to report the selected SDK directory and selection rule. The packaged Raven language server honors `NeoClrBundleRoot` and the saved `neo sdk use` selection before looking next to the CLI on PATH. On Windows, the CLI saves ordinary drive and network paths when they resolve to the same canonical directory, allowing MSBuild project imports to load the selected framework. Run `neo sdk use` again to refresh an earlier Windows selection. Reload the VS Code window after switching SDKs.
