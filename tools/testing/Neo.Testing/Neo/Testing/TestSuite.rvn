@@ -314,19 +314,25 @@ public class TestSuite {
 }
 
 public static class ConsoleReporter {
+    private static func Label(text: string, style: string, color: bool) -> string {
+        if color { return "\u001b[" + style + "m" + text + "\u001b[0m" }
+        return text
+    }
+
     static func Write(report: TestRunReport) {
+        let color = Environment.GetEnvironmentVariable("NEO_TEST_COLOR") is Ok(Some("1"))
         if report.Error != "" {
-            Console.WriteLine("ERROR " + report.Error)
+            Console.WriteLine(Label("ERROR", "31", color) + " " + report.Error)
             return
         }
         for test in report.Results {
             match test.Outcome {
-                TestOutcome.Passed => Console.WriteLine("PASS " + test.Name)
-                TestOutcome.Failed(let failure) => Console.WriteLine("FAIL " + test.Name + ": " + failure.Message)
-                TestOutcome.Skipped(let reason) => Console.WriteLine("SKIP " + test.Name + ": " + reason)
+                TestOutcome.Passed => Console.WriteLine(Label("PASS", "32", color) + " " + test.Name)
+                TestOutcome.Failed(let failure) => Console.WriteLine(Label("FAIL", "31", color) + " " + test.Name + ": " + failure.Message)
+                TestOutcome.Skipped(let reason) => Console.WriteLine(Label("SKIP", "33", color) + " " + test.Name + ": " + reason)
             }
         }
-        Console.WriteLine("Tests: " + report.Results.Count.ToString() + ", passed: " + report.Passed.ToString() + ", failed: " + report.Failed.ToString() + ", skipped: " + report.Skipped.ToString())
+        Console.WriteLine(Label("Tests:", "1", color) + " " + report.Results.Count.ToString() + ", passed: " + report.Passed.ToString() + ", failed: " + report.Failed.ToString() + ", skipped: " + report.Skipped.ToString())
     }
 }
 

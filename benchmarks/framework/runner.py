@@ -3,6 +3,8 @@
 import argparse
 import hashlib
 import json
+import os
+import sys
 from pathlib import Path
 import platform
 import statistics
@@ -77,8 +79,14 @@ def selected_inventory(command, mode, cases, category, trait, timeout):
 def write_summary(report, baseline=None):
     metric = report['primaryMetric']['name']
     unit = report['primaryMetric']['unit']
-    print(f'Case | Engine | Median ({unit}) | Min .. Max | Notes' +
-          (f' | Ratio to {baseline}' if baseline else ''))
+    color = (sys.stdout.isatty() and not os.getenv('NO_COLOR') and os.getenv('TERM') != 'dumb'
+             and (os.name != 'nt' or os.getenv('WT_SESSION') or os.getenv('TERM')))
+
+    def style(text, code):
+        return f'\033[{code}m{text}\033[0m' if color and text else text
+
+    heading = f'Case | Engine | Median ({unit}) | Min .. Max | Notes'
+    print(style(heading + (f' | Ratio to {baseline}' if baseline else ''), '1'))
     for case, engines in report['summary'].items():
         for engine, metrics in engines.items():
             value = metrics[metric]
@@ -90,8 +98,10 @@ def write_summary(report, baseline=None):
                    if row['case'] == case and row['mode'] == engine):
                 notes.append('batch <10 ms')
             ratio = f" | {median / engines[baseline][metric]['median']:.3f}" if baseline else ''
-            print(f"{case} | {engine} | {median:.6g} | {value['minimum']:.6g} .. "
-                  f"{value['maximum']:.6g} | {', '.join(notes)}{ratio}")
+            measured = style(f'{median:.6g}', '36')
+            note = style(', '.join(notes), '33')
+            print(f"{case} | {engine} | {measured} | {value['minimum']:.6g} .. "
+                  f"{value['maximum']:.6g} | {note}{ratio}")
 
 
 def run(manifest, output, rounds=None, warmups=None, operations=None, selected=None,

@@ -2,6 +2,8 @@
 
 Use Neo.Benchmarking to measure Raven workloads on neoCLR. Its design follows BenchmarkDotNet’s attributed benchmarks, parameter rows, isolated workers and warmup. The benchmark suite owns registration and correctness checks. The host runner selects engines and records timing samples.
 
+The terminal summary highlights the median in cyan and measurement notes in yellow. Set `NO_COLOR=1` for plain text. Redirected output and JSON reports use their ordinary formats.
+
 ## Components and APIs
 
 | Component | Owner and contract |

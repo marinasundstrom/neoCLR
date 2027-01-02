@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Highlight test outcomes, benchmark medians and measurement warnings in supported terminals. Set `NO_COLOR=1` for plain output. Redirected output and machine-readable reports keep their existing formats.
+
 - Pin the development SDK compiler and editor to Raven `41b4d9216` and document qualification of its up-to-date check for neoCLR project builds and runs. Released SDKs retain their pinned compiler behavior.
 
 - Add `neo sdk doctor` to check the selected SDK, host, compiler, .NET SDKs and class library offline. Missing prerequisites fail the command. Local replacements of selected manifest files produce warnings. Flat Linux and Windows SDKs use the catalog hash in `native-build-kit.json`.

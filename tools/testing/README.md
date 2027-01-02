@@ -5,6 +5,8 @@ It can be referenced as a Neo Framework project or source-included. It has no
 benchmark project dependency. Its API direction follows TUnit; features are added
 when required, without promising full TUnit compatibility.
 
+In a supported terminal, `neo test` shows PASS in green, FAIL in red and SKIP in yellow. Set `NO_COLOR=1` for plain text. Test IDs from `--list`, redirected logs and JUnit files remain plain.
+
 ## Components and APIs
 
 | Component | Owner and contract |

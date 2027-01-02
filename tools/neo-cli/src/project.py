@@ -217,7 +217,15 @@ def main():
             library = build(sdk, app)
         worker = suite_worker(action, framework, sdk, work, suite_files, props, library, suite_project)
     cmd = [str(host), "run", str(worker), "--execution", mode, *budget]
-    if action == "test" or "--list" in forwarded:
+    if action == "test":
+        # The reporter owns the labels. Pass the terminal capability to the worker
+        # without changing its arguments (older SDK workers accept the same command).
+        color = (sys.stdout.isatty() and not os.getenv("NO_COLOR")
+                 and os.getenv("TERM") != "dumb" and "--list" not in forwarded
+                 and (os.name != "nt" or os.getenv("WT_SESSION") or os.getenv("TERM")))
+        env = dict(os.environ, NEO_TEST_COLOR="1" if color else "0")
+        return subprocess.call([*cmd, "--", *forwarded], env=env)
+    if "--list" in forwarded:
         return subprocess.call([*cmd, "--", *forwarded])
     runner = sdk / "sdk/frameworks/benchmark-runner/runner.py"
     if not runner.is_file():
