@@ -42,6 +42,8 @@ A follow-up isolated the longest Shipping case, `shipping.forms`. It submits 22 
 
 In a separate eight-second sample during JIT execution of that case, 1,288 of 1,326 main-thread samples were in the VM execution path. The most frequent leaf symbols included hashing (174 samples), memory copying (125), freeing (99) and small allocations (82). Sampled callers included interface implementation selection, method resolution, generic type checks and live-array accounting. Further measurement should isolate repeated runtime lookups on this same case while preserving its 22 requests and exact results.
 
+A discovery-only control used the same prebuilt Shipping worker for four fresh local launches, in JIT, interpreter, interpreter, JIT order. Append `-- --list` to the direct worker invocation. All four printed the same five IDs and names. The JIT took 4.75 s and 4.50 s wall time and the interpreter took 7.09 s and 6.83 s. This includes host launch, load checks, managed entry, registration and listing. No test bodies ran. The worker SHA-256 was `55d8a6c9925343f5c6e2e00218ea99ad200d3ec88af81b924f3ad8a605d5bd60`.
+
 ## Qualify the SDK editor
 
 Run `bash scripts/check-shipping-editor.sh /path/to/sdk` with VS Code on PATH after extracting a candidate SDK. The check installs the packaged Raven extension into a fresh profile, checks Shipping’s mixed project layout and creates a TOML-only app using the installed `neo init --tests`.
