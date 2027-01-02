@@ -1,6 +1,22 @@
-# Runtime and language reference
+# Runtime and neoIL reference
 
-[Documentation index](../README.md)
+Start with the [neoIL assembler reference](../neoil.md) for instruction behavior and the [metadata format](../metadata-format.md) for how assemblies represent types, members and method bodies. For Raven library types and members, use the [API reference](https://marinasundstrom.github.io/neoCLR/docs/).
+
+## Read or write neoIL
+
+- Look up an [instruction and its stack effect](../neoil.md#instructions), [call signatures and overloads](../neoil.md#call-signatures-and-overloads), or [branch operands](../neoil.md#switch-tables-and-conditional-branches).
+- Follow the [typed verifier](../verification.md) for stack types, local initialization and return contracts. Use the [opcode compatibility policy](../neoil.md#opcode-compatibility-policy) when comparing neoIL with CLI instructions.
+
+## Trace runtime behavior
+
+| Question | Contracts |
+| --- | --- |
+| How does an assembly resolve a call across modules? | [Module references](../module-references.md), [type identity](../type-identities.md), [method identity and binding](../member-identities.md) |
+| What happens when a value is copied, referenced or collected? | [Memory model](../memory-model.md), [managed arrays](../managed-arrays.md), [garbage collection](../garbage-collection.md) |
+| How does a method execute or fail? | [JIT execution](../jit-execution.md), [host invocation](../invocation.md), [terminal faults and stack traces](../stack-traces.md) |
+
+<details>
+<summary>Browse individual topic notes, implementation history and proposals</summary>
 
 - [Initial member accessibility](../accessibility.md)
 - [Addressed access: design history and remaining proposals](../addressed-access.md)
@@ -20,12 +36,10 @@
 - [Inherited methods, virtual dispatch and abstract classes](../class-dispatch.md)
 - [Interfaces inherited through class bases](../class-interface-dispatch.md)
 - [Nominal class references: first runtime slice](../class-semantics.md)
-- [Neo classes, construction and default values](../classes-and-defaults.md)
 - [Module sets from the command line](../cli-module-sets.md)
 - [Explicit cloning](../cloning.md)
 - [Collection contracts: candidates for review](../collection-contracts.md)
 - [Common comparison and iteration contracts](../common-interfaces.md)
-- [Conditional union bindings in Neo](../conditional-patterns.md)
 - [Minimal console I/O](../console-io.md)
 - [Construction, mutation, and initialization proposal](../construction-and-initialization.md)
 - [Managed constructors and chaining](../constructor-chaining.md)
@@ -48,12 +62,9 @@
 - [Bounded UTF-8 file output](../file-output.md)
 - [Floating-point fundamentals](../floating-point.md)
 - [Generic functions and static methods](../function-generics.md)
-- [Managed garbage collection](../garbage-collection.md)
 - [Generic constraints](../generic-constraints.md)
 - [Generic managed arrays](../generic-managed-arrays.md)
 - [Generic metadata foundation](../generic-metadata.md)
-- [Generic source records](../generic-source-records.md)
-- [Generic source union carriers](../generic-source-unions.md)
 - [Native heap and pointers: implemented subset](../heap-and-pointers.md)
 - [Direct managed heap references](../heap-references.md)
 - [Inherited value layout: the first class-inheritance slice](../inherited-layout.md)
@@ -63,36 +74,19 @@
 - [Interface inheritance](../interface-inheritance.md)
 - [Explicit borrowed interface references](../interfaces.md)
 - [Interrupts and native development](../interrupts-and-native.md)
-- [Resolved function invocation](../invocation.md)
 - [Managed references, lifetimes and cleanup](../lifecycle.md)
 - [Loaded program boundary](../loaded-program.md)
 - [Local system clock](../local-clock.md)
-- [Managed arrays](../managed-arrays.md)
 - [Managed value initialization](../managed-initialization.md)
 - [Managed reference implementation gate](../managed-reference-implementation.md)
 - [Managed references: runtime behavior and Neo projection](../managed-reference-semantics.md)
 - [Map prototype for the Raven target](../map-contracts.md)
 - [Fundamental Math operations](../math.md)
-- [Function definition identities and call binding](../member-identities.md)
-- [Memory model layers](../memory-model.md)
-- [Explicit direct module references](../module-references.md)
 - [Exact module revision labels](../module-revisions.md)
 - [Explicit module sets](../module-sets.md)
-- [Binding immutability and readonly managed references](../mutability.md)
 - [Native integers and address conversions](../native-integers.md)
 - [Native interop: first P/Invoke slice](../native-interop.md)
 - [Native lowering contract](../native-lowering.md)
-- [Future Neo bootstrapping exercises](../neo-bootstrapping.md)
-- [Neo console calculator](../neo-calculator.md)
-- [Union case imports](../neo-case-imports.md)
-- [Neo grammar](../neo-grammar.md)
-- [Interfaces in Neo](../neo-interfaces.md)
-- [Public library constructors in Neo](../neo-library-constructors.md)
-- [Ordinary and output references in Neo](../neo-outputs.md)
-- [Neo slice plan](../neo-roadmap.md)
-- [Neo union declarations](../neo-unions.md)
-- [Neo concept language](../neo.md)
-- [neoIL assembler reference, format 5](../neoil.md)
 - [Nested case types and generic union companions](../nested-types.md)
 - [CLI-style no-result methods](../no-result-methods.md)
 - [Explicit nullability as a type-signature characteristic](../nullability.md)
@@ -110,31 +104,29 @@
 - [Readonly reference signatures in storage and returns](../readonly-storage.md)
 - [Generic receiver adaptation](../receiver-adaptation.md)
 - [Owned record inputs for host invocation](../record-inputs.md)
-- [Reference values and assignment in Neo](../reference-assignment.md)
-- [Preliminary managed-reference identity](../reference-identity.md)
 - [Managed slot references and reference receivers](../reference-slots.md)
 - [Stored and returned managed-reference contracts](../reference-storage-contract.md)
 - [References: Raven-like pseudocode and neoIL](../references-in-pseudocode.md)
 - [Reflection descriptor hierarchy](../reflection-hierarchy.md)
 - [Reflection introspection](../reflection.md)
 - [Managed capacity without a default element](../reserved-array-capacity.md)
-- [Constructing Result in Neo](../result-construction.md)
 - [Runtime error contract review](../runtime-error-contracts.md)
 - [Runtime-service planning](../runtime-services.md)
 - [Scoped type operands](../scoped-types.md)
 - [Initial semantic decisions](../semantics.md)
-- [Stack traces and Fault diagnostics](../stack-traces.md)
 - [Intrinsic String defaults in managed storage](../string-default-storage.md)
 - [Terminal failures with System.Panic](../system-fault.md)
 - [Explicit target data layout](../target-layout.md)
 - [Text model and initial String API](../text-model.md)
 - [Type definitions distinguished by generic arity](../type-arities.md)
-- [Type definition rows and closed signature identities](../type-identities.md)
 - [Minimal read-only type inspection](../type-inspection.md)
 - [Type system: first executable slice](../type-system.md)
 - [Preview 1 ordinary union member convention](../union-convention.md)
 - [Ordinary Optional and Result inputs](../union-inputs.md)
 - [Union convention and library fundamentals](../unions-and-enums.md)
 - [Temporary explicit typed value storage](../value-storage.md)
-- [Typed control-flow verifier](../verification.md)
 - [Void: a unit type with no-result calls](../void-semantics.md)
+
+</details>
+
+[Contributor documentation](../README.md) · [Earlier Neo language](../history/README.md#earlier-neo-language)

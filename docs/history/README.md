@@ -38,3 +38,12 @@ The conversation record distinguishes author directions, assistant proposals and
 - [Preview readiness review, September 19, 2026](../preview-readiness-2026-09-19.md)
 - [Release candidate validation guide](../next-preview-validation.md)
 - [Source-preview packaging and audit](../source-release.md)
+
+## Earlier Neo language
+
+Neo was an experimental source language that lowered to neoIL. For current application development, see the [Raven and SDK guides](../guides/README.md).
+
+- Language and tooling — [Neo concept language](../neo.md), [Neo grammar](../neo-grammar.md), [Neo slice plan](../neo-roadmap.md), [Neo console calculator](../neo-calculator.md), [Future Neo bootstrapping exercises](../neo-bootstrapping.md).
+- Types and construction — [Neo classes, construction and default values](../classes-and-defaults.md), [Generic source records](../generic-source-records.md), [Public library constructors in Neo](../neo-library-constructors.md), [Interfaces in Neo](../neo-interfaces.md).
+- Unions and matching — [Neo union declarations](../neo-unions.md), [Generic source union carriers](../generic-source-unions.md), [Union case imports](../neo-case-imports.md), [Conditional union bindings in Neo](../conditional-patterns.md), [Constructing Result in Neo](../result-construction.md).
+- References and mutation — [Ordinary and output references in Neo](../neo-outputs.md), [Reference values and assignment in Neo](../reference-assignment.md), [Preliminary managed-reference identity](../reference-identity.md), [Binding immutability and readonly managed references](../mutability.md).
