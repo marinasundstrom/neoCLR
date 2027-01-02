@@ -1,15 +1,12 @@
-# Guides and workflows
+# Build and debug a Raven application
 
-[Current thematic tracking](../tracking/library-data.md) owns status and next work; the documents below provide contracts, research and evidence.
+1. [Install the neoCLR SDK](https://marinasundstrom.github.io/neoCLR/try/). Set up your shell and run the bundled Echo project to check your installation.
+2. [Write and run a Raven program](https://marinasundstrom.github.io/neoCLR/raven/#shipping-project). Create `Main.rvn` and `raven.toml`, then use `neo run` to build and launch the app with the JIT.
+3. [Reference a library](https://marinasundstrom.github.io/neoCLR/raven/project-references.html) when your app needs another project or a compiled assembly. For deployment, follow the [native compilation guide](https://marinasundstrom.github.io/neoCLR/features/native-compilation/).
 
+## Debug and inspect
 
-[Documentation index](../README.md)
+- [Start an interpreter debugger session](../debugger.md#start-a-session) to set breakpoints and step through managed instructions in the same process.
+- [Inspect Neo IL and compiled metadata](../il-inspection.md) to examine instructions and signatures without running the program.
 
-- [Interactive debugger](../debugger.md)
-- [Inspecting generated Neo IL](../il-inspection.md)
-- [Library-focused next preview](../library-preview.md)
-- [Minimal MSBuild support for neoCLR](../raven-msbuild.md)
-- [Runtime-library API plan](../runtime-api-plan.md)
-- [Runtime library boundary](../runtime-library.md)
-- [Runtime and Raven preview](../runtime-raven-preview.md)
-- [System.Runtime: minimal managed foundation](../system-runtime-assembly.md)
+[More application guides](https://marinasundstrom.github.io/neoCLR/guides/) · [Contributor documentation](../README.md) · [Earlier preview workflows](../history/README.md#earlier-preview-workflows)
