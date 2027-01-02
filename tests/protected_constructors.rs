@@ -33,6 +33,11 @@ fn unrelated_caller_cannot_invoke_protected_constructor() {
         "newobj instance Child::.ctor()\nldfld Base::Value",
         "ldc.i4 42\nnewobj instance Base::.ctor(Int32)\nldfld Base::Value",
     );
+    let abstract_error = assemble_modules(&[&bad, BASE, CHILD]).unwrap_err();
+    assert_eq!(
+        abstract_error.message,
+        "cannot instantiate an abstract record"
+    );
     let base = BASE.replace("class abstract", "class");
     let error = assemble_modules(&[&bad, &base, CHILD]).unwrap_err();
     assert!(error.message.contains("method access denied"), "{error}");

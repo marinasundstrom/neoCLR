@@ -470,17 +470,18 @@ pub(crate) fn resolve_constructor(
     module: &Module,
     target: &FunctionRef,
 ) -> Result<crate::metadata::Function, Fault> {
-    let function = resolve_constructor_body(module, target)?;
-    crate::inheritance::require_concrete(module, target.owner.as_ref().unwrap())?;
+    let function = resolve(module, target)?;
+    check_resolved_constructor(module, target, &function)?;
     Ok(function)
 }
-pub(crate) fn resolve_constructor_body(
+
+fn check_resolved_constructor(
     module: &Module,
     target: &FunctionRef,
-) -> Result<crate::metadata::Function, Fault> {
-    let function = resolve(module, target)?;
-    check_constructor_body(module, target, &function)?;
-    Ok(function)
+    function: &crate::metadata::Function,
+) -> Result<(), Fault> {
+    check_constructor_body(module, target, function)?;
+    crate::inheritance::require_concrete(module, target.owner.as_ref().unwrap())
 }
 
 fn check_constructor_body(
@@ -1507,7 +1508,7 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
                         ));
                     }
                     if matches!(op, Op::Construct(_)) {
-                        resolve_constructor(module, target)?;
+                        check_resolved_constructor(module, target, &callee)?;
                     }
                     crate::access::check_call(module, Some(function), &callee)?;
                 }
