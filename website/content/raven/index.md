@@ -11,25 +11,26 @@ APIs below, use the [neoCLR bundle](../try/).
 
 <a id="shipping-project"></a>
 
-## Create a project with raven.toml
+<a id="create-a-project-with-raven.toml"></a>
 
-With the SDK's `bin` directory on your path, create a directory
-called `Shipping`. Save these two files inside it. In `raven.toml`, the
-dependency pins the Neo.Web module in the SDK. Quote its dotted name so TOML
-reads it as one key.
+## Write and run a Raven program
 
-```toml
-{{SHIPPING_MANIFEST}}
-```
-
-Save the program as `Main.rvn`. It creates an HTTP result and prints its status
-code. You can run it without starting a server.
+Create a directory called `Shipping` and save this program as `Main.rvn`.
+It creates an HTTP result and prints its status code without starting a server.
 
 ```raven
 {{SHIPPING_PROGRAM}}
 ```
 
-From `Shipping`, run:
+Save `raven.toml` alongside `Main.rvn`. The manifest pins the version of
+`Neo.Web` used by the program. Quotes keep the dotted module name together
+as one TOML key.
+
+```toml
+{{SHIPPING_MANIFEST}}
+```
+
+With the SDK's `bin` directory on your path, run the program from `Shipping`.
 
 ```sh
 neo run
