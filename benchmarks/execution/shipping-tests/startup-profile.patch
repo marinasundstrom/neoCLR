@@ -1,0 +1,143 @@
+diff --git a/runtime/codegen/src/demand_entry.rs b/runtime/codegen/src/demand_entry.rs
+index 6c641487f..49078fcd1 100644
+--- a/runtime/codegen/src/demand_entry.rs
++++ b/runtime/codegen/src/demand_entry.rs
+@@ -469,0 +470 @@ pub(super) fn run(
++    neoclr::startup_probe::mark("linked_ready");
+diff --git a/runtime/codegen/src/lib.rs b/runtime/codegen/src/lib.rs
+index 180de7842..a61ae0ff0 100644
+--- a/runtime/codegen/src/lib.rs
++++ b/runtime/codegen/src/lib.rs
+@@ -851,0 +852 @@ fn run_internal(
++    neoclr::startup_probe::mark("load_begin");
+@@ -1113,0 +1115 @@ fn read_modules(paths: &[&Path]) -> Result<Vec<neoclr::Module>, Box<dyn std::err
++    let _clock = neoclr::startup_probe::Span::new("read_set");
+@@ -1146,0 +1149 @@ fn read_module_bytes(input_path: &Path) -> Result<Vec<u8>, Box<dyn std::error::E
++    let _clock = neoclr::startup_probe::Span::new("read_bytes");
+@@ -1160,0 +1164 @@ fn decode_module_bytes(
++    let _clock = neoclr::startup_probe::Span::new("decode_single");
+diff --git a/runtime/codegen/src/main.rs b/runtime/codegen/src/main.rs
+index b526647a7..7486d16e1 100644
+--- a/runtime/codegen/src/main.rs
++++ b/runtime/codegen/src/main.rs
+@@ -4,0 +5 @@ fn main() {
++    neoclr::startup_probe::mark("codegen_start");
+diff --git a/runtime/codegen/src/selection.rs b/runtime/codegen/src/selection.rs
+index 08e7d7dba..82bbc402e 100644
+--- a/runtime/codegen/src/selection.rs
++++ b/runtime/codegen/src/selection.rs
+@@ -1050,0 +1051 @@ pub(super) fn validate_source(input: &neoclr::Module, single_assembly: bool) ->
++    let _clock = neoclr::startup_probe::Span::new("source_inventory");
+diff --git a/src/assembler.rs b/src/assembler.rs
+index fbfa5e509..12b2032b1 100644
+--- a/src/assembler.rs
++++ b/src/assembler.rs
+@@ -64,0 +65 @@ fn read_modules_core(
++    let _clock = crate::startup_probe::Span::new("read_set");
+diff --git a/src/jit_cli.rs b/src/jit_cli.rs
+index 92034dd97..f9ed9d4b4 100644
+--- a/src/jit_cli.rs
++++ b/src/jit_cli.rs
+@@ -173,0 +174 @@ pub(crate) fn run(
++    neoclr::startup_probe::mark("spawn");
+diff --git a/src/lib.rs b/src/lib.rs
+index b5236f906..05db67c73 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -0,0 +1 @@
++pub mod startup_probe;
+diff --git a/src/library.rs b/src/library.rs
+index 8bfab5d43..ba171b8b1 100644
+--- a/src/library.rs
++++ b/src/library.rs
+@@ -35,0 +36 @@ pub(crate) fn link_modules_with_object_root(
++    let _clock = crate::startup_probe::Span::new("link");
+@@ -100 +101,2 @@ pub(crate) fn link_modules_with_object_root(
+-    resolve_primitive_references(&mut linked)?;
++    { let _clock=crate::startup_probe::Span::new("bind_primitives");
++      resolve_primitive_references(&mut linked)?; }
+@@ -124,0 +127 @@ fn bind_local_internal_references(module: &mut Module) -> Result<(), Fault> {
++    let _clock = crate::startup_probe::Span::new("bind_host");
+@@ -173,0 +177 @@ pub(crate) fn bind_member_references(module: &mut Module) -> Result<(), Fault> {
++    let _clock = crate::startup_probe::Span::new("bind_members");
+diff --git a/src/main.rs b/src/main.rs
+index e559756ba..e267fb90e 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -48,0 +49 @@ impl Input {
++        let _clock = neoclr::startup_probe::Span::new("decode_single");
+@@ -66,0 +68 @@ fn read(path: &str) -> Result<Input, String> {
++    let _clock = neoclr::startup_probe::Span::new("read_bytes");
+@@ -313,0 +316 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
++        neoclr::startup_probe::mark("jit_delegate");
+@@ -615,0 +619 @@ fn main() -> ExitCode {
++    neoclr::startup_probe::mark("host_start");
+diff --git a/src/metadata_container.rs b/src/metadata_container.rs
+index fdbc6a013..2ba64ec1b 100644
+--- a/src/metadata_container.rs
++++ b/src/metadata_container.rs
+@@ -288,0 +289 @@ pub fn decode_modules(images: &[&[u8]]) -> Result<Vec<Module>, Fault> {
++    let _clock = crate::startup_probe::Span::new("pe_decode");
+diff --git a/src/references.rs b/src/references.rs
+index cf3fdc2ba..4be5298a5 100644
+--- a/src/references.rs
++++ b/src/references.rs
+@@ -7,0 +8 @@ pub(crate) fn validate_list(source: &Module, supplied: &[&Module]) -> Result<(),
++    let _clock = crate::startup_probe::Span::new("reference_lists");
+@@ -172,0 +174 @@ pub(crate) fn validate_uses(linked: &Module, source: &Module) -> Result<(), Faul
++    let _clock = crate::startup_probe::Span::new("reference_uses");
+diff --git a/src/scope.rs b/src/scope.rs
+index 867012077..4d129135d 100644
+--- a/src/scope.rs
++++ b/src/scope.rs
+@@ -202,0 +203 @@ pub(crate) fn normalize_module(context: &Module, source: &Module) -> Result<Modu
++    let _clock = crate::startup_probe::Span::new("normalize");
+diff --git a/src/startup_probe.rs b/src/startup_probe.rs
+new file mode 100644
+index 000000000..e6bd9a2cb
+--- /dev/null
++++ b/src/startup_probe.rs
+@@ -0,0 +1,27 @@
++use std::sync::atomic::{AtomicBool, Ordering};
++pub static SEEN: AtomicBool = AtomicBool::new(false);
++static ENTRY: AtomicBool = AtomicBool::new(false);
++fn clock(id: libc::clockid_t) -> u64 {
++    let mut t = libc::timespec { tv_sec: 0, tv_nsec: 0 };
++    assert_eq!(unsafe { libc::clock_gettime(id, &mut t) }, 0);
++    t.tv_sec as u64 * 1_000_000_000 + t.tv_nsec as u64
++}
++fn stamp() -> (u64, u64) { (clock(libc::CLOCK_MONOTONIC), clock(libc::CLOCK_PROCESS_CPUTIME_ID)) }
++pub fn mark(label: &str) {
++    let (w,c)=stamp();
++    eprintln!("WORKER_TIME {} {label} {w} {c} {w} {c}",std::process::id());
++}
++pub struct Span(&'static str, (u64,u64));
++impl Span {pub fn new(label: &'static str)->Self { Self(label,stamp()) }}
++impl Drop for Span { fn drop(&mut self) {
++    let (w,c)=stamp(); let (a,b)=self.1;
++    eprintln!("WORKER_TIME {} {} {a} {b} {w} {c}",std::process::id(),self.0);
++}}
++pub fn frame(f: &crate::metadata::Function){
++    if SEEN.load(Ordering::Relaxed) {return}
++    if !ENTRY.swap(true,Ordering::Relaxed) {mark("entry");}
++    if f.origin.as_ref().is_some_and(|o|o.name.as_str()=="Posting a quote renders localized prices and validation errors") {
++        mark("first_test");
++        SEEN.store(true,Ordering::Relaxed);
++    }
++}
+diff --git a/src/verifier.rs b/src/verifier.rs
+index 3eb211ec8..8f0dac150 100644
+--- a/src/verifier.rs
++++ b/src/verifier.rs
+@@ -36,0 +37 @@ pub(crate) fn analyze(module: &Module) -> Result<Verification, Fault> {
++    let _clock = crate::startup_probe::Span::new("typed");
+diff --git a/src/vm.rs b/src/vm.rs
+index 1ea4b2ba0..b44925a8f 100644
+--- a/src/vm.rs
++++ b/src/vm.rs
+@@ -537,0 +538 @@ pub(crate) fn validate_linked(module: &Module) -> Result<(), Fault> {
++    let _clock = crate::startup_probe::Span::new("structural");
+@@ -3783,0 +3785,3 @@ fn interpret_instructions_with_dispatch(
++        if !crate::startup_probe::SEEN.load(std::sync::atomic::Ordering::Relaxed) {
++            if let Some(frame) = frames.last() { crate::startup_probe::frame(&frame.function); }
++        }

@@ -2,6 +2,8 @@
 
 The current `shipping.forms` case sends **23 POSTs** through the in-process client with a fake rate service. Three responses are parsed as HTML documents to check the selected options. Each engine passed every assertion. The largest measured request cost was buffering the rendered response on its way back to the client.
 
+For the cost before the first test dispatch, see the [prebuilt worker startup profile](startup.md).
+
 ## Prebuilt worker control
 
 From `samples/web/shipping`, run the installed SDK host against the existing worker. Substitute `interpreter` for `jit` to compare the same DLL. Keep the Shipping folder as the working directory for its templates and translations.
