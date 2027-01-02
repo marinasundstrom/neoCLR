@@ -1,17 +1,51 @@
 name: Qualify Shipping editor on x64
-on:
-  workflow_call:
-  workflow_dispatch:
-    inputs:
-      sdk_run_id:
-        description: Preview 26 candidate run containing both packaged x64 SDKs
-        required: true
-        type: string
+on: workflow_dispatch
 permissions:
   contents: read
-  actions: read
 jobs:
+  portable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read candidate compiler pin
+        run: echo "RAVEN_SHA=$(awk '/^  RAVEN_SHA:/ {print $2}' .github/workflows/preview26.yml)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          repository: marinasundstrom/raven
+          ref: ${{ env.RAVEN_SHA }}
+          path: raven-compiler
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stage matched compiler, VSIX and optional framework tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.1.0-preview.26 -p neoclr-preview26-linux-x64.tar.gz
+          echo "0121eacd228b646d580039cbbfb20f7fe170b8864876a48d83150cf3dfb3b55e  neoclr-preview26-linux-x64.tar.gz" | sha256sum -c -
+          tar xzf neoclr-preview26-linux-x64.tar.gz
+          sdk="$PWD/neoclr-linux-x64"
+          compiler="$PWD/raven-compiler/src/Raven.Compiler/bin/Debug/net10.0"
+          dotnet build raven-compiler/src/Raven.Compiler/Raven.Compiler.csproj -f net10.0 -p:WarningLevel=0 -p:UseRavenCoreReference=false -p:NeoClrMetadataProject="$PWD/tools/metadata/NeoCLR.Metadata.Experimental/NeoCLR.Metadata.Experimental.csproj"
+          dotnet build raven-compiler/src/Raven.Core/Raven.Core.rvnproj -f net10.0 -p:RavenCompilerHost="$compiler/rvnc.dll" -p:UseRavenCoreReference=false
+          cp raven-compiler/src/Raven.Core/bin/Debug/net10.0/Raven.Core.dll "$compiler/"
+          cp -R "$compiler/." "$sdk/sdk/tools/rvnc/"
+          bash scripts/build-sdk-editor.sh raven-compiler "$RAVEN_SHA" "$sdk/editor" "$compiler/rvnc.dll"
+          python3 scripts/stage-framework-tools.py "$sdk"
+          tar czf portable.tar.gz -C "$sdk" editor sdk/frameworks sdk/tools/rvnc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: selection-tools
+          path: portable.tar.gz
+          retention-days: 7
   hover:
+    needs: portable
     strategy:
       fail-fast: false
       matrix:
@@ -19,7 +53,7 @@ jobs:
           - {rid: linux-x64, os: ubuntu-24.04}
           - {rid: win-x64, os: windows-2022}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -27,14 +61,36 @@ jobs:
           dotnet-version: 10.0.x
       - uses: actions/download-artifact@v4
         with:
-          name: sdk-${{ matrix.rid }}
-          run-id: ${{ inputs.sdk_run_id || github.run_id }}
-          github-token: ${{ github.token }}
-      - name: Extract fresh SDK and desktop editor
+          name: selection-tools
+      - name: Stage two clean x64 SDK installs
+        shell: bash
+        env:
+          RID: ${{ matrix.rid }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archive="neoclr-preview26-$RID.tar.gz"
+          gh release download v0.1.0-preview.26 -p "$archive"
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            sha=0121eacd228b646d580039cbbfb20f7fe170b8864876a48d83150cf3dfb3b55e
+          else
+            sha=477864c49e00fc071d57ff51ee5a4420a28503d87aae2e42373288a8c015db60
+          fi
+          echo "$sha  $archive" | sha256sum -c -
+          cargo build --locked --release --manifest-path tools/neo-cli/Cargo.toml --target-dir target/standalone
+          suffix=""
+          if [[ "$RUNNER_OS" == Windows ]]; then suffix=.exe; fi
+          for install in 'path SDK' 'selected SDK'; do
+            mkdir "$install"
+            tar xzf "$archive" -C "$install"
+            cp "target/standalone/release/neo$suffix" "$install/neoclr-$RID/bin/"
+          done
+          test ! -f "path SDK/neoclr-$RID/sdk/frameworks/Neo.Benchmarking.props"
+          tar xzf portable.tar.gz -C "selected SDK/neoclr-$RID"
+          test -f "selected SDK/neoclr-$RID/sdk/frameworks/Neo.Benchmarking.props"
+      - name: Install desktop editor
         shell: bash
         run: |
-          mkdir -p 'clean install' vscode
-          tar xzf neoclr-preview26-${{ matrix.rid }}.tar.gz -C 'clean install'
+          mkdir vscode
           if [[ "$RUNNER_OS" == Linux ]]; then
             curl -fsSL --retry 3 https://update.code.visualstudio.com/1.151.1/linux-x64/stable | tar xz --strip-components=1 -C vscode
             sudo chown root:root vscode/chrome-sandbox
@@ -48,9 +104,10 @@ jobs:
         run: |
           export PATH="$PWD/vscode/bin:$PATH"
           code --version
-          sdk="$PWD/clean install/neoclr-${{ matrix.rid }}"
+          sdk="$PWD/selected SDK/neoclr-${{ matrix.rid }}"
+          other="$PWD/path SDK/neoclr-${{ matrix.rid }}"
           if [[ "$RUNNER_OS" == Linux ]]; then
-            xvfb-run -a bash scripts/check-shipping-editor.sh "$sdk"
+            xvfb-run -a bash scripts/check-shipping-editor.sh "$sdk" "$other"
           else
-            bash scripts/check-shipping-editor.sh "$sdk"
+            bash scripts/check-shipping-editor.sh "$sdk" "$other"
           fi
