@@ -153,7 +153,7 @@ return the same shipment ID.
 
 Filters can inspect or replace a bound argument before calling `next` and inspect
 or replace the returned value afterward. When several filters are registered,
-the first one runs first and resumes last. [Filter registration](/docs/api/Neo/Web/EndpointBuilder/method_AddEndpointFilter.html) · [Shipping filter source](https://github.com/marinasundstrom/neoclr/blob/main/samples/web/shipping/ShipmentSubmissions.rvn)
+the first one runs first and resumes last. [Filter registration](/docs/api/Neo/Web/EndpointBuilder/method_AddEndpointFilter.html) · [Shipping filter source](https://github.com/marinasundstrom/neoclr/blob/main/samples/web/shipping/src/ShipmentSubmissions.rvn)
 
 ### Read the authenticated user
 
@@ -403,7 +403,7 @@ cd samples/web/shipping
 ./run.sh test interpreter
 ```
 
-The runner reports `PASS The rendered quote form submits a parcel and displays its price`. [Shipping test source](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/tests/QuoteIntegrationTests.rvn)
+The runner reports `PASS The rendered quote form submits a parcel and displays its price`. [Shipping test source](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/test/QuoteIntegrationTests.rvn)
 
 
 <a id="result-mapping-development"></a>

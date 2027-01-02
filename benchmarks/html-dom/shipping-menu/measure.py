@@ -48,7 +48,7 @@ def main():
         if listing[0] != "NEOBENCH/1 CASES" or listing[-1] != "NEOBENCH/1 END" or len(set(listing[1:-1])) != 16:
             raise ValueError("Invalid Shipping menu inventory")
         subprocess.run([*command, "--", "--prepare"], cwd=work, check=True)
-        files = [project, assembly, HERE / "Main.rvn", SHIPPING / "CountryMenu.rvn", runtime,
+        files = [project, assembly, HERE / "Main.rvn", SHIPPING / "src/CountryMenu.rvn", runtime,
                  lib / "System.runtime.neox", *modules, *[p for p in work.rglob("*") if p.is_file()]]
         manifest = work / "manifest.json"
         manifest.write_text(json.dumps(dict(schemaVersion=1, cases=listing[1:-1],

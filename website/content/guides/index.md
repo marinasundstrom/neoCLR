@@ -8,6 +8,8 @@ toc: false
 
 [Run your first Raven project](/raven/#shipping-project) with the Preview 26 SDK. You’ll write a short program, add a project manifest and launch it with `neo run`. If you need the toolchain first, [install the SDK](/try/).
 
+For the development CLI folder conventions, see [Structuring a project](/raven/structuring-a-project.html).
+
 Next, [reference a library from your app](/raven/project-references.html) or [build a library of your own](/raven/build-a-library.html).
 
 <a id="cases-apis-in-context"></a>

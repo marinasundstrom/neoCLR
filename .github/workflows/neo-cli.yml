@@ -1,0 +1,55 @@
+name: Standalone Neo CLI
+on:
+  push:
+    tags: ['neo-cli-v*']
+  pull_request:
+    paths: ['tools/neo-cli/**', '.github/workflows/neo-cli.yml', 'Cargo.toml', 'Cargo.lock']
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: macos-15, rid: osx-arm64, suffix: '' }
+          - { os: ubuntu-24.04, rid: linux-x64, suffix: '' }
+          - { os: windows-2022, rid: win-x64, suffix: '.exe' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --locked --release --manifest-path tools/neo-cli/Cargo.toml --target-dir target
+      - shell: bash
+        env:
+          ASSET: neo-cli-${{ matrix.rid }}${{ matrix.suffix }}
+          EXE: target/release/neo${{ matrix.suffix }}
+        run: |
+          set -eu
+          version=$("$EXE" --version)
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "neo-cli-v${version#neo }"
+          fi
+          mkdir dist
+          cp "$EXE" "dist/$ASSET"
+          python tools/neo-cli/test_update.py "$EXE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neo-cli-${{ matrix.rid }}
+          path: dist/*
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: neo-cli-*
+          merge-multiple: true
+          path: dist
+      - working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum neo-cli-* > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false --title "$GITHUB_REF_NAME" --notes "Standalone Neo CLI binaries." neo-cli-* SHA256SUMS

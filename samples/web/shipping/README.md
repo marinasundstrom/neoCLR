@@ -2,6 +2,8 @@
 
 Shipping serves an HTML form with the Neo Web framework. Choose a destination and enter a parcel weight to get a quote from the rates stored in PostgreSQL.
 
+The application lives in `src/`, the discovered suites in `test/` and `benchmark/`, and project notes in `docs/`. Both Raven manifests remain available. [Project layout and build outputs](docs/project-layout.md)
+
 ## Run locally
 
 [Install the Preview 26 SDK and set up your shell](https://marinasundstrom.github.io/neoCLR/try/). The SDK includes the PostgreSQL provider. The Shipping project lives in the repository. From the repository root, open the sample directory so the app can find its HTML, translations and static files:
@@ -12,6 +14,8 @@ cd samples/web/shipping
 
 ### Open Shipping in VS Code
 
+Keep `ShippingQuotes.rvnproj` in the checkout for project-aware hover and navigation. The CLI can use `raven.toml`. The current VS Code extension needs the XML project to resolve these sources and their references.
+
 With the development SDK, install its Raven extension once. From the extracted SDK directory
 (`bundle` inside the macOS kit), run:
 
@@ -20,7 +24,7 @@ code --install-extension editor/raven-vscode.vsix --force
 ```
 
 With the SDK’s `bin` on your PATH, run `code .` from the Shipping folder. Hover over
-`CreateBuilder` in `Main.rvn` to see the framework method and its return type.
+`CreateBuilder` in `src/Main.rvn` to see the framework method and its return type.
 This editor update is newer than the published Preview 26 downloads.
 
 ### Set up PostgreSQL
@@ -141,9 +145,9 @@ carries an unqualified `unit="kg"` attribute. Both representations use the
 
 Run `python3 check-api.py http://127.0.0.1:5081` to check the HTML form, both representations and the error responses.
 
-[Main.rvn](Main.rvn) wires the services and routes. [QuoteHandlers.rvn](QuoteHandlers.rvn) handles form submissions.
-[QuoteViews.rvn](QuoteViews.rvn) owns the HTML and the choice to show ISO currency codes.
-[ShippingApi.rvn](ShippingApi.rvn) configures the mass wire format and XML output for the two API routes.
+[Main.rvn](src/Main.rvn) wires the services and routes. [QuoteHandlers.rvn](src/QuoteHandlers.rvn) handles form submissions.
+[QuoteViews.rvn](src/QuoteViews.rvn) owns the HTML and the choice to show ISO currency codes.
+[ShippingApi.rvn](src/ShippingApi.rvn) configures the mass wire format and XML output for the two API routes.
 Neo.Web supplies the default JSON output formatter.
 
 ## Test from a phone
@@ -163,7 +167,7 @@ Open the HTTPS address ending in `.trycloudflare.com` printed by that command on
 3. Neo.Web supplies the handler’s `ShippingRates` service from DI. The PostgreSQL implementation opens a connection for the request, binds the country as a SQL parameter and reads its price per kilogram and currency code as a `Rate<Money, Mass>`.
 4. The quote multiplies the typed tariff by the parcel mass and formats the resulting money to two decimal places. The form discovers units from `Mass.Info.Units` and offers kilograms and pounds for the breakdown. For a tariff of 48 SEK/kg, selecting pounds displays 21.77243376 SEK/lb. Parcel weight is entered in kilograms in either case. Changing the database rate affects the next quote. A quote creates no shipment or label.
 
-Shipping reads the country choices from `quote.html` at startup and prepares the localized, selected variants with the HTML DOM and writer. Requests reuse the prepared menu. [Country menu implementation](CountryMenu.rvn) · [Rendering measurements](../../../benchmarks/html-dom/shipping-menu/README.md)
+Shipping reads the country choices from `quote.html` at startup and prepares the localized, selected variants with the HTML DOM and writer. Requests reuse the prepared menu. [Country menu implementation](src/CountryMenu.rvn) · [Rendering measurements](../../../benchmarks/html-dom/shipping-menu/README.md)
 
 The sample rates are illustrative. Accepted weights run from one gram to 1,000 kg, in whole grams. Translations live in [resources](resources). The longer-term fulfillment scenario is described in the [shipping app plan](../../../docs/design/shipping-app.md).
 
@@ -171,15 +175,21 @@ The sample rates are illustrative. Accepted weights run from one gram to 1,000 k
 
 See [Choose how to test a web application](../../../website/content/features/neo-web/index.md#choose-how-to-test-a-web-application) for a comparison of handler calls, in-process HTTP, a running server and browser tests.
 
-Run the [Neo.Testing suite](tests/Main.rvn) from this directory in the repository checkout:
+With the standalone development CLI and a framework-enabled SDK, run the discovered tests from this directory:
+
+```sh
+neo test
+```
+
+The compatibility runner also accepts an explicit engine:
 
 ```sh
 ./run.sh test interpreter
 ```
 
-The [handler tests](tests/QuoteHandlerTests.rvn) pass a fake rate service to the same `Calculate` handler used by the app. They check the price and currency, verify that an invalid weight causes zero lookups, and simulate a rate service outage.
+The [handler tests](test/QuoteHandlerTests.rvn) pass a fake rate service to the same `Calculate` handler used by the app. They check the price and currency, verify that an invalid weight causes zero lookups, and simulate a rate service outage.
 
-The [HTTP integration tests](tests/QuoteIntegrationTests.rvn) use a `WebApplicationFactory` configured with the quote routes and a fake rate service. Each call to `CreateClient()` gets its own client against the same host. One client opens the quote page, reads the form method and action through `HtmlDocument.Parse`, posts the parcel, and checks the price element’s text. A second client submits the localization and validation cases. The suite awaits `StopAsync()` after the requests finish. The tests exercise routing, request localization, form decoding and HTML rendering for English, Swedish, Spanish, and Hebrew without opening a socket or starting PostgreSQL.
+The [HTTP integration tests](test/QuoteIntegrationTests.rvn) use a `WebApplicationFactory` configured with the quote routes and a fake rate service. Each call to `CreateClient()` gets its own client against the same host. One client opens the quote page, reads the form method and action through `HtmlDocument.Parse`, posts the parcel, and checks the price element’s text. A second client submits the localization and validation cases. The suite awaits `StopAsync()` after the requests finish. The tests exercise routing, request localization, form decoding and HTML rendering for English, Swedish, Spanish, and Hebrew without opening a socket or starting PostgreSQL.
 
 The [HTML parser and DOM unit tests](../../../runtime/System.Web/test/HtmlTests) check the parser independently of the app.
 
@@ -192,6 +202,16 @@ python3 -m venv .venv
 .venv/bin/python check.py http://127.0.0.1:5081
 ```
 
+
+## Measure country-menu parsing
+
+Run the production parser on a small in-memory HTML fragment and verify its output on each operation:
+
+```sh
+neo benchmark --category render
+```
+
+The CLI prints a timing summary and the path to the JSON report. This benchmark runs without PostgreSQL. [Benchmark source](benchmark/CountryMenuBenchmarks.rvn)
 
 ## Measure warm requests
 
@@ -213,10 +233,10 @@ shipment. Select **Sign out** to end the session.
 
 ### Follow a quote into the account
 
-1. [QuoteViews.rvn](QuoteViews.rvn) renders the price and a link carrying the destination and whole grams. Getting a quote creates no shipment.
-2. [CustomerAccount.rvn](CustomerAccount.rvn) serves the [sign-in form](account/login.html). Hidden form fields carry the parcel through sign-in. A successful POST issues an opaque session cookie and redirects to confirmation. The browser sends the cookie on subsequent requests.
+1. [QuoteViews.rvn](src/QuoteViews.rvn) renders the price and a link carrying the destination and whole grams. Getting a quote creates no shipment.
+2. [CustomerAccount.rvn](src/CustomerAccount.rvn) serves the [sign-in form](account/login.html). Hidden form fields carry the parcel through sign-in. A successful POST issues an opaque session cookie and redirects to confirmation. The browser sends the cookie on subsequent requests.
 3. The [account page](account/account.html) shows the parcel for review. Its registration form includes a fresh idempotency key. Only the confirmation POST writes to PostgreSQL.
-4. [ShipmentSubmissions.rvn](ShipmentSubmissions.rvn) stores the parcel under the authenticated subject. The handler redirects to the account, where a fresh query lists that customer's shipments. Signing out clears the session. Shipment history stays in the database.
+4. [ShipmentSubmissions.rvn](src/ShipmentSubmissions.rvn) stores the parcel under the authenticated subject. The handler redirects to the account, where a fresh query lists that customer's shipments. Signing out clears the session. Shipment history stays in the database.
 
 This demo has one account and one in-memory session. A new login replaces the
 previous session. The account HTML lives outside the public directory and its

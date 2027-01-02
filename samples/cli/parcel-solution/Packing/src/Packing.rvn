@@ -1,0 +1,5 @@
+module Packing {
+    public class Carton {
+        static func Capacity() -> int => 12
+    }
+}

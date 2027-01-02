@@ -8,7 +8,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../../samples/web/shipping/CountryMenu.rvn" />
+    <Compile Include="../../../samples/web/shipping/src/CountryMenu.rvn" />
     <Compile Include="Main.rvn" />
   </ItemGroup>
 </Project>

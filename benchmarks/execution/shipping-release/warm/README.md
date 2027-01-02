@@ -1,6 +1,6 @@
 # Warm Shipping quote CPU profile
 
-Shipping can have several requests in flight. Its Web application starts 16 HTTP lanes, each of which can await socket or handler work. Managed continuations in one ordinary Shipping invocation share a cooperative execution thread. Once the thread is busy computing the quote, accepting more requests lets them queue but adds no CPU capacity. [Application entry](../../../../samples/web/shipping/Main.rvn) · [HTTP serving lanes](../../../../runtime/System.Web/src/System.Web/System/Web/Http/HttpServer.rvn) · [Managed dispatch](../../../../src/vm.rs)
+Shipping can have several requests in flight. Its Web application starts 16 HTTP lanes, each of which can await socket or handler work. Managed continuations in one ordinary Shipping invocation share a cooperative execution thread. Once the thread is busy computing the quote, accepting more requests lets them queue but adds no CPU capacity. [Application entry](../../../../samples/web/shipping/src/Main.rvn) · [HTTP serving lanes](../../../../runtime/System.Web/src/System.Web/System/Web/Http/HttpServer.rvn) · [Managed dispatch](../../../../src/vm.rs)
 
 ## Linux x64
 

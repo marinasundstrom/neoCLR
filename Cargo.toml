@@ -2,7 +2,7 @@
 members = [".", "runtime/codegen", "tools/native-tls", "tools/security-provider", "tools/filewatch-provider"]
 default-members = ["."]
 # Provider static libraries retain their platform-specific build profiles.
-exclude = ["tools/native-crypto", "tools/aot-native-text"]
+exclude = ["tools/neo-cli", "tools/native-crypto", "tools/aot-native-text"]
 resolver = "3"
 
 [package]

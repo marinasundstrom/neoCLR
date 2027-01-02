@@ -1,0 +1,9 @@
+module Parcels {
+    public class Cartons {
+        /// Returns the number of twelve-item cartons required for a nonnegative order.
+        static func Required(items: int) -> int {
+            let full = items / 12
+            return if items % 12 == 0 { full } else { full + 1 }
+        }
+    }
+}

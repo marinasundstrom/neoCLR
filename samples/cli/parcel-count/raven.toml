@@ -1,0 +1,7 @@
+[project]
+name = "ParcelCount"
+type = "executable"
+target = "neoclr"
+
+[build]
+sources = ["src/*.rvn"]

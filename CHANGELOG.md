@@ -10,6 +10,24 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Build the Raven VS Code extension and native-metadata language server from the SDK compiler revision for all three SDK packages. Pass the qualified compiler path when building editor macros on a fresh checkout. The server discovers the installed framework on PATH when no explicit bundle root is set. The x64 candidate workflow checks Shipping hover with the packaged extension on Linux and Windows and can repeat the checks against the same candidate archives.
 
+- Document the XML project requirement for VS Code, distinguish logical Raven modules from deployable assemblies and show Shipping as a project-layout example.
+
+- Move Shipping application and test sources into their conventional folders, add a discovered country-menu benchmark, and retain the existing test projects, root scripts and external controls.
+
+- Allow a conventional suite folder to supply an XML project for linked sources and SDK imports, while the CLI supplies its async entry point through NeoSuiteEntryPoint.
+
+- Publish the Structuring a project guide with executable sample excerpts, folder and output overrides, CLI updates and the verified VS Code workflow.
+
+- Exercise project tasks, hover and definitions in fresh VS Code workspaces for the conventional application and its sibling-project solution.
+
+- Qualify solution builds, private dependency staging, rebuilds after library edits and the failure exit status for a one-way sibling project reference.
+
+- Add a parcel-count reference project with production sources, discovered tests and benchmarks, a Raven manifest and domain documentation.
+
+- Build and update a standalone Neo CLI, select the SDK independently, and discover conventional application, test and benchmark sources with per-run artifacts and optional solution builds.
+
+- Render the asynchronous benchmark return type as text in the native API snapshot so the integrated website passes HTML validation.
+
 - Updated the Shipping sample README to lead with the installed SDK, local PostgreSQL setup and a verifiable quote before the Docker Compose instructions. The Compose build uses the Preview 26 Linux x64 SDK and packages the compiled app and its dependency manifest in the runtime image. The native Compose walkthrough uses the same SDK to build and publish Shipping with the HTTP profile and check the PostgreSQL quote.
 
 - Replaced historical preview walkthroughs in the repository README with the Preview 26 SDK quick start, the Shipping sample and links to current developer documentation. The contributor index now leads with the roadmap and published guides, links to a contribution guide with checks for runtime, library and documentation changes, and points to the history index for older preview workflows and release procedures. The guides index now starts with the SDK, Raven projects and interpreter debugging. The runtime reference groups neoIL and runtime contracts by task and moves the earlier Neo language entries to history. The integration index now links Raven compiler contracts to neoCLR metadata and qualification guides, with earlier bridge and bootstrap workflows in history. The design index separates API guidelines, settled decisions and open proposals, and links earlier milestones from history. The proposals index links open questions and adopted ideas to current contracts, with superseded alternatives in history.

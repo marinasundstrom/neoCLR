@@ -20,7 +20,7 @@ def build(out, sdk, names):
         shutil.copyfile(source, case / 'Main.rvn')
         project = (ROOT / 'samples/web/hello/WebHello.rvnproj').read_text().replace('WebHello', name)
         if name == 'database':
-            shutil.copyfile(ROOT / 'samples/web/shipping/ShippingRates.rvn', case / 'ShippingRates.rvn')
+            shutil.copyfile(ROOT / 'samples/web/shipping/src/ShippingRates.rvn', case / 'ShippingRates.rvn')
             project = project.replace('</ItemGroup>', '<Compile Include="ShippingRates.rvn" /></ItemGroup>')
         rvnproj = case / (name + '.rvnproj')
         rvnproj.write_text(project)

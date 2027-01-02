@@ -1,0 +1,13 @@
+[package]
+name = "neo-cli"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+description = "Standalone project and tooling command for neoCLR"
+
+[[bin]]
+name = "neo"
+path = "src/main.rs"
+
+[workspace]

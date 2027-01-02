@@ -1,0 +1,16 @@
+import System.*
+import System.Result.*
+import Neo.Testing.*
+import Parcels.*
+
+[Test]
+func `an empty order needs no cartons`() -> Result<unit, TestFailure> =>
+    Assert.Equal(0, Cartons.Required(0))
+
+[Test]
+func `a full carton needs no spare`() -> Result<unit, TestFailure> =>
+    Assert.Equal(1, Cartons.Required(12))
+
+[Test]
+func `one extra item opens another carton`() -> Result<unit, TestFailure> =>
+    Assert.Equal(3, Cartons.Required(25))

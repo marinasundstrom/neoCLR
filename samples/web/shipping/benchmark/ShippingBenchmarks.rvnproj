@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <Import Project="$(NeoClrBundleRoot)/sdk/frameworks/Neo.Benchmarking.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/CountryMenu.rvn" />
+    <Compile Include="CountryMenuBenchmarks.rvn" />
+    <Compile Include="$(NeoSuiteEntryPoint)" Condition="'$(NeoSuiteEntryPoint)' != ''" />
+  </ItemGroup>
+</Project>

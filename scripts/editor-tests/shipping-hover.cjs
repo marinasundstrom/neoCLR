@@ -8,9 +8,9 @@ exports.run = async function () {
   await extension.activate();
   const results = [];
   for (const [file, token, signature] of [
-    ['Main.rvn', 'CreateBuilder', /WebApplicationBuilder/],
-    ['QuoteHandlers.rvn', 'IsShippingPriceUnit', /MassUnit/],
-    ['QuoteHandlers.rvn', 'Kilograms', /MassUnit/],
+    ['src/Main.rvn', 'CreateBuilder', /WebApplicationBuilder/],
+    ['src/QuoteHandlers.rvn', 'IsShippingPriceUnit', /MassUnit/],
+    ['src/QuoteHandlers.rvn', 'Kilograms', /MassUnit/],
   ]) {
     const uri = vscode.Uri.joinPath(root, file);
     const doc = await vscode.workspace.openTextDocument(uri);

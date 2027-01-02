@@ -1108,7 +1108,7 @@ Call `EndpointBuilder.AddEndpointFilter(filter)` on a mapped route before startu
 
 An `EndpointFilter` receives an `EndpointFilterInvocationContext` and an `EndpointFilterDelegate`. The invocation exposes `HttpContext` and a request-owned `Arguments: Object?[]` in handler declaration order. Replace an argument with a compatible value before continuing. For a route mapped with a fixed request delegate, the sole argument is the HTTP context.
 
-Await `next(invocation)` once to run the rest of the chain. Its `Result<HttpResultMapping?, WebError>` carries the handler value and declared type for result mapping, or null when the response was configured directly. Return a different mapping to replace the value, or return one without calling next to short-circuit. Propagate a failure to retain the normal web error handling. The [shipping sample](../samples/web/shipping/ShipmentSubmissions.rvn) uses a filter to require an idempotency key before the handler writes a shipment.
+Await `next(invocation)` once to run the rest of the chain. Its `Result<HttpResultMapping?, WebError>` carries the handler value and declared type for result mapping, or null when the response was configured directly. Return a different mapping to replace the value, or return one without calling next to short-circuit. Propagate a failure to retain the normal web error handling. The [shipping sample](../samples/web/shipping/src/ShipmentSubmissions.rvn) uses a filter to require an idempotency key before the handler writes a shipment.
 
 ## Request authentication
 

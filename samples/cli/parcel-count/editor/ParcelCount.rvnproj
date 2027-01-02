@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <Import Project="$(NeoClrBundleRoot)/sdk/frameworks/Neo.Testing.props" />
+  <Import Project="$(NeoClrBundleRoot)/sdk/frameworks/Neo.Benchmarking.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/*.rvn" />
+    <Compile Include="../test/*.rvn" />
+    <Compile Include="../benchmark/*.rvn" />
+  </ItemGroup>
+</Project>
