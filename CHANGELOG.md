@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Migrate keyed-cache and collision checks to Neo.Testing.
+
 - Linked the Neo.Testing, Neo.Benchmarking and Stopwatch API guides from the contributor documentation index.
 
 - The installed framework imports accept explicit metadata-generated registries for both tests and benchmarks alongside their default one-pass compiler discovery.
