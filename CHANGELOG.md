@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
-- Exercise the actual TOML-only app produced by `neo init --tests` in SDK editor qualification. Check SDK hover and cross-file Go to Definition before building, then build, run and execute its generated test. The x64 qualification branch can assemble candidates from the matching native build artifacts and a pinned portable compiler and editor built on Linux.
+- Exercise the actual TOML-only app produced by `neo init --tests` in SDK editor qualification. Check SDK hover and cross-file Go to Definition before building, then build, run and execute its generated test. Compare definition destinations by canonical file path so Windows short and long path spellings can identify the same authored declaration. The x64 qualification branch can assemble candidates from the matching native build artifacts and a pinned portable compiler and editor built on Linux.
 
 - Published [standalone CLI 0.3.0](https://github.com/marinasundstrom/neoCLR/releases/tag/neo-cli-v0.3.0) after qualifying the layout on Linux x64 and Windows x64 and reusing the macOS ARM64 layout checks. Verified an unpinned self-update from CLI 0.2.1 with the selected SDK preserved. [Qualification run](https://github.com/marinasundstrom/neoCLR/actions/runs/53311891773). Use project-local `bin/` for runnable outputs and benchmark reports, and `obj/neo/` for generated CLI projects. Solution builds collect assemblies and private dependencies under solution-relative `artifacts/bin/`. Explicit benchmark output paths remain supported. The SDK installation guide links to the standalone CLI 0.3.0 instructions.
 
