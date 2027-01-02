@@ -12,7 +12,7 @@ extern "C" SkCanvas* neo_surface_canvas(SkSurface*);
 extern "C" uint32_t neo_surface_pixel(SkSurface*, int, int);
 extern "C" void neo_canvas_clip(SkCanvas*, int, int, int, int);
 extern "C" void neo_canvas_restore(SkCanvas*);
-static SkSurface* surfaces[2];
+static SkSurface* surfaces[10];
 extern "C" SkCanvas* bench_canvas(int path) { return neo_surface_canvas(surfaces[path]); }
 extern "C" intptr_t bench_begin(SkCanvas* canvas, int width, int height) {
     neo_canvas_clip(canvas, 0, 0, width, height);
@@ -22,7 +22,8 @@ extern "C" void bench_end(intptr_t canvas) { neo_canvas_restore(reinterpret_cast
 
 extern "C" int measure(int width, int height, void (*batch)(int, int)) {
     constexpr int frames = 4;
-    for (auto& surface : surfaces) {
+    for (int path = 0; path < 2; ++path) {
+        auto& surface = surfaces[path];
         surface = neo_surface_create(width, height);
         if (!surface) std::abort();
     }
@@ -47,6 +48,42 @@ extern "C" int measure(int width, int height, void (*batch)(int, int)) {
             std::printf("%d,%.6f,%.6f\n", pair + 1, ms[0], ms[1]);
         }
     } else std::fprintf(stderr, "direct and context raster validation failed\n");
+    for (int path = 0; path < 2; ++path) neo_surface_destroy(surfaces[path]);
+    return equal ? 0 : 1;
+}
+
+// Paths 0–5 paint the board. Paths 6–9 exercise frame setup with zero fills.
+extern "C" int measure_layers(int width, int height, void (*batch)(int, int)) {
+    constexpr int paths = 10, filled = 6, frames = 4, emptyFrames = 48;
+    for (int p = 0; p < paths; ++p) {
+        surfaces[p] = neo_surface_create(width, height);
+        if (!surfaces[p]) std::abort();
+        batch(p, p < filled ? frames : emptyFrames);
+    }
+    bool equal = neo_surface_pixel(surfaces[0], width/2 + frames-1, height/2) == 0xffffd09b &&
+                 neo_surface_pixel(surfaces[0], 0, 0) == 0xff24384c;
+    for (int p = 1; p < paths && equal; ++p)
+        for (int y = 0; y < height && equal; ++y)
+            for (int x = 0; x < width && equal; ++x) {
+                uint32_t expected = p < filled ? neo_surface_pixel(surfaces[0], x, y) : 0;
+                equal = neo_surface_pixel(surfaces[p], x, y) == expected;
+            }
+    if (equal) {
+        for (int block = 0; block < 2 * paths; ++block) {
+            double ms[paths];
+            for (int pass = 0; pass < paths; ++pass) {
+                int p = (block + (block < paths ? pass : paths - pass)) % paths;
+                int count = p < filled ? frames : emptyFrames;
+                auto start = std::chrono::steady_clock::now();
+                batch(p, count);
+                auto elapsed = std::chrono::steady_clock::now() - start;
+                ms[p] = std::chrono::duration<double, std::milli>(elapsed).count() / count;
+            }
+            std::printf("%d", block + 1);
+            for (double value : ms) std::printf(",%.6f", value);
+            std::puts("");
+        }
+    } else std::fprintf(stderr, "render breakdown pixel check failed\n");
     for (auto& surface : surfaces) neo_surface_destroy(surface);
     return equal ? 0 : 1;
 }

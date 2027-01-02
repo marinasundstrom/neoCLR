@@ -97,6 +97,32 @@ One run on an Apple M1 with macOS 27.0.1 and Skia m124 produced these per-frame 
 
 The managed path includes surface lookup, virtual render and fill calls, the window handler and scope checks. Scalar native compilation resolves the XAML handler statically. ARM64 disassembly of the native benchmark still shows calls from `PaintBoard` to `FillEllipse` and from there to the native-import wrapper. The shared bounded inliner handles small scalar leaf methods. This benchmark measures the combined drawing path and does not isolate a cost for inlining, virtual dispatch or scope validation individually. AppKit events, composition and presentation are outside the timed interval. [Paired measurements](../../benchmarks/execution/neo-ui/drawing-context-macos-arm64.csv).
 
+### Managed fill dispatch and frame setup
+
+Run `python3 run.py --compare-engines ../../target/release --render-breakdown`. On the same Apple M1, the 672 × 252 board makes **283 fills** per frame (280 dots, two sun ellipses and one background rectangle). Each of the six filled variants drew identical pixels. Four more variants executed the frame path with an empty board and verified an untouched surface.
+
+| Paired difference, ms/frame | JIT | Interpreter |
+| --- | ---: | ---: |
+| Scoped token fills over direct native fills | 0.028 | 0.029 |
+| Concrete instance method over token fills, including context creation | 2.590 | 2.102 |
+| Virtual over concrete instance fills, same receiver and bodies | 1.982 | 2.207 |
+| Free fill helper over direct virtual calls | 1.662 | 1.181 |
+| Full XAML render path over calling the same board directly | 1.033 | 1.064 |
+| **Full board over direct baseline** | **7.232** | **6.507** |
+
+The concrete and virtual variants allocate the same context once per frame, read its token and invoke the same native fill. The compiled Raven board loops use `call` and `callvirt`, respectively. The observed dispatch difference averaged **7.0 µs per fill on JIT** and **7.8 µs on the interpreter**. The three launch medians ranged from 1.94–2.04 ms/frame on JIT and 2.16–2.25 ms/frame on the interpreter.
+
+| Zero-fill comparison, ms/frame | JIT | Interpreter |
+| --- | ---: | ---: |
+| Begin/end a scoped token over direct clip/restore | 0.004 | 0.003 |
+| Construct and pass the context over passing the token | 0.023 | 0.020 |
+| Enter the board through the window, control and XAML handler over calling it directly | 0.093 | 0.079 |
+| **Full empty frame over direct empty frame** | **0.120** | **0.101** |
+
+The empty-frame total estimates the fixed cost already included in the full-board result. The larger, roughly 1 ms difference when drawing through the XAML handler includes the effect of executing the fill loop through that call path. The measurements do not identify the cause of that interaction.
+
+Each engine ran three fresh processes. Each process warmed every path, then timed 20 blocks, rotating order and reversing direction halfway through. Each observation covers four filled frames or 48 empty frames. Entries are medians of the three launch medians of within-block differences. Independently computed medians can differ from their sum. Repeating the original two-path benchmark immediately afterwards measured 7.064 ms on JIT and 6.320 ms on the interpreter, close to the full-board differences above. The earlier roughly 10 ms observation came from a separate run. [Raw observations in ms/frame](../../benchmarks/execution/neo-ui/render-layers-macos-arm64.csv) · [Two-path cross-check](../../benchmarks/execution/neo-ui/render-layers-control-macos-arm64.csv).
+
 ## Verify
 
 ```sh

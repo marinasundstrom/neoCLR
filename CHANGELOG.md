@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
-- Added `Render(DrawingContext)` to the Neo.UI experiment. The XAML drawing surface paints the sun with framework fills on all three engines. A [paired rendering benchmark](samples/neo-ui/README.md#drawing-context-overhead) measures their cost against direct drawing.
+- Added `Render(DrawingContext)` to the Neo.UI experiment. The XAML drawing surface paints the sun with framework fills on all three engines. A [paired rendering benchmark](samples/neo-ui/README.md#drawing-context-overhead) measures their cost against direct drawing. The [managed breakdown](samples/neo-ui/README.md#managed-fill-dispatch-and-frame-setup) isolates per-fill dispatch and zero-fill frame setup.
 
 - Added rectangle and ellipse fills, panel backgrounds, margin and padding to the [Neo.UI experiment](samples/neo-ui/README.md#shapes-fill-and-custom-drawing). A headless NeoClr.Testing suite exercises property values, controls and pointer routing.
 

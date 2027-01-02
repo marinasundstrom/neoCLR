@@ -6,7 +6,7 @@ Robert requested XAML-bound pointer events and an application context that owns 
 
 Robert asked for shapes, colors, fills, margin and padding alongside programmatic drawing, with control visual states deferred. He requested NeoClr.Testing unit tests and identified a future abstraction for fundamental drawing operations. The experiment keeps shape data in Neo.UI and its Skia fill operations in Neo.UI.Skia. [Shapes and custom drawing](../samples/neo-ui/README.md#shapes-fill-and-custom-drawing).
 
-Robert requested a `Render(DrawingContext)` override so authored Raven can draw the sun without Skia handles. He asked to measure the cost of the abstraction and pointed out that either compiler might inline methods. The [drawing benchmark](../samples/neo-ui/README.md#drawing-context-overhead) pairs two versions of the same offscreen scene and checks their pixels before timing.
+Robert requested a `Render(DrawingContext)` override so authored Raven can draw the sun without Skia handles. He asked to measure the cost of the abstraction and pointed out that either compiler might inline methods. The [drawing benchmark](../samples/neo-ui/README.md#drawing-context-overhead) pairs two versions of the same offscreen scene and checks their pixels before timing. Robert then asked how much time belongs to virtual dispatch on every fill and how much belongs to constructing the context once per frame. The [managed comparison](../samples/neo-ui/README.md#managed-fill-dispatch-and-frame-setup) measures matched concrete and virtual calls and repeats the frame path with zero fills.
 
 ## 2027-01-01 — Try a Skia binding
 

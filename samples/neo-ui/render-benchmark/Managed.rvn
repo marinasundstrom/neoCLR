@@ -1,9 +1,5 @@
 import Neo.UI.*
 import Neo.UI.Skia.*
-import System.Runtime.InteropServices.*
-
-[NativeImport("./build/libRenderBench.dylib", EntryPoint: "measure")]
-unsafe extern func Measure(width: int, height: int, batch: (int, int) -> unit) -> int;
 
 class RenderSession {
     private static var current: MainWindow?
@@ -20,5 +16,3 @@ unsafe func ContextFrame(canvas: *unit, model: int, width: int, height: int) -> 
     win.RenderModel = model
     if win.Board is DrawingSurface board { RenderControl(board, canvas, 0, 0) }
 }
-
-unsafe func Main() -> int { return Measure(SurfaceWidth(), SurfaceHeight(), DrawBatch) }

@@ -30,7 +30,7 @@ def measure(build, compiler, compile_raven, run, engine_dir, runtime_context, mo
     run("Offscreen AOT executable", ["clang++", "-std=c++17", "-O2", "-I", build, bench / "main.cpp",
         obj, build / "imports.o", library, "-Wl,-rpath,@executable_path", "-o", native])
     managed = compile_raven("RenderCostManaged", [*common, *model, "Scene.rvn", "MainWindow.xaml.rvn",
-        build / "MainWindow.g.rvn", "SunDrawing.rvn", backend / "SkiaDrawingContext.rvn", bench / "Managed.rvn"])
+        build / "MainWindow.g.rvn", "SunDrawing.rvn", backend / "SkiaDrawingContext.rvn", bench / "Managed.rvn", bench / "ManagedMain.rvn"])
     cli = [engine_dir / "neoclr", "run", managed, *runtime_context]
     commands = {"aot": [native], "jit": [*cli, "--execution", "jit", "--jit-compiler", codegen],
                 "interpreter": [*cli, "--execution", "interpreter", "--instructions", "100000000"]}

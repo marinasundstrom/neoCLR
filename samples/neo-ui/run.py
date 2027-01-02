@@ -20,7 +20,10 @@ parser.add_argument("--compare-engines", type=Path, metavar="BIN_DIR",
 parser.add_argument("--jit", type=Path, metavar="BIN_DIR",
                     help="open an interactive window running the Raven application and handlers on the JIT")
 parser.add_argument("--render-cost", action="store_true", help="also measure paired offscreen direct/context draws")
+parser.add_argument("--render-breakdown", action="store_true", help="measure managed frame setup and fill dispatch")
 args = parser.parse_args()
+if args.render_breakdown and not args.compare_engines:
+    parser.error("--render-breakdown requires --compare-engines BIN_DIR")
 if args.render_cost and not args.compare_engines:
     parser.error("--render-cost requires --compare-engines BIN_DIR")
 if args.jit:
@@ -174,6 +177,10 @@ if args.benchmark:
         sys.path.insert(0, str(Path("render-benchmark").resolve()))
         from measure import measure
         measure(build, compiler, compile_raven, run, args.compare_engines, context, model)
+    if args.render_breakdown:
+        sys.path.insert(0, str(Path("render-benchmark").resolve()))
+        from breakdown import measure_layers
+        measure_layers(build, compile_raven, run, args.compare_engines, context, model)
     timings = []
     for launch in range(args.repeat):
         offset = launch % len(engines)
