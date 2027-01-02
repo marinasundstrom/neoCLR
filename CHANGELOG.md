@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Pin the candidate SDK to Raven main at `2df59309f`, combining saved SDK selection and test-first source navigation.
+
 - Apply stable rustfmt to the runtime and code generator files that blocked the release CI formatting check.
 
 - Add `neo sdk doctor` to check the selected SDK, host, compiler, .NET SDKs and class library offline. Missing prerequisites fail the command. Local replacements of selected manifest files produce warnings. Flat Linux and Windows SDKs use the catalog hash in `native-build-kit.json`.
