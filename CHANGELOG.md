@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Migrate quantity and rate contracts to Neo.Testing.
+
 - Migrated the Shipping DOM typed-query and selector-reuse benchmark project to calibrated Neo.Benchmarking workers. The Python allocation and instrumented-JIT controls retain their rotating runs and CSV output.
 
 - Migrate localized enum display checks to Neo.Testing.

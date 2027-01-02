@@ -1,5 +1,7 @@
 import Neo.Units.*
 import Neo.Localization.*
+import Neo.Testing.*
+import System.Result.*
 import System.*
 import System.Globalization.*
 import System.Optional.*
@@ -12,21 +14,23 @@ func FormatQuantity<T>(value: T, unit: T::Unit, culture: Culture) -> string wher
 
 func Discover<T>() -> QuantityInfo<T::Unit>? where T: Neo.Units.Quantity => T.Info
 
-func CheckLengthInfo() {
+[Test]
+[Category("units")]
+func `Length and mass metadata describe conversion and unit catalogues`() -> Result<unit, TestFailure> {
     let quantity: QuantityInfo<LengthUnit> = Discover<Length>()!
     let mass: QuantityInfo<MassUnit> = Discover<Mass>()!
-    if mass.BaseUnit != MassUnit.Kilograms || mass.Units.Count != 3 { Panic("Generic mass discovery") }
+    if mass.BaseUnit != MassUnit.Kilograms || mass.Units.Count != 3 { return Failure(TestFailure("Generic mass discovery", "", "")) }
     if mass.Convert(907.18474m, MassUnit.Grams, MassUnit.Pounds) != 2m ||
         mass.Convert(2m, MassUnit.Pounds, MassUnit.Grams) != 907.18474m {
-        Panic("Convert between grams and pounds")
+        return Failure(TestFailure("Convert between grams and pounds", "", ""))
     }
     if quantity.Convert(76.2m, LengthUnit.Centimeters, LengthUnit.Feet) != 2.5m ||
         quantity.Convert(2.5m, LengthUnit.Feet, LengthUnit.Centimeters) != 76.2m {
-        Panic("Convert between centimeters and feet")
+        return Failure(TestFailure("Convert between centimeters and feet", "", ""))
     }
-    if Discover<Speed>() != null { Panic("Speed has no unit catalogue yet") }
+    if Discover<Speed>() != null { return Failure(TestFailure("Speed has no unit catalogue yet", "", "")) }
     if quantity.Name != "Length" || quantity.BaseUnit != LengthUnit.Meters || quantity.Units.Count != 6 {
-        Panic("Length quantity metadata")
+        return Failure(TestFailure("Length quantity metadata", "", ""))
     }
     let meters = quantity.Units[0]
     let kilometers = quantity.Units[1]
@@ -34,38 +38,39 @@ func CheckLengthInfo() {
     if meters.Unit != LengthUnit.Meters || meters.Symbol != "m" || meters.BaseUnitsPerUnit != 1m ||
         kilometers.Unit != LengthUnit.Kilometers || kilometers.Symbol != "km" || kilometers.BaseUnitsPerUnit != 1000m ||
         miles.Unit != LengthUnit.Miles || miles.Symbol != "mi" || miles.BaseUnitsPerUnit != 1609.344m {
-        Panic("Length unit selectors, symbols and exact factors")
+        return Failure(TestFailure("Length unit selectors, symbols and exact factors", "", ""))
     }
     let nm = Length.One(LengthUnit.Nanometers)
     let cm = Length.One(LengthUnit.Centimeters)
     let foot = Length.One(LengthUnit.Feet)
     if nm.Meters != 0.000000001m || cm.Meters != 0.01m || foot.Meters != 0.3048m {
-        Panic("Nanometer, centimeter and international foot definitions")
+        return Failure(TestFailure("Nanometer, centimeter and international foot definitions", "", ""))
     }
     if Length.Parse("500nm", Culture.Invariant)! != Length(0.0000005m) ||
         Length.Parse("12,5 cm", Culture.SwedishSweden)! != Length(0.125m) ||
         Length.Parse("2 ft", Culture.Invariant)! != Length(0.6096m) {
-        Panic("Reading scientific and common length units")
+        return Failure(TestFailure("Reading scientific and common length units", "", ""))
     }
     if Length(0.0000005m).ToString("nm:F0", Culture.Invariant) != "500 nm" ||
         Length(0.125m).ToString("cm:F1", Culture.SwedishSweden) != "12,5 cm" ||
         Length(0.6096m).ToString("ft:name:F0", Culture.Invariant) != "2 feet" {
-        Panic("Displaying scientific and common length units")
+        return Failure(TestFailure("Displaying scientific and common length units", "", ""))
     }
     if quantity.Units[3].Symbol != "nm" || quantity.Units[4].Symbol != "cm" || quantity.Units[5].Symbol != "ft" {
-        Panic("Missing scientific or customary unit")
+        return Failure(TestFailure("Missing scientific or customary unit", "", ""))
     }
     for info in quantity.Units {
         if info.BaseUnit != quantity.BaseUnit || info.BaseUnitsPerUnit != Length.One(info.Unit).Meters {
-            Panic("Length unit metadata must agree with quantity conversion")
+            return Failure(TestFailure("Length unit metadata must agree with quantity conversion", "", ""))
         }
     }
+    return Ok(())
 }
 
-func CheckName(value: decimal, digits: int, culture: Culture, expected: string) {
+func CheckName(value: decimal, digits: int, culture: Culture, expected: string) -> Result<unit, TestFailure> {
     let options = LengthFormat.Create(LengthUnit.Meters, UnitDisplay.FullName, digits)!
     let actual = LengthFormatter().Format(Length(value), options, culture)
-    if actual != expected { Panic("Expected " + expected + ", got " + actual) }
+    return Assert.Equal(expected, actual)
 }
 
 class TripResources : Localizer {
@@ -96,28 +101,33 @@ class TripResources : Localizer {
     }
 }
 
-func CheckCustomGrouping() {
+[Test]
+[Category("units")]
+func `Quantity formatting follows custom numeric grouping`() -> Result<unit, TestFailure> {
     let baseline = Culture.SwedishSweden.NumberFormat
     let numbers = baseline.WithGroupSeparator("·")
     let amount = 1234567.5m
     let expected = "1·234·567,50"
-    if amount.ToString("N2", numbers) != expected { Panic("Decimal group separator") }
-    if String.Format(numbers, "{0:N2}", amount) != expected { Panic("Composite group separator") }
+    if amount.ToString("N2", numbers) != expected { return Failure(TestFailure("Decimal group separator", "", "")) }
+    if String.Format(numbers, "{0:N2}", amount) != expected { return Failure(TestFailure("Composite group separator", "", "")) }
     let options = LengthFormat.Create(LengthUnit.Meters, UnitDisplay.Symbol, 2)!
     let length = Length(amount)
     let formatter = LengthFormatter()
-    if formatter.Format(length, options.WithGrouping(), numbers) != expected + " m" { Panic("Nested length grouping") }
-    if formatter.Format(length, options, numbers) != "1234567,50 m" { Panic("Fixed-point length") }
-    if amount.ToString("N2", baseline) != "1 234 567,50" { Panic("Base descriptor changed") }
-    if amount.ToString("C2", numbers) != amount.ToString("C2", baseline) { Panic("Currency grouping changed") }
+    if formatter.Format(length, options.WithGrouping(), numbers) != expected + " m" { return Failure(TestFailure("Nested length grouping", "", "")) }
+    if formatter.Format(length, options, numbers) != "1234567,50 m" { return Failure(TestFailure("Fixed-point length", "", "")) }
+    if amount.ToString("N2", baseline) != "1 234 567,50" { return Failure(TestFailure("Base descriptor changed", "", "")) }
+    if amount.ToString("C2", numbers) != amount.ToString("C2", baseline) { return Failure(TestFailure("Currency grouping changed", "", "")) }
     let indian = Culture.HindiIndia.NumberFormat.WithGroupSeparator("::")
-    if String.Format(indian, "{0:N0}", 1234567) != "12::34::567" { Panic("Secondary group size") }
-    if String.Format(numbers, "{0:N2}", 1234567.5) != expected { Panic("Double group separator") }
+    if String.Format(indian, "{0:N0}", 1234567) != "12::34::567" { return Failure(TestFailure("Secondary group size", "", "")) }
+    if String.Format(numbers, "{0:N2}", 1234567.5) != expected { return Failure(TestFailure("Double group separator", "", "")) }
     let single: float = 1234.5f
-    if single.ToString("N1", numbers.WithGroupSeparator("")) != "1234,5" { Panic("Empty Single group separator") }
+    if single.ToString("N1", numbers.WithGroupSeparator("")) != "1234,5" { return Failure(TestFailure("Empty Single group separator", "", "")) }
+    return Ok(())
 }
 
-func CheckSwedishUnitPlurals() {
+[Test]
+[Category("units")]
+func `Swedish unit names select the correct plural`() -> Result<unit, TestFailure> {
     let swedish = Culture.SwedishSweden
     let numbers = Culture.HindiIndia.NumberFormat.WithGroupSeparator("·")
     let provider = FormatProvider.Combine(numbers, swedish)
@@ -127,90 +137,211 @@ func CheckSwedishUnitPlurals() {
     let expected = "Prov 1·234: 1 grad Celsius / 1.0 grader Celsius"
 
     let composite = String.Format(provider, template, count, change)
-    if composite != expected { Panic("Composite unit plurals: " + composite) }
+    if composite != expected { return Failure(TestFailure("Composite unit plurals: " + composite, "", "")) }
 
     let captured: FormattableText = "Prov ${count:N0}: ${change:°C:name:F0} / ${change:°C:name:F1}"
     let rendered = captured.Render(provider)
-    if rendered != expected { Panic("Captured unit plurals: " + rendered) }
+    if rendered != expected { return Failure(TestFailure("Captured unit plurals: " + rendered, "", "")) }
 
     let resources: Localizer = TripResources(swedish)
     let localized = resources.Format("Reading", provider, count, change)
-    if localized != expected { Panic("Localized unit plurals: " + localized) }
+    if localized != expected { return Failure(TestFailure("Localized unit plurals: " + localized, "", "")) }
+    return Ok(())
 }
 
-func CheckPlaceholders() {
+[Test]
+[Category("units")]
+func `Localized placeholders render quantities in requested units`() -> Result<unit, TestFailure> {
     let length = Length(2.50m)
     let speed = Speed(1.5m)
     let resources: Localizer = TripResources(Culture.SwedishSweden)
-    if resources["Trip", length, speed] != "Sträcka: 2,50 m, fart: 1,5 m/s" { Panic("Swedish quantity placeholders") }
+    if resources["Trip", length, speed] != "Sträcka: 2,50 m, fart: 1,5 m/s" { return Failure(TestFailure("Swedish quantity placeholders", "", "")) }
     let mile = Length.FromMiles(1m)
     let us: Localizer = TripResources(Culture.EnglishUnitedStates)
     let oneMph = Speed.FromMilesPerHour(1m)
-    if us["RoundedTrip", Length.FromMiles(1.4m), oneMph] != "1 mile, 1.00 miles per hour" { Panic("Rounded localized names") }
-    if String.Format(Culture.EnglishUnitedStates, "{0:mi:name:F2}, {1:mph:name:F0}", mile, Speed.FromMilesPerHour(1.4m)) != "1.00 miles, 1 mile per hour" { Panic("Plural from visible precision") }
-    if String.Format(Culture.SwedishSweden, "{0:km:F2}, {1:km/h:F1}", mile, Speed(1.25m)) != "1,61 km, 4,5 km/h" { Panic("Convert before rounding") }
-    if String.Format(Culture.Invariant, "{0:m:F28}", Length(1m)) != "1.0000000000000000000000000000 m" { Panic("Maximum precision") }
-    if us["TripDetails", mile, oneMph] != "Distance: 1 mile, speed: 1 mile per hour" { Panic("Singular unit names") }
-    if us["TripDetails", Length.FromMiles(2m), Speed.FromMilesPerHour(2m)] != "Distance: 2 miles, speed: 2 miles per hour" { Panic("Plural unit names") }
-    if resources["TripDetails", mile, speed] != "Sträcka: 1,609344 kilometer, fart: 1,5 meter per sekund" { Panic("Swedish unit names") }
-    if String.Format(Culture.EnglishUnitedKingdom, "{0:m:name}, {1:km/h:name}", length, Speed(10m)) != "2.50 metres, 36.0 kilometres per hour" { Panic("British unit names") }
-    if us["Distance", mile] != "Distance: 1 mi" { Panic("US distance unit") }
-    if resources["Distance", mile] != "Sträcka: 1,609344 km" { Panic("Swedish distance unit") }
-    if String.Format(Culture.SwedishSweden, "{0:m} / {1:m/s}", length, speed) != "2,50 m / 1,5 m/s" { Panic("Explicit SI units") }
-    if String.Format(Culture.Invariant, "{0:km/h}", Speed(10m)) != "36.0 km/h" { Panic("Road speed unit") }
-    if String.Format(Culture.Invariant, "{0:mph}", Speed.FromMilesPerHour(1m)) != "1 mph" { Panic("Miles per hour unit") }
-    if String.Format(Culture.Invariant, "{0:g}, {1:G}", length, speed) != "2.50 m, 1.5 m/s" { Panic("General quantity format") }
+    if us["RoundedTrip", Length.FromMiles(1.4m), oneMph] != "1 mile, 1.00 miles per hour" { return Failure(TestFailure("Rounded localized names", "", "")) }
+    if String.Format(Culture.EnglishUnitedStates, "{0:mi:name:F2}, {1:mph:name:F0}", mile, Speed.FromMilesPerHour(1.4m)) != "1.00 miles, 1 mile per hour" { return Failure(TestFailure("Plural from visible precision", "", "")) }
+    if String.Format(Culture.SwedishSweden, "{0:km:F2}, {1:km/h:F1}", mile, Speed(1.25m)) != "1,61 km, 4,5 km/h" { return Failure(TestFailure("Convert before rounding", "", "")) }
+    if String.Format(Culture.Invariant, "{0:m:F28}", Length(1m)) != "1.0000000000000000000000000000 m" { return Failure(TestFailure("Maximum precision", "", "")) }
+    if us["TripDetails", mile, oneMph] != "Distance: 1 mile, speed: 1 mile per hour" { return Failure(TestFailure("Singular unit names", "", "")) }
+    if us["TripDetails", Length.FromMiles(2m), Speed.FromMilesPerHour(2m)] != "Distance: 2 miles, speed: 2 miles per hour" { return Failure(TestFailure("Plural unit names", "", "")) }
+    if resources["TripDetails", mile, speed] != "Sträcka: 1,609344 kilometer, fart: 1,5 meter per sekund" { return Failure(TestFailure("Swedish unit names", "", "")) }
+    if String.Format(Culture.EnglishUnitedKingdom, "{0:m:name}, {1:km/h:name}", length, Speed(10m)) != "2.50 metres, 36.0 kilometres per hour" { return Failure(TestFailure("British unit names", "", "")) }
+    if us["Distance", mile] != "Distance: 1 mi" { return Failure(TestFailure("US distance unit", "", "")) }
+    if resources["Distance", mile] != "Sträcka: 1,609344 km" { return Failure(TestFailure("Swedish distance unit", "", "")) }
+    if String.Format(Culture.SwedishSweden, "{0:m} / {1:m/s}", length, speed) != "2,50 m / 1,5 m/s" { return Failure(TestFailure("Explicit SI units", "", "")) }
+    if String.Format(Culture.Invariant, "{0:km/h}", Speed(10m)) != "36.0 km/h" { return Failure(TestFailure("Road speed unit", "", "")) }
+    if String.Format(Culture.Invariant, "{0:mph}", Speed.FromMilesPerHour(1m)) != "1 mph" { return Failure(TestFailure("Miles per hour unit", "", "")) }
+    if String.Format(Culture.Invariant, "{0:g}, {1:G}", length, speed) != "2.50 m, 1.5 m/s" { return Failure(TestFailure("General quantity format", "", "")) }
     let captured: FormattableText = "${length}, ${speed:G}"
-    if captured.Render(Culture.SwedishSweden) != "2.50 m, 1,5 m/s" { Panic("Captured plain and formatted quantities") }
-    if "${length}, ${speed}" != "2.50 m, 1.5 m/s" { Panic("Plain quantity interpolation") }
+    if captured.Render(Culture.SwedishSweden) != "2.50 m, 1,5 m/s" { return Failure(TestFailure("Captured plain and formatted quantities", "", "")) }
+    if "${length}, ${speed}" != "2.50 m, 1.5 m/s" { return Failure(TestFailure("Plain quantity interpolation", "", "")) }
+    return Ok(())
 }
 
-func CheckTemperature() {
+[Test]
+[Category("units")]
+func `Absolute temperature and temperature differences preserve scale and limits`() -> Result<unit, TestFailure> {
     let warm = Temperature.FromCelsius(20m)!
     let cool = Temperature.FromCelsius(10m)!
     let change = warm - cool
-    if warm.Kelvin != 293.15m || cool.Fahrenheit != 50m { Panic("Absolute temperatures") }
-    if change.Celsius != 10m || change.Fahrenheit != 18m { Panic("Temperature difference") }
-    if cool - warm != TemperatureDelta.FromFahrenheit(-18m) { Panic("Signed temperature difference") }
+    if warm.Kelvin != 293.15m || cool.Fahrenheit != 50m { return Failure(TestFailure("Absolute temperatures", "", "")) }
+    if change.Celsius != 10m || change.Fahrenheit != 18m { return Failure(TestFailure("Temperature difference", "", "")) }
+    if cool - warm != TemperatureDelta.FromFahrenheit(-18m) { return Failure(TestFailure("Signed temperature difference", "", "")) }
     let freezing = Temperature.FromFahrenheit(32m)!
     let zero = Temperature.FromFahrenheit(-459.67m)!
     let large = Temperature.FromFahrenheit(Decimal.MaxValue)!
-    if large.Kelvin <= 0m { Panic("Large Fahrenheit conversion") }
+    if large.Kelvin <= 0m { return Failure(TestFailure("Large Fahrenheit conversion", "", "")) }
     let largestCelsius = Temperature.FromCelsius(Decimal.MaxValue - 273m)!
-    if largestCelsius.Kelvin != Decimal.MaxValue { Panic("Largest Celsius reading") }
-    if freezing.Celsius != 0m || zero.Kelvin != 0m { Panic("Fahrenheit origin") }
-    if !(Temperature.FromKelvin(-0.1m) is .Failure(BelowAbsoluteZeroError(_, _))) { Panic("Below zero kelvin") }
-    if !(Temperature.FromCelsius(-273.16m) is .Failure(BelowAbsoluteZeroError(_, _))) { Panic("Below Celsius minimum") }
-    if !(Temperature.FromFahrenheit(-460m) is .Failure(BelowAbsoluteZeroError(_, _))) { Panic("Below Fahrenheit minimum") }
-    if !(Temperature.FromCelsius(Decimal.MaxValue) is .Failure(TemperatureOverflowError(_))) { Panic("Kelvin overflow") }
-    if String.Format(Culture.SwedishSweden, "{0:°C:F1}, {1:°F:F1}", cool, change) != "10,0 °C, 18,0 °F" { Panic("Temperature placeholders") }
-    if String.Format(Culture.EnglishUnitedStates, "{0:°F:name:F0}", change) != "18 degrees Fahrenheit" { Panic("Temperature name") }
+    if largestCelsius.Kelvin != Decimal.MaxValue { return Failure(TestFailure("Largest Celsius reading", "", "")) }
+    if freezing.Celsius != 0m || zero.Kelvin != 0m { return Failure(TestFailure("Fahrenheit origin", "", "")) }
+    if !(Temperature.FromKelvin(-0.1m) is .Failure(BelowAbsoluteZeroError(_, _))) { return Failure(TestFailure("Below zero kelvin", "", "")) }
+    if !(Temperature.FromCelsius(-273.16m) is .Failure(BelowAbsoluteZeroError(_, _))) { return Failure(TestFailure("Below Celsius minimum", "", "")) }
+    if !(Temperature.FromFahrenheit(-460m) is .Failure(BelowAbsoluteZeroError(_, _))) { return Failure(TestFailure("Below Fahrenheit minimum", "", "")) }
+    if !(Temperature.FromCelsius(Decimal.MaxValue) is .Failure(TemperatureOverflowError(_))) { return Failure(TestFailure("Kelvin overflow", "", "")) }
+    if String.Format(Culture.SwedishSweden, "{0:°C:F1}, {1:°F:F1}", cool, change) != "10,0 °C, 18,0 °F" { return Failure(TestFailure("Temperature placeholders", "", "")) }
+    if String.Format(Culture.EnglishUnitedStates, "{0:°F:name:F0}", change) != "18 degrees Fahrenheit" { return Failure(TestFailure("Temperature name", "", "")) }
+    return Ok(())
 }
 
-func CheckParsing() {
+[Test]
+[Category("units")]
+func `Quantity parsing observes culture, dimension and numeric bounds`() -> Result<unit, TestFailure> {
     let culture = Culture.Invariant
-    if Length.Parse("5 km", culture)! != Length(5000m) { Panic("Kilometres") }
-    if Length.Parse(" -1,5mi ", Culture.SwedishSweden)! != Length.FromMiles(-1.5m) { Panic("Localized miles") }
-    if Length.Parse("١٢٫٥ m", Culture.ArabicEgypt)! != Length(12.5m) { Panic("Arabic metres") }
-    if Speed.Parse("1,234.5 mph", culture)! != Speed.FromMilesPerHour(1234.5m) { Panic("Grouped mph") }
-    if Speed.Parse("36km/h", culture)! != Speed(10m) { Panic("Compact km/h") }
-    if Speed.Parse("0 m/s", culture)! != Speed(0m) { Panic("Zero speed") }
-    if !(Length.Parse("bad km", culture) is .Failure(.InvalidNumber(.InvalidFormat))) { Panic("Invalid number") }
-    if !(Speed.Parse("1.2 mph", Culture.SwedishSweden) is .Failure(.InvalidNumber(.InvalidFormat))) { Panic("Wrong decimal separator") }
+    if Length.Parse("5 km", culture)! != Length(5000m) { return Failure(TestFailure("Kilometres", "", "")) }
+    if Length.Parse(" -1,5mi ", Culture.SwedishSweden)! != Length.FromMiles(-1.5m) { return Failure(TestFailure("Localized miles", "", "")) }
+    if Length.Parse("١٢٫٥ m", Culture.ArabicEgypt)! != Length(12.5m) { return Failure(TestFailure("Arabic metres", "", "")) }
+    if Speed.Parse("1,234.5 mph", culture)! != Speed.FromMilesPerHour(1234.5m) { return Failure(TestFailure("Grouped mph", "", "")) }
+    if Speed.Parse("36km/h", culture)! != Speed(10m) { return Failure(TestFailure("Compact km/h", "", "")) }
+    if Speed.Parse("0 m/s", culture)! != Speed(0m) { return Failure(TestFailure("Zero speed", "", "")) }
+    if !(Length.Parse("bad km", culture) is .Failure(.InvalidNumber(.InvalidFormat))) { return Failure(TestFailure("Invalid number", "", "")) }
+    if !(Speed.Parse("1.2 mph", Culture.SwedishSweden) is .Failure(.InvalidNumber(.InvalidFormat))) { return Failure(TestFailure("Wrong decimal separator", "", "")) }
     let maxKilometers = Length.Parse("79228162514264337593543950.335 km", culture)!
-    if maxKilometers.Meters != Decimal.MaxValue { Panic("Maximum kilometre reading") }
+    if maxKilometers.Meters != Decimal.MaxValue { return Failure(TestFailure("Maximum kilometre reading", "", "")) }
     let maxMiles = Length.Parse("49230097800261682768596366.181 mi", culture)!
-    if maxMiles.Meters != Decimal.MaxValue { Panic("Maximum mile reading") }
-    if !(Length.Parse("-49230097800261682768596366.182 mi", culture) is .Failure(.InvalidNumber(.Overflow))) { Panic("Negative mile overflow") }
-    if !(Length.Parse("79228162514264337593543951 km", culture) is .Failure(.InvalidNumber(.Overflow))) { Panic("Conversion overflow") }
-    if !(Speed.Parse("79228162514264337593543950336 m/s", culture) is .Failure(.InvalidNumber(.Overflow))) { Panic("Numeric overflow") }
-    if !(Length.Parse("36 km/h", culture) is .Failure(.UnsupportedUnit("km/h"))) { Panic("Wrong dimension") }
-    if !(Speed.Parse("5 MPH", culture) is .Failure(.UnsupportedUnit("MPH"))) { Panic("Symbol casing") }
-    if !(Length.Parse("2 µm", culture) is .Failure(.UnsupportedUnit("µm"))) { Panic("Unknown unit") }
-    if !(Speed.Parse("5", culture) is .Failure(.UnsupportedUnit(""))) { Panic("Missing unit") }
+    if maxMiles.Meters != Decimal.MaxValue { return Failure(TestFailure("Maximum mile reading", "", "")) }
+    if !(Length.Parse("-49230097800261682768596366.182 mi", culture) is .Failure(.InvalidNumber(.Overflow))) { return Failure(TestFailure("Negative mile overflow", "", "")) }
+    if !(Length.Parse("79228162514264337593543951 km", culture) is .Failure(.InvalidNumber(.Overflow))) { return Failure(TestFailure("Conversion overflow", "", "")) }
+    if !(Speed.Parse("79228162514264337593543950336 m/s", culture) is .Failure(.InvalidNumber(.Overflow))) { return Failure(TestFailure("Numeric overflow", "", "")) }
+    if !(Length.Parse("36 km/h", culture) is .Failure(.UnsupportedUnit("km/h"))) { return Failure(TestFailure("Wrong dimension", "", "")) }
+    if !(Speed.Parse("5 MPH", culture) is .Failure(.UnsupportedUnit("MPH"))) { return Failure(TestFailure("Symbol casing", "", "")) }
+    if !(Length.Parse("2 µm", culture) is .Failure(.UnsupportedUnit("µm"))) { return Failure(TestFailure("Unknown unit", "", "")) }
+    if !(Speed.Parse("5", culture) is .Failure(.UnsupportedUnit(""))) { return Failure(TestFailure("Missing unit", "", "")) }
+    return Ok(())
 }
 
-func Main(args: string[]) {
+[Test]
+[Category("units")]
+func `Length and speed conversions, formatting and arithmetic agree`() -> Result<unit, TestFailure> {
+    let meter = Length(1m)
+    let equivalent = Length.FromKilometers(0.001m)
+    if meter != equivalent || meter == Length(2m) || meter.GetHashCode() != equivalent.GetHashCode() {
+        return Failure(TestFailure("Length record equality", "", ""))
+    }
+    let pace = Speed(10m)
+    let samePace = Speed.FromKilometersPerHour(36m)
+    if pace != samePace || pace == Speed(20m) || pace.GetHashCode() != samePace.GetHashCode() {
+        return Failure(TestFailure("Speed record equality", "", ""))
+    }
+    if FormatQuantity(Length.FromMiles(1m), LengthUnit.Miles, Culture.EnglishUnitedKingdom) != "1 mile" { return Failure(TestFailure("Length unit projection", "", "")) }
+    if FormatQuantity(Speed(1m), SpeedUnit.MetersPerSecond, Culture.EnglishUnitedKingdom) != "1 metre per second" { return Failure(TestFailure("Speed unit projection", "", "")) }
+    CheckName(1.4m, 0, Culture.Invariant, "1 meter")?
+    CheckName(-1m, 0, Culture.Invariant, "-1 meter")?
+    CheckName(1.5m, 0, Culture.Invariant, "2 meters")?
+    CheckName(1m, 1, Culture.EnglishUnitedStates, "1.0 meters")?
+    CheckName(2m, 0, Culture.EnglishUnitedKingdom, "2 metres")?
+    CheckName(0m, 0, Culture.FrenchSwitzerland, "0 mètre")?
+    CheckName(2m, 0, Culture.SwedishSweden, "2 meter")?
+    CheckName(2m, 0, Culture.HindiIndia, "2 मीटर")?
+    CheckName(2m, 0, Culture.HebrewIsrael, "2 מטרים")?
+    CheckName(1m, 0, Culture.ArabicEgypt, "متر")?
+    CheckName(3m, 0, Culture.ArabicEgypt, "٣ أمتار")?
+    let custom = JsonLocalizerProvider.Create("{\"meter.one\":\"reading {0}!\"}")!
+    let localized = LengthFormatter(custom)
+    let full = LengthFormat(LengthUnit.Meters, UnitDisplay.FullName)
+    if localized.Format(Length(1m), full, Culture.Invariant) != "reading 1!" { return Failure(TestFailure("Custom pattern", "", "")) }
+    if localized.Format(Length(2m), full, Culture.EnglishUnitedKingdom) != "2 metres" { return Failure(TestFailure("Missing key fallback", "", "")) }
+    let length = Length(2400.5m)
+    let options = LengthFormat.Create(LengthUnit.Kilometers, UnitDisplay.Symbol, 2)!
+    let formatter = LengthFormatter(DecimalFormatter())
+    if formatter.Format(length, options, Culture.SwedishSweden) != "2,40 km" { return Failure(TestFailure("Kilometre symbol", "", "")) }
+    if length.Kilometers != 2.4005m { return Failure(TestFailure("Length conversion", "", "")) }
+    let writer = FormatWriter(System.Array<byte>.Create(5))
+    if !writer.TryWrite(">") { return Failure(TestFailure("Prefix", "", "")) }
+    if writer.TryFormat(length, options, Culture.SwedishSweden, formatter) { return Failure(TestFailure("Suffix unexpectedly fit", "", "")) }
+    if writer.BytesWritten != 1 { return Failure(TestFailure("Length rollback", "", "")) }
+    for digits in [-1, 29] {
+        let result = LengthFormat.Create(LengthUnit.Meters, UnitDisplay.Symbol, digits)
+        if result is .Failure(let problem) {
+            if problem.FractionDigits != digits { return Failure(TestFailure("Precision lost", "", "")) }
+        } else { return Failure(TestFailure("Invalid precision accepted", "", "")) }
+    }
+    let speed = Speed.FromKilometersPerHour(36m)
+    if speed.MetersPerSecond != 10m || speed.KilometersPerHour != 36m { return Failure(TestFailure("Speed conversion", "", "")) }
+    if SpeedFormatter().Format(Speed(2.5m), SpeedUnit.MetersPerSecond, Culture.SwedishSweden) != "2,5 m/s" { return Failure(TestFailure("Speed display", "", "")) }
+    let speeds = SpeedFormatter(UnitDisplay.FullName)
+    let uk = Culture.EnglishUnitedKingdom
+    if speeds.Format(speed, SpeedUnit.KilometersPerHour, uk) != "36.0 kilometres per hour" { return Failure(TestFailure("Kilometres per hour", "", "")) }
+    if speeds.Format(Speed(1m), SpeedUnit.MetersPerSecond, uk) != "1 metre per second" { return Failure(TestFailure("Singular speed", "", "")) }
+    if speeds.Format(Speed(1.0m), SpeedUnit.MetersPerSecond, uk) != "1.0 metres per second" { return Failure(TestFailure("Visible fraction", "", "")) }
+    if speeds.Format(Speed(2.5m), SpeedUnit.MetersPerSecond, Culture.FrenchSwitzerland) != "2,5 mètres par seconde" { return Failure(TestFailure("French speed", "", "")) }
+    if speeds.Format(Speed(3m), SpeedUnit.MetersPerSecond, Culture.ArabicEgypt) != "٣ متر في الثانية" { return Failure(TestFailure("Arabic speed", "", "")) }
+    let translations = JsonLocalizerProvider.Create("{\"meter-per-second.one\":\"reading {0}!\"}")!
+    let customSpeeds = SpeedFormatter(UnitDisplay.FullName, translations)
+    if customSpeeds.Format(Speed(1m), SpeedUnit.MetersPerSecond, uk) != "reading 1!" { return Failure(TestFailure("Custom speed pattern", "", "")) }
+    if customSpeeds.Format(speed, SpeedUnit.MetersPerSecond, uk) != "10 metres per second" { return Failure(TestFailure("Speed fallback", "", "")) }
+    if writer.TryFormat(speed, SpeedUnit.MetersPerSecond, uk, speeds) || writer.BytesWritten != 1 { return Failure(TestFailure("Speed rollback", "", "")) }
+    if Length(-2.50m).ToString() != "-2.50 m" { return Failure(TestFailure("Invariant length", "", "")) }
+    if Speed(-2.50m).ToString() != "-2.50 m/s" { return Failure(TestFailure("Invariant speed", "", "")) }
+    let kilometer = length.ToString(LengthUnit.Kilometers, UnitDisplay.Symbol, Culture.SwedishSweden)
+    if kilometer != "2,4005 km" { return Failure(TestFailure("Length conversion precision", "", "")) }
+    if Length(1m).ToString(LengthUnit.Meters, UnitDisplay.FullName, uk) != "1 metre" { return Failure(TestFailure("Length name", "", "")) }
+    if Length(1.0m).ToString(LengthUnit.Meters, UnitDisplay.FullName, uk) != "1.0 metres" { return Failure(TestFailure("Visible length fraction", "", "")) }
+    if speed.ToString(SpeedUnit.KilometersPerHour, UnitDisplay.FullName, uk) != speeds.Format(speed, SpeedUnit.KilometersPerHour, uk) { return Failure(TestFailure("Value-level speed name", "", "")) }
+    if Speed(2.5m).ToString(SpeedUnit.MetersPerSecond, UnitDisplay.Symbol, Culture.SwedishSweden) != "2,5 m/s" { return Failure(TestFailure("Value-level speed symbol", "", "")) }
+    let distance = Length.FromKilometers(5m)
+    let miles = LengthFormat.Create(LengthUnit.Miles, UnitDisplay.Symbol, 2)!
+    if distance.Meters != 5000m || distance.Kilometers != 5m { return Failure(TestFailure("Kilometre factory", "", "")) }
+    if Decimal.Round(distance.Miles, 9) != 3.106855961m { return Failure(TestFailure("Five kilometres in miles", "", "")) }
+    if formatter.Format(distance, miles, Culture.Invariant) != "3.11 mi" { return Failure(TestFailure("Mile symbol", "", "")) }
+    if distance.Meters != 5000m { return Failure(TestFailure("Formatting changed length", "", "")) }
+    let oneMile = Length.FromMiles(1m)
+    if oneMile.Meters != 1609.344m || oneMile.Miles != 1m { return Failure(TestFailure("International mile", "", "")) }
+    if Length.FromMiles(-0.5m).Miles != -0.5m || Length.FromMiles(0m).Miles != 0m { return Failure(TestFailure("Signed miles", "", "")) }
+    let mileNames = LengthFormat(LengthUnit.Miles, UnitDisplay.FullName)
+    if formatter.Format(oneMile, mileNames, uk) != "1 mile" { return Failure(TestFailure("Singular mile", "", "")) }
+    if formatter.Format(distance, mileNames, uk) != "3 miles" { return Failure(TestFailure("Plural miles", "", "")) }
+    if formatter.Format(distance, mileNames, Culture.FrenchSwitzerland) != "3 miles" { return Failure(TestFailure("French miles", "", "")) }
+    if formatter.Format(Length.FromMiles(2m), mileNames, Culture.ArabicEgypt) != "ميلان" { return Failure(TestFailure("Arabic dual miles", "", "")) }
+    if distance.ToString(LengthUnit.Miles, UnitDisplay.Symbol, Culture.Invariant) != distance.Miles.ToString() + " mi" { return Failure(TestFailure("Value-level miles", "", "")) }
+    let roadSpeed = Speed.FromKilometersPerHour(96.56064m)
+    if roadSpeed.MilesPerHour != 60m { return Failure(TestFailure("Kilometres per hour to mph", "", "")) }
+    if roadSpeed.ToString(SpeedUnit.MilesPerHour, UnitDisplay.Symbol, Culture.Invariant) != "60 mph" { return Failure(TestFailure("Mph symbol", "", "")) }
+    let oneMph = Speed.FromMilesPerHour(1m)
+    if oneMph.MetersPerSecond != 0.44704m || oneMph.KilometersPerHour != 1.609344m { return Failure(TestFailure("International mph", "", "")) }
+    if Speed.FromMilesPerHour(-0.5m).MilesPerHour != -0.5m || Speed.FromMilesPerHour(0m).MilesPerHour != 0m { return Failure(TestFailure("Signed mph", "", "")) }
+    if oneMph.ToString(SpeedUnit.MilesPerHour, UnitDisplay.FullName, uk) != "1 mile per hour" { return Failure(TestFailure("Singular mph", "", "")) }
+    if speeds.Format(roadSpeed, SpeedUnit.MilesPerHour, uk) != "60 miles per hour" { return Failure(TestFailure("Plural mph", "", "")) }
+    let halfMph = Speed.FromMilesPerHour(0.5m)
+    if speeds.Format(halfMph, SpeedUnit.MilesPerHour, Culture.FrenchSwitzerland) != "0,5 mile par heure" { return Failure(TestFailure("French mph", "", "")) }
+    let mphNames = JsonLocalizerProvider.Create("{\"mile-per-hour.one\":\"reading {0}!\"}")!
+    let localizedMph = SpeedFormatter(UnitDisplay.FullName, mphNames)
+    if localizedMph.Format(oneMph, SpeedUnit.MilesPerHour, uk) != "reading 1!" { return Failure(TestFailure("Custom mph pattern", "", "")) }
+    if localizedMph.Format(roadSpeed, SpeedUnit.MilesPerHour, uk) != "60 miles per hour" { return Failure(TestFailure("Mph catalogue fallback", "", "")) }
+    let elapsed = Duration.FromTicks(25000000L)
+    let average: Speed = Length(12.5m) / elapsed
+    let covered: Length = average * elapsed
+    if average.MetersPerSecond != 5m || covered.Meters != 12.5m { return Failure(TestFailure("Dimensional arithmetic", "", "")) }
+    let tick = Duration.FromTicks(1L)
+    if (Length(0.0000001m) / tick).MetersPerSecond != 1m { return Failure(TestFailure("Single-tick division", "", "")) }
+    if (Speed(1m) * tick).Meters != 0.0000001m { return Failure(TestFailure("Single-tick multiplication", "", "")) }
+    let backwards = Duration.FromTicks(-25000000L)
+    if (Length(12.5m) / backwards).MetersPerSecond != -5m || (average * backwards).Meters != -12.5m { return Failure(TestFailure("Signed duration", "", "")) }
+    if (average * Duration.FromTicks(0L)).Meters != 0m { return Failure(TestFailure("Zero-duration distance", "", "")) }
+    return Ok(())
+}
+
+func Main(args: string[]) -> int {
     if args.Length == 1 && args[0] == "divide-by-zero" {
         let invalid = Length(1m) / Duration.FromTicks(0L)
         Panic("Unexpected speed: " + invalid.ToString())
@@ -227,119 +358,7 @@ func Main(args: string[]) {
         let invalid = Mass.FromPounds(-2m) / Duration.FromTicks(0L)
         Panic("Unexpected rate: " + invalid.ToString())
     }
-    CheckDurationPrices()
-    CheckMassPricesAndChange()
-    CheckLengthInfo()
-    CheckMass()
-    CheckTemperature()
-    CheckParsing()
-    CheckCustomGrouping()
-    CheckSwedishUnitPlurals()
-    CheckPlaceholders()
-    let meter = Length(1m)
-    let equivalent = Length.FromKilometers(0.001m)
-    if meter != equivalent || meter == Length(2m) || meter.GetHashCode() != equivalent.GetHashCode() {
-        Panic("Length record equality")
-    }
-    let pace = Speed(10m)
-    let samePace = Speed.FromKilometersPerHour(36m)
-    if pace != samePace || pace == Speed(20m) || pace.GetHashCode() != samePace.GetHashCode() {
-        Panic("Speed record equality")
-    }
-    if FormatQuantity(Length.FromMiles(1m), LengthUnit.Miles, Culture.EnglishUnitedKingdom) != "1 mile" { Panic("Length unit projection") }
-    if FormatQuantity(Speed(1m), SpeedUnit.MetersPerSecond, Culture.EnglishUnitedKingdom) != "1 metre per second" { Panic("Speed unit projection") }
-    CheckName(1.4m, 0, Culture.Invariant, "1 meter")
-    CheckName(-1m, 0, Culture.Invariant, "-1 meter")
-    CheckName(1.5m, 0, Culture.Invariant, "2 meters")
-    CheckName(1m, 1, Culture.EnglishUnitedStates, "1.0 meters")
-    CheckName(2m, 0, Culture.EnglishUnitedKingdom, "2 metres")
-    CheckName(0m, 0, Culture.FrenchSwitzerland, "0 mètre")
-    CheckName(2m, 0, Culture.SwedishSweden, "2 meter")
-    CheckName(2m, 0, Culture.HindiIndia, "2 मीटर")
-    CheckName(2m, 0, Culture.HebrewIsrael, "2 מטרים")
-    CheckName(1m, 0, Culture.ArabicEgypt, "متر")
-    CheckName(3m, 0, Culture.ArabicEgypt, "٣ أمتار")
-    let custom = JsonLocalizerProvider.Create("{\"meter.one\":\"reading {0}!\"}")!
-    let localized = LengthFormatter(custom)
-    let full = LengthFormat(LengthUnit.Meters, UnitDisplay.FullName)
-    if localized.Format(Length(1m), full, Culture.Invariant) != "reading 1!" { Panic("Custom pattern") }
-    if localized.Format(Length(2m), full, Culture.EnglishUnitedKingdom) != "2 metres" { Panic("Missing key fallback") }
-    let length = Length(2400.5m)
-    let options = LengthFormat.Create(LengthUnit.Kilometers, UnitDisplay.Symbol, 2)!
-    let formatter = LengthFormatter(DecimalFormatter())
-    if formatter.Format(length, options, Culture.SwedishSweden) != "2,40 km" { Panic("Kilometre symbol") }
-    if length.Kilometers != 2.4005m { Panic("Length conversion") }
-    let writer = FormatWriter(System.Array<byte>.Create(5))
-    if !writer.TryWrite(">") { Panic("Prefix") }
-    if writer.TryFormat(length, options, Culture.SwedishSweden, formatter) { Panic("Suffix unexpectedly fit") }
-    if writer.BytesWritten != 1 { Panic("Length rollback") }
-    for digits in [-1, 29] {
-        let result = LengthFormat.Create(LengthUnit.Meters, UnitDisplay.Symbol, digits)
-        if result is .Failure(let problem) {
-            if problem.FractionDigits != digits { Panic("Precision lost") }
-        } else { Panic("Invalid precision accepted") }
-    }
-    let speed = Speed.FromKilometersPerHour(36m)
-    if speed.MetersPerSecond != 10m || speed.KilometersPerHour != 36m { Panic("Speed conversion") }
-    if SpeedFormatter().Format(Speed(2.5m), SpeedUnit.MetersPerSecond, Culture.SwedishSweden) != "2,5 m/s" { Panic("Speed display") }
-    let speeds = SpeedFormatter(UnitDisplay.FullName)
-    let uk = Culture.EnglishUnitedKingdom
-    if speeds.Format(speed, SpeedUnit.KilometersPerHour, uk) != "36.0 kilometres per hour" { Panic("Kilometres per hour") }
-    if speeds.Format(Speed(1m), SpeedUnit.MetersPerSecond, uk) != "1 metre per second" { Panic("Singular speed") }
-    if speeds.Format(Speed(1.0m), SpeedUnit.MetersPerSecond, uk) != "1.0 metres per second" { Panic("Visible fraction") }
-    if speeds.Format(Speed(2.5m), SpeedUnit.MetersPerSecond, Culture.FrenchSwitzerland) != "2,5 mètres par seconde" { Panic("French speed") }
-    if speeds.Format(Speed(3m), SpeedUnit.MetersPerSecond, Culture.ArabicEgypt) != "٣ متر في الثانية" { Panic("Arabic speed") }
-    let translations = JsonLocalizerProvider.Create("{\"meter-per-second.one\":\"reading {0}!\"}")!
-    let customSpeeds = SpeedFormatter(UnitDisplay.FullName, translations)
-    if customSpeeds.Format(Speed(1m), SpeedUnit.MetersPerSecond, uk) != "reading 1!" { Panic("Custom speed pattern") }
-    if customSpeeds.Format(speed, SpeedUnit.MetersPerSecond, uk) != "10 metres per second" { Panic("Speed fallback") }
-    if writer.TryFormat(speed, SpeedUnit.MetersPerSecond, uk, speeds) || writer.BytesWritten != 1 { Panic("Speed rollback") }
-    if Length(-2.50m).ToString() != "-2.50 m" { Panic("Invariant length") }
-    if Speed(-2.50m).ToString() != "-2.50 m/s" { Panic("Invariant speed") }
-    let kilometer = length.ToString(LengthUnit.Kilometers, UnitDisplay.Symbol, Culture.SwedishSweden)
-    if kilometer != "2,4005 km" { Panic("Length conversion precision") }
-    if Length(1m).ToString(LengthUnit.Meters, UnitDisplay.FullName, uk) != "1 metre" { Panic("Length name") }
-    if Length(1.0m).ToString(LengthUnit.Meters, UnitDisplay.FullName, uk) != "1.0 metres" { Panic("Visible length fraction") }
-    if speed.ToString(SpeedUnit.KilometersPerHour, UnitDisplay.FullName, uk) != speeds.Format(speed, SpeedUnit.KilometersPerHour, uk) { Panic("Value-level speed name") }
-    if Speed(2.5m).ToString(SpeedUnit.MetersPerSecond, UnitDisplay.Symbol, Culture.SwedishSweden) != "2,5 m/s" { Panic("Value-level speed symbol") }
-    let distance = Length.FromKilometers(5m)
-    let miles = LengthFormat.Create(LengthUnit.Miles, UnitDisplay.Symbol, 2)!
-    if distance.Meters != 5000m || distance.Kilometers != 5m { Panic("Kilometre factory") }
-    if Decimal.Round(distance.Miles, 9) != 3.106855961m { Panic("Five kilometres in miles") }
-    if formatter.Format(distance, miles, Culture.Invariant) != "3.11 mi" { Panic("Mile symbol") }
-    if distance.Meters != 5000m { Panic("Formatting changed length") }
-    let oneMile = Length.FromMiles(1m)
-    if oneMile.Meters != 1609.344m || oneMile.Miles != 1m { Panic("International mile") }
-    if Length.FromMiles(-0.5m).Miles != -0.5m || Length.FromMiles(0m).Miles != 0m { Panic("Signed miles") }
-    let mileNames = LengthFormat(LengthUnit.Miles, UnitDisplay.FullName)
-    if formatter.Format(oneMile, mileNames, uk) != "1 mile" { Panic("Singular mile") }
-    if formatter.Format(distance, mileNames, uk) != "3 miles" { Panic("Plural miles") }
-    if formatter.Format(distance, mileNames, Culture.FrenchSwitzerland) != "3 miles" { Panic("French miles") }
-    if formatter.Format(Length.FromMiles(2m), mileNames, Culture.ArabicEgypt) != "ميلان" { Panic("Arabic dual miles") }
-    if distance.ToString(LengthUnit.Miles, UnitDisplay.Symbol, Culture.Invariant) != distance.Miles.ToString() + " mi" { Panic("Value-level miles") }
-    let roadSpeed = Speed.FromKilometersPerHour(96.56064m)
-    if roadSpeed.MilesPerHour != 60m { Panic("Kilometres per hour to mph") }
-    if roadSpeed.ToString(SpeedUnit.MilesPerHour, UnitDisplay.Symbol, Culture.Invariant) != "60 mph" { Panic("Mph symbol") }
-    let oneMph = Speed.FromMilesPerHour(1m)
-    if oneMph.MetersPerSecond != 0.44704m || oneMph.KilometersPerHour != 1.609344m { Panic("International mph") }
-    if Speed.FromMilesPerHour(-0.5m).MilesPerHour != -0.5m || Speed.FromMilesPerHour(0m).MilesPerHour != 0m { Panic("Signed mph") }
-    if oneMph.ToString(SpeedUnit.MilesPerHour, UnitDisplay.FullName, uk) != "1 mile per hour" { Panic("Singular mph") }
-    if speeds.Format(roadSpeed, SpeedUnit.MilesPerHour, uk) != "60 miles per hour" { Panic("Plural mph") }
-    let halfMph = Speed.FromMilesPerHour(0.5m)
-    if speeds.Format(halfMph, SpeedUnit.MilesPerHour, Culture.FrenchSwitzerland) != "0,5 mile par heure" { Panic("French mph") }
-    let mphNames = JsonLocalizerProvider.Create("{\"mile-per-hour.one\":\"reading {0}!\"}")!
-    let localizedMph = SpeedFormatter(UnitDisplay.FullName, mphNames)
-    if localizedMph.Format(oneMph, SpeedUnit.MilesPerHour, uk) != "reading 1!" { Panic("Custom mph pattern") }
-    if localizedMph.Format(roadSpeed, SpeedUnit.MilesPerHour, uk) != "60 miles per hour" { Panic("Mph catalogue fallback") }
-    let elapsed = Duration.FromTicks(25000000L)
-    let average: Speed = Length(12.5m) / elapsed
-    let covered: Length = average * elapsed
-    if average.MetersPerSecond != 5m || covered.Meters != 12.5m { Panic("Dimensional arithmetic") }
-    let tick = Duration.FromTicks(1L)
-    if (Length(0.0000001m) / tick).MetersPerSecond != 1m { Panic("Single-tick division") }
-    if (Speed(1m) * tick).Meters != 0.0000001m { Panic("Single-tick multiplication") }
-    let backwards = Duration.FromTicks(-25000000L)
-    if (Length(12.5m) / backwards).MetersPerSecond != -5m || (average * backwards).Meters != -12.5m { Panic("Signed duration") }
-    if (average * Duration.FromTicks(0L)).Meters != 0m { Panic("Zero-duration distance") }
-    Console.WriteLine("Units checks passed")
+    let suite = TestSuite()
+    RegisterDiscoveredTests(suite)
+    return TestRunner.Run(suite, args)
 }

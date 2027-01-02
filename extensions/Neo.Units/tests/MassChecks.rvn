@@ -1,3 +1,5 @@
+import Neo.Testing.*
+import System.Result.*
 import System.*
 import System.Globalization.*
 import Neo.Units.*
@@ -5,29 +7,32 @@ import Neo.Units.*
 func Display<T>(quantity: T, unit: T::Unit) -> string where T: Neo.Units.Quantity =>
     quantity.ToString(unit, UnitDisplay.Symbol, Culture.Invariant)
 
-func CheckMass() {
+[Test]
+[Category("units")]
+func `Mass conversions, parsing and display preserve the basis unit`() -> Result<unit, TestFailure> {
     let us = Culture.EnglishUnitedStates
     let sweden = Culture.SwedishSweden
     let pound = Mass.FromPounds(1m)
-    if pound.Kilograms != 0.45359237m || pound.Grams != 453.59237m || pound.Pounds != 1m { Panic("Pound conversion") }
-    if Mass.Parse("1,25kg", sweden)! != Mass.FromGrams(1250m) { Panic("Swedish kilograms") }
-    if Mass.Parse(" -2 lb ", us)! != Mass.FromPounds(-2m) { Panic("Signed pounds") }
-    if !(Mass.Parse("1 oz", us) is .Failure(.UnsupportedUnit("oz"))) { Panic("Unknown unit") }
-    if !(Mass.Parse("bad kg", us) is .Failure(.InvalidNumber(.InvalidFormat))) { Panic("Invalid magnitude") }
+    if pound.Kilograms != 0.45359237m || pound.Grams != 453.59237m || pound.Pounds != 1m { return Failure(TestFailure("Pound conversion", "", "")) }
+    if Mass.Parse("1,25kg", sweden)! != Mass.FromGrams(1250m) { return Failure(TestFailure("Swedish kilograms", "", "")) }
+    if Mass.Parse(" -2 lb ", us)! != Mass.FromPounds(-2m) { return Failure(TestFailure("Signed pounds", "", "")) }
+    if !(Mass.Parse("1 oz", us) is .Failure(.UnsupportedUnit("oz"))) { return Failure(TestFailure("Unknown unit", "", "")) }
+    if !(Mass.Parse("bad kg", us) is .Failure(.InvalidNumber(.InvalidFormat))) { return Failure(TestFailure("Invalid magnitude", "", "")) }
     let grams = String.Format(us, "{0:g}", pound)
-    if grams != pound.ToString(MassUnit.Grams, UnitDisplay.Symbol, us) || !grams.EndsWith(" g") { Panic("Gram symbol: " + grams) }
-    if Display(pound, MassUnit.Pounds) != "1 lb" { Panic("Associated unit") }
-    if String.Format(us, "{0:lb:name:F0}", Mass.FromPounds(1.4m)) != "1 pound" { Panic("Singular after rounding") }
-    if String.Format(us, "{0:lb:name:F2}", pound) != "1.00 pounds" { Panic("Plural with visible decimals") }
-    if String.Format(sweden, "{0:g:name:F1}", pound) != "453,6 gram" { Panic("Swedish full name") }
+    if grams != pound.ToString(MassUnit.Grams, UnitDisplay.Symbol, us) || !grams.EndsWith(" g") { return Failure(TestFailure("Gram symbol: " + grams, "", "")) }
+    if Display(pound, MassUnit.Pounds) != "1 lb" { return Failure(TestFailure("Associated unit", "", "")) }
+    if String.Format(us, "{0:lb:name:F0}", Mass.FromPounds(1.4m)) != "1 pound" { return Failure(TestFailure("Singular after rounding", "", "")) }
+    if String.Format(us, "{0:lb:name:F2}", pound) != "1.00 pounds" { return Failure(TestFailure("Plural with visible decimals", "", "")) }
+    if String.Format(sweden, "{0:g:name:F1}", pound) != "453,6 gram" { return Failure(TestFailure("Swedish full name", "", "")) }
     let parcel = Mass(1.6m)
-    if parcel.ToString("kg:name:F0", Culture.FrenchSwitzerland) != "2 kilogrammes" { Panic("Rounded French category") }
-    if parcel.ToString("kg:name:F1", Culture.FrenchFrance) != "1,6 kilogramme" { Panic("French fractional singular") }
+    if parcel.ToString("kg:name:F0", Culture.FrenchSwitzerland) != "2 kilogrammes" { return Failure(TestFailure("Rounded French category", "", "")) }
+    if parcel.ToString("kg:name:F1", Culture.FrenchFrance) != "1,6 kilogramme" { return Failure(TestFailure("French fractional singular", "", "")) }
     let dual = Mass.FromGrams(2m)
-    if dual.ToString("g:name:F0", Culture.ArabicEgypt) != "غرامان" { Panic("Arabic dual gram") }
+    if dual.ToString("g:name:F0", Culture.ArabicEgypt) != "غرامان" { return Failure(TestFailure("Arabic dual gram", "", "")) }
     let negative = -2m
     let correction = Mass.FromGrams(negative)
     let signed = negative.ToString("F0", Culture.ArabicEgypt)
-    if correction.ToString("g:name:F0", Culture.ArabicEgypt) != signed + " غرام" { Panic("Signed fallback pattern") }
-    if parcel.ToString("kg:name:F0", us) != "2 kilograms" { Panic("Invariant catalogue fallback") }
+    if correction.ToString("g:name:F0", Culture.ArabicEgypt) != signed + " غرام" { return Failure(TestFailure("Signed fallback pattern", "", "")) }
+    if parcel.ToString("kg:name:F0", us) != "2 kilograms" { return Failure(TestFailure("Invariant catalogue fallback", "", "")) }
+    return Ok(())
 }
