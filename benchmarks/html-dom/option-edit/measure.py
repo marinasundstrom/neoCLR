@@ -84,7 +84,7 @@ def measure(engine, extras, probe, allocation_control, output, processes):
             host = next((sdk / "bin").glob("*neoclr-jit-host.*"), None)
             if host:
                 cmd.extend(["--jit-host", host])
-        template = (ROOT / "samples/web/shipping/quote.html").read_text()
+        template = (ROOT / "samples/web/shipping/assets/quote.html").read_text()
         anchor = '<option value="FR"'
         assert template.count(anchor) == 1
         for extra in extras:

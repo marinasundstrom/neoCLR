@@ -62,6 +62,7 @@ with sync_playwright() as playwright:
         page = shopper
         cookie, = session.cookies()
         visitor.clear_cookies()
+    assert page.request.get(base + "/assets/account/account.html").status == 404
     assert page.request.get(base + "/account/account.html").status == 404
     page.goto(base + "/account")
     page.get_by_role("button", name="Sign out").click()

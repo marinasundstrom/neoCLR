@@ -1,3 +1,28 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="ShippingQuoteTests.props" />
+  <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <PropertyGroup>
+    <UseSdkTesting Condition="Exists('$(NeoClrBundleRoot)/sdk/frameworks/Neo.Testing.props')">true</UseSdkTesting>
+  </PropertyGroup>
+  <Import Project="$(NeoClrBundleRoot)/sdk/frameworks/Neo.Testing.props" Condition="'$(UseSdkTesting)' == 'true'" />
+  <Import Project="../../../../tools/testing/Neo.Testing.SourceGenerator/Registration.props" Condition="'$(UseSdkTesting)' != 'true'" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ShippingQuoteTests</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/ShippingRates.rvn" />
+    <Compile Include="../src/QuoteHandlers.rvn" />
+    <Compile Include="../src/CountryMenu.rvn" />
+    <Compile Include="../src/QuoteViews.rvn" />
+    <Compile Include="../../../../extensions/Neo.Web/test/Neo.Web.Tests/InProcessServer.rvn" />
+    <Compile Include="../../../../tools/testing/Neo.Testing/Neo/Testing/*.rvn" Condition="'$(UseSdkTesting)' != 'true'" />
+    <Compile Include="../../../../extensions/Neo.Web/test/Neo.Web.Tests/WebApplicationFactory.rvn" />
+    <Compile Include="ShippingTestFixtures.rvn" />
+    <Compile Include="QuoteHandlerTests.rvn" />
+    <Compile Include="QuoteIntegrationTests.rvn" />
+    <Compile Include="runner/Main.rvn" Condition="'$(NeoSuiteEntryPoint)' == ''" />
+    <Compile Include="$(NeoSuiteEntryPoint)" Condition="'$(NeoSuiteEntryPoint)' != ''" />
+  </ItemGroup>
 </Project>

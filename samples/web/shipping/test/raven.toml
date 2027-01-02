@@ -21,10 +21,10 @@ sources = [
     "../../../../extensions/Neo.Web/test/Neo.Web.Tests/InProcessServer.rvn",
     "../../../../tools/testing/Neo.Testing/Neo/Testing/*.rvn",
     "../../../../extensions/Neo.Web/test/Neo.Web.Tests/WebApplicationFactory.rvn",
-    "../test/ShippingTestFixtures.rvn",
-    "../test/QuoteHandlerTests.rvn",
-    "../test/QuoteIntegrationTests.rvn",
+    "ShippingTestFixtures.rvn",
+    "QuoteHandlerTests.rvn",
+    "QuoteIntegrationTests.rvn",
     # TOML projects cannot load Raven source generators yet.
-    "TomlRegistry.rvn",
-    "Main.rvn",
+    "runner/TomlRegistry.rvn",
+    "runner/Main.rvn",
 ]

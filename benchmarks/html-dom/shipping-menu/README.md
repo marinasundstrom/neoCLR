@@ -1,6 +1,6 @@
 # Processing a Shipping form as HTML
 
-Shipping reads `quote.html` at startup. The HTML DOM supplies the country options in source order. The sample rebuilds the select with localized text and the selected country, then passes that element to the HTML writer through `ToHtmlString()`. Three language catalogs and four selection states (including no selection) produce twelve reusable strings. The surrounding page keeps its existing renderer.
+Shipping reads `assets/quote.html` at startup. The HTML DOM supplies the country options in source order. The sample rebuilds the select with localized text and the selected country, then passes that element to the HTML writer through `ToHtmlString()`. Three language catalogs and four selection states (including no selection) produce twelve reusable strings. The surrounding page keeps its existing renderer.
 
 ## Country binding cost
 

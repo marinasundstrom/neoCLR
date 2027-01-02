@@ -67,7 +67,7 @@ async func Calculate(request: HttpServerRequest, rates: ShippingRates, views: Qu
 }
 
 func LoadQuoteViews(accountsEnabled: bool = false) -> Result<QuoteViews, FileReadError | JsonStringMapError | HtmlParseError> {
-    let template = ReadAllTextSync("quote.html", 16384)?
+    let template = ReadAllTextSync("assets/quote.html", 16384)?
     let english = JsonLocalizerProvider.Load("resources/en.json")?
     let swedish = JsonLocalizerProvider.Load("resources/sv.json")?
     let spanish = JsonLocalizerProvider.Load("resources/es.json")?

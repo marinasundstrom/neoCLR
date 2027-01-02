@@ -42,7 +42,7 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
         (work / "baseline.html").write_bytes(subprocess.check_output(["git", "show", BASELINE], cwd=ROOT))
-        shutil.copy(SHIPPING / "quote.html", work)
+        shutil.copy(SHIPPING / "assets/quote.html", work)
         shutil.copytree(SHIPPING / "resources", work / "resources")
         listing = subprocess.check_output([*command, "--", "--list"], cwd=work, text=True).splitlines()
         if listing[0] != "NEOBENCH/1 CASES" or listing[-1] != "NEOBENCH/1 END" or len(set(listing[1:-1])) != 16:

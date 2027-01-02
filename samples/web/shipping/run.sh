@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 project=ShippingQuotes.rvnproj
 if [[ ${1:-} == test ]]; then
-    project=tests/ShippingQuoteTests.rvnproj
+    project=test/ShippingQuoteTests.rvnproj
     shift
     if [[ ! -f "$NeoClrBundleRoot/sdk/frameworks/Neo.Testing.props" && -z ${NeoClrTestRegistry:-} ]]; then
         dotnet build ../../../tools/testing/Neo.Testing.SourceGenerator --nologo
@@ -25,7 +25,7 @@ for name in System.Runtime System.Data System.Data.PostgreSql System.Networking 
     Neo.Localization.Abstractions Neo.Localization Neo.Units Neo.Web; do
     modules+=(--module "$lib/$name.dll")
 done
-if [[ $project == tests/* && -f "$(dirname "$output")/Neo.Testing.dll" && -f "$NeoClrBundleRoot/sdk/frameworks/Neo.Testing.props" ]]; then
+if [[ $project == test/* && -f "$(dirname "$output")/Neo.Testing.dll" && -f "$NeoClrBundleRoot/sdk/frameworks/Neo.Testing.props" ]]; then
     modules+=(--module "$(dirname "$output")/Neo.Testing.dll")
 fi
 execution=(--execution "$engine")

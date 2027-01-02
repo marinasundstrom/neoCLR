@@ -11,7 +11,7 @@ COPY samples/web/shipping samples/web/shipping
 WORKDIR /src/samples/web/shipping
 RUN neo build && \
     mkdir -p /app /runtime/bin /runtime/lib && \
-    cp -R bin/neoclr/. account public resources quote.html /app/ && \
+    cp -R bin/neoclr/. assets public resources /app/ && \
     cp "$NeoClrBundleRoot"/bin/neoclr "$NeoClrBundleRoot"/bin/neoclr-codegen /runtime/bin/ && \
     cp "$NeoClrBundleRoot"/lib/*.dll "$NeoClrBundleRoot"/lib/System.runtime.neox /runtime/lib/ && \
     cp "$NeoClrBundleRoot/lib/bundle.json" /runtime/lib/ && \

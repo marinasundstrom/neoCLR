@@ -163,8 +163,14 @@ def main():
                   logicalCpus=os.cpu_count(), sdkSHA256=fingerprint(args.sdk_archive),
                   inputsSHA256=fingerprint(args.inputs), assemblySHA256=fingerprint(args.assembly),
                   expectedQuoteSHA256=args.expected_quote_sha256, launches=[])
-    asset_files = [args.assets / "quote.html"]
-    for folder in ("public", "resources", "account"):
+    # Older frozen inputs kept the quote and account templates at the project root.
+    if (args.assets / "assets/quote.html").is_file():
+        asset_files = []
+        folders = ("assets", "public", "resources")
+    else:
+        asset_files = [args.assets / "quote.html"]
+        folders = ("account", "public", "resources")
+    for folder in folders:
         asset_files.extend(sorted(p for p in (args.assets / folder).rglob("*") if p.is_file()))
     report["assetsSHA256"] = {p.relative_to(args.assets).as_posix(): fingerprint(p) for p in asset_files}
     framework = args.neo.resolve().parents[1] / "lib"

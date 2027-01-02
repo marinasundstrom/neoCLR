@@ -89,7 +89,7 @@ On a GNU/Linux x64 build host, [set up the Preview 26 SDK](https://marinasundstr
 neo build
 cp ShippingQuotes.retention.json bin/neoclr/
 neo publish -r linux-x64 --profile http bin/neoclr/ShippingQuotes.dll
-cp -R account public resources quote.html bin/neoclr/publish/linux-x64/
+cp -R assets public resources bin/neoclr/publish/linux-x64/
 ```
 
 The Compose override mounts this directory read-only in an Ubuntu container and launches `ShippingQuotes` directly. The runtime container needs neither the SDK nor the JIT. Start it with a separate seeded PostgreSQL service and use port 15081 so the JIT example can run alongside it:
@@ -167,7 +167,7 @@ Open the HTTPS address ending in `.trycloudflare.com` printed by that command on
 3. Neo.Web supplies the handler’s `ShippingRates` service from DI. The PostgreSQL implementation opens a connection for the request, binds the country as a SQL parameter and reads its price per kilogram and currency code as a `Rate<Money, Mass>`.
 4. The quote multiplies the typed tariff by the parcel mass and formats the resulting money to two decimal places. The form discovers units from `Mass.Info.Units` and offers kilograms and pounds for the breakdown. For a tariff of 48 SEK/kg, selecting pounds displays 21.77243376 SEK/lb. Parcel weight is entered in kilograms in either case. Changing the database rate affects the next quote. A quote creates no shipment or label.
 
-Shipping reads the country choices from `quote.html` at startup and prepares the localized, selected variants with the HTML DOM and writer. Requests reuse the prepared menu. [Country menu implementation](src/CountryMenu.rvn) · [Rendering measurements](../../../benchmarks/html-dom/shipping-menu/README.md)
+Shipping reads the country choices from `assets/quote.html` at startup and prepares the localized, selected variants with the HTML DOM and writer. Requests reuse the prepared menu. [Country menu implementation](src/CountryMenu.rvn) · [Rendering measurements](../../../benchmarks/html-dom/shipping-menu/README.md)
 
 The sample rates are illustrative. Accepted weights run from one gram to 1,000 kg, in whole grams. Translations live in [resources](resources). The longer-term fulfillment scenario is described in the [shipping app plan](../../../docs/design/shipping-app.md).
 
@@ -234,8 +234,8 @@ shipment. Select **Sign out** to end the session.
 ### Follow a quote into the account
 
 1. [QuoteViews.rvn](src/QuoteViews.rvn) renders the price and a link carrying the destination and whole grams. Getting a quote creates no shipment.
-2. [CustomerAccount.rvn](src/CustomerAccount.rvn) serves the [sign-in form](account/login.html). Hidden form fields carry the parcel through sign-in. A successful POST issues an opaque session cookie and redirects to confirmation. The browser sends the cookie on subsequent requests.
-3. The [account page](account/account.html) shows the parcel for review. Its registration form includes a fresh idempotency key. Only the confirmation POST writes to PostgreSQL.
+2. [CustomerAccount.rvn](src/CustomerAccount.rvn) serves the [sign-in form](assets/account/login.html). Hidden form fields carry the parcel through sign-in. A successful POST issues an opaque session cookie and redirects to confirmation. The browser sends the cookie on subsequent requests.
+3. The [account page](assets/account/account.html) shows the parcel for review. Its registration form includes a fresh idempotency key. Only the confirmation POST writes to PostgreSQL.
 4. [ShipmentSubmissions.rvn](src/ShipmentSubmissions.rvn) stores the parcel under the authenticated subject. The handler redirects to the account, where a fresh query lists that customer's shipments. Signing out clears the session. Shipment history stays in the database.
 
 This demo has one account and one in-memory session. A new login replaces the

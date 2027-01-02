@@ -21,7 +21,7 @@ The CLI has its own version and can run outside the SDK directory. To build it f
 
 A project usually builds a deployable assembly. Raven modules correspond to logical namespaces, and a single assembly can contain a module and multiple submodules. The source layout is independent of that choice.
 
-When the `test/` or `benchmark/` folder contains a single XML suite project, the CLI evaluates it with `NeoSuiteEntryPoint` set to the generated entry-point source. Use a `Compile` item for that path when the suite needs custom source inputs. [Shipping suite example](../../samples/web/shipping/test/ShippingQuoteTests.props)
+When the `test/` or `benchmark/` folder contains a single XML suite project, the CLI evaluates it with `NeoSuiteEntryPoint` set to the generated entry-point source. Use a `Compile` item for that path when the suite needs custom source inputs. [Shipping suite example](../../samples/web/shipping/test/ShippingQuoteTests.rvnproj)
 
 Use `--source-dir`, `--test-dir`, `--benchmark-dir` or `--artifacts-dir` to change the corresponding convention. Paths are relative to the selected project directory. Keep generated output outside source directories. With an explicit Raven project, Raven still owns its configured output, normally `bin/neoclr/`. To adopt this layout in a manifest that recursively discovers source files, set `[build].sources` to the application sources, as in the sample.
 

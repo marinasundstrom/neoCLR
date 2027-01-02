@@ -58,7 +58,7 @@ jobs:
           mkdir -p shipping/app shipping/assets
           cp -R samples/web/shipping/bin/neoclr/. shipping/app/
           cp samples/web/shipping/ShippingQuotes.retention.json shipping/app/
-          cp -R samples/web/shipping/{quote.html,public,resources,account} shipping/assets/
+          cp -R samples/web/shipping/{assets,public,resources} shipping/assets/
           tar czf shipping.tar.gz -C shipping .
       - uses: actions/upload-artifact@v4
         with:

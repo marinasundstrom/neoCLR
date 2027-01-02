@@ -59,8 +59,8 @@ class CustomerAccount : AuthenticationHandler {
         Localize(context, signIn, ["LoginTitle", "Username", "Password", "SignIn"])
 
     func MapRoutes(app: WebApplication) {
-        signIn = ReadAllTextSync("account/login.html", 8192)!
-        account = ReadAllTextSync("account/account.html", 8192)!
+        signIn = ReadAllTextSync("assets/account/login.html", 8192)!
+        account = ReadAllTextSync("assets/account/account.html", 8192)!
         app.UseAuthentication()!
         app.MapGet("/login", SignInPage)!
         app.MapGet("/login/{country}/{grams}", ParcelLogin)!
