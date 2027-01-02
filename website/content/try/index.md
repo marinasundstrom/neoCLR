@@ -75,6 +75,6 @@ To distribute Echo as a native executable, follow [Build once, then run or publi
 
 ## Try a web application
 
-All three SDKs include the PostgreSQL provider. The [Shipping sample](https://github.com/marinasundstrom/neoCLR/tree/v0.1.0-preview.26/samples/web/shipping#run-with-docker-compose) pins the Preview 24 Linux x64 SDK in its Docker Compose example. Request a quote for a 2.5 kg parcel to Sweden to see **SEK 120.00**.
+[Run and publish Shipping](/features/native-compilation/#run-and-publish-shipping) to serve a parcel quote on the JIT, then compile the same app into a native HTTP server. The PostgreSQL provider comes with all three SDKs.
 
 [Learn Raven →](../raven/) · [Preview 26 release notes](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.26)

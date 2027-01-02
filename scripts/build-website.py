@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build one RavenDoc site from Markdown, reference metadata and tested samples."""
 import argparse
+from datetime import date
 import hashlib
 from html import escape, unescape
 from html.parser import HTMLParser
@@ -21,6 +22,27 @@ SOURCE = ROOT / 'website'
 OUTPUT = ROOT / 'target/website'
 NATIVE_PREVIEW = ROOT / 'target/native-api-preview.json'
 NATIVE_SNAPSHOT = ROOT / 'api-docs/native-reference.json'
+
+
+def blog_pages(folder):
+    """Use each post's filename, heading and opening paragraph for its listings."""
+    posts = []
+    for path in sorted(folder.glob('*.md'), reverse=True):
+        if path.name == 'index.md':
+            continue
+        if not re.fullmatch(r'\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*', path.stem):
+            raise ValueError(f'Expected a dated blog filename: {path}')
+        published = date.fromisoformat(path.name[:10])
+        heading, separator, body = path.read_text().partition('\n\n')
+        if not heading.startswith('# ') or not separator or not body.strip():
+            raise ValueError(f'Expected a blog title and introductory paragraph: {path}')
+        title = escape(heading[2:].strip())
+        summary = escape(' '.join(body.split('\n\n', 1)[0].split()))
+        timestamp = f'<time datetime="{published}">{published:%B} {published.day}, {published.year}</time>'
+        posts.append((path, title, summary, timestamp))
+    if not posts:
+        raise ValueError('The blog needs a published post for the homepage announcement')
+    return posts
 
 
 def legacy_api_content(content):
@@ -785,8 +807,20 @@ def main():
     guide_toc = (SOURCE / 'guides-toc.yml').read_text()
     sources += public_api_articles(guide_toc, (SOURCE / 'toc.yml').read_text())
     guide_paths = {Path(path) for path in re.findall(r'^\s*href: (.+)$', guide_toc, re.M)}
+    posts = blog_pages(SOURCE / 'content/blog')
+    latest, title, summary, timestamp = posts[0]
+    announcement = (f'<p class="landing-eyebrow">From the blog · {timestamp}</p>'
+                    f'<h2 id="platform-title"><a href="blog/{latest.stem}.html">{title}</a></h2>'
+                    f'<p>{summary}</p><a href="blog/">All posts →</a>')
+    archive = '\n\n'.join(f'<article>{stamp}<h2><a href="{path.stem}.html">{name}</a></h2><p>{intro}</p></article>'
+                          for path, name, intro, stamp in posts)
+    dates = {path: stamp for path, _, _, stamp in posts}
     for source, relative in sources:
         template = source.read_text().replace('{{TOUR_OUTPUT}}', output_text).replace('{{ARRAY_OUTPUT}}', array_output)
+        if source in dates:
+            heading, body = template.split('\n\n', 1)
+            template = f'{heading}\n\n{dates[source]}\n\n{body}'
+        template = template.replace('{{LATEST_BLOG_POST}}', announcement).replace('{{BLOG_ARCHIVE}}', archive)
         markdown = render(template, samples, html=source.suffix == '.html')
         if source.suffix == '.md' and config.get('sourceRepository'):
             markdown = repository_links(markdown, config['sourceRepository'])

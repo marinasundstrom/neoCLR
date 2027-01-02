@@ -3,6 +3,10 @@
 Use the following checklist when writing or reviewing a platform article. The
 later sections record site structure, maintenance procedures and earlier decisions.
 
+## Blog and homepage announcements
+
+Use the blog for dated announcements and accounts of how the project develops. Give each post a concrete subject, explain why it matters and link to the guide readers can use today. Keep evolving instructions in that guide. The homepage introduces the platform and features the latest post; the blog archive keeps earlier announcements discoverable. [How to publish a post](../../website/README.md#publishing-a-blog-post)
+
 ## Editing a platform page
 
 Start an API contract with a question an application author can answer by

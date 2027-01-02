@@ -14,6 +14,20 @@ build = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build)
 
 
+class BlogPosts(unittest.TestCase):
+    def test_newest_post_is_featured_and_the_archive_index_is_excluded(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'index.md').write_text('# Archive')
+            for name in ('2026-12-30-first', '2027-01-02-second'):
+                (root / (name + '.md')).write_text('# JIT & native\n\nOne sentence.\n\nBody.')
+            latest, older = build.blog_pages(root)
+            self.assertEqual(latest[0].stem, '2027-01-02-second')
+            self.assertEqual(older[0].stem, '2026-12-30-first')
+            self.assertEqual(latest[1:3], ('JIT &amp; native', 'One sentence.'))
+            self.assertIn('datetime="2027-01-02"', latest[3])
+
+
 class SampleExcerpts(unittest.TestCase):
     def test_equality_download_contains_manifest_source_and_expected_output(self):
         with tempfile.TemporaryDirectory() as folder:

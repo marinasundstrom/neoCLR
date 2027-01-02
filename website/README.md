@@ -9,6 +9,12 @@ branding and navigation in `site.json`, and presentation in
 
 Read the [editorial rules](../docs/design/feature-pages.md#editing-a-platform-page) when writing or reviewing a page.
 
+## Publishing a blog post
+
+Add a Markdown file under `content/blog/` named `YYYY-MM-DD-slug.md`. Start with a single H1 and a short plain-text opening paragraph. The build uses the filename date, title and introduction to list posts newest first and announce the latest one on the homepage. Keep the filename stable after publication so links keep working.
+
+Use the blog for announcements, project decisions and development stories. Explain the problem, what changed and what readers can try. Link to the maintained guide for setup and to the underlying measurements when reporting performance.
+
 ## Choosing public API articles
 
 Add application guides to `guides-toc.yml` and reference topics to `toc.yml`.

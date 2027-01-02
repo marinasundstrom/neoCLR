@@ -2,6 +2,35 @@
 
 `neo publish` turns a compiled assembly into a native executable for the selected platform. You can run that executable without installing the neoCLR SDK.
 
+## Run and publish Shipping
+
+Shipping serves an HTML form and looks up the price of a parcel in PostgreSQL. With the [Preview 26 SDK](/try/#install) on your path, open `samples/web/shipping` in the [Preview 26 source tree](https://github.com/marinasundstrom/neoCLR/tree/v0.1.0-preview.26/samples/web/shipping). Use a local demo PostgreSQL server that accepts the sample’s loopback connection as `postgres` without a password. Create and seed its database once:
+
+```sh
+createdb -h 127.0.0.1 -U postgres shipping
+psql -h 127.0.0.1 -U postgres -d shipping -v ON_ERROR_STOP=1 -f rates.sql
+```
+
+Start the project on the default JIT. The two arguments select the HTTP and database ports:
+
+```sh
+neo run -- 5081 5432
+```
+
+Open `http://127.0.0.1:5081/`, choose Sweden and enter 2.5 kg. The English form shows **SEK 120.00**. Stop the server with Ctrl+C.
+
+To serve the same form from a native executable, publish the assembly that `neo run` just built. Copy the sample’s retention file beside the assembly so the publisher keeps the metadata Shipping uses through reflection. On GNU/Linux x64, run:
+
+```sh
+cp ShippingQuotes.retention.json bin/neoclr/
+neo publish -r linux-x64 --profile http bin/neoclr/ShippingQuotes.dll
+./bin/neoclr/publish/linux-x64/ShippingQuotes 5081 5432
+```
+
+Start the executable from the same sample directory so it can find its HTML, translations and static files. Refresh the form and submit the same parcel. The database, page and price are the same. On an Apple silicon Mac, substitute `osx-arm64` in the command and path. On Windows, publish from an x64 MSVC developer shell with `win-x64` and launch `ShippingQuotes.exe` from its output directory with the sample directory as the working directory.
+
+In the release checks, median time from launching the native executable to receiving the first verified PostgreSQL quote was **0.35 seconds on macOS ARM64**, **0.41 seconds on Linux x64** and **1.35 seconds on Windows x64**. [Preview 26 results](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.26)
+
 <a id="jit-investigation"></a>
 
 ## Choose an execution mode
