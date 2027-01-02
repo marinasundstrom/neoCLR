@@ -137,7 +137,7 @@ run("Window AOT", [codegen, "--native-library", assembly, obj,
 adapter = "libNeoSkiaRaster.dylib"
 if args.jit or args.compare_engines:
     extra = [source for source in model if source not in window_sources]
-    managed_window = compile_raven("BenchmarkManaged", [*window_sources, *extra, root / "extensions/Neo.UI.Skia/SkiaDrawingContext.rvn", "SunDrawing.rvn", "ButtonPaint.rvn", "ManagedView.rvn", "App.rvn",
+    managed_window = compile_raven("BenchmarkManaged", [*window_sources, *extra, root / "extensions/Neo.UI.Skia/SkiaDrawingContext.rvn", "SunDrawing.rvn", "ButtonPaint.rvn", build / "ManagedButtons.g.rvn", "ManagedView.rvn", "App.rvn",
         "MainWindow.xaml.rvn", build / "MainWindow.g.rvn", "BenchmarkManaged.rvn"])
     run("AppKit benchmark host", ["clang++", "-std=c++17", "-O2", "-fobjc-arc", "-dynamiclib",
         "-DCANVAS_MANAGED_HOST", "-iquote", ".", "-I", build, "CanvasWindow.mm", "BenchmarkManaged.mm", build / adapter,

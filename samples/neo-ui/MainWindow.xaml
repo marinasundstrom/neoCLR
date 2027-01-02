@@ -1,16 +1,14 @@
 <Window xmlns="urn:neo:ui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="MainWindow" Title="Neo.UI Canvas" Width="720" Height="400">
-  <Grid Padding="24" Rows="*,42" Columns="*,120" RowSpacing="16">
-    <StackPanel Grid.ColumnSpan="2" Spacing="10">
+  <Grid Padding="24" Rows="*,42" Columns="*,120,120" ColumnSpacing="8">
+    <StackPanel Grid.ColumnSpan="3" Spacing="10">
       <TextBlock x:Name="SunPosition" Height="32" FontSize="26" Text="Sun position" />
-      <DrawingSurface x:Name="Board" Height="252" Draw="DrawBoard" PointerPressed="PressBoard"
-                      PointerMoved="MovePointer" PointerReleased="ReleaseBoard" />
+      <DrawingSurface x:Name="Board" Height="252" Draw="DrawBoard" PointerPressed="PressBoard" PointerMoved="MovePointer" PointerReleased="ReleaseBoard" />
     </StackPanel>
     <Canvas Grid.Row="1" Width="108" Margin="0,2" Padding="4,3,8,3" Background="#24384C">
       <Rectangle Top="18" Height="12" Fill="#496273" />
-      <Ellipse Left="62" Top="5" Width="26" Height="16" Fill="#FFFFD09B" />
+      <Ellipse Left="62" Top="5" Width="26" Height="16" Fill="#FFD09B" />
     </Canvas>
-    <Button x:Name="ResetButton" Grid.Row="1" Grid.Column="1" IsEnabled="true"
-            Visual="ResetButton.visual.xaml" VisualStates="ResetButton.states.xaml"
-            Content="Reset sun" Click="ResetSun" />
+    <Button x:Name="ResetButton" Grid.Row="1" Grid.Column="2" IsEnabled="true" Style="Sun.xaml" Content="Reset sun" Click="ResetSun" />
+    <Button Grid.Row="1" Grid.Column="1" Content="Cycle sky" Click="CycleLight" Style="Sun.xaml" />
   </Grid>
 </Window>

@@ -12,6 +12,7 @@ class Node:
     values: int
     children: list = field(default_factory=list)
     bounds: tuple = ()
+    button_index: int = 0
     visual: object = None
     states: dict = field(default_factory=dict)
 
@@ -52,7 +53,7 @@ def cell(sizes, spacing, start, span):
 def arrange(root):
     schema = {"Window": {"Title", "x:Class"}, "Grid": {"Rows", "Columns", "RowSpacing", "ColumnSpacing"},
               "StackPanel": {"Orientation", "Spacing"}, "Canvas": set(),
-              "Button": {"Click", "Content", "Background", "Foreground", "VisualStates", "Visual"}, "TextBlock": {"FontSize", "Text"}, "Rectangle": {"Fill"}, "Ellipse": {"Fill"}, "DrawingSurface": {"Draw"}}
+              "Button": {"Click", "Content", "Background", "Foreground", "VisualStates", "Visual", "Style"}, "TextBlock": {"FontSize", "Text"}, "Rectangle": {"Fill"}, "Ellipse": {"Fill"}, "DrawingSurface": {"Draw"}}
     leaves = {}
     if root.kind != "Window" or not root.attrs.get("Title"):
         raise ValueError("a titled Window is required")
@@ -88,6 +89,11 @@ def arrange(root):
         enabled = enabled and a.get("IsEnabled") != "false"
         visible = visible and a.get("IsVisible") != "false"
         if node.kind in ("Button", "DrawingSurface", "TextBlock"):
+            if node.kind == "Button":
+                buttons = leaves.setdefault("buttons", [])
+                node.button_index = len(buttons)
+                buttons.append((node, node.bounds, *inherited))
+                return
             if node.kind in leaves:
                 raise ValueError("sample native view supports one " + node.kind)
             leaves[node.kind] = (node, (x, y, w, h), *inherited)
@@ -135,6 +141,6 @@ def arrange(root):
     if "Width" not in root.attrs or "Height" not in root.attrs:
         raise ValueError("Window requires Width and Height")
     visit(root, (0, 0, number(root.attrs["Width"], "Width", 1), number(root.attrs["Height"], "Height", 1)), None, True, True)
-    if leaves.keys() != {"Button", "TextBlock", "DrawingSurface"}:
+    if leaves.keys() != {"buttons", "TextBlock", "DrawingSurface"}:
         raise ValueError("sample view requires a Button, TextBlock and DrawingSurface")
     return leaves

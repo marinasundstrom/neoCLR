@@ -7,12 +7,13 @@ def pointer_tree(root):
 
     def visit(node, parent):
         index = len(nodes)
-        enabled = node.kind == "Button" or node.attrs.get("IsEnabled") != "false"
+        primary = node.kind == "Button" and node.button_index == 0
+        enabled = primary or node.attrs.get("IsEnabled") != "false"
         nodes.append({
             "parent": parent,
             "bounds": node.bounds,
             "interactive": node.attrs.get("IsVisible") != "false" and enabled,
-            "button": node.kind == "Button",
+            "button": primary,
             "handlers": [identifier(node.attrs[event]) if event in node.attrs else None for event in POINTER_EVENTS],
         })
         for child in node.children:

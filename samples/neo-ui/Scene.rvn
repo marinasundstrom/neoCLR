@@ -8,7 +8,8 @@ func MoveSun(x: int, y: int) -> int {
     if cx < 0 { cx = 0 }
     if cx >= SurfaceWidth() { cx = SurfaceWidth() - 1 }
     if cy < 0 { cy = 0 }
-    if cy >= SurfaceHeight() { cy = SurfaceHeight() - 1 }
+    let horizon = SurfaceHeight() * 3 / 4
+    if cy >= horizon { cy = horizon - 1 }
     return cy * 8192 + cx
 }
 [NativeExport("ui_x")]
@@ -20,3 +21,24 @@ func InitialSun() -> int {
     return MoveSun(SurfaceLeft() + SurfaceWidth() / 2, SurfaceTop() + SurfaceHeight() / 2)
 }
 func ResetPoint(model: int) -> int { return InitialSun() }
+
+func NextLight(model: int) -> int {
+    var x = SurfaceWidth() / 5
+    if model % 8192 < SurfaceWidth() / 2 { x = SurfaceWidth() - x }
+    return MoveSun(SurfaceLeft() + x, SurfaceTop() + SurfaceHeight() * 3 / 4 - 3)
+}
+
+// Smoothstep along a shallow arc. Progress is in thousandths of the duration.
+[NativeExport("ui_sun_frame")]
+func SunFrame(start: int, target: int, progress: int) -> int {
+    if progress <= 0 { return start }
+    if progress >= 1000 { return target }
+    let eased = progress * progress * (3000 - 2 * progress) / 1000000
+    let dx = SceneX(target) - SceneX(start)
+    var distance = dx
+    if distance < 0 { distance = SceneX(start) - SceneX(target) }
+    let arc = (4 * eased * (1000 - eased) / 1000) * distance / 5000
+    let x = SceneX(start) + dx * eased / 1000
+    let y = SceneY(start) + (SceneY(target) - SceneY(start)) * eased / 1000 - arc
+    return MoveSun(x, y)
+}

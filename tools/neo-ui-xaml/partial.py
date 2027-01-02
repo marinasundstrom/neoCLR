@@ -21,10 +21,11 @@ def emit(root):
     name = identifier(root.attrs.get("x:Class", ""))
     fields, body, names = [], [], set()
     index = 0
-    click = draw = None
+    buttons = []
+    draw = None
 
     def add(node, parent):
-        nonlocal index, click, draw
+        nonlocal index, draw
         a = node.attrs
         if parent is None:
             var = "self"
@@ -34,7 +35,7 @@ def emit(root):
             var = f"element{index}"
             arg = literal(a["Content"]) if node.kind == "Button" else literal(a["Text"]) if node.kind == "TextBlock" else ""
             if node.kind == "Button":
-                body.append(f"let {var} = {name}ClickButton(self, {arg})")
+                body.append(f"let {var} = {name}ClickButton{node.button_index or ''}(self, {arg})")
             elif node.kind == "DrawingSurface":
                 body.append(f"let {var} = {name}Surface(self)")
             elif node.kind == "TextBlock" and "x:Name" in a:
@@ -71,7 +72,7 @@ def emit(root):
                               f"    val {member}: {node.kind}? => named{member}")
                 body.append(f"named{member} = {var}")
         if node.kind == "Button":
-            click = identifier(a["Click"])
+            buttons.append(node)
 
         if node.kind == "DrawingSurface":
             draw = identifier(a["Draw"])
@@ -89,9 +90,20 @@ def emit(root):
                   f"    init(window: {name}): base() {{ owner = window }}",
                   "    override func Render(context: DrawingContext) {",
                   f"        owner.{draw}(context, owner.RenderModel, Width, Height)", "    }", "}", ""])
-    lines.extend([f"internal class {name}ClickButton : Button {{", f"    private val owner: {name}",
+    for button in buttons:
+        click = identifier(button.attrs["Click"])
+        suffix = button.button_index or ""
+        prefix = button_painter_prefix(button, buttons)
+        lines.extend([f"internal class {name}ClickButton{suffix} : Button {{", f"    private val owner: {name}",
                   f"    init(window: {name}, text: string): base(text) {{ owner = window }}",
-                  "    override func ResolveBackground(state: ButtonVisualState, baseColor: uint) -> uint => ButtonBackground((int)state, baseColor)",
-                  "    override func ResolveForeground(state: ButtonVisualState, baseColor: uint) -> uint => ButtonForeground((int)state, baseColor)",
+                  f"    override func ResolveBackground(state: ButtonVisualState, baseColor: uint) -> uint => {prefix}ButtonBackground((int)state, baseColor)",
+                  f"    override func ResolveForeground(state: ButtonVisualState, baseColor: uint) -> uint => {prefix}ButtonForeground((int)state, baseColor)",
                   f"    override func InvokeClick(model: int) -> int => owner.{click}(model)", "}", ""])
     return "\n".join(lines)
+
+
+def button_painter_prefix(button, buttons):
+    for other in buttons:
+        if other.states == button.states and other.visual == button.visual:
+            return f"Style{other.button_index}" if other.button_index else ""
+    raise ValueError("missing button painter")

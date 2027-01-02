@@ -60,7 +60,7 @@ func CheckWindow(app: Application, win: MainWindow) -> int {
     if win.SunPosition.Text != "Sun position   X: 41   Y: 73" { return 11 }
     if win.Title != "Neo.UI Canvas" || win.Count != 1 { return 1 }
     if win.ChildAt(0) is Grid grid {
-        if grid.Count != 3 { return 2 }
+        if grid.Count != 4 { return 2 }
         if grid.ChildAt(1) is Canvas art {
             if art.Margin.Top != 2 || art.Padding.Right != 8 || art.Background.Argb != (uint)0xff24384c { return 24 }
             if art.ChildAt(0) is Rectangle band {

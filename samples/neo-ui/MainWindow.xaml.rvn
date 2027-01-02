@@ -23,6 +23,8 @@ public partial class MainWindow : Window {
 
     func ResetSun(model: int) -> int => ResetPoint(model)
 
+    func CycleLight(model: int) -> int => NextLight(model)
+
     func DrawBoard(context: DrawingContext, model: int, width: int, height: int) -> unit {
         PaintBoard(context, model, width, height)
     }

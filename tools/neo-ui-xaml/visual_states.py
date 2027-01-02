@@ -34,8 +34,31 @@ def parse_groups(root):
     return states
 
 
-def bind_states(node, directory, read):
+def bind_states(node, directory, read, styles=None):
+    if styles is None:
+        styles = {}
     if node.kind == "Button":
+        if "Style" in node.attrs:
+            path = (directory / node.attrs["Style"]).resolve()
+            if path.parent != directory.resolve() or path.suffix != ".xaml":
+                raise ValueError("Style requires a sibling XAML file")
+            if node.children or "VisualStates" in node.attrs or "Visual" in node.attrs:
+                raise ValueError("a styled button gets its visual and state group from the style")
+            if path not in styles:
+                style = read(path)
+                if (style.kind != "Style" or style.attrs.get("TargetType") != "Button"
+                        or style.attrs.keys() - {"TargetType", "Visual"} or len(style.children) != 1):
+                    raise ValueError("expected a Button Style with one visual state group collection")
+                states = parse_groups(style.children[0])
+                visual = None
+                if "Visual" in style.attrs:
+                    face = (directory / style.attrs["Visual"]).resolve()
+                    if face.parent != directory.resolve():
+                        raise ValueError("Visual requires a sibling XAML file")
+                    visual = read(face)
+                styles[path] = states, visual
+            node.states, node.visual = styles[path]
+            return
         source = node.attrs.get("VisualStates")
         if source is not None:
             if node.children or not source or (directory / source).resolve().parent != directory.resolve():
@@ -53,13 +76,13 @@ def bind_states(node, directory, read):
             node.visual = read(visual)
         return
     for child in node.children:
-        bind_states(child, directory, read)
+        bind_states(child, directory, read, styles)
 
 
-def color_functions(button):
+def color_functions(button, prefix=""):
     lines = []
     for prop in COLORS:
-        lines.append(f"func Button{prop}(state: int, baseColor: uint) -> uint {{")
+        lines.append(f"func {prefix}Button{prop}(state: int, baseColor: uint) -> uint {{")
         for index, name in enumerate(STATES):
             value = button.states.get(name, {}).get(prop)
             if value is not None:
@@ -72,8 +95,8 @@ def owner_binding(prop):
     return "{Binding " + prop + ", RelativeSource={RelativeSource AncestorType=Button}}"
 
 
-def face_function(button):
-    signature = ("unsafe func PaintButtonFace(canvas: *unit, paint: *unit, content: *unit, visual: int, "
+def face_function(button, prefix=""):
+    signature = (f"unsafe func {prefix}PaintButtonFace(canvas: *unit, paint: *unit, content: *unit, visual: int, "
                  "background: uint, foreground: uint, left: int, top: int, width: int, height: int) -> unit {")
     if button.visual is None:
         if any(isinstance(key, tuple) for setters in button.states.values() for key in setters):

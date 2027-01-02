@@ -49,6 +49,9 @@ static void require(bool condition, const char *description) {
 #endif
     NSTrackingArea *tracking;
     BOOL dragging;
+    NSTimer *sunTimer;
+    int startSun, targetSun;
+    double animationStart;
     int controlValues, controlState;
     NSPoint grab, original;
 }
@@ -88,6 +91,27 @@ static void require(bool condition, const char *description) {
 #endif
     self.needsDisplay = YES;
 }
+- (void)stopSunAnimation {
+    [sunTimer invalidate];
+    sunTimer = nil;
+}
+- (void)advanceSunAt:(double)now {
+    if (!sunTimer) return;
+    int progress = lround(std::clamp((now - animationStart) / 900.0, 0.0, 1.0) * 1000);
+    [self applySunState:ui_sun_frame(startSun, targetSun, progress)];
+    if (progress == 1000) [self stopSunAnimation];
+}
+- (void)animateSunTo:(int)next {
+    [self stopSunAnimation];
+    startSun = state;
+    targetSun = next;
+    animationStart = nowMs();
+    __weak SunsetView *weakView = self;
+    sunTimer = [NSTimer timerWithTimeInterval:1.0 / 60 repeats:YES block:^(NSTimer *timer) {
+        [weakView advanceSunAt:nowMs()];
+    }];
+    [[NSRunLoop mainRunLoop] addTimer:sunTimer forMode:NSRunLoopCommonModes];
+}
 - (BOOL)isFlipped { return YES; }
 - (BOOL)isOpaque { return YES; }
 - (BOOL)acceptsFirstMouse:(NSEvent *)event { return YES; }
@@ -100,6 +124,7 @@ static void require(bool condition, const char *description) {
     bitmap = nullptr;
 }
 - (void)dealloc {
+    [self stopSunAnimation];
     [self releaseBitmap];
     neo_paint_destroy(paint);
 }
@@ -192,6 +217,7 @@ static void require(bool condition, const char *description) {
     dragging = p.x >= 0 && p.x < viewWidth && p.y >= 0 && p.y < viewHeight &&
                ui_hit(controlValues, state, lround(p.x), lround(p.y));
     if (dragging) {
+        [self stopSunAnimation];
         grab = p;
         original = NSMakePoint(ui_x(state), ui_y(state));
     }
@@ -202,7 +228,7 @@ static void require(bool condition, const char *description) {
 }
 - (void)updateDrag:(NSEvent *)event {
     NSPoint p = [self sceneEvent:event];
-    if (controlState == 1 || controlState == 2) {
+    if (controlState % 4 == 1 || controlState % 4 == 2) {
         [self trackButtonAt:p];
         return;
     }
@@ -215,10 +241,19 @@ static void require(bool condition, const char *description) {
 }
 - (void)mouseUp:(NSEvent *)event {
     [self routePointer:PointerKind::Released event:event];
-    if (controlState == 1 || controlState == 2) {
+    if (controlState % 4 == 1 || controlState % 4 == 2) {
         NSPoint p = [self sceneEvent:event];
-        int next = ui_release(controlValues, state, controlState, floor(p.x), floor(p.y));
-        if (ui_press(controlValues, floor(p.x), floor(p.y))) [self applySunState:next];
+        int actionModel = sunTimer ? targetSun : state;
+        int next = ui_release(controlValues, actionModel, controlState, floor(p.x), floor(p.y));
+        int releasedOver = ui_press(controlValues, floor(p.x), floor(p.y));
+        if (releasedOver && releasedOver / 4 == controlState / 4) {
+            if (next == ui_initial()) {
+                [self stopSunAnimation];
+                [self applySunState:next];
+            } else if (next != state) {
+                [self animateSunTo:next];
+            }
+        }
         controlState = ui_track(controlValues, 0, floor(p.x), floor(p.y));
         self.needsDisplay = YES;
         return;
@@ -396,7 +431,7 @@ struct Samples {
         initialLabelPixels = [view labelPixels];
         require(view.frameNumber && [view colorAtScenePoint:startPoint] == 0xffffd09b, "initial sun missing");
         require([view colorAtScenePoint:NSMakePoint(surfaceLeft - 1, surfaceTop)] == 0xfff5f2eb &&
-                [view colorAtScenePoint:NSMakePoint(surfaceLeft, surfaceTop)] == 0xff24384c,
+                [view colorAtScenePoint:NSMakePoint(surfaceLeft, surfaceTop)] == 0xff0f2b50,
                 "drawing surface bounds do not match XAML placement");
         sendMouse(window, view, NSEventTypeMouseMoved, NSMakePoint(surfaceLeft + 41, surfaceTop + 73));
         require(strcmp([view positionText], "Pointer   X: 41   Y: 73") == 0, "XAML hover handler missed local coordinates");
@@ -470,7 +505,7 @@ struct Samples {
     [CATransaction flush];
     require(view.state == ui_move(360, 100), "drag after resize failed");
     NSPoint button = NSMakePoint(buttonLeft + 60, buttonTop + 8);
-    NSPoint outside = NSMakePoint(550, 345);
+    NSPoint outside = NSMakePoint(440, 345);
     auto buttonColors = [&](uint32_t background, uint32_t foreground, const char *description) {
         [window displayIfNeeded];
         [CATransaction flush];
@@ -530,6 +565,84 @@ struct Samples {
             "button should restore the original sun");
     checkPositionLabel(view, ui_x(ui_initial()) - surfaceLeft, ui_y(ui_initial()) - surfaceTop);
     require([view labelPixels] != movedLabelPixels, "reset did not repaint coordinate text");
+    NSPoint cycle = NSMakePoint(button1Left + 60, button1Top + 8);
+    auto clickCycle = [&] {
+        sendMouse(window, view, NSEventTypeLeftMouseDown, cycle);
+        sendMouse(window, view, NSEventTypeLeftMouseUp, cycle);
+    };
+    auto moonContrast = [&] {
+        int cx = ui_x(view.state) - surfaceLeft;
+        int cy = ui_y(view.state) - surfaceTop;
+        int horizon = boardHeight * 3 / 4;
+        int light = (horizon - cy) * 100 / horizon;
+        int x = surfaceLeft + boardWidth - 18 - cx * (boardWidth - 36) / boardWidth;
+        int y = surfaceTop + 22 + light * (horizon - 48) / 100;
+        // The red-channel difference samples the disc and the same sky band.
+        int disc = ([view colorAtScenePoint:NSMakePoint(x, y)] >> 16) & 255;
+        int sky = ([view colorAtScenePoint:NSMakePoint(x + 17, y)] >> 16) & 255;
+        return disc - sky;
+    };
+    [view setControlEnabled:NO];
+    sendMouse(window, view, NSEventTypeMouseMoved, cycle);
+    [window displayIfNeeded];
+    [CATransaction flush];
+    if ([view colorAtScenePoint:cycle] != 0xff354c5a)
+        fprintf(stderr, "Cycle sky hover pixel %08x, encoded hover %d\n", [view colorAtScenePoint:cycle],
+                ui_track(ui_set_enabled(ui_control_values(), 0), 0, cycle.x, cycle.y));
+    require([view colorAtScenePoint:cycle] == 0xff354c5a, "second button did not hover");
+    buttonColors(0xff24354a, 0xff86969f, "first button independently disabled");
+    sendMouse(window, view, NSEventTypeLeftMouseDown, cycle);
+    [window displayIfNeeded];
+    [CATransaction flush];
+    require([view colorAtScenePoint:cycle] == 0xffd5a182, "second button did not press");
+    sendMouse(window, view, NSEventTypeLeftMouseUp, cycle);
+    // Give the production timer a turn before probing the remaining timeline.
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:0.6];
+    while (view.state == ui_initial() && deadline.timeIntervalSinceNow > 0) {
+        [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
+    }
+    require(view.state != ui_initial(), "AppKit timer did not advance the animation");
+    [view advanceSunAt:nowMs() + 300];
+    require(view.state != ui_initial() && ui_x(view.state) > surfaceLeft + boardWidth / 5,
+            "animation did not pass through an intermediate position");
+    [window displayIfNeeded];
+    [CATransaction flush];
+    require(moonContrast() > 0, "moon did not follow animated sun");
+    NSPoint movingSun = NSMakePoint(ui_x(view.state), ui_y(view.state));
+    sendMouse(window, view, NSEventTypeLeftMouseDown, movingSun);
+    NSPoint manual = NSMakePoint(surfaceLeft + 90, surfaceTop + 50);
+    sendMouse(window, view, NSEventTypeLeftMouseDragged, manual);
+    sendMouse(window, view, NSEventTypeLeftMouseUp, manual);
+    [view advanceSunAt:nowMs() + 1000];
+    require(view.state == ui_move(manual.x, manual.y), "manual drag did not take over animation");
+    checkPositionLabel(view, 90, 50);
+    [window displayIfNeeded];
+    [CATransaction flush];
+    NSPoint sky = NSMakePoint(surfaceLeft + 4, surfaceTop + 4);
+    NSPoint star = NSMakePoint(surfaceLeft + 245, surfaceTop + 79);
+    NSPoint besideStar = NSMakePoint(surfaceLeft + 240, surfaceTop + 79);
+    require([view colorAtScenePoint:star] == [view colorAtScenePoint:besideStar], "daylight still contains stars");
+    int dayMoon = moonContrast();
+    require(dayMoon > 0 && dayMoon < 45, "expected a faint daylight moon");
+    uint32_t highSky = [view colorAtScenePoint:sky];
+    clickCycle();
+    [view advanceSunAt:nowMs() + 1000];
+    [window displayIfNeeded];
+    [CATransaction flush];
+    require(ui_x(view.state) == surfaceLeft + boardWidth - boardWidth / 5 &&
+            highSky != [view colorAtScenePoint:sky], "sunset or altitude-driven sky missing");
+    NSPoint horizonSky = NSMakePoint(surfaceLeft + 8, surfaceTop + boardHeight * 3 / 4 - 5);
+    require([view colorAtScenePoint:star] != [view colorAtScenePoint:besideStar], "twilight star missing");
+    require(moonContrast() > dayMoon + 65, "moon did not brighten at night");
+    uint32_t sunsetColor = [view colorAtScenePoint:horizonSky];
+    clickCycle();
+    [view advanceSunAt:nowMs() + 1000];
+    [window displayIfNeeded];
+    [CATransaction flush];
+    require([view colorAtScenePoint:horizonSky] != sunsetColor, "sunrise and sunset used the same horizon color");
+    require(ui_x(view.state) == surfaceLeft + boardWidth / 5, "sunrise preset missing");
+    [view clearControlEnabled];
+    puts("Verified shared style, independent button states, animated sunrise and sunset, sky color, moon motion and manual takeover.");
     puts("Verified live sun coordinates during drag and after reset.");
     puts("Verified XAML button colors on hover, press, drag outside and back inside, release, and disable.");
     puts("Reset sun: verified pressed feedback, cancelled release and reset after resize.");

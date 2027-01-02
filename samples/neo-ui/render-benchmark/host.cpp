@@ -31,7 +31,7 @@ extern "C" int measure(int width, int height, void (*batch)(int, int)) {
     batch(1, frames);
     // Compare every pixel; a blank image on both paths must also fail.
     bool equal = neo_surface_pixel(surfaces[1], width/2 + frames-1, height/2) == 0xffffd09b &&
-                 neo_surface_pixel(surfaces[1], 0, 0) == 0xff24384c;
+                 neo_surface_pixel(surfaces[1], 0, 0) == 0xff0f2b50;
     for (int y = 0; y < height && equal; ++y)
         for (int x = 0; x < width && equal; ++x)
             equal = neo_surface_pixel(surfaces[0], x, y) == neo_surface_pixel(surfaces[1], x, y);
@@ -61,7 +61,7 @@ extern "C" int measure_layers(int width, int height, void (*batch)(int, int)) {
         batch(p, p < filled ? frames : emptyFrames);
     }
     bool equal = neo_surface_pixel(surfaces[0], width/2 + frames-1, height/2) == 0xffffd09b &&
-                 neo_surface_pixel(surfaces[0], 0, 0) == 0xff24384c;
+                 neo_surface_pixel(surfaces[0], 0, 0) == 0xff0f2b50;
     for (int p = 1; p < paths && equal; ++p)
         for (int y = 0; y < height && equal; ++y)
             for (int x = 0; x < width && equal; ++x) {

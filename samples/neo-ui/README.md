@@ -1,8 +1,8 @@
 # Neo.UI Canvas
 
-A macOS ARM64 prototype of a Raven window authored in XAML. Drag the sun on the dotted drawing surface. The label shows its center in logical units from the surface’s top-left corner, with X increasing rightward and Y downward. Click **Reset sun** to return it to the center. The [Afterglow sample](../skia/README.md) is a separate application.
+A macOS ARM64 prototype of a Raven window authored in XAML. Click **Cycle sky** to animate the sun between sunrise and sunset, or grab it mid-flight and drag it across the sky above the water. The label shows its center in logical units from the surface’s top-left corner, with X increasing rightward and Y downward. Click **Reset sun** to return it to the center. The [Afterglow sample](../skia/README.md) is a separate application.
 
-![Neo.UI Canvas window with its sun position label, drawing surface and Reset sun button](canvas-controls.png)
+![Neo.UI Canvas window with its sun position label, Afterglow drawing surface and two styled buttons](canvas-controls.png)
 
 ## Run
 
@@ -22,7 +22,7 @@ Set `SKIA_ROOT` to an existing extracted archive to skip the download. The comma
 
 [MainWindow.xaml](MainWindow.xaml) sets the window title, logical dimensions and child order. Its `x:Class` selects the hand-written [MainWindow.xaml.rvn](MainWindow.xaml.rvn). The constructor calls `InitializeComponent()`. The [build-time generator](../../tools/neo-ui-xaml/compile_view.py) writes `build/MainWindow.g.rvn` containing the other partial declaration, the ordered child tree, the named controls and the event wiring. Raven compiles the authored and generated declarations together. Generated outputs live under `build/`.
 
-The root Window contains a Grid. Its first row spans two columns and holds a vertical StackPanel with a TextBlock and a DrawingSurface. The reset Button occupies the second column of the footer. The drawing callback gets a separate backing-resolution Skia surface with its own local origin and clipping. The compositor places its snapshot at the arranged bounds. AppKit translates pointer coordinates, recreates backing surfaces when the window changes size, and presents frames.
+The root Window contains a Grid. Its first row spans three columns and holds a vertical StackPanel with a TextBlock and a DrawingSurface. The footer holds the shape illustration and two buttons. The drawing callback gets a separate backing-resolution Skia surface with its own local origin and clipping. The compositor places its snapshot at the arranged bounds. AppKit translates pointer coordinates, recreates backing surfaces when the window changes size, and presents frames.
 
 The sun position label is named `SunPosition` in XAML. In the authored partial, `MainWindow.UpdatePosition(x, y)` assigns an interpolated string to `SunPosition.Text`. The native build translates that compiled setter into `build/PositionText.g.h`. Each window stores its own label and applies the generated update at initialization and when its sun position changes. A redraw reads the stored text. This native projection supports literal text and the two Int32 arguments in interpolation order; unsupported instructions fail the build.
 
@@ -43,11 +43,17 @@ During XAML layout, `Margin` reserves space outside a child and panel `Padding` 
 
 Custom controls can override `Render(context: DrawingContext)`. The generated DrawingSurface override invokes `MainWindow.DrawBoard`. Its [drawing routine](SunDrawing.rvn) paints the board and sun in local logical coordinates using Neo.UI rectangle and ellipse fills. Neo.UI.Skia owns the canvas, clip and paints. [Rendering contract and framework comparison](drawing-context.md).
 
+### Afterglow on the DrawingSurface
+
+The scene paints the sky, stars, moon, translucent halo, sun, water, waves and reflection in order. Raising the sun brightens the blue sky. Lowering it darkens the sky toward navy, with amber at the eastern horizon and rose at the western horizon. Stars fade through twilight and disappear completely in daylight. A cratered moon travels across the opposite side of the sky on every frame, faint by day and bright near nightfall. The reflection follows the sun horizontally. Both pointer drags and animation frames update the same position and coordinate label.
+
+**Cycle sky** chooses the opposite side of the scene and follows a 900 ms eased arc. AppKit supplies the clock. Raven computes each position in [Scene.rvn](Scene.rvn), so a delayed frame still progresses by elapsed time. Grabbing the sun stops the animation, and **Reset sun** restores the center immediately. Historical timing tables below use the earlier dotted scene and single button.
+
 ## A button drawn from XAML
 
-[MainWindow.xaml](MainWindow.xaml) places one Button and binds its click to `ResetSun`. [ResetButton.visual.xaml](ResetButton.visual.xaml) draws its face: two rounded rectangles, an accent ellipse and a TextBlock. The compiler resolves the visual's references to the owning button's content and colors. Its elements share the button's hit target. The sun alongside it demonstrates the other authoring path in [SunDrawing.rvn](SunDrawing.rvn), using a programmatic DrawingContext.
+[MainWindow.xaml](MainWindow.xaml) applies `Style="Sun.xaml"` to both buttons. Each instance has its own caption, click handler, pointer state, and effective colors. [ResetButton.visual.xaml](ResetButton.visual.xaml) draws its face: two rounded rectangles, an accent ellipse and a TextBlock. The compiler resolves the visual's references to the owning button's content and colors. Its elements share the button's hit target. The sun alongside it demonstrates the other authoring path in [SunDrawing.rvn](SunDrawing.rvn), using a programmatic DrawingContext.
 
-[ResetButton.states.xaml](ResetButton.states.xaml) declares the `CommonStates` group. Hover changes the background. Press changes both colors and moves the named accent and caption down one logical unit. A captured drag outside restores the normal appearance, re-entry restores the pressed appearance, and release inside clicks and returns to hover. Disabling during a press cancels activation and applies the disabled foreground.
+The reusable [Button style](Sun.xaml) selects the face and declares the `CommonStates` group. Hover changes the background. Press changes both colors and moves the named accent and caption down one logical unit. A captured drag outside restores the normal appearance, re-entry restores the pressed appearance, and release inside clicks and returns to hover. Disabling during a press cancels activation and applies the disabled foreground.
 
 ```xml
 <VisualState x:Name="Pressed">
@@ -58,9 +64,9 @@ Custom controls can override `Render(context: DrawingContext)`. The generated Dr
 </VisualState>
 ```
 
-The XML reader accepts 1,024 UTF-8 bytes per document, so the button references its visual and state definitions in separate XAML files. Small buttons can also declare the state group inline. The compiler validates the four state names, typed setter values and named targets. On the managed tree, `button.Background` and `button.Foreground` return the active colors. The compiled button painter resolves one appearance per paint and reuses it while the visual state and property revision match. State setters preserve local values. `GetBaseValue(Button.BackgroundProperty)` reads the value beneath a setter. The scalar native presenter compiles the same declarations for the fixed window.
+The XML reader accepts 1,024 UTF-8 bytes per document, so the window references a style file, which references the face. Small buttons can also declare the state group inline. The compiler validates the four state names, typed setter values and named targets. On the managed tree, `button.Background` and `button.Foreground` return the active colors. The compiled button painter resolves one appearance per paint and reuses it while the visual state and property revision match. State setters preserve local values. `GetBaseValue(Button.BackgroundProperty)` reads the value beneath a setter. The scalar native presenter compiles the same declarations for the fixed window.
 
-Both authoring paths draw into Skia today. Styles and control templates are future work. A renderer that maps selected controls to native widgets is a separate direction to explore.
+Both authoring paths draw into Skia today. Styles currently target Button and are resolved from a sibling XAML file at build time. Resource dictionaries, style inheritance and control templates remain future work. A renderer that maps selected controls to native widgets is a separate direction to explore.
 
 ## Application and pointer input
 
@@ -96,7 +102,7 @@ python3 run.py --jit ../../target/release
 - The XML front end runs on the interpreter and reads the document through `System.Data.Xml.XmlSerializer.DeserializeNode`. Its current limit is 1,024 UTF-8 bytes. The namespace is `urn:neo:ui`; the XAML language namespace supplies `x:Class` and `x:Name`.
 - The Raven hierarchy starts at `DependencyObject`, then `Control`. Button, DrawingSurface, TextBlock, Rectangle and Ellipse are leaves. Window, Grid, StackPanel and Canvas are child containers. [Controls](../../extensions/Neo.UI/Controls.rvn) and [panels](../../extensions/Neo.UI/Panels.rvn).
 - Controls expose Boolean `IsEnabled` and `IsVisible` properties, both defaulting to true. A local value overrides metadata. Clearing it restores the default. Each instance has its own values. `Revision` changes on an effective-value change. `RegisterBoolean` reserves owner/name keys during single-threaded initialization. The scalar projection fits 19 Boolean properties including the two built-ins. Text and bounds are ordinary properties.
-- The [layout generator](../../tools/neo-ui-xaml/layout.py) arranges the fixed logical window in integer units. Grid supports fixed and weighted star tracks, row/column spans, padding and spacing. StackPanel supports both orientations with explicit child sizes along its stacking axis. Canvas accepts offsets. The window scales this logical layout at resize. The sample native presenter supports repeated shapes and one Button, TextBlock, and DrawingSurface.
+- The [layout generator](../../tools/neo-ui-xaml/layout.py) arranges the fixed logical window in integer units. Grid supports fixed and weighted star tracks, row/column spans, padding and spacing. StackPanel supports both orientations with explicit child sizes along its stacking axis. Canvas accepts offsets. The window scales this logical layout at resize. The sample native presenter supports multiple buttons and shapes alongside one TextBlock and one DrawingSurface.
 - The scalar AOT target uses free functions and per-instance integer state. The build first compiles the merged Raven class, checks its event signatures, and [projects direct forwarding handlers](../../tools/neo-ui-xaml/native_callbacks.py) onto the native ABI. A handler that captures instance fields needs a richer AOT profile. XML parsing and managed object construction happen at build time.
 - The [Skia renderer](../../extensions/Neo.UI.Skia/) draws into the supplied canvas. The backend owns the Skia handles. Keyboard focus, accessibility, general-purpose data binding and other OS hosts remain future work.
 
@@ -186,7 +192,7 @@ The JIT drag draw saving of 0.53 ms is close to the 0.57 ms isolated repaint sav
 
 Each before and after time is the median of six launch medians. Paired saving is the median of the six differences (before minus after). The last column counts pairs with a shorter dispatch-to-draw-end time after the change. Every window verified the rendered sun position, coordinate label, button state colors and reset after resizing. [Per-launch medians and p95s](../../benchmarks/execution/neo-ui/reset-button-full-window-macos-arm64.csv).
 
-To reproduce, build the window with `python3 run.py --compare-engines ../../target/release` from the sample directory at each revision, using the same SDK and release runtime. Save each `build/BenchmarkManaged.dll`. From the updated sample directory, run the two assemblies against that directory's host libraries with a fresh output filename.
+To reproduce, build the window with `python3 run.py --compare-engines ../../target/release` from the sample directory at each revision, using the same SDK and release runtime. Save each `build/BenchmarkManaged.dll`. Use the comparison driver from `171e94fd4` in the sample directory with the host libraries built at `1108bb31a`. Run the two assemblies with a fresh output filename.
 
 ```sh
 python3 button-benchmark/compare_windows.py /path/to/before/BenchmarkManaged.dll /path/to/after/BenchmarkManaged.dll ../../target/release build/window-comparison.csv

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- The [Neo.UI Canvas sample](samples/neo-ui/README.md#afterglow-on-the-drawingsurface) shares a XAML Button style between Reset sun and Cycle sky. Its DrawingSurface renders an animated Afterglow scene with a position-dependent sky and supports manual dragging during the animation.
+
 - Drew the [Reset sun button from XAML](samples/neo-ui/README.md#a-button-drawn-from-xaml). CommonStates setters control its colors and pressed offset alongside the programmatically drawn sun. A [three-engine comparison](samples/neo-ui/README.md#reset-button-visual-state-cost) measures these transitions against the original Raven renderer. A [managed repaint profile](samples/neo-ui/README.md#unchanged-button-repaint) times effective-color reads and the generated painter separately. The managed XAML button now resolves the state and both colors together, with timings for [isolated repaints](samples/neo-ui/README.md#resolving-the-button-colors-together) and [full-window drag and resize](samples/neo-ui/README.md#full-window-drag-and-resize-after-the-button-change).
 
 - Added `Render(DrawingContext)` to the Neo.UI experiment. The XAML drawing surface paints the sun with framework fills on all three engines. A [paired rendering benchmark](samples/neo-ui/README.md#drawing-context-overhead) measures their cost against direct drawing. The [managed breakdown](samples/neo-ui/README.md#managed-fill-dispatch-and-frame-setup) isolates per-fill dispatch and zero-fill frame setup.

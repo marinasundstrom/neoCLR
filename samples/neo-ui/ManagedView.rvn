@@ -12,7 +12,7 @@ unsafe func PaintControl(node: Control, canvas: *unit, layer: *unit, paint: *uni
         return
     }
     if node is Button button {
-        PaintManagedButton(canvas, paint, content, button)
+        PaintWindowButton(canvas, paint, content, button)
     }
     else if node is TextBlock { PaintText(canvas, paint, caption) }
     RenderControl(node, canvas, node.Left, node.Top)

@@ -3,7 +3,7 @@ import Neo.UI.*
 import System.Runtime.InteropServices.*
 
 // The host invokes these callbacks synchronously on the AppKit thread.
-[NativeImport("./build/libCanvasBenchmark.dylib", EntryPoint: "run_canvas_benchmark")]
+[NativeImport("./build/libCanvasBenchmark.dylib", EntryPoint: "run_afterglow_benchmark")]
 unsafe extern func RunBenchmark(
     moveSun: (int, int) -> int, sceneX: (int) -> int, sceneY: (int) -> int,
     initial: () -> int, hit: (int, int, int, int) -> int, values: () -> int,
@@ -11,7 +11,7 @@ unsafe extern func RunBenchmark(
     press: (int, int, int) -> int, track: (int, int, int, int) -> int,
     release: (int, int, int, int, int) -> int, createLayer: () -> unit,
     draw: (int, int, int) -> unit, dispatch: (int, int, int, int) -> unit,
-    updatePosition: (int, int) -> unit) -> int;
+    updatePosition: (int, int) -> unit, sunFrame: (int, int, int) -> int) -> int;
 
 // Call-scoped callback signatures support scalars. Retrieve the host's borrowed
 // drawing arguments as typed native imports inside the two drawing callbacks.
@@ -71,5 +71,5 @@ unsafe func Main() -> int {
     DestroySurface(probe)
     return RunBenchmark(MoveSun, SceneX, SceneY, InitialSun, HitSun, InitialValues,
         IsControlEnabled, SetControlEnabled, ClearControlEnabled, PressControl,
-        TrackControl, ReleaseControl, MakeLayer, Render, DispatchInput, SetPosition)
+        TrackControl, ReleaseControl, MakeLayer, Render, DispatchInput, SetPosition, SunFrame)
 }
