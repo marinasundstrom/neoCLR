@@ -3,45 +3,63 @@ module Tests.Yaml
 import System.*
 import System.Data.Yaml.*
 import System.Result.*
+import Neo.Testing.*
 
-func CheckScalar(value: YamlNode, kind: YamlScalarKind, text: string) {
-    if value is YamlScalar scalar && scalar.Kind == kind && scalar.Text == text { return }
-    Panic("Unexpected YAML scalar: " + text)
+func CheckScalar(value: YamlNode, kind: YamlScalarKind, text: string) -> Result<unit, TestFailure> {
+    if value is YamlScalar scalar && scalar.Kind == kind && scalar.Text == text { return Ok(()) }
+    return Failure(TestFailure("Unexpected YAML scalar", text, value.ToString()))
 }
 
-func Invalid(source: string, line: int) {
-    if let Failure(error) = YamlDocument.Parse(source) {
-        if error.Line == line { return }
+[Test]
+[Category("yaml")]
+[Trait("input", "invalid")]
+[Arguments("x: 1\nx: 2", 2)]
+[Arguments("x: &anchor value", 1)]
+[Arguments("x: [one,,two]", 1)]
+[Arguments("x: 'open", 1)]
+[Arguments("x: yes\n  extra: value", 2)]
+[Arguments("x:\n\tbad: 2", 2)]
+func `Invalid YAML reports the source line`(source: string, line: int) -> Result<unit, TestFailure> {
+    let Failure(error) = YamlDocument.Parse(source) else {
+        return Failure(TestFailure("Invalid YAML was accepted", "parse failure", source))
     }
-    Panic("Expected YAML diagnostic for " + source)
+    return Assert.Equal(line, error.Line)
 }
 
-func Main() {
+[Test]
+[Category("yaml")]
+func `A YAML mapping preserves nested scalar types and text`() -> Result<unit, TestFailure> {
     let source = "---\r\ntitle: 'Café: 茶' # comment\r\nauthor:\n  name: \"A\\nB\"\ntags: [web, 'it''s, ok']\nflags:\n  - draft: false\n    count: +03\n  - ~\nempty: []\nprice: -.5e2\n...\n"
     let root = YamlDocument.Parse(source)!.Root
     if root is YamlMapping map {
-        CheckScalar(map["title"], YamlScalarKind.String, "Café: 茶")
-        if map["author"] is YamlMapping author { CheckScalar(author["name"], YamlScalarKind.String, "A\nB") }
-        else { Panic("Expected author mapping") }
-        if map["tags"] is YamlSequence tags && tags.Count == 2 { CheckScalar(tags[1], YamlScalarKind.String, "it's, ok") }
-        else { Panic("Expected two tags") }
+        CheckScalar(map["title"], YamlScalarKind.String, "Café: 茶")?
+        if map["author"] is YamlMapping author { CheckScalar(author["name"], YamlScalarKind.String, "A\nB")? }
+        else { return Failure(TestFailure("Expected author mapping", "", "")) }
+        if map["tags"] is YamlSequence tags && tags.Count == 2 { CheckScalar(tags[1], YamlScalarKind.String, "it's, ok")? }
+        else { return Failure(TestFailure("Expected two tags", "", "")) }
         if map["flags"] is YamlSequence flags && flags.Count == 2 {
             if flags[0] is YamlMapping item {
-                CheckScalar(item["draft"], YamlScalarKind.Boolean, "false")
-                CheckScalar(item["count"], YamlScalarKind.Integer, "+03")
-            } else { Panic("Expected a mapping item") }
-            CheckScalar(flags[1], YamlScalarKind.Null, "~")
-        } else { Panic("Expected block sequence") }
-        CheckScalar(map["price"], YamlScalarKind.Float, "-.5e2")
-    } else { Panic("Expected a mapping") }
-    CheckScalar(YamlDocument.Parse("0xff")!.Root, YamlScalarKind.Integer, "0xff")
-    CheckScalar(YamlDocument.Parse("'true'")!.Root, YamlScalarKind.String, "true")
-    CheckScalar(YamlDocument.Parse("# empty")!.Root, YamlScalarKind.Null, "")
-    Invalid("x: 1\nx: 2", 2)
-    Invalid("x: &anchor value", 1)
-    Invalid("x: [one,,two]", 1)
-    Invalid("x: 'open", 1)
-    Invalid("x: yes\n  extra: value", 2)
-    Invalid("x:\n\tbad: 2", 2)
-    Console.WriteLine("YAML node checks passed")
+                CheckScalar(item["draft"], YamlScalarKind.Boolean, "false")?
+                CheckScalar(item["count"], YamlScalarKind.Integer, "+03")?
+            } else { return Failure(TestFailure("Expected a mapping item", "", "")) }
+            CheckScalar(flags[1], YamlScalarKind.Null, "~")?
+        } else { return Failure(TestFailure("Expected block sequence", "", "")) }
+        CheckScalar(map["price"], YamlScalarKind.Float, "-.5e2")?
+    } else { return Failure(TestFailure("Expected a mapping", "", "")) }
+    return Ok(())
+}
+
+[Test]
+[Category("yaml")]
+func `YAML distinguishes numeric, quoted and empty scalar documents`() -> Result<unit, TestFailure> {
+    CheckScalar(YamlDocument.Parse("0xff")!.Root, YamlScalarKind.Integer, "0xff")?
+    CheckScalar(YamlDocument.Parse("'true'")!.Root, YamlScalarKind.String, "true")?
+    CheckScalar(YamlDocument.Parse("# empty")!.Root, YamlScalarKind.Null, "")?
+    return Ok(())
+}
+
+func Main(arguments: string[]) -> int {
+    let suite = TestSuite()
+    RegisterDiscoveredTests(suite)
+    return TestRunner.Run(suite, arguments)
 }

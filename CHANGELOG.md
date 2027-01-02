@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Migrate YAML parsing and diagnostic cases to Neo.Testing.
+
 - Migrate keyed-cache and collision checks to Neo.Testing.
 
 - Linked the Neo.Testing, Neo.Benchmarking and Stopwatch API guides from the contributor documentation index.
