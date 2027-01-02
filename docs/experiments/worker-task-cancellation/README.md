@@ -74,7 +74,7 @@ with a state-machine/receiver stack-type mismatch. This remains an unreduced
 compiler/importer investigation. A nested Main callback also observed a null captured
 result Task; registration now uses a separate synchronous helper. Neither issue is
 claimed fixed or treated as a language restriction. See the
-[integration findings](../../integration/README.md#queue-ownership-fixture-findings-2026-09-23).
+[integration findings](../../history/raven-bridge-and-bootstrap.md#queue-ownership-fixture-findings-2026-09-23).
 This demonstrates current behavior, not a recommended affinity contract. No API or
 installed implementation changes are made. Explicit-queue worker submission is
 still outside the experiment's supported cases; no early rejection was added.

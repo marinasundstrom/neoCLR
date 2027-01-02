@@ -32,6 +32,11 @@ The conversation record distinguishes author directions, assistant proposals and
 - [Library-focused preview plan](../library-preview.md) and [runtime-library API planning history](../runtime-api-plan.md)
 - [Runtime library boundary](../runtime-library.md) and [early System.Runtime assembly design](../system-runtime-assembly.md)
 
+## Earlier Raven integration
+
+- [CLI bridge workflows and library porting evidence](raven-bridge-and-bootstrap.md), including the early local builds, worker adapter and console integration.
+- [Native bootstrap build reproduction](../experiments/extended-cli-metadata/clean-bootstrap-reproduction-2026-10-07.md) and [self-built compiler qualification on Raven main](../validation/self-built-raven-main-20261230.md).
+
 ## Earlier release procedures
 
 - [Pre-Preview 6 stabilization plan](../release-stabilization.md)
