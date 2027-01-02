@@ -636,6 +636,8 @@ def main():
         'TASK_PROPAGATION_SAMPLE': (raven + 'library-task-propagation.rvn', 'async func Read', '\n}\n', True),
         'TASK_RESULT_SAMPLE': (raven + 'library-task-result.rvn', 'import System.*', '\n    await printing\n}', True),
         'TASK_CANCELLATION_SAMPLE': (raven + 'library-async-cancellation.rvn', 'import System.*', '\n    promise.Cancel()\n}', True),
+        'PARCEL_COUNT_TEST': ('samples/cli/parcel-count/test/CartonTests.rvn', '[Test]', 'Assert.Equal(0, Cartons.Required(0))', True),
+        'PARCEL_COUNT_MANIFEST': ('samples/cli/parcel-count/raven.toml', '[project]', 'sources = ["src/*.rvn"]', True),
         'SHIPPING_MANIFEST': ('samples/shipping-manifest/raven.toml', '[project]', 'optimize = true', True),
         'SHIPPING_PROGRAM': ('samples/shipping-manifest/Main.rvn', 'import System.*', '\n}', True),
         'PROJECT_SAMPLE': ('docs/experiments/raven-target/msbuild/Demo.rvnproj', '<Project', '</Project>', True),

@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Publish the Structuring a project guide with executable sample excerpts, folder and output overrides, CLI updates and the verified VS Code workflow.
+
 - Exercise project tasks, hover and definitions in fresh VS Code workspaces for the conventional application and its sibling-project solution.
 
 - Qualify solution builds, private dependency staging, rebuilds after library edits and the failure exit status for a one-way sibling project reference.

@@ -49,3 +49,5 @@ See [Build a Raven library](build-a-library.md) for a complete library and consu
 | `neo run --project ../Echo/Echo.rvnproj` | The specified project. The same override works with `neo build`. |
 
 TOML and XML projects use the same neoCLR SDK resolver. See [Run Echo](../try/#run) for an example from the SDK.
+
+For the development CLI folder conventions and a complete example, see [Structuring a project](structuring-a-project.md).

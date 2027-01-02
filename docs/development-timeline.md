@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2027-01-02 — Standalone Neo CLI and a reference project
+
+Robert asked for an independently updatable CLI, command-based updates, overridable project folders and automatic suite entry points. He asked to revisit the conventions as tooling and package management develop, and requested a sample, existing-project checks and website documentation. The development implementation selects an installed SDK, generates test and benchmark workers and retains CLI-generated outputs under `artifacts/`. The parcel-count sample provides a comparison point for future releases. Package feeds and additional manifest formats remain open. Robert also requested a one-way reference between sibling projects and a check of the actual VS Code experience. The Quote application references Packing. The editor fixtures exercise the application, test and benchmark documents through the packaged Raven extension. [CLI design](design/neo-cli.md) · [Reference project](../samples/cli/parcel-count/README.md)
+
 ## 2027-01-02 — Test registration and benchmark engines
 
 Robert requested compiler-generated registration for backtick-named tests, independent Neo Framework testing and benchmarking projects and engine-specific measurements. He clarified that an ID should be optional and reflection discovery should remain available. The [source generator](../tools/testing/README.md#compiler-source-generation) emits a single registration function and the existing metadata discovery tool remains usable. The execution worker ran on the interpreter, JIT and native macOS ARM64 host. Robert deferred a corresponding benchmark compiler generator until after this slice. He also set future integration of both runners into the Neo CLI as a direction. The [roadmap](platform-roadmap.md) records it without assigning command syntax or a release.
