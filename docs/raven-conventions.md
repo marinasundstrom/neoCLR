@@ -9,6 +9,27 @@ neoCLR's target API and bootstrap have narrower capabilities than ordinary Raven
 on .NET. Compile examples against the target rather than assuming similar syntax
 or host APIs work here.
 
+## Tests, benchmarks and in-program timing
+
+Use Neo.Testing to express behavior and report failures, and Neo.Benchmarking
+to compare repeatable workloads with warmups and multiple samples. Use the same
+case labels across frameworks where appropriate, for example `[Category("json")]`
+and `[Trait("format", "utf8")]`. [Test guide](../api-docs/testing.md) ·
+[Benchmark guide](../api-docs/benchmarking.md)
+
+For a local interval, import `System.Diagnostics.*` and measure with a monotonic
+stopwatch. This example measures the callback once and returns elapsed 100 ns
+ticks. Record or print the result after stopping the watch.
+
+```raven
+func MeasureTicks(operation: () -> unit) -> long {
+    let watch = Stopwatch.StartNew()
+    operation()
+    watch.Stop()
+    return watch.ElapsedTicks
+}
+```
+
 ## Required and optional API arguments (2026-10-14)
 
 Use a non-null parameter type when an operation requires a value. Do not accept

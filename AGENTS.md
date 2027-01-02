@@ -75,6 +75,23 @@
   value on each read. Use short union cases such as `None`, `Some(value)`,
   `Ok(value)`, and `Failure(error)` when imports and the expected type resolve them.
 
+## Testing and measurement tools
+
+- Use Neo.Testing for behavior tests. Mark cases with `[Test]` and register them
+  through `RegisterDiscoveredTests(suite)`. Use categories for groups and traits
+  for key/value selections. Keep external fixtures when the host owns an input or
+  must observe a process boundary.
+- Use Neo.Benchmarking for repeatable performance experiments. Register
+  attributed workloads through `RegisterDiscoveredBenchmarks(suite)`, keep setup
+  and validation outside steady-state timing, and record the engine, inputs,
+  sample count and spread. Qualify native compilation on the target platform.
+- Use `System.Diagnostics.Stopwatch` for elapsed time inside a running program.
+  Start immediately before the operation and stop immediately after it. Use
+  `ElapsedTicks` for 100 ns units or `ElapsedMilliseconds` for whole milliseconds.
+
+See the [Raven conventions](docs/raven-conventions.md#tests-benchmarks-and-in-program-timing)
+for an example and the framework guides.
+
 ## Friend-assembly conventions
 
 - Use `InternalsVisibleTo` sparingly and avoid a grant when a supported public

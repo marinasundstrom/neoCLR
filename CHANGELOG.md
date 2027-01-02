@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Documented Neo.Testing, Neo.Benchmarking and monotonic in-program Stopwatch measurements in the contributor guidelines and Raven conventions.
+
 - Development SDK staging now builds compiler-matched testing and benchmarking libraries and discovery plugins, ships standalone examples and the benchmark controller, and exercises the examples through the installed compiler.
 
 - Testing and benchmarking now support repeatable category and key/value trait attributes on every data row. Combine exact category and trait filters in generated or metadata-discovered suites; the API reference includes the new contracts.
