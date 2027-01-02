@@ -1,0 +1,138 @@
+diff --git a/runtime/codegen/src/main.rs b/runtime/codegen/src/main.rs
+index b526647a7..958db6a21 100644
+--- a/runtime/codegen/src/main.rs
++++ b/runtime/codegen/src/main.rs
+@@ -3,0 +4,2 @@ static FLOW_ALLOCATOR: neoclr::framework_facts::Allocator = neoclr::framework_fa
++#[global_allocator]
++static CHECK_ALLOC: neoclr::check_probe::Alloc = neoclr::check_probe::Alloc;
+diff --git a/src/check_probe.rs b/src/check_probe.rs
+new file mode 100644
+index 000000000..2c0b434ab
+--- /dev/null
++++ b/src/check_probe.rs
+@@ -0,0 +1,88 @@
++// Diagnostic-only, single synchronous validation on macOS.
++use std::{
++    alloc::{GlobalAlloc, Layout, System},
++    cell::Cell,
++    sync::atomic::{AtomicBool, Ordering},
++};
++thread_local! {
++    static COUNTS: Cell<(u64,u64)> = const { Cell::new((0,0)) };
++}
++static ACTIVE: AtomicBool = AtomicBool::new(false);
++pub struct Alloc;
++fn count(n: usize) {
++    if ACTIVE.load(Ordering::Relaxed) {
++        COUNTS.with(|v| {
++            let (calls, bytes) = v.get();
++            v.set((calls + 1, bytes + n as u64));
++        });
++    }
++}
++unsafe impl GlobalAlloc for Alloc {
++    unsafe fn alloc(&self, l: Layout) -> *mut u8 {
++        count(l.size());
++        unsafe { System.alloc(l) }
++    }
++    unsafe fn alloc_zeroed(&self, l: Layout) -> *mut u8 {
++        count(l.size());
++        unsafe { System.alloc_zeroed(l) }
++    }
++    unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
++        unsafe { System.dealloc(p, l) }
++    }
++    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
++        count(n);
++        unsafe { System.realloc(p, l, n) }
++    }
++}
++use std::{collections::BTreeMap, cell::RefCell, panic::Location};
++type Site = (&'static str, u32);
++type Row = [u64; 7]; // requests, failures, CPU ns, allocations, bytes, borrowed, nested
++thread_local! {
++    static MODE: Cell<u8> = const { Cell::new(0) };
++    static INSIDE: Cell<bool> = const { Cell::new(false) };
++    static TOTALS: RefCell<BTreeMap<Site, Row>> = RefCell::default();
++}
++fn cpu() -> u64 {
++    let mut t = libc::timespec { tv_sec: 0, tv_nsec: 0 };
++    assert_eq!(unsafe { libc::clock_gettime(libc::CLOCK_PROCESS_CPUTIME_ID, &mut t) }, 0);
++    t.tv_sec as u64 * 1_000_000_000 + t.tv_nsec as u64
++}
++pub(crate) fn scope<T>(m: &crate::Module, f: impl FnOnce() -> T) -> T {
++    let mode = match std::env::var("RESOLUTION_PROFILE").as_deref() {
++        Ok("cpu") => 1, Ok("alloc") => 2, Ok("audit") => 3, _ => return f(),
++    };
++    MODE.set(mode);
++    let start = cpu();
++    let result = f();
++    let elapsed = cpu()-start;
++    MODE.set(0);
++    eprintln!("LINK {} {} {elapsed}", m.types.len(), m.functions.len());
++    TOTALS.with_borrow_mut(|rows| for ((file, line), row) in std::mem::take(rows) {
++        eprintln!("SITE {file}:{line} {row:?}");
++    });
++    result
++}
++#[track_caller]
++pub(crate) fn resolution<T, E>(full: impl FnOnce() -> Result<T,E>, audit: impl FnOnce(&Result<T,E>) -> bool) -> Result<T,E> {
++    let mode = MODE.get();
++    if mode == 0 { return full(); }
++    let at = Location::caller();
++    let site = (at.file(), at.line());
++    if INSIDE.replace(true) {
++        TOTALS.with_borrow_mut(|rows| rows.entry(site).or_default()[6] += 1);
++        return full();
++    }
++    let start = if mode == 1 { cpu() } else { 0 };
++    if mode == 2 { COUNTS.with(|v| v.set((0,0))); ACTIVE.store(true, Ordering::Relaxed); }
++    let result = full();
++    let ns = if mode == 1 { cpu()-start } else { 0 };
++    ACTIVE.store(false, Ordering::Relaxed);
++    let (a,b) = if mode == 2 { COUNTS.with(Cell::get) } else { (0,0) };
++    let borrowed = mode == 3 && audit(&result);
++    INSIDE.set(false);
++    TOTALS.with_borrow_mut(|rows| {
++        let r = rows.entry(site).or_default();
++        for (sum, n) in r.iter_mut().zip([1,result.is_err() as u64,ns,a,b,borrowed as u64]) { *sum += n; }
++    });
++    result
++}
+diff --git a/src/lib.rs b/src/lib.rs
+index b5236f906..dd731b1a3 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -0,0 +1 @@
++pub mod check_probe;
+diff --git a/src/main.rs b/src/main.rs
+index bb36a6476..6457fcb97 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -598,0 +599,2 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
++#[global_allocator]
++static CHECK_ALLOC: neoclr::check_probe::Alloc = neoclr::check_probe::Alloc;
+diff --git a/src/vm.rs b/src/vm.rs
+index 1ea4b2ba0..98d5e536f 100644
+--- a/src/vm.rs
++++ b/src/vm.rs
+@@ -60,0 +61 @@ pub struct Execution {
++#[track_caller]
+@@ -68 +69,9 @@ pub(crate) fn resolve(
+-    Ok(resolve_view::<false>(module, target)?.into_owned())
++    crate::check_probe::resolution(|| Ok(resolve_view::<false>(module, target)?.into_owned()), |full| {
++        let view = resolve_view::<true>(module, target);
++        match (full, &view) {
++            (Ok(a), Ok(b)) => assert_eq!(serde_json::to_vec(a).unwrap(), serde_json::to_vec(b.as_ref()).unwrap()),
++            (Err(a), Err(b)) => assert_eq!(a,b),
++            _ => panic!("resolution result mismatch"),
++        }
++        matches!(view, Ok(MethodView::Borrowed(_)))
++    })
+@@ -468,0 +478 @@ pub(crate) fn record_fields(
++#[track_caller]
+@@ -476,0 +487 @@ pub(crate) fn resolve_constructor(
++#[track_caller]
+@@ -538 +549 @@ pub(crate) fn validate_linked(module: &Module) -> Result<(), Fault> {
+-    crate::runtime_lookup::with_module(module, || validate_linked_indexed(module))
++    crate::check_probe::scope(module, || crate::runtime_lookup::with_module(module, || validate_linked_indexed(module)))

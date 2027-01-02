@@ -122,3 +122,7 @@ Both engines recorded 595,982 → 547,763 allocation calls and 121,967,578 → 1
 The control was `f7c77d561`, which already borrowed the full-method and single-instruction scans. Both optimized builds used matching probes, identical SDK dependencies and the fingerprinted frozen worker above. Two serial timing rounds ran in opposite order on macOS ARM64. Four separate launches measured allocations. Each launch passed all 23 POSTs in `shipping.forms` and validated 1,876 types and 11,004 methods. Startup ends at the first instruction of the selected test. The JIT CPU measurement includes the launcher through child spawn. [Individual launches](context-startup.csv)
 
 Mean composition CPU fell by about 7 ms on each engine. JIT startup elapsed moved in opposite directions across the two pairs. The interpreter reached the test sooner in both pairs, but its mean 0.37 s difference exceeds the measured reduction in composition CPU. These runs establish the allocation saving and leave the size of any end-to-end startup benefit uncertain.
+
+## Profiling method resolution by caller
+
+The [resolver profile](resolution.md) separates instruction validation, signature access and the second lookup for constructors. It compares eligible borrowed declarations and owned fallbacks with the production resolver on the frozen Shipping worker.

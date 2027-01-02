@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Profile method resolution by caller during linked validation on the frozen Shipping worker. Record CPU, allocation traffic and where the existing selector can return a borrowed declaration while preserving diagnostics. [Measurements and candidates](benchmarks/execution/shipping-tests/linked-validation/resolution.md)
+
 - Borrow method operands in both the full-method scan and the single-instruction fallback when checking for compound types during linked validation. The fallback retains the dependent signature and boxed arguments when checking each instruction. A compound used only as a generic bound still constrains instantiation, and malformed dependent signatures retain their diagnostic order. [Frozen Shipping worker comparison](benchmarks/execution/shipping-tests/linked-validation/README.md#borrowing-method-operands-for-composition-validation) and [single-instruction results](benchmarks/execution/shipping-tests/linked-validation/README.md#checking-a-single-instruction-without-copying-the-method). The [inherited-context check](benchmarks/execution/shipping-tests/linked-validation/README.md#checking-substituted-methods-in-the-callers-context) also borrows operands, including generic bounds, after method resolution.
 
 - Use the existing method-owner index when validating inherited abstract methods and inherited interface contracts. Keep declaration order, generic substitution and dispatch checks, and compare time to the first prebuilt Shipping test on JIT and interpreter.
