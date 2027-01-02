@@ -59,8 +59,8 @@ internal func AsyncRunnerRequired() -> Result<unit, TestFailure> => Failure(Test
 class AsyncTestCase : TestCase {
     private val callback: () -> Task<Result<unit, TestFailure>>
 
-    init(id: string, name: string, callback: () -> Task<Result<unit, TestFailure>>, reason: Optional<string>, categories: string[], traits: string[])
-        : base(id, name, AsyncRunnerRequired, reason, categories, traits) {
+    init(id: string, name: string, fallback: () -> Result<unit, TestFailure>, callback: () -> Task<Result<unit, TestFailure>>, reason: Optional<string>, categories: string[], traits: string[])
+        : base(id, name, fallback, reason, categories, traits) {
         self.callback = callback
     }
 
@@ -173,7 +173,7 @@ public class TestSuite {
     }
 
     func AddAsync(id: string, name: string, body: () -> Task<Result<unit, TestFailure>>, categories: string[], traits: string[]) {
-        Register(AsyncTestCase(id, name, body, None, categories, traits))
+        Register(AsyncTestCase(id, name, AsyncRunnerRequired, body, None, categories, traits))
     }
 
     func Skip(id: string, name: string, reason: string) {
