@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Qualify the exact Preview 27 x64 distributions against the locally built shared framework after hosted macOS runner capacity was exhausted. Record input hashes before testing.
+
 - Build the Preview 27 candidate runtime and SDK archives with their own version. Pin the candidate SDK to Raven main at `2df59309f`, combining saved SDK selection and test-first source navigation.
 
 - Apply stable rustfmt to the runtime and code generator files that blocked the release CI formatting check.

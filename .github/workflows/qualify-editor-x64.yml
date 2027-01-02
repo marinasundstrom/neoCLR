@@ -1,50 +1,104 @@
-name: Qualify Shipping editor on x64
-on:
-  workflow_call:
-    inputs:
-      archive_prefix:
-        type: string
-        default: neoclr-preview26
-  workflow_dispatch:
-    inputs:
-      sdk_run_id:
-        description: Candidate run containing both packaged x64 SDKs
-        required: true
-        type: string
-      archive_prefix:
-        description: SDK archive filename prefix
-        type: string
-        default: neoclr-preview26
+name: Qualify exact Preview 27 SDK archives
+on: workflow_dispatch
 permissions:
   contents: read
-  actions: read
 jobs:
-  hover:
+  clean-install:
+    timeout-minutes: 180
+    env:
+      PYTHONUTF8: 1
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {rid: linux-x64, os: ubuntu-24.04}
-          - {rid: win-x64, os: windows-2022}
+          - {rid: linux-x64, os: ubuntu-22.04, root: neoclr-linux-x64}
+          - {rid: win-x64, os: windows-2022, root: neoclr-win-x64}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            tools
+            samples/cli-arguments
+            samples/web/shipping
+            benchmarks/execution/shipping-release
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-python@v5
         with:
-          name: sdk-${{ matrix.rid }}
-          run-id: ${{ inputs.sdk_run_id || github.run_id }}
-          github-token: ${{ github.token }}
-      - name: Extract fresh SDK and desktop editor
+          python-version: "3.12"
+      - name: Fetch and verify staged SDK and Shipping inputs
+        shell: bash
         env:
-          SDK_PREFIX: ${{ inputs.archive_prefix }}
+          GH_TOKEN: ${{ github.token }}
+          RID: ${{ matrix.rid }}
+        run: |
+          gh release download qualification-preview27 --pattern "neoclr-preview27-$RID.tar.gz" --pattern shipping.tar.gz
+          python - "$RID" <<'PYTHON'
+          import hashlib, json, pathlib, sys
+          expected = json.loads(pathlib.Path("scripts/preview27-qualification-inputs.json").read_text())
+          for name in ["neoclr-preview27-" + sys.argv[1] + ".tar.gz", "shipping.tar.gz"]:
+              with open(name, "rb") as stream:
+                  assert hashlib.file_digest(stream, "sha256").hexdigest() == expected[name], name
+          PYTHON
+      - shell: bash
+        run: |
+          python -c "import os; os.mkdir('clean install')"
+          tar xzf neoclr-preview27-${{ matrix.rid }}.tar.gz -C 'clean install'
+          sdk="$PWD/clean install/${{ matrix.root }}"
+          "$sdk/bin/neo" --sdk "$(if command -v cygpath >/dev/null; then cygpath -aw "$sdk"; else echo "$sdk"; fi)" sdk doctor
+          python scripts/verify-app-dependencies.py --bundle "clean install/${{ matrix.root }}"
+          python scripts/verify-framework-sdk.py "clean install/${{ matrix.root }}"
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+        with:
+          arch: x64
+      - run: python -m pip install psutil==7.2.2
+      - name: Run Echo and publish its native executable
         shell: bash
         run: |
-          mkdir -p 'clean install' vscode
-          tar xzf "$SDK_PREFIX-${{ matrix.rid }}.tar.gz" -C 'clean install'
+          sdk="clean install/${{ matrix.root }}"
+          ext=''
+          host=''
+          if [[ "$RUNNER_OS" == Windows ]]; then ext=.cmd; host=.exe; fi
+          python scripts/verify-cli-run-publish.py -r "${{ matrix.rid }}" --cli "$sdk/bin/neoclr$host" --rvnc "$sdk/sdk/bin/rvnc$ext"
+      - shell: bash
+        run: mkdir shipping && tar xzf shipping.tar.gz -C shipping
+      - if: runner.os == 'Linux'
+        run: |
+          docker run -d --name shipping-pg -p 127.0.0.1:25432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=shipping postgres:16
+          for i in {1..60}; do pg_isready -h 127.0.0.1 -p 25432 && break; sleep 1; done
+          psql -h 127.0.0.1 -p 25432 -U postgres -d shipping -v ON_ERROR_STOP=1 -f samples/web/shipping/rates.sql
+      - if: runner.os == 'macOS'
+        name: Private PostgreSQL on macOS ARM64
+        shell: bash
+        run: |
+          test "$(uname -m)" = arm64
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          if ! test -x "$(brew --prefix postgresql@16)/bin/pg_ctl"; then brew install postgresql@16; fi
+          b="$(brew --prefix postgresql@16)/bin"
+          "$b/initdb" -D "$RUNNER_TEMP/pg" -U postgres -A trust
+          "$b/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-k /tmp -h 127.0.0.1 -p 25432" -l "$RUNNER_TEMP/pg.log" -w start || { cat "$RUNNER_TEMP/pg.log"; exit 1; }
+          "$b/createdb" -h 127.0.0.1 -p 25432 -U postgres shipping
+          "$b/psql" -h 127.0.0.1 -p 25432 -U postgres -d shipping -v ON_ERROR_STOP=1 -f samples/web/shipping/rates.sql
+      - if: runner.os == 'Windows'
+        run: |
+          $bin = (Get-ChildItem "$env:ProgramFiles/PostgreSQL/*/bin/pg_ctl.exe" | Sort-Object FullName -Descending | Select-Object -First 1).DirectoryName
+          & "$bin/initdb.exe" -D "$env:RUNNER_TEMP/pg" -U postgres -A trust
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$bin/pg_ctl.exe" -D "$env:RUNNER_TEMP/pg" -o "-h 127.0.0.1 -p 25432" -l "$env:RUNNER_TEMP/pg.log" -w start
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$bin/createdb.exe" -h 127.0.0.1 -p 25432 -U postgres shipping
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$bin/psql.exe" -h 127.0.0.1 -p 25432 -U postgres -d shipping -v ON_ERROR_STOP=1 -f samples/web/shipping/rates.sql
+      - name: Verify the packaged editor with Shipping and the unbuilt starter
+        shell: bash
+        run: |
+          mkdir vscode
           if [[ "$RUNNER_OS" == Linux ]]; then
             curl -fsSL --retry 3 https://update.code.visualstudio.com/1.151.1/linux-x64/stable | tar xz --strip-components=1 -C vscode
             sudo chown root:root vscode/chrome-sandbox
@@ -53,14 +107,25 @@ jobs:
             curl -fsSL --retry 3 https://update.code.visualstudio.com/1.151.1/win32-x64-archive/stable -o code.zip
             python -m zipfile -e code.zip vscode
           fi
-      - name: Verify Shipping hover, type navigation and benchmark resolution
+          export PATH="$PWD/vscode/bin:$PATH"
+          sdk="$PWD/clean install/${{ matrix.root }}"
+          if [[ "$RUNNER_OS" == Linux ]]; then xvfb-run -a bash scripts/check-shipping-editor.sh "$sdk"; else bash scripts/check-shipping-editor.sh "$sdk"; fi
+      - name: Verify the Shipping quote using both installed execution modes
         shell: bash
         run: |
-          export PATH="$PWD/vscode/bin:$PATH"
-          code --version
-          sdk="$PWD/clean install/neoclr-${{ matrix.rid }}"
-          if [[ "$RUNNER_OS" == Linux ]]; then
-            xvfb-run -a bash scripts/check-shipping-editor.sh "$sdk"
-          else
-            bash scripts/check-shipping-editor.sh "$sdk"
-          fi
+          sdk="clean install/${{ matrix.root }}"
+          ext=''
+          if [[ "$RUNNER_OS" == Windows ]]; then ext=.exe; fi
+          for engine in native jit; do
+            python benchmarks/execution/shipping-release/measure.py --neo "$sdk/bin/neo$ext" --engine "$engine" --workload qualification \
+              --rid "${{ matrix.rid }}" --sdk-archive neoclr-preview27-${{ matrix.rid }}.tar.gz --inputs shipping.tar.gz \
+              --assembly shipping/app/ShippingQuotes.dll --assets shipping/assets --pg-port 25432 \
+              --expected-quote-sha256 20c23bd466c3973a013651d08be1f88cd14ddb86bc5e5a7b0a70c789e1adc185 --output "results/$engine"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qualification-${{ matrix.rid }}
+          path: |
+            results/**/*.log
+            results/**/*.json
