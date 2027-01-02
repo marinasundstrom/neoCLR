@@ -13,7 +13,7 @@ neo init
 neo run
 ```
 
-Neo CLI 0.2.1 creates `raven.toml` and `src/Main.rvn`. The app prints `Hello, Neo!`. Use `neo init --interactive` to choose the project name and initial version, then whether to include a starter test, or `neo init --tests` to include it directly. With an SDK that includes Neo.Testing, run the test with `neo test`.
+Neo CLI creates `raven.toml` and `src/Main.rvn`. The app prints `Hello, Neo!`. Use `neo init --interactive` to choose the project name and initial version, then whether to include a starter test, or `neo init --tests` to include it directly. With an SDK that includes Neo.Testing, run the test with `neo test`.
 
 ## Organize application and test code
 
@@ -53,7 +53,7 @@ A folder-only project can build and run without a manifest. Add `raven.toml` whe
 {{PARCEL_COUNT_MANIFEST}}
 ```
 
-Standalone CLI 0.2.1 writes suite workers and reports under `artifacts/`. In the development CLI, generated workers go under `obj/neo/`, completed reports under `bin/benchmarks/`, and solution builds collect assemblies under `artifacts/bin/` beside the solution. Raven writes the named application to `bin/neoclr/`. Keep domain notes such as the packing rules under `docs/`.
+CLI 0.3.0 puts generated suite workers under `obj/neo/` and completed reports under `bin/benchmarks/`. Use `neo benchmark --output results.json` if a script needs a fixed report path. A solution build collects assemblies under `artifacts/bin/` beside the solution. Raven writes the named application to `bin/neoclr/`. Keep domain notes such as the packing rules under `docs/`.
 
 | If the project uses… | Run… |
 | --- | --- |

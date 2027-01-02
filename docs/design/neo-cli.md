@@ -53,7 +53,7 @@ For a folder-only project or a convention-based suite, the CLI can generate a sm
 
 ### Project and solution output layout
 
-In the development CLI, a project build produces `bin/neoclr/<assembly>.dll` by default. A benchmark prints its report path under `bin/benchmarks/<run>/results.json`. Use `--output` to choose a stable file for CI. CLI 0.2.1 puts generated projects and benchmark reports under `artifacts/`. An explicit suite `--artifacts-dir` preserves that layout.
+In standalone CLI 0.3.0, a project build produces `bin/neoclr/<assembly>.dll` by default. A benchmark prints its report path under `bin/benchmarks/<run>/results.json`. Use `--output` to choose a stable file for CI. CLI 0.2.1 puts generated projects and benchmark reports under `artifacts/`. An explicit suite `--artifacts-dir` preserves that layout.
 
 A solution build collects each assembly, its dependency manifest when present and its private DLLs under `artifacts/bin/<assembly>/neoclr/` beside the solution. For example, run `neo artifacts/bin/Quote/neoclr/Quote.dll` after building Parcels.slnx. Use `--artifacts-dir <directory>` on the solution build to change the collection root. Members need distinct assembly names. Raven still builds each project in its own output directory, so project references work the same when built independently. The collected files are a second copy. This arrangement follows the output-kind and project grouping used by [.NET](https://learn.microsoft.com/en-us/dotnet/core/sdk/artifacts-output).
 
