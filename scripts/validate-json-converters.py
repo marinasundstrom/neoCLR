@@ -43,6 +43,9 @@ def main():
             ('sample', 'samples/json-converters/JsonConverters.rvnproj')):
             if args.case and args.case != name:
                 continue
+            if name == 'tests':
+                run(['dotnet', 'build', ROOT / 'tools/testing/Neo.Testing.SourceGenerator',
+                     '-p:NeoClrBundleRoot=' + str(args.bundle.resolve())])
             run([sys.executable, ROOT / 'scripts/build-native-project.py', '--project', ROOT / project,
                  '--bundle', args.bundle.resolve(), '--aot', args.aot.resolve(), '--profile', 'http',
                  '--command-timeout', '900', '--output', output / name])

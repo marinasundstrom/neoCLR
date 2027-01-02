@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <Import Project="../../../../tools/testing/Neo.Testing.SourceGenerator/Registration.props" />
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
@@ -10,7 +11,6 @@
     <Compile Include="../../../../tools/testing/Neo.Testing/Neo/Testing/Assertions.rvn" />
     <Compile Include="../../../../tools/testing/Neo.Testing/Neo/Testing/TestSuite.rvn" />
     <Compile Include="../../../../tools/testing/Neo.Testing/Neo/Testing/TestAttribute.rvn" />
-    <Compile Include="$(NeoClrTestRegistry)" />
     <Compile Include="../../../../tools/testing/Neo.Testing/NeoClr/RuntimeTests/Main.rvn" />
     <Compile Include="NeoClr/RuntimeTests/HtmlConstructionTests.rvn" />
     <Compile Include="NeoClr/RuntimeTests/HtmlDocumentTests.rvn" />

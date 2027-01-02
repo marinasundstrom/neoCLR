@@ -10,7 +10,8 @@ when required, without promising full TUnit compatibility.
 | Component | Owner and contract |
 | --- | --- |
 | Raven library | [`tools/testing/Neo.Testing`](../../tools/testing/Neo.Testing): assertions, result reports, suite and runner |
-| Discovery | [`NeoCLR.TestDiscovery`](NeoCLR.TestDiscovery): native metadata inspection and typed registration generation |
+| Compiler source generator | [Neo.Testing.SourceGenerator](Neo.Testing.SourceGenerator) discovers attributed module functions and emits their typed registrations in the same build |
+| Metadata discovery | [`NeoCLR.TestDiscovery`](NeoCLR.TestDiscovery): native metadata inspection and typed registration generation |
 | Repository harness | [`scripts/test-runtime-library.py`](../../scripts/test-runtime-library.py): build and validate named suites in selected modes |
 | API reference | [Testing APIs](../../api-docs/testing.md), published on the site at `/docs/testing.html` |
 | Examples and evidence | [Runtime tests](../../runtime/raven/tests/README.md), including data and category contracts |
@@ -56,9 +57,20 @@ metadata registration, checks unchanged inputs and saves `report.json` plus logs
 Intentional failure fixtures are successful harness checks only when they match.
 Use a fresh output directory. Native builds need the platform's supported C toolchain.
 
-For a new source-included test project, follow
-[`discovery-contract/Tests.rvnproj`](../../runtime/System.Runtime/test/TestDiscoveryContract/TestDiscoveryContract.rvnproj):
-include Assertions, TestSuite, TestAttribute and `$(NeoClrTestRegistry)`. Generate
+## Compiler source generation
+
+Build the host plugin once against the compiler used by your SDK. Run from the repository root with `NeoClrBundleRoot` set to the bundle directory.
+
+```sh
+dotnet build tools/testing/Neo.Testing.SourceGenerator
+dotnet "$NeoClrBundleRoot/sdk/tools/rvnc/rvnc.dll" neoclr --project runtime/System.Data/test/XmlSerializerTests/XmlSerializerTests.rvnproj
+```
+
+Include the framework sources, import `tools/testing/Neo.Testing.SourceGenerator/Registration.props` using a project-relative path, and call `RegisterDiscoveredTests(suite)` in Main. Each new `[Test]` function gets a deterministic ID automatically. An optional `[Test(Id: "xml.xpath")]` preserves a pre-existing selector. The generator supports backtick identifiers, descriptions, categories, inline arguments and array providers. Raven type-checks the generated callbacks. Set `NeoTestingGeneratorPath` to use a plugin DLL at another location.
+
+## Two-pass metadata discovery
+
+For an explicit registry and JSON inventory, use the same project with the metadata tool. Generate
 that file with:
 
 ```sh
@@ -89,8 +101,8 @@ terminal. Reports carry individual case IDs, names and outcomes.
 ## Scope and next work
 
 The current contract supports module functions, synchronous result-based tests,
-inline scalars and typed array sources. Async tests, class fixtures, lifecycle hooks,
-parallel execution and source generators remain gaps. See the
+inline scalars and typed array sources. Async tests, class fixtures, lifecycle hooks
+and parallel execution remain gaps. See the
 [parallelism proposal](../../runtime/raven/tests/README.md#parallel-execution-and-class-grouping--proposal-2026-10-11).
 Categories select cases and never imply scheduling constraints. Migrate existing
 program-style tests incrementally when that work benefits from the framework.

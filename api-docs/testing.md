@@ -15,6 +15,7 @@ public class TestAttribute : Attribute {
     init()
     init(description: string)
     var Description: string { get; set; }
+    var Id: string { get; set; }
 }
 ```
 
@@ -53,6 +54,9 @@ not implement inherited fixture discovery. `[Test(Description: "text")]` is the
 named form, analogous to NUnit's Description property.
 
 ## Discovery and registration
+
+`Neo.Testing.SourceGenerator` implements Raven’s compiler generator interface. Import its `Registration.props` into a Raven project and call `RegisterDiscoveredTests(suite: TestSuite)` once. Mark each module function with `[Test]`. The compiler generates typed calls in ordinal name order, including inline and provider rows. `Id` is optional. When supplied it must be nonempty and unique after row expansion. Use it to keep a selector stable across renames. [Build and project setup](https://github.com/marinasundstrom/neoCLR/tree/main/tools/testing#compiler-source-generation)
+
 
 The host `NeoCLR.TestDiscovery` tool accepts a native test assembly, output registry
 path, output JSON manifest path and explicit dependency files. It resolves exact
@@ -106,7 +110,7 @@ metadata tokens and assembly versions are excluded. Discovery sorts ordinally by
 qualified function name; manual additions retain their chosen registration order.
 
 See the [complete repository contract and validation](https://github.com/marinasundstrom/neoCLR/blob/main/runtime/legacy/raven/tests/README.md).
-Parallel scheduling, class fixtures and future source generators remain proposals.
+Parallel scheduling and class fixtures remain proposals.
 
 
 <a id="argumentsattribute-and-methoddatasourceattribute-development"></a>

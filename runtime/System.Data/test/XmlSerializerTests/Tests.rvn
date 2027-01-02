@@ -56,7 +56,7 @@ public class Catalog {
     var Lookup: Map<string, int> = HashMap<string, int>(StringComparer.Ordinal)
 }
 
-[Test]
+[Test(Id: "xml.xpath")]
 func `XPath selects ordered children and attributes by expanded name`() -> Result<unit, TestFailure> {
     let doc = XmlSerializer.DeserializeDocument("<r xmlns='urn:r' xmlns:k='urn:k'><g><i id='1' k:id='a'/>text<i id='2'/></g><g><i id='3' xml:lang='sv'/><i xmlns='' id='4'/></g></r>")!
     let ns = HashMap<string, string>(StringComparer.Ordinal)
@@ -85,7 +85,7 @@ func `XPath selects ordered children and attributes by expanded name`() -> Resul
     return Assert.Equal(1, items[0].XPathSelectElements("/c:i", ns)!.Count)
 }
 
-[Test]
+[Test(Id: "xml.xpath.descendants")]
 func `XPath descendants filter attributes and preserve document order across overlapping matches`() -> Result<unit, TestFailure> {
     let doc = XmlSerializer.DeserializeDocument("<g id='root' xmlns:k='urn:key'><g id='nested'><i id='1' k:t='a/]é'/></g><i id='2' k:t=''/><i id='3'/></g>")!
     let prefixes = HashMap<string, string>(StringComparer.Ordinal)
@@ -109,7 +109,7 @@ func `XPath descendants filter attributes and preserve document order across ove
     return Assert.Equal(5, doc.XPathSelectAttributes("//g//@id")!.Count)
 }
 
-[Test]
+[Test(Id: "xml.xpath.positions")]
 func `XPath positions apply per parent after earlier predicates`() -> Result<unit, TestFailure> {
     let doc = XmlSerializer.DeserializeDocument("<contacts xmlns='urn:c'><c><p id='1'/><x/>text<p id='2' work=''/><p id='3' work=''/></c><c><p id='4' work=''/></c><c/></contacts>")!
     let ns = HashMap<string, string>(StringComparer.Ordinal)
@@ -135,7 +135,7 @@ func `XPath positions apply per parent after earlier predicates`() -> Result<uni
     return Assert.Equal(1, doc.XPathSelectElements("/*[ last() ][1]")!.Count)
 }
 
-[Test]
+[Test(Id: "xml.xpath.child-values")]
 func `XPath child value predicates compare any matching direct child in order`() -> Result<unit, TestFailure> {
     let doc = XmlSerializer.DeserializeDocument("<r xmlns:n='urn:n'><c id='1'><Name>Other</Name></c><c id='2'><Name>Alias</Name><Name>Pat<b>rick</b> &amp; Jo</Name><n:Name/><last>yes</last></c><c id='3'><wrap><Name>Patrick &amp; Jo</Name></wrap></c></r>")!
     let ns = HashMap<string, string>(StringComparer.Ordinal)
@@ -151,7 +151,7 @@ func `XPath child value predicates compare any matching direct child in order`()
     return Assert.Equal("2", empty[0].AttributeValue("id")!)
 }
 
-[Test]
+[Test(Id: "xml.xpath.child-paths")]
 func `XPath child paths compare terminal values across matching branches`() -> Result<unit, TestFailure> {
     let doc = XmlSerializer.DeserializeDocument("<r xmlns:a='urn:address' xmlns:c='urn:city'><x id='1'><a:A><c:C>Other</c:C></a:A><a:A><c:C>Wrong</c:C><c:C>Mercer <b>Island</b></c:C></a:A></x><x id='2'><a:A><w><c:C>Mercer Island</c:C></w></a:A></x><x id='3'><a:A><c:C/></a:A></x><x/></r>")!
     let prefixes = HashMap<string, string>(StringComparer.Ordinal)
@@ -169,7 +169,7 @@ func `XPath child paths compare terminal values across matching branches`() -> R
     return Assert.Equal(0, doc.XPathSelectElements("//x[addr:A/C='Mercer Island']", prefixes)!.Count)
 }
 
-[Test]
+[Test(Id: "xml.xpath.terminal-attributes")]
 func `XPath terminal attributes filter owners by presence and value`() -> Result<unit, TestFailure> {
     let doc = XmlSerializer.DeserializeDocument("<r xmlns:t='urn:type'><c id='1'><g><p Type='Work'/><p Type='Ho&amp;me' t:Type=''/></g></c><c id='2' Type='Ho&amp;me'><g Type='Ho&amp;me'><p>Ho&amp;me</p></g></c><c id='3'><g><p Type=''/></g></c></r>")!
     let prefixes = HashMap<string, string>(StringComparer.Ordinal)
@@ -187,7 +187,7 @@ func `XPath terminal attributes filter owners by presence and value`() -> Result
     return Assert.Equal("1", qualified[0].Value)
 }
 
-[Test]
+[Test(Id: "xml.xpath.nested")]
 func `Nested XPath predicates keep each condition on its own child`() -> Result<unit, TestFailure> {
     let doc = XmlSerializer.DeserializeDocument("<r xmlns:t='urn:type'><c id='1'><g><p t:type='home'>old</p><p active='' t:type='home'>new</p></g></c><c id='2'><g><p t:type='home'/><p active=''/></g></c><c id='3'><g/></c></r>")!
     let prefixes = HashMap<string, string>(StringComparer.Ordinal)
@@ -208,7 +208,7 @@ func `Nested XPath predicates keep each condition on its own child`() -> Result<
     return Assert.Equal("Predicate nesting exceeds 32 levels", depthError.Message)
 }
 
-[Test]
+[Test(Id: "xml.xpath.errors")]
 func `XPath reports invalid steps and prefix bindings even after an empty match`() -> Result<unit, TestFailure> {
     let root = XmlElement.Create("root")!
     for path in ["", "///x", "x/", "x//", "x///y", "x[@]", "x[@a=1]", "x[@a='open]", "x[@a", "missing//x[@bad:id]", "x[@a!='yes']", "..", "a[1.1]", "a[-1]", "a[last(1)]", "missing//a[last()-1]", "c[Name[]]", "c[Name[@id]", "missing/c[Name[@bad:id]]", "c[Name=Patrick]", "missing/c[q:Name='x']", "c[Name/='x']", "c[Name//part='x']", "c[/Name='x']", "c[Name/@id/other='x']", "c[Name/@='x']", "absent/c[Name/@bad:id='x']", "missing/c[Name/q:part='x']", "text()", "child::x", "absent/p:x", "a/@x/b", "@id", "./"] {
@@ -227,7 +227,7 @@ func `XPath reports invalid steps and prefix bindings even after an empty match`
     return Assert.Equal(0, root.XPathSelectElements("absent")!.Count)
 }
 
-[Test]
+[Test(Id: "xml.collections")]
 func `XML collections round trip at roots and as DTO members`() -> Result<unit, TestFailure> {
     let numbers: int[] = [7, 7, -2]
     let arrayXml = XmlSerializer.Serialize(numbers)!
@@ -271,7 +271,7 @@ func `XML collections round trip at roots and as DTO members`() -> Result<unit, 
     return Assert.Equal(42, XmlSerializer.Deserialize<Item[]>(bytes[..])![0].Id)
 }
 
-[Test]
+[Test(Id: "xml.collections.errors")]
 func `XML collection input rejects malformed entries and duplicate keys`() -> Result<unit, TestFailure> {
     Assert.True(!XmlSerializer.CanSerialize(typeof(HashMap<int, string>)), "Keys must be strings")?
     Assert.True(!XmlSerializer.CanSerialize(typeof(long[])), "Unsupported item type")?
@@ -289,7 +289,7 @@ func `XML collection input rejects malformed entries and duplicate keys`() -> Re
     return Assert.True(XmlSerializer.Deserialize<Catalog>("<catalog xmlns='urn:catalog'/>") is Failure(_), "Missing wrappers")
 }
 
-[Test]
+[Test(Id: "xml.dto.names")]
 func `DTO annotations bind expanded names independently of prefix and order`() -> Result<unit, TestFailure> {
     let source = "<c:entry xmlns:c='urn:catalog' xmlns:k='urn:keys' Active='1' k:id='42'><c:Description>A &amp; B</c:Description><title/></c:entry>"
     Assert.True(XmlSerializer.CanSerialize(typeof(Entry)), "Valid annotated mapping")?
@@ -316,7 +316,7 @@ func `DTO annotations bind expanded names independently of prefix and order`() -
     return Assert.Equal(created, Entry.Created)
 }
 
-[Test]
+[Test(Id: "xml.dto.conflicts")]
 func `Conflicting DTO mappings reject consistently`() -> Result<unit, TestFailure> {
     Assert.True(!XmlSerializer.CanSerialize(typeof(AmbiguousEntry)), "Duplicate expanded names")?
     Assert.True(XmlSerializer.Serialize(AmbiguousEntry()) is Failure(XmlSerializeError.UnsupportedMapping(_)), "Invalid output contract")?
@@ -324,7 +324,7 @@ func `Conflicting DTO mappings reject consistently`() -> Result<unit, TestFailur
     return Assert.True(XmlSerializer.Deserialize<ConflictingEntry>("<ConflictingEntry/>") is Failure(XmlDeserializeError.Xml(XmlError.UnsupportedMapping(_))), "Invalid input contract")
 }
 
-[Test]
+[Test(Id: "xml.scalar")]
 func `Scalar XML escapes once and preserves UTF-8 and line breaks`() -> Result<unit, TestFailure> {
     let source = "Å雪 &amp; <a>\r\n"
     let Ok(text) = XmlSerializer.Serialize(source) else { return Assert.True(false, "Encode") }
@@ -337,7 +337,7 @@ func `Scalar XML escapes once and preserves UTF-8 and line breaks`() -> Result<u
     return Assert.True(XmlSerializer.Deserialize<bool>("<boolean>true</boolean>")!, "Boolean")
 }
 
-[Test]
+[Test(Id: "xml.object.construction")]
 func `XML construction failures retain the DTO type and reflection reason`() -> Result<unit, TestFailure> {
     let source = "<NeedsArgument><Id>7</Id></NeedsArgument>"
     let Failure(XmlDeserializeError.Constructor(dto, reason)) = XmlSerializer.Deserialize<NeedsArgument>(source) else {
@@ -350,7 +350,7 @@ func `XML construction failures retain the DTO type and reflection reason`() -> 
     return Assert.True(XmlSerializer.Deserialize<NeedsArgument[]>(encoded[..]) is Failure(XmlDeserializeError.Constructor(_, DefaultConstructionError.MissingConstructor)), "Nested array item")
 }
 
-[Test]
+[Test(Id: "xml.object")]
 func `Object properties bind by name and round trip`() -> Result<unit, TestFailure> {
     let xml = "<Item>\n<Available>true</Available><Label>A &amp; B</Label><Id>42</Id></Item>"
     let result = XmlSerializer.Deserialize<Item>(xml)
@@ -369,7 +369,7 @@ func `Object properties bind by name and round trip`() -> Result<unit, TestFailu
     return Assert.True(copy.Available, "Round trip")
 }
 
-[Test]
+[Test(Id: "xml.invalid")]
 func `Invalid documents and unsupported markup reject`() -> Result<unit, TestFailure> {
     let invalid = ["<string>bad</int>", "<string>&unknown;</string>", "<string>]]></string>",
         "<!DOCTYPE string><string/>", "<string x=\"x\"/>", "<string/><string/>", "<string>\u0001</string>"]
@@ -385,7 +385,7 @@ func `Invalid documents and unsupported markup reject`() -> Result<unit, TestFai
     return Assert.True(XmlSerializer.Serialize(large) is Failure(XmlSerializeError.LimitExceeded), "Escaped byte limit")
 }
 
-[Test]
+[Test(Id: "xml.tree.edit")]
 func `Editable XML preserves mixed content and attribute values`() -> Result<unit, TestFailure> {
     let root = XmlSerializer.DeserializeNode("<p id='old'>Hello <b>Raven</b>!</p>")!
     Assert.Equal("Hello Raven!", root.Value)?
@@ -418,7 +418,7 @@ func `Editable XML preserves mixed content and attribute values`() -> Result<uni
     return Assert.Equal("<p>done</p>", XmlSerializer.SerializeNode(root)!)
 }
 
-[Test]
+[Test(Id: "xml.tree.errors")]
 func `XML tree inputs and edits reject unsupported markup atomically`() -> Result<unit, TestFailure> {
     let root = XmlElement.Create("root")!
     root.AddText("keep")!
@@ -437,7 +437,7 @@ func `XML tree inputs and edits reject unsupported markup atomically`() -> Resul
     return Assert.True(XmlSerializer.SerializeNode(root) is Failure(XmlLimitError), "Bound escaped document size")
 }
 
-[Test]
+[Test(Id: "xml.tree.attributes")]
 func `Attribute enumeration snapshots names and decoded values in insertion order`() -> Result<unit, TestFailure> {
     let element = XmlSerializer.DeserializeNode("<item code='A&amp;B' empty=''><child id='1'/></item>")!
     let original = element.Attributes()
@@ -457,7 +457,7 @@ func `Attribute enumeration snapshots names and decoded values in insertion orde
     return Assert.Equal(0, XmlElement.Create("empty")!.Attributes().Count)
 }
 
-[Test]
+[Test(Id: "xml.document.nodes")]
 func `Documents preserve declarations and expose ordered mixed nodes`() -> Result<unit, TestFailure> {
     let declaration = "<?xml version='1.0' encoding = 'UTF-8' standalone='no' ?>"
     let body = "<p>A&amp;<b/>!</p>"
@@ -485,7 +485,7 @@ func `Documents preserve declarations and expose ordered mixed nodes`() -> Resul
     return Assert.Equal(body, XmlSerializer.SerializeDocument(plain)!)
 }
 
-[Test]
+[Test(Id: "xml.document.errors")]
 func `XML declaration grammar and document limits are checked`() -> Result<unit, TestFailure> {
     let header = "<?xml version='1.0'?>"
     for invalid in [" <?xml version='1.0'?><r/>", "<?xml version='1.1'?><r/>",
@@ -504,7 +504,7 @@ func `XML declaration grammar and document limits are checked`() -> Result<unit,
     return Assert.True(XmlSerializer.SerializeDocument(document) is Failure(XmlLimitError), "Count declaration bytes")
 }
 
-[Test]
+[Test(Id: "xml.tree.construct")]
 func `Nested construction preserves order and adopts detached children only on success`() -> Result<unit, TestFailure> {
     let child = XmlElement.Create("child")!
     let type = XmlAttribute.Create("Type", "A&B")!
@@ -527,7 +527,7 @@ func `Nested construction preserves order and adopts detached children only on s
     return Assert.Equal("<root Type=\"A&amp;B\">start<child/>&lt;</root>", XmlSerializer.SerializeNode(root)!)
 }
 
-[Test]
+[Test(Id: "xml.name")]
 func `Expanded XML names survive namespace scope changes and serialization`() -> Result<unit, TestFailure> {
     let plain: XmlName = "id"
     Assert.True(plain == "id" && "ID" != plain, "Strings convert to unqualified names in comparisons")?
@@ -556,7 +556,7 @@ func `Expanded XML names survive namespace scope changes and serialization`() ->
     return Assert.Equal("", nested.Element("plain")!.Name.NamespaceUri)
 }
 
-[Test]
+[Test(Id: "xml.namespace.errors")]
 func `Invalid namespace bindings and duplicate expanded names reject`() -> Result<unit, TestFailure> {
     for xml in ["<p:x/>", "<x p:id='v'/>", "<a:b:c xmlns:a='u'/>", "<:x/>", "<x xmlns:p=''/>",
         "<x xmlns:xml='u'/>", "<x xmlns:xmlns='u'/>", "<x xmlns:y='http://www.w3.org/XML/1998/namespace'/>",
@@ -569,6 +569,7 @@ func `Invalid namespace bindings and duplicate expanded names reject`() -> Resul
     return Assert.Equal("one", scoped.Elements()[1].Name.NamespaceUri)
 }
 
+[Test(Id: "xml.indent")]
 func `XML indentation respects mixed text and inherited xml space`() -> Result<unit, TestFailure> {
     let declaration = "<?xml version=\"1.0\"?>"
     let source = "<root><a><b/></a><p><b/> tail &amp; é</p><w> \n<x/>\t</w></root>"
@@ -583,32 +584,8 @@ func `XML indentation respects mixed text and inherited xml space`() -> Result<u
     return Assert.Equal("<r xml:space=\"preserve\"><a><b/></a><c xml:space=\"default\">\n    <x/>\n  </c></r>", XmlSerializer.SerializeNode(preserve.Root, true)!)
 }
 
-func Main() -> int {
+func Main(arguments: string[]) -> int {
     let suite = TestSuite()
-    suite.Add("xml.xpath", "XPath selects ordered children and attributes by expanded name", `XPath selects ordered children and attributes by expanded name`)
-    suite.Add("xml.xpath.descendants", "XPath descendants filter attributes and preserve document order across overlapping matches", `XPath descendants filter attributes and preserve document order across overlapping matches`)
-    suite.Add("xml.xpath.positions", "XPath positions apply per parent after earlier predicates", `XPath positions apply per parent after earlier predicates`)
-    suite.Add("xml.xpath.child-values", "XPath child value predicates compare any matching direct child in order", `XPath child value predicates compare any matching direct child in order`)
-    suite.Add("xml.xpath.child-paths", "XPath child paths compare terminal values across matching branches", `XPath child paths compare terminal values across matching branches`)
-    suite.Add("xml.xpath.terminal-attributes", "XPath terminal attributes filter owners by presence and value", `XPath terminal attributes filter owners by presence and value`)
-    suite.Add("xml.xpath.nested", "Nested XPath predicates keep each condition on its own child", `Nested XPath predicates keep each condition on its own child`)
-    suite.Add("xml.xpath.errors", "XPath reports invalid steps and prefix bindings even after an empty match", `XPath reports invalid steps and prefix bindings even after an empty match`)
-    suite.Add("xml.collections", "XML collections round trip at roots and as DTO members", `XML collections round trip at roots and as DTO members`)
-    suite.Add("xml.collections.errors", "XML collection input rejects malformed entries and duplicate keys", `XML collection input rejects malformed entries and duplicate keys`)
-    suite.Add("xml.dto.names", "DTO annotations bind expanded names independently of prefix and order", `DTO annotations bind expanded names independently of prefix and order`)
-    suite.Add("xml.dto.conflicts", "Conflicting DTO mappings reject consistently", `Conflicting DTO mappings reject consistently`)
-    suite.Add("xml.name", "Expanded XML names survive namespace scope changes and serialization", `Expanded XML names survive namespace scope changes and serialization`)
-    suite.Add("xml.namespace.errors", "Invalid namespace bindings and duplicate expanded names reject", `Invalid namespace bindings and duplicate expanded names reject`)
-    suite.Add("xml.tree.construct", "Nested construction preserves order and adopts detached children only on success", `Nested construction preserves order and adopts detached children only on success`)
-    suite.Add("xml.indent", "XML indentation respects mixed text and inherited xml space", `XML indentation respects mixed text and inherited xml space`)
-    suite.Add("xml.document.nodes", "Documents preserve declarations and expose ordered mixed nodes", `Documents preserve declarations and expose ordered mixed nodes`)
-    suite.Add("xml.document.errors", "XML declaration grammar and document limits are checked", `XML declaration grammar and document limits are checked`)
-    suite.Add("xml.tree.attributes", "Attribute enumeration snapshots names and decoded values in insertion order", `Attribute enumeration snapshots names and decoded values in insertion order`)
-    suite.Add("xml.tree.edit", "Editable XML preserves mixed content and attribute values", `Editable XML preserves mixed content and attribute values`)
-    suite.Add("xml.tree.errors", "XML tree inputs and edits reject unsupported markup atomically", `XML tree inputs and edits reject unsupported markup atomically`)
-    suite.Add("xml.scalar", "Scalar XML escapes once and preserves UTF-8 and line breaks", `Scalar XML escapes once and preserves UTF-8 and line breaks`)
-    suite.Add("xml.object.construction", "XML construction failures retain the DTO type and reflection reason", `XML construction failures retain the DTO type and reflection reason`)
-    suite.Add("xml.object", "Object properties bind by name and round trip", `Object properties bind by name and round trip`)
-    suite.Add("xml.invalid", "Invalid documents and unsupported markup reject", `Invalid documents and unsupported markup reject`)
-    return TestRunner.Run(suite, [])
+    RegisterDiscoveredTests(suite)
+    return TestRunner.Run(suite, arguments)
 }

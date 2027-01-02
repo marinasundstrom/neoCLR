@@ -43,7 +43,7 @@ class ShapeConverter : JsonConverter<Shape> {
     }
 }
 
-[Test]
+[Test(Id: "json.hierarchy.root")]
 func `Declared hierarchy round trips derived and inherited properties`() -> Result<unit, TestFailure> {
     let options = JsonSerializerOptions()
     let shape = JsonSerializer.Deserialize<Shape>("{\"\$type\":\"circle\",\"Radius\":3,\"Name\":\"round\"}")!
@@ -58,7 +58,7 @@ func `Declared hierarchy round trips derived and inherited properties`() -> Resu
     return Assert.Equal("{\"Radius\":3,\"Name\":\"round\"}", JsonSerializer.Serialize(shape)!)
 }
 
-[Test]
+[Test(Id: "json.hierarchy.nested")]
 func `Hierarchy conversion works in properties arrays and closed classes`() -> Result<unit, TestFailure> {
     let value = JsonSerializer.Deserialize<ShapeEnvelope>("{\"Item\":{\"\$type\":\"label\",\"Text\":\"hello\",\"Name\":\"title\"},\"Items\":[{\"\$type\":\"circle\",\"Radius\":2,\"Name\":\"item\"}]}")!
     Assert.True(value.Item is Label && value.Items[0] is Circle, "Nested declared contracts")?
@@ -73,7 +73,7 @@ func `Hierarchy conversion works in properties arrays and closed classes`() -> R
     return Assert.True(JsonSerializer.Deserialize<ClosedMessage>("{\"Code\":1}") is Failure(_), "Closed roots are abstract and need a discriminator")
 }
 
-[Test]
+[Test(Id: "json.hierarchy.errors")]
 func `Hierarchy metadata rejects unknown malformed and conflicting registrations`() -> Result<unit, TestFailure> {
     for input in ["{\"\$type\":\"unknown\"}", "{\"\$type\":1}", "{\"Name\":\"late\",\"\$type\":\"circle\",\"Radius\":1}", "{\"\$type\":\"circle\",\"\$type\":\"label\"}"] {
         Assert.True(JsonSerializer.Deserialize<Shape>(input) is Failure(_), "Reject invalid discriminator")?
@@ -82,7 +82,7 @@ func `Hierarchy metadata rejects unknown malformed and conflicting registrations
     return Assert.True(JsonSerializer.Deserialize<DuplicateBase>("{}") is Failure(JsonReadMappingError err) && err is JsonReadMappingError.InvalidOptions(_), "Invalid registration precedes construction")
 }
 
-[Test]
+[Test(Id: "json.hierarchy.precedence")]
 func `Explicit converters take precedence over hierarchy metadata`() -> Result<unit, TestFailure> {
     let options = JsonSerializerOptions()
     options.Converters.Add(ShapeConverter())!

@@ -9,11 +9,16 @@ public class TestAttribute : Attribute {
     /// Human-readable test description; empty selects the qualified function name.
     var Description: string { get; set; }
 
+    /// Optional stable selector for an existing test or external runner.
+    var Id: string { get; set; }
+
     init() {
+        Id = ""
         Description = ""
     }
 
     init(description: string) {
+        Id = ""
         Description = description
     }
 }

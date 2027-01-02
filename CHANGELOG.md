@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Added the Raven compiler plugin `Neo.Testing.SourceGenerator` for one-pass test registration. Existing metadata registries still work. Migrated the JSON converter and XML serializer suites while preserving their 52 exact selectors through optional test IDs.
+
 - Renamed the benchmark worker and attributes to `Neo.Benchmarking`. Update benchmark imports before rebuilding workers.
 
 - Renamed the source-included testing library to `Neo.Testing`. Update imports and project source includes to `tools/testing/Neo.Testing/Neo/Testing`.

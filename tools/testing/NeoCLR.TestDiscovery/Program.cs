@@ -29,7 +29,7 @@ try
         var method = context.Resolve(definition);
         var name = method.DeclaringType is NominalTypeInfo owner ? owner.FullName + "." + method.Name :
             method.Namespace.Length == 0 ? method.Name : method.Namespace + "." + method.Name;
-        if (matches.Length != 1 || matches[0].GetArguments().Count > 1 || matches[0].GetNamedArguments().Count > 1)
+        if (matches.Length != 1 || matches[0].GetArguments().Count > 1 || matches[0].GetNamedArguments().Count > 2)
             throw new InvalidDataException(name + ": TestAttribute must occur once with an optional string description");
         if (method.DeclaringType is not null || !method.IsStatic || method.IsAbstract || method.IsGenericMethodDefinition ||
             method.Accessibility is not (MetadataAccessibility.Public or MetadataAccessibility.Assembly))
@@ -45,11 +45,15 @@ try
             if (arguments[0].Value is not string text) throw new InvalidDataException(name + ": description must be a string");
             if (text.Length != 0) description = text;
         }
+        string? explicitId = null;
         foreach (var named in matches[0].GetNamedArguments())
         {
-            if (named.IsField || named.MemberName != "Description" || named.TypedValue.Value is not string text)
-                throw new InvalidDataException(name + ": only the string Description property is supported");
-            description = text.Length == 0 ? name : text;
+            if (named.IsField || named.MemberName is not ("Description" or "Id") || named.TypedValue.Value is not string text)
+                throw new InvalidDataException(name + ": expected a string Description or Id");
+            if (named.MemberName == "Id")
+                explicitId = text.Length > 0 ? text : throw new InvalidDataException(name + ": Test ID must be nonempty");
+            else
+                description = text.Length == 0 ? name : text;
         }
         var reference = RavenNames.Reference(method.Namespace, method.Name);
         var categories = new List<string>();
@@ -66,12 +70,12 @@ try
         // Length-prefixed components avoid punctuation ambiguities. Versions are intentionally
         // excluded: IDs remain stable across rebuilds and assembly version increments.
         static string Part(string value) => value.Length + ":" + value;
-        var id = Part(assembly.Name) + Part(method.Module.Name) + Part(name) + "()";
-        if (tests.Any(test => test.Id == id)) throw new InvalidDataException("Duplicate test ID: " + id);
+        var id = explicitId ?? Part(assembly.Name) + Part(method.Module.Name) + Part(name) + "()";
         foreach (var row in DataAdapters.Read(definition, method, snapshot, context, "Neo.Testing", "MethodDataSourceAttribute"))
         {
             var rowName = name + row.Suffix;
             var rowId = id + row.Suffix;
+            if (tests.Any(test => test.Id == rowId)) throw new InvalidDataException("Duplicate test ID: " + rowId);
             var display = description + row.Suffix;
             var callback = row.Suffix.Length == 0 ? reference : "() => " + reference + "(" + row.Callback + ")";
             string Registration(string suffix) => "suite.Add(" + Quote(rowId) + suffix + ", " + Quote(display) + suffix + ", " + callback + ", [" + string.Join(", ", categories.Select(Quote)) + "])";

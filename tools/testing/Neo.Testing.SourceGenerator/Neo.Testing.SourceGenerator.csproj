@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RavenCompilerDir Condition="'$(RavenCompilerDir)' == ''">$(NeoClrBundleRoot)/sdk/tools/rvnc</RavenCompilerDir>
+    <RavenCompilerDir Condition="!Exists('$(RavenCompilerDir)/Raven.CodeAnalysis.dll')">$(NeoClrBundleRoot)/tools/rvnc</RavenCompilerDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Raven.CodeAnalysis" HintPath="$(RavenCompilerDir)/Raven.CodeAnalysis.dll" Private="false" />
+    <Compile Include="../../discovery/RavenNames.cs" Link="RavenNames.cs" />
+  </ItemGroup>
+</Project>
