@@ -68,11 +68,7 @@ fn safe_name(name: &str) -> bool {
         && !name.chars().any(char::is_control)
 }
 
-pub fn extend(
-    input: &Path,
-    modules: &mut Vec<PathBuf>,
-    framework: &Path,
-) -> Result<(), String> {
+pub fn extend(input: &Path, modules: &mut Vec<PathBuf>, framework: &Path) -> Result<(), String> {
     // Preserve the loader/diagnostics for non-native input formats.
     if !input.is_file()
         || !matches!(

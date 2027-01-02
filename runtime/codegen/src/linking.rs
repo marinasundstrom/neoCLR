@@ -865,7 +865,11 @@ pub fn prepare(
     }
     let bind_paths = context.is_some_and(|c| c.bind_paths);
     if bind_paths {
-        let rows = super::bindings::paths(&mut selected, &report, context.is_some_and(|c| c.windows_http))?;
+        let rows = super::bindings::paths(
+            &mut selected,
+            &report,
+            context.is_some_and(|c| c.windows_http),
+        )?;
         report["nativeBindings"]
             .as_array_mut()
             .unwrap()

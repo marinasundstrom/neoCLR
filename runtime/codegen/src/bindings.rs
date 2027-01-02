@@ -495,7 +495,11 @@ pub fn console_stream_output(
 
 /// UTF-8-native text operations; ordinary String wrappers remain CIL.
 /// Lexical paths for the selected target.
-pub fn paths(input: &mut neoclr::Module, selection: &Value, windows: bool) -> Result<Vec<Value>, Error> {
+pub fn paths(
+    input: &mut neoclr::Module,
+    selection: &Value,
+    windows: bool,
+) -> Result<Vec<Value>, Error> {
     let mut bindings = vec![];
     for row in selection["functions"]
         .as_array()

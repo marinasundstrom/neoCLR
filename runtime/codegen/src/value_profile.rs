@@ -3015,18 +3015,28 @@ ret
         let target = neoclr::assembler::parse_function_ref("Filter(Int32)").unwrap();
         let bind = Op::BindFunction {
             function_type: Type::Function(Box::new(neoclr::metadata::FunctionType {
-                parameters: vec![Type::Int32], returns: Type::Boolean, no_result: false,
-                out_parameters: vec![], out_when_true: vec![],
+                parameters: vec![Type::Int32],
+                returns: Type::Boolean,
+                no_result: false,
+                out_parameters: vec![],
+                out_when_true: vec![],
             })),
             target,
         };
-        let call = Op::Call(neoclr::assembler::parse_function_ref("instance Base::.ctor()").unwrap());
+        let call =
+            Op::Call(neoclr::assembler::parse_function_ref("instance Base::.ctor()").unwrap());
         let mut body = [bind, Op::Store(0), Op::Arg(0), call];
-        assert_eq!(leading_base_initializer(&body, &base, &|_| Some(true)), Some(3));
+        assert_eq!(
+            leading_base_initializer(&body, &base, &|_| Some(true)),
+            Some(3)
+        );
         if let Op::BindFunction { target, .. } = &mut body[0] {
             target.instance = true;
         }
-        assert_eq!(leading_base_initializer(&body, &base, &|_| Some(true)), None);
+        assert_eq!(
+            leading_base_initializer(&body, &base, &|_| Some(true)),
+            None
+        );
     }
 
     #[test]

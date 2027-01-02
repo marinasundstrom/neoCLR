@@ -732,13 +732,11 @@ fn run_internal(
     if bind_file_watch && !reference_arena {
         return Err("--bind-file-watch requires --reference-arena".into());
     }
-    let native_storage_host = matches!(target, Some(compiler::Target::MacosArm64 | compiler::Target::LinuxX64));
-    if bind_storage
-        && !(compile_system
-            && native_gc
-            && reference_arena
-            && native_storage_host)
-    {
+    let native_storage_host = matches!(
+        target,
+        Some(compiler::Target::MacosArm64 | compiler::Target::LinuxX64)
+    );
+    if bind_storage && !(compile_system && native_gc && reference_arena && native_storage_host) {
         return Err("--bind-storage requires a supported POSIX managed storage host, --compile-system, --native-gc and --reference-arena".into());
     }
     if bind_file_input && !reference_arena {
