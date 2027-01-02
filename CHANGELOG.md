@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Render the asynchronous benchmark return type as text in the native API snapshot so the integrated website passes HTML validation.
+
 - Build the Raven VS Code extension and native-metadata language server from the SDK compiler revision for all three SDK packages. The server discovers the installed framework from the SDK on PATH when no explicit bundle root is set.
 
 - Updated the Shipping sample README to lead with the installed SDK, local PostgreSQL setup and a verifiable quote before the Docker Compose instructions. The Compose build uses the Preview 26 Linux x64 SDK and packages the compiled app and its dependency manifest in the runtime image. The native Compose walkthrough uses the same SDK to build and publish Shipping with the HTTP profile and check the PostgreSQL quote.
