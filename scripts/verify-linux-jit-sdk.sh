@@ -1,6 +1,7 @@
 #!/bin/sh
 # Exercise only the installed archive in a fresh directory, with a .NET 10 SDK.
 set -eu
+scripts=$(dirname "$(realpath "$0")")
 archive=$(realpath "${1:?pass the Linux x64 SDK tar.gz}")
 [ "$(uname -sm)" = "Linux x86_64" ]
 work=$(mktemp -d)
@@ -9,6 +10,7 @@ cd "$work"
 tar -xzf "$archive"
 export NeoClrBundleRoot="$PWD/neoclr-linux-x64"
 export PATH="$NeoClrBundleRoot/bin:$NeoClrBundleRoot/sdk/bin:$PATH"
+python3 "$scripts/verify-framework-sdk.py" "$NeoClrBundleRoot"
 cp -R "$NeoClrBundleRoot/samples/cli-arguments" app
 rvnc neoclr --project "$PWD/app/Echo.rvnproj" --no-build-references
 cp app/bin/neoclr/Echo.dll .

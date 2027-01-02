@@ -17,6 +17,7 @@ with tempfile.TemporaryDirectory(prefix="jit sdk ") as tmp:
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("NEOCLR")}
     env["NeoClrBundleRoot"] = str(sdk)
     env["PATH"] = str(sdk / "bin") + os.pathsep + env["PATH"]
+    subprocess.run([sys.executable, Path(__file__).with_name("verify-framework-sdk.py"), sdk], check=True)
     source = work / "Echo project"
     shutil.copytree(sdk / "samples/cli-arguments", source)
     subprocess.run([sdk / "sdk/bin/rvnc.cmd", "neoclr", "--project", source / "Echo.rvnproj",

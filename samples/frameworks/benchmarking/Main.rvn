@@ -1,0 +1,19 @@
+import System.*
+import Neo.Benchmarking.*
+
+[Category("cpu")]
+[Trait("area", "arithmetic")]
+[Benchmark]
+[Arguments(100)]
+[Arguments(1000)]
+func Sum(limit: int) -> int {
+    var total = 0
+    for value in 0..limit { total += value }
+    return if total == limit * (limit - 1) / 2 { 1 } else { 0 }
+}
+
+func Main(arguments: string[]) {
+    let suite = BenchmarkSuite()
+    RegisterDiscoveredBenchmarks(suite)
+    suite.Run(arguments)
+}

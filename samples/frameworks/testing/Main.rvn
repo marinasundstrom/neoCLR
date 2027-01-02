@@ -1,0 +1,14 @@
+import System.*
+import System.Result.*
+import Neo.Testing.*
+
+[Category("smoke")]
+[Trait("area", "arithmetic")]
+[Test]
+func `adding two and three gives five`() -> Result<unit, TestFailure> => Assert.Equal(5, 2 + 3)
+
+func Main(arguments: string[]) -> int {
+    let suite = TestSuite()
+    RegisterDiscoveredTests(suite)
+    return TestRunner.Run(suite, arguments)
+}
