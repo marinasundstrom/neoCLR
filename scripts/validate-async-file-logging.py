@@ -41,6 +41,7 @@ try:
                  'Neo.Configuration.Json', 'Neo.Configuration.EnvironmentVariables', 'Neo.Logging.Abstractions',
                  'Neo.Logging', 'Neo.Logging.Configuration'):
         interpreted += ['--module', str(lib / (name + '.dll'))]
+    interpreted += ['--module', str(build / 'modules/Neo.Testing.dll')]
     commands = {
         'native': [str(build / ('app' + exe))],
         'interpreter': [*interpreted, '--execution', 'interpreter', '--instructions', '100000000'],
@@ -51,7 +52,7 @@ try:
         cwd.mkdir()
         result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=180)
         report['cases'][mode] = dict(command=command, returncode=result.returncode, stdout=result.stdout, stderr=result.stderr)
-        assert result.returncode == 0 and result.stdout == 'asynchronous file logging contracts: PASS\n', report['cases'][mode]
+        assert result.returncode == 0 and result.stdout.endswith('Tests: 4, passed: 4, failed: 0, skipped: 0\n'), report['cases'][mode]
     report['passed'] = True
 finally:
     (output / 'results.json').write_text(json.dumps(report, indent=2) + '\n')

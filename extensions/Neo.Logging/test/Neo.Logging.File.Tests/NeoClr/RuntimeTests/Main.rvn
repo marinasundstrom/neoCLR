@@ -1,5 +1,6 @@
 module NeoClr.RuntimeTests
 
+import Neo.Testing.*
 import System.*
 import System.Runtime.*
 import System.Concurrency.Tasks.*
@@ -8,9 +9,6 @@ import System.Storage.FileText.*
 import Neo.Configuration.*
 import Neo.Logging.*
 
-func Check(value: bool, message: string) {
-    if !value { Panic(message) }
-}
 
 class GateProvider : LoggerProvider, LoggingLifecycle {
     private val source = Promise<Result<Void, LogWriteError>>()
@@ -29,24 +27,29 @@ class GateProvider : LoggerProvider, LoggingLifecycle {
     func Dispose() { }
 }
 
-async func `Factory captures every barrier and seals every provider before awaiting`() -> Task<Void> {
+[Test]
+[Category("logging")]
+async func `Factory captures every barrier and seals every provider before awaiting`() -> Task<Result<unit, TestFailure>> {
     use factory = DefaultLoggerFactory()
     let first = GateProvider()
     let second = GateProvider()
     factory.AddProvider(first)
     factory.AddProvider(second)
     let flush = factory.Flush()
-    Check(first.Flushes == 1 && second.Flushes == 1, "All flush barriers captured")
+    Assert.True(first.Flushes == 1 && second.Flushes == 1, "All flush barriers captured")?
     let stop = factory.Stop()
-    Check(first.Stops == 1 && second.Stops == 1, "All providers sealed")
+    Assert.True(first.Stops == 1 && second.Stops == 1, "All providers sealed")?
     second.Release()
-    Check(!stop.IsCompleted, "First provider still pending")
+    Assert.True(!stop.IsCompleted, "First provider still pending")?
     first.Release()
-    Check((await flush) is Ok(_), "Factory flush")
-    Check((await stop) is Ok(_), "Factory stop")
+    Assert.True((await flush) is Ok(_), "Factory flush")?
+    Assert.True((await stop) is Ok(_), "Factory stop")?
+    return Ok(())
 }
 
-async func `Accepted entries capture paths and thresholds and survive collection`() -> Task<Void> {
+[Test]
+[Category("logging")]
+async func `Accepted entries capture paths and thresholds and survive collection`() -> Task<Result<unit, TestFailure>> {
     let builder: ConfigurationBuilder = DefaultConfigurationBuilder()
     _ = builder.AddInMemoryCollection([
         ConfigurationEntry("Logging:File:Path", "first.log"),
@@ -54,6 +57,10 @@ async func `Accepted entries capture paths and thresholds and survive collection
     ])
     use root = builder.Build()
     use factory = DefaultLoggerFactory()
+    return await VerifyConfiguredLogging(root, factory)
+}
+
+async func VerifyConfiguredLogging(root: ConfigurationRoot, factory: DefaultLoggerFactory) -> Task<Result<unit, TestFailure>> {
     _ = factory.AddConfiguration(root.GetSection("Logging"))
     let file = factory.AddFile(root.GetSection("Logging:File"))
     let logger = factory.CreateLogger("Files")
@@ -65,50 +72,57 @@ async func `Accepted entries capture paths and thresholds and survive collection
     logger.LogDebug("hidden")
     logger.LogWarning("second")
     GC.Collect()
-    Check((await barrier) is Ok(_), "Captured flush barrier")
-    Check(ReadAllTextSync("first.log", 4096)! == "info: Files[0] first 雪" + Environment.NewLine, "Captured first path")
-    Check((await factory.Stop()) is Ok(_), "Drain factory")
-    Check((await factory.Stop()) is Ok(_), "Repeated stop")
-    Check(ReadAllTextSync("second.log", 4096)! == "warn: Files[0] second" + Environment.NewLine, "Reload path and filter")
-    Check(!logger.IsEnabled(LogLevel.Critical), "Stopped factory disables loggers")
-    Check(file.PendingEntries == 0 && file.DroppedEntries == 0L, "All accepted entries delivered")
+    Assert.True((await barrier) is Ok(_), "Captured flush barrier")?
+    Assert.True(ReadAllTextSync("first.log", 4096)! == "info: Files[0] first 雪" + Environment.NewLine, "Captured first path")?
+    let drained = await factory.Stop()
+    if let Failure(error) = drained {
+        return Failure(TestFailure("Drain factory", "successful stop", error.ToString()))
+    }
+    Assert.True((await factory.Stop()) is Ok(_), "Repeated stop")?
+    Assert.True(ReadAllTextSync("second.log", 4096)! == "warn: Files[0] second" + Environment.NewLine, "Reload path and filter")?
+    Assert.True(!logger.IsEnabled(LogLevel.Critical), "Stopped factory disables loggers")?
+    Assert.True(file.PendingEntries == 0 && file.DroppedEntries == 0L, "All accepted entries delivered")?
     logger.LogCritical("ignored after stop")
-    Check(ReadAllTextSync("second.log", 4096)! == "warn: Files[0] second" + Environment.NewLine, "No acceptance after stop")
+    Assert.True(ReadAllTextSync("second.log", 4096)! == "warn: Files[0] second" + Environment.NewLine, "No acceptance after stop")?
+    return Ok(())
 }
 
-async func `Oversized entries are counted and failures remain observable without retry`() -> Task<Void> {
+[Test]
+[Category("logging")]
+async func `Oversized entries are counted and failures remain observable without retry`() -> Task<Result<unit, TestFailure>> {
     use limited = FileLoggerProvider("dropped.log", 1, 1, 1)
     limited.CreateLogger("Limit").LogInformation("too large")
-    Check(limited.DroppedEntries == 1L && limited.PendingEntries == 0, "Explicit size drop")
-    Check((await limited.Stop()) is Ok(_), "Stop covers only accepted entries")
-    Check(ReadAllTextSync("dropped.log", 1) is Failure(_), "Dropped entry never opens file")
+    Assert.True(limited.DroppedEntries == 1L && limited.PendingEntries == 0, "Explicit size drop")?
+    Assert.True((await limited.Stop()) is Ok(_), "Stop covers only accepted entries")?
+    Assert.True(ReadAllTextSync("dropped.log", 1) is Failure(_), "Dropped entry never opens file")?
     use factory = DefaultLoggerFactory()
     let bad = factory.AddFile("missing-parent/failure.log")
     let badLogger = bad.CreateLogger("Disabled")
     let good = factory.AddFile("surviving.log")
     factory.CreateLogger("Failure").LogWarning("still drains")
-    Check((await factory.Stop()) is Failure(_), "Factory reports failed sink")
-    Check((await bad.Flush()) is Failure(_), "Failure is sticky")
-    Check(good.PendingEntries == 0, "Other provider completed before failure returned")
-    Check(ReadAllTextSync("surviving.log", 4096)! == "warn: Failure[0] still drains" + Environment.NewLine, "Other sink drained")
-    Check(!badLogger.IsEnabled(LogLevel.Error), "Failed sink disables logging")
+    Assert.True((await factory.Stop()) is Failure(_), "Factory reports failed sink")?
+    Assert.True((await bad.Flush()) is Failure(_), "Failure is sticky")?
+    Assert.True(good.PendingEntries == 0, "Other provider completed before failure returned")?
+    Assert.True(ReadAllTextSync("surviving.log", 4096)! == "warn: Failure[0] still drains" + Environment.NewLine, "Other sink drained")?
+    Assert.True(!badLogger.IsEnabled(LogLevel.Error), "Failed sink disables logging")?
+    return Ok(())
 }
 
-async func `Early disposal reports abandonment and waits for owned native completion`() -> Task<Void> {
+[Test]
+[Category("logging")]
+async func `Early disposal reports abandonment and waits for owned native completion`() -> Task<Result<unit, TestFailure>> {
     let file = FileLoggerProvider("abandoned.log")
     let logger = file.CreateLogger("Dispose")
     logger.LogInformation("may already be in flight")
     file.Dispose()
     file.Dispose()
-    Check(!logger.IsEnabled(LogLevel.Error), "Disposed logger")
-    Check((await file.Flush()) is Failure(LogWriteError.Disposed), "Abandoned completion is observable")
+    Assert.True(!logger.IsEnabled(LogLevel.Error), "Disposed logger")?
+    Assert.True((await file.Flush()) is Failure(LogWriteError.Disposed), "Abandoned completion is observable")?
+    return Ok(())
 }
 
-async func Main() -> Task<int> {
-    await `Factory captures every barrier and seals every provider before awaiting`()
-    await `Accepted entries capture paths and thresholds and survive collection`()
-    await `Oversized entries are counted and failures remain observable without retry`()
-    await `Early disposal reports abandonment and waits for owned native completion`()
-    Console.WriteLine("asynchronous file logging contracts: PASS")
-    return 0
+async func Main(arguments: string[]) -> Task<int> {
+    let suite = TestSuite()
+    RegisterDiscoveredTests(suite)
+    return await TestRunner.RunAsync(suite, arguments)
 }
