@@ -1,0 +1,29 @@
+import System.*
+import System.Diagnostics.*
+import System.Storage.FileText.*
+
+func Main() -> int {
+    let source = ReadAllTextSync("form.html", 65536)!
+    let form = Form(source)
+    form.Verify()
+    for round in 0..6 {
+        for step in 0..2 {
+            let mode = (round + step) % 2
+            let watch = Stopwatch()
+            let before = Allocations()
+            watch.Start()
+            let menu = if mode == 0 { form.Rebuilt() } else { form.Shared() }
+            watch.Stop()
+            let edit = watch.ElapsedTicks
+            let objects = Allocations() - before
+            watch.Restart()
+            let html = menu.ToHtmlString(indent: false)!
+            watch.Stop()
+            let render = watch.ElapsedTicks
+            if !html.ContainsOrdinal("France &amp; Monaco") { Panic("Missing edit") }
+            if round > 0 { Console.WriteLine(round.ToString() + "," + mode.ToString() + "," + edit.ToString() + "," + render.ToString() + "," + objects.ToString()) }
+        }
+    }
+    MeasureRetention(source)
+    return 0
+}

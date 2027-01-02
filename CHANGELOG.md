@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Measure the DOM option-edit experiment with Neo.Benchmarking and preserve the separate allocation and retained-heap controls.
+
 - Refresh the compiled Neo.Testing API reference with assertion kinds, failure data and assertion overloads.
 
 - Add reference identity and absolute floating-point tolerance assertions with typed failure operands and coverage for nulls, range boundaries, infinities and NaN.

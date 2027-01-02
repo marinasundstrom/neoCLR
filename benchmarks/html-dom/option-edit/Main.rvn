@@ -1,29 +1,19 @@
+import Neo.Benchmarking.*
 import System.*
-import System.Diagnostics.*
 import System.Storage.FileText.*
 
-func Main() -> int {
+func Main(arguments: string[]) -> int {
     let source = ReadAllTextSync("form.html", 65536)!
     let form = Form(source)
     form.Verify()
-    for round in 0..6 {
-        for step in 0..2 {
-            let mode = (round + step) % 2
-            let watch = Stopwatch()
-            let before = Allocations()
-            watch.Start()
-            let menu = if mode == 0 { form.Rebuilt() } else { form.Shared() }
-            watch.Stop()
-            let edit = watch.ElapsedTicks
-            let objects = Allocations() - before
-            watch.Restart()
-            let html = menu.ToHtmlString(indent: false)!
-            watch.Stop()
-            let render = watch.ElapsedTicks
-            if !html.ContainsOrdinal("France &amp; Monaco") { Panic("Missing edit") }
-            if round > 0 { Console.WriteLine(round.ToString() + "," + mode.ToString() + "," + edit.ToString() + "," + render.ToString() + "," + objects.ToString()) }
-        }
-    }
-    MeasureRetention(source)
+    let rebuilt = form.Rebuilt()
+    let shared = form.Shared()
+    let expected = rebuilt.ToHtmlString(indent: false)!.Length
+    let suite = BenchmarkSuite()
+    suite.Add("rebuild-edit", () => if form.Rebuilt().Name == "select" { 1 } else { 0 }, ["dom"], ["operation=edit"])
+    suite.Add("shared-edit", () => if form.Shared().Name == "select" { 1 } else { 0 }, ["dom"], ["operation=edit"])
+    suite.Add("rebuild-render", () => if rebuilt.ToHtmlString(indent: false)!.Length == expected { 1 } else { 0 }, ["dom"], ["operation=render"])
+    suite.Add("shared-render", () => if shared.ToHtmlString(indent: false)!.Length == expected { 1 } else { 0 }, ["dom"], ["operation=render"])
+    suite.Run(arguments)
     return 0
 }
