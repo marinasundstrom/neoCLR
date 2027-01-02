@@ -10,7 +10,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Highlight test outcomes, benchmark medians and measurement warnings in supported terminals. Test and benchmark summaries print `Finished in:`; JUnit records suite seconds and benchmark JSON records `durationSeconds`. Set `NO_COLOR=1` for plain output. Redirected output and machine-readable reports keep their existing formats.
 
-- Record local Shipping launch and test-worker timings and distinguish managed build reuse, linked-input validation and JIT emission. Pin the development SDK compiler and editor to Raven `41b4d9216` and document qualification of its up-to-date check for neoCLR project builds and runs. Released SDKs retain their pinned compiler behavior.
+- Record local Shipping launch and test-worker timings, including an isolated JIT/interpreter comparison for the in-process quote test and distinguish managed build reuse, linked-input validation and JIT emission. Pin the development SDK compiler and editor to Raven `41b4d9216` and document qualification of its up-to-date check for neoCLR project builds and runs. Released SDKs retain their pinned compiler behavior.
 
 - Add `neo sdk doctor` to check the selected SDK, host, compiler, .NET SDKs and class library offline. Missing prerequisites fail the command. Local replacements of selected manifest files produce warnings. Flat Linux and Windows SDKs use the catalog hash in `native-build-kit.json`.
 

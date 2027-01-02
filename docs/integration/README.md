@@ -36,6 +36,10 @@ The default JIT kept framework methods in the source tier. With `NEOCLR_DEMAND_T
 
 For a repeatable comparison, run `neo test` twice, then run `neoclr run test/bin/neoclr/ShippingQuoteTests.dll --execution jit --instructions 2000000000 --` from the Shipping folder. Keep the untraced timings separate from diagnostic runs. The two next investigations are safe reuse of generated suite projects and the cost of validating framework inputs before entry.
 
+A follow-up isolated the longest Shipping case, `shipping.forms`. It submits 22 requests through the in-process server with a fake rate service. Fresh, serial launches of the same prebuilt DLL gave **17.763 s suite, 22.77 s process elapsed and 22.36 s process CPU** with the JIT and **17.111 s suite, 24.33 s process elapsed and 24.05 s process CPU** with the interpreter. Each engine passed. These single observations provide a comparison of the cost shared by both engines.
+
+In a separate eight-second sample during JIT execution of that case, 1,288 of 1,326 main-thread samples were in the VM execution path. The most frequent leaf symbols included hashing (174 samples), memory copying (125), freeing (99) and small allocations (82). Sampled callers included interface implementation selection, method resolution, generic type checks and live-array accounting. Further measurement should isolate repeated runtime lookups on this same case while preserving its 22 requests and exact results.
+
 ## Qualify the SDK editor
 
 Run `bash scripts/check-shipping-editor.sh /path/to/sdk` with VS Code on PATH after extracting a candidate SDK. The check installs the packaged Raven extension into a fresh profile, checks Shipping’s mixed project layout and creates a TOML-only app using the installed `neo init --tests`.
