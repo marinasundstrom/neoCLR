@@ -10,7 +10,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Align native regression tests with erased defaults, integer stack values, unsigned operations, metadata feature flags and verifier diagnostics. Cover allocation identity limits across frame returns. Runtime behavior is unchanged.
 
-- Build the Preview 27 candidate runtime and SDK archives with their own version. Pin the candidate SDK to Raven main at `2df59309f`, combining saved SDK selection and test-first source navigation.
+- Build the Preview 27 candidate runtime and SDK archives with their own version. Pin the candidate SDK to Raven main at `2df59309f`, combining saved SDK selection and test-first source navigation. Update the sample package references and Shipping Compose defaults to match the Preview 27 SDK catalogue.
 
 - Apply stable rustfmt to the runtime and code generator files that blocked the release CI formatting check.
 

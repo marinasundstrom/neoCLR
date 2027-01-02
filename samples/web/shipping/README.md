@@ -6,7 +6,7 @@ The application lives in `src/`, the discovered suites in `test/` and `benchmark
 
 ## Run locally
 
-[Install the Preview 26 SDK and set up your shell](https://marinasundstrom.github.io/neoCLR/try/). The SDK includes the PostgreSQL provider. The Shipping project lives in the repository. From the repository root, open the sample directory so the app can find its HTML, translations and static files:
+[Install the Preview 27 SDK and set up your shell](https://marinasundstrom.github.io/neoCLR/try/). The SDK includes the PostgreSQL provider. The Shipping project lives in the repository. From the repository root, open the sample directory so the app can find its HTML, translations and static files:
 
 ```sh
 cd samples/web/shipping
@@ -25,7 +25,7 @@ code --install-extension editor/raven-vscode.vsix --force
 
 Run `neo sdk info` to see which development SDK the CLI selected and why. To choose another installation, run `neo sdk use /path/to/sdk` and reload the VS Code window. Open the Shipping folder with `code .`. Hover over
 `CreateBuilder` in `src/Main.rvn` to see the framework method and its return type.
-This editor update is newer than the published Preview 26 downloads.
+This editor update is newer than the published Preview 27 downloads.
 
 ### Set up PostgreSQL
 
@@ -56,12 +56,12 @@ Press Ctrl+C in the app terminal to stop the server.
 
 ## Run with Docker Compose
 
-Compose runs the Linux x64 JIT and a PostgreSQL service seeded from [rates.sql](rates.sql). From this sample directory, download the [Preview 26 Linux x64 SDK archive](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.26/neoclr-preview26-linux-x64.tar.gz) into the default build context:
+Compose runs the Linux x64 JIT and a PostgreSQL service seeded from [rates.sql](rates.sql). From this sample directory, download the [Preview 27 Linux x64 SDK archive](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.27/neoclr-preview27-linux-x64.tar.gz) into the default build context:
 
 ```sh
-mkdir -p ../../../target/preview26
-curl -fL -o ../../../target/preview26/neoclr-preview26-linux-x64.tar.gz \
-  https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.26/neoclr-preview26-linux-x64.tar.gz
+mkdir -p ../../../target/preview27
+curl -fL -o ../../../target/preview27/neoclr-preview27-linux-x64.tar.gz \
+  https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.27/neoclr-preview27-linux-x64.tar.gz
 ```
 
 If you already downloaded the archive elsewhere, set `NEOCLR_LINUX_KIT_DIR` to the absolute path of its containing directory. Leave the archive compressed. Build and start the services:
@@ -83,7 +83,7 @@ Compose sets `SHIPPING_LISTEN_ADDRESS=0.0.0.0` and `SHIPPING_DATABASE_HOST=db`. 
 
 ### Run the native Linux executable
 
-On a GNU/Linux x64 build host, [set up the Preview 26 SDK](https://marinasundstrom.github.io/neoCLR/try/) and its [native build prerequisites](../../../docs/x64-console-aot.md). From `samples/web/shipping`, build the managed app, copy its reflection retention file beside the assembly, and publish the HTTP server:
+On a GNU/Linux x64 build host, [set up the Preview 27 SDK](https://marinasundstrom.github.io/neoCLR/try/) and its [native build prerequisites](../../../docs/x64-console-aot.md). From `samples/web/shipping`, build the managed app, copy its reflection retention file beside the assembly, and publish the HTTP server:
 
 ```sh
 neo build

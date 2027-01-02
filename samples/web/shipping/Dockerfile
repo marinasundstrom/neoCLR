@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-ARG SDK_ARCHIVE=neoclr-preview26-linux-x64.tar.gz
+ARG SDK_ARCHIVE=neoclr-preview27-linux-x64.tar.gz
 COPY --from=kit ${SDK_ARCHIVE} /tmp/kit.tar.gz
 RUN tar -xzf /tmp/kit.tar.gz -C /opt
 ENV NeoClrBundleRoot=/opt/neoclr-linux-x64

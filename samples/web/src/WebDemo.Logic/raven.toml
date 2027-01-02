@@ -4,8 +4,8 @@ type = "library"
 target = "neoclr"
 
 [dependencies]
-"System.Web" = "0.1.0-preview.26"
-"Neo.DependencyInjection" = "0.1.0-preview.26"
-"Neo.Logging" = "0.1.0-preview.26"
-"Neo.Configuration" = "0.1.0-preview.26"
-"Neo.Web" = "0.1.0-preview.26"
+"System.Web" = "0.1.0-preview.27"
+"Neo.DependencyInjection" = "0.1.0-preview.27"
+"Neo.Logging" = "0.1.0-preview.27"
+"Neo.Configuration" = "0.1.0-preview.27"
+"Neo.Web" = "0.1.0-preview.27"

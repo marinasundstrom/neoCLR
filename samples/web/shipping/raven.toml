@@ -4,13 +4,13 @@ type = "executable"
 target = "neoclr"
 
 [dependencies]
-"System.Data" = "0.1.0-preview.26"
-"System.Web" = "0.1.0-preview.26"
-"Neo.DependencyInjection" = "0.1.0-preview.26"
-"Neo.Localization" = "0.1.0-preview.26"
-"System.Data.PostgreSql" = "0.1.0-preview.26"
-"Neo.Web" = "0.1.0-preview.26"
-"Neo.Units" = "0.1.0-preview.26"
+"System.Data" = "0.1.0-preview.27"
+"System.Web" = "0.1.0-preview.27"
+"Neo.DependencyInjection" = "0.1.0-preview.27"
+"Neo.Localization" = "0.1.0-preview.27"
+"System.Data.PostgreSql" = "0.1.0-preview.27"
+"Neo.Web" = "0.1.0-preview.27"
+"Neo.Units" = "0.1.0-preview.27"
 
 [build]
 sources = [

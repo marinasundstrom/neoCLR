@@ -4,7 +4,7 @@ type = "executable"
 target = "neoclr"
 
 [dependencies]
-"System.Networking" = "0.1.0-preview.26"
-"System.Web" = "0.1.0-preview.26"
-"Neo.DependencyInjection" = "0.1.0-preview.26"
-"Neo.Web" = "0.1.0-preview.26"
+"System.Networking" = "0.1.0-preview.27"
+"System.Web" = "0.1.0-preview.27"
+"Neo.DependencyInjection" = "0.1.0-preview.27"
+"Neo.Web" = "0.1.0-preview.27"
