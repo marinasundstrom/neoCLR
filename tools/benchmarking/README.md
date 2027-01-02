@@ -28,9 +28,16 @@ A synchronous benchmark performs one operation, checks the result and returns `1
 | Startup | How long does a fresh worker take to reach READY, including registration and setup? |
 | First invocation | How long does one checked operation take immediately after setup, with zero warmups? |
 | Batch latency | How long does a fixed number of checked operations take after warmup? |
+| Steady state | What is the median guest-clock time per operation after warmup and batch calibration? |
 | Batch throughput | How many checked operations per second does that batch sustain? |
 
-The host records raw samples and reports median, minimum and maximum. Callback dispatch, result checks and worker communication contribute to batch time. The runner currently uses fixed counts. Automatic calibration, allocation and GC diagnostics, baseline ratios and general async benchmark methods remain future work.
+The host records raw samples, reports median and range, and can display ratios
+to a selected baseline engine. For steady state it calibrates batch size and
+records an empty-loop control. For external batch measurements it uses the
+requested counts. Use categories and key/value traits to select rows before
+timing. Allocation diagnostics, GC counters and async benchmark callbacks
+remain open.
+
 
 ## Compile a benchmark suite
 

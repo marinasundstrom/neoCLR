@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Added a benchmark regression check for combined selection, calibrated operation counts, raw control ticks and baseline ratios. Updated the benchmark guides with the supported timing modes.
+
 - Migrated the Shipping country-menu rendering benchmark to Neo.Benchmarking. All 16 strategy/country cases preserve the HTML checks, support trait selection, and report calibrated timings separately from setup.
 
 - Migrated the Base64 text vectors, full byte-range round trip and invalid offsets to 19 discoverable Neo.Testing cases. All cases passed on the interpreter and JIT; the input=invalid trait selected the 11 rejection rows.

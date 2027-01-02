@@ -33,7 +33,7 @@ executables receive arguments directly. These private tool contracts may evolve.
 
 ## Measurement contract and limits
 
-Worker stdout has four lines: `NEOBENCH/1 READY`, `NEOBENCH/1 BEGIN`,
+External timing uses four worker lines: `NEOBENCH/1 READY`, `NEOBENCH/1 BEGIN`,
 `NEOBENCH/1 END`, and the checksum. Setup/registration finishes before READY.
 Warmup runs between READY and BEGIN. The controller timestamps lines with Python's
 monotonic performance clock and measures the BEGIN-to-END interval. It records
@@ -49,10 +49,11 @@ statistical stability guarantee. Report median and range of raw batch samples.
 The native and interpreter collectors also differ, so do not isolate serializer
 or optimizer efficiency from these figures.
 
-Async callbacks, setup/cleanup hooks and internal high-resolution
-timing remain pending. Attribute discovery and generated registration are described below. Do not use
-wall-clock `System.Time.Clock` as a substitute for a monotonic operation clock.
-See the [framework direction](../../docs/benchmarking-framework.md).
+Use `--measurement steady-state` for guest monotonic timing. The worker emits
+`NEOBENCH/2 READY` followed by the calibrated count, empty-control ticks and
+workload ticks. `SetLifecycle` supplies preparation and post-measurement validation.
+The final table reports the primary metric by case and engine. `--baseline`
+selects a comparison engine. [Measurement API](../../api-docs/benchmarking.md)
 
 The HTTP workbench shares `process.py` but retains its external network peer;
 HTTP does not use the worker marker protocol. Its previously recorded source hashes
@@ -116,8 +117,7 @@ composed of assembly, module and function identity, excluding assembly version.
 Results are sorted by ordinal name. Invalid signatures, no discovered benchmarks,
 or unsupported identifiers fail preparation. Failed metadata discovery removes
 stale registry/inventory outputs. Generated adapters currently require plain ASCII
-Raven identifiers. The attribute and worker remain repository tooling, not a new
-public runtime-library assembly.
+Raven identifiers. The worker and attributes ship together in Neo.Benchmarking.
 
 Compared with BenchmarkDotNet's method attributes, module functions avoid compulsory
 fixture classes. This first contract has narrower return/setup/async support and
@@ -141,17 +141,15 @@ setting's origin, selected cases, the primary metric/unit and all raw metrics.
 
 Supported measurements: `startup` (process launch through READY, including setup),
 `batch-latency` (BEGIN through END), `batch-throughput` (operations per that interval),
-and `first-invocation` (one invocation after setup, requiring zero warmups and one
+`steady-state` (guest monotonic ns/op), and `first-invocation` (one invocation after setup, requiring zero warmups and one
 operation). First invocation is not cold parsing or cold JIT: setup may exercise
-the same code, and JIT compilation occurs before READY. All operation views include
-validation, callbacks and external transport/scheduling costs.
+the same code, and JIT compilation occurs before READY. External batch views include callback, validation and transport costs.
 
 Configurable fields are `measurement`, `modes`, `rounds`, `warmups`, `operations`,
 and `timeout`. Modes are a nonempty unique subset of interpreter/JIT/AOT. At least
 three rounds are required. Timeout is seconds per output/exit wait, not a total
 job deadline. Unknown fields, invalid values, unavailable selected modes and
-unsupported measurements fail before launching workers. Internal timing,
-concurrency, allocation and GC diagnostics remain unsupported.
+unsupported measurements fail before launching workers. Concurrent execution, allocation and GC diagnostics remain unsupported.
 
 Examples are in [configurations](configurations):
 

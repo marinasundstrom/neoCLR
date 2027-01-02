@@ -26,6 +26,41 @@ class RunnerTests(unittest.TestCase):
             with self.subTest(source=source), self.assertRaises(RuntimeError):
                 sample([sys.executable, '-c', source], 2)
 
+    def test_selected_calibrated_samples_and_baseline(self):
+        worker = """import sys
+if '--list' in sys.argv:
+    assert sys.argv[-4:] == ['--category', 'cpu', '--trait', 'size=small']
+    print('NEOBENCH/1 CASES')
+    print('sum(100)')
+    print('NEOBENCH/1 END')
+else:
+    assert sys.argv[-4:] == ['sum(100)', '2', '8', '--timed']
+    print('NEOBENCH/2 READY')
+    print(16)
+    print(100)
+    print(80000)
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / 'worker.py'
+            path.write_text(worker)
+            manifest = root / 'manifest.json'
+            commands = {mode: [sys.executable, str(path)] for mode in ('jit', 'aot')}
+            manifest.write_text(json.dumps(dict(schemaVersion=1, commands=commands,
+                                                inputs={str(path): sha(path)}, cases=['sum(100)', 'sum(1000)'])))
+            console = io.StringIO()
+            with contextlib.redirect_stdout(console):
+                report = run(manifest, root / 'results.json', category='cpu', trait='size=small',
+                             measurement='steady-state', baseline='jit')
+            self.assertEqual(report['selectedCases'], ['sum(100)'])
+            self.assertEqual(len(report['samples']), 6)
+            self.assertTrue(all(row['operations'] == 16 and row['overheadTicks'] == 100
+                                and row['shortBatch'] for row in report['samples']))
+            self.assertEqual(report['summary']['sum(100)']['jit']['nanosecondsPerOperation']['median'], 500000)
+            self.assertIn('batch <10 ms | 1.000', console.getvalue())
+            with self.assertRaisesRegex(ValueError, 'No benchmarks matched'):
+                run(manifest, root / 'empty.json', selected='sum(1000)', category='cpu', trait='size=small')
+
     def test_timeout_terminates_worker(self):
         with self.assertRaises(TimeoutError):
             sample([sys.executable, '-c', 'import time; time.sleep(30)'], 2, timeout=.1)

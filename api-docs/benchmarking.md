@@ -6,7 +6,7 @@ The [Neo.Benchmarking API](/docs/api/Neo/Benchmarking/) provides benchmark attri
 
 ## Attributes
 
-All three attributes derive from `System.Attribute` and target methods.
+The discovery attributes derive from `System.Attribute` and target methods.
 
 - `BenchmarkAttribute()` or `BenchmarkAttribute(description: string)` marks an
   accessible nongeneric module function returning the `int` correctness token.
@@ -34,8 +34,7 @@ Metadata discovery emits typed Raven registrations without invoking attributes,
 sources or benchmark bodies. Invalid signatures/data and duplicate rows fail and
 remove stale outputs. Source templates are marked `dynamic: true` in the inventory.
 Runtime registration calls sources once, capturing each input for reuse during
-warmup and measurement. Mutable workloads must account for this reuse; reset and
-lifecycle hooks are not implemented.
+warmup and measurement. Mutable workloads must account for this reuse. `SetLifecycle` supplies per-worker setup and validation.
 
 The public `BenchmarkSuite.Add(name: string, operation: () -> int)`
 registers a unique nonempty selector and callback. Each invocation must return `1`;
