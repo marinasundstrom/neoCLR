@@ -1,6 +1,41 @@
 # Shipping quotes
 
-Choose a destination and enter a parcel weight in kilograms. The browser posts an ordinary HTML form to Neo.Web. The response is a complete styled page with the price. With the example rates, 2.5 kg to Sweden costs SEK 120.00. A Swedish-speaking reader sees 120,00 SEK for the same parcel. Each tariff stores its own currency.
+Shipping serves an HTML form with the Neo Web framework. Choose a destination and enter a parcel weight to get a quote from the rates stored in PostgreSQL.
+
+## Run locally
+
+[Install the Preview 26 SDK and set up your shell](https://marinasundstrom.github.io/neoCLR/try/). The SDK includes the PostgreSQL provider. The Shipping project lives in the repository. From the repository root, open the sample directory so the app can find its HTML, translations and static files:
+
+```sh
+cd samples/web/shipping
+```
+
+### Set up PostgreSQL
+
+Use a local demo PostgreSQL server on `127.0.0.1:5432` that accepts the `postgres` user with trust authentication on loopback. For a fresh database, run:
+
+```sh
+createdb -h 127.0.0.1 -p 5432 -U postgres shipping
+psql -h 127.0.0.1 -p 5432 -U postgres -d shipping -v ON_ERROR_STOP=1 -f rates.sql
+```
+
+If you already have the seeded `shipping` database, go straight to launching the app. The [seed file](rates.sql) sets Sweden’s example rate to SEK 48.00 per kilogram.
+
+### Launch and verify a quote
+
+```sh
+neo run -- 5081 5432
+```
+
+The SDK builds the project and starts it on the default JIT. The first argument selects the HTTP port and the second selects the PostgreSQL port.
+
+Open [the local quote form](http://127.0.0.1:5081/), choose **Sweden** and enter **2.5 kg**. The English form shows **SEK 120.00** and the Swedish form shows **120,00 SEK**. To verify the English response from another terminal:
+
+```sh
+curl -fsS -H 'Accept-Language: en-US' -d 'country=SE&weight=2.5' http://127.0.0.1:5081/quote | grep -oE '<strong>[^<]+</strong>'
+```
+
+Press Ctrl+C in the app terminal to stop the server.
 
 ## Run with Docker Compose
 
@@ -35,28 +70,14 @@ docker compose -p shipping-native -f compose.yaml -f compose.aot.yaml up -d --wa
 
 The override mounts the publish directory read-only in an Ubuntu runtime container. It starts the executable as an unprivileged user and connects it to the same PostgreSQL service as the JIT example. Use the form or the curl command above. Set `SHIPPING_HOST_PORT` to an unused loopback port if another Shipping instance is running. Stop this stack with `docker compose -p shipping-native -f compose.yaml -f compose.aot.yaml down`.
 
-## Run locally
-
-Use a development SDK containing Neo.Web, Neo.Localization, Neo.Units and System.Data.PostgreSql. Set `NeoClrBundleRoot` to the SDK root and put its tools on PATH. By default the PostgreSQL binding connects to 127.0.0.1 with trust authentication. Use a disposable loopback-only database for this sample.
-
-From this directory, initialize the sample database on your local PostgreSQL server:
-
-```sh
-createdb -h 127.0.0.1 -U postgres shipping
-psql -h 127.0.0.1 -U postgres -d shipping -v ON_ERROR_STOP=1 -f rates.sql
-./run.sh interpreter 5080 5432
-```
-
-Open [the quote page](http://127.0.0.1:5080/). Use `jit` as the first argument to run the same app on the JIT. The other arguments are the HTTP and PostgreSQL ports.
-
 ## Submit a shipment once
 
 Send a client-generated key with the state-changing POST. Reuse that key for every retry of the same parcel, including after a lost response.
 
 ```sh
-curl -s -c cookies.txt -o /dev/null http://127.0.0.1:5080/login \
+curl -s -c cookies.txt -o /dev/null http://127.0.0.1:5081/login \
   --data-urlencode 'username=customer' --data-urlencode "password=$SHIPPING_DEMO_PASSWORD"
-curl -i -b cookies.txt http://127.0.0.1:5080/api/shipments \
+curl -i -b cookies.txt http://127.0.0.1:5081/api/shipments \
   -H 'Idempotency-Key: parcel-73' -d 'country=SE&grams=2500'
 ```
 
@@ -64,7 +85,7 @@ The first submission and a matching retry both return HTTP 201 and the same ship
 
 The endpoint filter requires one key of 1–128 ASCII letters, digits, hyphens or underscores. Registration requires sign-in. Keys are case-sensitive and scoped to the signed-in customer. The unique database constraint arbitrates concurrent inserts before a retry reads the winning row.
 
-With `SHIPPING_DEMO_PASSWORD` set in both shells, run `python3 check-submission.py 5080 <postgres-container>` against a disposable sample database. It races two requests, retries the winner, checks conflicts and verifies the stored rows through PostgreSQL.
+With `SHIPPING_DEMO_PASSWORD` set in both shells, run `python3 check-submission.py 5081 <postgres-container>` against a disposable sample database. It races two requests, retries the winner, checks conflicts and verifies the stored rows through PostgreSQL.
 
 ## Request a shipment representation
 
@@ -75,8 +96,8 @@ create a shipment. The handler returns the same value for both media types.
 Neo.Web selects its formatter from the request’s `Accept` header.
 
 ```sh
-curl -H 'Accept: application/json' 'http://127.0.0.1:5080/api/shipment?grams=1250'
-curl -H 'Accept: application/xml' 'http://127.0.0.1:5080/api/shipment?grams=1250'
+curl -H 'Accept: application/json' 'http://127.0.0.1:5081/api/shipment?grams=1250'
+curl -H 'Accept: application/xml' 'http://127.0.0.1:5081/api/shipment?grams=1250'
 ```
 
 The JSON weight contains a numeric value of 1.25 and the unit `kg`. In XML,
@@ -84,7 +105,7 @@ the shipment and weight elements belong to `urn:shipping`, and the weight
 carries an unqualified `unit="kg"` attribute. Both representations use the
 [shipping label converters](../../shipping-labels/README.md).
 
-Run `python3 check-api.py http://127.0.0.1:5080` to check the HTML form, both representations and the error responses.
+Run `python3 check-api.py http://127.0.0.1:5081` to check the HTML form, both representations and the error responses.
 
 [Main.rvn](Main.rvn) wires the services and routes. [QuoteHandlers.rvn](QuoteHandlers.rvn) handles form submissions.
 [QuoteViews.rvn](QuoteViews.rvn) owns the HTML and the choice to show ISO currency codes.
@@ -93,10 +114,10 @@ Neo.Web supplies the default JSON output formatter.
 
 ## Test from a phone
 
-Keep the app running. In a second terminal with `cloudflared` installed, start a temporary Cloudflare Quick Tunnel to the app’s HTTP port (5080 in the example above).
+Keep the app running. In a second terminal with `cloudflared` installed, start a temporary Cloudflare Quick Tunnel to the app’s HTTP port (5081 in the example above).
 
 ```sh
-cloudflared tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:5080
+cloudflared tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:5081
 ```
 
 Open the HTTPS address ending in `.trycloudflare.com` printed by that command on your phone. Anyone with the address can use the sample while the tunnel is running. PostgreSQL stays on loopback. Submit a parcel quote to check the round trip, then press Ctrl+C in the tunnel terminal to close public access. A new tunnel generates a new address.
@@ -134,14 +155,14 @@ For the full-server smoke test, start the app with the sample database as descri
 python3 -m venv .venv
 .venv/bin/pip install playwright
 .venv/bin/playwright install chromium
-.venv/bin/python check.py http://127.0.0.1:5080
+.venv/bin/python check.py http://127.0.0.1:5081
 ```
 
 
 ## Measure warm requests
 
 Start a separate local instance with the seeded rates and run
-`python3 benchmark.py 5080` from this directory. The client warms the four routes,
+`python3 benchmark.py 5081` from this directory. The client warms the four routes,
 then reports latency, successful requests per second and failures with one and four
 clients. Use `--rounds` and `--clients` to change the workload.
 
@@ -169,7 +190,7 @@ route requires authorization. Run the browser check with the same environment
 variable and the running app’s address:
 
 ```sh
-.venv/bin/python check-account.py http://127.0.0.1:5080
+.venv/bin/python check-account.py http://127.0.0.1:5081
 ```
 
 Use `check-account.py URL --register` against a disposable, freshly seeded database to exercise the full registration and replay flow. Existing sample databases can rerun `rates.sql` to add the owner column. Earlier unowned shipments stay out of account history.
