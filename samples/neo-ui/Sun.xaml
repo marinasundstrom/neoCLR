@@ -1,0 +1,20 @@
+<Style TargetType="Button" Visual="ResetButton.visual.xaml" xmlns="urn:neo:ui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <VisualStateManager.VisualStateGroups>
+    <VisualStateGroup x:Name="CommonStates">
+      <VisualState x:Name="Normal" />
+      <VisualState x:Name="PointerOver">
+        <Setter Property="Background" Value="#354C5A" />
+      </VisualState>
+      <VisualState x:Name="Pressed">
+        <Setter Property="Background" Value="#D5A182" />
+        <Setter Property="Foreground" Value="#24354A" />
+        <Setter TargetName="Accent" Property="Top" Value="16" />
+        <Setter TargetName="Caption" Property="Top" Value="11" />
+      </VisualState>
+      <VisualState x:Name="Disabled">
+        <Setter Property="Foreground" Value="#86969F" />
+      </VisualState>
+    </VisualStateGroup>
+  </VisualStateManager.VisualStateGroups>
+</Style>

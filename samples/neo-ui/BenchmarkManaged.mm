@@ -3,6 +3,7 @@
 #include "window.h"
 #include <array>
 #include <cstdlib>
+#include <string>
 
 struct Guest {
     decltype(&ui_move) move;
@@ -19,15 +20,34 @@ struct Guest {
     decltype(&ui_release) release;
     void (*createLayer)();
     void (*draw)(int32_t, int32_t, int32_t);
+    void (*dispatch)(int32_t, int32_t, int32_t, int32_t);
+    void (*updatePosition)(int32_t, int32_t);
+    decltype(&ui_sun_frame) sunFrame;
 };
 static const Guest *guest;
 static std::array<void *, 5> handles;
 static void *createdLayer;
+static std::string *activeText;
+
+extern "C" void canvas_set_text(const char *text) { *activeText = text; }
+
+void dispatchManagedPointer(int kind, int x, int y, bool enabled, std::string& text) {
+    activeText = &text;
+    guest->dispatch(kind, x, y, enabled);
+    activeText = nullptr;
+}
+
+void updateManagedPosition(int x, int y, std::string& text) {
+    activeText = &text;
+    guest->updatePosition(x, y);
+    activeText = nullptr;
+}
 
 extern "C" void *canvas_draw_arg(int index) { return handles.at(index); }
 extern "C" void canvas_set_layer(void *layer) { createdLayer = layer; }
 
 int32_t ui_move(int32_t x, int32_t y) { return guest->move(x, y); }
+int32_t ui_sun_frame(int32_t start, int32_t target, int32_t t) { return guest->sunFrame(start, target, t); }
 int32_t ui_x(int32_t s) { return guest->x(s); }
 int32_t ui_y(int32_t s) { return guest->y(s); }
 int32_t ui_initial() { return guest->initial(); }
@@ -54,17 +74,19 @@ void ui_draw(void *canvas, void *layer, void *paint, int32_t state, void *label,
     handles = {};
 }
 extern int runCanvasWindow(bool benchmark);
-extern "C" int run_canvas_benchmark(
+extern "C" int run_afterglow_benchmark(
     decltype(Guest::move) move, decltype(Guest::x) x, decltype(Guest::y) y,
     decltype(Guest::initial) initial, decltype(Guest::hit) hit, decltype(Guest::values) values,
     decltype(Guest::enabled) enabled, decltype(Guest::setEnabled) setEnabled,
     decltype(Guest::clearEnabled) clearEnabled, decltype(Guest::press) press,
     decltype(Guest::track) track, decltype(Guest::release) release,
-    decltype(Guest::createLayer) createLayer, decltype(Guest::draw) draw) {
+    decltype(Guest::createLayer) createLayer, decltype(Guest::draw) draw,
+    decltype(Guest::dispatch) dispatch, decltype(Guest::updatePosition) updatePosition,
+    decltype(Guest::sunFrame) sunFrame) {
     const Guest callbacks = {move,x,y,initial,hit,values,enabled,setEnabled,clearEnabled,
-                             press,track,release,createLayer,draw};
+                             press,track,release,createLayer,draw,dispatch,updatePosition,sunFrame};
     guest = &callbacks;
-    int result = runCanvasWindow(true);
+    int result = runCanvasWindow(!getenv("NEO_UI_INTERACTIVE"));
     guest = nullptr;
     return result;
 }

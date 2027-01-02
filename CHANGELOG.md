@@ -10,6 +10,16 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - The homepage Raven sample uses the same background and accent border as documentation code blocks in light and dark themes.
 
+- The [Neo.UI Canvas sample](samples/neo-ui/README.md#afterglow-on-the-drawingsurface) shares a XAML Button style between Reset sun and Cycle sky. Its DrawingSurface renders an animated Afterglow scene with a position-dependent sky and supports manual dragging during the animation. Cycling or dragging the sun below the horizon fades its reflection and brings on moonlit night. Overlapping sky fills prevent horizontal seams at fractional window scales. A [full-cycle benchmark](samples/neo-ui/README.md#full-daynight-animation-benchmark) measures real-time frame pacing on all three engines.
+
+- Drew the [Reset sun button from XAML](samples/neo-ui/README.md#a-button-drawn-from-xaml). CommonStates setters control its colors and pressed offset alongside the programmatically drawn sun. A [three-engine comparison](samples/neo-ui/README.md#reset-button-visual-state-cost) measures these transitions against the original Raven renderer. A [managed repaint profile](samples/neo-ui/README.md#unchanged-button-repaint) times effective-color reads and the generated painter separately. The managed XAML button now resolves the state and both colors together, with timings for [isolated repaints](samples/neo-ui/README.md#resolving-the-button-colors-together) and [full-window drag and resize](samples/neo-ui/README.md#full-window-drag-and-resize-after-the-button-change).
+
+- Added `Render(DrawingContext)` to the Neo.UI experiment. The XAML drawing surface paints the sun with framework fills on all three engines. A [paired rendering benchmark](samples/neo-ui/README.md#drawing-context-overhead) measures their cost against direct drawing. The [managed breakdown](samples/neo-ui/README.md#managed-fill-dispatch-and-frame-setup) isolates per-fill dispatch and zero-fill frame setup.
+
+- Added rectangle and ellipse fills, panel backgrounds, margin and padding to the [Neo.UI experiment](samples/neo-ui/README.md#shapes-fill-and-custom-drawing). A headless NeoClr.Testing suite exercises property values, controls and pointer routing.
+
+- Added application-owned pointer routing and XAML press, move and release handlers to the [Neo.UI experiment](samples/neo-ui/README.md#application-and-pointer-input). The [three-engine comparison](samples/neo-ui/README.md#pointer-event-results-on-macos-arm64) measures hover dispatch and drawing, sun dragging, and window resizing.
+
 ### 2027-01-01
 
 - Reuse per-activation live-array accounting for suspended managed frames, with regression coverage for alias writes, resumption and shared construction storage. The [Shipping comparisons](benchmarks/execution/shipping-release/warm/parked-activations.md) verified concurrent responses and recovery on all three targets. Eight-client CPU per quote fell 7.8% on Linux x64 and 5.4% on Windows x64. macOS ARM64 timing was inconclusive. A separate [Linux scheduling trace](benchmarks/execution/shipping-release/warm/dispatch-waits.md) follows 64 requests and measures the time managed callbacks spend waiting for execution. The [release cutoff](docs/tracking/toolchain-release.md#next-sdk-after-preview-25) defines the clean-install and native publishing checks for the next SDK.

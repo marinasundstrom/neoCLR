@@ -1,0 +1,13 @@
+import Neo.UI.*
+
+unsafe func PaintManagedButton(canvas: *unit, paint: *unit, content: *unit, button: Button) -> unit {
+    if button is MainWindowClickButton compiled {
+        let face = compiled.ResolveAppearance()
+        PaintButtonFace(canvas, paint, content, (int)face.State, face.Background.Argb, face.Foreground.Argb,
+            compiled.Left, compiled.Top, compiled.Width, compiled.Height)
+    } else {
+        // A custom button may override GetValue for a color property.
+        PaintButtonFace(canvas, paint, content, (int)button.VisualState, button.Background.Argb, button.Foreground.Argb,
+            button.Left, button.Top, button.Width, button.Height)
+    }
+}

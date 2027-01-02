@@ -1,0 +1,11 @@
+import Neo.UI.Skia.*
+
+module Neo.UI
+
+// Native specialization of the two context operations for the scalar export ABI.
+public func FillRectangle(context: long, x: int, y: int, width: int, height: int, argb: uint) -> unit {
+    ContextRect(context, x, y, width, height, argb)
+}
+public func FillEllipse(context: long, x: int, y: int, width: int, height: int, argb: uint) -> unit {
+    ContextEllipse(context, x, y, width, height, argb)
+}

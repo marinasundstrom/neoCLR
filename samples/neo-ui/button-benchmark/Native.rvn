@@ -1,0 +1,27 @@
+import Neo.UI.Input.*
+import Neo.UI.PropertyValues.*
+import System.Runtime.InteropServices.*
+
+[NativeExport("button_input")]
+func Advance(path: int, phase: int, packed: int) -> int {
+    if path == 0 { return OriginalInput(packed, phase) }
+    let values = packed / 8
+    let state = packed % 8
+    if phase == 1 { return values * 8 + Press(values, true) }
+    if phase == 4 {
+        if !ClickOnRelease(values, state, true) { return -1 }
+        return values * 8 + Track(values, 0, true)
+    }
+    if phase == 5 { return WithLocal(values, EnabledKey(), false) * 8 }
+    if phase == 6 { return WithoutLocal(values, EnabledKey()) * 8 }
+    return values * 8 + Track(values, state, phase != 2)
+}
+
+[NativeExport("button_paint")]
+unsafe func Paint(path: int, packed: int) -> unit {
+    let canvas = ButtonArg(path, 0)
+    let paint = ButtonArg(path, 1)
+    let label = ButtonArg(path, 2)
+    if path == 0 { OriginalPaint(canvas, paint, label, packed) }
+    else { PaintButton(canvas, paint, label, packed / 8, packed % 8) }
+}

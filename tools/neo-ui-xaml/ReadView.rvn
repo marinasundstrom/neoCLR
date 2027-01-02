@@ -8,10 +8,13 @@ import System.Result.*
 func CreateControl(element: XmlElement, root: bool) -> Optional<Control> {
     let kind = element.Name.LocalName
     if element.Name.NamespaceUri != "urn:neo:ui" { return None }
+    if kind == "Style" || kind == "VisualStateManager.VisualStateGroups" || kind == "VisualStateGroup" ||
+        kind == "VisualState" || kind == "Setter" { return Some(Control()) }
     if kind == "Window" && root {
         let Some(title) = element.AttributeValue("Title") else { return None }
         return Some(Window(title))
-    } else if root { return None }
+    } else if root && kind == "Canvas" { return Some(Canvas()) }
+    else if root { return None }
     else if kind == "Button" {
         let Some(text) = element.AttributeValue("Content") else { return None }
         return Some(Button(text))
@@ -19,6 +22,8 @@ func CreateControl(element: XmlElement, root: bool) -> Optional<Control> {
         let Some(text) = element.AttributeValue("Text") else { return None }
         return Some(TextBlock(text))
     } else if kind == "DrawingSurface" { return Some(DrawingSurface()) }
+    else if kind == "Rectangle" { return Some(Rectangle()) }
+    else if kind == "Ellipse" { return Some(Ellipse()) }
     else if kind == "StackPanel" { return Some(StackPanel()) }
     else if kind == "Grid" { return Some(Grid()) }
     else if kind == "Canvas" { return Some(Canvas()) }
@@ -64,6 +69,9 @@ func Build(element: XmlElement, root: bool) -> Optional<Control> {
             if control is Panel parent {
                 let Some(item) = Build(nested, false) else { return None }
                 parent.Add(item)
+            } else if kind == "Style" || kind == "Button" || kind == "VisualStateManager.VisualStateGroups" ||
+                kind == "VisualStateGroup" || kind == "VisualState" {
+                let Some(item) = Build(nested, false) else { return None }
             } else { return None }
         } else if child is XmlText whitespace {
             if !whitespace.Value.Trim().IsEmpty { return None }

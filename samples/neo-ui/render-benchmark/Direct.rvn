@@ -1,0 +1,8 @@
+import System.Runtime.InteropServices.*
+
+module Bench.Direct
+
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_solid_rect")]
+public extern func FillRectangle(canvas: long, x: int, y: int, width: int, height: int, argb: uint) -> unit;
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_solid_ellipse")]
+public extern func FillEllipse(canvas: long, x: int, y: int, width: int, height: int, argb: uint) -> unit;

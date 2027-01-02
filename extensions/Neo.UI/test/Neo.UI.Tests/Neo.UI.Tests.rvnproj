@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Neo.UI.Tests</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../../tools/testing/NeoCLR.Testing/NeoClr/Testing/Assertions.rvn" />
+    <Compile Include="../../../../tools/testing/NeoCLR.Testing/NeoClr/Testing/TestSuite.rvn" />
+    <Compile Include="../../../../tools/testing/NeoCLR.Testing/NeoClr/Testing/TestAttribute.rvn" />
+    <Compile Include="$(NeoClrTestRegistry)" />
+    <Compile Include="../../Application.rvn" />
+    <Compile Include="../../ButtonInput.rvn" />
+    <Compile Include="../../Controls.rvn" />
+    <Compile Include="../../DrawingContext.rvn" />
+    <Compile Include="../../Panels.rvn" />
+    <Compile Include="../../Pointer.rvn" />
+    <Compile Include="../../PropertyValues.rvn" />
+    <Compile Include="../../Shapes.rvn" />
+    <Compile Include="Tests.rvn" />
+  </ItemGroup>
+</Project>

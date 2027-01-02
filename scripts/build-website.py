@@ -659,7 +659,8 @@ def main():
     array_output = (ROOT / (raven + 'library-array-tour.expected.txt')).read_text().rstrip()
     downloads = OUTPUT / 'samples'
     downloads.mkdir()
-    for sample, screenshot in (('skia', 'afterglow-window.png'), ('neo-ui', 'canvas-controls.png')):
+    for sample, screenshot in (('skia', 'afterglow-window.png'), ('neo-ui', 'canvas-controls.png'),
+                               ('neo-ui', 'day-night-cycle.gif')):
         shutil.copyfile(ROOT / 'samples' / sample / screenshot, downloads / screenshot)
     shutil.copyfile(ROOT / "docs/experiments/reflection-members/Main.rvn", downloads / "reflection-members.rvn")
     shutil.copyfile(ROOT / "docs/experiments/runtime-gc/Main.rvn", downloads / "runtime-gc.rvn")
