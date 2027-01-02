@@ -53,6 +53,7 @@ jobs:
           "$sdk/bin/neo" --sdk "$(if command -v cygpath >/dev/null; then cygpath -aw "$sdk"; else echo "$sdk"; fi)" sdk doctor
           python scripts/verify-app-dependencies.py --bundle "clean install/${{ matrix.root }}"
           python scripts/verify-framework-sdk.py "clean install/${{ matrix.root }}"
+          "$sdk/bin/neo" --sdk "$(if command -v cygpath >/dev/null; then cygpath -aw "$sdk"; else echo "$sdk"; fi)" build --project "$sdk/samples/web/hello/raven.toml"
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
         with:
