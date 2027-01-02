@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Build and update a standalone Neo CLI, select the SDK independently, and discover conventional application, test and benchmark sources with per-run artifacts and optional solution builds.
+
 - Render the asynchronous benchmark return type as text in the native API snapshot so the integrated website passes HTML validation.
 
 - Build the Raven VS Code extension and native-metadata language server from the SDK compiler revision for all three SDK packages. The server discovers the installed framework from the SDK on PATH when no explicit bundle root is set.

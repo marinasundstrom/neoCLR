@@ -1,0 +1,190 @@
+"""Conventional projects, using the SDK's compiler, discovery plugins and runners."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+
+
+def sources(folder, artifacts):
+    if not folder.is_dir():
+        raise ValueError(f"Missing source directory: {folder}")
+    files = sorted(p for p in folder.rglob("*.rvn") if artifacts not in p.parents)
+    if not files:
+        raise ValueError(f"No Raven sources in {folder}")
+    return files
+
+
+def project(directory, name, files, kind, props=None, reference=None):
+    directory.mkdir(parents=True, exist_ok=True)
+    root = ET.Element("Project", Sdk="Microsoft.NET.Sdk")
+    ET.SubElement(root, "Import", Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props")
+    if props:
+        ET.SubElement(root, "Import", Project=str(props))
+    group = ET.SubElement(root, "PropertyGroup")
+    for key, value in (("TargetFramework", "net10.0"), ("OutputType", kind),
+                       ("EnableDefaultCompileItems", "false")):
+        ET.SubElement(group, key).text = value
+    items = ET.SubElement(root, "ItemGroup")
+    for path in files:
+        ET.SubElement(items, "Compile", Include=str(path))
+    if reference:
+        item = ET.SubElement(items, "Reference", Include=reference.stem)
+        ET.SubElement(item, "HintPath").text = str(reference)
+    path = directory / (name + ".rvnproj")
+    ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
+    return path
+
+
+def build(sdk, path):
+    result = subprocess.run(["dotnet", sdk / "sdk/tools/rvnc/rvnc.dll", "neoclr", "--project", path],
+                            stdout=subprocess.PIPE, text=True)
+    print(result.stdout, end="", flush=True)
+    result.check_returncode()
+    for line in reversed(result.stdout.splitlines()):
+        if line.startswith("Native build output: "):
+            output = Path(line[len("Native build output: "):])
+            if output.is_file():
+                return output.resolve()
+    raise ValueError(f"Compiler did not report an assembly for {path}")
+
+
+def suite_worker(action, framework, sdk, work, suite_files, props, assembly):
+    suite = "Test" if action == "test" else "Benchmark"
+    register = f"RegisterDiscovered{suite}s(suite)"
+    execute = ("return await TestRunner.RunAsync(suite, arguments)" if action == "test"
+               else "await suite.RunAsync(arguments)\n    return 0")
+    entry = work / "Main.rvn"
+    entry.write_text(f"""import Neo.{framework}.*
+import System.Concurrency.Tasks.*
+async func Main(arguments: string[]) -> Task<int> {{
+    let suite = {suite}Suite()
+    {register}
+    {execute}
+}}
+""", encoding="utf-8")
+    return build(sdk, project(work, suite + "Worker", [*suite_files, entry], "Exe", props, assembly))
+
+
+def main():
+    action = sys.argv[1]
+    parser = argparse.ArgumentParser(prog="neo " + action, allow_abbrev=False)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--project", type=Path, default=Path.cwd(), help="project directory or Raven manifest")
+    if action == "build":
+        selection.add_argument("--solution", type=Path, help="build the Raven projects listed in a .slnx file")
+    parser.add_argument("--source-dir", default="src")
+    parser.add_argument("--artifacts-dir", default="artifacts")
+    parser.add_argument("--interpreter", action="store_true")
+    if action != "build":
+        parser.add_argument("--instructions", type=int, help="host instruction budget per worker process")
+    framework = {"test": "Testing", "benchmark": "Benchmarking"}.get(action)
+    if action == "benchmark":
+        parser.add_argument("--output", type=Path, help="write the benchmark JSON report here")
+    if framework:
+        selection.add_argument("--suite-project", type=Path, help="existing suite with its own entry point")
+        parser.add_argument("--" + action + "-dir", default=action)
+    opts, forwarded = parser.parse_known_args(sys.argv[2:])
+    if action == "run" and forwarded and forwarded[0] != "--":
+        parser.error("Pass application arguments after --")
+    if forwarded[:1] == ["--"]:
+        forwarded = forwarded[1:]
+    # Match the repository suite workers, including calibrated interpreter batches.
+    budget = ["--instructions", "2000000000"] if framework else []
+    if getattr(opts, "instructions", None) is not None:
+        if opts.instructions <= 0:
+            parser.error("--instructions requires a positive count")
+        budget = ["--instructions", str(opts.instructions)]
+    if action == "build" and forwarded:
+        parser.error("unexpected build arguments")
+    sdk = Path(os.environ["NeoClrBundleRoot"])
+    host = sdk / "bin" / ("neoclr.exe" if os.name == "nt" else "neoclr")
+    if action == "build" and opts.solution:
+        solution = opts.solution.resolve(strict=True)
+        document = ET.parse(solution).getroot()
+        if solution.suffix.lower() != ".slnx" or document.tag != "Solution":
+            raise ValueError(f"Expected a .slnx Solution: {solution}")
+        members = []
+        for element in document.iter("Project"):
+            path = solution.parent / element.attrib["Path"].replace("\\", "/")
+            if not path.is_file() or not (path.name == "raven.toml" or path.suffix == ".rvnproj"):
+                raise ValueError(f"Expected a Raven project: {path}")
+            members.append(path.resolve())
+        if not members:
+            raise ValueError(f"No Raven projects in {solution}")
+        for path in dict.fromkeys(members):
+            build(sdk, path)
+        return 0
+    existing = getattr(opts, "suite_project", None)
+    selected = (existing or opts.project).resolve(strict=True)
+    root = selected if selected.is_dir() else selected.parent
+    manifest = None if selected.is_dir() else selected
+    if manifest is None:
+        if (root / "raven.toml").is_file():
+            manifest = root / "raven.toml"
+        else:
+            projects = sorted(root.glob("*.rvnproj"))
+            if len(projects) > 1:
+                parser.error("Multiple projects. Select a manifest with --project.")
+            manifest = next(iter(projects), None)
+    artifacts = (root / opts.artifacts_dir).resolve()
+    if framework and not existing:
+        props = sdk / "sdk/frameworks" / ("Neo." + framework + ".props")
+        if not props.is_file():
+            raise ValueError(f"The selected SDK does not provide {props.name}. Select a framework-enabled SDK.")
+        suite_files = sources((root / getattr(opts, action + "_dir")).resolve(), artifacts)
+    if not manifest or framework and (not existing or action == "benchmark"):
+        artifacts.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(prefix=action + "-", dir=artifacts))
+    src = root / opts.source_dir
+    mode = "interpreter" if opts.interpreter else "jit"
+    if not framework:
+        if not manifest:
+            manifest = project(work / "app", "App", sources(src.resolve(), artifacts), "Exe")
+        assembly = build(sdk, manifest)
+        if action == "build":
+            return 0
+        return subprocess.call([host, "run", assembly, "--execution", mode, *budget, "--", *forwarded])
+
+    if existing:
+        if not manifest:
+            raise ValueError(f"No Raven suite project at {selected}")
+        worker = build(sdk, manifest)
+    else:
+        library = None
+        if selected.is_file():
+            library = build(sdk, selected)
+        elif src.is_dir():
+            app = project(work / "app", "App", sources(src.resolve(), artifacts), "Library")
+            library = build(sdk, app)
+        worker = suite_worker(action, framework, sdk, work, suite_files, props, library)
+    cmd = [str(host), "run", str(worker), "--execution", mode, *budget]
+    if action == "test" or "--list" in forwarded:
+        return subprocess.call([*cmd, "--", *forwarded])
+    runner = sdk / "sdk/frameworks/benchmark-runner/runner.py"
+    if not runner.is_file():
+        raise ValueError(f"Missing SDK benchmark runner: {runner}")
+    inventory = subprocess.check_output([*cmd, "--", "--list"], text=True).splitlines()
+    if inventory[:1] != ["NEOBENCH/1 CASES"] or inventory[-1:] != ["NEOBENCH/1 END"]:
+        raise ValueError("Invalid benchmark inventory")
+    path = work / "manifest.json"
+    files = [*worker.parent.glob("*.dll"), *worker.parent.glob("*.deps.json")]
+    path.write_text(json.dumps(dict(schemaVersion=1, commands={mode: cmd}, cases=inventory[1:-1],
+        inputs={str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in files},
+        benchmarkConfig=dict(modes=[mode], measurement="steady-state"))))
+    report = opts.output.resolve() if opts.output else work / "results.json"
+    print(f"Benchmark report: {report}", flush=True)
+    return subprocess.call([sys.executable, runner, "--manifest", path, "--output", report, *forwarded])
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except subprocess.CalledProcessError as error:
+        sys.exit(error.returncode)
+    except (OSError, ValueError, KeyError, ET.ParseError) as error:
+        sys.exit(str(error))
