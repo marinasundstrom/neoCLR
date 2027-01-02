@@ -91,7 +91,24 @@ fn checked_sdk(root: PathBuf) -> Result<PathBuf, String> {
     {
         return Err(format!("Missing neoCLR host in {}/bin", root.display()));
     }
-    root.canonicalize().map_err(|e| e.to_string())
+    let canonical = root.canonicalize().map_err(|e| e.to_string())?;
+    // MSBuild imports join SDK paths with forward slashes. Windows verbatim
+    // paths disable slash normalization, so use the ordinary spelling when
+    // Windows resolves it to exactly the same directory.
+    #[cfg(windows)]
+    if let Some(path) = canonical.to_str() {
+        let ordinary = if let Some(unc) = path.strip_prefix(r"\\?\UNC\") {
+            Some(PathBuf::from(format!(r"\\{unc}")))
+        } else {
+            path.strip_prefix(r"\\?\").map(PathBuf::from)
+        };
+        if let Some(path) = ordinary {
+            if path.is_absolute() && path.canonicalize().is_ok_and(|p| p == canonical) {
+                return Ok(path);
+            }
+        }
+    }
+    Ok(canonical)
 }
 
 fn installed_executable() -> Result<PathBuf, String> {

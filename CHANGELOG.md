@@ -10,7 +10,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 - Clarify the .NET prerequisites for the Preview 26 Raven compiler and VS Code language server, and the runtime requirements for managed and native deployments.
 
-- Added `neo sdk info` to report the selected SDK directory and selection rule. The packaged Raven language server honors `NeoClrBundleRoot` and the saved `neo sdk use` selection before looking next to the CLI on PATH. Reload the VS Code window after switching SDKs.
+- Added `neo sdk info` to report the selected SDK directory and selection rule. The packaged Raven language server honors `NeoClrBundleRoot` and the saved `neo sdk use` selection before looking next to the CLI on PATH. On Windows, the CLI saves ordinary drive and network paths when they resolve to the same canonical directory, allowing MSBuild project imports to load the selected framework. Run `neo sdk use` again to refresh an earlier Windows selection. Reload the VS Code window after switching SDKs.
 
 - Resolve the installed `neo` executable through symbolic links before locating its adjacent SDK or runtime host. A launcher on PATH can point into an SDK installation.
 
