@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Migrate localized enum display checks to Neo.Testing.
+
 - Migrate async HTTP form checks to Neo.Testing.
 
 - Migrate Markdown rendering and front matter checks to Neo.Testing.
