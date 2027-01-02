@@ -37,6 +37,12 @@ Group existing Raven projects with `neo build --solution Collection.slnx`. This 
 
 The parcel-count sample is the reference for reviewing these conventions as the ecosystem grows. New package metadata, feeds and a possible `neo.toml` remain open design questions. The first release uses existing `raven.toml` dependency metadata. [Reference project](../../samples/cli/parcel-count/README.md)
 
+### Proposed project and solution output layout
+
+Keep final project binaries under `bin/` and put intermediate files, including generated suite projects and registrations, under `obj/`. A shared solution can opt into an `artifacts/` root with output kind and project name beneath it. Choose the root from project or solution configuration so invoking the same build from a different directory gives the same paths. This follows [.NET’s centralized artifacts layout](https://learn.microsoft.com/en-us/dotnet/core/sdk/artifacts-output).
+
+CLI 0.2.1 still uses the per-invocation suite directories described above. Before changing that default, specify where readers and CI can find completed reports, preserve explicit output overrides, and separate concurrent invocations. Test both a single project and sibling projects sharing one solution root.
+
 ## Command ownership
 
 The `neo` SDK command will own project builds and runs, native publishing, debugging, assembly inspection and other developer tools. Raven continues to evaluate and compile projects. The `neoclr` host will load a compiled application, resolve its dependencies, select an execution engine, forward arguments and return the application’s exit status. A runtime-only install should be able to do that without the project compiler or publisher.

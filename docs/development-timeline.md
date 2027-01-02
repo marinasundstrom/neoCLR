@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2027-01-02 — Project and solution output directories
+
+Robert proposed project-local `bin/` and `obj/` directories with `artifacts/` reserved for shared solution output. The assistant recommended explicit solution opt-in and identified generated suite workers and reports as the migration point in CLI 0.2.1. The [CLI design](design/neo-cli.md#proposed-project-and-solution-output-layout) records the proposal. Report placement and migration are open.
+
 ## 2027-01-02 — Use project manifests directly in the editor
 
 Robert asked whether an editor could generate hidden XML projects for convention-based applications, then clarified that TOML and MSBuild XML should be peers behind shared project infrastructure. He made TOML editing a requirement for the next SDK. Raven already had a shared evaluator. The assistant updated workspace discovery and file watching, and verified native SDK hover and cross-file navigation before a project’s first build. Robert suggested removing redundant XML projects once verified. The [SDK editor qualification](integration/README.md#qualify-the-sdk-editor) covers both a TOML-only app and Shipping, where build and suite projects still have distinct responsibilities.

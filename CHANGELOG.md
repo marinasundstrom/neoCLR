@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Documented the proposed project-local and shared solution output layout for a future CLI.
+
 - Updated the candidate SDK editor to discover Raven TOML projects. Its qualification covers an unbuilt app alongside Shipping’s mixed project layout. Removed duplicate XML projects from the Never, priority-queue, JSON contacts, parsable, interpolation and structured logging samples after running them from their TOML manifests.
 
 - Updated the standalone Neo CLI to 0.2.1 with project-name validation compatible with newer Python versions, and updated its installation guide to cover creating a project and inspecting SDK selection. The SDK remains at Preview 26. The installation guide now leads into creating a first app, with SDK selection and manifest details in their respective guides. Build applications includes runnable testing and benchmarking guides linked to their API contracts.
