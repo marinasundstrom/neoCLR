@@ -11,6 +11,7 @@
   <ItemGroup>
     <Compile Include="$(SuiteRoot)/test/**/*.rvn" Exclude="$(SuiteRoot)/test/**/bin/**;$(SuiteRoot)/test/**/obj/**;$(SuiteRoot)/test/**/artifacts/**" />
     <Compile Include="Main.rvn" Condition="Exists('Main.rvn')" />
-    <ProjectReference Include="app/App.rvnproj" />
+    <!-- The editor connects the same library project through a workspace source reference. -->
+    <ProjectReference Include="app/App.rvnproj" Condition="Exists('Main.rvn')" />
   </ItemGroup>
 </Project>

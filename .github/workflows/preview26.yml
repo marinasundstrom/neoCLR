@@ -8,7 +8,7 @@ permissions:
   contents: read
   actions: read
 env:
-  RAVEN_SHA: 0f703a6508febc192dd9601eaf5a104e20259e63
+  RAVEN_SHA: 6b3df5c51e4f19113cf78439fa42c3b7176923ee
   SEED: neoclr-preview25-osx-arm64.tar.gz
   GH_TOKEN: ${{ github.token }}
 jobs:

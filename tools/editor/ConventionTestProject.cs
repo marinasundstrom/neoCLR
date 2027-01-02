@@ -11,7 +11,7 @@ internal sealed partial class WorkspaceManager
 {
     private readonly Dictionary<ProjectId, string> _testProjects = new();
 
-    partial void FindSdkCompanionProject(Project owner, string documentPath, ref string? companion)
+    partial void FindSdkCompanionProject(Project owner, string documentPath, ref string? companion, ref string? sourceReference)
     {
         if (owner.CompilationOptions?.MetadataImportOptions is null ||
             Path.GetFileName(owner.FilePath) != "raven.toml")
@@ -50,5 +50,6 @@ internal sealed partial class WorkspaceManager
             _testProjects.Add(owner.Id, project);
         }
         companion = project;
+        sourceReference = Path.Combine(Path.GetDirectoryName(project)!, "app", "App.rvnproj");
     }
 }
