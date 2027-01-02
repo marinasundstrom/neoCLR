@@ -8,7 +8,7 @@ toc: false
 
 [Run your first Raven project](/raven/#shipping-project) with the Preview 26 SDK. You’ll write a short program, add a project manifest and launch it with `neo run`. If you need the toolchain first, [install the SDK](/try/).
 
-To start from an empty folder, [create an app with `neo init`](/raven/structuring-a-project.html#create-your-first-app). The same guide shows where to add tests and benchmarks.
+To start from an empty folder, [create an app with `neo init`](/raven/structuring-a-project.html#create-your-first-app). Then [test the application](/raven/testing.html) or [benchmark an operation](/raven/benchmarking.html).
 
 Next, [reference a library from your app](/raven/project-references.html) or [build a library of your own](/raven/build-a-library.html).
 

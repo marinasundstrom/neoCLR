@@ -43,13 +43,7 @@ neo test
 neo benchmark --category packing
 ```
 
-The app prints `3` because an order of 25 items needs three twelve-item cartons. The tests exercise the same calculation at its boundaries. A method marked with `[Test]` in `test/` is enough for discovery.
-
-```raven
-{{PARCEL_COUNT_TEST}}
-```
-
-Put methods marked with `[Benchmark]` in `benchmark/`. The CLI generates each suite's `Main`, registers the discovered methods, and invokes the appropriate framework runner. `neo test` reports three passes for this sample. `neo benchmark` prints an engine-specific summary and the path to its JSON report. Use `--interpreter` on either command to select the interpreter.
+The app prints `3` for twenty-five items, the test suite reports three passes, and the benchmark prints a timing summary and the path to its JSON report. See [Test a Raven application](testing.md) or [Benchmark a Raven application](benchmarking.md) to write and run your own cases.
 
 ## Choose a manifest and output location
 

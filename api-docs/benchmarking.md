@@ -1,8 +1,10 @@
-# Raven benchmark helpers
+# Neo.Benchmarking contracts
+
+<a id="raven-benchmark-helpers"></a>
 
 <a id="raven-benchmark-helpers-development"></a>
 
-The [Neo.Benchmarking API](/docs/api/Neo/Benchmarking/) provides benchmark attributes and the worker suite. Reference the `Neo.Benchmarking` project under `extensions/Neo.Benchmarking/src` or include its Raven sources. The host runner launches workers on the selected engines.
+For a first benchmark, follow [Benchmark a Raven application](/raven/benchmarking.html). This page covers attributes, worker execution and measurement. [Browse the Neo.Benchmarking API](/docs/api/Neo/Benchmarking/).
 
 ## Attributes
 

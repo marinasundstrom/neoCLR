@@ -18,6 +18,10 @@
       href: raven/neo-cli.md
     - name: "Structuring a project"
       href: raven/structuring-a-project.md
+    - name: "Test a Raven application"
+      href: raven/testing.md
+    - name: "Benchmark a Raven application"
+      href: raven/benchmarking.md
     - name: "The raven.toml project format"
       href: raven/toml-projects.md
     - name: "Create a Raven app and reference libraries"
@@ -242,9 +246,9 @@
           href: docs/stack-trace.md
         - name: "Stopwatch"
           href: docs/stopwatch.md
-        - name: "Testing"
+        - name: "Testing contracts"
           href: docs/testing.md
-        - name: "Benchmarking"
+        - name: "Benchmarking contracts"
           href: docs/benchmarking.md
 - name: Platform foundations
   items:

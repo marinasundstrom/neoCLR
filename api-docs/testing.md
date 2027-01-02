@@ -1,8 +1,10 @@
-# Raven testing helpers
+# Neo.Testing contracts
+
+<a id="raven-testing-helpers"></a>
 
 <a id="raven-testing-helpers-development"></a>
 
-The [Neo.Testing API](/docs/api/Neo/Testing/) provides assertions, serial test execution and reports. Reference the `Neo.Testing` project under `extensions/Neo.Testing/src` or include its Raven sources in your test project. The compiler source generator is a separate host dependency.
+For a first test, follow [Test a Raven application](/raven/testing.html). This page covers discovery, assertions, execution and reporting. [Browse the Neo.Testing API](/docs/api/Neo/Testing/).
 
 ## TestAttribute
 
@@ -62,16 +64,7 @@ or probe for dependencies. Unsupported signatures, missing dependencies, duplica
 IDs and an empty discovered set fail with exit code 2. Failure diagnostics identify
 the declaration when its signature is available.
 
-Supported tests are public/internal, nongeneric module functions
-returning exactly `System.Result<System.Void, Neo.Testing.TestFailure>` from the
-selected runtime/test catalogs. Other attributed declarations fail rather than
-being ignored. Development discovery accepts Unicode and spaced function names,
-including Raven backtick identifiers. Generated references quote namespace
-components and the complete function name separately, so a period in a function
-name is preserved. This requires the unreleased backtick-capable Raven compiler;
-Preview 18's compiler predates that syntax. neoCLR metadata already carries these
-names; this is a source-adapter change. Class fixtures and async tests remain gaps.
-Parameterized tests require data attributes.
+Discovered tests are public or internal, nongeneric module functions. Synchronous cases return `Result<unit, TestFailure>` and asynchronous cases return `Task<Result<unit, TestFailure>>`. Unsupported declarations produce a diagnostic. Generated references preserve Unicode and backtick names, including periods in a function name. Parameterized tests require data attributes.
 
 `scripts/discover-runtime-tests.py` compiles an inspection artifact and generates
 `RegisterDiscoveredTests(suite: TestSuite)` plus `tests.json`. Include its output via
