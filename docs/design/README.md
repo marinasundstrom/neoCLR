@@ -1,45 +1,53 @@
-# Design and direction
+# Design principles and API guidelines
 
-[Current thematic tracking](../platform-roadmap.md#theme-trackers) owns status and next work; the documents below provide contracts, research and evidence.
+Start with the [API design guide](../api-design.md) when changing a public contract. Use the [platform roadmap](../platform-roadmap.md) to decide when to take up a change.
 
+## Principles for new work
 
-[Documentation index](../README.md)
+- Start from the .NET or CLR behavior a caller already knows. For a deliberate difference, document the caller benefit, costs and evidence. See [API policy](../api-policy.md) and [design research](../design-research.md).
+- Choose the result a caller can act on. The guide covers [recoverable failures and terminal faults](../api-design.md#choosing-the-outcome) and [how to design an error type](../api-design.md#designing-the-error-type).
+- Keep similar operations consistent across the library. Consult the guidance on [constructors and factories](../api-design.md#choosing-a-constructor-or-factory), [interfaces and parameter capabilities](../api-design.md#designing-an-interface), and [Raven conventions](../raven-conventions.md).
 
-These are maintained design discussions and decisions; individual pages state implementation status.
-See the [original proposals](../proposals/README.md) for the supplied source material.
+## Settled decisions and their contracts
+
+| Decision | Where to check the behavior |
+| --- | --- |
+| An assembly can contain multiple declaration modules. | [Declaration modules](../declaration-modules.md) |
+| Project commands belong to the Neo CLI. | [Command ownership and migration](neo-cli.md) and [build, run and publish commands](../jit-execution.md#build-run-and-publish) |
+| The website separates application guides, API contracts and proposals. | [Website structure and editorial guidelines](feature-pages.md) |
+
+## Open proposals
+
+The [original proposals](../proposals/README.md) preserve the author’s inputs. For a design with implemented and exploratory parts, check the status of the specific feature:
+
+- [Package distribution and restore](package-system.md) distinguishes today’s SDK dependency lookup from proposed package archives, version ranges and registry support.
+- [A Neo target framework and project builder](neo-cli.md#exploring-a-neo-target-framework) explores future build tooling beyond the existing CLI commands.
+- [Signals and reactive streams](signals-and-reactive-streams.md) proposes subscription APIs over structural callbacks.
+
+<details>
+<summary>Design studies by topic</summary>
+
+These notes record implementation choices, comparisons and remaining questions. Each page gives the scope of its findings.
 
 - [ARM64 JIT/AOT and mode-independent hot reload investigation](../native-execution-investigation.md)
-- [Platform roadmap: themed milestones and sample products](../platform-roadmap.md)
-- [HTTP application POC: first milestone details](../http-poc-roadmap.md)
-- [Neo CLI proposal and migration from Preview 25](neo-cli.md)
-- [neoCLR package system and local restore milestone](package-system.md)
 - [Child process API proposal](process-api.md)
-- [Runtime library API design](../api-design.md)
-- [Familiar concepts, deliberate platform contracts](../api-policy.md)
 - [Assembler expressiveness](../assembler-design.md)
 - [Asynchronous API design questions](../async-api-design.md)
-- [Signals and reactive streams proposal](signals-and-reactive-streams.md): structural callbacks, signature-projected publishing, argument packs and subscription lifetimes without event metadata.
-- [Generic function method signatures](generic-function-methods.md): Raven/compiler investigation, function-type method metadata, argument representation and generic materialization.
+- [Generic function method signatures](generic-function-methods.md)
 - [Compiler-generated async feasibility](../async-state-machine-assessment.md)
 - [Compatibility and innovation strategy](../compatibility-strategy.md)
 - [Date and time API direction](../date-time-design.md)
-- [Research and decisions: improving the .NET platform and CLR](../design-research.md)
 - [File-system capability proposal](../filesystem-design.md)
 - [Assembly syntax and CLI format direction](../format-direction.md)
 - [Globalization API proposal](../globalization-design.md)
 - [Introspection, RuntimeContext, Reflection and Emit](../introspection-design.md)
 - [Managed heap strategy](../managed-heap-strategy.md)
-- [Preview 1](../mvp.md)
-- [Platform backlog](../platform-backlog.md)
 - [neoCLR direction: familiar foundations, selective changes](../platform-direction.md)
-- [Reference and value defaults: a bounded architecture evaluation](../reference-defaults-evaluation.md)
 - [Reflection as an inheritance and interface consumer](../reflection-hierarchy-plan.md)
 - [Introspection and reflection: planned contract review](../reflection-model-review.md)
-- [Direction and migration](../roadmap.md)
-- [Runtime groundwork review](../runtime-groundwork-review.md)
 - [Stream API proposal](../stream-design.md)
 - [Designing types and APIs for NeoCLR and Neo](../type-design.md)
 
-- [Next-preview feature pages](feature-pages.md): planned API walkthroughs, tested samples and evaluator feedback.
+</details>
 
-- [Modules as namespaces: initial assessment](module-system-assessment.md) — exploratory ownership and compatibility review.
+[Contributor documentation](../README.md) · [Earlier design milestones and assessments](../history/README.md#earlier-design-milestones-and-assessments)

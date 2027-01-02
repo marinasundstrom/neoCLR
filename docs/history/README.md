@@ -52,3 +52,9 @@ Neo was an experimental source language that lowered to neoIL. For current appli
 - Types and construction — [Neo classes, construction and default values](../classes-and-defaults.md), [Generic source records](../generic-source-records.md), [Public library constructors in Neo](../neo-library-constructors.md), [Interfaces in Neo](../neo-interfaces.md).
 - Unions and matching — [Neo union declarations](../neo-unions.md), [Generic source union carriers](../generic-source-unions.md), [Union case imports](../neo-case-imports.md), [Conditional union bindings in Neo](../conditional-patterns.md), [Constructing Result in Neo](../result-construction.md).
 - References and mutation — [Ordinary and output references in Neo](../neo-outputs.md), [Reference values and assignment in Neo](../reference-assignment.md), [Preliminary managed-reference identity](../reference-identity.md), [Binding immutability and readonly managed references](../mutability.md).
+
+## Earlier design milestones and assessments
+
+- [Preview 1 scope](../mvp.md), [HTTP proof-of-concept roadmap](../http-poc-roadmap.md), [platform backlog](../platform-backlog.md) and [migration roadmap](../roadmap.md). The [platform roadmap](../platform-roadmap.md) now sets priorities.
+- [Runtime groundwork review](../runtime-groundwork-review.md) and [reference and value defaults evaluation](../reference-defaults-evaluation.md) record earlier alternatives and the decisions that followed.
+- [Modules as namespaces assessment](../design/module-system-assessment.md) records the proposal that preceded the [declaration-module contract](../declaration-modules.md).
