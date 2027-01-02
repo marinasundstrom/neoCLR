@@ -10,6 +10,7 @@ const USAGE: &str = "Usage:
   neo --version
   neo init [--name <project-name>] [--version <project-version>] [--tests] [--interactive]
   neo sdk info
+  neo sdk doctor
   neo sdk use <directory>
   neo self update [--version X.Y.Z]
   neo test | benchmark [--project <directory>] [--help]
@@ -176,6 +177,22 @@ fn run(version: &str) -> Result<i32, String> {
     }
     if first == "sdk" {
         let action = args.next();
+        if action.as_deref() == Some(std::ffi::OsStr::new("doctor")) {
+            if args.next().is_some() {
+                return Err("Usage: neo sdk doctor".into());
+            }
+            println!("neo {version}");
+            let (root, reason) = resolve_sdk(explicit_sdk).map_err(|error| {
+                format!("{error}\nCheck NeoClrBundleRoot or run neo --sdk <directory> sdk doctor.")
+            })?;
+            println!("SDK root: {}", root.display());
+            println!("Selected by: {reason}");
+            let mut command = python();
+            command.arg("-c").arg(include_str!("doctor.py")).arg(root);
+            return invoke(command).map_err(|e| {
+                format!("Cannot start Python for SDK checks. Install Python 3.9 or later: {e}")
+            });
+        }
         if action.as_deref() == Some(std::ffi::OsStr::new("info")) {
             if args.next().is_some() {
                 return Err("Usage: neo sdk info".into());
@@ -189,7 +206,9 @@ fn run(version: &str) -> Result<i32, String> {
             return Ok(0);
         }
         if action.as_deref() != Some(std::ffi::OsStr::new("use")) {
-            return Err("Usage: neo sdk info | neo sdk use <sdk-directory>".into());
+            return Err(
+                "Usage: neo sdk info | neo sdk doctor | neo sdk use <sdk-directory>".into(),
+            );
         }
         let path = config_path()?;
         let root = checked_sdk(PathBuf::from(args.next().ok_or("Expected SDK directory")?))?;

@@ -51,6 +51,17 @@ Run `neo sdk info` to see the selected SDK directory and the selection rule. Aft
 
 From here, [run the bundled Echo sample](../try/#run) or [create your own app with `neo init`](structuring-a-project.md#create-your-first-app).
 
+## Check your installation
+
+With the development CLI, run `neo sdk doctor` after installing an SDK or switching versions. It shows which SDK was selected and checks that the host and compiler start, that Python and a .NET SDK are available, and that the class library files are present.
+
+```sh
+neo sdk doctor
+neo --sdk /path/to/sdk sdk doctor
+```
+
+The second command checks another installation without changing your selection. A failed check returns a nonzero exit code. If a warning says a file differs from the release manifest and you did not replace it yourself, reinstall from the release archive.
+
 ## Update the CLI
 
 ```sh

@@ -8,6 +8,12 @@ The CLI has its own version and can run outside the SDK directory. To build it f
 
 `neo self update` installs the latest stable standalone CLI release. Use `neo self update --version 0.1.0` for an exact release once published. The command finds published GitHub releases tagged `neo-cli-vX.Y.Z`, checks the platform binary's SHA-256 digest and version and switches a per-user launcher. Put the printed bin directory first on PATH once. Both the launcher and the SDK selection live under `~/.neo`, overridable with `NEO_CLI_HOME`. For an offline installation, supply a trusted release directory containing the binary and `SHA256SUMS` using `--from-dir` together with `--version`. The release workflow builds macOS ARM64, Linux x64 and Windows x64 binaries when a maintainer pushes a matching CLI version tag. SDK and CLI releases have independent version numbers. Independent tool installation also has a precedent in the .NET tooling. [GitHub release metadata](https://docs.github.com/en/rest/releases/releases) · [.NET tool updates](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-tool-update)
 
+### Check an installation
+
+`neo sdk doctor` uses the same resolution order as `neo sdk info`. It runs the selected host with `--help`, lists .NET SDKs and starts the bundled compiler with `--version`. Each probe has a 15-second timeout. It checks the Raven build files, native metadata adapter, framework catalog, listed assemblies and runtime image. A failed check exits nonzero. The command does not compile a project or check native publishing prerequisites.
+
+The manifest check compares SHA-256 values for the host, compiler driver, Raven neoCLR adapter and library catalog when listed. A mismatch is a warning because development bundles can replace these files. Release qualification still requires verifying the complete artifact against the published checksums.
+
 ### Create an application
 
 From your project directory, run `neo init` and then `neo run`. The development CLI creates `raven.toml` and `src/Main.rvn`. The directory name becomes the assembly name. Use `--name Trip` to choose another name and `--version 1.0.0` to override the initial project version of `0.1.0`.
