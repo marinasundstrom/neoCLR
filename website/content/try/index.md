@@ -1,6 +1,6 @@
 # Install neoCLR
 
-Use the Preview 25 SDK to compile a Raven application and run it with the JIT or interpreter. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) for the Raven compiler. Compiled applications run on neoCLR.
+Use the Preview 26 SDK to compile a Raven application and run it with the JIT or interpreter. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) for the Raven compiler. Compiled applications run on neoCLR.
 
 <a id="install"></a>
 
@@ -8,11 +8,11 @@ Use the Preview 25 SDK to compile a Raven application and run it with the JIT or
 
 | Platform | Download | Extracted directory |
 | --- | --- | --- |
-| macOS on Apple silicon | [macOS ARM64 SDK](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.25/neoclr-preview25-osx-arm64.tar.gz) | `neoclr-native-build-kit` |
-| GNU/Linux x64 (glibc) | [Linux x64 SDK](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.25/neoclr-preview25-linux-x64.tar.gz) | `neoclr-linux-x64` |
-| Windows x64 | [Windows x64 SDK](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.25/neoclr-preview25-win-x64.tar.gz) | `neoclr-win-x64` |
+| macOS on Apple silicon | [macOS ARM64 SDK](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.26/neoclr-preview26-osx-arm64.tar.gz) | `neoclr-native-build-kit` |
+| GNU/Linux x64 (glibc) | [Linux x64 SDK](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.26/neoclr-preview26-linux-x64.tar.gz) | `neoclr-linux-x64` |
+| Windows x64 | [Windows x64 SDK](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.26/neoclr-preview26-win-x64.tar.gz) | `neoclr-win-x64` |
 
-Extract the archive into a new directory. You can verify your download against the [SHA-256 checksums](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.25/SHA256SUMS).
+Extract the archive into a new directory. You can verify your download against the [SHA-256 checksums](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.26/SHA256SUMS).
 
 <a id="project"></a>
 <a id="development"></a>
@@ -43,46 +43,30 @@ $env:Path = "$env:NeoClrBundleRoot/bin;$env:NeoClrBundleRoot/sdk/bin;$env:Path"
 <a id="run"></a>
 <a id="run-your-first-program"></a>
 
-## Run Echo with Preview 25
+## Run Echo with Preview 26
 
-From the same directory, compile the bundled Echo project, then pass two arguments after `--`:
+From the extracted directory, open the bundled Echo project and pass two arguments to it:
 
 ```sh
-rvnc neoclr --project samples/cli-arguments/Echo.rvnproj --no-build-references
-neoclr run samples/cli-arguments/bin/neoclr/Echo.dll -- "two words" café
+cd samples/cli-arguments
+neo run -- "two words" café
 ```
 
-The JIT runs the application and prints:
+Echo prints one argument per line:
 
 ```text
 two words
 café
 ```
 
-To start your own project, follow [Use a library in a Raven application](../raven/project-references.md).
-
-Add `--interpreter` immediately after `run` to run the same assembly with the interpreter. The macOS kit also supports [publishing a native console executable](/features/native-compilation/#build-once-then-run-or-publish).
-
-## Start a development SDK project
-
-Put the SDK's `bin` directory on your path. Follow [Create a project with raven.toml](/raven/#shipping-project) to run Shipping and see `201`. The `neo` command finds the compiler and libraries in its own SDK.
-
-## Run Echo with the development SDK
-
-If you have the development SDK’s `bin` directory on your path, open the bundled `samples/cli-arguments` directory. Run the project and pass two arguments to Echo:
-
-```sh
-neo run -- "two words" café
-```
-
-Echo prints `two words` and `café` on separate lines. To build once and run the compiled application again with a different argument:
+Run `neo run --interpreter -- "two words" café` to check the same program with the interpreter. To build once and run the compiled application again:
 
 ```sh
 neo build
 neo bin/neoclr/Echo.dll -- encore
 ```
 
-This time Echo prints `encore`. For an app with dependencies, see [Create a Raven app and reference libraries](../raven/project-references.md).
+To distribute Echo as a native executable, follow [Build once, then run or publish](/features/native-compilation/#build-once-then-run-or-publish). To start your own project, follow [Use a library in a Raven application](../raven/project-references.md).
 
 <a id="explore"></a>
 <a id="limits"></a>
@@ -91,6 +75,6 @@ This time Echo prints `encore`. For an app with dependencies, see [Create a Rave
 
 ## Try a web application
 
-All three SDKs include the PostgreSQL provider. The [Shipping sample](https://github.com/marinasundstrom/neoCLR/tree/v0.1.0-preview.25/samples/web/shipping#run-with-docker-compose) pins the Preview 24 Linux x64 SDK in its Docker Compose example. Request a quote for a 2.5 kg parcel to Sweden to see **SEK 120.00**.
+All three SDKs include the PostgreSQL provider. The [Shipping sample](https://github.com/marinasundstrom/neoCLR/tree/v0.1.0-preview.26/samples/web/shipping#run-with-docker-compose) pins the Preview 24 Linux x64 SDK in its Docker Compose example. Request a quote for a 2.5 kg parcel to Sweden to see **SEK 120.00**.
 
-[Learn Raven →](../raven/) · [Preview 25 release notes](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.25)
+[Learn Raven →](../raven/) · [Preview 26 release notes](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.26)

@@ -1,6 +1,6 @@
 # Build a neoCLR project with raven.toml
 
-The development SDK looks for `raven.toml` when you run `neo build` or `neo run`. A small application needs just the manifest and a Raven source file. Create a directory named `Shipping` and save both files there.
+The SDK looks for `raven.toml` when you run `neo build` or `neo run`. A small application needs just the manifest and a Raven source file. Create a directory named `Shipping` and save both files there.
 
 **raven.toml**
 
@@ -14,7 +14,7 @@ The development SDK looks for `raven.toml` when you run `neo build` or `neo run`
 {{SHIPPING_PROGRAM}}
 ```
 
-With the development SDK's `bin` directory on your path, run these commands from `Shipping`.
+With the SDK's `bin` directory on your path, run these commands from `Shipping`.
 
 ```sh
 neo build
@@ -48,4 +48,4 @@ See [Build a Raven library](build-a-library.md) for a complete library and consu
 | Contains several XML projects and no `raven.toml` | Supply a path with `--project`. |
 | `neo run --project ../Echo/Echo.rvnproj` | The specified project. The same override works with `neo build`. |
 
-TOML and XML projects use the same neoCLR SDK resolver. The published Preview 25 bundle uses the [Preview 25 build and run instructions](../try/#run).
+TOML and XML projects use the same neoCLR SDK resolver. See [Run Echo](../try/#run) for an example from the SDK.

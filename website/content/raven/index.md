@@ -13,7 +13,7 @@ APIs below, use the [neoCLR bundle](../try/).
 
 ## Create a project with raven.toml
 
-With the development SDK's `bin` directory on your path, create a directory
+With the SDK's `bin` directory on your path, create a directory
 called `Shipping`. Save these two files inside it. In `raven.toml`, the
 dependency pins the Neo.Web module in the SDK. Quote its dotted name so TOML
 reads it as one key.
@@ -45,7 +45,7 @@ an error at its own path.
 
 See the [raven.toml project format](toml-projects.md) for field meanings and project selection. Next, [reference a local library](project-references.md) or
 [serve an HTTP request with Neo Web](../features/neo-web/). For the published
-Preview 25 SDK, follow [Run Echo with Preview 25](../try/#run).
+Preview 26 SDK, follow [Run Echo](../try/#run).
 
 <a id="try"></a>
 

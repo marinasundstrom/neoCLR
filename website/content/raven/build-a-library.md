@@ -1,6 +1,6 @@
 # Build a Raven library
 
-Package a public Raven type in `ParcelTools.dll` so another app can call it. These commands use the development SDK. The [Preview 25 workflow](../try/#run) uses XML projects.
+Package a public Raven type in `ParcelTools.dll` so another app can call it. Use the [Preview 26 SDK](../try/#install) for this example.
 
 ## Write the library
 
@@ -16,7 +16,7 @@ public class Weights {
 
 ## Build the DLL
 
-Save `raven.toml` beside `Weights.rvn`. The development SDK uses `type = "library"` to build a reusable assembly.
+Save `raven.toml` beside `Weights.rvn`. The SDK uses `type = "library"` to build a reusable assembly.
 
 ```toml
 [project]

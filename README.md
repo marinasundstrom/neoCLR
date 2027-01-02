@@ -1,7 +1,7 @@
 # neoCLR
 
 [![CI](https://github.com/marinasundstrom/neoCLR/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/marinasundstrom/neoCLR/actions/workflows/ci.yml)
-[![Preview 25](https://img.shields.io/badge/release-v0.1.0--preview.25-blue)](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.25)
+[![Preview 26](https://img.shields.io/badge/release-v0.1.0--preview.26-blue)](https://github.com/marinasundstrom/neoCLR/releases/tag/v0.1.0-preview.26)
 [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Rust 1.85+](https://img.shields.io/badge/Rust-1.85%2B-orange)](Cargo.toml)
 
@@ -16,7 +16,7 @@ and workloads intended later. See the [product direction](docs/platform-directio
 
 With the development SDK on your path, run `neo run` in [Shipping](samples/shipping-manifest/) to build from `raven.toml` and print `201`. For application arguments, run `neo run -- "hello world"` in the [Echo sample](samples/cli-arguments/README.md) to build the project and print `hello world`. Use `neo build` to build on its own and `neo bin/neoclr/Echo.dll` to launch the compiled app.
 
-In the Preview 25 macOS ARM64, Linux x64 and Windows x64 SDKs, `neoclr run app.dll` starts the [JIT](docs/jit-execution.md). It verifies the load set and prepares application methods on demand. Use `neoclr run --interpreter app.dll` for standalone interpretation or `--execution closed-jit` for the native closed-image backend. Windows x64 retains its previous native host as an explicit compatibility option. Use `neoclr publish -r osx-arm64 app.dll` for native publication. Raven owns the managed build. Pass application arguments after `--` with either run mode.
+In the Preview 26 macOS ARM64, Linux x64 and Windows x64 SDKs, `neoclr run app.dll` starts the [JIT](docs/jit-execution.md). It verifies the load set and prepares application methods on demand. Use `neoclr run --interpreter app.dll` for standalone interpretation or `--execution closed-jit` for the native closed-image backend. Windows x64 retains its previous native host as an explicit compatibility option. Use `neo publish -r <RID> app.dll` to compile a native executable on its target platform. Select `--profile http` for a supported HTTP server. Raven owns the managed build. Pass application arguments after `--` with either run mode.
 
 neoCLR is a managed, type-safe virtual machine with garbage-collected heap storage.
 The current Raven target follows familiar CLR value/reference type categories:
@@ -583,7 +583,7 @@ publication. The **Project website** workflow publishes only when manually run o
 
 ## Raven applications and editor tools
 
-Use `.rvn` source files beside `raven.toml` in the development SDK. Preview 25 uses the supplied `.rvnproj` projects. The matching experimental SDK,
+Use `.rvn` source files beside `raven.toml` in Preview 26. Preview 25 uses the supplied `.rvnproj` projects. The matching experimental SDK,
 compiler bridge, reference assembly and runtime library must be used together.
 Follow [the MSBuild guide](docs/raven-msbuild.md) or
 [the local installation record](docs/local-sdk-snapshot.md). In VS Code, use the

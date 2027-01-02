@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
-- Pinned the Preview 26 compiler to parity-qualified Raven main at `60f83073`. The candidate builds Raven.Core with that compiler and checks the MoneyRates sample independently with the extracted SDK and an explicit two-billion-instruction budget for decimal arithmetic. Echo and short Shipping qualifications retain their default limits.
+- Pinned the Preview 26 compiler to parity-qualified Raven main at `60f83073`. The candidate builds Raven.Core with that compiler and checks the MoneyRates sample independently with the extracted SDK and an explicit two-billion-instruction budget for decimal arithmetic. Echo and short Shipping qualifications retain their default limits. Published the three checked SDKs and updated the installation guide.
 
 ### 2027-01-01
 
@@ -310,6 +310,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 - Added revision-pinned declaration lines and individual overload links to the native API reference using Raven’s compiler-generated documentation maps.
 
 - Restored GitHub declaration-file links in the API reference, including the Neo.Web `WebApplication` type and its members. The publisher now indexes the Neo.Web and Neo.Options source directories.
+
+## 0.1.0-preview.26 — 2027-01-02
+
+- Added native HTTP publishing on macOS ARM64, Linux x64 and Windows x64, with paced collection and the native services used by Shipping. The SDK CLI supports Raven projects and compiled assemblies. All three archives passed clean-install Echo, dependency relocation and concurrent PostgreSQL quote checks. [Release notes and benchmarks](docs/preview-26-release-notes.md)
 
 ## 0.1.0-preview.22 — 2026-12-28
 

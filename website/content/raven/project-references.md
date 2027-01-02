@@ -1,6 +1,6 @@
 # Create a Raven app and reference libraries
 
-Use the Raven compiler to build a console app that converts 36 km/h to metres per second. It uses Neo Units from the installed SDK. The commands below use the development SDK. For the published SDK, see the [Preview 25 XML project instructions](../try/#run).
+Use the Raven compiler to build a console app that converts 36 km/h to metres per second. It uses Neo Units from the installed SDK. Follow the [installation guide](../try/#install) to set up Preview 26.
 
 ## Create the app
 
@@ -16,7 +16,7 @@ func Main() {
 }
 ```
 
-Beside it, create a [`raven.toml` manifest](toml-projects.md) for the development SDK.
+Beside it, create a [`raven.toml` manifest](toml-projects.md) for the SDK.
 
 ```toml
 [project]

@@ -12,11 +12,11 @@
 | Check the assembly against the interpreter | Interpreter | The neoCLR host executes the instructions directly. |
 | Distribute a supported app as a native executable | Native compilation | The executable contains the selected application code and runtime services and uses the target’s system libraries. |
 
-> **Preview availability** — The native project examples use the matching development build kit. JIT bundles select JIT by default.
+Preview 26 includes native console and HTTP publishing on macOS ARM64, GNU/Linux x64 and Windows x64. Publish on the target operating system with its native build tools installed.
 
 ## Build once, then run or publish
 
-The Echo sample prints its command-line arguments. With a current development SDK, Raven builds the managed executable. Use the path printed by the compiler in the following commands. [Echo source and project](https://github.com/marinasundstrom/neoCLR/tree/main/samples/cli-arguments)
+The Echo sample prints its command-line arguments. Raven builds the managed executable. Use the path printed by the compiler in the following commands. [Echo source and project](https://github.com/marinasundstrom/neoCLR/tree/main/samples/cli-arguments)
 
 ```sh
 neo build
@@ -35,16 +35,14 @@ neo publish -r osx-arm64 bin/neoclr/Echo.dll
 bin/neoclr/publish/osx-arm64/Echo "hello world" café
 ```
 
-Echo prints the same two lines when run as a native executable. With the Preview 25 macOS kit, use `neoclr publish` with the same arguments. Existing scripts can also use that spelling with the development SDK.
-
-With an x64 development SDK that supports native compilation, publish the same assembly on GNU/Linux with `neoclr publish -r linux-x64 bin/neoclr/Echo.dll` or in a Windows x64 MSVC developer shell with `neoclr publish -r win-x64 bin/neoclr/Echo.dll`. Run `Echo` or `Echo.exe` from the corresponding `publish/<RID>` directory. Use `-o <directory>` to choose another destination. The published Preview 25 x64 SDKs provide JIT and interpreter execution.
+Echo prints the same two lines as a native executable. On GNU/Linux x64 use `neo publish -r linux-x64 bin/neoclr/Echo.dll`. On Windows use `neo publish -r win-x64 bin/neoclr/Echo.dll` in an x64 MSVC developer shell. Each command writes the executable under `publish/<RID>` beside the assembly. Use `-o <directory>` to choose another destination. Existing scripts can continue to use `neoclr publish`.
 [Build kit instructions and Windows workflow](https://github.com/marinasundstrom/neoCLR/blob/main/docs/native-poc-bundle.md)
 
 For a long development session, `neoclr App.dll --instructions 500000000` raises the JIT instruction budget. The default is 100 million instructions shared by the whole application invocation. A published native service has no VM instruction budget.
 
 ## Keep application code asynchronous
 
-Choose the HTTP profile for a server that needs sockets and a task pump. On macOS ARM64, Linux x64 and Windows x64, the development SDK publishes HTTP applications with paced garbage collection. The runtime spaces out collections during request handling and can collect sooner when an allocation needs space.
+Choose the HTTP profile for a server that needs sockets and a task pump. On macOS ARM64, Linux x64 and Windows x64, the SDK publishes HTTP applications with paced garbage collection. The runtime spaces out collections during request handling and can collect sooner when an allocation needs space.
 The console profile used for the greeting supports synchronous console entry.
 The HTTP sample can use an ordinary async entry point:
 
@@ -99,8 +97,8 @@ In a current macOS ARM64 development bundle, run `neoclr app.dll` to start the J
 | Build host | Console app | HTTP service |
 | --- | --- | --- |
 | macOS ARM64 | Console profile in the kit | HTTP profile in the kit |
-| GNU/Linux x64 (glibc) | Echo in the development SDK with a C compiler and GNU binutils | Neo Web greeting with the HTTP-enabled development SDK |
-| Windows x64 | Echo in the development SDK with MSVC | Neo Web greeting and PostgreSQL Shipping quotes with the HTTP-enabled development SDK and MSVC |
+| GNU/Linux x64 (glibc) | Echo in the SDK with a C compiler and GNU binutils | Neo Web greeting with the SDK |
+| Windows x64 | Echo in the SDK with MSVC | Neo Web greeting and PostgreSQL Shipping quotes with the SDK and MSVC |
 
 Windows ARM64 has not been
 verified. Before deploying a server, check the profile for the services you
