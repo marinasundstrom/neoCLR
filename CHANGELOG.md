@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Adopt the conventional source, test and benchmark layout for Neo.UI and its canvas sample. Build the Skia backend with its Neo.UI library reference and run discovered UI tests and a pointer bounds benchmark with the standalone CLI.
+
 - Build the Raven VS Code extension and native-metadata language server from the SDK compiler revision for all three SDK packages. Pass the qualified compiler path when building editor macros on a fresh checkout. The server discovers the installed framework on PATH when no explicit bundle root is set. The x64 candidate workflow checks Shipping hover with the packaged extension on Linux and Windows and can repeat the checks against the same candidate archives.
 
 - Document the XML project requirement for VS Code, distinguish logical Raven modules from deployable assemblies and show Shipping as a project-layout example.

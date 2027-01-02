@@ -5,10 +5,10 @@ import subprocess
 
 
 def measure(build, compiler, compile_raven, run, engine_dir, runtime_context, model):
-    bench = Path("render-benchmark")
-    backend = Path("../../extensions/Neo.UI.Skia")
+    bench = Path("benchmark/render")
+    backend = Path("../../extensions/Neo.UI.Skia/src")
     # Keep both loops identical. Only bind the drawing context to the direct ABI.
-    source = Path("SunDrawing.rvn").read_text()
+    source = Path("src/SunDrawing.rvn").read_text()
     direct = build / "DirectBoard.g.rvn"
     direct.write_text(source.replace("import Neo.UI.*", "import Bench.Direct.*", 1)
                       .replace("func PaintBoard(", "alias DrawingContext = long\n\nfunc DirectBoard(", 1))
@@ -29,8 +29,8 @@ def measure(build, compiler, compile_raven, run, engine_dir, runtime_context, mo
     native = build / "render-cost"
     run("Offscreen AOT executable", ["clang++", "-std=c++17", "-O2", "-I", build, bench / "main.cpp",
         obj, build / "imports.o", library, "-Wl,-rpath,@executable_path", "-o", native])
-    managed = compile_raven("RenderCostManaged", [*common, *model, "Scene.rvn", "MainWindow.xaml.rvn",
-        build / "MainWindow.g.rvn", "SunDrawing.rvn", backend / "SkiaDrawingContext.rvn", bench / "Managed.rvn", bench / "ManagedMain.rvn"])
+    managed = compile_raven("RenderCostManaged", [*common, *model, "src/Scene.rvn", "src/MainWindow.xaml.rvn",
+        build / "MainWindow.g.rvn", "src/SunDrawing.rvn", backend / "SkiaDrawingContext.rvn", bench / "Managed.rvn", bench / "ManagedMain.rvn"])
     cli = [engine_dir / "neoclr", "run", managed, *runtime_context]
     commands = {"aot": [native], "jit": [*cli, "--execution", "jit", "--jit-compiler", codegen],
                 "interpreter": [*cli, "--execution", "interpreter", "--instructions", "100000000"]}

@@ -187,9 +187,3 @@ func `Render dispatches in local coordinates and reads the current fill`() -> Re
     node.Render(context)
     return Assert.True(context.Color == (uint)0x80eeddcc, "second render reads changed fill")
 }
-
-func Main(arguments: string[]) -> int {
-    let suite = TestSuite()
-    RegisterDiscoveredTests(suite)
-    return TestRunner.Run(suite, arguments)
-}

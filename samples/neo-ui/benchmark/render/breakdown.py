@@ -5,9 +5,9 @@ import subprocess
 
 
 def measure_layers(build, compile_raven, run, engine_dir, runtime_context, model):
-    bench = Path("render-benchmark")
-    backend = Path("../../extensions/Neo.UI.Skia")
-    source = Path("SunDrawing.rvn").read_text().replace("-> unit {", "-> unit {\n    if model < 0 { return }", 1)
+    bench = Path("benchmark/render")
+    backend = Path("../../extensions/Neo.UI.Skia/src")
+    source = Path("src/SunDrawing.rvn").read_text().replace("-> unit {", "-> unit {\n    if model < 0 { return }", 1)
     variants = []
     for name, receiver, rect, ellipse in [
         ("DirectBoard", "long", "FillRectangle(context, ", "FillEllipse(context, "),
@@ -37,7 +37,7 @@ def measure_layers(build, compile_raven, run, engine_dir, runtime_context, model
         build / "libNeoSkiaRaster.dylib", "-Wl,-install_name,@rpath/libRenderBench.dylib",
         "-Wl,-rpath,@loader_path", "-o", build / "libRenderBench.dylib"])
     assembly = compile_raven("RenderLayers", [*model, build / "Geometry.g.rvn", build / "MainWindow.g.rvn",
-        "MainWindow.xaml.rvn", "Scene.rvn", backend / "ContextBackend.rvn", receiver, bench / "Direct.rvn",
+        "src/MainWindow.xaml.rvn", "src/Scene.rvn", backend / "ContextBackend.rvn", receiver, bench / "Direct.rvn",
         bench / "Batch.rvn", bench / "Managed.rvn", *variants, bench / "Breakdown.rvn"])
     columns = ["engine", "launch", "block", "direct", "token", "concrete", "virtual", "helper", "full",
                "empty_direct", "empty_full", "empty_token", "empty_concrete"]

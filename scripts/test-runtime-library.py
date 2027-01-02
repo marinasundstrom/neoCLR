@@ -678,7 +678,7 @@ def main():
               *[p for name in TEST_PROJECTS for p in suite_directory(name).rglob('*')
                 if p.suffix in ('.rvn', '.rvnproj') and not {'bin', 'obj'}.intersection(p.parts)],
               *sorted((ROOT / 'tools/testing/Neo.Testing').rglob('*.rvn')),
-              *sorted((ROOT / 'extensions/Neo.UI').glob('*.rvn')),
+              *sorted((ROOT / 'extensions/Neo.UI/src').glob('*.rvn')),
               *sorted(suite_directory('localization').rglob('*.json')),
               *sorted((ROOT / 'docs/experiments/dependency-injection/sample').glob('*.rvn')),
               *sorted((ROOT / 'extensions/Neo.DependencyInjection/src/Neo.DependencyInjection/Neo/DependencyInjection').glob('*.rvn'))]

@@ -53,6 +53,10 @@ if not (skia / "out/Release-arm64/libskia.a").is_file():
     parser.error("Set SKIA_ROOT to the extracted m124 arm64 archive (see README).")
 root = Path("../..")
 binding = root / "extensions/Neo.Skia"
+ui = root / "extensions/Neo.UI"
+ui_src = ui / "src"
+backend = root / "extensions/Neo.UI.Skia/src"
+rvnc = ["dotnet", sdk / "sdk/tools/rvnc/rvnc.dll"] if (sdk / "sdk/tools/rvnc/rvnc.dll").is_file() else [sdk / "bin/rvnc"]
 core = sdk / "lib/System.Runtime.dll"
 context = ["--system", sdk / "lib/System.runtime.neox", "--module", core,
            "--object-root", core]
@@ -67,27 +71,26 @@ def run(phase, command, env=None):
 def compile_raven(name, sources):
     output = build / (name + ".dll")
     output.unlink(missing_ok=True)
-    run(name, [sdk / "bin/rvnc", "neoclr", "-o", output,
+    run(name, [*rvnc, "neoclr", "-o", output,
                "--native-core-reference", core, *sources])
     return output
 
 
 run("Skia adapter", ["clang++", "-std=c++17", "-dynamiclib", "-O2",
-    "-I", skia, binding / "raster.cpp", binding / "layers.cpp", root / "extensions/Neo.UI.Skia/context.cpp", "WindowSurface.cpp", *sorted((skia / "out/Release-arm64").glob("*.a")),
+    "-I", skia, binding / "raster.cpp", binding / "layers.cpp", backend / "context.cpp", "src/WindowSurface.cpp", *sorted((skia / "out/Release-arm64").glob("*.a")),
     "-framework", "CoreGraphics", "-framework", "CoreFoundation", "-framework", "CoreText",
     "-framework", "Metal", "-framework", "Foundation", "-framework", "ImageIO",
     "-framework", "CoreServices", "-lz", "-Wl,-install_name,@rpath/libNeoSkiaRaster.dylib",
     "-o", build / "libNeoSkiaRaster.dylib"])
 compiler = root / "tools/neo-ui-xaml"
-properties = root / "extensions/Neo.UI/PropertyValues.rvn"
-ui = root / "extensions/Neo.UI"
-model = [ui / "Pointer.rvn", ui / "Application.rvn", properties, ui / "ButtonInput.rvn", ui / "Controls.rvn",
-         ui / "Panels.rvn", ui / "Shapes.rvn", ui / "DrawingContext.rvn"]
+properties = ui_src / "PropertyValues.rvn"
+model = [ui_src / "Pointer.rvn", ui_src / "Application.rvn", properties, ui_src / "ButtonInput.rvn", ui_src / "Controls.rvn",
+         ui_src / "Panels.rvn", ui_src / "Shapes.rvn", ui_src / "DrawingContext.rvn"]
 reader = compile_raven("XamlReader", ["--reference", sdk / "lib/System.Data.dll", *model, compiler / "ReadView.rvn"])
-run("XAML", [sys.executable, compiler / "compile_view.py", "MainWindow.xaml",
+run("XAML", [sys.executable, compiler / "compile_view.py", "src/MainWindow.xaml",
              "--sdk", sdk, "--reader", reader, "--output", build])
-shared = [binding / "Raster.rvn", "Scene.rvn", build / "Geometry.g.rvn"]
-window_model = compile_raven("WindowModel", ["App.rvn", "CheckWindow.rvn", *model, *shared, "SunDrawing.rvn", "MainWindow.xaml.rvn",
+shared = [binding / "Raster.rvn", "src/Scene.rvn", build / "Geometry.g.rvn"]
+window_model = compile_raven("WindowModel", ["src/App.rvn", "test/CheckWindow.rvn", *model, *shared, "src/SunDrawing.rvn", "src/MainWindow.xaml.rvn",
                                             build / "MainWindow.g.rvn"])
 # Resolve the application-selected root before projecting its single native window.
 bootstrap = subprocess.check_output([sdk / "bin/neoclr", "run", window_model, "--execution", "interpreter",
@@ -105,9 +108,8 @@ if args.benchmark:
         print(message, flush=True)
 
     check_model(window_model, "Verified merged MainWindow, named controls, nested panels and click binding", ("--", "--check"))
-    project = ui / "test/Neo.UI.Tests/Neo.UI.Tests.rvnproj"
-    run("UI property checks", ["dotnet", sdk / "sdk/tools/rvnc/rvnc.dll", "neoclr", "--project", project],
-        env=dict(os.environ, NeoTestingGeneratorPath=str(sdk / "sdk/frameworks/Neo.Testing.SourceGenerator.dll")))
+    project = ui / "test/Neo.UI.Tests.rvnproj"
+    run("UI property checks", [*rvnc, "neoclr", "--project", project])
     checks = project.parent / "bin/neoclr/Neo.UI.Tests.dll"
     check_model(checks, "Tests: 3, passed: 3, failed: 0, skipped: 0", ("--", "--category", "properties"))
 # The native target accepts free scalar functions. Only lift a compiled instance
@@ -117,12 +119,12 @@ sys.path.insert(0, str(compiler.resolve()))
 from native_callbacks import emit_callbacks
 emit_callbacks(listing, json.loads((build / "bindings.json").read_text()), build / "Callbacks.native.g.rvn",
                build / "PositionText.g.h", project_text=not args.jit)
-window_sources = [root / "extensions/Neo.UI.Skia/ContextBackend.rvn", *shared, binding / "Layers.rvn", properties,
-    root / "extensions/Neo.UI/ButtonInput.rvn", root / "extensions/Neo.UI.Skia/ButtonRenderer.rvn",
-    root / "extensions/Neo.UI.Skia/ShapeRenderer.rvn", root / "extensions/Neo.UI.Skia/TextRenderer.rvn", build / "Callbacks.native.g.rvn",
-    build / "View.g.rvn", "Window.rvn"]
+window_sources = [backend / "ContextBackend.rvn", *shared, binding / "Layers.rvn", properties,
+    ui_src / "ButtonInput.rvn", backend / "ButtonRenderer.rvn",
+    backend / "ShapeRenderer.rvn", backend / "TextRenderer.rvn", build / "Callbacks.native.g.rvn",
+    build / "View.g.rvn", "src/Window.rvn"]
 if args.button_cost or args.button_repaint:
-    sys.path.insert(0, str(Path("button-benchmark").resolve()))
+    sys.path.insert(0, str(Path("benchmark/button").resolve()))
     from measure_button import measure_button
     measure_button(build, (args.button_cost or args.button_repaint).resolve(), compile_raven, run, context,
                    window_sources, model, repaint=bool(args.button_repaint))
@@ -130,7 +132,7 @@ if args.button_cost or args.button_repaint:
 
 # Compile the same authored drawing routine with the scalar context representation.
 scalar_scene = build / "SunDrawing.native.g.rvn"
-scalar_scene.write_text(Path("SunDrawing.rvn").read_text().replace("func PaintBoard(", "alias DrawingContext = long\n\nfunc PaintBoard(", 1))
+scalar_scene.write_text(Path("src/SunDrawing.rvn").read_text().replace("func PaintBoard(", "alias DrawingContext = long\n\nfunc PaintBoard(", 1))
 assembly = compile_raven("Window", ["--library", *window_sources, compiler / "ScalarDrawing.rvn",
     scalar_scene, build / "NativeDraw.g.rvn", build / "Paint.native.g.rvn"])
 obj = build / "window.o"
@@ -143,10 +145,10 @@ run("Window AOT", [codegen, "--native-library", assembly, obj,
 adapter = "libNeoSkiaRaster.dylib"
 if args.jit or args.compare_engines:
     extra = [source for source in model if source not in window_sources]
-    managed_window = compile_raven("BenchmarkManaged", [*window_sources, *extra, root / "extensions/Neo.UI.Skia/SkiaDrawingContext.rvn", "SunDrawing.rvn", "ButtonPaint.rvn", build / "ManagedButtons.g.rvn", "ManagedView.rvn", "App.rvn",
-        "MainWindow.xaml.rvn", build / "MainWindow.g.rvn", "BenchmarkManaged.rvn"])
+    managed_window = compile_raven("BenchmarkManaged", [*window_sources, *extra, backend / "SkiaDrawingContext.rvn", "src/SunDrawing.rvn", "src/ButtonPaint.rvn", build / "ManagedButtons.g.rvn", "src/ManagedView.rvn", "src/App.rvn",
+        "src/MainWindow.xaml.rvn", build / "MainWindow.g.rvn", "src/BenchmarkManaged.rvn"])
     run("AppKit benchmark host", ["clang++", "-std=c++17", "-O2", "-fobjc-arc", "-dynamiclib",
-        "-DCANVAS_MANAGED_HOST", "-iquote", ".", "-I", build, "CanvasWindow.mm", "BenchmarkManaged.mm", build / adapter,
+        "-DCANVAS_MANAGED_HOST", "-iquote", "src", "-I", build, "src/CanvasWindow.mm", "src/BenchmarkManaged.mm", build / adapter,
         "-framework", "Cocoa", "-framework", "QuartzCore", "-Wl,-rpath,@loader_path",
         "-o", build / "libCanvasBenchmark.dylib"])
 if args.jit:
@@ -171,12 +173,12 @@ staged_adapter.replace(assets / adapter)
 resolver = build / "imports.o"
 run("Native resolver", ["clang", "-O2", "-c", root / "runtime/native/interop/imports.c", "-o", resolver])
 executable = macos / "CanvasControls"
-run("Window link", ["clang++", "-std=c++17", "-O2", "-fobjc-arc", "-iquote", ".", "-I", build,
-                    "CanvasWindow.mm", obj, resolver, assets / adapter, "-framework", "Cocoa", "-framework", "QuartzCore",
+run("Window link", ["clang++", "-std=c++17", "-O2", "-fobjc-arc", "-iquote", "src", "-I", build,
+                    "src/CanvasWindow.mm", obj, resolver, assets / adapter, "-framework", "Cocoa", "-framework", "QuartzCore",
                     "-Wl,-rpath,@executable_path/../Resources/build", "-o", executable])
 if args.benchmark:
     probe = build / "button-raster"
-    run("Link button pixel check", ["clang", "-O2", "-I", build, "button-raster.c", obj,
+    run("Link button pixel check", ["clang", "-O2", "-I", build, "test/button-raster.c", obj,
         resolver, assets / adapter, "-Wl,-rpath,@executable_path", "-o", probe])
     image = subprocess.check_output([probe])
     (build / "button-states.ppm").write_bytes(image)
@@ -193,11 +195,11 @@ if args.benchmark:
                                         "--execution", "interpreter", "--instructions", "100000000",
                                         *context]))
     if args.render_cost:
-        sys.path.insert(0, str(Path("render-benchmark").resolve()))
+        sys.path.insert(0, str(Path("benchmark/render").resolve()))
         from measure import measure
         measure(build, compiler, compile_raven, run, args.compare_engines, context, model)
     if args.render_breakdown:
-        sys.path.insert(0, str(Path("render-benchmark").resolve()))
+        sys.path.insert(0, str(Path("benchmark/render").resolve()))
         from breakdown import measure_layers
         measure_layers(build, compile_raven, run, args.compare_engines, context, model)
     if args.animation:

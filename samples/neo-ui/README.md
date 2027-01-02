@@ -4,6 +4,20 @@ A macOS ARM64 prototype of a Raven window authored in XAML. Click **Cycle sky** 
 
 ![The native Neo.UI window animating sunrise, sunset, full night and the return to sunrise](day-night-cycle.gif)
 
+## Project layout
+
+The canvas keeps its Raven, XAML and native host sources in `src/`, window checks in `test/`, and offscreen measurement hosts in `benchmark/`. Run the root `run.py` script to generate XAML bindings, link Skia and AppKit, and build the application under `build/`.
+
+The [Neo.UI library](../../extensions/Neo.UI/) has its own `src/`, `test/` and `benchmark/` folders. With the standalone Neo CLI and a framework-enabled SDK, run the following from the repository root:
+
+```sh
+neo build --project extensions/Neo.UI.Skia
+neo test --project extensions/Neo.UI
+neo benchmark --project extensions/Neo.UI -- --category input
+```
+
+Building the Skia backend also builds its Neo.UI project reference. The input benchmark measures a pointer sweep through rectangular bounds. The sample’s native benchmarks below measure rendering and window interaction. For native measurements, pass the matching SDK runtime directory, for example `python3 run.py --compare-engines "$NeoClrBundleRoot/bin" --render-cost` from the sample folder. The library projects include XML Raven project files for VS Code.
+
 ## Run
 
 Use the neoCLR SDK bundle with Raven and the scalar native-import backend, Python 3, Xcode command line tools and the pinned arm64 Skia m124 archive. From this folder, with `NeoClrBundleRoot` set to the SDK:
@@ -20,7 +34,7 @@ Set `SKIA_ROOT` to an existing extracted archive to skip the download. The comma
 
 ## Authoring
 
-[MainWindow.xaml](MainWindow.xaml) sets the window title, logical dimensions and child order. Its `x:Class` selects the hand-written [MainWindow.xaml.rvn](MainWindow.xaml.rvn). The constructor calls `InitializeComponent()`. The [build-time generator](../../tools/neo-ui-xaml/compile_view.py) writes `build/MainWindow.g.rvn` containing the other partial declaration, the ordered child tree, the named controls and the event wiring. Raven compiles the authored and generated declarations together. Generated outputs live under `build/`.
+[MainWindow.xaml](src/MainWindow.xaml) sets the window title, logical dimensions and child order. Its `x:Class` selects the hand-written [MainWindow.xaml.rvn](src/MainWindow.xaml.rvn). The constructor calls `InitializeComponent()`. The [build-time generator](../../tools/neo-ui-xaml/compile_view.py) writes `build/MainWindow.g.rvn` containing the other partial declaration, the ordered child tree, the named controls and the event wiring. Raven compiles the authored and generated declarations together. Generated outputs live under `build/`.
 
 The root Window contains a Grid. Its first row spans three columns and holds a vertical StackPanel with a TextBlock and a DrawingSurface. The footer holds the shape illustration and two buttons. The drawing callback gets a separate backing-resolution Skia surface with its own local origin and clipping. The compositor places its snapshot at the arranged bounds. AppKit translates pointer coordinates, recreates backing surfaces when the window changes size, and presents frames.
 
@@ -41,13 +55,13 @@ The small illustration beside **Reset sun** is a Canvas containing a Rectangle a
 
 During XAML layout, `Margin` reserves space outside a child and panel `Padding` insets its content. Specify one number for all sides, two for horizontal and vertical, or four for left, top, right, and bottom. Values are nonnegative logical units. An explicit width or height describes the element inside its margin. Layout runs at build time.
 
-Custom controls can override `Render(context: DrawingContext)`. The generated DrawingSurface override invokes `MainWindow.DrawBoard`. Its [drawing routine](SunDrawing.rvn) paints the board and sun in local logical coordinates using Neo.UI rectangle and ellipse fills. Neo.UI.Skia owns the canvas, clip and paints. [Rendering contract and framework comparison](drawing-context.md).
+Custom controls can override `Render(context: DrawingContext)`. The generated DrawingSurface override invokes `MainWindow.DrawBoard`. Its [drawing routine](src/SunDrawing.rvn) paints the board and sun in local logical coordinates using Neo.UI rectangle and ellipse fills. Neo.UI.Skia owns the canvas, clip and paints. [Rendering contract and framework comparison](docs/drawing-context.md).
 
 ### Afterglow on the DrawingSurface
 
 The scene paints the sky, stars, moon, translucent halo, sun, water, waves and reflection in order. Raising the sun brightens the blue sky. Lowering it darkens the sky toward navy, with amber at the eastern horizon and rose at the western horizon. Stars fade through twilight and disappear completely in daylight. A cratered moon travels across the opposite side of the sky on every frame, faint by day and bright near nightfall. The reflection follows the sun horizontally. Both pointer drags and animation frames update the same position and coordinate label.
 
-**Cycle sky** moves from sunrise across the sky to sunset. The next click sinks the sun behind the water until the disc, halo and reflection disappear. Another click brings it back at the eastern horizon. Each transition takes 900 ms. You can also drag below the waterline and pull the hidden sun up again from its last position. AppKit supplies the clock. Raven computes each position in [Scene.rvn](Scene.rvn), so a delayed frame still progresses by elapsed time. Grabbing the sun stops the animation, and **Reset sun** restores the center immediately. The earlier button and drawing-context profiles below use the dotted scene and single button.
+**Cycle sky** moves from sunrise across the sky to sunset. The next click sinks the sun behind the water until the disc, halo and reflection disappear. Another click brings it back at the eastern horizon. Each transition takes 900 ms. You can also drag below the waterline and pull the hidden sun up again from its last position. AppKit supplies the clock. Raven computes each position in [Scene.rvn](src/Scene.rvn), so a delayed frame still progresses by elapsed time. Grabbing the sun stops the animation, and **Reset sun** restores the center immediately. The earlier button and drawing-context profiles below use the dotted scene and single button.
 
 ### Full day/night animation benchmark
 
@@ -80,9 +94,9 @@ Draws/s divides the total completed draws by active time from each animation sta
 
 ## A button drawn from XAML
 
-[MainWindow.xaml](MainWindow.xaml) applies `Style="Sun.xaml"` to both buttons. Each instance has its own caption, click handler, pointer state, and effective colors. [ResetButton.visual.xaml](ResetButton.visual.xaml) draws its face: two rounded rectangles, an accent ellipse and a TextBlock. The compiler resolves the visual's references to the owning button's content and colors. Its elements share the button's hit target. The sun alongside it demonstrates the other authoring path in [SunDrawing.rvn](SunDrawing.rvn), using a programmatic DrawingContext.
+[MainWindow.xaml](src/MainWindow.xaml) applies `Style="Sun.xaml"` to both buttons. Each instance has its own caption, click handler, pointer state, and effective colors. [ResetButton.visual.xaml](src/ResetButton.visual.xaml) draws its face: two rounded rectangles, an accent ellipse and a TextBlock. The compiler resolves the visual's references to the owning button's content and colors. Its elements share the button's hit target. The sun alongside it demonstrates the other authoring path in [SunDrawing.rvn](src/SunDrawing.rvn), using a programmatic DrawingContext.
 
-The reusable [Button style](Sun.xaml) selects the face and declares the `CommonStates` group. Hover changes the background. Press changes both colors and moves the named accent and caption down one logical unit. A captured drag outside restores the normal appearance, re-entry restores the pressed appearance, and release inside clicks and returns to hover. Disabling during a press cancels activation and applies the disabled foreground.
+The reusable [Button style](src/Sun.xaml) selects the face and declares the `CommonStates` group. Hover changes the background. Press changes both colors and moves the named accent and caption down one logical unit. A captured drag outside restores the normal appearance, re-entry restores the pressed appearance, and release inside clicks and returns to hover. Disabling during a press cancels activation and applies the disabled foreground.
 
 ```xml
 <VisualState x:Name="Pressed">
@@ -99,7 +113,7 @@ Both authoring paths draw into Skia today. Styles currently target Button and ar
 
 ## Application and pointer input
 
-[App.rvn](App.rvn) passes a new `MainWindow` to the Neo.UI `Application` constructor. The application owns the window and primary pointer capture. A future `ApplicationBuilder` could configure dependency injection and resolve the main window, views, and their dependencies at startup. The experiment currently uses constructor wiring.
+[App.rvn](src/App.rvn) passes a new `MainWindow` to the Neo.UI `Application` constructor. The application owns the window and primary pointer capture. A future `ApplicationBuilder` could configure dependency injection and resolve the main window, views, and their dependencies at startup. The experiment currently uses constructor wiring.
 
 Move the pointer across the board to see surface-local coordinates. Press the background and drag across the edge to see coordinates continue relative to the original surface. Release to end capture. Grabbing the sun still drags it, and **Reset sun** restores its position.
 
@@ -129,7 +143,7 @@ python3 run.py --jit ../../target/release
 ## Prototype contracts
 
 - The XML front end runs on the interpreter and reads the document through `System.Data.Xml.XmlSerializer.DeserializeNode`. Its current limit is 1,024 UTF-8 bytes. The namespace is `urn:neo:ui`; the XAML language namespace supplies `x:Class` and `x:Name`.
-- The Raven hierarchy starts at `DependencyObject`, then `Control`. Button, DrawingSurface, TextBlock, Rectangle and Ellipse are leaves. Window, Grid, StackPanel and Canvas are child containers. [Controls](../../extensions/Neo.UI/Controls.rvn) and [panels](../../extensions/Neo.UI/Panels.rvn).
+- The Raven hierarchy starts at `DependencyObject`, then `Control`. Button, DrawingSurface, TextBlock, Rectangle and Ellipse are leaves. Window, Grid, StackPanel and Canvas are child containers. [Controls](../../extensions/Neo.UI/src/Controls.rvn) and [panels](../../extensions/Neo.UI/src/Panels.rvn).
 - Controls expose Boolean `IsEnabled` and `IsVisible` properties, both defaulting to true. A local value overrides metadata. Clearing it restores the default. Each instance has its own values. `Revision` changes on an effective-value change. `RegisterBoolean` reserves owner/name keys during single-threaded initialization. The scalar projection fits 19 Boolean properties including the two built-ins. Text and bounds are ordinary properties.
 - The [layout generator](../../tools/neo-ui-xaml/layout.py) arranges the fixed logical window in integer units. Grid supports fixed and weighted star tracks, row/column spans, padding and spacing. StackPanel supports both orientations with explicit child sizes along its stacking axis. Canvas accepts offsets. The window scales this logical layout at resize. The sample native presenter supports multiple buttons and shapes alongside one TextBlock and one DrawingSurface.
 - The scalar AOT target uses free functions and per-instance integer state. The build first compiles the merged Raven class, checks its event signatures, and [projects direct forwarding handlers](../../tools/neo-ui-xaml/native_callbacks.py) onto the native ABI. A handler that captures instance fields needs a richer AOT profile. XML parsing and managed object construction happen at build time.
@@ -139,7 +153,7 @@ The design draws on these property-system references: [WPF](https://learn.micros
 
 ## Reset button visual state cost
 
-From the sample folder, run `python3 run.py --button-cost ../../target/release`. This measures just the 120 × 42 Reset sun button on a 1× CPU raster. Each pair uses the same scene coordinates, font, text, antialiasing and starting canvas color. The baseline uses the Raven [renderer](button-benchmark/OriginalRenderer.rvn) and scalar input functions from `e06ec4cb4`. Its hover appearance is identical to normal. The XAML version runs the generated painter, with live button properties on JIT/interpreter and compiled scalar setters on native.
+From the sample folder, run `python3 run.py --button-cost ../../target/release`. This measures just the 120 × 42 Reset sun button on a 1× CPU raster. Each pair uses the same scene coordinates, font, text, antialiasing and starting canvas color. The baseline uses the Raven [renderer](benchmark/button/OriginalRenderer.rvn) and scalar input functions from `e06ec4cb4`. Its hover appearance is identical to normal. The XAML version runs the generated painter, with live button properties on JIT/interpreter and compiled scalar setters on native.
 
 The host times the input update, the first paint after that update, and a repeat paint with no intervening input. It exercises hover, press, drag out, drag back in, release inside, disable and re-enable with equal frequency. The old renderer and the native XAML renderer take scalar state. The managed XAML arm invokes the button's pointer/property methods and reads its effective colors. Release checks eligibility in both arms. The reset action, hit testing, routed events, the sun, AppKit and presentation are outside the timed interval. Both arms include the timing host's call into Raven and retrieval of drawing arguments. Canvas clears and pixel validation happen outside the timer.
 
@@ -157,7 +171,7 @@ The managed repeat paint includes reading appearance from the live control, incl
 
 Three fresh processes per engine rotated launch order. After four warmup cycles, each process ran 16 blocks of four cycles, alternating the order of the two buttons. Warmup checks the expected background and foreground for both versions, verifies that first and repeat paints match, and compares every pixel of the button crop in each shared appearance. The two hover appearances are checked against their respective colors. For each block, phases are averaged before computing the launch median. Reported values are medians of the three launch medians. Paired differences are computed before aggregation, so rounded median columns need not sum exactly.
 
-The CSV includes every event in every measured block, in the cycle order above (0–6). To see the individual transitions and launch variation, run `python3 button-benchmark/summary.py build/button-cost.csv`. [Raw paired measurements](../../benchmarks/execution/neo-ui/reset-button-macos-arm64.csv).
+The CSV includes every event in every measured block, in the cycle order above (0–6). To see the individual transitions and launch variation, run `python3 benchmark/button/summary.py build/button-cost.csv`. [Raw paired measurements](../../benchmarks/execution/neo-ui/reset-button-macos-arm64.csv).
 
 ### Unchanged button repaint
 
@@ -173,15 +187,15 @@ Before the painter began resolving both colors together (commit `67129c9e0`), re
 
 The final row estimates the cost of executing the generated face. Only the difference between the two painters contributes to the XAML overhead because the original also draws the button. The remainder includes obtaining visibility, visual state and bounds, plus differences between the live and scalar callers. The medians for the original and live repaint were 302 and 963 µs on JIT, and 256 and 802 µs on the interpreter. Across launches the paired overhead ranged from 652–663 µs on JIT and 541–581 µs on the interpreter.
 
-In that version the color comparison held the face, state and geometry reads constant. The compiled live method called the background and foreground getters and extracts each color's ARGB value. The comparison method read two scalar fields captured outside the timer. Both run after the live button has painted the current state once. Even on a cache hit, each color getter enters the dependency-property path, obtains the visual state, checks the revision and state, and selects the requested cached color. This measurement covers those operations together. [Button color lookup](../../extensions/Neo.UI/Controls.rvn).
+In that version the color comparison held the face, state and geometry reads constant. The compiled live method called the background and foreground getters and extracts each color's ARGB value. The comparison method read two scalar fields captured outside the timer. Both run after the live button has painted the current state once. Even on a cache hit, each color getter enters the dependency-property path, obtains the visual state, checks the revision and state, and selects the requested cached color. This measurement covers those operations together. [Button color lookup](../../extensions/Neo.UI/src/Controls.rvn).
 
 Run `python3 run.py --button-repaint ../../target/release` from the sample folder. Each engine runs three fresh processes. Each of the 18 measured blocks visits the same seven interaction steps as the button benchmark. For each step the host warms the live painters, takes a snapshot, then times four repaints of each variant in rotating order. All timed repaints observe unchanged state. Warmup checks the button crop of every drawing variant against its corresponding live painter, including the two different hover appearances. A matched empty face provides the drawing control. Timings exclude state transitions, canvas clears, validation and AppKit presentation. The table uses medians of launch medians of within-block differences, averaging the seven events in each block. Independently summarized components can differ slightly from their sum.
 
-Use `python3 button-benchmark/summary.py build/button-repaint.csv` for the per-event breakdown. [Raw paired measurements](../../benchmarks/execution/neo-ui/reset-button-repaint-macos-arm64.csv).
+Use `python3 benchmark/button/summary.py build/button-repaint.csv` for the per-event breakdown. [Raw paired measurements](../../benchmarks/execution/neo-ui/reset-button-repaint-macos-arm64.csv).
 
 ### Resolving the button colors together
 
-The managed Reset painter requests one cached appearance containing the visual state and both effective colors. A state or property-revision change refreshes the appearance on the next read. An unchanged repaint reuses it. The regular color getters read the same cache, and the presenter still dispatches through the individual property getters for custom button classes that can override them. The window and the benchmark call the same [managed button painter](ButtonPaint.rvn).
+The managed Reset painter requests one cached appearance containing the visual state and both effective colors. A state or property-revision change refreshes the appearance on the next read. An unchanged repaint reuses it. The regular color getters read the same cache, and the presenter still dispatches through the individual property getters for custom button classes that can override them. The window and the benchmark call the same [managed button painter](src/ButtonPaint.rvn).
 
 The repaint benchmark checks ten edit-and-draw steps before taking timings. It samples both the fill and accent pixels after editing either local color, pressing, editing both colors under pressed setters, dragging out, releasing inside, disabling, re-enabling, and clearing the local values. These checks use a separate window instance from the timed button.
 
@@ -200,7 +214,7 @@ Reproduce from the sample directory by building `--button-cost` at commit `67129
 
 ```sh
 python3 run.py --button-cost ../../target/release
-python3 button-benchmark/compare_versions.py /path/to/previous/ButtonCostManaged.dll build/ButtonCostManaged.dll ../../target/release build/colors-comparison.csv
+python3 benchmark/button/compare_versions.py /path/to/previous/ButtonCostManaged.dll build/ButtonCostManaged.dll ../../target/release build/colors-comparison.csv
 python3 run.py --button-repaint ../../target/release
 ```
 
@@ -224,7 +238,7 @@ Each before and after time is the median of six launch medians. Paired saving is
 To reproduce, build the window with `python3 run.py --compare-engines ../../target/release` from the sample directory at each revision, using the same SDK and release runtime. Save each `build/BenchmarkManaged.dll`. Use the comparison driver from `171e94fd4` in the sample directory with the host libraries built at `1108bb31a`. Run the two assemblies with a fresh output filename.
 
 ```sh
-python3 button-benchmark/compare_windows.py /path/to/before/BenchmarkManaged.dll /path/to/after/BenchmarkManaged.dll ../../target/release build/window-comparison.csv
+python3 benchmark/button/compare_windows.py /path/to/before/BenchmarkManaged.dll /path/to/after/BenchmarkManaged.dll ../../target/release build/window-comparison.csv
 ```
 
 ## Drawing context overhead
