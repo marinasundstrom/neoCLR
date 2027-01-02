@@ -102,10 +102,24 @@ fn serialized_branch_targets_are_checked_even_when_unreachable() {
 }
 
 #[test]
+fn switch_uses_the_integer_stack_value_of_a_boolean() {
+    for (value, expected) in [("false", 10), ("true", 20)] {
+        let module = program(&format!(
+            "ldc.bool {value}\nswitch (Zero, One)\nldc.i4 -1\nret\nZero:\nldc.i4 10\nret\nOne:\nldc.i4 20\nret"
+        ));
+        neoclr::verify(&module).unwrap();
+        assert_eq!(
+            run(&module, Limits::default()).unwrap().value,
+            Value::Int32(expected)
+        );
+    }
+}
+
+#[test]
 fn operand_types_and_instruction_budget_are_checked() {
     for (body, message) in [
         (
-            "ldc.bool true\nswitch ()\nldc.i4 42\nret",
+            "ldc.r8 1\nswitch ()\nldc.i4 42\nret",
             "switch requires Int32",
         ),
         (

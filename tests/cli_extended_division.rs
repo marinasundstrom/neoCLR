@@ -33,7 +33,7 @@ fn raven_division_preserves_native_results_and_faults() {
 }
 
 #[test]
-fn division_rejects_wrong_types_underflow_and_unsigned_opcodes() {
+fn division_supports_unsigned_operations_and_rejects_malformed_operands() {
     // Locate the emitted method sequence, independently of PE file offsets.
     let sequence = [0xfe, 9, 0, 0, 0xfe, 9, 1, 0, 0x5b, 0x2a];
     let positions: Vec<_> = fixture::CONSUMER
@@ -43,11 +43,26 @@ fn division_rejects_wrong_types_underflow_and_unsigned_opcodes() {
         .collect();
     assert_eq!(positions.len(), 1);
     let at = positions[0];
-    for opcode in [0x5c, 0x5e] {
-        let mut bad = fixture::CONSUMER.to_vec();
-        bad[at + 8] = opcode;
-        assert!(metadata_container::decode(&bad).is_err());
+    // The high bit distinguishes unsigned evaluation from signed arithmetic.
+    for (opcode, expected) in [(0x5c, i32::MAX), (0x5e, 1)] {
+        let mut image = fixture::CONSUMER.to_vec();
+        image[at + 8] = opcode;
+        let consumer = metadata_container::decode(&image).unwrap();
+        let host = fixture::host(&image, "Divide", &[-1, 2]);
+        let program =
+            LoadedProgram::with_modules(&host, neoclr::library::system().unwrap(), &[consumer])
+                .unwrap();
+        program.verify().unwrap();
+        assert_eq!(
+            program.run(Limits::default()).unwrap().value,
+            Value::Int32(expected),
+            "opcode {opcode:#x}"
+        );
     }
+
+    let mut unknown = fixture::CONSUMER.to_vec();
+    unknown[at + 8] = 0x24; // Reserved opcode.
+    assert!(metadata_container::decode(&unknown).is_err());
     let mut bad = fixture::CONSUMER.to_vec();
     bad[at + 4..at + 8].fill(0);
     assert!(metadata_container::decode(&bad).is_err());

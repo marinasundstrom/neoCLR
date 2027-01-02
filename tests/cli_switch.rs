@@ -56,13 +56,25 @@ fn switch_edges_reconcile_live_null_reference_stacks() {
         vec![0x14, 0x45, 0, 0, 0, 0, 0x02, 0x2a], // reference index
         vec![0x45, 0, 0, 0, 0, 0x02, 0x2a],       // underflow
         vec![0x16, 0x45, 0, 0, 0, 0],             // fallthrough outside body
-        vec![0x16, 0x45, 1, 0, 0, 0, 2, 0, 0, 0, 0x14, 0x0a, 0x06, 0x2a], // local assigned on one edge
     ] {
         assert!(
             metadata_container::decode(&null_fixture::raw_image(&code)).is_err(),
             "{code:?}"
         );
     }
+}
+
+#[test]
+fn verifier_rejects_switch_edge_that_skips_local_assignment() {
+    let code = [0x16, 0x45, 1, 0, 0, 0, 2, 0, 0, 0, 0x14, 0x0a, 0x06, 0x2a];
+    let module = metadata_container::decode(&null_fixture::raw_image(&code)).unwrap();
+    let error = neoclr::verify(&module).unwrap_err();
+    assert!(
+        error
+            .message
+            .contains("local is not initialized on every incoming path"),
+        "{error}"
+    );
 }
 
 #[test]

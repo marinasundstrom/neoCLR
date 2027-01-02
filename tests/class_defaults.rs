@@ -73,7 +73,7 @@ fn null_is_distinct_from_uninitialized_storage() {
 }
 
 #[test]
-fn nested_erased_fields_are_unreadable_until_assigned() {
+fn nested_erased_fields_default_to_erased_void_until_assigned() {
     const TYPES: &str = r#"
 .type Payload
 .field Raw Value
@@ -91,35 +91,30 @@ ret
 .end
 .end
 "#;
-    for (body, succeeds) in [
-        (
-            "ldc.i4 42\nvalue.pack Int32\nnewobj Payload\nnewobj instance Envelope::.ctor(Payload)\nldfld Envelope::Item\nldfld Payload::Raw\nvalue.unpack Int32",
-            true,
-        ),
-        (
-            "newobj instance Envelope::.ctor()\nldfld Envelope::Item\nldfld Payload::Raw\nvalue.unpack Int32",
-            false,
-        ),
-        (
-            ".local Payload item\nldloca item\ninitobj Payload\nldloc item\nldfld Payload::Raw\nvalue.unpack Int32",
-            false,
-        ),
+    let read = |body: &str, returns: &str| {
+        let module = assemble(&format!(
+            ".module Defaults\n.entry Main\n{TYPES}\n.function Main() -> {returns}\n{body}\nret\n.end"
+        )).unwrap();
+        verify(&module).unwrap();
+        run(&module, Limits::default()).map(|execution| execution.value)
+    };
+    let assigned = "ldc.i4 42\nvalue.pack Int32\nnewobj Payload\nnewobj instance Envelope::.ctor(Payload)\nldfld Envelope::Item\nldfld Payload::Raw\nvalue.unpack Int32";
+    assert_eq!(read(assigned, "Int32").unwrap(), Value::Int32(42));
+
+    for body in [
+        "newobj instance Envelope::.ctor()\nldfld Envelope::Item\nldfld Payload::Raw",
+        ".local Payload item\nldloca item\ninitobj Payload\nldloc item\nldfld Payload::Raw",
     ] {
-        let result = assemble(&format!(
-            ".module Defaults\n.entry Main\n{TYPES}\n.function Main() -> Int32\n{body}\nret\n.end"
-        ))
-        .and_then(|m| {
-            verify(&m)?;
-            run(&m, Limits::default())
-        });
-        if succeeds {
-            assert_eq!(result.unwrap().value, Value::Int32(42));
-        } else {
-            let error = result.unwrap_err().message;
-            assert!(
-                error.contains("uninitialized") || error.contains("default initialization"),
-                "{error}"
-            );
-        }
+        assert_eq!(
+            read(body, "Value").unwrap(),
+            Value::Erased(Box::new(Value::Void))
+        );
+        let error = read(&format!("{body}\nvalue.unpack Int32"), "Int32").unwrap_err();
+        assert!(
+            error
+                .message
+                .contains("erased value contains Void, requested Int32"),
+            "{error}"
+        );
     }
 }

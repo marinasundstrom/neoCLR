@@ -45,9 +45,15 @@ fn invalid_manifest_features_counts_names_and_ownership_are_rejected() {
     let extension = report["ExtensionOffset"].as_u64().unwrap() as usize;
     let count = report["CountOffset"].as_u64().unwrap() as usize;
     let unrelated = report["UnrelatedName"].as_u64().unwrap() as u32;
+    let features = u32::from_le_bytes(LIBRARY[extension + 8..extension + 12].try_into().unwrap());
+    // The callable feature (bit 5) is supported even when no signature uses it.
+    let mut callable = LIBRARY.to_vec();
+    callable[extension + 8..extension + 12].copy_from_slice(&(features | (1 << 5)).to_le_bytes());
+    metadata_container::decode(&callable).unwrap();
+
     for (offset, value) in [
         (extension + 8, 3u32),
-        (extension + 8, 51),
+        (extension + 8, features | (1 << 31)), // Unknown required feature.
         (count, 4097),
         (count + 8, 0),
         (count + 12, 0),

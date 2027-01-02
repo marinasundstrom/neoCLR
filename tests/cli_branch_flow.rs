@@ -47,7 +47,26 @@ fn short_branches_nops_joins_and_dead_bytes_preserve_execution() {
 }
 
 #[test]
-fn flow_rejects_bad_joins_assignment_maxstack_and_fallthrough() {
+fn verifier_rejects_branch_paths_that_read_an_unassigned_local() {
+    for code in [
+        // Only one predecessor assigns the local.
+        vec![0x17, 0x2d, 2, 0x17, 0x0a, 0x06, 0x2a],
+        // A backedge cannot initialize the first read.
+        vec![0x06, 0x26, 0x17, 0x0a, 0x2b, 0xfa],
+    ] {
+        let module = metadata_container::decode(&image(&code, 1, false)).unwrap();
+        let error = neoclr::verify(&module).unwrap_err();
+        assert!(
+            error
+                .message
+                .contains("local is not initialized on every incoming path"),
+            "{code:?}: {error}"
+        );
+    }
+}
+
+#[test]
+fn decoder_rejects_bad_joins_maxstack_and_fallthrough() {
     for (code, max_stack, message) in [
         // Same height, incompatible I4 and runtime type handle at a common pop.
         (
@@ -62,14 +81,6 @@ fn flow_rejects_bad_joins_assignment_maxstack_and_fallthrough() {
             1,
             "underflow",
         ),
-        // One predecessor assigns the local; the other does not.
-        (
-            vec![0x17, 0x2d, 2, 0x17, 0x0a, 0x06, 0x2a],
-            1,
-            "uninitialized",
-        ),
-        // Backedge cannot make a read-before-first-store valid.
-        (vec![0x06, 0x26, 0x17, 0x0a, 0x2b, 0xfa], 1, "uninitialized"),
         (vec![0x17, 0x2d, 0, 0x16, 0x2a], 0, "maxstack"),
         (vec![0x17, 0x2d, 0, 0x00], 1, "fallthrough"),
         (vec![0x2d, 0, 0x16, 0x2a], 1, "underflow"),

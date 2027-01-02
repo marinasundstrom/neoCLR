@@ -90,11 +90,14 @@ fn malformed_bases_ranges_scopes_and_constructor_references_are_rejected() {
     let mut bytes = fixture::IMAGE.to_vec();
     bytes[offset("TypeRefOffset")..offset("TypeRefOffset") + 2]
         .copy_from_slice(&10u16.to_le_bytes());
-    rejects(&bytes, "external types");
+    rejects(
+        &bytes,
+        "unsupported external type in nominal profile: System.Object",
+    );
     let mut bytes = fixture::IMAGE.to_vec();
     bytes[offset("MemberRefOffset")..offset("MemberRefOffset") + 2]
         .copy_from_slice(&17u16.to_le_bytes());
-    rejects(&bytes, "Object constructor");
+    rejects(&bytes, "Object/Attribute constructor");
 }
 #[test]
 fn assembly_identity_requirement_survives_native_transport_round_trip() {

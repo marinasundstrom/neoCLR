@@ -85,6 +85,30 @@ fn returning_reclaims_byte_budget_but_preserves_heap_allocations() {
 }
 
 #[test]
+fn frame_return_reclaims_bytes_but_does_not_recycle_allocation_identities() {
+    let extra = ".function Allocate() -> Void\nldc.i4 4\nlocalloc\npop\nldvoid\nret\n.end";
+    let module = program(
+        "call Allocate()\npop\ncall Allocate()\npop\nldc.i4 42",
+        extra,
+    );
+    let limits = |pointer_allocations| Limits {
+        pointer_bytes: 4,
+        pointer_allocations,
+        ..Limits::default()
+    };
+    let error = run(&module, limits(1)).unwrap_err();
+    assert_eq!(error.code, neoclr::FaultCode::NativeMemoryLimitExceeded);
+    assert!(
+        error.message.contains("pointer allocation limit"),
+        "{error}"
+    );
+
+    let result = run(&module, limits(2)).unwrap();
+    assert_eq!(result.memory.live_allocations(), 0);
+    assert_eq!(result.memory.live_bytes(), 0);
+}
+
+#[test]
 fn local_allocations_obey_limits_and_stack_contract() {
     for (body, limits, message) in [
         (
@@ -92,11 +116,7 @@ fn local_allocations_obey_limits_and_stack_contract() {
             Limits::default(),
             "negative localloc size",
         ),
-        (
-            "ldc.bool true\nlocalloc",
-            Limits::default(),
-            "requires integer",
-        ),
+        ("ldc.r8 1\nlocalloc", Limits::default(), "requires integer"),
         (
             "ldc.i4 1\nldc.i4 4\nlocalloc",
             Limits::default(),
