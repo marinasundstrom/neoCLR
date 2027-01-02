@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Migrate Humanizer culture and formatting contracts to Neo.Testing.
+
 - Migrate options lifetime and reload contracts to Neo.Testing.
 
 - Migrate UTF-8 file append contracts to Neo.Testing.

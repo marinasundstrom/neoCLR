@@ -1,13 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="../../../runtime/NativeLibrary.props" />
+  <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <Import Project="$(NeoClrBundleRoot)/sdk/frameworks/Neo.Testing.props" />
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>HumanizerChecks</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Main.rvn" />
-    <ProjectReference Include="../../Neo.Localization/src/Neo.Localization/Neo.Localization.rvnproj" />
-    <ProjectReference Include="../src/Neo.Humanizer/Neo.Humanizer.rvnproj" />
-    <ProjectReference Include="../../../runtime/System.Runtime/src/System.Runtime/System.Runtime.rvnproj" />
   </ItemGroup>
 </Project>
