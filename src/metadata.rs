@@ -1585,7 +1585,7 @@ macro_rules! reference_operands {
 }
 
 macro_rules! function_operands {
-    ($f:ident, $operand:ident, $signature:ident $(, $mutable:ident)?) => {{
+    ($f:ident, $operand:ident, $signature:ident, $include_bounds:expr $(, $mutable:ident)?) => {{
         if let Some(owner) = & $($mutable)? $f.owner {
             $operand(owner, false)?;
         }
@@ -1603,9 +1603,11 @@ macro_rules! function_operands {
         }
         $operand(& $($mutable)? $f.returns, false)?;
         $f.$signature()?;
-        for constraint in & $($mutable)? $f.generic_constraints {
-            if let ConstraintKind::TypeBound(ty) = & $($mutable)? constraint.kind {
-                $operand(ty, false)?;
+        if $include_bounds {
+            for constraint in & $($mutable)? $f.generic_constraints {
+                if let ConstraintKind::TypeBound(ty) = & $($mutable)? constraint.kind {
+                    $operand(ty, false)?;
+                }
             }
         }
         for target in & $($mutable)? $f.interface_implementations {
@@ -1682,7 +1684,7 @@ impl Function {
             *ty = map(ty, token)?;
             Ok(())
         };
-        function_operands!(result, operand, materialize_function_signature, mut);
+        function_operands!(result, operand, materialize_function_signature, true, mut);
         Ok(result)
     }
 
@@ -1691,7 +1693,16 @@ impl Function {
         &self,
         mut operand: impl FnMut(&Type, bool) -> Result<(), crate::Fault>,
     ) -> Result<(), crate::Fault> {
-        function_operands!(self, operand, validate_function_shape);
+        function_operands!(self, operand, validate_function_shape, true);
+        Ok(())
+    }
+
+    /// Inspect signature and body operands in mapping order, excluding generic bounds.
+    pub(crate) fn visit_executable_type_uses(
+        &self,
+        mut operand: impl FnMut(&Type, bool) -> Result<(), crate::Fault>,
+    ) -> Result<(), crate::Fault> {
+        function_operands!(self, operand, validate_function_shape, false);
         Ok(())
     }
 }
@@ -1974,6 +1985,49 @@ pub struct ParameterDefault {
 #[cfg(test)]
 mod traversal_regression {
     use super::*;
+    #[test]
+    fn executable_operand_order_matches_mapping_with_method_bounds_removed() {
+        let module = crate::assemble(
+            ".module Bounds\n.interface A\n.end\n.interface B\n.end\n.function F<T>() -> Int32\n.constraint T union<A,B>\nldc.i4 0\nret\n.end",
+        )
+        .unwrap();
+        let mut f = module
+            .functions
+            .into_iter()
+            .find(|f| f.name == "F")
+            .unwrap();
+        let bound = crate::constraints::bounds(&f.generic_constraints)
+            .next()
+            .unwrap()
+            .clone();
+        let mut compound = false;
+        f.visit_executable_type_uses(|ty, _| {
+            compound |= crate::compositions::contains(ty);
+            Ok(())
+        })
+        .unwrap();
+        assert!(!compound);
+        assert!(crate::compositions::contains(&bound));
+
+        f.body.insert(0, Instruction::LoadTypeToken(bound.clone()));
+        let mut actual = Vec::new();
+        f.visit_executable_type_uses(|ty, token| {
+            actual.push((ty.clone(), token));
+            Ok(())
+        })
+        .unwrap();
+        let mut expected = Vec::new();
+        f.generic_constraints.clear();
+        f.map_type_uses(|ty, token| {
+            expected.push((ty.clone(), token));
+            Ok(ty.clone())
+        })
+        .unwrap();
+        assert_eq!(actual, expected);
+        assert!(actual.contains(&(bound.clone(), true)));
+        assert!(!actual.contains(&(bound, false)));
+    }
+
     #[test]
     fn operand_order_token_flag_and_signature_errors_match() {
         let mut f = crate::assemble(".module M\n.function F(Int32 x) -> Int32\nldarg x\nret\n.end")

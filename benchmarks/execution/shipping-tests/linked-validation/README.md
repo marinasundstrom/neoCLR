@@ -65,3 +65,22 @@ A [competing-error regression](../../../../tests/interface_inheritance.rs) gives
 The check saved 317 ms of CPU on JIT and 291 ms on interpreter. Mean time to first test fell by 0.87 s and 0.31 s respectively. The JIT wall-time difference exceeds the measured check saving, and two runs per policy on a shared Mac are insufficient to attribute that entire difference to the index.
 
 Two rounds used eight serial fresh processes in opposite orders on macOS ARM64. Each completed the 23 POSTs in `shipping.forms`. The control used `3fe3dcba6`; the candidate added the owner-index lookup. Both optimized binaries had identical instrumentation. They used the SDK libraries and fingerprinted private worker directory from the abstract-method comparison. Each engine recorded 215 contract-check intervals per run, including owner resolution, filtering, substitution and conflict checks. The table sums those intervals and reports mean CPU separately from elapsed time to first test dispatch. [Individual launches](interface-owner-startup.csv)
+
+## Borrowing method operands for composition validation
+
+The composition validator now reads the operands of each method directly to decide whether it needs compound-storage checks. It uses the same operand definitions and order as the type mapper. Method bounds are excluded from this decision because they constrain which instantiations are valid. The inherited-context check still considers bounds when it validates a substituted body.
+
+A regression compares the borrowed operand sequence, including type-token flags, with the old mapping of a method with its bounds removed. Another test combines a malformed dependent signature with an unsupported compound argument address. Both host binaries reported the malformed signature first and the address error after the signature was corrected. They also assembled the valid fixture to byte-identical module output.
+
+| Engine and scan | Composition CPU, ms | Linked validation CPU, ms | First test elapsed, s | First test CPU, s |
+| --- | ---: | ---: | ---: | ---: |
+| JIT, mapped copy | 289.529 | 1441.213 | 4.898 | 4.432 |
+| JIT, borrowed | 222.489 | 1380.434 | 4.722 | 4.304 |
+| Interpreter, mapped copy | 282.981 | 1447.172 | 3.440 | 3.403 |
+| Interpreter, borrowed | 223.245 | 1418.474 | 3.584 | 3.474 |
+
+Across the entire composition check, both engines went from 5,427,340 allocation calls and 1,775,225,176 requested bytes to 4,267,870 calls and 1,359,003,816 bytes. The difference of 396.9 MiB matches the earlier audit of the full-method scan. These are cumulative Rust allocator requests on the validating thread. The single-instruction fallback still constructs temporary methods.
+
+The composition check saved 67 ms of CPU on JIT and 60 ms on interpreter. Mean launch-to-test elapsed fell by 0.18 s on JIT and rose by 0.14 s on interpreter. The startup samples overlap within each engine, so a consistent end-to-end gain has yet to be established.
+
+The control was `2f51e2322`. Both release builds used matching probes, SDK libraries and the frozen worker fingerprinted above (1,876 types and 11,004 methods). Timing used two serial rounds in opposite order on macOS ARM64. Four separate launches counted allocations. Each of the twelve launches passed all 23 in-process POSTs in `shipping.forms`. Startup ends at the first instruction of the selected test and includes launcher CPU through child spawn on JIT. [Individual launches](composition-startup.csv)

@@ -281,11 +281,9 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
         let mut has_compound = false;
         // Bounds constrain instantiation; they do not introduce compound storage
         // into an otherwise ordinary generic method body.
-        let mut executable = function.as_ref().clone();
-        executable.generic_constraints.clear();
-        executable.map_types(|ty| {
+        function.visit_executable_type_uses(|ty, _| {
             has_compound |= contains(ty);
-            Ok(ty.clone())
+            Ok(())
         })?;
         if !has_compound {
             continue;
@@ -488,4 +486,33 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod surface_scan_tests {
+    use super::*;
+    use crate::metadata::Instruction;
+
+    #[test]
+    fn malformed_shape_after_a_compound_operand_precedes_the_body_error() {
+        let mut module = crate::assemble(
+            ".module Shapes\n.interface A\n.end\n.interface B\n.end\n.function F(union<A,B> value) -> Int32\nldc.i4 0\nret\n.end",
+        )
+        .unwrap();
+        let row = module.functions.iter().position(|f| f.name == "F").unwrap();
+        module.functions[row]
+            .body
+            .insert(0, Instruction::ArgumentAddress(0));
+        module.functions[row].function_type = Some(Type::Boolean);
+        assert_eq!(
+            validate_surface(&module).unwrap_err().message,
+            "method function type must be a function or function-constrained parameter"
+        );
+
+        module.functions[row].function_type = None;
+        assert_eq!(
+            validate_surface(&module).unwrap_err().message,
+            "compound argument addresses are not supported"
+        );
+    }
 }
