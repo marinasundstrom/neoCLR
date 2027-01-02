@@ -51,14 +51,6 @@ jobs:
         run: |
           export NeoClrBundleRoot="$RUNNER_TEMP/kit/neoclr-native-build-kit/bundle"
           "$NeoClrBundleRoot/bin/neo" build --project samples/web/shipping/raven.toml
-          "$NeoClrBundleRoot/bin/neo" build --project samples/money-per-duration/raven.toml
-          expected=$(sed -n '/^```text$/,/^```$/p' samples/money-per-duration/README.md | sed '1d;$d')
-          for mode in jit interpreter; do
-            args=()
-            if [[ "$mode" == interpreter ]]; then args=(--interpreter); fi
-            "$NeoClrBundleRoot/bin/neoclr" run "${args[@]}" samples/money-per-duration/bin/neoclr/MoneyPerDurationDemo.dll > "$RUNNER_TEMP/money-output"
-            diff -u <(printf '%s\n' "$expected") "$RUNNER_TEMP/money-output"
-          done
           mkdir -p shipping/app shipping/assets
           cp -R samples/web/shipping/bin/neoclr/. shipping/app/
           cp samples/web/shipping/ShippingQuotes.retention.json shipping/app/
@@ -72,6 +64,33 @@ jobs:
         with:
           name: sdk-osx-arm64
           path: neoclr-preview26-osx-arm64.tar.gz
+  money-rates:
+    needs: mac
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: samples/money-per-duration
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-osx-arm64
+      - name: Verify the restored money rate on the installed JIT and interpreter
+        shell: bash
+        run: |
+          tar xzf neoclr-preview26-osx-arm64.tar.gz -C "$RUNNER_TEMP"
+          export NeoClrBundleRoot="$RUNNER_TEMP/neoclr-native-build-kit/bundle"
+          "$NeoClrBundleRoot/bin/neo" build --project samples/money-per-duration/raven.toml
+          expected=$(sed -n '/^```text$/,/^```$/p' samples/money-per-duration/README.md | sed '1d;$d')
+          # The decimal rate calculation exceeds the default invocation budget.
+          for mode in jit interpreter; do
+            args=()
+            if [[ "$mode" == interpreter ]]; then args=(--interpreter); fi
+            "$NeoClrBundleRoot/bin/neoclr" run "${args[@]}" samples/money-per-duration/bin/neoclr/MoneyPerDurationDemo.dll --instructions 2000000000 > "$RUNNER_TEMP/money-output"
+            diff -u <(printf '%s\n' "$expected") "$RUNNER_TEMP/money-output"
+          done
   native:
     strategy:
       fail-fast: false

@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
-- Pinned the Preview 26 compiler to parity-qualified Raven main at `60f83073`. The candidate builds Raven.Core with that compiler and checks the MoneyRates sample with the fresh shared framework.
+- Pinned the Preview 26 compiler to parity-qualified Raven main at `60f83073`. The candidate builds Raven.Core with that compiler and checks the MoneyRates sample independently with the extracted SDK and an explicit two-billion-instruction budget for decimal arithmetic. Echo and short Shipping qualifications retain their default limits.
 
 ### 2027-01-01
 
