@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Migrate options lifetime and reload contracts to Neo.Testing.
+
 - Migrate UTF-8 file append contracts to Neo.Testing.
 
 - Allow native compilation of discovered asynchronous tests by passing the sync fallback directly to the base constructor.
