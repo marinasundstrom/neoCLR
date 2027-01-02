@@ -13,8 +13,8 @@ exports.run = async function () {
   const tomlOnly = process.env.NEOCLR_TOML_EDITOR_PROBE === '1';
   const probes = tomlOnly ? [
     { file: main, token: 'WriteLine', signature: /WriteLine/ },
-    { file: main, token: 'Cartons', signature: /class Cartons/,
-      source: 'src/ParcelCount.rvn', declaration: /class Cartons/ },
+    { file: main, token: 'Message', signature: /Message.*string/is,
+      source: 'src/Greeting.rvn', declaration: /func Message\(/ },
   ] : [
     { file: main, token: 'CreateBuilder', signature: /WebApplicationBuilder/ },
     { file: 'src/QuoteHandlers.rvn', token: 'IsShippingPriceUnit', signature: /MassUnit/ },

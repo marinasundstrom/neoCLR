@@ -33,8 +33,17 @@ check_folder() {
 }
 check_folder "$root/samples/web/shipping" shipping
 
-# Exercise a fresh project without a build or a companion editor project.
-mkdir "$temp/ParcelCount"
-cp -R "$root/samples/cli/parcel-count/src" "$root/samples/cli/parcel-count/raven.toml" "$temp/ParcelCount/"
+# Verify the generated app in the editor before compilation can create intermediates.
+mkdir "$temp/Starter"
+cd "$temp/Starter"
+"$sdk/bin/neo" init --tests
+test -f raven.toml && test -f test/GreetingTests.rvn
+test -z "$(find . -name '*.rvnproj' -print)"
 export NEOCLR_TOML_EDITOR_PROBE=1
-check_folder "$temp/ParcelCount" toml
+check_folder "$PWD" toml
+"$sdk/bin/neo" build
+test -s bin/neoclr/Starter.dll
+"$sdk/bin/neo" run | tee "$temp/run.log"
+grep -Fxq 'Hello, Neo!' <(tr -d '\r' < "$temp/run.log")
+"$sdk/bin/neo" test | tee "$temp/test.log"
+grep -Fxq 'Tests: 1, passed: 1, failed: 0, skipped: 0' <(tr -d '\r' < "$temp/test.log")
