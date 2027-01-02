@@ -460,7 +460,8 @@ pub(crate) fn validate_types(module: &Module) -> Result<(), Fault> {
             | crate::metadata::Instruction::Construct(target)
             | crate::metadata::Instruction::BindFunction { target, .. } = op
             {
-                check_signature(module, source, &crate::vm::resolve(module, target)?)?;
+                let callee = crate::vm::resolve_declaration(module, target)?;
+                check_signature(module, source, &callee)?;
             }
         }
     }

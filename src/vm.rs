@@ -70,6 +70,15 @@ pub(crate) fn resolve(
 
 type MethodView<'a> = std::borrow::Cow<'a, crate::metadata::Function>;
 
+/// Resolve an effective declaration for inspection. Candidate selection and
+/// error-producing substitutions take the same path as executable resolution.
+pub(crate) fn resolve_declaration<'m>(
+    module: &'m Module,
+    target: &FunctionRef,
+) -> Result<MethodView<'m>, Fault> {
+    resolve_view::<true>(module, target)
+}
+
 fn resolve_view<'m, const BORROW: bool>(
     module: &'m Module,
     target: &FunctionRef,
@@ -7510,6 +7519,19 @@ mod declaring_identity_tests {
     use crate::metadata::{FunctionImport, Instruction, MemberId};
 
     fn matched<'a>(m: &'a Module, r: &FunctionRef) -> Result<MethodView<'a>, Fault> {
+        // Signature access uses ordinary load-set resolution. Check that view
+        // independently of the source-scoped reference-origin lookup below.
+        let full = resolve(m, r);
+        let declaration = resolve_declaration(m, r);
+        fn signature(
+            f: &crate::metadata::Function,
+        ) -> (&Option<MemberId>, &Option<Type>, &[Type], &Type) {
+            (&f.definition, &f.owner, &f.parameters, &f.returns)
+        }
+        assert_eq!(
+            full.as_ref().map(signature),
+            declaration.as_deref().map(signature)
+        );
         let control = resolve_from(m, r, &m.name);
         let projected = resolve_from_view::<true>(m, r, &m.name);
         assert_eq!(
@@ -7538,6 +7560,10 @@ mod declaring_identity_tests {
             no_result: Some(false),
         });
         assert!(matches!(matched(&m, &r).unwrap(), MethodView::Borrowed(_)));
+        assert!(matches!(
+            resolve_declaration(&m, &r).unwrap(),
+            MethodView::Borrowed(_)
+        ));
         r.import.as_mut().unwrap().returns = Type::Boolean;
         assert!(
             matched(&m, &r)
@@ -7609,6 +7635,10 @@ mod declaring_identity_tests {
         f.boxed_arguments = Some(Type::Named("System.Object".into()));
         let r = parse_function_ref("F<fn<Int32,Int32>>(Int32)").unwrap();
         assert!(matches!(matched(&m, &r).unwrap(), MethodView::Owned(_)));
+        assert!(matches!(
+            resolve_declaration(&m, &r).unwrap(),
+            MethodView::Owned(_)
+        ));
         m.functions[0].body.push(Instruction::Branch(usize::MAX));
         assert_eq!(
             matched(&m, &r).unwrap_err().message,

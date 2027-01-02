@@ -40,3 +40,5 @@ Apply the [diagnostic patch](resolver-profile.patch) to the baseline using `git 
 - Four focused resolver tests passed for import and definition identity, local internal-call selection, losing-candidate body errors and ambiguity, and generic boxed-adapter branch errors. The valid caller-context fixture and three malformed variants also produced identical CLI output, exit status and ordered diagnostics in control and audit modes, including the substitution error that precedes a later bound failure.
 
 The [constructor reuse qualification](constructor-reuse.md) measures the first implementation against this control.
+
+The [borrowed signature-access qualification](resolved-signatures.md) compares both changes with their immediate predecessors and the original linked-validation baseline.
