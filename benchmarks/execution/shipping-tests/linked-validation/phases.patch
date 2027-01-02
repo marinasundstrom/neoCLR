@@ -1,0 +1,164 @@
+diff --git a/runtime/codegen/src/main.rs b/runtime/codegen/src/main.rs
+index b526647a7..958db6a21 100644
+--- a/runtime/codegen/src/main.rs
++++ b/runtime/codegen/src/main.rs
+@@ -3,0 +4,2 @@ static FLOW_ALLOCATOR: neoclr::framework_facts::Allocator = neoclr::framework_fa
++#[global_allocator]
++static CHECK_ALLOC: neoclr::check_probe::Alloc = neoclr::check_probe::Alloc;
+diff --git a/src/check_probe.rs b/src/check_probe.rs
+new file mode 100644
+index 000000000..5c70158aa
+--- /dev/null
++++ b/src/check_probe.rs
+@@ -0,0 +1,76 @@
++// Diagnostic-only, single synchronous validation on macOS.
++use std::{
++    alloc::{GlobalAlloc, Layout, System},
++    cell::Cell,
++    sync::atomic::{AtomicBool, Ordering},
++};
++thread_local! {
++    static COUNTS: Cell<(u64,u64)> = const { Cell::new((0,0)) };
++}
++static ACTIVE: AtomicBool = AtomicBool::new(false);
++pub struct Alloc;
++fn count(n: usize) {
++    if ACTIVE.load(Ordering::Relaxed) {
++        COUNTS.with(|v| {
++            let (calls, bytes) = v.get();
++            v.set((calls + 1, bytes + n as u64));
++        });
++    }
++}
++unsafe impl GlobalAlloc for Alloc {
++    unsafe fn alloc(&self, l: Layout) -> *mut u8 {
++        count(l.size());
++        unsafe { System.alloc(l) }
++    }
++    unsafe fn alloc_zeroed(&self, l: Layout) -> *mut u8 {
++        count(l.size());
++        unsafe { System.alloc_zeroed(l) }
++    }
++    unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
++        unsafe { System.dealloc(p, l) }
++    }
++    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
++        count(n);
++        unsafe { System.realloc(p, l, n) }
++    }
++}
++fn snap() -> (u64, u64, u64) {
++    let mut t = libc::timespec {
++        tv_sec: 0,
++        tv_nsec: 0,
++    };
++    assert_eq!(
++        unsafe { libc::clock_gettime(libc::CLOCK_PROCESS_CPUTIME_ID, &mut t) },
++        0
++    );
++    let (a, b) = COUNTS.with(Cell::get);
++    (t.tv_sec as u64 * 1_000_000_000 + t.tv_nsec as u64, a, b)
++}
++pub(crate) struct Probe {
++    last: (u64, u64, u64),
++}
++impl Probe {
++    pub fn new() -> Self {
++        Self { last: snap() }
++    }
++    pub fn finish(&mut self, label: &str) {
++        let (t, a, b) = snap();
++        eprintln!(
++            "CHECK {label} {} {} {}",
++            t - self.last.0,
++            a - self.last.1,
++            b - self.last.2
++        );
++        self.last = snap();
++    }
++}
++pub(crate) fn start(m: &crate::Module) {
++    eprintln!("SET {} {} {}", m.name, m.types.len(), m.functions.len());
++    ACTIVE.store(
++        std::env::var_os("COUNT_CHECK_ALLOCS").is_some(),
++        Ordering::Relaxed,
++    );
++}
++pub(crate) fn end() {
++    ACTIVE.store(false, Ordering::Relaxed);
++}
+diff --git a/src/inheritance.rs b/src/inheritance.rs
+index f5025d01b..06b7daafa 100644
+--- a/src/inheritance.rs
++++ b/src/inheritance.rs
+@@ -209,0 +210 @@ pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
++    let mut p=crate::check_probe::Probe::new();
+@@ -275,0 +277 @@ pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
++    p.finish("inh_base_fields");
+@@ -276,0 +279 @@ pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
++    p.finish("inh_methods");
+@@ -298,0 +302 @@ pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
++    p.finish("inh_abstract");
+diff --git a/src/lib.rs b/src/lib.rs
+index b5236f906..dd731b1a3 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -0,0 +1 @@
++pub mod check_probe;
+diff --git a/src/main.rs b/src/main.rs
+index bb36a6476..6457fcb97 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -598,0 +599,2 @@ fn execute(args: &[String], exit_status: &mut i32) -> Result<Vec<String>, String
++#[global_allocator]
++static CHECK_ALLOC: neoclr::check_probe::Alloc = neoclr::check_probe::Alloc;
+diff --git a/src/vm.rs b/src/vm.rs
+index 1ea4b2ba0..363947e02 100644
+--- a/src/vm.rs
++++ b/src/vm.rs
+@@ -538 +538,6 @@ pub(crate) fn validate_linked(module: &Module) -> Result<(), Fault> {
+-    crate::runtime_lookup::with_module(module, || validate_linked_indexed(module))
++    crate::check_probe::start(module);
++    let mut total=crate::check_probe::Probe::new();
++    let result=crate::runtime_lookup::with_module(module, || validate_linked_indexed(module));
++    total.finish("total");
++    crate::check_probe::end();
++    result
+@@ -541,0 +547 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    let mut p=crate::check_probe::Probe::new();
+@@ -542,0 +549 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("memory_views");
+@@ -543,0 +551 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("type_initialization");
+@@ -544,0 +553 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("composition");
+@@ -545,0 +555 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("metadata_origin");
+@@ -546,0 +557 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("object_root");
+@@ -563,0 +575 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("header_enums");
+@@ -602,0 +615 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("nested_ownership");
+@@ -760,0 +774 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("type_definitions");
+@@ -946,0 +961 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("function_signatures");
+@@ -967,0 +983 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("storage_categories");
+@@ -1642,0 +1659 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("method_contracts_bodies");
+@@ -1720,0 +1738 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("type_members");
+@@ -1780,0 +1799 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("attributes");
+@@ -1781,0 +1801 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("access");
+@@ -1782,0 +1803 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("inheritance");
+@@ -1783,0 +1805 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("variance");
+@@ -1784,0 +1807 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("interfaces");
+@@ -1805,0 +1829 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    p.finish("entry");

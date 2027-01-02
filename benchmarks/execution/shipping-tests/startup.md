@@ -50,3 +50,5 @@ The multi-module CLI now retains the validated program returned by the reader. B
 The four fresh interpreter processes used the worker and startup probe described above, the same private SDK libraries, and the same test selection. All four passed the 23 POSTs. The baseline runtime source was unchanged from `2e2e47fe0`. The timer ends before the requests begin. The two samples per binary measure local startup and do not establish an execution throughput change.
 
 A separate comparison of the two executables checked stderr, stdout and exit status on four malformed source sets. An invalid dependency directive failed at parsing. A duplicate module identity took precedence over the dependency’s illegal entry point and the application’s missing reference. Removing the duplicate exposed the entry-point error, and removing that entry point exposed the missing reference. Both binaries emitted the same first diagnostic in each case and exited with status 1 before running the application.
+
+The [linked validation profile](linked-validation/README.md) breaks down the remaining checks on both engines.

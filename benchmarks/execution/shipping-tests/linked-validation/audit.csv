@@ -1,0 +1,7 @@
+phase,successful_resolutions,returned_instructions,distinct_exact_targets,resolver_allocation_calls,resolver_requested_bytes
+early_checks,558,9437,558,95376,20256245
+access,51234,994200,10499,4270793,1599531055
+attributes,752,2173,61,12662,2257498
+body,64439,1307449,10503,5934058,2491205062
+interfaces,5260,102375,1397,461006,116414392
+properties,2181,17266,2181,47867,12663154

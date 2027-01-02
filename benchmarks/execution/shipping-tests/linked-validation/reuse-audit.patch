@@ -1,0 +1,143 @@
+diff --git a/src/check_probe.rs b/src/check_probe.rs
+index 5c70158aa..a597fb627 100644
+--- a/src/check_probe.rs
++++ b/src/check_probe.rs
+@@ -67,0 +68,3 @@ pub(crate) fn start(m: &crate::Module) {
++    if std::env::var_os("CHECK_AUDIT").is_some() {
++        AUDIT.with(|v| *v.borrow_mut() = Some(Audit::default()));
++    }
+@@ -75,0 +79,58 @@ pub(crate) fn end() {
++    AUDIT.with(|v| {
++        if let Some(a) = v.borrow_mut().take() {
++            for (phase, (requests, instructions, targets, calls, bytes)) in &a.results {
++                eprintln!(
++                    "AUDIT {phase} {requests} {instructions} {} {calls} {bytes}",
++                    targets.len()
++                );
++            }
++            if let (Some((_, _, body, _, _)), Some((_, _, access, _, _))) =
++                (a.results.get("body"), a.results.get("access"))
++            {
++                eprintln!("COMMON {}", body.intersection(access).count());
++            }
++            eprintln!("EXTRA {:?}", a.extra);
++        }
++    });
++}
++
++use crate::metadata::FunctionRef;
++use std::{
++    cell::RefCell,
++    collections::{BTreeMap, HashSet},
++};
++#[derive(Default)]
++struct Audit {
++    phase: &'static str,
++    results: BTreeMap<&'static str, (usize, usize, HashSet<FunctionRef>, u64, u64)>,
++    extra: BTreeMap<&'static str, usize>,
++}
++thread_local! { static AUDIT:RefCell<Option<Audit>> = const {RefCell::new(None)}; }
++pub fn phase(name: &'static str) {
++    AUDIT.with(|v| {
++        if let Some(a) = v.borrow_mut().as_mut() {
++            a.phase = name;
++        }
++    })
++}
++pub fn alloc_counts() -> (u64, u64) {
++    COUNTS.with(Cell::get)
++}
++pub fn resolved(target: &FunctionRef, body: usize, prior: (u64, u64), after: (u64, u64)) {
++    AUDIT.with(|v| {
++        if let Some(a) = v.borrow_mut().as_mut() {
++            let r = a.results.entry(a.phase).or_default();
++            r.0 += 1;
++            r.1 += body;
++            r.2.insert(target.clone());
++            r.3 += after.0 - prior.0;
++            r.4 += after.1 - prior.1;
++        }
++    })
++}
++pub fn extra(name: &'static str, n: usize) {
++    AUDIT.with(|v| {
++        if let Some(a) = v.borrow_mut().as_mut() {
++            *a.extra.entry(name).or_default() += n;
++        }
++    })
+diff --git a/src/compositions.rs b/src/compositions.rs
+index 494c02a7b..0cba81799 100644
+--- a/src/compositions.rs
++++ b/src/compositions.rs
+@@ -283,0 +284,2 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
++        crate::check_probe::extra("composition_inspections",1);
++        let prior=crate::check_probe::alloc_counts();
+@@ -289,0 +292,9 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
++        let measured=crate::check_probe::alloc_counts();
++        crate::check_probe::extra("composition_inspection_bytes",(measured.1-prior.1) as usize);
++        crate::check_probe::extra("composition_inspection_allocs",(measured.0-prior.0) as usize);
++        let mut borrowed = false;
++        function.visit_type_uses(|ty,_| {
++            if !crate::constraints::bounds(&function.generic_constraints).any(|bound| std::ptr::eq(ty,bound)) {borrowed |= contains(ty);}
++            Ok(())
++        })?;
++        assert_eq!(borrowed,has_compound);
+@@ -290,0 +302 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
++            crate::check_probe::extra("composition_clear",1);
+@@ -468,0 +481 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
++                    let prior=crate::check_probe::alloc_counts();
+@@ -485,0 +499,4 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
++                    let after=crate::check_probe::alloc_counts();
++                    crate::check_probe::extra("composition_single_op",1);
++                    crate::check_probe::extra("composition_single_op_bytes",(after.1-prior.1) as usize);
++                    crate::check_probe::extra("composition_single_op_allocs",(after.0-prior.0) as usize);
+diff --git a/src/inheritance.rs b/src/inheritance.rs
+index 06b7daafa..869dadcbd 100644
+--- a/src/inheritance.rs
++++ b/src/inheritance.rs
+@@ -286,0 +287,8 @@ pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
++            crate::check_probe::extra("abstract_scan_rows", module.functions.len());
++            if let Some(def) = module.type_definition(&owner) {
++                let matches = |method: &&crate::metadata::Function| method.is_abstract && method.owner.as_ref().and_then(|t| module.type_definition(t)).is_some_and(|d| std::ptr::eq(d,def));
++                let indexed = crate::runtime_lookup::functions_for_owner(module,def).filter(matches).map(std::ptr::from_ref);
++                assert!(module.functions.iter().filter(matches).map(std::ptr::from_ref).eq(indexed));
++                crate::check_probe::extra("abstract_orders_compared",1);
++                crate::check_probe::extra("abstract_owner_rows", crate::runtime_lookup::functions_for_owner(module, def).count());
++            }
+diff --git a/src/interfaces.rs b/src/interfaces.rs
+index 5b97c5bf1..1a06984af 100644
+--- a/src/interfaces.rs
++++ b/src/interfaces.rs
+@@ -791,0 +792,6 @@ pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
++                crate::check_probe::extra("interface_contract_candidate_rows",module.functions.len());
++                let matches = |method: &&Function| !is_helper(method) && method.interface_implementations.is_empty() && method.owner.as_ref().and_then(|t| module.type_definition(t)).is_some_and(|d| std::ptr::eq(d,owner));
++                let indexed = crate::runtime_lookup::functions_for_owner(module,owner).filter(matches).map(std::ptr::from_ref);
++                assert!(module.functions.iter().filter(matches).map(std::ptr::from_ref).eq(indexed));
++                crate::check_probe::extra("interface_orders_compared",1);
++                crate::check_probe::extra("interface_owned_rows",crate::runtime_lookup::functions_for_owner(module,owner).count());
+diff --git a/src/vm.rs b/src/vm.rs
+index 363947e02..a7703e87f 100644
+--- a/src/vm.rs
++++ b/src/vm.rs
+@@ -68 +68,4 @@ pub(crate) fn resolve(
+-    Ok(resolve_view::<false>(module, target)?.into_owned())
++    let prior=crate::check_probe::alloc_counts();
++    let f=resolve_view::<false>(module, target)?.into_owned();
++    crate::check_probe::resolved(target, f.body.len(),prior,crate::check_probe::alloc_counts());
++    Ok(f)
+@@ -774,0 +778 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    crate::check_probe::phase("signatures");
+@@ -983,0 +988 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    crate::check_probe::phase("body");
+@@ -1658,0 +1664 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    crate::check_probe::phase("properties");
+@@ -1737,0 +1744 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    crate::check_probe::phase("attributes");
+@@ -1799,0 +1807 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    crate::check_probe::phase("access");
+@@ -1801,0 +1810 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    crate::check_probe::phase("inheritance");
+@@ -1803,0 +1813 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    crate::check_probe::phase("variance");
+@@ -1805,0 +1816 @@ fn validate_linked_indexed(module: &Module) -> Result<(), Fault> {
++    crate::check_probe::phase("interfaces");
