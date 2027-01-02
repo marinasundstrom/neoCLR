@@ -29,8 +29,7 @@ partial class ButtonSession {
         let label = ButtonArg(path, 2)
         if path == 0 { OriginalPaint(canvas, paint, label, packed) }
         else if button.IsVisible {
-            PaintButtonFace(canvas, paint, label, (int)button.VisualState, button.Background.Argb,
-                button.Foreground.Argb, button.Left, button.Top, button.Width, button.Height)
+            PaintManagedButton(canvas, paint, label, button)
         }
     }
 }

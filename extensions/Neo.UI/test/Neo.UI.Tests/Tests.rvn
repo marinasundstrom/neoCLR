@@ -44,12 +44,16 @@ func `Button visual states follow capture and restore base colors`() -> Result<u
     button.Height = 30
     win.Add(button)
     let app = Application(win)
+    let initial = button.ResolveAppearance()
+    Assert.True(Object.ReferenceEquals(initial, button.ResolveAppearance()), "unchanged appearance is reused")?
     Assert.True(button.VisualState == ButtonVisualState.Normal, "idle button")?
     app.DispatchPointer(PointerEventKind.Moved, 5, 5)
     Assert.True(button.VisualState == ButtonVisualState.PointerOver, "hover")?
     app.DispatchPointer(PointerEventKind.Pressed, 5, 5)
     button.Background = Color((uint)0xff010203)
-    Assert.True(button.VisualState == ButtonVisualState.Pressed, "color edit preserves press")?
+    let pressed = button.ResolveAppearance()
+    Assert.True(pressed.State == ButtonVisualState.Pressed && pressed.Background.Argb == (uint)0xff010203,
+        "color edit preserves press and refreshes the paint values")?
     app.DispatchPointer(PointerEventKind.Moved, 45, 5)
     Assert.True(button.VisualState == ButtonVisualState.Normal, "drag outside")?
     app.DispatchPointer(PointerEventKind.Moved, 5, 5)

@@ -41,7 +41,7 @@ if __name__ == "__main__":
         rows = list(csv.DictReader(source))
     repaint = "colors_snapshot_us" in rows[0]
     if repaint:
-        print("engine / event: original, live, paired delta, color reads, face delta, remainder, face over empty (µs)")
+        print("engine / event: original, live, paired delta, live appearance over saved colors, face delta, remainder, face over empty (µs)")
     else:
         print("engine / event: original total, XAML total, paired delta, input delta, repeat paint delta, first-paint premium delta (µs)")
     for engine in dict.fromkeys(row["engine"] for row in rows):

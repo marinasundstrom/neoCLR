@@ -58,7 +58,7 @@ Custom controls can override `Render(context: DrawingContext)`. The generated Dr
 </VisualState>
 ```
 
-The XML reader accepts 1,024 UTF-8 bytes per document, so the button references its visual and state definitions in separate XAML files. Small buttons can also declare the state group inline. The compiler validates the four state names, typed setter values and named targets. On the managed tree, `button.Background` and `button.Foreground` return the active colors. State setters preserve local values. `GetBaseValue(Button.BackgroundProperty)` reads the value beneath a setter. The scalar native presenter compiles the same declarations for the fixed window.
+The XML reader accepts 1,024 UTF-8 bytes per document, so the button references its visual and state definitions in separate XAML files. Small buttons can also declare the state group inline. The compiler validates the four state names, typed setter values and named targets. On the managed tree, `button.Background` and `button.Foreground` return the active colors. The compiled button painter resolves one appearance per paint and reuses it while the visual state and property revision match. State setters preserve local values. `GetBaseValue(Button.BackgroundProperty)` reads the value beneath a setter. The scalar native presenter compiles the same declarations for the fixed window.
 
 Both authoring paths draw into Skia today. Styles and control templates are future work. A renderer that maps selected controls to native widgets is a separate direction to explore.
 
@@ -126,7 +126,7 @@ The CSV includes every event in every measured block, in the cycle order above (
 
 ### Unchanged button repaint
 
-On an Apple M1 with macOS 27.0.1 and Skia m124, reading the two effective colors accounted for about 72% of the JIT repaint overhead and 71% of the interpreter overhead. With all inputs supplied as scalars, the generated face itself added about 3–4% over the original painter.
+Before the painter began resolving both colors together (commit `67129c9e0`), reading the two effective colors on an Apple M1 with macOS 27.0.1 and Skia m124 accounted for about 72% of the JIT repaint overhead and 71% of the interpreter overhead. With all inputs supplied as scalars, the generated face itself added about 3–4% over the original painter.
 
 | Paired cost per unchanged repaint (µs) | JIT | Interpreter |
 | --- | ---: | ---: |
@@ -138,11 +138,36 @@ On an Apple M1 with macOS 27.0.1 and Skia m124, reading the two effective colors
 
 The final row estimates the cost of executing the generated face. Only the difference between the two painters contributes to the XAML overhead because the original also draws the button. The remainder includes obtaining visibility, visual state and bounds, plus differences between the live and scalar callers. The medians for the original and live repaint were 302 and 963 µs on JIT, and 256 and 802 µs on the interpreter. Across launches the paired overhead ranged from 652–663 µs on JIT and 541–581 µs on the interpreter.
 
-The color comparison holds the face, state and geometry reads constant. The compiled live method calls the background and foreground getters and extracts each color's ARGB value. The comparison method reads two scalar fields captured outside the timer. Both run after the live button has painted the current state once. Even on a cache hit, each color getter enters the dependency-property path, obtains the visual state, checks the revision and state, and selects the requested cached color. This measurement covers those operations together. [Button color lookup](../../extensions/Neo.UI/Controls.rvn).
+In that version the color comparison held the face, state and geometry reads constant. The compiled live method called the background and foreground getters and extracts each color's ARGB value. The comparison method read two scalar fields captured outside the timer. Both run after the live button has painted the current state once. Even on a cache hit, each color getter enters the dependency-property path, obtains the visual state, checks the revision and state, and selects the requested cached color. This measurement covers those operations together. [Button color lookup](../../extensions/Neo.UI/Controls.rvn).
 
 Run `python3 run.py --button-repaint ../../target/release` from the sample folder. Each engine runs three fresh processes. Each of the 18 measured blocks visits the same seven interaction steps as the button benchmark. For each step the host warms the live painters, takes a snapshot, then times four repaints of each variant in rotating order. All timed repaints observe unchanged state. Warmup checks the button crop of every drawing variant against its corresponding live painter, including the two different hover appearances. A matched empty face provides the drawing control. Timings exclude state transitions, canvas clears, validation and AppKit presentation. The table uses medians of launch medians of within-block differences, averaging the seven events in each block. Independently summarized components can differ slightly from their sum.
 
 Use `python3 button-benchmark/summary.py build/button-repaint.csv` for the per-event breakdown. [Raw paired measurements](../../benchmarks/execution/neo-ui/reset-button-repaint-macos-arm64.csv).
+
+### Resolving the button colors together
+
+The managed Reset painter requests one cached appearance containing the visual state and both effective colors. A state or property-revision change refreshes the appearance on the next read. An unchanged repaint reuses it. The regular color getters read the same cache, and the presenter still dispatches through the individual property getters for custom button classes that can override them. The window and the benchmark call the same [managed button painter](ButtonPaint.rvn).
+
+The repaint benchmark checks ten edit-and-draw steps before taking timings. It samples both the fill and accent pixels after editing either local color, pressing, editing both colors under pressed setters, dragging out, releasing inside, disabling, re-enabling, and clearing the local values. These checks use a separate window instance from the timed button.
+
+For the comparison, both builds draw the same button on the same Apple M1 with the same runtime, drawing adapter and timing host. Each engine runs four pairs of fresh processes. Both workers warm up before the host releases one timed block at a time, alternating which build goes first. Each process executes the seven-step cycle four times per measured block for 16 blocks after warmup. The first draw follows an input update. The repeat draw immediately repaints that same state. Clears, input handling, window presentation and the sun are outside the paint timings.
+
+| Paint time (ms/button) | Before | After | Paired saving | Reduction |
+| --- | ---: | ---: | ---: | ---: |
+| JIT, unchanged | 1.947 | 1.368 | 0.569 | 30.1% |
+| Interpreter, unchanged | 1.717 | 1.283 | 0.588 | 31.3% |
+| JIT, first paint after input | 2.502 | 1.967 | 0.518 | 20.8% |
+| Interpreter, first paint after input | 2.287 | 1.824 | 0.506 | 22.9% |
+
+Each column is summarized independently using the median of the four launch medians. Savings and percentages are calculated within neighboring blocks before taking medians. All four launch pairs favored the updated button on both engines. The unchanged original Raven control also timed faster overall in the updated processes (33 µs on JIT and 60 µs on the interpreter). Subtracting its change within each block leaves an estimated **0.554 ms on JIT and 0.514 ms on the interpreter** saved per unchanged XAML repaint. The comparison measures this button on one shared development machine. [Before/after block timings](../../benchmarks/execution/neo-ui/reset-button-combined-colors-before-after-macos-arm64.csv) · [Updated six-path repaint profile](../../benchmarks/execution/neo-ui/reset-button-combined-colors-profile-macos-arm64.csv).
+
+Reproduce from the sample directory by building `--button-cost` at commit `67129c9e0` and saving its `build/ButtonCostManaged.dll`. Run the following in the updated worktree with the same SDK and release runtime:
+
+```sh
+python3 run.py --button-cost ../../target/release
+python3 button-benchmark/compare_versions.py /path/to/previous/ButtonCostManaged.dll build/ButtonCostManaged.dll ../../target/release build/colors-comparison.csv
+python3 run.py --button-repaint ../../target/release
+```
 
 ## Drawing context overhead
 

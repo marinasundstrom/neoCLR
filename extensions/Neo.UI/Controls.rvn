@@ -187,6 +187,18 @@ public open class Control : DependencyObject {
 
 public enum ButtonVisualState { Normal, Pressed, PointerOver, Disabled }
 
+internal class ButtonAppearance {
+    val State: ButtonVisualState
+    val Background: Color
+    val Foreground: Color
+
+    init(state: ButtonVisualState, background: Color, foreground: Color) {
+        State = state
+        Background = background
+        Foreground = foreground
+    }
+}
+
 public open class Button : Control {
     private static var backgroundMetadata: ColorDependencyProperty?
     private static var foregroundMetadata: ColorDependencyProperty?
@@ -218,26 +230,29 @@ public open class Button : Control {
     virtual func ResolveBackground(state: ButtonVisualState, baseColor: uint) -> uint => baseColor
     virtual func ResolveForeground(state: ButtonVisualState, baseColor: uint) -> uint => baseColor
     private var resolvedRevision: int = -1
-    private var resolvedState: int = -1
-    private var resolvedBackground: Color?
-    private var resolvedForeground: Color?
+    private var appearance: ButtonAppearance?
+
+    internal func ResolveAppearance() -> ButtonAppearance {
+        let state = VisualState
+        let currentRevision = Revision
+        if resolvedRevision == currentRevision && appearance is ButtonAppearance cached && cached.State == state {
+            return cached
+        }
+        var bg = GetBaseValue(BackgroundProperty)
+        var fg = GetBaseValue(ForegroundProperty)
+        let background = ResolveBackground(state, bg.Argb)
+        let foreground = ResolveForeground(state, fg.Argb)
+        if background != bg.Argb { bg = Color(background) }
+        if foreground != fg.Argb { fg = Color(foreground) }
+        let resolved = ButtonAppearance(state, bg, fg)
+        appearance = resolved
+        resolvedRevision = currentRevision
+        return resolved
+    }
 
     override func GetValue(property: ColorDependencyProperty) -> Color {
-        let state = VisualState
-        if resolvedRevision != Revision || resolvedState != (int)state {
-            let bg = GetBaseValue(BackgroundProperty)
-            let fg = GetBaseValue(ForegroundProperty)
-            let background = ResolveBackground(state, bg.Argb)
-            let foreground = ResolveForeground(state, fg.Argb)
-            resolvedBackground = bg
-            resolvedForeground = fg
-            if background != bg.Argb { resolvedBackground = Color(background) }
-            if foreground != fg.Argb { resolvedForeground = Color(foreground) }
-            resolvedRevision = Revision
-            resolvedState = (int)state
-        }
-        if Object.ReferenceEquals(property, BackgroundProperty) && resolvedBackground is Color bg { return bg }
-        if Object.ReferenceEquals(property, ForegroundProperty) && resolvedForeground is Color fg { return fg }
+        if Object.ReferenceEquals(property, BackgroundProperty) { return ResolveAppearance().Background }
+        if Object.ReferenceEquals(property, ForegroundProperty) { return ResolveAppearance().Foreground }
         return GetBaseValue(property)
     }
 

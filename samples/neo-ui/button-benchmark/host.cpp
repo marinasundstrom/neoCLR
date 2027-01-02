@@ -2,6 +2,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 
 extern "C" {
 void *neo_surface_create(int, int), *neo_surface_canvas(void *), *neo_paint_create();
@@ -59,7 +60,13 @@ extern "C" int button_measure(int (*advance)(int,int,int), void (*paint)(int,int
         neo_paint_antialias(t.paint, 1);
     }
     int states[] = {16, 16}; // IsEnabled explicitly true, idle.
+    const bool paired = std::getenv("NEO_UI_PAIR_BLOCKS") != nullptr;
     for (int block = -1; block < 16; ++block) {
+        if (paired && block >= 0) {
+            std::puts("READY");
+            std::fflush(stdout);
+            if (std::getchar() != '\n') return 5;
+        }
         constexpr int cycles = 4, events = 7;
         double totals[events][2][3] = {};
         for (int cycle = 0; cycle < cycles; ++cycle)
@@ -96,6 +103,7 @@ extern "C" int button_measure(int (*advance)(int,int,int), void (*paint)(int,int
                     for (double t : path) std::printf(",%.6f", t / cycles);
                 std::puts("");
             }
+            if (paired) std::fflush(stdout);
         }
     }
     for (auto &t : targets) { neo_surface_destroy(t.surface); neo_paint_destroy(t.paint); }
@@ -154,4 +162,34 @@ extern "C" int button_repaints(int (*advance)(int,int,int), void (*snapshot)(), 
     }
     for (auto &t : targets) { neo_surface_destroy(t.surface); neo_paint_destroy(t.paint); }
     return 0;
+}
+
+// Exercise the actual managed painter after local edits, including edits masked by Pressed.
+extern "C" int button_check_colors(void (*updateAndPaint)(int)) {
+    const uint32_t expected[][2] = {
+        {0xff24354a, 0xfff9d6ad}, {0xff113355, 0xfff9d6ad}, {0xff113355, 0xff557799},
+        {0xffd5a182, 0xff24354a}, {0xffd5a182, 0xff24354a}, {0xff665544, 0xff112244},
+        {0xff354c5a, 0xff112244}, {0xff665544, 0xff86969f}, {0xff665544, 0xff112244},
+        {0xff24354a, 0xfff9d6ad}
+    };
+    auto &target = targets[1];
+    target.surface = neo_surface_create(viewWidth, viewHeight);
+    target.paint = neo_paint_create();
+    if (!target.surface || !target.paint) return 1;
+    target.canvas = neo_surface_canvas(target.surface);
+    neo_paint_antialias(target.paint, 1);
+    int status = 0;
+    for (int step = 0; step < static_cast<int>(sizeof(expected)/sizeof(*expected)); ++step) {
+        clear(1);
+        updateAndPaint(step);
+        if (neo_surface_pixel(target.surface, buttonLeft+60, buttonTop+8) != expected[step][0] ||
+            neo_surface_pixel(target.surface, buttonLeft+19, buttonTop+21) != expected[step][1]) {
+            std::fprintf(stderr, "button color regression at step %d\n", step);
+            status = 2;
+            break;
+        }
+    }
+    neo_surface_destroy(target.surface);
+    neo_paint_destroy(target.paint);
+    return status;
 }
