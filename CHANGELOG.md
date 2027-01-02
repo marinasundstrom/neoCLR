@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Use Boolean and Optional assertions in UI property tests.
+
 - Use byte-sequence equality for the Base64 binary round trip.
 
 - Expand Neo.Testing assertions for scalars, text, byte sequences, array counts, ranges and Raven Optional/Result cases. TestFailure retains typed operands, and JUnit identifies each failed assertion.

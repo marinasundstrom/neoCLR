@@ -14,23 +14,27 @@ func `Button property changes update revisions and pointer interaction`() -> Res
     let first: DependencyObject = a
     let visible = Control.IsVisibleProperty
     let enabled = Control.IsEnabledProperty
-    if !a.IsEnabled || !a.IsVisible || first.HasLocalValue(enabled) { return Failure(TestFailure("Unexpected button defaults", "", "")) }
+    Assert.True(a.IsEnabled && a.IsVisible, "A new button is enabled and visible")?
+    Assert.False(first.HasLocalValue(enabled), "Enabled comes from the default")?
     first.SetValue(enabled, true)
-    if !a.HasLocalValue(enabled) || a.Revision != 0 { return Failure(TestFailure("Explicit default must preserve revision", "", "")) }
+    Assert.True(a.HasLocalValue(enabled), "An explicit default creates a local value")?
+    Assert.Equal(0, a.Revision)?
     a.PointerDown(true)
     a.SetValue(enabled, false)
     a.ClearValue(enabled)
-    if !a.IsEnabled || a.PointerUp(true) || a.Revision != 2 { return Failure(TestFailure("Reenabling revived a cancelled press or lost a revision", "", "")) }
+    Assert.True(a.IsEnabled, "Clearing enabled restores the default")?
+    Assert.False(a.PointerUp(true), "Reenabling the button revived a cancelled press")?
+    Assert.Equal(2, a.Revision)?
     a.SetValue(visible, false)
-    if a.IsVisible || !b.IsVisible || !a.IsEnabled { return Failure(TestFailure("Visibility leaked across controls", "", "")) }
+    Assert.False(a.IsVisible, "Button still visible after hiding")?
+    Assert.True(b.IsVisible && a.IsEnabled, "Visibility changed another property or control")?
     a.PointerDown(true)
-    if a.PointerUp(true) { return Failure(TestFailure("Hidden button accepted input", "", "")) }
+    Assert.False(a.PointerUp(true), "Hidden button accepted input")?
     a.ClearValue(visible)
     a.PointerDown(true)
     a.PointerMove(false)
     a.PointerMove(true)
-    if !a.PointerUp(true) { return Failure(TestFailure("Restored button lost click", "", "")) }
-    return Ok(())
+    return Assert.True(a.PointerUp(true), "Restored button lost click")
 }
 
 [Test]
@@ -38,14 +42,19 @@ func `Button property changes update revisions and pointer interaction`() -> Res
 func `Custom boolean properties register once and store values per control`() -> Result<unit, TestFailure> {
     let a = Button("A")
     let b = Button("B")
-    let Some(custom) = DependencyProperty.RegisterBoolean("Toggle", "IsChecked", false) else { return Failure(TestFailure("Property registration failed", "", "")) }
-    if custom.Owner != "Toggle" || custom.DefaultValue || b.GetValue(custom) { return Failure(TestFailure("Registered defaults changed", "", "")) }
+    let Some(custom) = DependencyProperty.RegisterBoolean("Toggle", "IsChecked", false) else {
+        return Failure(TestFailure("Property registration failed", "Some", "None"))
+    }
+    Assert.Equal("Toggle", custom.Owner)?
+    Assert.False(custom.DefaultValue, "Registered default changed")?
+    Assert.False(b.GetValue(custom), "New control must read the registered default")?
     b.SetValue(custom, true)
-    if !b.GetValue(custom) || a.GetValue(custom) || !b.IsEnabled { return Failure(TestFailure("Custom value leaked between buttons", "", "")) }
-    if DependencyProperty.RegisterBoolean("Toggle", "IsChecked", false) is Some(_) { return Failure(TestFailure("Duplicate registration was accepted", "", "")) }
+    Assert.True(b.GetValue(custom) && b.IsEnabled, "Setting the custom property changed the wrong value")?
+    Assert.False(a.GetValue(custom), "Custom value leaked between buttons")?
+    Assert.IsNone(DependencyProperty.RegisterBoolean("Toggle", "IsChecked", false))?
     b.ClearValue(custom)
-    if b.HasLocalValue(custom) || b.GetValue(custom) { return Failure(TestFailure("Clearing the override lost the default", "", "")) }
-    return Ok(())
+    Assert.False(b.HasLocalValue(custom), "Clearing the override left a local value")?
+    return Assert.False(b.GetValue(custom), "Clearing the override lost the default")
 }
 
 [Test]
@@ -53,6 +62,6 @@ func `Custom boolean properties register once and store values per control`() ->
 func `Drawing surfaces and text blocks inherit control defaults`() -> Result<unit, TestFailure> {
     let surface: Control = DrawingSurface()
     let label: Control = TextBlock("Canvas controls")
-    if !surface.IsVisible || !label.IsEnabled { return Failure(TestFailure("Unexpected control hierarchy defaults", "", "")) }
-    return Ok(())
+    Assert.True(surface.IsVisible, "Drawing surface should be visible")?
+    return Assert.True(label.IsEnabled, "Text block should be enabled")
 }
