@@ -58,3 +58,9 @@ Neo was an experimental source language that lowered to neoIL. For current appli
 - [Preview 1 scope](../mvp.md), [HTTP proof-of-concept roadmap](../http-poc-roadmap.md), [platform backlog](../platform-backlog.md) and [migration roadmap](../roadmap.md). The [platform roadmap](../platform-roadmap.md) now sets priorities.
 - [Runtime groundwork review](../runtime-groundwork-review.md) and [reference and value defaults evaluation](../reference-defaults-evaluation.md) record earlier alternatives and the decisions that followed.
 - [Modules as namespaces assessment](../design/module-system-assessment.md) records the proposal that preceded the [declaration-module contract](../declaration-modules.md).
+
+## Superseded proposals and alternatives
+
+- The [function objects exploration](../proposals/function-types-and-objects.md) records earlier terminology and delegate alternatives. The [function types guide](../function-types.md) describes the adopted value model.
+- The [SQL proposal](../proposals/sql-data-access.md) explored commands and readers. The [PostgreSQL implementation](../sql-data-access.md) adopted statements and owned buffered rows. Streaming remains an [open question](../proposals/README.md#open-questions).
+- The [generic type relationships proposal](../proposals/generic-type-relationships.md) used lowercase `self` in type positions. The [Self contract](../self-types.md) records the adopted spelling and semantics.

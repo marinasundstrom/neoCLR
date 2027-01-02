@@ -1,76 +1,33 @@
-# Original proposals
+# Platform proposals
 
-[Documentation index](../README.md) · [Maintained design notes](../design/README.md)
+Start here to find an open design question or trace an idea to its current contract. The original texts remain as supplied. The [design guide](../design/README.md) records settled decisions, and the [platform roadmap](../platform-roadmap.md) sets implementation priorities.
 
-These are original proposal texts supplied by the author. The initial collection
-was added on 2026-09-19; later additions are identified below. Original composition
-dates are not established unless stated in the supplied text. They describe proposed contracts, not a statement
-of the currently executable API. The texts are preserved as supplied.
+## Open questions
 
-The [unified platform roadmap](../platform-roadmap.md) organizes these inputs into
-themed milestones and concrete sample products. The [2026-09-23 HTTP POC roadmap](../http-poc-roadmap.md) provides the complete
-current proposal triage, including newer collection, storage, environment, type-system,
-metadata and dynamic-dispatch proposals not listed in the original import table
-below. It separates near-term application needs from exploratory designs. The author
-clarifies that proposals may conflict and do not prescribe the eventual API: use
-them as inputs to scenario-driven experiments, not specifications to reconcile into
-a final design.
-
-**Author direction, 2026-09-24:** retain the networking proposal as the direction
-for APIs towards a web app on neoCLR, starting with sockets. Exact interfaces and
-behavior are established incrementally; the original text remains preserved.
-See the [socket implementation design](../socket-api-design.md) for current scope
-and evidence. This does not select every proposal as a specification.
-
-| Proposal | Maintained design or implementation context |
+| Question | Proposal and current scope |
 | --- | --- |
-| [Runtime architecture and language interoperability](runtime-architecture.md) | [Platform direction](../platform-direction.md), [execution architecture](../execution-architecture.md), [System.Runtime assembly](../system-runtime-assembly.md) |
-| [Strings and encoding](string-api.md) | [Text model](../text-model.md), [Raven string API](../raven-string-api.md) |
-| [Date and time](datetime-api.md) | [Date/time design](../date-time-design.md), [current calendar API](../raven-calendar-api.md) |
-| [Globalization](globalization-api.md) | [Globalization design](../globalization-design.md) |
-| [Introspection, Reflection, RuntimeContext and Emit](introspection-and-reflection-api.md) | [Introspection design](../introspection-design.md), [current descriptor port](../raven-reflection-api.md) |
-| [Storage/filesystem](storage-api.md) | [Filesystem design](../filesystem-design.md), [current file API](../raven-file-api.md) |
-| [Streams](streams-api.md) | [Stream design](../stream-design.md) |
-| [Task and async](task-model.md) | [Async API design](../async-api-design.md), [implementation assessment](../async-state-machine-assessment.md) |
-| [Networking and HTTP](network-api.md) | [Socket implementation design](../socket-api-design.md), [transport probe](../experiments/socket-api/README.md); guest API pending |
+| Should values with one callable signature share an interface? | [Callable interface](callable-interface.md). Raven already supports [structural and named function signatures](../../website/content/features/functions/index.md). |
+| Should an interface constrain its implementing type? | [Generic type relationships](generic-type-relationships.md) explores receiver constraints. The [implemented Self contract](../self-types.md) covers references to the implementing type. |
+| How should an application discover capabilities supplied by its shell? | [Shell environment](environment-api.md) proposes a contextual entry point. The [process environment API](../environment.md) exposes arguments and environment variables. |
+| How should SQL providers support streaming results? | [SQL data access](sql-data-access.md) leaves streaming and SQLite open. The [PostgreSQL contract](../sql-data-access.md) uses statements and buffered rows. |
 
-The author requested source porting before API alignment on 2026-09-19. Differences
-between these proposals and the current library remain explicit follow-up work.
-Consult the [conversation record](../development-timeline.md) for directions and
-corrections, and the [changelog](../../CHANGELOG.md) for implemented slices.
+The [signals and reactive streams design](../design/signals-and-reactive-streams.md) explores subscriptions over structural callbacks. It is a later design discussion.
 
-## Function type proposals
+## Adopted ideas and their current contracts
 
-These later proposals remain open and **are not implemented on main**. The
-independent callback syntax and OfType backport does not implement their runtime
-or introspection contracts.
+The right column identifies the part contributors can rely on. Individual proposals also contain alternatives and extensions.
 
-- [Delegates evolved](delegates-evolved.md): structural function signatures with
-  possible nominal specializations of the callable model.
-- [Callable interface](callable-interface.md): a proposed common abstraction for
-  values with one authoritative callable signature.
-- [Earlier function types and objects exploration](function-types-and-objects.md):
-  preserved design history, including alternatives to the later proposals.
+| Original proposal | Current contract or implemented scope |
+| --- | --- |
+| [Runtime architecture](runtime-architecture.md) and [metadata format](metadata-format.md) | [Runtime layers](../architecture.md), [assembly metadata](../metadata-format.md) and [execution policies](../jit-execution.md) |
+| [First-class modules](first-class-module-system.md) | [Declaration modules](../declaration-modules.md) group declarations within assemblies. The proposal’s separate artifact names remain illustrative. |
+| [Delegates evolved](delegates-evolved.md) | [Function types and values](../function-types.md) and [named callable signatures](../../website/content/features/functions/index.md#give-a-function-signature-a-name-and-identity) |
+| [Structural types](structural-types.md) and [runtime unions and intersections](runtime-unions-and-intersection-types.md) | [Structural type families](../../api-docs/structural-types.md) and [supported runtime operations by family](../structural-runtime-operations.md) |
+| [Dynamic dispatch](dynamic-dispatch.md) | [Runtime dispatch service and call-site contract](../dynamic-dispatch.md) |
+| [Introspection model](introspection-model.md) and [reflection and emit](introspection-and-reflection-api.md) | [Type inspection](../../website/content/features/introspection/index.md) and [reflection APIs](../../api-docs/reflection.md) |
+| [Error propagation and context](error-propagation-and-context.md) | [Propagating typed errors](../../website/content/features/error-handling/index.md) and [adding context](../../api-docs/error-context.md) |
+| [Strings](string-api.md), [collections](collections-api.md), [date and time](datetime-api.md) and [globalization](globalization-api.md) | [UTF-8 text](../../website/content/features/strings/index.md), [collection APIs](../../website/content/features/collections/index.md), [time types](../../website/content/features/time/index.md) and [culture-aware formatting](../../website/content/features/globalization/index.md) |
+| [Storage](storage-api.md), [storage extensions](storage-api-extensions.md) and [streams](streams-api.md) | [Storage items](../../api-docs/storage-items.md), [file operations](../../website/content/features/files/index.md) and [stream contracts](../../api-docs/streams.md) |
+| [Tasks and async](task-model.md) and [networking](network-api.md) | [Task execution](../../website/content/features/tasks/index.md) and [networking APIs](../../website/content/features/networking/index.md) |
 
-## Metadata and structural types
-
-The later author-requested [signals and reactive streams design proposal](../design/signals-and-reactive-streams.md)
-(2026-10-29) explores signature-projected methods and argument representation,
-ordinary subscription APIs and an Rx-like layer without event metadata. It is a
-maintained discussion, not part of the original supplied texts or a shipped API.
-
-The [metadata proposal](metadata-format.md) now has a maintained
-[extended CLI metadata design](../design/extended-cli-metadata.md), including structural
-types and staged Raven integration. This is feature-branch exploration, not implemented
-format support. Original proposal texts remain inputs rather than final specifications.
-
-## First-class modules (recorded 2026-10-08)
-
-[First-class module system](first-class-module-system.md) preserves the supplied
-Version 0.2 proposal verbatim, including its illustrative syntax and artifact names.
-The supplied text ends after the first paragraph of section 17's Phase 1; no later
-phases were supplied. Its naming and proposed decisions are not adopted contracts.
-The author clarified: “The module becomes the namespace, technically.”
-See the [module assessment](../design/module-system-assessment.md) for that exploration,
-current ownership contracts, alternatives and unresolved compatibility questions.
-This records a design discussion without changing release priorities.
+[Earlier proposals and superseded alternatives](../history/README.md#superseded-proposals-and-alternatives)
