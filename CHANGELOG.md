@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Document qualification of Raven’s development up-to-date check for neoCLR project builds and runs. Released SDKs retain their pinned compiler behavior.
+
 - Add `neo sdk doctor` to check the selected SDK, host, compiler, .NET SDKs and class library offline. Missing prerequisites fail the command. Local replacements of selected manifest files produce warnings. Flat Linux and Windows SDKs use the catalog hash in `native-build-kit.json`.
 
 - Exercise the actual TOML-only app produced by `neo init --tests` in SDK editor qualification. Check SDK hover and cross-file Go to Definition before building, then build, run and execute its generated test. Passed on macOS ARM64, Linux x64 and Windows x64. The probe resolves Windows path aliases before checking the destination file and declaration line. Recorded the separate pre-build hover gap in generated test sources.

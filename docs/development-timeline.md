@@ -1,5 +1,12 @@
 # Development conversation record
 
+## 2027-01-02 — Who decides whether a project needs rebuilding?
+
+Robert asked whether an unchanged `neo run` should delegate to MSBuild or ask Raven which inputs produced the assembly in `bin/`. He specified that source edits should rebuild, and asked how a changed dependency tells its caller to recompile. The assistant proposed putting the decision in Raven’s existing project build driver, using the same evaluator for TOML and XML and leaving execution to the selected host.
+
+The development implementation records each project's successful inputs and outputs. In a local macOS SDK check, two unchanged projects retained their DLLs. Editing the referenced library changed the application's result from 12 to 24. A compile error in the library prevented the previous application from launching. Generated test and benchmark worker reuse remains a separate question.
+
+
 ## 2027-01-02 — Project and solution output directories
 
 Robert proposed project-local `bin/` and `obj/` directories with `artifacts/` reserved for shared solution output. The assistant recommended explicit solution opt-in and identified generated suite workers and reports as the migration point in CLI 0.2.1. Robert approved the change. The development CLI now uses a solution build to request shared outputs. Completed benchmark reports have a per-run directory under project-local `bin/benchmarks/`. The [CLI design](design/neo-cli.md#project-and-solution-output-layout) records the paths and migration.

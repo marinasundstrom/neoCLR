@@ -10,6 +10,10 @@ Use Raven `main` for compiler changes. It contains the C# seed and the self-buil
 | Change emitted metadata or its interpretation | Read [Raven’s neoCLR emission guide](https://github.com/marinasundstrom/raven/blob/main/docs/compiler/neoclr-extended-cli.md) alongside the [neoCLR metadata format](../metadata-format.md). |
 | Work on a temporary CLI encoding | Consult the [compiler-side bridge contract](https://github.com/marinasundstrom/raven/blob/main/docs/compiler/neoclr-cli-bridge.md) and the [neoCLR integration notes](../raven-cli-bridge.md) for what the encoding preserves and where it is interpreted. |
 
+## Qualify a project build
+
+The development Raven driver checks each project's evaluated inputs and outputs in dependency order. A valid record under `obj/neo/build/` lets both `neo build` and `neo run` use the existing managed assembly. Launch still uses the selected execution engine. Runtime Contracts, assembly encoding and the runtime host are unchanged. Test a candidate compiler inside a disposable SDK with Raven’s `scripts/test-neoclr-project-freshness.py`. The check exercises source membership changes, local project references, private dependency staging and a compile failure before launch.
+
 ## Qualify the SDK editor
 
 Run `bash scripts/check-shipping-editor.sh /path/to/sdk` with VS Code on PATH after extracting a candidate SDK. The check installs the packaged Raven extension into a fresh profile, checks Shipping’s mixed project layout and creates a TOML-only app using the installed `neo init --tests`.
