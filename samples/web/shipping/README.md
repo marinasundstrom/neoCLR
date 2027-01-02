@@ -14,7 +14,7 @@ cd samples/web/shipping
 
 ### Open Shipping in VS Code
 
-Keep `ShippingQuotes.rvnproj` in the checkout for project-aware hover and navigation. The CLI can use `raven.toml`. The current VS Code extension needs the XML project to resolve these sources and their references.
+Open the Shipping folder to use project-aware hover and navigation. The candidate SDK editor reads `raven.toml` directly. The XML projects also support older editors, the Windows native build and the sample’s compatibility runner.
 
 With the development SDK, install its Raven extension once. From the extracted SDK directory
 (`bundle` inside the macOS kit), run:

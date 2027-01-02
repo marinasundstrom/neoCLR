@@ -10,7 +10,12 @@ exports.run = async function () {
   const main = 'src/Main.rvn';
   const registration = 'AddSingleton<QuoteViews>';
   const benchmark = 'benchmark/CountryMenuBenchmarks.rvn';
-  const probes = [
+  const tomlOnly = process.env.NEOCLR_TOML_EDITOR_PROBE === '1';
+  const probes = tomlOnly ? [
+    { file: main, token: 'WriteLine', signature: /WriteLine/ },
+    { file: main, token: 'Cartons', signature: /class Cartons/,
+      source: 'src/ParcelCount.rvn', declaration: /class Cartons/ },
+  ] : [
     { file: main, token: 'CreateBuilder', signature: /WebApplicationBuilder/ },
     { file: 'src/QuoteHandlers.rvn', token: 'IsShippingPriceUnit', signature: /MassUnit/ },
     { file: 'src/QuoteHandlers.rvn', token: 'Kilograms', signature: /MassUnit/ },
@@ -58,7 +63,7 @@ exports.run = async function () {
     if (source || metadata) assert.ok(target, `${token}: missing definition in ${source ?? metadata}`);
     results.push({ file, token, hover: text, target });
   }
-  const errors = vscode.languages.getDiagnostics(vscode.Uri.joinPath(root, benchmark))
+  const errors = vscode.languages.getDiagnostics(vscode.Uri.joinPath(root, tomlOnly ? main : benchmark))
     .filter(d => d.severity === vscode.DiagnosticSeverity.Error).map(d => d.message);
   assert.deepEqual(errors, [], benchmark);
   require('node:fs').writeFileSync(process.env.NEOCLR_HOVER_RECEIPT, JSON.stringify(results, null, 2));

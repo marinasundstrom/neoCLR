@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2027-01-02 — Use project manifests directly in the editor
+
+Robert asked whether an editor could generate hidden XML projects for convention-based applications, then clarified that TOML and MSBuild XML should be peers behind shared project infrastructure. He made TOML editing a requirement for the next SDK. Raven already had a shared evaluator. The assistant updated workspace discovery and file watching, and verified native SDK hover and cross-file navigation before a project’s first build. Robert suggested removing redundant XML projects once verified. The [SDK editor qualification](integration/README.md#qualify-the-sdk-editor) covers both a TOML-only app and Shipping, where build and suite projects still have distinct responsibilities.
+
 ## 2027-01-02 — Introduce tools as readers need them
 
 Robert asked to keep the website’s overall structure and introduce CLI commands and TOML in the guides where readers first use them. The assistant updated the [editorial rules](design/feature-pages.md#keep-the-article-focused) and the installation and project guides so a first app has a visible result and readers can follow links for SDK selection and manifest details.

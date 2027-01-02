@@ -69,7 +69,7 @@ Shipping uses the same conventions in a larger application. Its test and benchma
 
 ## Open the project in VS Code
 
-**Current editor requirement.** For project-aware hover, diagnostics and Go to Definition, the SDK-matched Raven extension needs an XML `.rvnproj` that includes the files you edit and their references. Opening a folder containing only `raven.toml` or the conventional directories gives you syntax highlighting, but cross-file symbols may be unresolved. The CLI can build and run those layouts directly. Keep the editor project alongside the CLI manifest for this iteration.
+With the development SDK’s matching extension, open a folder containing `raven.toml` to get project-aware hover and Go to Definition before building. The manifest supplies the application’s sources and references. Preview 26’s editor still needs an XML `.rvnproj` for project-aware navigation. In either case, suites can have their own projects when they use additional libraries.
 
 Install the Raven extension that matches your development SDK. Its language server runs on .NET 11. With the standalone CLI on PATH, select the SDK with `neo sdk use /path/to/sdk` and open the project folder with `code .`. Run `neo sdk info` to see which installation was selected and why. If you switch SDKs with the project open, reload the VS Code window. The parcel-count sample includes an editor project that gives the language server the application, test and benchmark sources and their framework references. From a call to `Cartons.Required`, use hover to inspect its signature or Go to Definition to open the implementation in `src/`. Choose **Tasks: Run Test Task** to run `neo test`.
 
