@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Added non-executing test inventory and JUnit XML with per-case durations, failures and skip reasons. Benchmark runs now print median and range by case and engine, with optional baseline ratios.
+
 - Neo.Benchmarking measures calibrated steady-state batches with a guest monotonic clock, records an empty control and supports setup and validation outside the timed interval.
 
 - Neo.Testing discovers and awaits async tests with optional per-case setup and cleanup. Shipping now filters before starting its handlers or clients and preserves its existing test IDs.

@@ -49,8 +49,28 @@ def timed_sample(command, minimum, timeout, mode):
         guest.close()
 
 
+def write_summary(report, baseline=None):
+    metric = report['primaryMetric']['name']
+    unit = report['primaryMetric']['unit']
+    print(f'Case | Engine | Median ({unit}) | Min .. Max | Notes' +
+          (f' | Ratio to {baseline}' if baseline else ''))
+    for case, engines in report['summary'].items():
+        for engine, metrics in engines.items():
+            value = metrics[metric]
+            median = value['median']
+            notes = []
+            if value['maximum'] - value['minimum'] > median * 0.20:
+                notes.append('range >20% of median')
+            if any(row.get('shortBatch') for row in report['samples']
+                   if row['case'] == case and row['mode'] == engine):
+                notes.append('batch <10 ms')
+            ratio = f" | {median / engines[baseline][metric]['median']:.3f}" if baseline else ''
+            print(f"{case} | {engine} | {median:.6g} | {value['minimum']:.6g} .. "
+                  f"{value['maximum']:.6g} | {', '.join(notes)}{ratio}")
+
+
 def run(manifest, output, rounds=None, warmups=None, operations=None, selected=None,
-        config_path=None, measurement=None, modes=None, timeout=None):
+        config_path=None, measurement=None, modes=None, timeout=None, baseline=None):
     if output.exists():
         raise ValueError('Use a new output file')
     config = json.loads(manifest.read_text())
@@ -67,6 +87,8 @@ def run(manifest, output, rounds=None, warmups=None, operations=None, selected=N
     effective, origins = resolve(config.get('benchmarkConfig'), external, overrides, config['commands'])
     rounds, warmups, operations = (effective[k] for k in ['rounds', 'warmups', 'operations'])
     modes = effective['modes']
+    if baseline is not None and baseline not in modes:
+        raise ValueError('Baseline must be one of the selected engines')
     for mode in modes:
         command = config['commands'].get(mode)
         if not isinstance(command, list) or not command or any(not isinstance(part,str) or not part for part in command):
@@ -113,6 +135,8 @@ def run(manifest, output, rounds=None, warmups=None, operations=None, selected=N
                     for values in [[row[key] for row in rows]]}
         check_inputs()
         report.pop('currentJob', None)
+        report['baselineEngine'] = baseline
+        write_summary(report, baseline)
         report['passed'] = True
     except Exception as error:
         report['error'] = str(error)
@@ -131,10 +155,11 @@ if __name__ == '__main__':
     parser.add_argument('--measurement', choices=tuple(MEASUREMENTS))
     parser.add_argument('--mode', action='append', help='Execution mode; repeat to select multiple modes')
     parser.add_argument('--timeout', type=float, help='Seconds per output/exit wait')
+    parser.add_argument('--baseline', help='Selected engine used as the denominator for median ratios')
     parser.add_argument('--rounds', type=int)
     parser.add_argument('--warmups', type=int)
     parser.add_argument('--operations', type=int)
     parser.add_argument('--filter', help='Exact registered case name')
     args = parser.parse_args()
     run(args.manifest, args.output, args.rounds, args.warmups, args.operations, args.filter,
-        args.config, args.measurement, args.mode, args.timeout)
+        args.config, args.measurement, args.mode, args.timeout, args.baseline)

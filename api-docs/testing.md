@@ -190,3 +190,9 @@ each selected, runnable case. Cleanup runs after an awaited assertion failure
 as well as success. For asynchronous resources, await release in the fixture
 before returning the saved test outcome. Shipping’s integration tests demonstrate
 this pattern and keep their original IDs for existing callers.
+
+Use `--list` to print registered IDs and names without running fixtures or
+test bodies. Add `--junit <path>` to a run (including a filtered run) for
+a JUnit XML file with per-case elapsed seconds, expected and actual failure
+values, and skip reasons. The console keeps its existing pass/fail summary.
+Exit codes are 0 for success, 1 for failed assertions and 2 for runner errors.

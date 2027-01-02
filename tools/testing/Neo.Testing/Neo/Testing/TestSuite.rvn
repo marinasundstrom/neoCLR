@@ -3,6 +3,8 @@ module Neo.Testing
 import System.*
 import System.Collections.*
 import System.Concurrency.Tasks.*
+import System.Diagnostics.*
+import System.Storage.FileText.*
 import System.Optional.*
 import System.Result.*
 
@@ -59,13 +61,23 @@ class AsyncTestCase : TestCase {
 public class TestExecution {
     val Id: string
     val Name: string
+    val DurationTicks: long
     val Outcome: TestOutcome
 
     init(id: string, name: string, outcome: TestOutcome) {
         Id = id
         Name = name
         Outcome = outcome
+        DurationTicks = 0L
     }
+
+    init(id: string, name: string, outcome: TestOutcome, durationTicks: long) {
+        Id = id
+        Name = name
+        Outcome = outcome
+        DurationTicks = durationTicks
+    }
+
 }
 
 public class TestRunReport {
@@ -149,6 +161,17 @@ public class TestSuite {
         Register(TestCase(id, name, () => Ok(()), Some(reason), []))
     }
 
+    func List() -> int {
+        if registrationError != "" || cases.Count == 0 {
+            ConsoleReporter.Write(Finish(ArrayList<TestExecution>()))
+            return 2
+        }
+        for item in cases {
+            Console.WriteLine(item.Id + "\t" + item.Name)
+        }
+        return 0
+    }
+
     func Run() -> TestRunReport => RunSelected("", false, false)
 
     func Run(filter: string) -> TestRunReport => RunSelected(filter, false, false)
@@ -195,11 +218,11 @@ public class TestSuite {
         return TestRunReport(results, passed, failed, skipped, error)
     }
 
-    private func Record(test: TestCase, result: Result<unit, TestFailure>) -> TestExecution {
+    private func Record(test: TestCase, result: Result<unit, TestFailure>, ticks: long) -> TestExecution {
         afterEach()
         match result {
-            Ok(_) => return TestExecution(test.Id, test.Name, TestOutcome.Passed())
-            Failure(let failure) => return TestExecution(test.Id, test.Name, TestOutcome.Failed(failure))
+            Ok(_) => return TestExecution(test.Id, test.Name, TestOutcome.Passed(), ticks)
+            Failure(let failure) => return TestExecution(test.Id, test.Name, TestOutcome.Failed(failure), ticks)
         }
     }
 
@@ -212,8 +235,9 @@ public class TestSuite {
                         results.Add(TestExecution(test.Id, test.Name, TestOutcome.Skipped(reason)))
                     } else {
                         beforeEach()
+                        let watch = Stopwatch.StartNew()
                         let result = test.Invoke()
-                        results.Add(Record(test, result))
+                        results.Add(Record(test, result, watch.ElapsedTicks))
                     }
                 }
             }
@@ -230,8 +254,9 @@ public class TestSuite {
                         results.Add(TestExecution(test.Id, test.Name, TestOutcome.Skipped(reason)))
                     } else {
                         beforeEach()
+                        let watch = Stopwatch.StartNew()
                         let result = await test.InvokeAsync()
-                        results.Add(Record(test, result))
+                        results.Add(Record(test, result, watch.ElapsedTicks))
                     }
                 }
             }
@@ -258,48 +283,120 @@ public static class ConsoleReporter {
 }
 
 
-public static class TestRunner {
-    static async func RunAsync(suite: TestSuite, arguments: string[]) -> Task<int> {
-        var filter = ""
-        var option = ""
-        if arguments.Length != 0 {
-            if arguments.Length != 2 || arguments[1] == "" {
-                Console.WriteLine("ERROR Expected --filter <text>, --id <id> or --category <name>")
-                return 2
+class RunnerOptions {
+    var Option: string = ""
+    var Filter: string = ""
+    var ReportPath: string = ""
+    var Valid: bool = true
+
+    init(arguments: string[]) {
+        var index = 0
+        while index < arguments.Length {
+            let option = arguments[index]
+            if option == "--list" && arguments.Length == 1 {
+                Option = option
+                return
             }
-            option = arguments[0]
-            filter = arguments[1]
-            if option != "--filter" && option != "--id" && option != "--category" {
-                Console.WriteLine("ERROR Unknown selection option " + option)
-                return 2
+            if index + 1 >= arguments.Length || arguments[index + 1] == "" {
+                Valid = false
+                return
             }
+            let value = arguments[index + 1]
+            if option == "--junit" && ReportPath == "" {
+                ReportPath = value
+            } else if Option == "" && (option == "--filter" || option == "--id" || option == "--category") {
+                Option = option
+                Filter = value
+            } else {
+                Valid = false
+                return
+            }
+            index += 2
         }
-        let report = await suite.RunSelectedAsync(filter, option == "--id", option == "--category")
+    }
+
+    func Write(report: TestRunReport) -> int {
         ConsoleReporter.Write(report)
+        if ReportPath != "" && !JUnitReporter.Write(report, ReportPath) {
+            Console.WriteLine("ERROR Could not write JUnit report to " + ReportPath)
+            return 2
+        }
         return report.ExitCode
+    }
+}
+
+public static class TestRunner {
+    private static func InvalidArguments() -> int {
+        Console.WriteLine("ERROR Expected --list or [--filter <text> | --id <id> | --category <name>] [--junit <path>]")
+        return 2
+    }
+
+    static async func RunAsync(suite: TestSuite, arguments: string[]) -> Task<int> {
+        let options = RunnerOptions(arguments)
+        if !options.Valid { return InvalidArguments() }
+        if options.Option == "--list" { return suite.List() }
+        let report = await suite.RunSelectedAsync(options.Filter, options.Option == "--id", options.Option == "--category")
+        return options.Write(report)
     }
 
     static func Run(suite: TestSuite, arguments: string[]) -> int {
-        return RunArguments(suite, arguments, 0)
-    }
-    private static func RunArguments(suite: TestSuite, arguments: string[], start: int) -> int {
-        if arguments.Length == start {
-            let all = suite.Run()
-            ConsoleReporter.Write(all)
-            return all.ExitCode
-        }
-        if arguments.Length != start + 2 || (arguments[start] != "--filter" && arguments[start] != "--id" && arguments[start] != "--category") || arguments[start + 1] == "" {
-            Console.WriteLine("ERROR Expected --filter <text>, --id <id> or --category <name>")
-            return 2
-        }
-        let report = if arguments[start] == "--category" {
-            suite.RunCategory(arguments[start + 1])
-        } else if arguments[start] == "--id" {
-            suite.RunId(arguments[start + 1])
+        let options = RunnerOptions(arguments)
+        if !options.Valid { return InvalidArguments() }
+        if options.Option == "--list" { return suite.List() }
+        let report = if options.Option == "--category" {
+            suite.RunCategory(options.Filter)
+        } else if options.Option == "--id" {
+            suite.RunId(options.Filter)
         } else {
-            suite.Run(arguments[start + 1])
+            suite.Run(options.Filter)
         }
-        ConsoleReporter.Write(report)
-        return report.ExitCode
+        return options.Write(report)
+    }
+}
+
+public static class JUnitReporter {
+    private static func Escape(text: string) -> string {
+        for scalar in text.GetScalars() {
+            if (scalar < 32 && scalar != 9 && scalar != 10 && scalar != 13) || scalar == 65534 || scalar == 65535 {
+                var safe = ""
+                for code in text.GetScalars() {
+                    if (code < 32 && code != 9 && code != 10 && code != 13) || code == 65534 || code == 65535 {
+                        safe += "�"
+                    } else {
+                        safe += "&#" + code.ToString() + ";"
+                    }
+                }
+                return safe
+            }
+        }
+        return text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;").Replace("\r", "&#13;").Replace("\n", "&#10;").Replace("\t", "&#9;")
+    }
+
+    private static func Seconds(ticks: long) -> string {
+        let digits = 10000000L + ticks % 10000000L
+        let whole = ticks / 10000000L
+        let fraction = digits.ToString()
+        return whole.ToString() + "." + fraction.Slice(1..8)!
+    }
+
+    static func Write(report: TestRunReport, path: string) -> bool {
+        let errors = if report.Error == "" { 0 } else { 1 }
+        let total = report.Results.Count + errors
+        var xml = "<testsuite name=\"Neo.Testing\" tests=\"" + total.ToString() + "\" failures=\"" + report.Failed.ToString() + "\" skipped=\"" + report.Skipped.ToString() + "\" errors=\"" + errors.ToString() + "\">\n"
+        if errors != 0 {
+            xml += "<testcase name=\"registration or selection\"><error message=\"" + Escape(report.Error) + "\"/></testcase>\n"
+        }
+        for item in report.Results {
+            xml += "<testcase classname=\"Neo.Testing\" name=\"" + Escape(item.Name) + "\" id=\"" + Escape(item.Id) + "\" time=\"" + Seconds(item.DurationTicks) + "\">"
+            match item.Outcome {
+                TestOutcome.Passed => ()
+                TestOutcome.Skipped(let reason) => xml += "<skipped message=\"" + Escape(reason) + "\"/>"
+                TestOutcome.Failed(let failure) => xml += "<failure message=\"" + Escape(failure.Message) + "\">Expected: " + Escape(failure.Expected) + "\nActual: " + Escape(failure.Actual) + "</failure>"
+            }
+            xml += "</testcase>\n"
+        }
+        let result = WriteAllTextSync(path, xml + "</testsuite>\n", 2147483647)
+        if let Ok(_) = result { return true }
+        return false
     }
 }

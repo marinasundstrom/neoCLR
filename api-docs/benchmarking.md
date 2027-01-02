@@ -96,3 +96,8 @@ the callback overhead included. Process startup is recorded separately.
 Use `suite.SetLifecycle(setup, validate)` for work that belongs outside the
 measured batch. Calibration invokes the workload, so each invocation must be
 repeatable. The worker checks every invocation’s correctness token.
+
+The final console table shows the parameterized selector, engine, median and
+range for the selected metric. `--baseline jit` adds each median divided by
+the JIT median for the same case. The notes flag short steady-state batches
+and ranges wider than 20% of the median. All individual samples remain in JSON.
