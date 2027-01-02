@@ -71,10 +71,18 @@ def doctor(root):
         return probe("dotnet", compiler, "--version")
 
     def manifest():
-        data = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+        path = root / "manifest.json"
+        if not path.exists() and (root / "native-build-kit.json").is_file():
+            path = root / "native-build-kit.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        source = path.name
+        if source == "native-build-kit.json" and (
+            not isinstance(data, dict) or data.get("layout") != "flat-sdk"
+        ):
+            raise ValueError("invalid native-build-kit.json layout")
         files = data.get("files") if isinstance(data, dict) else None
         if not isinstance(files, dict) or not files:
-            raise ValueError("invalid manifest.json files")
+            raise ValueError(f"invalid {source} files")
         checked = 0
         for path in (host, compiler, compiler.parent / "Raven.CodeAnalysis.NeoClr.dll",
                      root / "lib/bundle.json"):
@@ -82,11 +90,11 @@ def doctor(root):
             if name in files and path.is_file():
                 checked += 1
                 if hashlib.sha256(path.read_bytes()).hexdigest() != files[name]:
-                    warnings.append(f"{name} differs from manifest.json. Verify any local replacement.")
+                    warnings.append(f"{name} differs from {source}. Verify any local replacement.")
 
         if not checked:
-            raise ValueError("no matching runtime or compiler entries in manifest.json")
-        return f"{checked} file hashes checked"
+            raise ValueError(f"no matching SDK entries in {source}")
+        return f"{source}, {checked} checked"
 
     repair = "Reinstall the SDK or select another with neo sdk use <directory>."
     if sys.version_info < (3, 9):

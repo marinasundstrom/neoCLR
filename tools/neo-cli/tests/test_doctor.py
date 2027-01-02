@@ -56,3 +56,18 @@ class DoctorTests(unittest.TestCase):
         (self.root / "sdk/tools/rvnc/Raven.CodeAnalysis.NeoClr.dll").unlink()
         (self.root / "lib/bundle.json").write_text("null")
         self.diagnose(1, "Raven.CodeAnalysis.NeoClr.dll", "assemblyNames", "2 failed")
+
+    @patch("doctor.probe", return_value="1.0")
+    def test_flat_sdk_checks_its_own_catalog_hash(self, probe):
+        (self.root / "manifest.json").unlink()
+        catalog = self.root / "lib/bundle.json"
+        kit = self.root / "native-build-kit.json"
+        kit.write_text(json.dumps({
+            "layout": "flat-sdk",
+            "files": {"lib/bundle.json": hashlib.sha256(catalog.read_bytes()).hexdigest()}
+        }))
+        self.diagnose(0, "native-build-kit.json", "0 warnings")
+        catalog.write_text(catalog.read_text() + "\n")
+        self.diagnose(0, "lib/bundle.json differs from native-build-kit.json")
+        (self.root / "manifest.json").write_text("{}")
+        self.diagnose(1, "invalid manifest.json files")

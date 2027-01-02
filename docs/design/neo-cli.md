@@ -12,7 +12,7 @@ The CLI has its own version and can run outside the SDK directory. To build it f
 
 `neo sdk doctor` uses the same resolution order as `neo sdk info`. It runs the selected host with `--help`, lists .NET SDKs and starts the bundled compiler with `--version`. Each probe has a 15-second timeout. It checks the Raven build files, native metadata adapter, framework catalog, listed assemblies and runtime image. A failed check exits nonzero. The command does not compile a project or check native publishing prerequisites.
 
-The manifest check compares SHA-256 values for the host, compiler driver, Raven neoCLR adapter and library catalog when listed. A mismatch is a warning because development bundles can replace these files. Release qualification still requires verifying the complete artifact against the published checksums.
+The manifest check compares SHA-256 values for the host, compiler driver, Raven neoCLR adapter and library catalog when listed. Flat Linux and Windows build kits store the catalog hash in `native-build-kit.json`. The bundled layout uses `manifest.json`, which takes precedence when both files exist. A mismatch is a warning because development bundles can replace these files. Release qualification still requires verifying the complete artifact against the published checksums.
 
 ### Create an application
 
