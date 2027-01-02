@@ -11,7 +11,52 @@ permissions:
   contents: read
   actions: read
 jobs:
+  portable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read candidate compiler pin
+        run: echo "RAVEN_SHA=$(awk '/^  RAVEN_SHA:/ {print $2}' .github/workflows/preview26.yml)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          repository: marinasundstrom/raven
+          ref: ${{ env.RAVEN_SHA }}
+          path: raven-compiler
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stage matched compiler, VSIX and optional framework tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.1.0-preview.26 -p neoclr-preview26-linux-x64.tar.gz
+          echo "0121eacd228b646d580039cbbfb20f7fe170b8864876a48d83150cf3dfb3b55e  neoclr-preview26-linux-x64.tar.gz" | sha256sum -c -
+          tar xzf neoclr-preview26-linux-x64.tar.gz
+          sdk="$PWD/neoclr-linux-x64"
+          compiler="$PWD/raven-compiler/src/Raven.Compiler/bin/Debug/net10.0"
+          dotnet build raven-compiler/src/Raven.Compiler/Raven.Compiler.csproj -f net10.0 -p:WarningLevel=0 -p:UseRavenCoreReference=false -p:NeoClrMetadataProject="$PWD/tools/metadata/NeoCLR.Metadata.Experimental/NeoCLR.Metadata.Experimental.csproj"
+          dotnet build raven-compiler/src/Raven.Core/Raven.Core.rvnproj -f net10.0 -p:RavenCompilerHost="$compiler/rvnc.dll" -p:UseRavenCoreReference=false
+          cp raven-compiler/src/Raven.Core/bin/Debug/net10.0/Raven.Core.dll "$compiler/"
+          cp -R "$compiler/." "$sdk/sdk/tools/rvnc/"
+          bash scripts/build-sdk-editor.sh raven-compiler "$RAVEN_SHA" "$sdk/editor" "$compiler/rvnc.dll"
+          # Rebuild the managed libraries with the same compiler as the VSIX.
+          python3 scripts/build-native-class-library.py --compiler "$compiler/rvnc.dll" --compiler-revision "$RAVEN_SHA" --runtime "$sdk/bin/neoclr" --output "$RUNNER_TEMP/framework" --with-web --with-postgresql --with-units --with-humanizer
+          cp -R "$RUNNER_TEMP/framework/." "$sdk/lib/"
+          python3 scripts/stage-framework-tools.py "$sdk"
+          tar czf portable.tar.gz -C "$sdk" editor sdk/frameworks sdk/tools/rvnc lib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starter-portable
+          path: portable.tar.gz
+          retention-days: 7
   hover:
+    needs: portable
     strategy:
       fail-fast: false
       matrix:
@@ -19,7 +64,7 @@ jobs:
           - {rid: linux-x64, os: ubuntu-24.04}
           - {rid: win-x64, os: windows-2022}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -27,14 +72,43 @@ jobs:
           dotnet-version: 10.0.x
       - uses: actions/download-artifact@v4
         with:
-          name: sdk-${{ matrix.rid }}
-          run-id: ${{ inputs.sdk_run_id || github.run_id }}
+          name: starter-portable
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-${{ matrix.rid }}
           github-token: ${{ github.token }}
-      - name: Extract fresh SDK and desktop editor
+          run-id: ${{ inputs.sdk_run_id }}
+      - name: Package candidate and extract into a clean installation
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RID: ${{ matrix.rid }}
         run: |
-          mkdir -p 'clean install' vscode
-          tar xzf neoclr-preview26-${{ matrix.rid }}.tar.gz -C 'clean install'
+          set -eu
+          gh release download v0.1.0-preview.26 -p neoclr-preview26-osx-arm64.tar.gz
+          echo "45b2d9c44867fcda57bfa75ab2603a5c43a84f91ddb48d99673c04b18401f12b  neoclr-preview26-osx-arm64.tar.gz" | sha256sum -c -
+          tar xzf neoclr-preview26-osx-arm64.tar.gz
+          kit=neoclr-native-build-kit
+          tar xzf portable.tar.gz -C "$kit/bundle"
+          rm -rf "$kit/bundle/sdk/tools/language-server"
+          python - <<'PYTHON'
+          from pathlib import Path
+          from zipfile import ZipFile
+          bundle = Path('neoclr-native-build-kit/bundle')
+          with ZipFile(bundle / 'editor/raven-vscode.vsix') as archive:
+              for name in archive.namelist():
+                  if name.startswith('extension/server/') and not name.endswith('/'):
+                      target = bundle / 'sdk/tools/language-server' / Path(name).relative_to('extension/server')
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(archive.read(name))
+          PYTHON
+          mkdir native 'clean install' vscode
+          tar xzf native.tar.gz -C native
+          mkdir -p "$kit/bundle/samples/frameworks"
+          cp -R samples/frameworks/. "$kit/bundle/samples/frameworks/"
+          python scripts/package-jit-sdk.py --http-aot --rid "$RID" --kit "$kit" --bin native --output "starter-$RID.tar.gz"
+          sha256sum "starter-$RID.tar.gz"
+          tar xzf "starter-$RID.tar.gz" -C 'clean install'
           if [[ "$RUNNER_OS" == Linux ]]; then
             curl -fsSL --retry 3 https://update.code.visualstudio.com/1.151.1/linux-x64/stable | tar xz --strip-components=1 -C vscode
             sudo chown root:root vscode/chrome-sandbox
