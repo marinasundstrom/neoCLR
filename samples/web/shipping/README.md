@@ -66,17 +66,30 @@ Compose sets `SHIPPING_LISTEN_ADDRESS=0.0.0.0` and `SHIPPING_DATABASE_HOST=db`. 
 
 ### Run the native Linux executable
 
-Use a Linux x64 development SDK with HTTP AOT, the native cryptography provider and framework libraries matching this sample. From this directory on a Linux x64 build host, with the SDK on your path:
+On a GNU/Linux x64 build host, [set up the Preview 26 SDK](https://marinasundstrom.github.io/neoCLR/try/) and its [native build prerequisites](../../../docs/x64-console-aot.md). From `samples/web/shipping`, build the managed app, copy its reflection retention file beside the assembly, and publish the HTTP server:
 
 ```sh
-rvnc neoclr --project ShippingQuotes.rvnproj --no-build-references
+neo build
 cp ShippingQuotes.retention.json bin/neoclr/
-neoclr publish -r linux-x64 --profile http bin/neoclr/ShippingQuotes.dll
+neo publish -r linux-x64 --profile http bin/neoclr/ShippingQuotes.dll
 cp -R account public resources quote.html bin/neoclr/publish/linux-x64/
+```
+
+The Compose override mounts this directory read-only in an Ubuntu container and launches `ShippingQuotes` directly. The runtime container needs neither the SDK nor the JIT. Start it with a separate seeded PostgreSQL service and use port 15081 so the JIT example can run alongside it:
+
+```sh
+export SHIPPING_HOST_PORT=15081
 docker compose -p shipping-native -f compose.yaml -f compose.aot.yaml up -d --wait
 ```
 
-The override mounts the publish directory read-only in an Ubuntu runtime container. It starts the executable as an unprivileged user and connects it to the same PostgreSQL service as the JIT example. Use the form or the curl command above. Set `SHIPPING_HOST_PORT` to an unused loopback port if another Shipping instance is running. Stop this stack with `docker compose -p shipping-native -f compose.yaml -f compose.aot.yaml down`.
+Once the server is listening, submit the English form to verify that **2.5 kg** to Sweden costs **SEK 120.00**:
+
+```sh
+curl -fsS -H 'Accept-Language: en-US' -d 'country=SE&weight=2.5' \
+  "http://127.0.0.1:${SHIPPING_HOST_PORT}/quote" | grep -oE '<strong>[^<]+</strong>'
+```
+
+Stop the native stack with `docker compose -p shipping-native -f compose.yaml -f compose.aot.yaml down`. Its database volume is retained.
 
 ## Submit a shipment once
 
