@@ -60,7 +60,7 @@ Shipping uses the same conventions in a larger application. Its test and benchma
 
 ## CLI and SDK versions
 
-The standalone CLI has its own version. Once a CLI release is published, `neo self update` installs the binary for your machine and prints the user bin directory to put on PATH. The selected SDK supplies the runtime, compiler and framework assemblies. These initial folder conventions will be reviewed as solution and package tooling develops.
+The [standalone Neo CLI](neo-cli.md) updates independently of the SDK. The selected SDK supplies the runtime, compiler and framework assemblies.
 
 ## Open the project in VS Code
 
