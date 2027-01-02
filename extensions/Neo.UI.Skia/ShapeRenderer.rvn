@@ -1,0 +1,13 @@
+import Neo.Skia.*
+
+module Neo.UI.Skia
+
+public unsafe func FillRectangle(canvas: *unit, paint: *unit, x: int, y: int, width: int, height: int, argb: uint) -> unit {
+    SetColor(paint, argb)
+    DrawRect(canvas, x, y, width, height, paint)
+}
+
+public unsafe func FillEllipse(canvas: *unit, paint: *unit, x: int, y: int, width: int, height: int, argb: uint) -> unit {
+    SetColor(paint, argb)
+    DrawEllipse(canvas, x, y, width, height, paint)
+}

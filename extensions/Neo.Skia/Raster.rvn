@@ -37,6 +37,9 @@ public unsafe extern func DrawRect(canvas: *unit, x: int, y: int, width: int, he
 [NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_canvas_radial")]
 public unsafe extern func FillRadialGradient(canvas: *unit, x: int, y: int, radius: int, inner: uint, outer: uint) -> unit;
 
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_canvas_ellipse")]
+public unsafe extern func DrawEllipse(canvas: *unit, x: int, y: int, width: int, height: int, paint: *unit) -> unit;
+
 [NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_canvas_round_rect")]
 public unsafe extern func DrawRoundRect(canvas: *unit, x: int, y: int, width: int, height: int, radius: int, paint: *unit) -> unit;
 

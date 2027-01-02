@@ -1,0 +1,107 @@
+import Bench.OriginalButton.*
+import Neo.UI.*
+import System.Runtime.InteropServices.*
+
+[NativeImport("./build/libButtonCost.dylib", EntryPoint: "button_repaints")]
+unsafe extern func MeasureRepaints(advance: (int, int, int) -> int, snapshot: () -> unit,
+    paint: (int, int) -> unit, colors: (int, int) -> unit, face: (int, int) -> unit,
+    originalFace: (int, int) -> unit, empty: (int, int) -> unit) -> int;
+
+[NativeImport("./build/libButtonCost.dylib", EntryPoint: "button_check_colors")]
+unsafe extern func CheckColors(updateAndPaint: (int) -> unit) -> int;
+
+unsafe func EmptyFace(canvas: *unit, paint: *unit, label: *unit, state: int, bg: uint, fg: uint,
+                      left: int, top: int, width: int, height: int) -> unit { }
+
+partial class ButtonSession {
+    private var bg: uint = (uint)0
+    private var fg: uint = (uint)0
+    private var visual: int = 0
+    private var visible: bool = true
+    private var enabled: bool = true
+    private var left: int = 0
+    private var top: int = 0
+    private var width: int = 0
+    private var height: int = 0
+
+    func Snapshot() {
+        bg = button.Background.Argb
+        fg = button.Foreground.Argb
+        visual = (int)button.VisualState
+        visible = button.IsVisible
+        enabled = button.IsEnabled
+        left = button.Left
+        top = button.Top
+        width = button.Width
+        height = button.Height
+    }
+
+    unsafe func EditAndPaint(step: int) -> unit {
+        if step == 1 { button.Background = Color((uint)0xff113355) }
+        else if step == 2 { button.Foreground = Color((uint)0xff557799) }
+        else if step == 3 { button.PointerDown(true) }
+        else if step == 4 {
+            button.Background = Color((uint)0xff665544)
+            button.Foreground = Color((uint)0xff112244)
+        } else if step == 5 { button.PointerMove(false) }
+        else if step == 6 {
+            button.PointerMove(true)
+            button.PointerUp(true)
+        } else if step == 7 {
+            button.SetValue(Control.IsEnabledProperty, false)
+            button.CancelPress()
+        } else if step == 8 { button.ClearValue(Control.IsEnabledProperty) }
+        else if step == 9 {
+            button.ClearValue(Button.BackgroundProperty)
+            button.ClearValue(Button.ForegroundProperty)
+        }
+        Paint(1, 0)
+    }
+
+    unsafe func Colors(path: int, packed: int) -> unit {
+        let canvas = ButtonArg(path, 0)
+        let paint = ButtonArg(path, 1)
+        let label = ButtonArg(path, 2)
+        if path == 0 { OriginalPaint(canvas, paint, label, packed) }
+        else if button.IsVisible {
+            PaintButtonFace(canvas, paint, label, (int)button.VisualState, bg, fg,
+                button.Left, button.Top, button.Width, button.Height)
+        }
+    }
+
+    unsafe func Face(path: int, packed: int) -> unit {
+        let canvas = ButtonArg(path, 0)
+        let paint = ButtonArg(path, 1)
+        let label = ButtonArg(path, 2)
+        if visible { PaintButtonFace(canvas, paint, label, visual, bg, fg, left, top, width, height) }
+    }
+
+    unsafe func OriginalFace(path: int, packed: int) -> unit {
+        let canvas = ButtonArg(path, 0)
+        let paint = ButtonArg(path, 1)
+        let label = ButtonArg(path, 2)
+        if visible { DrawButton(canvas, paint, label, visual, enabled, left, top, width, height) }
+    }
+
+    unsafe func Empty(path: int, packed: int) -> unit {
+        let canvas = ButtonArg(path, 0)
+        let paint = ButtonArg(path, 1)
+        let label = ButtonArg(path, 2)
+        if visible { EmptyFace(canvas, paint, label, visual, bg, fg, left, top, width, height) }
+    }
+}
+
+unsafe func Main() -> int {
+    let checkWindow = MainWindow()
+    if checkWindow.ResetButton is Button checkButton {
+        let probe = ButtonSession(checkButton)
+        if CheckColors(probe.EditAndPaint) != 0 { return 2 }
+    } else { return 1 }
+    let window = MainWindow()
+    if window.ResetButton is Button button {
+        let session = ButtonSession(button)
+        return MeasureRepaints(session.Advance, session.Snapshot, session.Paint, session.Colors,
+            session.Face, session.OriginalFace, session.Empty)
+    }
+    return 1
+}

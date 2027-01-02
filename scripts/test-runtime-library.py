@@ -645,7 +645,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True, help='Fresh build/evidence directory')
     parser.add_argument('--aot', type=Path, default=ROOT / 'target/debug' / ('neoclr-codegen.exe' if os.name == 'nt' else 'neoclr-codegen'))
     parser.add_argument('--runtime', type=Path, default=ROOT / 'target/release' / ('neoclr.exe' if os.name == 'nt' else 'neoclr'))
-    parser.add_argument('--suite', action='append', choices=('error-context', 'environment-discovery', 'native-callbacks', 'native-buffers', 'native-pointers', 'method-state', 'type-relations', 'collections', 'collection-construction', 'collection-iteration', 'json-dom', 'json-streams', 'memory-stream', 'memory-lifetimes', 'string-construction', 'string-utf8-views', 'unicode-casing', 'encoding', 'encoding-streams', 'cryptography', 'guid', 'gzip', 'encoding-boundaries', 'encoding-buffer-limits', 'int64-parsing', 'primitive-parsing', 'numeric-formatting', 'globalization', 'enum-parsing', 'record-formatting', 'record-allocations', 'floating-special-values', 'decimal', 'currency', 'deconstruction', 'configuration', 'logging', 'localization', 'dependency-injection', 'path-values', 'html', 'http-header-values', 'http-header-allocations', 'http-method-values', 'media-type-values', 'media-type-allocations', 'uri-path-allocations', 'index-range', 'range-iteration', 'http-text', 'http-content-copy', 'http-lifetime', 'http-route-matching', 'ip-address-values', 'uri-resolution', 'time-parsing', 'duration-offset-parsing', 'instant-parsing', 'zoned-time-parsing', 'discovery-contract', 'runner-contract'),
+    parser.add_argument('--suite', action='append', choices=('neo-ui', 'error-context', 'environment-discovery', 'native-callbacks', 'native-buffers', 'native-pointers', 'method-state', 'type-relations', 'collections', 'collection-construction', 'collection-iteration', 'json-dom', 'json-streams', 'memory-stream', 'memory-lifetimes', 'string-construction', 'string-utf8-views', 'unicode-casing', 'encoding', 'encoding-streams', 'cryptography', 'guid', 'gzip', 'encoding-boundaries', 'encoding-buffer-limits', 'int64-parsing', 'primitive-parsing', 'numeric-formatting', 'globalization', 'enum-parsing', 'record-formatting', 'record-allocations', 'floating-special-values', 'decimal', 'currency', 'deconstruction', 'configuration', 'logging', 'localization', 'dependency-injection', 'path-values', 'html', 'http-header-values', 'http-header-allocations', 'http-method-values', 'media-type-values', 'media-type-allocations', 'uri-path-allocations', 'index-range', 'range-iteration', 'http-text', 'http-content-copy', 'http-lifetime', 'http-route-matching', 'ip-address-values', 'uri-resolution', 'time-parsing', 'duration-offset-parsing', 'instant-parsing', 'zoned-time-parsing', 'discovery-contract', 'runner-contract'),
                         help='Run only this suite (repeatable); default runs qualified suites')
     parser.add_argument("--execution-repetitions", type=int, default=1, help="Repeat the full suite process in each mode for timing; guards/selectors still run once")
     parser.add_argument('--mode', action='append', choices=('native', 'interpreter', 'jit'),
@@ -678,6 +678,7 @@ def main():
               *[p for name in TEST_PROJECTS for p in suite_directory(name).rglob('*')
                 if p.suffix in ('.rvn', '.rvnproj') and not {'bin', 'obj'}.intersection(p.parts)],
               *sorted((ROOT / 'tools/testing/NeoCLR.Testing').rglob('*.rvn')),
+              *sorted((ROOT / 'extensions/Neo.UI').glob('*.rvn')),
               *sorted(suite_directory('localization').rglob('*.json')),
               *sorted((ROOT / 'docs/experiments/dependency-injection/sample').glob('*.rvn')),
               *sorted((ROOT / 'extensions/Neo.DependencyInjection/src/Neo.DependencyInjection/Neo/DependencyInjection').glob('*.rvn'))]
@@ -689,7 +690,18 @@ def main():
     validation = importlib.util.module_from_spec(validation_spec)
     validation_spec.loader.exec_module(validation)
     relationship_names = ['NeoClr.RuntimeTests.Arrays preserve element identity', 'NeoClr.RuntimeTests.Closed generic types remain distinct', 'NeoClr.RuntimeTests.Type identity and assignment direction', 'NeoClr.RuntimeTests.Boxing and instance checks reject null', 'NeoClr.RuntimeTests.Interface assignment includes inherited contracts', 'NeoClr.RuntimeTests.Subclass checks are strict and exclude interfaces']
+    ui_names = [
+        'Neo.UI.Tests.Clearing a local value restores the default on only that control',
+        'Neo.UI.Tests.Button visual states follow capture and restore base colors',
+        'Neo.UI.Tests.A button cancels a press when disabled before release',
+        'Neo.UI.Tests.Panels keep declaration order and reject cycles and duplicate children',
+        'Neo.UI.Tests.Shape fill and panel spacing belong to each instance',
+        'Neo.UI.Tests.Render dispatches in local coordinates and reads the current fill',
+        'Neo.UI.Tests.Overlapping shapes pick the last visible enabled child',
+        'Neo.UI.Tests.Captured movement uses source coordinates and handled stops bubbling',
+    ]
     expected = [
+        ('neo-ui', 0, ''.join('PASS ' + n + '\n' for n in ui_names) + f'Tests: {len(ui_names)}, passed: {len(ui_names)}, failed: 0, skipped: 0\n'),
         ('method-state', 0, 'PASS NeoClr.RuntimeTests.Method discovery filters visibility and scope on value types\nPASS NeoClr.RuntimeTests.Method generic state separates owner and method parameters\nTests: 2, passed: 2, failed: 0, skipped: 0\n'),
         ('type-relations', 0, ''.join('PASS ' + n + '\n' for n in relationship_names) + f'Tests: {len(relationship_names)}, passed: {len(relationship_names)}, failed: 0, skipped: 0\n'),
         ('http-lifetime', 0, ''.join('PASS ' + n + '\n' for n in HTTP_LIFETIME_NAMES) + f'Tests: {len(HTTP_LIFETIME_NAMES)}, passed: {len(HTTP_LIFETIME_NAMES)}, failed: 0, skipped: 0\n'),
@@ -771,7 +783,7 @@ def main():
             report['libraryCatalogSha256'] = sha(lib / 'bundle.json')
         # Only explicitly qualified suites enter the default release gate.
         selected = [case for case in expected
-                    if (not args.suite and case[0] not in ('record-allocations', 'media-type-allocations', 'uri-path-allocations', 'http-header-allocations', 'native-pointers', 'native-buffers', 'native-callbacks')) or (args.suite and case[0] in args.suite)]
+                    if (not args.suite and case[0] not in ('neo-ui', 'record-allocations', 'media-type-allocations', 'uri-path-allocations', 'http-header-allocations', 'native-pointers', 'native-buffers', 'native-callbacks')) or (args.suite and case[0] in args.suite)]
         report['suites'] = [case[0] for case in selected]
         if not args.suite:
             validation.validate(bundle, out / 'discovery-signatures')

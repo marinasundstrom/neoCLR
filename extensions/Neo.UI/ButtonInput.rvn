@@ -3,7 +3,7 @@ import Neo.UI.PropertyValues.*
 module Neo.UI.Input
 
 /// Pointer state is retained per button by its owner: idle (0), pressed (1),
-/// or captured with the pointer outside (2).
+/// captured outside (2), or hovering without capture (3).
 public func Contains(left: int, top: int, width: int, height: int, x: int, y: int) -> bool {
     return x >= left && x < left + width && y >= top && y < top + height
 }
@@ -14,11 +14,23 @@ public func Press(values: int, inside: bool) -> int {
 }
 
 public func Track(values: int, state: int, inside: bool) -> int {
-    if state == 0 || !AcceptsInput(values) { return 0 }
+    if !AcceptsInput(values) { return 0 }
+    if state == 0 || state == 3 {
+        if inside { return 3 }
+        return 0
+    }
     if inside { return 1 }
     return 2
 }
 
 public func ClickOnRelease(values: int, state: int, inside: bool) -> bool {
-    return AcceptsInput(values) && state != 0 && inside
+    return AcceptsInput(values) && (state == 1 || state == 2) && inside
+}
+
+/// CommonStates order matches the managed ButtonVisualState enum.
+public func CommonState(enabled: bool, interaction: int) -> int {
+    if !enabled { return 3 }
+    if interaction == 1 { return 1 }
+    if interaction == 3 { return 2 }
+    return 0
 }

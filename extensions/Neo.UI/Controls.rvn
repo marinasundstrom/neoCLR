@@ -41,7 +41,65 @@ public class DependencyProperty {
     }
 }
 
+/// Typed color metadata. Color values live on the object, outside its scalar Boolean slots.
+public class ColorDependencyProperty {
+    val Name: string
+    val DefaultValue: Color
+    internal init(name: string, defaultValue: Color) {
+        Name = name
+        DefaultValue = defaultValue
+    }
+}
+
+internal class LocalColor {
+    val Property: ColorDependencyProperty
+    var Value: Color
+    var Next: LocalColor?
+    init(property: ColorDependencyProperty, value: Color, next: LocalColor?) {
+        Property = property
+        Value = value
+        Next = next
+    }
+}
+
 public open class DependencyObject {
+    private var colors: LocalColor?
+    private var inputRevision: int = 0
+    internal val InputRevision: int => inputRevision
+    private func FindColor(property: ColorDependencyProperty) -> LocalColor? {
+        var current = colors
+        while current is LocalColor entry {
+            if Object.ReferenceEquals(entry.Property, property) { return entry }
+            current = entry.Next
+        }
+        return null
+    }
+    func GetBaseValue(property: ColorDependencyProperty) -> Color {
+        if FindColor(property) is LocalColor entry { return entry.Value }
+        return property.DefaultValue
+    }
+    virtual func GetValue(property: ColorDependencyProperty) -> Color => GetBaseValue(property)
+    func HasLocalValue(property: ColorDependencyProperty) -> bool => FindColor(property) is LocalColor
+    func SetValue(property: ColorDependencyProperty, value: Color) {
+        if GetBaseValue(property).Argb != value.Argb { revision += 1 }
+        if FindColor(property) is LocalColor entry { entry.Value = value }
+        else { colors = LocalColor(property, value, colors) }
+    }
+    func ClearValue(property: ColorDependencyProperty) {
+        var previous: LocalColor? = null
+        var current = colors
+        while current is LocalColor entry {
+            if Object.ReferenceEquals(entry.Property, property) {
+                if entry.Value.Argb != property.DefaultValue.Argb { revision += 1 }
+                if previous is LocalColor parent { parent.Next = entry.Next }
+                else { colors = entry.Next }
+                return
+            }
+            previous = entry
+            current = entry.Next
+        }
+    }
+
     private var values: int = 0
 
     /// A snapshot for the scalar native ABI; each object owns its local values.
@@ -55,20 +113,53 @@ public open class DependencyObject {
     func SetValue(property: DependencyProperty, value: bool) {
         let previous = GetValue(property)
         values = WithLocal(values, property.Key, value)
-        if previous != value { revision += 1 }
+        if previous != value {
+            revision += 1
+            if property.Key == EnabledKey() || property.Key == VisibleKey() { inputRevision += 1 }
+        }
     }
     func ClearValue(property: DependencyProperty) {
         let previous = GetValue(property)
         values = WithoutLocal(values, property.Key)
-        if previous != GetValue(property) { revision += 1 }
+        if previous != GetValue(property) {
+            revision += 1
+            if property.Key == EnabledKey() || property.Key == VisibleKey() { inputRevision += 1 }
+        }
     }
 }
 
 public open class Control : DependencyObject {
+    virtual func Render(context: DrawingContext) { }
+    var Margin: Thickness = Thickness(0, 0, 0, 0)
     var Left: int = 0
     var Top: int = 0
     var Width: int = 0
     var Height: int = 0
+
+    internal var PointerParent: Control?
+    var PointerPressed: (Control, PointerEventArgs) -> unit = (sender, args) => { }
+    var PointerMoved: (Control, PointerEventArgs) -> unit = (sender, args) => { }
+    var PointerReleased: (Control, PointerEventArgs) -> unit = (sender, args) => { }
+
+    internal func AcceptsPointer() -> bool {
+        if !IsEnabled || !IsVisible { return false }
+        if PointerParent is Control parent { return parent.AcceptsPointer() }
+        return true
+    }
+
+    internal func RaisePointer(kind: PointerEventKind, args: PointerEventArgs) {
+        if kind == PointerEventKind.Pressed {
+            let callback = PointerPressed
+            callback(self, args)
+        } else if kind == PointerEventKind.Moved {
+            let callback = PointerMoved
+            callback(self, args)
+        } else {
+            let callback = PointerReleased
+            callback(self, args)
+        }
+        if !args.Handled && PointerParent is Control parent { parent.RaisePointer(kind, args) }
+    }
 
     private static var enabledMetadata: DependencyProperty?
     private static var visibleMetadata: DependencyProperty?
@@ -94,29 +185,104 @@ public open class Control : DependencyObject {
     val IsVisible: bool => GetValue(IsVisibleProperty)
 }
 
+public enum ButtonVisualState { Normal, Pressed, PointerOver, Disabled }
+
+internal class ButtonAppearance {
+    val State: ButtonVisualState
+    val Background: Color
+    val Foreground: Color
+
+    init(state: ButtonVisualState, background: Color, foreground: Color) {
+        State = state
+        Background = background
+        Foreground = foreground
+    }
+}
+
 public open class Button : Control {
+    private static var backgroundMetadata: ColorDependencyProperty?
+    private static var foregroundMetadata: ColorDependencyProperty?
+    static val BackgroundProperty: ColorDependencyProperty {
+        get {
+            if backgroundMetadata is ColorDependencyProperty existing { return existing }
+            let property = ColorDependencyProperty("Background", Color((uint)0xff24354a))
+            backgroundMetadata = property
+            return property
+        }
+    }
+    static val ForegroundProperty: ColorDependencyProperty {
+        get {
+            if foregroundMetadata is ColorDependencyProperty existing { return existing }
+            let property = ColorDependencyProperty("Foreground", Color((uint)0xfff9d6ad))
+            foregroundMetadata = property
+            return property
+        }
+    }
+    var Background: Color {
+        get => GetValue(BackgroundProperty)
+        set { SetValue(BackgroundProperty, value) }
+    }
+    var Foreground: Color {
+        get => GetValue(ForegroundProperty)
+        set { SetValue(ForegroundProperty, value) }
+    }
+    val VisualState: ButtonVisualState => (ButtonVisualState)CommonState(IsEnabled, ActiveInteraction())
+    virtual func ResolveBackground(state: ButtonVisualState, baseColor: uint) -> uint => baseColor
+    virtual func ResolveForeground(state: ButtonVisualState, baseColor: uint) -> uint => baseColor
+    private var resolvedRevision: int = -1
+    private var appearance: ButtonAppearance?
+
+    internal func ResolveAppearance() -> ButtonAppearance {
+        let state = VisualState
+        let currentRevision = Revision
+        if resolvedRevision == currentRevision && appearance is ButtonAppearance cached && cached.State == state {
+            return cached
+        }
+        var bg = GetBaseValue(BackgroundProperty)
+        var fg = GetBaseValue(ForegroundProperty)
+        let background = ResolveBackground(state, bg.Argb)
+        let foreground = ResolveForeground(state, fg.Argb)
+        if background != bg.Argb { bg = Color(background) }
+        if foreground != fg.Argb { fg = Color(foreground) }
+        let resolved = ButtonAppearance(state, bg, fg)
+        appearance = resolved
+        resolvedRevision = currentRevision
+        return resolved
+    }
+
+    override func GetValue(property: ColorDependencyProperty) -> Color {
+        if Object.ReferenceEquals(property, BackgroundProperty) { return ResolveAppearance().Background }
+        if Object.ReferenceEquals(property, ForegroundProperty) { return ResolveAppearance().Foreground }
+        return GetBaseValue(property)
+    }
+
+    private func ActiveInteraction() -> int {
+        if (pointerState == 1 || pointerState == 2) && pressRevision != InputRevision { return 0 }
+        return pointerState
+    }
+    internal func CancelPress() { pointerState = 0 }
     virtual func InvokeClick(model: int) -> int => model
     private var pointerState: int = 0
     val Content: string
     init(content: string): base() { Content = content }
     private var pressRevision: int = 0
     func PointerDown(inside: bool) {
-        pressRevision = Revision
+        pressRevision = InputRevision
         pointerState = Press(LocalValues, inside)
     }
-    func PointerMove(inside: bool) { pointerState = Track(LocalValues, pointerState, inside) }
+    func PointerMove(inside: bool) { pointerState = Track(LocalValues, ActiveInteraction(), inside) }
     func PointerUp(inside: bool) -> bool {
-        let clicked = pressRevision == Revision && ClickOnRelease(LocalValues, pointerState, inside)
-        pointerState = 0
+        let clicked = pressRevision == InputRevision && ClickOnRelease(LocalValues, pointerState, inside)
+        pointerState = Track(LocalValues, 0, inside)
         return clicked
     }
 }
 
 
 /// A logical region for application-owned canvas drawing, in scene units.
-public class DrawingSurface : Control { }
+public open class DrawingSurface : Control { }
 
-/// Read-only display text. A TextBlock does not capture pointer input.
+/// Display text. TextBlock participates in ordinary control hit testing.
 public class TextBlock : Control {
     var FontSize: int = 16
     var Text: string

@@ -1,0 +1,16 @@
+module Neo.UI
+
+/// Local logical coordinates, clipped to this control for one Render call.
+/// Colors are straight-alpha 0xAARRGGBB.
+public abstract class DrawingContext {
+    abstract func FillRectangle(x: int, y: int, width: int, height: int, argb: uint) -> unit
+    abstract func FillEllipse(x: int, y: int, width: int, height: int, argb: uint) -> unit
+}
+
+// The scalar presenter specializes these two operations when compiling draw routines.
+public func FillRectangle(context: DrawingContext, x: int, y: int, width: int, height: int, argb: uint) -> unit {
+    context.FillRectangle(x, y, width, height, argb)
+}
+public func FillEllipse(context: DrawingContext, x: int, y: int, width: int, height: int, argb: uint) -> unit {
+    context.FillEllipse(x, y, width, height, argb)
+}

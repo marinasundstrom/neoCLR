@@ -2,10 +2,11 @@
 import json
 import re
 from pathlib import Path
+from pointer import emit_tree
 from text_assignment import emit_text_assignment
 
 
-def emit_callbacks(listing, bindings, output, text_output):
+def emit_callbacks(listing, bindings, output, text_output, project_text=True):
     module = json.JSONDecoder().raw_decode(listing.split(".module ", 1)[1])[0]
     types = [t for t in module["types"] if t.get("origin", {}).get("name") == bindings["class"]]
     if len(types) != 1:
@@ -16,13 +17,12 @@ def emit_callbacks(listing, bindings, output, text_output):
         method = json.loads(match[1])
         instructions = [line.split(": ", 1)[1] for line in match[2].splitlines() if line.strip()]
         methods[method["name"]] = (method, instructions)
-    adapters = []
-    for event, signature, args in [
-        ("Click", "func NativeClick(model: int) -> int", ["model"]),
-        ("Draw", "unsafe func NativeDraw(canvas: *unit, paint: *unit, model: int, width: int, height: int) -> unit",
-         ["canvas", "paint", "model", "width", "height"]),
+    clicks = []
+    handlers_to_emit = [(name, f"func NativeClick{i or ''}(model: int) -> int", ["model"]) for i, name in enumerate(bindings["Clicks"])]
+    for name, signature, args in [*handlers_to_emit,
+        (bindings["Draw"], "func NativeDraw(context: long, model: int, width: int, height: int) -> unit",
+         ["context", "model", "width", "height"]),
     ]:
-        name = bindings[event]
         members = [(m, ops) for m, ops in methods.values()
                    if m["owner"] == owner and m["origin"]["name"] == name]
         if len(members) != 1:
@@ -42,8 +42,31 @@ def emit_callbacks(listing, bindings, output, text_output):
         target_name = target[0]["origin"]["name"]
         if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", target_name):
             raise ValueError(f"{name}: unsupported native target name")
-        prefix = "return " if event == "Click" else ""
-        adapters.append(f"{signature} {{ {prefix}{target_name}({', '.join(args)}) }}")
-    Path(output).write_text("\n".join(adapters) + "\n", encoding="utf-8")
+        click = args == ["model"]
+        prefix = "return " if click else ""
+        code = f"{signature} {{ {prefix}{target_name}({', '.join(args)}) }}\n"
+        if click:
+            clicks.append(code)
+        else:
+            Path(output).with_name("NativeDraw.g.rvn").write_text(code)
+    Path(output).write_text("".join(clicks))
+    if not project_text:
+        return
     setter = emit_text_assignment(methods, owner, "UpdatePosition", bindings["TextBlock"])
-    Path(text_output).write_text(setter, encoding="utf-8")
+    nodes = bindings["pointerTree"]
+    names = sorted({name for node in nodes for name in node["handlers"] if name})
+    handlers = {}
+    chunks = ['#pragma once\n#include "PointerRoute.h"', setter]
+    if names:
+        def ui_type(name):
+            matches = [t for t in module["types"] if t.get("origin", {}).get("name") == f"Neo.UI.{name}"]
+            if len(matches) != 1:
+                raise ValueError(f"expected one Neo.UI.{name}")
+            return {"Named": matches[0]["name"]}
+        signature = [ui_type("Control"), ui_type("PointerEventArgs")]
+        for index, name in enumerate(names):
+            handlers[name] = f"pointerHandler{index}"
+            chunks.append(emit_text_assignment(methods, owner, name, bindings["TextBlock"],
+                                               signature, handlers[name]))
+    chunks.append(emit_tree(nodes, handlers))
+    Path(text_output).write_text("\n".join(chunks), encoding="utf-8")

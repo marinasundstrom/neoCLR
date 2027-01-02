@@ -1,12 +1,29 @@
+import System.*
 import System.Collections.*
 
 module Neo.UI
 
 /// Children retain declaration order for arrangement, painting and hit testing.
 public abstract class Panel : Control {
+    var Padding: Thickness = Thickness(0, 0, 0, 0)
+    var Background: Color = Color((uint)0)
+    override func Render(context: DrawingContext) {
+        if Background.Argb != (uint)0 { context.FillRectangle(0, 0, Width, Height, Background.Argb) }
+    }
     private val children = ArrayList<Control>()
     val Count: int => children.Count
-    func Add(child: Control) { children.Add(child) }
+    /// A control can belong to one parent. Ignore duplicate or cyclic attachment.
+    func Add(child: Control) {
+        if child.PointerParent is Control { return }
+        var ancestor: Control? = self
+        while ancestor is Control current {
+            if Object.ReferenceEquals(current, child) { return }
+            ancestor = current.PointerParent
+        }
+        children.Add(child)
+        child.PointerParent = self
+    }
+
     func ChildAt(index: int) -> Control => children[index]
 }
 

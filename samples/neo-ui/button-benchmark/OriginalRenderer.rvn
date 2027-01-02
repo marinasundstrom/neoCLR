@@ -1,0 +1,25 @@
+import Neo.Skia.*
+
+module Bench.OriginalButton
+
+public unsafe func DrawButton(canvas: *unit, paint: *unit, label: *unit, state: int, enabled: bool,
+                             x: int, y: int, width: int, height: int) -> unit {
+    SetColor(paint, (uint)0xffebc3a2)
+    DrawRoundRect(canvas, x, y, width, height, 12, paint)
+    var offset = 0
+    if state == 1 {
+        SetColor(paint, (uint)0xffd5a182)
+        offset = 1
+    } else {
+        SetColor(paint, (uint)0xff24354a)
+    }
+    DrawRoundRect(canvas, x + 1, y + 1, width - 2, height - 2, 11, paint)
+    if state == 1 {
+        SetColor(paint, (uint)0xff24354a)
+    } else {
+        SetColor(paint, (uint)0xfff9d6ad)
+    }
+    if !enabled { SetColor(paint, (uint)0xff86969f) }
+    DrawCircle(canvas, x + 19, y + 21 + offset, 6, paint)
+    DrawText(canvas, label, x + 34, y + 27 + offset, 17, paint)
+}

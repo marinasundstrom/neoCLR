@@ -1,0 +1,79 @@
+import Neo.UI.*
+
+// All geometry is in DrawingSurface-local coordinates. Position drives both sky
+// brightness (altitude) and the warmer western horizon (horizontal position).
+func PaintBoard(context: DrawingContext, model: int, width: int, height: int) -> unit {
+    let cx = model % 8192
+    let cy = model / 8192
+    let horizon = height * 3 / 4
+    var light = (horizon - cy) * 100 / horizon
+    if light < 0 { light = 0 }
+    var night = (cy - horizon) * 100 / 52
+    if night < 0 { night = 0 }
+    if night > 100 { night = 100 }
+    let west = cx * 100 / width
+    let twilight = 100 - light
+    let topR = 5 + light * 31 / 100
+    let topG = 9 + light * 105 / 100
+    let topB = 22 + light * 177 / 100
+    let duskR = (225 * twilight + 128 * light) / 100
+    let duskG = ((160 - west * 78 / 100) * twilight + 196 * light) / 100
+    let duskB = ((100 + west * 26 / 100) * twilight + 230 * light) / 100
+    let horizonR = (duskR * (100 - night) + 9 * night) / 100
+    let horizonG = (duskG * (100 - night) + 16 * night) / 100
+    let horizonB = (duskB * (100 - night) + 32 * night) / 100
+    var y = 0
+    while y < horizon {
+        let r = topR + (horizonR - topR) * y / horizon
+        let g = topG + (horizonG - topG) * y / horizon
+        let b = topB + (horizonB - topB) * y / horizon
+        let ink = (uint)0xff000000 + (uint)(r * 65536 + g * 256 + b)
+        // Underpaint the next strip so its antialiased edge blends with sky
+        // even at fractional window scales. The sea covers the last overlap.
+        FillRectangle(context, 0, y, width, 6, ink)
+        y += 3
+    }
+    if light < 35 {
+        let starlight = (uint)((35 - light) * 5) * (uint)0x01000000 + (uint)0x00fae6bf
+        var star = 1
+        while star <= 58 {
+            let x = (star * 233 + star * star * 11) % width
+            let sy = (star * 71 + star * star * 7) % horizon
+            FillEllipse(context, x, sy, 2, 2, starlight)
+            star += 1
+        }
+    }
+    // The opposite orbit uses the same position for a drag or an animated frame.
+    let mx = width - 18 - cx * (width - 36) / width
+    let my = 22 + light * (horizon - 48) / 100
+    let moonAlpha = 16 + twilight * twilight * 222 / 10000
+    let moon = (uint)moonAlpha * (uint)0x01000000 + (uint)0x00dae4ef
+    let crater = (uint)(moonAlpha / 3) * (uint)0x01000000 + (uint)0x006f829a
+    FillEllipse(context, mx - 14, my - 14, 28, 28, moon)
+    FillEllipse(context, mx - 9, my - 5, 6, 6, crater)
+    FillEllipse(context, mx + 2, my + 2, 8, 8, crater)
+    FillEllipse(context, mx + 3, my - 9, 4, 4, crater)
+    FillEllipse(context, cx - 52, cy - 52, 104, 104, (uint)0x16ffb885)
+    FillEllipse(context, cx - 41, cy - 41, 82, 82, (uint)0x2affb885)
+    FillEllipse(context, cx - 30, cy - 30, 60, 60, (uint)0xffffd09b)
+    let sea = (uint)0xff000000 + (uint)((5 + light / 7) * 65536 + (12 + light / 4) * 256 + 24 + light / 2)
+    FillRectangle(context, 0, horizon, width, height - horizon, sea)
+    var wave = 0
+    while wave < 60 {
+        let x = (wave * 191 + wave * wave * 3) % width
+        let wy = horizon + (wave * 37) % (height - horizon)
+        FillRectangle(context, x, wy, 8 + wave % 25, 1, (uint)0x60546f78)
+        wave += 1
+    }
+    var reflection = 184
+    if cy > horizon { reflection = 184 - (cy - horizon) * 184 / 30 }
+    if reflection <= 0 { return }
+    let reflectedSun = (uint)reflection * (uint)0x01000000 + (uint)0x00ffb18a
+    var stripe = 0
+    while stripe < 12 {
+        let span = 82 - stripe * 6
+        let x = cx - span / 2 + (stripe * 31) % 13 - 6
+        FillRectangle(context, x, horizon + 1 + stripe * (height - horizon) / 12, span, 2, reflectedSun)
+        stripe += 1
+    }
+}

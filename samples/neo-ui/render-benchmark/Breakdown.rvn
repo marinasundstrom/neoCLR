@@ -1,0 +1,38 @@
+import Neo.UI.*
+import Neo.UI.Skia.*
+import System.Runtime.InteropServices.*
+
+[NativeImport("./build/libRenderBench.dylib", EntryPoint: "measure_layers")]
+unsafe extern func MeasureLayers(width: int, height: int, batch: (int, int) -> unit) -> int;
+
+unsafe func DrawLayers(path: int, frames: int) -> unit {
+    let width = SurfaceWidth()
+    let height = SurfaceHeight()
+    let canvas = BenchmarkCanvas(path)
+    var i = 0
+    while i < frames {
+        var model = (height / 2) * 8192 + width / 2 + i
+        if path >= 6 { model = -1 }
+        if path == 0 || path == 6 {
+            let raw = BeginDirect(canvas, width, height)
+            DirectBoard(raw, model, width, height)
+            EndDirect(raw)
+        } else if path == 5 || path == 7 {
+            ContextFrame(canvas, model, width, height)
+        } else {
+            let token = BeginDrawing(canvas, 0, 0, width, height)
+            if path == 1 || path == 8 {
+                TokenBoard(token, model, width, height)
+            } else {
+                let context = SkiaDrawingContext(token)
+                if path == 2 || path == 9 { ConcreteBoard(context, model, width, height) }
+                else if path == 3 { VirtualBoard(context, model, width, height) }
+                else { PaintBoard(context, model, width, height) }
+            }
+            EndDrawing(token)
+        }
+        i += 1
+    }
+}
+
+unsafe func Main() -> int { return MeasureLayers(SurfaceWidth(), SurfaceHeight(), DrawLayers) }

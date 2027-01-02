@@ -1,0 +1,12 @@
+import System.Runtime.InteropServices.*
+
+module Neo.UI.Skia
+
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_context_begin")]
+public unsafe extern func BeginDrawing(canvas: *unit, x: int, y: int, width: int, height: int) -> long;
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_context_end")]
+public extern func EndDrawing(token: long) -> unit;
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_context_rect")]
+public extern func ContextRect(token: long, x: int, y: int, width: int, height: int, argb: uint) -> unit;
+[NativeImport("./build/libNeoSkiaRaster.dylib", EntryPoint: "neo_context_ellipse")]
+public extern func ContextEllipse(token: long, x: int, y: int, width: int, height: int, argb: uint) -> unit;

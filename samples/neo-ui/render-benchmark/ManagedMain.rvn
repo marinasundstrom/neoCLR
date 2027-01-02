@@ -1,0 +1,6 @@
+import System.Runtime.InteropServices.*
+
+[NativeImport("./build/libRenderBench.dylib", EntryPoint: "measure")]
+unsafe extern func Measure(width: int, height: int, batch: (int, int) -> unit) -> int;
+
+unsafe func Main() -> int { return Measure(SurfaceWidth(), SurfaceHeight(), DrawBatch) }

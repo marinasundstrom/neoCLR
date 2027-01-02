@@ -15,3 +15,6 @@ extern "C" SkSurface *ui_surface(int width, int height, void *pixels, size_t str
     canvas->clipRect(SkRect::MakeWH(logicalWidth, logicalHeight));
     return surface.release();
 }
+
+// The generated offset identifies a caption in the compiled UTF-8 label table.
+extern "C" const char *ui_label_at(const char *content, int offset) { return content + offset; }

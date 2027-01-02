@@ -1,0 +1,33 @@
+import Neo.Skia.*
+import Neo.UI.*
+import Neo.UI.Skia.*
+
+// The desktop experiment has one application drawing surface and one native text buffer.
+unsafe func PaintControl(node: Control, canvas: *unit, layer: *unit, paint: *unit, model: int,
+                         content: *unit, caption: *unit, values: int, state: int) -> unit {
+    if !node.IsVisible { return }
+    if node is DrawingSurface {
+        RenderControl(node, GetCanvas(layer), 0, 0)
+        DrawLayer(canvas, layer, node.Left, node.Top, node.Width, node.Height)
+        return
+    }
+    if node is Button button {
+        PaintWindowButton(canvas, paint, content, button)
+    }
+    else if node is TextBlock { PaintText(canvas, paint, caption) }
+    RenderControl(node, canvas, node.Left, node.Top)
+    if node is Panel panel {
+        var index = 0
+        while index < panel.Count {
+            PaintControl(panel.ChildAt(index), canvas, layer, paint, model, content, caption, values, state)
+            index += 1
+        }
+    }
+}
+
+unsafe func PaintView(canvas: *unit, layer: *unit, paint: *unit, model: int, content: *unit,
+                      caption: *unit, values: int, state: int) -> unit {
+    let window = WindowSession.Context().MainWindow
+    if window is MainWindow win { win.RenderModel = model }
+    PaintControl(window, canvas, layer, paint, model, content, caption, values, state)
+}

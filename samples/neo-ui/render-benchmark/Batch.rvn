@@ -1,0 +1,27 @@
+import System.Runtime.InteropServices.*
+
+[NativeImport("./build/libRenderBench.dylib", EntryPoint: "bench_canvas")]
+unsafe extern func BenchmarkCanvas(path: int) -> *unit;
+[NativeImport("./build/libRenderBench.dylib", EntryPoint: "bench_begin")]
+unsafe extern func BeginDirect(canvas: *unit, width: int, height: int) -> long;
+[NativeImport("./build/libRenderBench.dylib", EntryPoint: "bench_end")]
+extern func EndDirect(canvas: long) -> unit;
+
+[NativeExport("bench_batch")]
+unsafe func DrawBatch(path: int, frames: int) -> unit {
+    let width = SurfaceWidth()
+    let height = SurfaceHeight()
+    let canvas = BenchmarkCanvas(path)
+    var i = 0
+    while i < frames {
+        let model = (height / 2) * 8192 + width / 2 + i
+        if path == 0 {
+            let raw = BeginDirect(canvas, width, height)
+            DirectBoard(raw, model, width, height)
+            EndDirect(raw)
+        } else {
+            ContextFrame(canvas, model, width, height)
+        }
+        i += 1
+    }
+}

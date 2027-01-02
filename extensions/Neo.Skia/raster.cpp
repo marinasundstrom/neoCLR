@@ -29,6 +29,9 @@ void neo_paint_antialias(SkPaint *paint, int enabled) { paint->setAntiAlias(enab
 void neo_canvas_rect(SkCanvas *canvas, int x, int y, int width, int height, SkPaint *paint) {
     canvas->drawRect(SkRect::MakeXYWH(x, y, width, height), *paint);
 }
+void neo_canvas_ellipse(SkCanvas *canvas, int x, int y, int width, int height, SkPaint *paint) {
+    canvas->drawOval(SkRect::MakeXYWH(x, y, width, height), *paint);
+}
 void neo_canvas_round_rect(SkCanvas *canvas, int x, int y, int width, int height,
                            int radius, SkPaint *paint) {
     canvas->drawRoundRect(SkRect::MakeXYWH(x, y, width, height), radius, radius, *paint);

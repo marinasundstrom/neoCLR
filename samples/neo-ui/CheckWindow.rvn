@@ -1,24 +1,90 @@
 import Neo.UI.*
 import System.*
 
-func Main() -> int {
-    let win = MainWindow()
+class BoardProbe : DrawingContext {
+    var CenterX: int = -1
+    var CenterY: int = -1
+    override func FillRectangle(x: int, y: int, width: int, height: int, argb: uint) { }
+    override func FillEllipse(x: int, y: int, width: int, height: int, argb: uint) {
+        if width == 60 && height == 60 && argb == (uint)0xffffd09b {
+            CenterX = x + 30
+            CenterY = y + 30
+        }
+    }
+}
+
+func Main(args: string[]) -> int {
+    let app = App()
+    if app.MainWindow is MainWindow win {
+        if args[0] == "--window-title" {
+            Console.WriteLine(win.Title)
+            return 0
+        }
+        return CheckWindow(app, win)
+    }
+    return 12
+}
+
+func CheckWindow(app: Application, win: MainWindow) -> int {
+    if !app.DispatchPointer(PointerEventKind.Moved, SurfaceLeft() + 41, SurfaceTop() + 73) { return 13 }
+    if win.SunPosition.Text != "Pointer   X: 41   Y: 73" { return 14 }
+    if app.DispatchPointer(PointerEventKind.Moved, SurfaceLeft() - 1, SurfaceTop()) { return 15 }
+    if win.Board is DrawingSurface board {
+        if board.Left != SurfaceLeft() || board.Height != SurfaceHeight() { return 9 }
+        let probe = BoardProbe()
+        win.RenderModel = MoveSun(board.Left + 45, board.Top + 71)
+        board.Render(probe)
+        if probe.CenterX != 45 || probe.CenterY != 71 { return 30 }
+        let x = board.Left + 8
+        let y = board.Top + 12
+        win.PointerPressed = (sender, args) => {
+            if Object.ReferenceEquals(sender, win) && Object.ReferenceEquals(args.Source, board) {
+                args.Handled = true
+            }
+        }
+        if !app.DispatchPointer(PointerEventKind.Pressed, x, y) { return 16 }
+        if win.SunPosition.Text != "Pressed   X: 8   Y: 12" { return 17 }
+        win.PointerMoved = (sender, args) => { win.SunPosition.Text = "unexpected bubble" }
+        if !app.DispatchPointer(PointerEventKind.Moved, board.Left - 3, y) { return 18 }
+        if win.SunPosition.Text != "Pointer   X: -3   Y: 12" { return 19 }
+        app.DispatchPointer(PointerEventKind.Released, board.Left - 3, y)
+        if win.SunPosition.Text != "Released   X: -3   Y: 12" { return 20 }
+        app.DispatchPointer(PointerEventKind.Moved, board.Left - 3, y)
+        if win.SunPosition.Text != "unexpected bubble" { return 21 }
+        board.SetValue(Control.IsVisibleProperty, false)
+        if app.DispatchPointer(PointerEventKind.Pressed, x, y) { return 22 }
+        board.ClearValue(Control.IsVisibleProperty)
+        app.CancelPointer()
+    } else { return 23 }
     win.UpdatePosition(41, 73)
     if win.SunPosition.Text != "Sun position   X: 41   Y: 73" { return 11 }
     if win.Title != "Neo.UI Canvas" || win.Count != 1 { return 1 }
     if win.ChildAt(0) is Grid grid {
-        if grid.Count != 2 { return 2 }
+        if grid.Count != 4 { return 2 }
+        if grid.ChildAt(1) is Canvas art {
+            if art.Margin.Top != 2 || art.Padding.Right != 8 || art.Background.Argb != (uint)0xff24384c { return 24 }
+            if art.ChildAt(0) is Rectangle band {
+                if band.Width != 96 || band.Fill.Argb != (uint)0xff496273 { return 25 }
+            } else { return 26 }
+            if art.ChildAt(1) is Ellipse sun {
+                if sun.Width != 26 || sun.Height != 16 || sun.Fill.Argb != (uint)0xffffd09b { return 27 }
+            } else { return 28 }
+        } else { return 29 }
         if grid.ChildAt(0) is StackPanel stack {
             if stack.Count != 2 { return 3 }
         } else { return 4 }
     } else { return 5 }
     if win.ResetButton is Button reset {
         if reset.Content != "Reset sun" || !reset.HasLocalValue(Control.IsEnabledProperty) { return 6 }
+        reset.PointerDown(true)
+        reset.Background = Color((uint)0xff112233)
+        if reset.Background.Argb != (uint)0xffd5a182 { return 31 }
+        reset.PointerMove(false)
+        if reset.Background.Argb != (uint)0xff112233 { return 32 }
+        reset.PointerMove(true)
+        if !reset.PointerUp(true) || reset.Background.Argb != (uint)0xff354c5a { return 33 }
         if reset.InvokeClick(17) != InitialSun() { return 7 }
     } else { return 8 }
-    if win.Board is DrawingSurface board {
-        if board.Left != SurfaceLeft() || board.Height != SurfaceHeight() { return 9 }
-    } else { return 10 }
     Console.WriteLine("Verified merged MainWindow, named controls, nested panels and click binding")
     return 0
 }

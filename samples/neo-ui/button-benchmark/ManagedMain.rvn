@@ -1,0 +1,10 @@
+import Neo.UI.*
+
+unsafe func Main() -> int {
+    let window = MainWindow()
+    if window.ResetButton is Button button {
+        let session = ButtonSession(button)
+        return Measure(session.Advance, session.Paint)
+    }
+    return 1
+}

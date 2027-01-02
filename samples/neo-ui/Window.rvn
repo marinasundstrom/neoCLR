@@ -4,7 +4,7 @@ import System.Runtime.InteropServices.*
 
 [NativeExport("ui_hit")]
 func HitSun(values: int, state: int, x: int, y: int) -> int {
-    if !ViewSurfaceInteractive() || !ViewSurfaceContains(x, y) || ViewButtonBlocks(values, x, y) { return 0 }
+    if ViewInputTarget(values, x, y) != 2 { return 0 }
     let dx = x - SceneX(state)
     let dy = y - SceneY(state)
     if dx * dx + dy * dy <= 30 * 30 { return 1 }

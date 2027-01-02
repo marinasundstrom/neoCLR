@@ -1,0 +1,23 @@
+import Bench.OriginalInput.*
+import Bench.OriginalButton.*
+import Neo.UI.PropertyValues.*
+
+func OriginalInput(packed: int, phase: int) -> int {
+    let values = packed / 8
+    let state = packed % 8
+    if phase == 1 { return values * 8 + Press(values, true) }
+    if phase == 4 {
+        if !ClickOnRelease(values, state, true) { return -1 }
+        return values * 8
+    }
+    if phase == 5 { return WithLocal(values, EnabledKey(), false) * 8 }
+    if phase == 6 { return WithoutLocal(values, EnabledKey()) * 8 }
+    return values * 8 + Track(values, state, phase != 2)
+}
+
+unsafe func OriginalPaint(canvas: *unit, paint: *unit, label: *unit, packed: int) -> unit {
+    let values = packed / 8
+    if EffectiveValue(values, VisibleKey()) {
+        DrawButton(canvas, paint, label, packed % 8, EffectiveValue(values, EnabledKey()), 576, 334, 120, 42)
+    }
+}

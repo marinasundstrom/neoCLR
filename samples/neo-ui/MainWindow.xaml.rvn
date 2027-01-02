@@ -8,9 +8,24 @@ public partial class MainWindow : Window {
         SunPosition.Text = "Sun position   X: ${x}   Y: ${y}"
     }
 
+    func PressBoard(sender: Control, args: PointerEventArgs) {
+        SunPosition.Text = "Pressed   X: ${args.X}   Y: ${args.Y}"
+    }
+
+    func ReleaseBoard(sender: Control, args: PointerEventArgs) {
+        SunPosition.Text = "Released   X: ${args.X}   Y: ${args.Y}"
+    }
+
+    func MovePointer(sender: Control, args: PointerEventArgs) {
+        SunPosition.Text = "Pointer   X: ${args.X}   Y: ${args.Y}"
+        args.Handled = true
+    }
+
     func ResetSun(model: int) -> int => ResetPoint(model)
 
-    unsafe func DrawBoard(canvas: *unit, paint: *unit, model: int, width: int, height: int) -> unit {
-        PaintBoard(canvas, paint, model, width, height)
+    func CycleLight(model: int) -> int => NextLight(model)
+
+    func DrawBoard(context: DrawingContext, model: int, width: int, height: int) -> unit {
+        PaintBoard(context, model, width, height)
     }
 }
