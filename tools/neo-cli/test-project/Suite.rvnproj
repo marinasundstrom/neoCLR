@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="Inputs.props" />
+  <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <Import Project="$(NeoClrBundleRoot)/sdk/frameworks/Neo.Testing.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <OutputType Condition="Exists('Main.rvn')">Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(SuiteRoot)/test/**/*.rvn" Exclude="$(SuiteRoot)/test/**/bin/**;$(SuiteRoot)/test/**/obj/**;$(SuiteRoot)/test/**/artifacts/**" />
+    <Compile Include="Main.rvn" Condition="Exists('Main.rvn')" />
+    <ProjectReference Include="app/App.rvnproj" />
+  </ItemGroup>
+</Project>

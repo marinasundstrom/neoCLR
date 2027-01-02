@@ -210,6 +210,15 @@ def main():
         worker = build(sdk, manifest)
     else:
         library = None
+        template = sdk / "sdk/frameworks/test-project"
+        if (action == "test" and not suite_project and selected.is_dir() and manifest and
+                manifest.name == "raven.toml" and src.is_dir() and opts.source_dir == "src" and
+                opts.test_dir == "test" and opts.artifacts_dir is None and template.is_dir()):
+            shutil.copytree(template, work, dirs_exist_ok=True)
+            inputs = ET.Element("Project")
+            ET.SubElement(ET.SubElement(inputs, "PropertyGroup"), "SuiteRoot").text = str(root)
+            ET.ElementTree(inputs).write(work / "Inputs.props", encoding="utf-8")
+            suite_project = work / "Suite.rvnproj"
         if not suite_project and selected.is_file():
             library = build(sdk, selected)
         elif not suite_project and src.is_dir():

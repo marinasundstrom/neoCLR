@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Inputs.props" />
+  <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(SuiteRoot)/src/**/*.rvn" Exclude="$(SuiteRoot)/src/**/bin/**;$(SuiteRoot)/src/**/obj/**;$(SuiteRoot)/src/**/artifacts/**" />
+  </ItemGroup>
+</Project>

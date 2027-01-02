@@ -50,6 +50,7 @@ def stage(sdk):
 </Project>
 ''')
         shutil.copy2(ROOT / 'scripts/verify-framework-sdk.py', output)
+        shutil.copytree(ROOT / 'tools/neo-cli/test-project', output / 'test-project')
         runner = output / 'benchmark-runner'
         runner.mkdir()
         for filename in ('runner.py', 'process.py', 'configuration.py'):
