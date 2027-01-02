@@ -1,0 +1,3 @@
+internal static class Configuration {
+    static val Port: int => 5432
+}

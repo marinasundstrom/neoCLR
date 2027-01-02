@@ -1,0 +1,45 @@
+import Neo.Benchmarking.*
+import System.*
+import System.Concurrency.Tasks.*
+import System.Data.Sql.*
+import System.Data.PostgreSql.*
+import System.Optional.*
+import System.Result.*
+
+static class QueryFixture {
+    private static var connection: Optional<SqlConnection> = None
+    private static var parameters: Optional<QueryParameters> = None
+    static val Parameters: QueryParameters => parameters!
+    static val Connection: SqlConnection => connection!
+    static func Bind(value: SqlConnection) {
+        connection = Some(value)
+        parameters = Some(QueryParameters())
+    }
+}
+
+[Benchmark]
+[Category("postgresql")]
+[Trait("binding", "positional")]
+func `postgres.positional-1`() -> Task<int> =>
+    Run(QueryFixture.Connection, "postgres.positional-1", QueryFixture.Parameters)
+
+[Benchmark]
+[Category("postgresql")]
+[Trait("binding", "named")]
+func `postgres.named-32`() -> Task<int> =>
+    Run(QueryFixture.Connection, "postgres.named-32", QueryFixture.Parameters)
+
+async func Main(arguments: string[]) -> Task<int> {
+    let suite = BenchmarkSuite()
+    RegisterDiscoveredBenchmarks(suite)
+    if arguments.Length > 0 && arguments[0] == "--list" {
+        suite.Run(arguments)
+        return 0
+    }
+    let opened = await PostgresDatabase("postgres", "postgres", Configuration.Port, 60000).Open()
+    let Ok(session) = opened else { Panic("Cannot open benchmark database") }
+    use connection = session
+    QueryFixture.Bind(connection)
+    await suite.RunAsync(arguments)
+    return 0
+}

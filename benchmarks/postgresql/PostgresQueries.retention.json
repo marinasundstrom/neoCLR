@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "types": [
+    {"name": "BenchmarkRow", "retain": ["constructors", "properties"]},
+    {"name": "QueryParameters", "retain": ["properties"]}
+  ]
+}
