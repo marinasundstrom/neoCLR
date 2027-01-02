@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
-- Document qualification of Raven’s development up-to-date check for neoCLR project builds and runs. Released SDKs retain their pinned compiler behavior.
+- Pin the development SDK compiler and editor to Raven `41b4d9216` and document qualification of its up-to-date check for neoCLR project builds and runs. Released SDKs retain their pinned compiler behavior.
 
 - Add `neo sdk doctor` to check the selected SDK, host, compiler, .NET SDKs and class library offline. Missing prerequisites fail the command. Local replacements of selected manifest files produce warnings. Flat Linux and Windows SDKs use the catalog hash in `native-build-kit.json`.
 
