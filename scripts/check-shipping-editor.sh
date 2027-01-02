@@ -6,12 +6,17 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 unset NeoClrBundleRoot RAVEN_SDK_ROOT RAVEN_LANGUAGE_SERVER_PATH
-export NEOCLR_HOVER_RECEIPT="$temp/receipt"
+native_path() {
+    if command -v cygpath >/dev/null; then cygpath -aw "$1"; else printf '%s\n' "$1"; fi
+}
+export NEOCLR_HOVER_RECEIPT="$(native_path "$temp/receipt")"
 export PATH="$sdk/bin:$PATH"
 flags=(--user-data-dir "$temp/profile" --extensions-dir "$temp/extensions")
 code "${flags[@]}" --install-extension "$sdk/editor/raven-vscode.vsix" --force
-code "${flags[@]}" --disable-workspace-trust --wait \
+cd "$root/samples/web/shipping"
+code "${flags[@]}" --verbose --disable-workspace-trust --wait \
     --extensionDevelopmentPath="$root/scripts/editor-tests" \
     --extensionTestsPath="$root/scripts/editor-tests/shipping-hover.cjs" \
-    "$root/samples/web/shipping"
-cat "$NEOCLR_HOVER_RECEIPT"
+    .
+for ((i=0; i<90; i++)); do [[ -f "$temp/receipt" ]] && break; sleep 1; done
+cat "$temp/receipt"

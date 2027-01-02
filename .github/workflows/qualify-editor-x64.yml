@@ -1,0 +1,56 @@
+name: Qualify Shipping editor on x64
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      sdk_run_id:
+        description: Preview 26 candidate run containing both packaged x64 SDKs
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  hover:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {rid: linux-x64, os: ubuntu-24.04}
+          - {rid: win-x64, os: windows-2022}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-${{ matrix.rid }}
+          run-id: ${{ inputs.sdk_run_id || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Extract fresh SDK and desktop editor
+        shell: bash
+        run: |
+          mkdir -p 'clean install' vscode
+          tar xzf neoclr-preview26-${{ matrix.rid }}.tar.gz -C 'clean install'
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            curl -fsSL --retry 3 https://update.code.visualstudio.com/1.151.1/linux-x64/stable | tar xz --strip-components=1 -C vscode
+            sudo chown root:root vscode/chrome-sandbox
+            sudo chmod 4755 vscode/chrome-sandbox
+          else
+            curl -fsSL --retry 3 https://update.code.visualstudio.com/1.151.1/win32-x64-archive/stable -o code.zip
+            python -m zipfile -e code.zip vscode
+          fi
+      - name: Open Shipping and verify hover
+        shell: bash
+        run: |
+          export PATH="$PWD/vscode/bin:$PATH"
+          code --version
+          sdk="$PWD/clean install/neoclr-${{ matrix.rid }}"
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a bash scripts/check-shipping-editor.sh "$sdk"
+          else
+            bash scripts/check-shipping-editor.sh "$sdk"
+          fi
