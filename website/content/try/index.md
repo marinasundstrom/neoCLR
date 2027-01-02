@@ -28,6 +28,8 @@ Extract the archive into a new directory. You can verify your download against t
 
 ## Set up your shell
 
+Preview 26 includes the `neo` command used below. To select an SDK with `neo sdk use` and update the CLI independently with `neo self update`, follow [Install the standalone Neo CLI](../raven/neo-cli.md).
+
 Open a terminal in the extracted directory listed above. On macOS, run:
 
 ```sh
