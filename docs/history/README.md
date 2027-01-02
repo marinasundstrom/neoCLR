@@ -23,4 +23,6 @@ The conversation record distinguishes author directions, assistant proposals and
 - [Preview 6 validation record](../preview-6-validation.md)
 - [neoCLR Preview 7 — project builds and compiler integration](../preview-7-release-notes.md)
 - [Preview 7 validation requirements](../preview-7-validation.md)
+- [Preview 7 runtime and Raven walkthrough](../runtime-raven-preview.md)
+- [Preview 12 release notes](../preview-12-release-notes.md) and [native bundle build procedure](../native-poc-bundle.md)
 - [Work log](../work-log.md)
