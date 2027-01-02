@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Run the completed and pending scheduler benchmarks through generated asynchronous registrations, retaining the fixed-batch external control and compiler state-machine lowering.
+
 - Discover Task<int> benchmarks with typed dispatch, await each operation and report calibrated asynchronous timings with a completed-task control.
 
 - Measure the DOM option-edit experiment with Neo.Benchmarking and preserve the separate allocation and retained-heap controls.

@@ -1,15 +1,8 @@
 # Scheduler and state-machine baseline
 
-Development baseline, 2026-10-11. This is the current Raven compiler-generated
-state-machine path over runtime scheduler submission, not runtime-managed suspension.
-It provides a retained workload for later matched comparisons within each execution
-mode. Like .NET's compiler-lowered async path, Task/Promise remain managed and the
-scheduler delivers callbacks; this does not imply identical implementation or cost.
-
-`StateMachine.rvn` is a dedicated async worker using the existing independent
-benchmark runner's `NEOBENCH/1` protocol. It does not change the framework's synchronous
-attribute/callback contract. One operation performs **32 sequential awaits**, checks
-the sum, and returns through an additional await in async Main:
+The Neo.Benchmarking worker measures the compiler-generated state-machine path over
+runtime scheduler submission. Its two discovered cases each perform **32 sequential
+awaits**, verify the sum and return the worker correctness token.
 
 - `await.completed`: creates and awaits already-completed `Task<int>` values.
 - `await.pending`: creates a Promise owner, submits its completion callback through
@@ -24,8 +17,22 @@ The pending case uses the existing producer-queue state-machine continuation ada
 
 ## Reproduce
 
+Prepare a fresh worker with an SDK containing Neo.Benchmarking. The default report
+uses calibrated guest-clock measurements on the interpreter and JIT.
+
+```sh
+python3 benchmarks/scheduler/prepare.py --sdk "$NeoClrBundleRoot" --output target/scheduler
+python3 benchmarks/framework/runner.py --manifest target/scheduler/manifest.json --output target/scheduler/timing.json
+```
+
+Add `--native-profile` with a supported local host profile to prepare an AOT command.
+Use `--measurement batch-throughput` for the external fixed-batch clock, or
+`--measurement startup` for process launch through READY.
+
+### Historical batch control
+
 Build matching runtime/backend binaries and qualify the scheduler projection first.
-The preparation adapter currently requires the recorded macOS ARM64 recipe and its
+The historical control requires the recorded macOS ARM64 recipe and its
 local compiler/bundle inputs; it does not bootstrap a toolchain or qualify Windows.
 Use fresh output paths:
 

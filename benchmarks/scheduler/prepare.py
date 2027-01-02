@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Build the async scheduler worker from a qualified macOS scheduler recipe."""
+"""Prepare scheduler benchmarks with the installed SDK or replay a qualified control."""
 import argparse
 import hashlib
 import json
 from pathlib import Path
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+
+sys.path.insert(0, str(ROOT / 'benchmarks/framework'))
+from prepare_project import prepare
 
 
 def sha(path):
@@ -15,10 +19,21 @@ def sha(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--recipe', type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--sdk', type=Path, help='Installed SDK with Neo.Benchmarking')
+    source.add_argument('--recipe', type=Path, help='Replay the independent historical batch control')
+    parser.add_argument('--native-profile', help='Also build the SDK worker for this native host profile')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--registrations', action='store_true', help='Build matched direct/captured continuation workers')
     args = parser.parse_args()
+    if args.sdk:
+        if args.registrations:
+            parser.error('Use --recipe for registration controls')
+        project = 'StateMachine.rvnproj'
+        prepare(args.sdk, args.output, Path(__file__).with_name(project), native_profile=args.native_profile)
+        return
+    if args.native_profile:
+        parser.error('--native-profile requires --sdk')
     recipe = json.loads(args.recipe.read_text())
     if not recipe['passed'] or recipe['cases'][0]['name'] != 'scheduler':
         raise ValueError('Passing scheduler-projection recipe required')
@@ -29,6 +44,7 @@ def main():
     old_host = host[host.index('-o')+1]
     old_dir = Path(compile_command[compile_command.index('-o')+1]).parent
     source = Path(__file__).with_name('Registrations.rvn' if args.registrations else 'StateMachine.rvn').resolve()
+    control = None if args.registrations else source.parent / "controls" / source.name
     lib = Path(compile_command[compile_command.index('--core-reference')+1]).parent
 
     def replace(command):
@@ -36,7 +52,9 @@ def main():
         for part in command:
             path = Path(part)
             if part == compile_command[-1]:
-                part = str(source)
+                if control:
+                    result.append(str(source))
+                part = str(control or source)
             elif part == old_host:
                 part = str(out/'host.dylib')
             elif path.is_absolute() and path.parent == old_dir:
@@ -57,7 +75,7 @@ def main():
         'neoclr_entry_args_v1, 1, argc, (const char **)argv); }\n')
     report = dict(passed=False, sourceBaseRevision=subprocess.check_output(
         ['git','rev-parse','HEAD'], cwd=ROOT, text=True).strip(), builds=[], inputs={})
-    provenance = [Path(__file__).resolve(), source, args.recipe.resolve(), out/'main.c']
+    provenance = [Path(__file__).resolve(), source, *([control] if control else []), args.recipe.resolve(), out/'main.c']
     provenance += list(Path(compile_command[1]).parent.glob('*.dll'))
     provenance += list(Path(compile_command[1]).parent.glob('*.json'))
     provenance += list((ROOT/'docs/experiments/aot-console').glob('*.h'))
