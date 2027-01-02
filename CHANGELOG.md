@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Allow a conventional suite folder to supply an XML project for linked sources and SDK imports, while the CLI supplies its async entry point through NeoSuiteEntryPoint.
+
 - Publish the Structuring a project guide with executable sample excerpts, folder and output overrides, CLI updates and the verified VS Code workflow.
 
 - Exercise project tasks, hover and definitions in fresh VS Code workspaces for the conventional application and its sibling-project solution.

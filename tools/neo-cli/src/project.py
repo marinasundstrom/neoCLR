@@ -40,9 +40,10 @@ def project(directory, name, files, kind, props=None, reference=None):
     return path
 
 
-def build(sdk, path):
+def build(sdk, path, entry=None):
     result = subprocess.run(["dotnet", sdk / "sdk/tools/rvnc/rvnc.dll", "neoclr", "--project", path],
-                            stdout=subprocess.PIPE, text=True)
+                            stdout=subprocess.PIPE, text=True,
+                            env={**os.environ, "NeoSuiteEntryPoint": str(entry)} if entry else None)
     print(result.stdout, end="", flush=True)
     result.check_returncode()
     for line in reversed(result.stdout.splitlines()):
@@ -53,7 +54,7 @@ def build(sdk, path):
     raise ValueError(f"Compiler did not report an assembly for {path}")
 
 
-def suite_worker(action, framework, sdk, work, suite_files, props, assembly):
+def suite_worker(action, framework, sdk, work, suite_files, props, assembly, suite_project):
     suite = "Test" if action == "test" else "Benchmark"
     register = f"RegisterDiscovered{suite}s(suite)"
     execute = ("return await TestRunner.RunAsync(suite, arguments)" if action == "test"
@@ -67,6 +68,8 @@ async func Main(arguments: string[]) -> Task<int> {{
     {execute}
 }}
 """, encoding="utf-8")
+    if suite_project:
+        return build(sdk, suite_project, entry)
     return build(sdk, project(work, suite + "Worker", [*suite_files, entry], "Exe", props, assembly))
 
 
@@ -136,7 +139,14 @@ def main():
         props = sdk / "sdk/frameworks" / ("Neo." + framework + ".props")
         if not props.is_file():
             raise ValueError(f"The selected SDK does not provide {props.name}. Select a framework-enabled SDK.")
-        suite_files = sources((root / getattr(opts, action + "_dir")).resolve(), artifacts)
+        suite_dir = (root / getattr(opts, action + "_dir")).resolve()
+        projects = sorted(suite_dir.glob("*.rvnproj"))
+        if len(projects) > 1:
+            parser.error("Multiple suite projects. Select one with --suite-project.")
+        suite_project = next(iter(projects), None)
+        suite_files = [] if suite_project else sources(suite_dir, artifacts)
+    if not framework and not manifest and not (root / opts.source_dir).is_dir():
+        parser.error("No raven.toml or .rvnproj file or source directory. Use --project <path> or --source-dir.")
     if not manifest or framework and (not existing or action == "benchmark"):
         artifacts.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix=action + "-", dir=artifacts))
@@ -156,12 +166,12 @@ def main():
         worker = build(sdk, manifest)
     else:
         library = None
-        if selected.is_file():
+        if not suite_project and selected.is_file():
             library = build(sdk, selected)
-        elif src.is_dir():
+        elif not suite_project and src.is_dir():
             app = project(work / "app", "App", sources(src.resolve(), artifacts), "Library")
             library = build(sdk, app)
-        worker = suite_worker(action, framework, sdk, work, suite_files, props, library)
+        worker = suite_worker(action, framework, sdk, work, suite_files, props, library, suite_project)
     cmd = [str(host), "run", str(worker), "--execution", mode, *budget]
     if action == "test" or "--list" in forwarded:
         return subprocess.call([*cmd, "--", *forwarded])
