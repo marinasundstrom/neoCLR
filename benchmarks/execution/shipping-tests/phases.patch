@@ -1,0 +1,79 @@
+diff --git a/extensions/Neo.Web/test/Neo.Web.Tests/InProcessServer.rvn b/extensions/Neo.Web/test/Neo.Web.Tests/InProcessServer.rvn
+index a67abd71e..2b06a2aae 100644
+--- a/extensions/Neo.Web/test/Neo.Web.Tests/InProcessServer.rvn
++++ b/extensions/Neo.Web/test/Neo.Web.Tests/InProcessServer.rvn
+@@ -118,0 +119 @@ class InProcessClientHandler : HttpHandler {
++        Console.WriteLine("FORMS request-snapshot")
+@@ -127,0 +129 @@ class InProcessClientHandler : HttpHandler {
++        Console.WriteLine("FORMS incoming")
+@@ -129,0 +132 @@ class InProcessClientHandler : HttpHandler {
++        Console.WriteLine("FORMS dispatched")
+@@ -133,0 +137 @@ class InProcessClientHandler : HttpHandler {
++        Console.WriteLine("FORMS response-snapshot")
+@@ -134,0 +139 @@ class InProcessClientHandler : HttpHandler {
++        Console.WriteLine("FORMS response-built")
+@@ -138,0 +144 @@ class InProcessClientHandler : HttpHandler {
++        Console.WriteLine("FORMS stream")
+@@ -140,0 +147 @@ class InProcessClientHandler : HttpHandler {
++        Console.WriteLine("FORMS copied")
+@@ -144,0 +152 @@ class InProcessClientHandler : HttpHandler {
++        Console.WriteLine("FORMS read")
+@@ -145,0 +154 @@ class InProcessClientHandler : HttpHandler {
++        Console.WriteLine("FORMS read-done")
+diff --git a/samples/web/shipping/src/QuoteHandlers.rvn b/samples/web/shipping/src/QuoteHandlers.rvn
+index 3eae39cb3..ed7dfeb5f 100644
+--- a/samples/web/shipping/src/QuoteHandlers.rvn
++++ b/samples/web/shipping/src/QuoteHandlers.rvn
+@@ -22,0 +23 @@ async func Calculate(request: HttpServerRequest, rates: ShippingRates, views: Qu
++    Console.WriteLine("FORMS handler")
+@@ -23,0 +25 @@ async func Calculate(request: HttpServerRequest, rates: ShippingRates, views: Qu
++    Console.WriteLine("FORMS form-read")
+diff --git a/samples/web/shipping/src/QuoteViews.rvn b/samples/web/shipping/src/QuoteViews.rvn
+index d82774dc1..a5847925b 100644
+--- a/samples/web/shipping/src/QuoteViews.rvn
++++ b/samples/web/shipping/src/QuoteViews.rvn
+@@ -35,0 +36 @@ class QuotePage : HttpResult {
++    Console.WriteLine("FORMS render")
+@@ -36,0 +38 @@ class QuotePage : HttpResult {
++    Console.WriteLine("FORMS rendered")
+@@ -60,0 +63 @@ class QuoteViews {
++    Console.WriteLine("FORMS shell")
+@@ -65,0 +69 @@ class QuoteViews {
++    Console.WriteLine("FORMS options")
+diff --git a/samples/web/shipping/test/QuoteIntegrationTests.rvn b/samples/web/shipping/test/QuoteIntegrationTests.rvn
+index 32fe6554c..094fbe055 100644
+--- a/samples/web/shipping/test/QuoteIntegrationTests.rvn
++++ b/samples/web/shipping/test/QuoteIntegrationTests.rvn
+@@ -0,0 +1 @@
++import System.Runtime.*
+@@ -24 +25,5 @@ async func WithShippingClient(body: (HttpClient) -> Task<Result<unit, TestFailur
+-    let factory = ShippingFactory(LoadQuoteViews()!)
++    Console.WriteLine("FORMS setup")
++    Console.WriteLine("GCSTATS setup " + GC.CollectionCount.ToString() + " " + GC.AllocatedObjectCount.ToString() + " " + GC.ReclaimedObjectCount.ToString())
++    let views = LoadQuoteViews()!
++    Console.WriteLine("FORMS views-ready")
++    let factory = ShippingFactory(views)
+@@ -25,0 +31,2 @@ async func WithShippingClient(body: (HttpClient) -> Task<Result<unit, TestFailur
++    Console.WriteLine("FORMS ready")
++    Console.WriteLine("GCSTATS ready " + GC.CollectionCount.ToString() + " " + GC.AllocatedObjectCount.ToString() + " " + GC.ReclaimedObjectCount.ToString())
+@@ -26,0 +34,2 @@ async func WithShippingClient(body: (HttpClient) -> Task<Result<unit, TestFailur
++    Console.WriteLine("FORMS complete")
++    Console.WriteLine("GCSTATS complete " + GC.CollectionCount.ToString() + " " + GC.AllocatedObjectCount.ToString() + " " + GC.ReclaimedObjectCount.ToString())
+@@ -100,0 +110 @@ async func ExpectSelectedPound(client: HttpClient, label: string) -> Task<Result
++    Console.WriteLine("FORMS post")
+@@ -101,0 +112 @@ async func ExpectSelectedPound(client: HttpClient, label: string) -> Task<Result
++    Console.WriteLine("FORMS returned")
+@@ -102,0 +114 @@ async func ExpectSelectedPound(client: HttpClient, label: string) -> Task<Result
++    Console.WriteLine("FORMS dom")
+@@ -103,0 +116 @@ async func ExpectSelectedPound(client: HttpClient, label: string) -> Task<Result
++    Console.WriteLine("FORMS parsed")
+@@ -131,0 +145 @@ async func ExpectContent(client: HttpClient, body: HttpContent, status: int, fra
++    Console.WriteLine("FORMS post")
+@@ -132,0 +147 @@ async func ExpectContent(client: HttpClient, body: HttpContent, status: int, fra
++    Console.WriteLine("FORMS returned")
+diff --git a/samples/web/shipping/test/runner/Main.rvn b/samples/web/shipping/test/runner/Main.rvn
+index 15528f3ad..1d524370b 100644
+--- a/samples/web/shipping/test/runner/Main.rvn
++++ b/samples/web/shipping/test/runner/Main.rvn
+@@ -4,0 +5 @@ async func Main(arguments: string[]) -> Task<int> {
++    System.Console.WriteLine("FORMS entry")
