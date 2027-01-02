@@ -108,22 +108,23 @@ def main():
                               f'<a href="{href}">Open the neoCLR API reference</a></body></html>')
         config = Path(temporary) / 'site.json'
         config.write_text(json.dumps({'output': str(staging), 'search': True, 'copyCode': True}))
-        subprocess.run(['python3', str(ROOT / 'scripts/ravendoc.py'), '--finalize-site', str(config)], check=True)
         spec = importlib.util.spec_from_file_location('website_checks', ROOT / 'scripts/build-website.py')
         checks = importlib.util.module_from_spec(spec)
         sys.path.insert(0, str(ROOT / 'scripts'))
         spec.loader.exec_module(checks)
         checks.OUTPUT = staging
-        # Snapshot HTML retains its coverage notice, not its historical release URL.
-        site_config = json.loads((ROOT / 'website/site.json').read_text())
-        checks.refresh_release_links(staging, site_config['releaseUrl'])
+        checks.remove_snapshot_release_notices(staging)
+        subprocess.run(['python3', str(ROOT / 'scripts/ravendoc.py'), '--finalize-site', str(config)], check=True)
         checks.make_reference_links_relative()
         navigation_pages = checks.share_api_navigation(staging)
         print(f"Unified shared API navigation on {navigation_pages} pages")
         pages = {}
         for page in staging.rglob('*.html'):
             check = checks.PageCheck()
-            check.feed(page.read_text())
+            html = page.read_text()
+            if 'class="release-notice"' in html:
+                raise ValueError(f"Unexpected release banner on {page.relative_to(staging)}")
+            check.feed(html)
             pages[page.resolve()] = check
         page_paths = {str(page) for page in pages}
         for page, check in pages.items():

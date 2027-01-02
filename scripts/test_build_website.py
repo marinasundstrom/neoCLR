@@ -454,18 +454,16 @@ class NativePreviewPublication(unittest.TestCase):
                 self.assertIn('API reference', content)
             self.assertEqual(shared.read_text(), native)
 
-    def test_snapshot_banner_uses_current_release_without_rewriting_content(self):
+    def test_snapshot_banner_is_removed_without_rewriting_content(self):
         with tempfile.TemporaryDirectory() as temporary:
             site = Path(temporary)
             page = site / 'api.html'
             page.write_text('<div class="release-notice" role="note">'
                             'Native coverage in progress <a href="https://example.com/old">Release</a></div>'
                             '<main><a href="https://example.com/old">Historical evidence</a></main>')
-            build.refresh_release_links(site, 'https://example.com/new?a=1&b=2')
+            build.remove_snapshot_release_notices(site)
             content = page.read_text()
-            self.assertIn('Native coverage in progress', content)
-            self.assertIn('href="https://example.com/new?a=1&amp;b=2">Release', content)
-            self.assertIn('href="https://example.com/old">Historical evidence', content)
+            self.assertEqual('<main><a href="https://example.com/old">Historical evidence</a></main>', content)
 
     def test_uncommitted_audit_requires_explicit_selection(self):
         with tempfile.TemporaryDirectory() as temporary:

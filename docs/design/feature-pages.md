@@ -220,7 +220,6 @@ Maintain current explanations instead of appending progress reports. Remove reso
 limitations and stale checkpoints from feature narratives. Preserve their evidence in
 repository records and Git history. Keep exact availability in setup/download pages,
 with local exceptions only where needed to use a particular API or versioned sample.
-The shared development notice must distinguish the site from published packages.
 
 A feature guide normally needs a purpose, a tested example, important behavior,
 current limitations and links to reference material. Length follows the reader's
@@ -334,13 +333,11 @@ entry point links both, and guides link their corresponding reference.
 The homepage is an HTML body fragment with a hero on its own background and feature
 boxes beneath. It has no enclosing article panel or “On this page” outline. Raven
 and CloudShell's landing pages supplied layout inspiration; neoCLR uses a restrained
-slate/blue palette. The author accepted the feature boxes and requested a less
-intrusive development notice. Keep that notice compact but visible: documentation
-may precede a runtime release. Publication never implies release availability.
+slate/blue palette.
 
 RavenDoc accepts Markdown and HTML body fragments with optional scalar front matter:
-`title`, `layout: docs|landing`, and `toc: true|false`. Use the shared header,
-release notice and footer; the landing page is not a second website. Long guides
+`title`, `layout: docs|landing`, and `toc: true|false`. Use the shared header
+and footer; the landing page is not a second website. Long guides
 and generated reference retain the outline when useful. Site settings live in
 `website/site.json`; presentation lives in `website/custom.css`.
 

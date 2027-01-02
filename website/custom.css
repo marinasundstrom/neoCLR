@@ -28,16 +28,12 @@ a[id] { scroll-margin-top: 2rem; }
   .site-navigation { flex-wrap: wrap; }
   .content-shell { min-width: 0; }
 }
-.release-notice { margin: 1rem auto 0; max-width: 1280px; padding: .8rem 1.5rem; border-left: 4px solid #79924b; background: color-mix(in srgb, #79924b 12%, transparent); font-size: .9rem; }
-.release-notice strong { font-weight: 500; }
-.release-notice a { white-space: nowrap; }
 .without-outline .documentation-shell { grid-template-columns: minmax(0, 1fr); max-width: 1120px; }
 .without-outline .api-content { max-width: 86ch; margin-inline: auto; }
 .layout-landing .api-content h1 { font-size: clamp(3rem, 8vw, 5rem); letter-spacing: -.05em; margin-bottom: 1rem; }
 .layout-landing .api-content > h1 + p { font-size: 1.4rem; line-height: 1.5; max-width: 42ch; }
 .layout-landing .api-content h2 { margin-top: 2.5rem; }
 /* Homepage layout */
-.layout-landing .release-notice { display: none; }
 .layout-landing .documentation-shell { max-width: 1440px; padding: 0 clamp(1rem, 3vw, 3rem); }
 .layout-landing .content-shell { padding: 0; background: transparent; border: 0; box-shadow: none; }
 .layout-landing .api-content { max-width: none; }
@@ -71,8 +67,6 @@ a[id] { scroll-margin-top: 2rem; }
 .landing-hero { background: var(--hero-bg); color: var(--hero-ink); box-shadow: 0 0 0 100vmax var(--hero-bg); clip-path: inset(0 -100vmax); margin-bottom: 2rem; }
 /* Restrained project palette, separate from Raven's purple documentation theme. */
 :root { --article-code-bg: #fafafa; --hero-ink: #202a37; --hero-muted: #657080; --hero-link: #3664a0; --hero-bg: #e8eef6; --raven-bg: #f7f8fa; --raven-surface: #fff; --raven-surface-raised: #eef1f5; --raven-ink: #202a37; --raven-muted: #657080; --raven-line: #dfe4eb; --raven-accent: #3664a0; --raven-accent-strong: #244d83; --raven-header-bg: rgba(255,255,255,.95); }
-.release-notice { margin: 0 auto; padding: .45rem 1.5rem; max-width: 1280px; border: 0; background: transparent; color: var(--raven-muted); font-size: .78rem; }
-.release-notice a { margin-left: .5rem; }
 .landing-hero .primary-action, .api-content .primary-action { background: #3d6db0; color: #fff; }
 .landing-hero .landing-example > .landing-eyebrow { color: var(--raven-muted); }
 .landing-example { box-shadow: 0 14px 45px #0002; }

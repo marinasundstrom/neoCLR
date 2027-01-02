@@ -439,15 +439,12 @@ def share_api_navigation(site):
     return count
 
 
-def refresh_release_links(site, release_url):
-    """Keep snapshot availability notices, but use the current release link."""
-    banner = re.compile(r'(<div\b[^>]*class="[^"]*\brelease-notice\b[^"]*"[^>]*>)(.*?)(</div>)', re.S)
+def remove_snapshot_release_notices(site):
+    """Remove banners embedded in previously generated API snapshots."""
+    banner = re.compile(r'<div class="release-notice"[^>]*>.*?</div>', re.S)
     for path in site.rglob('*.html'):
         content = path.read_text()
-        updated = banner.sub(lambda match: match[1] + re.sub(
-            r'(<a\b[^>]*\bhref=")[^"]*(")',
-            lambda link: link[1] + escape(release_url, quote=True) + link[2],
-            match[2], count=1) + match[3], content)
+        updated = banner.sub('', content)
         if updated != content:
             path.write_text(updated)
 
@@ -768,8 +765,6 @@ def main():
     shutil.rmtree(staging, ignore_errors=True)
     staging.mkdir(parents=True)
     config = json.loads((SOURCE / 'site.json').read_text())
-    if not config.get('notice') or not config.get('releaseUrl'):
-        raise ValueError('The site must explain development/release availability and link the published release')
     if config.get('sourceRepository'):
         config['sourceRepository']['root'] = str((SOURCE / config['sourceRepository'].get('root', '.')).resolve())
     publisher_output = ROOT / 'target/website-rendered'

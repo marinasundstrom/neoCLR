@@ -4,7 +4,7 @@ One RavenDoc site contains the product overview, feature guides, proposals, setu
 instructions and the API reference at `/docs/`. Author pages in Markdown under
 `content/`; API guides remain in `../api-docs/*.md`. RavenDoc supplies the page
 layout, light/dark theme, outline, tables and Raven code highlighting. Customize
-branding, navigation and the release notice in `site.json`, and presentation in
+branding and navigation in `site.json`, and presentation in
 `custom.css`. Do not reintroduce standalone HTML page shells; HTML body content is supported.
 
 Read the [editorial rules](../docs/design/feature-pages.md#editing-a-platform-page) when writing or reviewing a page.
@@ -66,15 +66,12 @@ publication; Preview 17 and Pages run 39866866097 are now verified. See
 ## Documentation can precede a release
 
 The site tracks development and can be published before the corresponding runtime
-release. Every content/reference page carries a visible notice from `site.json`
-stating that documented features may not yet be released, plus a link to the latest
-published release. Keep concrete availability limits and proposals clear. Avoid repeating release
-history or experimental disclaimers on each page; the changelog records changes. Never infer release availability from a docs publication or CI success.
-The compact notice is mandatory and validated by the website checks.
+release. Describe availability limits on the pages where they apply and link to
+the relevant release when readers need it to run an example.
 
 The Pages workflow validates relevant pushes and pull requests. It publishes only
 on manual dispatch on `main`, with Pages/OIDC permissions limited to the deploy job.
-Review the revision, release notice, downloads and page-specific availability before
+Review the revision, downloads and page-specific availability before
 **Project website → Run workflow → main**. The expected public URL remains
 https://marinasundstrom.github.io/neoCLR/; relative links also work at a domain root.
 A successful local build is not a deployment. The manual website workflow does not
