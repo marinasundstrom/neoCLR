@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
-- Updated the Shipping sample README to lead with the installed SDK, local PostgreSQL setup and a verifiable quote before the Docker Compose instructions.
+- Updated the Shipping sample README to lead with the installed SDK, local PostgreSQL setup and a verifiable quote before the Docker Compose instructions. The Compose build uses the Preview 26 Linux x64 SDK and packages the compiled app and its dependency manifest in the runtime image.
 
 - Replaced historical preview walkthroughs in the repository README with the Preview 26 SDK quick start, the Shipping sample and links to current developer documentation. The contributor index now leads with the roadmap and published guides, links to a contribution guide with checks for runtime, library and documentation changes, and points to the history index for older preview workflows and release procedures. The guides index now starts with the SDK, Raven projects and interpreter debugging. The runtime reference groups neoIL and runtime contracts by task and moves the earlier Neo language entries to history. The integration index now links Raven compiler contracts to neoCLR metadata and qualification guides, with earlier bridge and bootstrap workflows in history. The design index separates API guidelines, settled decisions and open proposals, and links earlier milestones from history. The proposals index links open questions and adopted ideas to current contracts, with superseded alternatives in history.
 

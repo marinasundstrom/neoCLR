@@ -39,7 +39,15 @@ Press Ctrl+C in the app terminal to stop the server.
 
 ## Run with Docker Compose
 
-Use the [Linux x64 development SDK](../../../docs/linux-x64-jit.md). Set `NEOCLR_LINUX_KIT_DIR` to the absolute directory containing `neoclr-preview24-linux-x64.tar.gz`. From this sample directory:
+Compose runs the Linux x64 JIT and a PostgreSQL service seeded from [rates.sql](rates.sql). From this sample directory, download the [Preview 26 Linux x64 SDK archive](https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.26/neoclr-preview26-linux-x64.tar.gz) into the default build context:
+
+```sh
+mkdir -p ../../../target/preview26
+curl -fL -o ../../../target/preview26/neoclr-preview26-linux-x64.tar.gz \
+  https://github.com/marinasundstrom/neoCLR/releases/download/v0.1.0-preview.26/neoclr-preview26-linux-x64.tar.gz
+```
+
+If you already downloaded the archive elsewhere, set `NEOCLR_LINUX_KIT_DIR` to the absolute path of its containing directory. Leave the archive compressed. Build and start the services:
 
 ```sh
 docker compose -p neoclr-shipping-linux up -d --build
@@ -54,7 +62,7 @@ curl -fsS -H 'Accept-Language: en-US' -d 'country=SE&weight=2.5' http://127.0.0.
 
 Compose sets `SHIPPING_LISTEN_ADDRESS=0.0.0.0` and `SHIPPING_DATABASE_HOST=db`. Both default to loopback when running the sample directly. Set `SHIPPING_HOST_PORT` to change the published host port. Only the app port is published, on host loopback. PostgreSQL uses trust authentication on an internal network for this demo. Its volume is initialized from `rates.sql` on first use.
 
-Raven compiles Shipping against the PostgreSQL provider shipped in the SDK. The final image runs the default JIT as an unprivileged user. Use `docker compose -p neoclr-shipping-linux down` to stop this stack and retain its database.
+`neo build` compiles the Shipping project against the SDK’s PostgreSQL provider in the build stage. The final image runs the default JIT as an unprivileged user. Use `docker compose -p neoclr-shipping-linux down` to stop this stack and retain its database.
 
 ### Run the native Linux executable
 
