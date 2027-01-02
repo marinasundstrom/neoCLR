@@ -3,6 +3,7 @@ import System.Collections.*
 import System.Concurrency.Tasks.*
 import System.Optional.*
 import System.Result.*
+import Neo.Testing.*
 import System.Web.Http.*
 
 func Request(media: string, content: HttpContent) -> HttpServerRequest {
@@ -11,19 +12,27 @@ func Request(media: string, content: HttpContent) -> HttpServerRequest {
     return HttpServerRequest.Create(HttpMethod.Post, "/", "localhost", headers, content)!
 }
 
-async func Main() -> Task<int> {
+[Test]
+[Category("http-form")]
+async func `URL-encoded forms decode repeated fields and reject invalid requests`() -> Task<Result<unit, TestFailure>> {
     let encoded = "application/x-www-form-urlencoded"
     use request = Request(encoded, HttpStringContent("x=%26%3D&x=two&greeting=Hej+%C3%A5&empty="))
-    let Ok(form) = await request.ReadForm() else { return 1 }
-    if form.Fields.Count != 4 || form.Fields[0].Value != "&=" || form.GetSingle("x") is Some(_) { return 2 }
-    if form.GetSingle("greeting") is not Some("Hej å") || form.GetSingle("empty") is not Some("") { return 3 }
-    let Ok(again) = await request.ReadForm() else { return 4 }
-    if !Object.ReferenceEquals(form, again) { return 5 }
+    let Ok(form) = await request.ReadForm() else { return Failure(TestFailure("Expected a URL-encoded form", "", "")) }
+    if form.Fields.Count != 4 || form.Fields[0].Value != "&=" || form.GetSingle("x") is Some(_) { return Failure(TestFailure("Unexpected repeated fields", "", "")) }
+    if form.GetSingle("greeting") is not Some("Hej å") || form.GetSingle("empty") is not Some("") { return Failure(TestFailure("Unexpected decoded field values", "", "")) }
+    let Ok(again) = await request.ReadForm() else { return Failure(TestFailure("Expected a cached form", "", "")) }
+    if !Object.ReferenceEquals(form, again) { return Failure(TestFailure("Second read returned a different form", "", "")) }
     use invalid = Request(encoded, HttpStringContent("x=%FF"))
-    if (await invalid.ReadForm()) is not Failure(HttpFormError.Malformed(_)) { return 6 }
+    if (await invalid.ReadForm()) is not Failure(HttpFormError.Malformed(_)) { return Failure(TestFailure("Invalid UTF-8 was accepted", "", "")) }
     use unsupported = Request("application/json", HttpStringContent("{}"))
-    if (await unsupported.ReadForm()) is not Failure(HttpFormError.UnsupportedContentType) { return 7 }
+    if (await unsupported.ReadForm()) is not Failure(HttpFormError.UnsupportedContentType) { return Failure(TestFailure("Unexpected content-type outcome", "", "")) }
 
+    return Ok(())
+}
+
+[Test]
+[Category("http-form")]
+async func `Multipart forms preserve file bytes and reject truncation`() -> Task<Result<unit, TestFailure>> {
     let media = "multipart/form-data; boundary=\"Parcel-123\""
     let prefix = "--Parcel-123\r\nContent-Disposition: form-data; name=\"label\"\r\n\r\nFrakt\r\n--Parcel-123\r\nContent-Disposition: form-data; name=\"upload\"; filename=\"label.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n"
     let suffix = "\r\n--Parcel-123x\r\n--Parcel-123--\r\n"
@@ -34,14 +43,19 @@ async func Main() -> Task<int> {
     for i in 0..suffix.Utf8Bytes.Length { body.Add(suffix.Utf8Bytes[i]) }
     let bytes = body[0..body.Count]
     use upload = Request(media, HttpMemoryContent(bytes))
-    let Ok(multipart) = await upload.ReadForm() else { return 8 }
-    if multipart.GetSingle("label") is not Some("Frakt") || multipart.Files.Count != 1 { return 9 }
+    let Ok(multipart) = await upload.ReadForm() else { return Failure(TestFailure("Expected a multipart form", "", "")) }
+    if multipart.GetSingle("label") is not Some("Frakt") || multipart.Files.Count != 1 { return Failure(TestFailure("Incorrect field or file count", "", "")) }
     let file = multipart.Files[0]
-    if file.Name != "upload" || file.FileName != "label.bin" || file.ContentType is not Some("application/octet-stream") { return 10 }
+    if file.Name != "upload" || file.FileName != "label.bin" || file.ContentType is not Some("application/octet-stream") { return Failure(TestFailure("Incorrect uploaded file metadata", "", "")) }
     let data = file.Content.ToArray()
-    if data.Length != 17 || data[0] != 255 || data[1] != 0 || data[16] != 120 { return 11 }
+    if data.Length != 17 || data[0] != 255 || data[1] != 0 || data[16] != 120 { return Failure(TestFailure("Incorrect uploaded bytes", "", "")) }
     use truncated = Request(media, HttpStringContent(prefix))
-    if (await truncated.ReadForm()) is not Failure(HttpFormError.Malformed(_)) { return 12 }
-    Console.WriteLine("URL-encoded fields, multipart fields and binary files passed")
-    return 0
+    if (await truncated.ReadForm()) is not Failure(HttpFormError.Malformed(_)) { return Failure(TestFailure("Truncated multipart input was accepted", "", "")) }
+    return Ok(())
+}
+
+async func Main(arguments: string[]) -> Task<int> {
+    let suite = TestSuite()
+    RegisterDiscoveredTests(suite)
+    return await TestRunner.RunAsync(suite, arguments)
 }
