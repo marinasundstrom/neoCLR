@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Qualify solution builds, private dependency staging, rebuilds after library edits and the failure exit status for a one-way sibling project reference.
+
 - Add a parcel-count reference project with production sources, discovered tests and benchmarks, a Raven manifest and domain documentation.
 
 - Build and update a standalone Neo CLI, select the SDK independently, and discover conventional application, test and benchmark sources with per-run artifacts and optional solution builds.

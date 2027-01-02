@@ -1,0 +1,7 @@
+import Packing.*
+import System.*
+
+func Main() -> int {
+    Console.WriteLine(Carton.Capacity())
+    return 0
+}
