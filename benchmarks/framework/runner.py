@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run isolated Raven workers; measure external batch time, including transport."""
+"""Run isolated Raven workers; measure guest steady state or external process and batch time."""
 import argparse
 import hashlib
 import json
@@ -28,6 +28,23 @@ def sample(command, operations, timeout=120, mode=None):
         return dict(stderr=stderr.decode(), startupSeconds=ready-guest.started, warmupSeconds=begin-ready,
                     batchSeconds=end-begin, operations=operations,
                     operationsPerSecond=operations/(end-begin))
+    finally:
+        guest.close()
+
+
+def timed_sample(command, minimum, timeout, mode):
+    guest = Guest(command, timeout=timeout)
+    try:
+        _, ready = guest.line(b'NEOBENCH/2 READY')
+        count, overhead, ticks = [int(guest.line()[0]) for _ in range(3)]
+        stderr = guest.finish(allowed_stderr=(b'', RETENTION_WARNING) if mode == 'jit' else (b'',))
+        if len(guest.output) != 4 or not minimum <= count <= 10000 or overhead < 0 or ticks <= 0:
+            raise RuntimeError('Invalid calibrated timing sample')
+        seconds = ticks / 10_000_000
+        return dict(stderr=stderr.decode(), startupSeconds=ready-guest.started,
+                    operations=count, elapsedTicks=ticks, overheadTicks=overhead,
+                    shortBatch=ticks < 100000, batchSeconds=seconds,
+                    operationsPerSecond=count/seconds, nanosecondsPerOperation=ticks*100/count)
     finally:
         guest.close()
 
@@ -78,8 +95,11 @@ def run(manifest, output, rounds=None, warmups=None, operations=None, selected=N
                 for mode in modes[index % len(modes):] + modes[:index % len(modes)]:
                     command = [*config['commands'][mode], *([] if mode == 'aot' else ['--']),
                                case, str(warmups), str(operations)]
+                    if effective['measurement'] == 'steady-state':
+                        command.append('--timed')
                     report["currentJob"] = dict(case=case, mode=mode, round=index, command=command)
-                    value = sample(command, operations, timeout=effective['timeout'], mode=mode)
+                    measure = timed_sample if effective['measurement'] == 'steady-state' else sample
+                    value = measure(command, operations, timeout=effective['timeout'], mode=mode)
                     value.update(case=case, mode=mode, round=index)
                     report['samples'].append(value)
                     print(f'{case} {mode} round {index}: {value[metric]:.6f} {unit}', flush=True)
@@ -89,7 +109,7 @@ def run(manifest, output, rounds=None, warmups=None, operations=None, selected=N
                 rows = [x for x in report['samples'] if x['case']==case and x['mode']==mode]
                 report['summary'][case][mode] = {
                     key: dict(median=statistics.median(values), minimum=min(values), maximum=max(values))
-                    for key in ['startupSeconds', 'batchSeconds', 'operationsPerSecond']
+                    for key in dict.fromkeys(['startupSeconds', 'batchSeconds', 'operationsPerSecond', metric])
                     for values in [[row[key] for row in rows]]}
         check_inputs()
         report.pop('currentJob', None)
@@ -108,7 +128,7 @@ if __name__ == '__main__':
     parser.add_argument('--manifest', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--config', type=Path, help='Version 1 JSON configuration; overrides manifest defaults')
-    parser.add_argument('--measurement', help='startup, batch-latency, batch-throughput, first-invocation')
+    parser.add_argument('--measurement', choices=tuple(MEASUREMENTS))
     parser.add_argument('--mode', action='append', help='Execution mode; repeat to select multiple modes')
     parser.add_argument('--timeout', type=float, help='Seconds per output/exit wait')
     parser.add_argument('--rounds', type=int)

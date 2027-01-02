@@ -3,8 +3,8 @@ module Neo.Benchmarking
 import System.*
 import System.Collections.*
 import System.Result.*
+import System.Diagnostics.*
 
-// Development tooling contract; not part of the distributed runtime library.
 class BenchmarkCase {
     val Name: string
     private val operation: () -> int
@@ -20,6 +20,14 @@ class BenchmarkCase {
 public class BenchmarkSuite {
     private val cases = ArrayList<BenchmarkCase>()
 
+    private var setup: () -> unit = () => ()
+    private var validate: () -> unit = () => ()
+
+    func SetLifecycle(beforeMeasurement: () -> unit, afterMeasurement: () -> unit) {
+        setup = beforeMeasurement
+        validate = afterMeasurement
+    }
+
     func Add(name: string, operation: () -> int) {
         if name == "" {
             Panic("Benchmark name must not be empty")
@@ -30,6 +38,42 @@ public class BenchmarkSuite {
             }
         }
         cases.Add(BenchmarkCase(name, operation))
+    }
+
+    private func Measure(item: BenchmarkCase, count: int) -> long {
+        var valid = true
+        var index = 0
+        let watch = Stopwatch.StartNew()
+        while index < count {
+            valid = (item.Invoke() == 1) && valid
+            index += 1
+        }
+        watch.Stop()
+        if !valid {
+            Panic("Benchmark batch checksum failed")
+        }
+        return watch.ElapsedTicks
+    }
+
+    private func RunTimed(item: BenchmarkCase, warmups: int, minimum: int) {
+        Console.WriteLine("NEOBENCH/2 READY")
+        for index in 0..warmups {
+            if item.Invoke() != 1 {
+                Panic("Warmup correctness check failed")
+            }
+        }
+        var count = minimum
+        while Measure(item, count) < 100000L && count < 10000 {
+            count *= 2
+            if count > 10000 { count = 10000 }
+        }
+        let control = BenchmarkCase("control", () => 1)
+        let overhead = Measure(control, count)
+        let elapsed = Measure(item, count)
+        validate()
+        Console.WriteLine(count)
+        Console.WriteLine(overhead)
+        Console.WriteLine(elapsed)
     }
 
     func Run(arguments: string[]) {
@@ -43,7 +87,8 @@ public class BenchmarkSuite {
                 return
             }
         }
-        if arguments.Length != 3 {
+        let timed = arguments.Length == 4 && arguments[3] == "--timed"
+        if arguments.Length != 3 && !timed {
             Panic("Expected benchmark name, warmup count and operation count")
         }
         let Ok(warmups) = Int32.Parse(arguments[1]) else {
@@ -66,6 +111,11 @@ public class BenchmarkSuite {
         }
         for item in cases {
             if item.Name == arguments[0] {
+                setup()
+                if timed {
+                    RunTimed(item, warmups, operations)
+                    return
+                }
                 Console.WriteLine("NEOBENCH/1 READY")
                 var index = 0
                 while index < warmups {
@@ -86,6 +136,7 @@ public class BenchmarkSuite {
                     index += 1
                 }
                 Console.WriteLine("NEOBENCH/1 END")
+                validate()
                 Console.WriteLine(checksum)
                 return
             }

@@ -83,3 +83,16 @@ are unchanged. These are qualification workloads, not new performance evidence.
 ## Engine selection
 
 The [execution preparation tool](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/execution) builds one worker for the interpreter and JIT by default. Repeat `--mode` during preparation to select `interpreter`, `jit`, or host-native `aot`. The console native profiles cover macOS ARM64, Linux x64 and Windows x64 and require the matching toolchain. The runner defaults to the prepared commands, rotates engine order, and reports startup and batch samples per engine. An explicitly requested engine requires a command in the manifest.
+
+### Measuring steady-state work
+
+Select `--measurement steady-state` in the benchmark runner to measure a batch
+with the worker’s monotonic clock. After setup and warmup the worker doubles
+the batch from the requested operation count until it reaches 10 ms or 10,000
+operations. JSON retains the actual count, 100 ns elapsed ticks, empty callback
+control ticks and a short-batch flag. The primary metric is elapsed ns/op with
+the callback overhead included. Process startup is recorded separately.
+
+Use `suite.SetLifecycle(setup, validate)` for work that belongs outside the
+measured batch. Calibration invokes the workload, so each invocation must be
+repeatable. The worker checks every invocation’s correctness token.

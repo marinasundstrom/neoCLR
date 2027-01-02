@@ -73,7 +73,7 @@ def main():
                  project_file, root/'manifest.json', assembly, *project.glob('Source*.rvn')]:
         inputs[str(path)] = sha(path)
     report = dict(schemaVersion=1, commands=commands, benchmarkConfig={'modes': modes},
-                  host=host, cpu=cpu_description(), cases=['cpu.sum','json.serialize','json.deserialize'],
+                  host=host, cpu=cpu_description(), cases=['control','cpu.sum.small','cpu.sum','json.serialize','json.deserialize'],
                   inputs=inputs)
     (out/'manifest.json').write_text(json.dumps(report,indent=2)+'\n')
     print(out/'manifest.json')
