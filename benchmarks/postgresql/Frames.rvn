@@ -1,6 +1,6 @@
 import System.*
 import System.Data.PostgreSql.*
-import NeoClr.Benchmarking.*
+import Neo.Benchmarking.*
 
 // Input arrays include the wire header (tag and big-endian size).
 func Header(bytes: byte[], tag: int) -> bool {

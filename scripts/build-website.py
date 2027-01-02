@@ -357,7 +357,7 @@ REFERENCE_FAMILIES = {
 }
 OTHER_REFERENCES = {
     'testing.html': 'Neo.Testing',
-    'benchmarking.html': 'NeoClr.Benchmarking',
+    'benchmarking.html': 'Neo.Benchmarking',
 }
 STRUCTURAL_REFERENCES = {'structural-types', 'arrays', 'functions', 'tuples', 'unions',
                          'intersections', 'memory-views'}

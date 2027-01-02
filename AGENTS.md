@@ -184,7 +184,7 @@ See [the changelog workflow](docs/changelog.md) for consolidation and release ha
   feed a decoder a valid message split across two reads and assert the resulting
   value. Include failure cases when they are part of the contract. Prefer a
   deterministic assertion over an elapsed-time threshold.
-- Use [NeoClr.Benchmarking](tools/benchmarking/README.md) for a specific cost
+- Use [Neo.Benchmarking](tools/benchmarking/README.md) for a specific cost
   question, such as how much time decoding that message takes. Prepare reusable
   inputs outside measurement, verify the result, warm up, and repeat batches.
   Compare the same input, build settings and engine before and after the change.

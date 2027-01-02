@@ -48,7 +48,7 @@ def main():
     discovery = out/'benchmarks.json'
     attribute = ROOT/'benchmarks/framework/BenchmarkAttribute.rvn'
     if args.discover:
-        registry.write_text('module NeoClr.Benchmarking\nfunc RegisterDiscoveredBenchmarks(suite: BenchmarkSuite) { }\n')
+        registry.write_text('module Neo.Benchmarking\nfunc RegisterDiscoveredBenchmarks(suite: BenchmarkSuite) { }\n')
     def discover(verified=False):
         target_registry = out/'VerifiedRegistry.rvn' if verified else registry
         target_manifest = out/'verified-benchmarks.json' if verified else discovery

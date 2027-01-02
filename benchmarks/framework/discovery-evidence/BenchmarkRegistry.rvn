@@ -1,5 +1,5 @@
 // Generated from native metadata. Do not edit.
-module NeoClr.Benchmarking
+module Neo.Benchmarking
 
 func RegisterDiscoveredBenchmarks(suite: BenchmarkSuite) {
     suite.Add("Benchmarks.Discovery.Multiply", Benchmarks.Discovery.Multiply)

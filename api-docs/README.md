@@ -1865,7 +1865,7 @@ slice; the internal SpecialNameAttribute exists only in the aggregate C# facade.
 
 ## Independent testing and benchmarking tooling (2026-10-11)
 
-The source-included Neo.Testing and NeoClr.Benchmarking projects are not members
+The source-included Neo.Testing and Neo.Benchmarking projects are not members
 of the distributed runtime reference assembly. Their manual references are
 [testing](testing.md) and [benchmarking](benchmarking.md), linked from the API index.
 They cover public attribute constructors and the assembly-internal suite/runner

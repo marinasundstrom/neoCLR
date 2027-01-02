@@ -171,7 +171,7 @@ and data parameters are subsequent layers; no unsupported settings are ignored.
 
 ## Argument rows (development)
 
-The benchmark framework owns `NeoClr.Benchmarking.ArgumentsAttribute` and
+The benchmark framework owns `Neo.Benchmarking.ArgumentsAttribute` and
 `ArgumentsSourceAttribute`, following [BenchmarkDotNet's naming](https://benchmarkdotnet.org/articles/features/parameterization.html).
 It has no dependency on the test framework, including its discovery implementation.
 

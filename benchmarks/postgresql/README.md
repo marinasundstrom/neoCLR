@@ -57,7 +57,7 @@ They are compiler gaps, not permanent Raven or neoCLR contracts.
 
 ## Frame decoding
 
-[Frames.rvn](Frames.rvn) registers synchronous cases with `NeoClr.Benchmarking.BenchmarkSuite`. The project compiles the provider's [Wire.rvn](../../runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/Wire.rvn) into the worker so it exercises the same header decoder and body reader as the provider. The header and body are slices of the same prebuilt array. Each complete-frame operation decodes the header in place, reads the body with a `PacketReader` and checks its contents and cursor. The header-only case stops after the tag and length. The control case measures the benchmark callback alone.
+[Frames.rvn](Frames.rvn) registers synchronous cases with `Neo.Benchmarking.BenchmarkSuite`. The project compiles the provider's [Wire.rvn](../../runtime/System.Data.PostgreSql/src/System.Data.PostgreSql/System/Data/PostgreSql/Wire.rvn) into the worker so it exercises the same header decoder and body reader as the provider. The header and body are slices of the same prebuilt array. Each complete-frame operation decodes the header in place, reads the body with a `PacketReader` and checks its contents and cursor. The header-only case stops after the tag and length. The control case measures the benchmark callback alone.
 
 The cases cover an idle ReadyForQuery, a client_encoding ParameterStatus and a DataRow containing “Café 茶”. A diagnostic variant of ParameterStatus decodes the same two strings with lengths known to the benchmark and checks both NUL terminators. Comparing it with the real C-string path measures the effect of searching for the terminators. The benchmark excludes socket I/O, fragmented frame assembly and SQL row construction.
 

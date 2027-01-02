@@ -37,7 +37,7 @@ def main():
 
     try:
         registry = out / 'BenchmarkRegistry.rvn'
-        registry.write_text('module NeoClr.Benchmarking\nfunc RegisterDiscoveredBenchmarks(suite: BenchmarkSuite) { }\n')
+        registry.write_text('module Neo.Benchmarking\nfunc RegisterDiscoveredBenchmarks(suite: BenchmarkSuite) { }\n')
         project = ET.Element('Project', Sdk='Microsoft.NET.Sdk')
         ET.SubElement(project, 'Import', Project='$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props')
         properties = ET.SubElement(project, 'PropertyGroup')

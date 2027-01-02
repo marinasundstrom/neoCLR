@@ -1,7 +1,7 @@
 module Benchmarks.Discovery
 
 import System.*
-import NeoClr.Benchmarking.*
+import Neo.Benchmarking.*
 
 [Benchmark]
 func `Sum a sequence of integers`() -> int {

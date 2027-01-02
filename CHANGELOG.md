@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Renamed the benchmark worker and attributes to `Neo.Benchmarking`. Update benchmark imports before rebuilding workers.
+
 - Renamed the source-included testing library to `Neo.Testing`. Update imports and project source includes to `tools/testing/Neo.Testing/Neo/Testing`.
 
 - Removed the development documentation banner and its release link across the website, including the API reference. The Raven getting-started guide now shows the program, project manifest and run command in that order.

@@ -1,4 +1,4 @@
-module NeoClr.Benchmarking
+module Neo.Benchmarking
 
 import System.*
 import System.Collections.*
