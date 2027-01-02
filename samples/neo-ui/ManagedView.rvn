@@ -11,7 +11,10 @@ unsafe func PaintControl(node: Control, canvas: *unit, layer: *unit, paint: *uni
         DrawLayer(canvas, layer, node.Left, node.Top, node.Width, node.Height)
         return
     }
-    if node is Button { PaintButton(canvas, paint, content, values, state) }
+    if node is Button button {
+        PaintButtonFace(canvas, paint, content, (int)button.VisualState,
+            button.Background.Argb, button.Foreground.Argb, button.Left, button.Top, button.Width, button.Height)
+    }
     else if node is TextBlock { PaintText(canvas, paint, caption) }
     RenderControl(node, canvas, node.Left, node.Top)
     if node is Panel panel {

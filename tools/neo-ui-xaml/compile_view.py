@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 from appearance import color
+from visual_states import bind_states, color_functions, face_function, COLORS
 from pointer import pointer_tree
 from partial import emit, identifier
 from layout import Node, arrange, number
@@ -69,7 +70,7 @@ def generate(root):
         if node.attrs.get("IsVisible") == "false":
             return
         fill = node.attrs.get("Fill", node.attrs.get("Background"))
-        if fill is not None:
+        if fill is not None and node.kind != "Button":
             bounds = ", ".join(map(str, node.bounds))
             draw_shape = "FillEllipse" if node.kind == "Ellipse" else "FillRectangle"
             paint.append(f"{draw_shape}(canvas, paint, {bounds}, {color(fill)})")
@@ -101,6 +102,8 @@ import Neo.UI.Input.*
 import Neo.UI.PropertyValues.*
 import Neo.UI.Skia.*
 
+{face_function(bn)}
+
 func ViewInitialValues() -> int {{ return {locals_} }}
 func ViewInputTarget(values: int, x: int, y: int) -> int {{
     {hit_body}
@@ -119,7 +122,10 @@ func ViewRelease(values: int, model: int, state: int, x: int, y: int) -> int {{
 unsafe func CreateViewLayer(canvas: *unit) -> *unit {{ return CreateLayer(canvas, {w}, {h}) }}
 unsafe func PaintButton(canvas: *unit, paint: *unit, content: *unit, values: int, state: int) -> unit {{
     if {str(button_visible).lower()} && EffectiveValue(values, VisibleKey()) {{
-        DrawButton(canvas, paint, content, state, {str(button_enabled).lower()} && EffectiveValue(values, EnabledKey()), {box})
+        let visual = CommonState({str(button_enabled).lower()} && EffectiveValue(values, EnabledKey()), state)
+        PaintButtonFace(canvas, paint, content, visual,
+            ButtonBackground(visual, {color(bn.attrs.get("Background", COLORS["Background"]))}),
+            ButtonForeground(visual, {color(bn.attrs.get("Foreground", COLORS["Foreground"]))}), {box})
     }}
 }}
 unsafe func PaintText(canvas: *unit, paint: *unit, caption: *unit) -> unit {{
@@ -152,7 +158,8 @@ unsafe func PaintView(canvas: *unit, layer: *unit, paint: *unit, model: int, con
     for symbol, text in [("viewContent", content), ("viewText", caption)]:
         data = ", ".join(str(byte) for byte in text.encode("utf-8") + bytes(1))
         resources.append(f"static unsigned char {symbol}[] = {{{data}}};")
-    return code, native_paint, "\n".join(resources) + "\n", f'''func WindowWidth() -> int {{ return {int(root.attrs["Width"])} }}
+    return code, native_paint, "\n".join(resources) + "\n", f'''{color_functions(bn)}
+func WindowWidth() -> int {{ return {int(root.attrs["Width"])} }}
 func WindowHeight() -> int {{ return {int(root.attrs["Height"])} }}
 func SurfaceLeft() -> int {{ return {x} }}
 func SurfaceTop() -> int {{ return {y} }}
@@ -170,6 +177,7 @@ def main():
     args = parser.parse_args()
     try:
         root = read_controls(args.sdk, args.reader, args.xaml)
+        bind_states(root, args.xaml.parent, lambda path: read_controls(args.sdk, args.reader, path))
         code, native_paint, header, geometry = generate(root)
         class_name = identifier(root.attrs.get("x:Class", ""))
         if args.xaml.stem != class_name:

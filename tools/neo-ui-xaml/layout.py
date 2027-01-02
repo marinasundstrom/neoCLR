@@ -12,6 +12,8 @@ class Node:
     values: int
     children: list = field(default_factory=list)
     bounds: tuple = ()
+    visual: object = None
+    states: dict = field(default_factory=dict)
 
 
 def number(value, name, minimum=0, maximum=8192):
@@ -50,7 +52,7 @@ def cell(sizes, spacing, start, span):
 def arrange(root):
     schema = {"Window": {"Title", "x:Class"}, "Grid": {"Rows", "Columns", "RowSpacing", "ColumnSpacing"},
               "StackPanel": {"Orientation", "Spacing"}, "Canvas": set(),
-              "Button": {"Click", "Content"}, "TextBlock": {"FontSize", "Text"}, "Rectangle": {"Fill"}, "Ellipse": {"Fill"}, "DrawingSurface": {"Draw"}}
+              "Button": {"Click", "Content", "Background", "Foreground", "VisualStates", "Visual"}, "TextBlock": {"FontSize", "Text"}, "Rectangle": {"Fill"}, "Ellipse": {"Fill"}, "DrawingSurface": {"Draw"}}
     leaves = {}
     if root.kind != "Window" or not root.attrs.get("Title"):
         raise ValueError("a titled Window is required")
@@ -58,6 +60,8 @@ def arrange(root):
     def visit(node, box, parent, enabled, visible):
         x, y, w, h = box
         a = node.attrs
+        if node.kind not in schema:
+            raise ValueError(f"unexpected control {node.kind}")
         allowed = {"x:Name", "Width", "Height", "IsEnabled", "IsVisible"} | schema[node.kind]
         allowed.update(POINTER_EVENTS)
         if node.kind in ("Window", "Canvas", "Grid", "StackPanel"):

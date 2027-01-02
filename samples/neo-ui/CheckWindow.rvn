@@ -76,6 +76,13 @@ func CheckWindow(app: Application, win: MainWindow) -> int {
     } else { return 5 }
     if win.ResetButton is Button reset {
         if reset.Content != "Reset sun" || !reset.HasLocalValue(Control.IsEnabledProperty) { return 6 }
+        reset.PointerDown(true)
+        reset.Background = Color((uint)0xff112233)
+        if reset.Background.Argb != (uint)0xffd5a182 { return 31 }
+        reset.PointerMove(false)
+        if reset.Background.Argb != (uint)0xff112233 { return 32 }
+        reset.PointerMove(true)
+        if !reset.PointerUp(true) || reset.Background.Argb != (uint)0xff354c5a { return 33 }
         if reset.InvokeClick(17) != InitialSun() { return 7 }
     } else { return 8 }
     Console.WriteLine("Verified merged MainWindow, named controls, nested panels and click binding")

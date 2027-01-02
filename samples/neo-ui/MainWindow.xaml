@@ -10,6 +10,7 @@
       <Ellipse Left="62" Top="5" Width="26" Height="16" Fill="#FFFFD09B" />
     </Canvas>
     <Button x:Name="ResetButton" Grid.Row="1" Grid.Column="1" IsEnabled="true"
+            Visual="ResetButton.visual.xaml" VisualStates="ResetButton.states.xaml"
             Content="Reset sun" Click="ResetSun" />
   </Grid>
 </Window>

@@ -7,6 +7,7 @@ module Neo.UI
 public open class Application {
     val MainWindow: Window
     private var capture: Control?
+    private var overButton: Button?
     init(window: Window) { MainWindow = window }
 
     private func HitTest(node: Control, x: int, y: int) -> Optional<Control> {
@@ -30,10 +31,22 @@ public open class Application {
         }
         if kind == PointerEventKind.Pressed { capture = target }
         if kind == PointerEventKind.Released { capture = null }
+        if overButton is Button previous && !Object.ReferenceEquals(target, previous) {
+            previous.PointerMove(false)
+            overButton = null
+        }
         if target is Control source {
             if !source.AcceptsPointer() {
-                capture = null
+                CancelPointer()
                 return false
+            }
+            if source is Button button {
+                let inside = x >= button.Left && x < button.Left + button.Width &&
+                             y >= button.Top && y < button.Top + button.Height
+                if kind == PointerEventKind.Pressed { button.PointerDown(inside) }
+                else if kind == PointerEventKind.Released { button.PointerUp(inside) }
+                else { button.PointerMove(inside) }
+                overButton = button
             }
             let args = PointerEventArgs(source, x, y)
             source.RaisePointer(kind, args)
@@ -42,5 +55,9 @@ public open class Application {
         return false
     }
 
-    func CancelPointer() { capture = null }
+    func CancelPointer() {
+        if overButton is Button button { button.CancelPress() }
+        overButton = null
+        capture = null
+    }
 }

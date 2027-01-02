@@ -43,6 +43,25 @@ During XAML layout, `Margin` reserves space outside a child and panel `Padding` 
 
 Custom controls can override `Render(context: DrawingContext)`. The generated DrawingSurface override invokes `MainWindow.DrawBoard`. Its [drawing routine](SunDrawing.rvn) paints the board and sun in local logical coordinates using Neo.UI rectangle and ellipse fills. Neo.UI.Skia owns the canvas, clip and paints. [Rendering contract and framework comparison](drawing-context.md).
 
+## A button drawn from XAML
+
+[MainWindow.xaml](MainWindow.xaml) places one Button and binds its click to `ResetSun`. [ResetButton.visual.xaml](ResetButton.visual.xaml) draws its face: two rounded rectangles, an accent ellipse and a TextBlock. The compiler resolves the visual's references to the owning button's content and colors. Its elements share the button's hit target. The sun alongside it demonstrates the other authoring path in [SunDrawing.rvn](SunDrawing.rvn), using a programmatic DrawingContext.
+
+[ResetButton.states.xaml](ResetButton.states.xaml) declares the `CommonStates` group. Hover changes the background. Press changes both colors and moves the named accent and caption down one logical unit. A captured drag outside restores the normal appearance, re-entry restores the pressed appearance, and release inside clicks and returns to hover. Disabling during a press cancels activation and applies the disabled foreground.
+
+```xml
+<VisualState x:Name="Pressed">
+  <Setter Property="Background" Value="#D5A182" />
+  <Setter Property="Foreground" Value="#24354A" />
+  <Setter TargetName="Accent" Property="Top" Value="16" />
+  <Setter TargetName="Caption" Property="Top" Value="11" />
+</VisualState>
+```
+
+The XML reader accepts 1,024 UTF-8 bytes per document, so the button references its visual and state definitions in separate XAML files. Small buttons can also declare the state group inline. The compiler validates the four state names, typed setter values and named targets. On the managed tree, `button.Background` and `button.Foreground` return the active colors. State setters preserve local values. `GetBaseValue(Button.BackgroundProperty)` reads the value beneath a setter. The scalar native presenter compiles the same declarations for the fixed window.
+
+Both authoring paths draw into Skia today. Styles and control templates are future work. A renderer that maps selected controls to native widgets is a separate direction to explore.
+
 ## Application and pointer input
 
 [App.rvn](App.rvn) passes a new `MainWindow` to the Neo.UI `Application` constructor. The application owns the window and primary pointer capture. A future `ApplicationBuilder` could configure dependency injection and resolve the main window, views, and their dependencies at startup. The experiment currently uses constructor wiring.
@@ -79,7 +98,7 @@ python3 run.py --jit ../../target/release
 - Controls expose Boolean `IsEnabled` and `IsVisible` properties, both defaulting to true. A local value overrides metadata. Clearing it restores the default. Each instance has its own values. `Revision` changes on an effective-value change. `RegisterBoolean` reserves owner/name keys during single-threaded initialization. The scalar projection fits 19 Boolean properties including the two built-ins. Text and bounds are ordinary properties.
 - The [layout generator](../../tools/neo-ui-xaml/layout.py) arranges the fixed logical window in integer units. Grid supports fixed and weighted star tracks, row/column spans, padding and spacing. StackPanel supports both orientations with explicit child sizes along its stacking axis. Canvas accepts offsets. The window scales this logical layout at resize. The sample native presenter supports repeated shapes and one Button, TextBlock, and DrawingSurface.
 - The scalar AOT target uses free functions and per-instance integer state. The build first compiles the merged Raven class, checks its event signatures, and [projects direct forwarding handlers](../../tools/neo-ui-xaml/native_callbacks.py) onto the native ABI. A handler that captures instance fields needs a richer AOT profile. XML parsing and managed object construction happen at build time.
-- The [Skia renderer](../../extensions/Neo.UI.Skia/) draws into the supplied canvas. The backend owns the Skia handles. Native widgets, keyboard focus, accessibility, data binding, styles and other OS hosts remain future work.
+- The [Skia renderer](../../extensions/Neo.UI.Skia/) draws into the supplied canvas. The backend owns the Skia handles. Keyboard focus, accessibility, general-purpose data binding and other OS hosts remain future work.
 
 The design draws on these property-system references: [WPF](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/properties/dependency-properties-overview), [Avalonia](https://docs.avaloniaui.net/docs/custom-controls/defining-properties) and [.NET MAUI](https://learn.microsoft.com/en-us/dotnet/maui/fundamentals/bindable-properties).
 

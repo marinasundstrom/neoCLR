@@ -44,13 +44,13 @@ class WindowSession {
 
 unsafe func DispatchInput(kind: int, x: int, y: int, enabled: int) -> unit {
     let app = WindowSession.Context()
-    if kind == 3 {
-        app.CancelPointer()
-        return
-    }
     if app.MainWindow is MainWindow win {
         if win.ResetButton is Button button && button.IsEnabled != (enabled != 0) {
             button.SetValue(Control.IsEnabledProperty, enabled != 0)
+        }
+        if kind == 3 {
+            app.CancelPointer()
+            return
         }
         let previous = win.SunPosition.Text
         app.DispatchPointer((PointerEventKind)kind, x, y)

@@ -46,7 +46,7 @@ def emit(root):
             if prop in a:
                 sides = ", ".join(map(str, thickness(a[prop])))
                 body.append(f"{var}.{prop} = Thickness({sides})")
-        for prop in ("Fill", "Background"):
+        for prop in ("Fill", "Background", "Foreground"):
             if prop in a:
                 body.append(f"{var}.{prop} = Color({color(a[prop])})")
         for event in POINTER_EVENTS:
@@ -91,5 +91,7 @@ def emit(root):
                   f"        owner.{draw}(context, owner.RenderModel, Width, Height)", "    }", "}", ""])
     lines.extend([f"internal class {name}ClickButton : Button {{", f"    private val owner: {name}",
                   f"    init(window: {name}, text: string): base(text) {{ owner = window }}",
+                  "    override func ResolveBackground(state: ButtonVisualState, baseColor: uint) -> uint => ButtonBackground((int)state, baseColor)",
+                  "    override func ResolveForeground(state: ButtonVisualState, baseColor: uint) -> uint => ButtonForeground((int)state, baseColor)",
                   f"    override func InvokeClick(model: int) -> int => owner.{click}(model)", "}", ""])
     return "\n".join(lines)

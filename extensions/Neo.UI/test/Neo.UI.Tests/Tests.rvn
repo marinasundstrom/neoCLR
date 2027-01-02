@@ -35,6 +35,38 @@ func `A button cancels a press when disabled before release`() -> Result<unit, T
 }
 
 [Test]
+func `Button visual states follow capture and restore base colors`() -> Result<unit, TestFailure> {
+    let win = Window("States")
+    win.Width = 100
+    win.Height = 100
+    let button = Button("Reset")
+    button.Width = 40
+    button.Height = 30
+    win.Add(button)
+    let app = Application(win)
+    Assert.True(button.VisualState == ButtonVisualState.Normal, "idle button")?
+    app.DispatchPointer(PointerEventKind.Moved, 5, 5)
+    Assert.True(button.VisualState == ButtonVisualState.PointerOver, "hover")?
+    app.DispatchPointer(PointerEventKind.Pressed, 5, 5)
+    button.Background = Color((uint)0xff010203)
+    Assert.True(button.VisualState == ButtonVisualState.Pressed, "color edit preserves press")?
+    app.DispatchPointer(PointerEventKind.Moved, 45, 5)
+    Assert.True(button.VisualState == ButtonVisualState.Normal, "drag outside")?
+    app.DispatchPointer(PointerEventKind.Moved, 5, 5)
+    Assert.True(button.VisualState == ButtonVisualState.Pressed, "drag back inside")?
+    app.DispatchPointer(PointerEventKind.Released, 5, 5)
+    Assert.True(button.VisualState == ButtonVisualState.PointerOver, "release inside")?
+    app.DispatchPointer(PointerEventKind.Moved, 45, 5)
+    Assert.True(button.VisualState == ButtonVisualState.Normal, "hover exit")?
+    button.SetValue(Control.IsEnabledProperty, false)
+    Assert.True(button.VisualState == ButtonVisualState.Disabled, "disabled")?
+    Assert.True(button.Background.Argb == (uint)0xff010203, "latest local color")?
+    button.ClearValue(Button.BackgroundProperty)
+    return Assert.True(!button.HasLocalValue(Button.BackgroundProperty) &&
+        button.Background.Argb == (uint)0xff24354a, "clear restores default")
+}
+
+[Test]
 func `Panels keep declaration order and reject cycles and duplicate children`() -> Result<unit, TestFailure> {
     let root = Grid()
     let panel = Canvas()

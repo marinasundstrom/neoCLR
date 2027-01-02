@@ -18,7 +18,7 @@ The build reads `MainWindow.xaml` through the XML API and generates part of the 
 
 Hovering over the board shows pointer coordinates in surface-local units. The experimental XAML control tree binds press, move and release to Raven methods. A press captures the source until release, even when the pointer leaves the board.
 
-The footer combines a filled rectangle and ellipse in a padded Canvas. The dotted board uses a DrawingSurface whose Raven handler draws the sun through a Neo.UI DrawingContext. The renderer owns the underlying Skia canvas and paints. Both use the same logical coordinates and Skia renderer.
+The Reset sun button draws its rounded face, accent and label from XAML. Its visual states change the colors on hover, press and disable. Dragging a press outside and back inside updates its appearance before release. The dotted board uses a DrawingSurface whose Raven handler draws the sun through a Neo.UI DrawingContext. The renderer owns the underlying Skia canvas and paints. Both use the same logical coordinates and Skia renderer.
 
 ## Drag and resize latency
 

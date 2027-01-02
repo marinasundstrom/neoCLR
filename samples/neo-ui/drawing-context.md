@@ -17,4 +17,4 @@ Both operations take integer bounds in local logical units and a straight-alpha 
 
 The managed presenter dispatches through the live control tree. The scalar native presenter resolves the forwarded XAML draw handler at build time and specializes the same drawing routine to an opaque scope token. The Skia adapter checks that scope on every fill. Arbitrary managed overrides in a native control tree would require a richer AOT profile.
 
-Painted details share their control's input region. Use child controls or implement hit testing for individually interactive details. Control templates and visual states remain future work.
+Painted details share their control's input region. Use child controls or implement hit testing for individually interactive details. The [Reset button](README.md#a-button-drawn-from-xaml) demonstrates state setters on a XAML-drawn visual. Control templates remain future work.

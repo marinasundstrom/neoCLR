@@ -1,0 +1,9 @@
+<Canvas xmlns="urn:neo:ui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Rectangle Width="120" Height="42" CornerRadius="12" Fill="#EBC3A2" />
+  <Rectangle Left="1" Top="1" Width="118" Height="40" CornerRadius="11"
+             Fill="{Binding Background, RelativeSource={RelativeSource AncestorType=Button}}" />
+  <Ellipse x:Name="Accent" Left="13" Top="15" Width="12" Height="12"
+           Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+  <TextBlock x:Name="Caption" Left="34" Top="10" FontSize="17"
+             Text="{Binding Content, RelativeSource={RelativeSource AncestorType=Button}}" />
+</Canvas>

@@ -47,6 +47,7 @@ static void require(bool condition, const char *description) {
 #ifndef CANVAS_MANAGED_HOST
     PointerRoute pointerRoute;
 #endif
+    NSTrackingArea *tracking;
     BOOL dragging;
     int controlValues, controlState;
     NSPoint grab, original;
@@ -126,8 +127,7 @@ static void require(bool condition, const char *description) {
     BOOL wasEnabled = ui_enabled(controlValues);
     controlValues = values;
     if (wasEnabled != ui_enabled(values)) {
-        controlState = 0;
-        self.needsDisplay = YES;
+        [self cancelPointer];
     }
 }
 - (void)setControlEnabled:(BOOL)enabled {
@@ -158,7 +158,26 @@ static void require(bool condition, const char *description) {
     controlState = 0;
     self.needsDisplay = YES;
 }
+- (void)updateTrackingAreas {
+    [super updateTrackingAreas];
+    if (benchmark) return;
+    if (tracking) [self removeTrackingArea:tracking];
+    tracking = [[NSTrackingArea alloc] initWithRect:NSZeroRect
+        options:NSTrackingInVisibleRect | NSTrackingMouseEnteredAndExited | NSTrackingActiveInKeyWindow
+        owner:self userInfo:nil];
+    [self addTrackingArea:tracking];
+}
+- (void)trackButtonAt:(NSPoint)p {
+    int next = ui_track(controlValues, controlState, floor(p.x), floor(p.y));
+    if (next != controlState) {
+        controlState = next;
+        self.needsDisplay = YES;
+    }
+}
+- (void)mouseExited:(NSEvent *)event { [self mouseMoved:event]; }
+- (void)mouseEntered:(NSEvent *)event { [self mouseMoved:event]; }
 - (void)mouseMoved:(NSEvent *)event {
+    [self trackButtonAt:[self sceneEvent:event]];
     [self routePointer:PointerKind::Moved event:event];
 }
 - (void)mouseDown:(NSEvent *)event {
@@ -183,12 +202,8 @@ static void require(bool condition, const char *description) {
 }
 - (void)updateDrag:(NSEvent *)event {
     NSPoint p = [self sceneEvent:event];
-    if (controlState) {
-        int next = ui_track(controlValues, controlState, floor(p.x), floor(p.y));
-        if (next != controlState) {
-            controlState = next;
-            self.needsDisplay = YES;
-        }
+    if (controlState == 1 || controlState == 2) {
+        [self trackButtonAt:p];
         return;
     }
     if (!dragging) return;
@@ -200,17 +215,18 @@ static void require(bool condition, const char *description) {
 }
 - (void)mouseUp:(NSEvent *)event {
     [self routePointer:PointerKind::Released event:event];
-    if (controlState) {
+    if (controlState == 1 || controlState == 2) {
         NSPoint p = [self sceneEvent:event];
         int next = ui_release(controlValues, state, controlState, floor(p.x), floor(p.y));
         if (ui_press(controlValues, floor(p.x), floor(p.y))) [self applySunState:next];
-        controlState = 0;
+        controlState = ui_track(controlValues, 0, floor(p.x), floor(p.y));
         self.needsDisplay = YES;
         return;
     }
     [self updateDrag:event];
     if (dragging) [self applySunState:state];
     dragging = NO;
+    [self trackButtonAt:[self sceneEvent:event]];
 }
 - (uint32_t)colorAtScenePoint:(NSPoint)p {
     NSPoint v = [self viewPoint:p];
@@ -314,6 +330,9 @@ struct Samples {
 @end
 @implementation CanvasWindow
 - (void)sendEvent:(NSEvent *)event {
+    // Measured events are delivered directly to the responders by sendMouse.
+    if (benchmark && (event.type == NSEventTypeMouseMoved || event.type == NSEventTypeLeftMouseDown ||
+        event.type == NSEventTypeLeftMouseUp || event.type == NSEventTypeLeftMouseDragged)) return;
     if (event.type == NSEventTypeMouseMoved) {
         NSView *content = self.contentView;
         if (NSPointInRect([content convertPoint:event.locationInWindow fromView:nil], content.bounds)) {
@@ -452,10 +471,26 @@ struct Samples {
     require(view.state == ui_move(360, 100), "drag after resize failed");
     NSPoint button = NSMakePoint(buttonLeft + 60, buttonTop + 8);
     NSPoint outside = NSMakePoint(550, 345);
+    auto buttonColors = [&](uint32_t background, uint32_t foreground, const char *description) {
+        [window displayIfNeeded];
+        [CATransaction flush];
+        auto bg = [view colorAtScenePoint:button];
+        auto fg = [view colorAtScenePoint:NSMakePoint(buttonLeft + 19, buttonTop + 21)];
+        if (bg != background || fg != foreground) {
+            fprintf(stderr, "%s: observed %08x/%08x, expected %08x/%08x\n", description, bg, fg, background, foreground);
+            require(false, description);
+        }
+    };
+    sendMouse(window, view, NSEventTypeMouseMoved, outside);
+    buttonColors(0xff24354a, 0xfff9d6ad, "normal colors");
+    sendMouse(window, view, NSEventTypeMouseMoved, button);
+    buttonColors(0xff354c5a, 0xfff9d6ad, "pointer-over colors");
     int moved = view.state;
     uint64_t movedLabelPixels = [view labelPixels];
     sendMouse(window, view, NSEventTypeLeftMouseDown, button);
+    buttonColors(0xffd5a182, 0xff24354a, "press colors");
     [view setControlEnabled:NO];
+    buttonColors(0xff24354a, 0xff86969f, "disable during press");
     [window displayIfNeeded];
     [CATransaction flush];
     require([view colorAtScenePoint:NSMakePoint(buttonLeft + 19, buttonTop + 21)] == 0xff86969f, "disabled appearance missing");
@@ -484,15 +519,19 @@ struct Samples {
     require(view.state == moved, "dragging into a button must not activate it");
     sendMouse(window, view, NSEventTypeLeftMouseDown, button);
     sendMouse(window, view, NSEventTypeLeftMouseDragged, outside);
+    buttonColors(0xff24354a, 0xfff9d6ad, "captured drag outside");
     sendMouse(window, view, NSEventTypeLeftMouseDragged, button);
+    buttonColors(0xffd5a182, 0xff24354a, "captured drag back inside");
     sendMouse(window, view, NSEventTypeLeftMouseUp, button);
     [window displayIfNeeded];
     [CATransaction flush];
+    buttonColors(0xff354c5a, 0xfff9d6ad, "release restores pointer-over colors");
     require(view.state == ui_initial() && [view colorAtScenePoint:startPoint] == 0xffffd09b,
             "button should restore the original sun");
     checkPositionLabel(view, ui_x(ui_initial()) - surfaceLeft, ui_y(ui_initial()) - surfaceTop);
     require([view labelPixels] != movedLabelPixels, "reset did not repaint coordinate text");
     puts("Verified live sun coordinates during drag and after reset.");
+    puts("Verified XAML button colors on hover, press, drag outside and back inside, release, and disable.");
     puts("Reset sun: verified pressed feedback, cancelled release and reset after resize.");
     Samples::reportSeries("hover", "dispatch", hoverDispatch);
     hoverSamples.report("hover");

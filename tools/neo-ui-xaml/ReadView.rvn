@@ -8,10 +8,13 @@ import System.Result.*
 func CreateControl(element: XmlElement, root: bool) -> Optional<Control> {
     let kind = element.Name.LocalName
     if element.Name.NamespaceUri != "urn:neo:ui" { return None }
+    if kind == "VisualStateManager.VisualStateGroups" || kind == "VisualStateGroup" ||
+        kind == "VisualState" || kind == "Setter" { return Some(Control()) }
     if kind == "Window" && root {
         let Some(title) = element.AttributeValue("Title") else { return None }
         return Some(Window(title))
-    } else if root { return None }
+    } else if root && kind == "Canvas" { return Some(Canvas()) }
+    else if root { return None }
     else if kind == "Button" {
         let Some(text) = element.AttributeValue("Content") else { return None }
         return Some(Button(text))
@@ -66,6 +69,9 @@ func Build(element: XmlElement, root: bool) -> Optional<Control> {
             if control is Panel parent {
                 let Some(item) = Build(nested, false) else { return None }
                 parent.Add(item)
+            } else if kind == "Button" || kind == "VisualStateManager.VisualStateGroups" ||
+                kind == "VisualStateGroup" || kind == "VisualState" {
+                let Some(item) = Build(nested, false) else { return None }
             } else { return None }
         } else if child is XmlText whitespace {
             if !whitespace.Value.Trim().IsEmpty { return None }
