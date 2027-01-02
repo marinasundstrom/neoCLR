@@ -1,11 +1,18 @@
-# Contribution and release process
+# Contribute a change
 
-[Documentation index](../README.md)
+Choose a bounded task from the [platform roadmap](../platform-roadmap.md). Describe the result a caller should see and find an existing sample or test that exercises that path. The [repository workflow](../../AGENTS.md) covers project-wide conventions.
 
-- [Idiomatic Raven conventions](../raven-conventions.md)
-- [Website structure and feature/release maintenance](../design/feature-pages.md)
-- [Changelog workflow](../changelog.md)
-- [Current preview readiness review](../preview-readiness-2026-09-19.md)
-- [Next-preview validation](../next-preview-validation.md)
-- [Stabilization for the next demonstrable preview](../release-stabilization.md)
-- [Source-preview packaging and audit](../source-release.md)
+## Validate the change
+
+Run commands from the repository root. Start with the check closest to the behavior you changed, then exercise a caller that depends on it.
+
+| Change | How to check it |
+| --- | --- |
+| Rust runtime | Run the relevant integration test. For example, `cargo test --locked --test arrays` runs [the array tests](../../tests/arrays.rs). |
+| Raven library | Add or update a behavior test using [NeoClr.Testing](../../tools/testing/README.md#running-repository-tests). Select the affected suite and execution mode, and run a sample that calls the API. |
+| Runtime performance | Compare the same workload on the interpreter and JIT. For a specific operation, use [NeoClr.Benchmarking](../../tools/benchmarking/README.md). For native deployment, measure the published executable on the target platform. |
+| Website or API reference | Use the [editorial checklist](../design/feature-pages.md#editing-a-platform-page). For site changes, [build and preview the site](../../website/README.md#build-and-preview). For public API changes, [update and validate the reference snapshot](../../api-docs/README.md). |
+
+## Prepare the commit
+
+Update [Unreleased](../../CHANGELOG.md#unreleased) with the observable change. Stage the entry alongside the implementation, tests and relevant docs. Review the staged diff and run `git diff --cached --check`. When sharing the change, give the check you ran, its result and any target still unverified. See the [changelog workflow](../changelog.md).

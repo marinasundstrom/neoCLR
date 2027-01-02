@@ -4,9 +4,7 @@ Start with the [platform roadmap](platform-roadmap.md) to choose work from the a
 
 ## Make a change
 
-1. [Build the runtime and run a sample](../README.md#build-and-run-a-sample) from your checkout, or [install the SDK](https://marinasundstrom.github.io/neoCLR/try/) to try an application against the published release.
-2. Follow the [repository workflow](../AGENTS.md). For library changes, consult the [API design guide](api-design.md) and [Raven conventions](raven-conventions.md).
-3. Verify the behavior with a focused test and a relevant consumer. Record the change under [Unreleased](../CHANGELOG.md#unreleased) using the [changelog workflow](changelog.md).
+[Build the runtime and run a sample](../README.md#build-and-run-a-sample), then follow the [contribution guide](contributing/README.md) to choose a focused check and prepare your commit. For library changes, consult the [API design guide](api-design.md) and [Raven conventions](raven-conventions.md).
 
 ## Find the relevant guide
 

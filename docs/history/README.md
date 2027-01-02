@@ -26,3 +26,10 @@ The conversation record distinguishes author directions, assistant proposals and
 - [Preview 7 runtime and Raven walkthrough](../runtime-raven-preview.md)
 - [Preview 12 release notes](../preview-12-release-notes.md) and [native bundle build procedure](../native-poc-bundle.md)
 - [Work log](../work-log.md)
+
+## Earlier release procedures
+
+- [Pre-Preview 6 stabilization plan](../release-stabilization.md)
+- [Preview readiness review, September 19, 2026](../preview-readiness-2026-09-19.md)
+- [Release candidate validation guide](../next-preview-validation.md)
+- [Source-preview packaging and audit](../source-release.md)

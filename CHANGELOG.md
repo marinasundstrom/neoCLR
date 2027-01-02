@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
-- Replaced historical preview walkthroughs in the repository README with the Preview 26 SDK quick start, the Shipping sample and links to current developer documentation. The contributor index now leads with the roadmap and published guides, with older preview workflows linked from the history index.
+- Replaced historical preview walkthroughs in the repository README with the Preview 26 SDK quick start, the Shipping sample and links to current developer documentation. The contributor index now leads with the roadmap and published guides, links to a contribution guide with checks for runtime, library and documentation changes, and points to the history index for older preview workflows and release procedures.
 
 - Removed the development documentation banner and its release link across the website, including the API reference. The Raven getting-started guide now shows the program, project manifest and run command in that order.
 
