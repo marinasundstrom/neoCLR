@@ -1,0 +1,10 @@
+import Neo.Benchmarking.*
+import Parcels.*
+
+[Benchmark]
+[Category("packing")]
+func CountCartons() -> int {
+    var total = 0
+    for items in 1..13 { total += Cartons.Required(items) }
+    return if total == 12 { 1 } else { 0 }
+}

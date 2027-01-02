@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Add a parcel-count reference project with production sources, discovered tests and benchmarks, a Raven manifest and domain documentation.
+
 - Build and update a standalone Neo CLI, select the SDK independently, and discover conventional application, test and benchmark sources with per-run artifacts and optional solution builds.
 
 - Render the asynchronous benchmark return type as text in the native API snapshot so the integrated website passes HTML validation.
