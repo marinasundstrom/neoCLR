@@ -124,6 +124,26 @@ Three fresh processes per engine rotated launch order. After four warmup cycles,
 
 The CSV includes every event in every measured block, in the cycle order above (0–6). To see the individual transitions and launch variation, run `python3 button-benchmark/summary.py build/button-cost.csv`. [Raw paired measurements](../../benchmarks/execution/neo-ui/reset-button-macos-arm64.csv).
 
+### Unchanged button repaint
+
+On an Apple M1 with macOS 27.0.1 and Skia m124, reading the two effective colors accounted for about 72% of the JIT repaint overhead and 71% of the interpreter overhead. With all inputs supplied as scalars, the generated face itself added about 3–4% over the original painter.
+
+| Paired cost per unchanged repaint (µs) | JIT | Interpreter |
+| --- | ---: | ---: |
+| Live XAML button over original Raven button | 653 | 541 |
+| Reading effective background and foreground over reading two saved ARGB values | 469 | 383 |
+| Generated XAML face over original face, both with prepared inputs | 22 | 20 |
+| Remaining difference in the two calling paths | 171 | 140 |
+| Generated face over an empty face with the same arguments | 153 | 141 |
+
+The final row estimates the cost of executing the generated face. Only the difference between the two painters contributes to the XAML overhead because the original also draws the button. The remainder includes obtaining visibility, visual state and bounds, plus differences between the live and scalar callers. The medians for the original and live repaint were 302 and 963 µs on JIT, and 256 and 802 µs on the interpreter. Across launches the paired overhead ranged from 652–663 µs on JIT and 541–581 µs on the interpreter.
+
+The color comparison holds the face, state and geometry reads constant. The compiled live method calls the background and foreground getters and extracts each color's ARGB value. The comparison method reads two scalar fields captured outside the timer. Both run after the live button has painted the current state once. Even on a cache hit, each color getter enters the dependency-property path, obtains the visual state, checks the revision and state, and selects the requested cached color. This measurement covers those operations together. [Button color lookup](../../extensions/Neo.UI/Controls.rvn).
+
+Run `python3 run.py --button-repaint ../../target/release` from the sample folder. Each engine runs three fresh processes. Each of the 18 measured blocks visits the same seven interaction steps as the button benchmark. For each step the host warms the live painters, takes a snapshot, then times four repaints of each variant in rotating order. All timed repaints observe unchanged state. Warmup checks the button crop of every drawing variant against its corresponding live painter, including the two different hover appearances. A matched empty face provides the drawing control. Timings exclude state transitions, canvas clears, validation and AppKit presentation. The table uses medians of launch medians of within-block differences, averaging the seven events in each block. Independently summarized components can differ slightly from their sum.
+
+Use `python3 button-benchmark/summary.py build/button-repaint.csv` for the per-event breakdown. [Raw paired measurements](../../benchmarks/execution/neo-ui/reset-button-repaint-macos-arm64.csv).
+
 ## Drawing context overhead
 
 Run `python3 run.py --compare-engines ../../target/release --render-cost` from this folder. Both paths draw the same 672 × 252 board at 1× into CPU surfaces using the same Raven loop, colors, clip and Skia primitives. One path binds fills directly to native imports. The other goes through the framework's DrawingSurface and scoped context. Each run warms both paths, compares every pixel, and checks known sun and background colors before timing.

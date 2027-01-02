@@ -4,7 +4,7 @@ import System.Runtime.InteropServices.*
 [NativeImport("./build/libButtonCost.dylib", EntryPoint: "button_measure")]
 unsafe extern func Measure(advance: (int, int, int) -> int, paint: (int, int) -> unit) -> int;
 
-class ButtonSession {
+partial class ButtonSession {
     private val button: Button
     init(control: Button) { button = control }
 
@@ -33,13 +33,4 @@ class ButtonSession {
                 button.Foreground.Argb, button.Left, button.Top, button.Width, button.Height)
         }
     }
-}
-
-unsafe func Main() -> int {
-    let window = MainWindow()
-    if window.ResetButton is Button button {
-        let session = ButtonSession(button)
-        return Measure(session.Advance, session.Paint)
-    }
-    return 1
 }

@@ -22,7 +22,10 @@ parser.add_argument("--jit", type=Path, metavar="BIN_DIR",
 parser.add_argument("--render-cost", action="store_true", help="also measure paired offscreen direct/context draws")
 parser.add_argument("--render-breakdown", action="store_true", help="measure managed frame setup and fill dispatch")
 parser.add_argument("--button-cost", type=Path, metavar="BIN_DIR", help="compare original and XAML button paints offscreen")
+parser.add_argument("--button-repaint", type=Path, metavar="BIN_DIR", help="profile unchanged button repaints on JIT and interpreter")
 args = parser.parse_args()
+if args.button_repaint and (args.button_cost or args.benchmark or args.jit or args.compare_engines):
+    parser.error("--button-repaint runs its own two-engine benchmark")
 if args.button_cost and (args.benchmark or args.jit or args.compare_engines):
     parser.error("--button-cost runs its own three-engine benchmark")
 if args.render_breakdown and not args.compare_engines:
@@ -112,10 +115,11 @@ window_sources = [root / "extensions/Neo.UI.Skia/ContextBackend.rvn", *shared, b
     root / "extensions/Neo.UI/ButtonInput.rvn", root / "extensions/Neo.UI.Skia/ButtonRenderer.rvn",
     root / "extensions/Neo.UI.Skia/ShapeRenderer.rvn", root / "extensions/Neo.UI.Skia/TextRenderer.rvn", build / "Callbacks.native.g.rvn",
     build / "View.g.rvn", "Window.rvn"]
-if args.button_cost:
+if args.button_cost or args.button_repaint:
     sys.path.insert(0, str(Path("button-benchmark").resolve()))
     from measure_button import measure_button
-    measure_button(build, args.button_cost.resolve(), compile_raven, run, context, window_sources, model)
+    measure_button(build, (args.button_cost or args.button_repaint).resolve(), compile_raven, run, context,
+                   window_sources, model, repaint=bool(args.button_repaint))
     sys.exit(0)
 
 # Compile the same authored drawing routine with the scalar context representation.

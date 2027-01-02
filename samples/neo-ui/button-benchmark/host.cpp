@@ -101,3 +101,57 @@ extern "C" int button_measure(int (*advance)(int,int,int), void (*paint)(int,int
     for (auto &t : targets) { neo_surface_destroy(t.surface); neo_paint_destroy(t.paint); }
     return 0;
 }
+
+// Compare warm paints of the same state. The live endpoints also serve as
+// pixel references for the variants that read values captured before timing.
+using Painter = void (*)(int, int);
+extern "C" int button_repaints(int (*advance)(int,int,int), void (*snapshot)(), Painter live,
+                               Painter colors, Painter face, Painter originalFace, Painter empty) {
+    for (auto &t : targets) {
+        t.surface = neo_surface_create(viewWidth, viewHeight);
+        t.paint = neo_paint_create();
+        if (!t.surface || !t.paint) return 1;
+        t.canvas = neo_surface_canvas(t.surface);
+        neo_paint_antialias(t.paint, 1);
+    }
+    constexpr int arms = 6, blocks = 18, repeats = 4;
+    Painter painters[arms] = {live, live, colors, face, originalFace, empty};
+    int states[] = {16, 16};
+    for (int block = -1; block < blocks; ++block) {
+        for (int event = 0; event < 7; ++event) {
+            uint64_t reference[2];
+            for (int path = 0; path < 2; ++path) {
+                states[path] = advance(path, event, states[path]);
+                if (states[path] < 0) return 2;
+                clear(path);
+                live(path, states[path]);
+                reference[path] = crop(path);
+            }
+            if (!check(event)) return 3;
+            snapshot();
+            double us[arms] = {};
+            for (int rep = 0; rep < repeats; ++rep) {
+                for (int pass = 0; pass < arms; ++pass) {
+                    int direction = (block + 1) / arms % 2 ? arms - pass : pass;
+                    int arm = (block + 1 + event + rep + direction) % arms;
+                    int path = arm == 0 || arm == 4 ? 0 : 1;
+                    clear(path);
+                    auto start = Clock::now();
+                    painters[arm](path, states[path]);
+                    us[arm] += micros(start, Clock::now());
+                    if (block < 0 && arm != 5 && crop(path) != reference[path]) {
+                        std::fprintf(stderr, "repaint pixel mismatch for event %d arm %d\n", event, arm);
+                        return 4;
+                    }
+                }
+            }
+            if (block >= 0) {
+                std::printf("%d,%d", block+1, event);
+                for (double value : us) std::printf(",%.6f", value/repeats);
+                std::puts("");
+            }
+        }
+    }
+    for (auto &t : targets) { neo_surface_destroy(t.surface); neo_paint_destroy(t.paint); }
+    return 0;
+}
