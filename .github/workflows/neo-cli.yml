@@ -1,5 +1,6 @@
 name: Standalone Neo CLI
 on:
+  workflow_dispatch:
   push:
     tags: ['neo-cli-v*']
   pull_request:
@@ -9,6 +10,7 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { os: macos-15, rid: osx-arm64, suffix: '' }
@@ -36,6 +38,29 @@ jobs:
           if [[ "$RUNNER_OS" != Windows ]]; then
             python tools/neo-cli/test_symlink.py "$EXE"
           fi
+      - uses: actions/setup-dotnet@v4
+        if: runner.os != 'macOS'
+        with:
+          dotnet-version: 10.0.x
+      - name: Qualify project and solution layouts with the x64 SDK
+        if: runner.os != 'macOS'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RID: ${{ matrix.rid }}
+          EXE: target/release/neo${{ matrix.suffix }}
+        run: |
+          set -eu
+          archive="neoclr-preview26-$RID.tar.gz"
+          gh release download v0.1.0-preview.26 -p "$archive"
+          case "$RID" in
+            linux-x64) sha=0121eacd228b646d580039cbbfb20f7fe170b8864876a48d83150cf3dfb3b55e ;;
+            win-x64) sha=477864c49e00fc071d57ff51ee5a4420a28503d87aae2e42373288a8c015db60 ;;
+          esac
+          echo "$sha  $archive" | sha256sum -c -
+          tar xzf "$archive"
+          python scripts/stage-framework-tools.py "neoclr-$RID"
+          python tools/neo-cli/test_projects.py "$EXE" "neoclr-$RID"
       - uses: actions/upload-artifact@v4
         with:
           name: neo-cli-${{ matrix.rid }}

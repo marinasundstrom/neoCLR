@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
-- Use project-local `bin/` for runnable outputs and benchmark reports, and `obj/neo/` for generated CLI projects. Solution builds collect assemblies and private dependencies under solution-relative `artifacts/bin/`. Explicit benchmark output paths remain supported.
+- Prepare standalone CLI 0.3.0 with Linux and Windows x64 release checks for the project and solution output layout. Use project-local `bin/` for runnable outputs and benchmark reports, and `obj/neo/` for generated CLI projects. Solution builds collect assemblies and private dependencies under solution-relative `artifacts/bin/`. Explicit benchmark output paths remain supported.
 
 - Updated the candidate SDK editor to discover Raven TOML projects. Its qualification covers an unbuilt app alongside Shipping’s mixed project layout. Removed duplicate XML projects from the Never, priority-queue, JSON contacts, parsable, interpolation and structured logging samples after running them from their TOML manifests.
 
