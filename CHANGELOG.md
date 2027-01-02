@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Record six async workload comparisons with the original JIT workers and calibrated interpreter, JIT and native samples.
+
 - Measure positional and named PostgreSQL queries through discovered asynchronous benchmarks, retaining native mapper metadata and an external fixed-batch control.
 
 - Measure direct and captured continuation registrations with async framework workers and retain the independent queue-placement control.

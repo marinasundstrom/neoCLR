@@ -214,3 +214,5 @@ metadata rediscovery, exact case listing and all selectors in interpreter, JIT
 and AOT execution. The fixture includes Unicode/emoji, periods within method
 names, inline rows and a named source with spaces. This is correctness validation,
 not a benchmark timing comparison. See the [API migration notes](../../api-docs/benchmarking.md#descriptive-identifiers-development).
+
+The [asynchronous benchmark qualification](async-performance.md) records the scheduler and PostgreSQL measurements and matched external controls.
