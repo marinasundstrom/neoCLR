@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2027-01-02 — Measure the wait for a test result
+
+Robert asked to use elapsed time “from command invocation to a useful result” to prioritize runtime and tooling work. He requested separate measurements for a prebuilt worker, an unchanged project, a small edit and a clean build. The assistant qualified constructor reuse and borrowed signature access independently, then timed all four paths for a generated Greeting test, a localization test and Shipping. Greeting's test body took about 2 ms, yet its unchanged command created fresh temporary build projects and took over 14 seconds to print a result. The next proposed experiment is to give convention-based workers stable build inputs and qualify reuse after source, dependency and generator changes. The [workflow measurements](../benchmarks/execution/shipping-tests/developer-workflow.md) also distinguish time spent executing Shipping requests from the wait for its console report.
+
 ## 2027-01-02 — Who decides whether a project needs rebuilding?
 
 Robert asked whether an unchanged `neo run` should delegate to MSBuild or ask Raven which inputs produced the assembly in `bin/`. He specified that source edits should rebuild, and asked how a changed dependency tells its caller to recompile. The assistant proposed putting the decision in Raven’s existing project build driver, using the same evaluator for TOML and XML and leaving execution to the selected host.

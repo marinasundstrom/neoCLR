@@ -1,0 +1,226 @@
+workload,state,phase,elapsed_ms
+Greeting,clean,CLI / project selection and staging,77.403
+Greeting,clean,Determine project dependency order,977.459
+Greeting,clean,Open and evaluate project,6483.424
+Greeting,clean,Discover test functions and assemble registrations,414.939
+Greeting,clean,Write generated registration source,0.268
+Greeting,clean,Construct compilation outside generator,73.2
+Greeting,clean,"Compute, verify and save build receipts",820.647
+Greeting,clean,"Emit, validate and stage changed outputs",2007.05
+Greeting,clean,Compiler startup and other build work,654.986
+Greeting,clean,Runtime load and decode,246.379
+Greeting,clean,Module assembly and binding,463.542
+Greeting,clean,Linked structural validation,920.971
+Greeting,clean,Source and reference checks,927.641
+Greeting,clean,Typed verification,1033.338
+Greeting,clean,Remaining runtime launch and handoff,1039.704
+Greeting,clean,"Entry, registry, selection and invocation",10.885
+Greeting,clean,Test fixture initialization,0.0
+Greeting,clean,Selected test body,0.171
+Greeting,clean,Fixture teardown,0.0
+Greeting,clean,Finish result and print PASS,3.418
+Greeting,clean,Summary and process exit,68.425
+Greeting,unchanged,CLI / project selection and staging,79.678
+Greeting,unchanged,Determine project dependency order,935.973
+Greeting,unchanged,Open and evaluate project,6203.378
+Greeting,unchanged,Discover test functions and assemble registrations,402.15
+Greeting,unchanged,Write generated registration source,0.278
+Greeting,unchanged,Construct compilation outside generator,72.998
+Greeting,unchanged,"Compute, verify and save build receipts",389.917
+Greeting,unchanged,"Emit, validate and stage changed outputs",2084.806
+Greeting,unchanged,Compiler startup and other build work,628.613
+Greeting,unchanged,Runtime load and decode,213.582
+Greeting,unchanged,Module assembly and binding,460.085
+Greeting,unchanged,Linked structural validation,895.934
+Greeting,unchanged,Source and reference checks,917.806
+Greeting,unchanged,Typed verification,985.456
+Greeting,unchanged,Remaining runtime launch and handoff,31.547
+Greeting,unchanged,"Entry, registry, selection and invocation",9.545
+Greeting,unchanged,Test fixture initialization,0.0
+Greeting,unchanged,Selected test body,0.179
+Greeting,unchanged,Fixture teardown,0.0
+Greeting,unchanged,Finish result and print PASS,3.342
+Greeting,unchanged,Summary and process exit,59.092
+Greeting,edit,CLI / project selection and staging,77.218
+Greeting,edit,Determine project dependency order,942.861
+Greeting,edit,Open and evaluate project,6335.589
+Greeting,edit,Discover test functions and assemble registrations,400.339
+Greeting,edit,Write generated registration source,0.276
+Greeting,edit,Construct compilation outside generator,73.029
+Greeting,edit,"Compute, verify and save build receipts",394.209
+Greeting,edit,"Emit, validate and stage changed outputs",2082.693
+Greeting,edit,Compiler startup and other build work,635.713
+Greeting,edit,Runtime load and decode,213.881
+Greeting,edit,Module assembly and binding,458.472
+Greeting,edit,Linked structural validation,897.478
+Greeting,edit,Source and reference checks,913.943
+Greeting,edit,Typed verification,990.21
+Greeting,edit,Remaining runtime launch and handoff,31.561
+Greeting,edit,"Entry, registry, selection and invocation",9.584
+Greeting,edit,Test fixture initialization,0.0
+Greeting,edit,Selected test body,0.189
+Greeting,edit,Fixture teardown,0.0
+Greeting,edit,Finish result and print PASS,3.329
+Greeting,edit,Summary and process exit,64.196
+Greeting,prebuilt,Runtime load and decode,212.928
+Greeting,prebuilt,Module assembly and binding,423.339
+Greeting,prebuilt,Linked structural validation,892.698
+Greeting,prebuilt,Source and reference checks,922.275
+Greeting,prebuilt,Typed verification,986.873
+Greeting,prebuilt,Remaining runtime launch and handoff,32.77
+Greeting,prebuilt,"Entry, registry, selection and invocation",9.559
+Greeting,prebuilt,Test fixture initialization,0.0
+Greeting,prebuilt,Selected test body,0.201
+Greeting,prebuilt,Fixture teardown,0.0
+Greeting,prebuilt,Finish result and print PASS,3.277
+Greeting,prebuilt,Summary and process exit,52.045
+Localization,clean,CLI / project selection and staging,73.808
+Localization,clean,Determine project dependency order,512.426
+Localization,clean,Open and evaluate project,3268.854
+Localization,clean,Discover test functions and assemble registrations,505.365
+Localization,clean,Write generated registration source,0.322
+Localization,clean,Construct compilation outside generator,75.77
+Localization,clean,"Compute, verify and save build receipts",192.71
+Localization,clean,"Emit, validate and stage changed outputs",1826.567
+Localization,clean,Compiler startup and other build work,365.527
+Localization,clean,Runtime load and decode,213.008
+Localization,clean,Module assembly and binding,448.571
+Localization,clean,Linked structural validation,944.092
+Localization,clean,Source and reference checks,934.51
+Localization,clean,Typed verification,1005.489
+Localization,clean,Remaining runtime launch and handoff,32.334
+Localization,clean,"Entry, registry, selection and invocation",22.018
+Localization,clean,Test fixture initialization,9.053
+Localization,clean,Selected test body,2.366
+Localization,clean,Fixture teardown,0.0
+Localization,clean,Finish result and print PASS,2.532
+Localization,clean,Summary and process exit,63.597
+Localization,unchanged,CLI / project selection and staging,66.179
+Localization,unchanged,Determine project dependency order,509.195
+Localization,unchanged,Open and evaluate project,3067.655
+Localization,unchanged,Discover test functions and assemble registrations,511.247
+Localization,unchanged,Write generated registration source,0.329
+Localization,unchanged,Construct compilation outside generator,85.247
+Localization,unchanged,"Compute, verify and save build receipts",196.539
+Localization,unchanged,"Emit, validate and stage changed outputs",0
+Localization,unchanged,Compiler startup and other build work,344.138
+Localization,unchanged,Runtime load and decode,214.876
+Localization,unchanged,Module assembly and binding,436.327
+Localization,unchanged,Linked structural validation,917.627
+Localization,unchanged,Source and reference checks,942.619
+Localization,unchanged,Typed verification,1006.652
+Localization,unchanged,Remaining runtime launch and handoff,32.899
+Localization,unchanged,"Entry, registry, selection and invocation",21.93
+Localization,unchanged,Test fixture initialization,8.989
+Localization,unchanged,Selected test body,2.381
+Localization,unchanged,Fixture teardown,0.0
+Localization,unchanged,Finish result and print PASS,2.493
+Localization,unchanged,Summary and process exit,55.554
+Localization,edit,CLI / project selection and staging,65.851
+Localization,edit,Determine project dependency order,508.259
+Localization,edit,Open and evaluate project,3133.844
+Localization,edit,Discover test functions and assemble registrations,512.723
+Localization,edit,Write generated registration source,0.335
+Localization,edit,Construct compilation outside generator,75.739
+Localization,edit,"Compute, verify and save build receipts",198.758
+Localization,edit,"Emit, validate and stage changed outputs",1874.392
+Localization,edit,Compiler startup and other build work,346.702
+Localization,edit,Runtime load and decode,215.208
+Localization,edit,Module assembly and binding,431.76
+Localization,edit,Linked structural validation,916.751
+Localization,edit,Source and reference checks,941.97
+Localization,edit,Typed verification,1009.115
+Localization,edit,Remaining runtime launch and handoff,32.885
+Localization,edit,"Entry, registry, selection and invocation",21.916
+Localization,edit,Test fixture initialization,9.063
+Localization,edit,Selected test body,2.366
+Localization,edit,Fixture teardown,0.0
+Localization,edit,Finish result and print PASS,2.658
+Localization,edit,Summary and process exit,55.614
+Localization,prebuilt,Runtime load and decode,215.093
+Localization,prebuilt,Module assembly and binding,429.377
+Localization,prebuilt,Linked structural validation,911.462
+Localization,prebuilt,Source and reference checks,937.683
+Localization,prebuilt,Typed verification,1014.083
+Localization,prebuilt,Remaining runtime launch and handoff,33.983
+Localization,prebuilt,"Entry, registry, selection and invocation",22.164
+Localization,prebuilt,Test fixture initialization,9.095
+Localization,prebuilt,Selected test body,2.365
+Localization,prebuilt,Fixture teardown,0.0
+Localization,prebuilt,Finish result and print PASS,2.549
+Localization,prebuilt,Summary and process exit,51.256
+Shipping,clean,CLI / project selection and staging,79.584
+Shipping,clean,Determine project dependency order,554.372
+Shipping,clean,Open and evaluate project,3018.26
+Shipping,clean,Discover test functions and assemble registrations,828.249
+Shipping,clean,Write generated registration source,0.335
+Shipping,clean,Construct compilation outside generator,108.931
+Shipping,clean,"Compute, verify and save build receipts",196.272
+Shipping,clean,"Emit, validate and stage changed outputs",3043.791
+Shipping,clean,Compiler startup and other build work,382.766
+Shipping,clean,Runtime load and decode,219.355
+Shipping,clean,Module assembly and binding,454.71
+Shipping,clean,Linked structural validation,946.526
+Shipping,clean,Source and reference checks,989.397
+Shipping,clean,Typed verification,1025.918
+Shipping,clean,Remaining runtime launch and handoff,34.741
+Shipping,clean,"Entry, registry, selection and invocation",21.683
+Shipping,clean,Test fixture initialization,3311.761
+Shipping,clean,Selected test body,7394.987
+Shipping,clean,Fixture teardown,21.26
+Shipping,clean,Finish result and print PASS,4.7
+Shipping,clean,Summary and process exit,50.5
+Shipping,unchanged,CLI / project selection and staging,77.219
+Shipping,unchanged,Determine project dependency order,606.044
+Shipping,unchanged,Open and evaluate project,3218.997
+Shipping,unchanged,Discover test functions and assemble registrations,891.185
+Shipping,unchanged,Write generated registration source,0.346
+Shipping,unchanged,Construct compilation outside generator,112.235
+Shipping,unchanged,"Compute, verify and save build receipts",323.708
+Shipping,unchanged,"Emit, validate and stage changed outputs",0
+Shipping,unchanged,Compiler startup and other build work,391.528
+Shipping,unchanged,Runtime load and decode,218.959
+Shipping,unchanged,Module assembly and binding,478.903
+Shipping,unchanged,Linked structural validation,937.373
+Shipping,unchanged,Source and reference checks,973.664
+Shipping,unchanged,Typed verification,1029.864
+Shipping,unchanged,Remaining runtime launch and handoff,34.721
+Shipping,unchanged,"Entry, registry, selection and invocation",21.764
+Shipping,unchanged,Test fixture initialization,3314.794
+Shipping,unchanged,Selected test body,7439.982
+Shipping,unchanged,Fixture teardown,23.007
+Shipping,unchanged,Finish result and print PASS,4.807
+Shipping,unchanged,Summary and process exit,61.458
+Shipping,edit,CLI / project selection and staging,70.5
+Shipping,edit,Determine project dependency order,584.67
+Shipping,edit,Open and evaluate project,3373.356
+Shipping,edit,Discover test functions and assemble registrations,853.282
+Shipping,edit,Write generated registration source,0.329
+Shipping,edit,Construct compilation outside generator,111.848
+Shipping,edit,"Compute, verify and save build receipts",546.972
+Shipping,edit,"Emit, validate and stage changed outputs",3084.491
+Shipping,edit,Compiler startup and other build work,394.848
+Shipping,edit,Runtime load and decode,216.936
+Shipping,edit,Module assembly and binding,474.16
+Shipping,edit,Linked structural validation,939.662
+Shipping,edit,Source and reference checks,954.776
+Shipping,edit,Typed verification,1071.501
+Shipping,edit,Remaining runtime launch and handoff,34.777
+Shipping,edit,"Entry, registry, selection and invocation",21.755
+Shipping,edit,Test fixture initialization,3315.425
+Shipping,edit,Selected test body,7394.321
+Shipping,edit,Fixture teardown,21.332
+Shipping,edit,Finish result and print PASS,4.723
+Shipping,edit,Summary and process exit,61.667
+Shipping,prebuilt,Runtime load and decode,219.135
+Shipping,prebuilt,Module assembly and binding,439.836
+Shipping,prebuilt,Linked structural validation,933.491
+Shipping,prebuilt,Source and reference checks,954.187
+Shipping,prebuilt,Typed verification,1032.361
+Shipping,prebuilt,Remaining runtime launch and handoff,35.574
+Shipping,prebuilt,"Entry, registry, selection and invocation",21.739
+Shipping,prebuilt,Test fixture initialization,3292.433
+Shipping,prebuilt,Selected test body,7445.571
+Shipping,prebuilt,Fixture teardown,21.292
+Shipping,prebuilt,Finish result and print PASS,4.682
+Shipping,prebuilt,Summary and process exit,47.245
