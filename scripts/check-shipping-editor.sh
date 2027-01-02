@@ -14,8 +14,9 @@ export PATH="$sdk/bin:$PATH"
 flags=(--user-data-dir "$temp/profile" --extensions-dir "$temp/extensions")
 code "${flags[@]}" --install-extension "$sdk/editor/raven-vscode.vsix" --force
 cd "$root/samples/web/shipping"
-code "${flags[@]}" --disable-workspace-trust --wait \
+code "${flags[@]}" --verbose --disable-workspace-trust --wait \
     --extensionDevelopmentPath="$root/scripts/editor-tests" \
     --extensionTestsPath="$root/scripts/editor-tests/shipping-hover.cjs" \
     .
+for ((i=0; i<90; i++)); do [[ -f "$temp/receipt" ]] && break; sleep 1; done
 cat "$temp/receipt"

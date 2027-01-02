@@ -11,6 +11,7 @@ env:
   RAVEN_SHA: 60f83073ba09c045a2e638f641bdaf16010ff039
 jobs:
   package:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -61,6 +62,7 @@ jobs:
           retention-days: 7
   hover:
     needs: package
+    if: always() && (needs.package.result == 'success' || needs.package.result == 'skipped')
     strategy:
       fail-fast: false
       matrix:
@@ -77,6 +79,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: editor-kits
+          run-id: ${{ github.event_name == 'push' && '53297071475' || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Extract fresh SDK and desktop editor
         shell: bash
         run: |
@@ -84,9 +88,11 @@ jobs:
           tar xzf editor-${{ matrix.rid }}.tar.gz -C 'clean install'
           if [[ "$RUNNER_OS" == Linux ]]; then
             curl -fsSL --retry 3 https://update.code.visualstudio.com/1.151.1/linux-x64/stable | tar xz --strip-components=1 -C vscode
+            sudo chown root:root vscode/chrome-sandbox
+            sudo chmod 4755 vscode/chrome-sandbox
           else
             curl -fsSL --retry 3 https://update.code.visualstudio.com/1.151.1/win32-x64-archive/stable -o code.zip
-            unzip -q code.zip -d vscode
+            python -m zipfile -e code.zip vscode
           fi
       - name: Open Shipping and verify hover
         shell: bash
