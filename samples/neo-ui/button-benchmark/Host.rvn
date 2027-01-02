@@ -1,0 +1,4 @@
+import System.Runtime.InteropServices.*
+
+[NativeImport("./build/libButtonCost.dylib", EntryPoint: "button_arg")]
+unsafe extern func ButtonArg(path: int, slot: int) -> *unit;

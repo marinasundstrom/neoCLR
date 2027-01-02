@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
-- Drew the [Reset sun button from XAML](samples/neo-ui/README.md#a-button-drawn-from-xaml). CommonStates setters control its colors and pressed offset alongside the programmatically drawn sun.
+- Drew the [Reset sun button from XAML](samples/neo-ui/README.md#a-button-drawn-from-xaml). CommonStates setters control its colors and pressed offset alongside the programmatically drawn sun. A [three-engine comparison](samples/neo-ui/README.md#reset-button-visual-state-cost) measures these transitions against the original Raven renderer.
 
 - Added `Render(DrawingContext)` to the Neo.UI experiment. The XAML drawing surface paints the sun with framework fills on all three engines. A [paired rendering benchmark](samples/neo-ui/README.md#drawing-context-overhead) measures their cost against direct drawing. The [managed breakdown](samples/neo-ui/README.md#managed-fill-dispatch-and-frame-setup) isolates per-fill dispatch and zero-fill frame setup.
 

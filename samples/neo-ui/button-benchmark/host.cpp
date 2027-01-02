@@ -1,0 +1,103 @@
+#include "ViewContent.g.h"
+#include <chrono>
+#include <cstdint>
+#include <cstdio>
+
+extern "C" {
+void *neo_surface_create(int, int), *neo_surface_canvas(void *), *neo_paint_create();
+void neo_surface_destroy(void *), neo_paint_destroy(void *), neo_paint_antialias(void *, int);
+void neo_canvas_clear(void *, uint32_t);
+uint32_t neo_surface_pixel(void *, int, int);
+}
+
+struct Target { void *surface, *canvas, *paint; };
+static Target targets[2];
+extern "C" void *button_arg(int path, int slot) {
+    if (slot == 0) return targets[path].canvas;
+    if (slot == 1) return targets[path].paint;
+    return viewContent;
+}
+
+using Clock = std::chrono::steady_clock;
+static double micros(Clock::time_point a, Clock::time_point b) {
+    return std::chrono::duration<double, std::micro>(b-a).count();
+}
+
+// host clears both canvases outside each timed paint, including the repeat.
+static void clear(int path) { neo_canvas_clear(targets[path].canvas, 0xfff5f2eb); }
+static uint64_t crop(int path) {
+    uint64_t hash = 14695981039346656037ull;
+    for (int y = buttonTop; y < buttonTop+42; ++y)
+        for (int x = buttonLeft; x < buttonLeft+120; ++x)
+            hash = (hash ^ neo_surface_pixel(targets[path].surface, x, y)) * 1099511628211ull;
+    return hash;
+}
+static bool check(int event) {
+    bool pressed = event == 1 || event == 3;
+    bool hover = event == 0 || event == 4;
+    for (int p = 0; p < 2; ++p) {
+        auto surface = targets[p].surface;
+        auto bg = pressed ? 0xffd5a182u : (p && hover ? 0xff354c5au : 0xff24354au);
+        auto fg = pressed ? 0xff24354au : (event == 5 ? 0xff86969fu : 0xfff9d6adu);
+        if (neo_surface_pixel(surface,buttonLeft+60,buttonTop+8) != bg ||
+            neo_surface_pixel(surface,buttonLeft+19,buttonTop+21) != fg) return false;
+    }
+    if (!hover)
+        for (int y=buttonTop; y<buttonTop+42; ++y)
+            for (int x=buttonLeft; x<buttonLeft+120; ++x)
+                if (neo_surface_pixel(targets[0].surface,x,y) != neo_surface_pixel(targets[1].surface,x,y))
+                    return false;
+    return true;
+}
+
+extern "C" int button_measure(int (*advance)(int,int,int), void (*paint)(int,int)) {
+    for (auto &t : targets) {
+        t.surface = neo_surface_create(viewWidth, viewHeight);
+        t.paint = neo_paint_create();
+        if (!t.surface || !t.paint) return 1;
+        t.canvas = neo_surface_canvas(t.surface);
+        neo_paint_antialias(t.paint, 1);
+    }
+    int states[] = {16, 16}; // IsEnabled explicitly true, idle.
+    for (int block = -1; block < 16; ++block) {
+        constexpr int cycles = 4, events = 7;
+        double totals[events][2][3] = {};
+        for (int cycle = 0; cycle < cycles; ++cycle)
+            for (int event = 0; event < events; ++event) {
+                for (int pass = 0; pass < 2; ++pass) {
+                    int path = (block + 1 + cycle + event + pass) % 2;
+                    auto inputStart = Clock::now();
+                    states[path] = advance(path, event, states[path]);
+                    auto inputEnd = Clock::now();
+                    if (states[path] < 0) return 4;
+                    clear(path);
+                    auto firstStart = Clock::now();
+                    paint(path, states[path]);
+                    auto firstEnd = Clock::now();
+                    uint64_t first = block < 0 ? crop(path) : 0;
+                    clear(path);
+                    auto repeatStart = Clock::now();
+                    paint(path, states[path]);
+                    auto repeatEnd = Clock::now();
+                    if (block < 0 && first != crop(path)) return 3;
+                    totals[event][path][0] += micros(inputStart, inputEnd);
+                    totals[event][path][1] += micros(firstStart, firstEnd);
+                    totals[event][path][2] += micros(repeatStart, repeatEnd);
+                }
+                if (block < 0 && !check(event)) {
+                    std::fprintf(stderr,"button pixel check failed at event %d\n", event);
+                    return 2;
+                }
+            }
+        if (block >= 0) {
+            for (int event = 0; event < events; ++event) {
+                std::printf("%d,%d", block + 1, event);
+                for (auto &path : totals[event])
+                    for (double t : path) std::printf(",%.6f", t / cycles);
+                std::puts("");
+            }
+        }
+    }
+    for (auto &t : targets) { neo_surface_destroy(t.surface); neo_paint_destroy(t.paint); }
+    return 0;
+}

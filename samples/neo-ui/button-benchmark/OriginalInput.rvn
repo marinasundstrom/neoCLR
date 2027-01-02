@@ -1,0 +1,24 @@
+import Neo.UI.PropertyValues.*
+
+module Bench.OriginalInput
+
+/// Pointer state is retained per button by its owner: idle (0), pressed (1),
+/// or captured with the pointer outside (2).
+public func Contains(left: int, top: int, width: int, height: int, x: int, y: int) -> bool {
+    return x >= left && x < left + width && y >= top && y < top + height
+}
+
+public func Press(values: int, inside: bool) -> int {
+    if AcceptsInput(values) && inside { return 1 }
+    return 0
+}
+
+public func Track(values: int, state: int, inside: bool) -> int {
+    if state == 0 || !AcceptsInput(values) { return 0 }
+    if inside { return 1 }
+    return 2
+}
+
+public func ClickOnRelease(values: int, state: int, inside: bool) -> bool {
+    return AcceptsInput(values) && state != 0 && inside
+}

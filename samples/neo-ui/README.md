@@ -102,6 +102,28 @@ python3 run.py --jit ../../target/release
 
 The design draws on these property-system references: [WPF](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/properties/dependency-properties-overview), [Avalonia](https://docs.avaloniaui.net/docs/custom-controls/defining-properties) and [.NET MAUI](https://learn.microsoft.com/en-us/dotnet/maui/fundamentals/bindable-properties).
 
+## Reset button visual state cost
+
+From the sample folder, run `python3 run.py --button-cost ../../target/release`. This measures just the 120 × 42 Reset sun button on a 1× CPU raster. Each pair uses the same scene coordinates, font, text, antialiasing and starting canvas color. The baseline uses the Raven [renderer](button-benchmark/OriginalRenderer.rvn) and scalar input functions from `e06ec4cb4`. Its hover appearance is identical to normal. The XAML version runs the generated painter, with live button properties on JIT/interpreter and compiled scalar setters on native.
+
+The host times the input update, the first paint after that update, and a repeat paint with no intervening input. It exercises hover, press, drag out, drag back in, release inside, disable and re-enable with equal frequency. The old renderer and the native XAML renderer take scalar state. The managed XAML arm invokes the button's pointer/property methods and reads its effective colors. Release checks eligibility in both arms. The reset action, hit testing, routed events, the sun, AppKit and presentation are outside the timed interval. Both arms include the timing host's call into Raven and retrieval of drawing arguments. Canvas clears and pixel validation happen outside the timer.
+
+**Apple M1, macOS 27.0.1, Skia m124. All values in µs per button.** Total is input plus first paint. The last three columns decompose the paired total difference. The first-paint premium compares first minus repeat on each path, then subtracts the original's premium.
+
+| Engine | Original total | XAML total | Paired total Δ | Input Δ | Repeat paint Δ | First-paint premium Δ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Native compilation | 13.12 | 14.63 | 1.40 | -0.00 | -0.09 | 1.11 |
+| Demand JIT | 428.78 | 1,589.59 | 1,163.31 | 98.19 | 742.35 | 323.47 |
+| Interpreter | 612.80 | 2,204.11 | 1,617.27 | 139.57 | 940.30 | 470.88 |
+
+The native launch deltas ranged from −0.54 to +1.80 µs. At this scale the sign varied. The managed deltas were positive in every launch, ranging from 1.05 to 1.62 ms on JIT and 1.04 to 1.80 ms on the interpreter.
+
+The managed repeat paint includes reading appearance from the live control, including its effective-color cache. The first-paint premium also includes refreshing that appearance when the state changes. These measurements cover the complete paths and do not isolate individual method calls or allocations.
+
+Three fresh processes per engine rotated launch order. After four warmup cycles, each process ran 16 blocks of four cycles, alternating the order of the two buttons. Warmup checks the expected background and foreground for both versions, verifies that first and repeat paints match, and compares every pixel of the button crop in each shared appearance. The two hover appearances are checked against their respective colors. For each block, phases are averaged before computing the launch median. Reported values are medians of the three launch medians. Paired differences are computed before aggregation, so rounded median columns need not sum exactly.
+
+The CSV includes every event in every measured block, in the cycle order above (0–6). To see the individual transitions and launch variation, run `python3 button-benchmark/summary.py build/button-cost.csv`. [Raw paired measurements](../../benchmarks/execution/neo-ui/reset-button-macos-arm64.csv).
+
 ## Drawing context overhead
 
 Run `python3 run.py --compare-engines ../../target/release --render-cost` from this folder. Both paths draw the same 672 × 252 board at 1× into CPU surfaces using the same Raven loop, colors, clip and Skia primitives. One path binds fills directly to native imports. The other goes through the framework's DrawingSurface and scoped context. Each run warms both paths, compares every pixel, and checks known sun and background colors before timing.
