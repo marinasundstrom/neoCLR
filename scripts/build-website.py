@@ -355,9 +355,9 @@ REFERENCE_FAMILIES = {
     'macros': 'Macros',
     'other-libraries': 'Other libraries',
 }
-OTHER_REFERENCES = {
-    'testing.html': 'Neo.Testing',
-    'benchmarking.html': 'Neo.Benchmarking',
+FRAMEWORK_GUIDES = {
+    'testing.html': 'Test discovery and execution',
+    'benchmarking.html': 'Benchmark measurements',
 }
 STRUCTURAL_REFERENCES = {'structural-types', 'arrays', 'functions', 'tuples', 'unions',
                          'intersections', 'memory-views'}
@@ -368,8 +368,8 @@ def reference_family(path):
     name = path.parts[0]
     if name in REFERENCE_FAMILIES:
         return name
-    if name in OTHER_REFERENCES:
-        return 'other-libraries'
+    if name in FRAMEWORK_GUIDES:
+        return 'neo-framework'
     if path.stem in STRUCTURAL_REFERENCES:
         return 'standard-library'
     if name == 'signals.html':
@@ -422,9 +422,9 @@ def share_api_navigation(site):
             trees[family].append(item)
             indexes[family].append((href, unescape(title[1]) if title else route.stem))
 
-    for name, title in OTHER_REFERENCES.items():
-        indexes['other-libraries'].append(('../' + name, title))
-        trees['other-libraries'].append(link('../' + name, title))
+    for name, title in FRAMEWORK_GUIDES.items():
+        indexes['neo-framework'].append(('../' + name, title))
+        trees['neo-framework'].append(link('../' + name, title))
     macro_article = docs / 'macros/index.html'
     if macro_article.exists():
         for anchor, title in re.findall(r'<h2 id="([^"]+)">([^<]+)</h2>', macro_article.read_text()):
@@ -455,7 +455,7 @@ def share_api_navigation(site):
         if page in assets:
             continue
         original = page.read_text()
-        if page.parent == docs and page.name in OTHER_REFERENCES:
+        if page.parent == docs and page.name in FRAMEWORK_GUIDES:
             original = original.replace('class="api-navigation-panel documentation-navigation"', 'class="api-navigation-panel"').replace('<h2 id="api-browser-heading">Guides</h2>', '<h2 id="api-browser-heading">API Browser</h2>')
         if not panel.search(original):
             continue

@@ -81,6 +81,8 @@
       "extensions/Neo.Options/src",
       "extensions/Neo.Web/src",
       "extensions/Neo.Units/src",
+      "tools/testing/Neo.Testing/Neo/Testing",
+      "benchmarks/framework",
       "extensions/Neo.Humanizer/src"
     ]
   },

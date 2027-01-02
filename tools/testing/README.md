@@ -1,7 +1,7 @@
 # neoCLR testing project (development)
 
 The testing project supplies Raven assertions, test discovery and serial execution.
-It is source-included repository tooling today, not a released test SDK. It has no
+It can be referenced as a Neo Framework project or source-included. It has no
 benchmark project dependency. Its API direction follows TUnit; features are added
 when required, without promising full TUnit compatibility.
 
@@ -14,7 +14,7 @@ when required, without promising full TUnit compatibility.
 | Metadata discovery | [`NeoCLR.TestDiscovery`](NeoCLR.TestDiscovery): native metadata inspection and typed registration generation |
 | Repository harness | [`scripts/test-runtime-library.py`](../../scripts/test-runtime-library.py): build and validate named suites in selected modes |
 | API reference | [Testing APIs](../../api-docs/testing.md), published on the site at `/docs/testing.html` |
-| Examples and evidence | [Runtime tests](../../runtime/raven/tests/README.md), including data and category contracts |
+| Examples and evidence | [Runtime tests](../../runtime/legacy/raven/tests/README.md), including data and category contracts |
 
 Use `[Test]` with a descriptive backtick identifier when stating behavior, for
 example ``func `ArrayList copy has independent storage`()``. Traditional names remain
@@ -66,7 +66,7 @@ dotnet build tools/testing/Neo.Testing.SourceGenerator
 dotnet "$NeoClrBundleRoot/sdk/tools/rvnc/rvnc.dll" neoclr --project runtime/System.Data/test/XmlSerializerTests/XmlSerializerTests.rvnproj
 ```
 
-Include the framework sources, import `tools/testing/Neo.Testing.SourceGenerator/Registration.props` using a project-relative path, and call `RegisterDiscoveredTests(suite)` in Main. Each new `[Test]` function gets a deterministic ID automatically. An optional `[Test(Id: "xml.xpath")]` preserves a pre-existing selector. The generator supports backtick identifiers, descriptions, categories, inline arguments and array providers. Raven type-checks the generated callbacks. Set `NeoTestingGeneratorPath` to use a plugin DLL at another location.
+Reference the Neo.Testing library or include its sources, import `tools/testing/Neo.Testing.SourceGenerator/Registration.props` using a project-relative path, and call `RegisterDiscoveredTests(suite)` in Main. Each new `[Test]` function gets a deterministic ID automatically. An optional `[Test(Id: "xml.xpath")]` preserves a pre-existing selector. The generator supports backtick identifiers, descriptions, categories, inline arguments and array providers. Raven type-checks the generated callbacks. Set `NeoTestingGeneratorPath` to use a plugin DLL at another location.
 
 ## Two-pass metadata discovery
 
@@ -103,6 +103,6 @@ terminal. Reports carry individual case IDs, names and outcomes.
 The current contract supports module functions, synchronous result-based tests,
 inline scalars and typed array sources. Async tests, class fixtures, lifecycle hooks
 and parallel execution remain gaps. See the
-[parallelism proposal](../../runtime/raven/tests/README.md#parallel-execution-and-class-grouping--proposal-2026-10-11).
+[parallelism proposal](../../runtime/legacy/raven/tests/README.md#parallel-execution-and-class-grouping--proposal-2026-10-11).
 Categories select cases and never imply scheduling constraints. Migrate existing
 program-style tests incrementally when that work benefits from the framework.

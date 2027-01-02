@@ -12,8 +12,9 @@ try
     var dependencies = args.Skip(3).Select(path => AssemblyDefinition.ReadNativeAssembly(File.ReadAllBytes(path))).ToArray();
     var context = new MetadataLoadContext(new[] { snapshot }.Concat(dependencies));
     var assembly = context.Resolve(snapshot.Identity);
-    var marker = assembly.GetTypes().Single(t => t.FullName == "Neo.Testing.TestAttribute");
-    var failure = assembly.GetTypes().Single(t => t.FullName == "Neo.Testing.TestFailure");
+    var framework = assembly.ReferencedAssemblies.SingleOrDefault(a => a.Name == "Neo.Testing") ?? assembly;
+    var marker = framework.GetTypes().Single(t => t.FullName == "Neo.Testing.TestAttribute");
+    var failure = framework.GetTypes().Single(t => t.FullName == "Neo.Testing.TestFailure");
     var runtime = context.Assemblies.Single(a => a.Name == "System.Runtime");
     var attribute = runtime.GetTypes().Single(t => t.FullName == "System.Attribute");
     if (!ReferenceEquals(marker.BaseType, attribute))
@@ -59,7 +60,7 @@ try
         var categories = new List<string>();
         foreach (var category in definition.CustomAttributes.Where(a => a.AttributeType.Namespace == "Neo.Testing" && a.AttributeType.Name == "CategoryAttribute"))
         {
-            var own = assembly.GetTypes().Single(t => t.FullName == "Neo.Testing.CategoryAttribute");
+            var own = framework.GetTypes().Single(t => t.FullName == "Neo.Testing.CategoryAttribute");
             if (!ReferenceEquals(context.Resolve(category.AttributeType), own)) continue;
             var values = category.GetArguments();
             if (values.Count != 1 || values[0].Value is not string label || label.Length == 0 || category.GetNamedArguments().Count != 0)
@@ -71,7 +72,7 @@ try
         // excluded: IDs remain stable across rebuilds and assembly version increments.
         static string Part(string value) => value.Length + ":" + value;
         var id = explicitId ?? Part(assembly.Name) + Part(method.Module.Name) + Part(name) + "()";
-        foreach (var row in DataAdapters.Read(definition, method, snapshot, context, "Neo.Testing", "MethodDataSourceAttribute"))
+        foreach (var row in DataAdapters.Read(definition, method, snapshot, context, framework, "Neo.Testing", "MethodDataSourceAttribute"))
         {
             var rowName = name + row.Suffix;
             var rowId = id + row.Suffix;

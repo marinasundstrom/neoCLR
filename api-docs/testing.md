@@ -2,10 +2,7 @@
 
 <a id="raven-testing-helpers-development"></a>
 
-`Neo.Testing` is a source-included repository test framework, not a released
-System.Runtime assembly or an installed test SDK. Include the framework Raven
-sources from `tools/testing/Neo.Testing`. These types are outside the guest
-CoreProbe/RavenDoc selection; this manual reference covers that separate surface.
+The [Neo.Testing API](/docs/api/Neo/Testing/) provides assertions, serial test execution and reports. Reference the `Neo.Testing` project under `extensions/Neo.Testing/src` or include its Raven sources in your test project. The compiler source generator is a separate host dependency.
 
 ## TestAttribute
 
@@ -85,7 +82,7 @@ This is not a compiler source-generator API.
 
 ## Runner contract
 
-These source-included helpers are currently assembly-internal:
+The runner exposes the following APIs.
 
 - `TestSuite.Add(id: string, name: string, body: () -> Result<unit, TestFailure>)`
   registers an executable case. `Skip(id, name, reason)` registers a skipped case.

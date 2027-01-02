@@ -1,5 +1,9 @@
 # Development conversation record
 
+## 2027-01-02 — Test registration and benchmark engines
+
+Robert requested compiler-generated registration for backtick-named tests, independent Neo Framework testing and benchmarking projects and engine-specific measurements. He clarified that an ID should be optional and reflection discovery should remain available. The [source generator](../tools/testing/README.md#compiler-source-generation) emits a single registration function and the existing metadata discovery tool remains usable. The execution worker ran on the interpreter, JIT and native macOS ARM64 host. Robert deferred a corresponding benchmark compiler generator until after this slice.
+
 ## 2027-01-02 — Give project announcements a home
 
 Robert identified the JIT and native compilation work as the main story of Preview 26. He asked for a blog about releases, the project and its development process, with announcements on the landing page. The assistant used Shipping for the [first post](../website/content/blog/2027-01-02-preview-26.md), kept the runnable instructions in the native compilation guide and made the homepage and archive select posts from the same dated files.

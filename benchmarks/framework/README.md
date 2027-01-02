@@ -1,7 +1,7 @@
 # Development benchmark runner
 
 This is the first executable foundation for the planned BenchmarkDotNet-like
-framework. It is repository tooling, not a distributed runtime-library API.
+framework. The worker is also available as the Neo.Benchmarking framework project.
 
 `Worker.rvn` provides manual registration of module functions or callbacks:
 `BenchmarkSuite.Add(name: string, operation: () -> int)` and

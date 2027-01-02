@@ -2,10 +2,7 @@
 
 <a id="raven-benchmark-helpers-development"></a>
 
-`Neo.Benchmarking` is source-included repository tooling, not a released runtime
-library or installed benchmark SDK. Its types are outside the runtime reference
-assembly/RavenDoc selection; this manual page covers that independent surface.
-There is no dependency on `Neo.Testing`.
+The [Neo.Benchmarking API](/docs/api/Neo/Benchmarking/) provides benchmark attributes and the worker suite. Reference the `Neo.Benchmarking` project under `extensions/Neo.Benchmarking/src` or include its Raven sources. The host runner launches workers on the selected engines.
 
 ## Attributes
 
@@ -38,7 +35,7 @@ Runtime registration calls sources once, capturing each input for reuse during
 warmup and measurement. Mutable workloads must account for this reuse; reset and
 lifecycle hooks are not implemented.
 
-The assembly-internal `BenchmarkSuite.Add(name: string, operation: () -> int)`
+The public `BenchmarkSuite.Add(name: string, operation: () -> int)`
 registers a unique nonempty selector and callback. Each invocation must return `1`;
 any other value or fault fails the process. Inline selectors append `(values)` and
 source selectors append `/Qualified.Provider[index]` with zero-based indices.

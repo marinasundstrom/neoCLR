@@ -29,3 +29,6 @@ assembly in this first slice. It composes DI/configuration/logging over HttpServ
 its [reference app](../samples/web/README.md) will evolve toward handlers with
 injected parameters. See [its scope](Neo.Web/README.md). It is built with
 `build-native-class-library.py --with-web`, not added to existing release bundles.
+
+
+[`Neo.Testing`](Neo.Testing/src/Neo.Testing/Neo.Testing.rvnproj) and [`Neo.Benchmarking`](Neo.Benchmarking/src/Neo.Benchmarking/Neo.Benchmarking.rvnproj) are independent framework projects. Each references System.Runtime. Their projects compile the same sources used by source-included suites and workers. Test generation and benchmark measurement run on the host. See the [testing](../tools/testing/README.md) and [benchmarking](../tools/benchmarking/README.md) guides.

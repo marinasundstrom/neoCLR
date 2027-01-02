@@ -4,7 +4,7 @@ import System.*
 import System.Result.*
 
 // Returned failures keep ordinary assertions recoverable without runtime unwinding.
-class TestFailure {
+public class TestFailure {
     val Message: string
     val Expected: string
     val Actual: string
@@ -16,7 +16,7 @@ class TestFailure {
     }
 }
 
-static class Assert {
+public static class Assert {
     static func True(condition: bool, message: string) -> Result<unit, TestFailure> {
         if condition {
             return Ok(())

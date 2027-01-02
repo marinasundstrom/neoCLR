@@ -12,7 +12,8 @@ try
     var dependencies = args.Skip(3).Select(path => AssemblyDefinition.ReadNativeAssembly(File.ReadAllBytes(path))).ToArray();
     var context = new MetadataLoadContext(new[] { snapshot }.Concat(dependencies));
     var assembly = context.Resolve(snapshot.Identity);
-    var marker = assembly.GetTypes().Single(t => t.FullName == "Neo.Benchmarking.BenchmarkAttribute");
+    var framework = assembly.ReferencedAssemblies.SingleOrDefault(a => a.Name == "Neo.Benchmarking") ?? assembly;
+    var marker = framework.GetTypes().Single(t => t.FullName == "Neo.Benchmarking.BenchmarkAttribute");
     var runtime = context.Assemblies.Single(a => a.Name == "System.Runtime");
     var attribute = runtime.GetTypes().Single(t => t.FullName == "System.Attribute");
     if (!ReferenceEquals(marker.BaseType, attribute))
@@ -53,7 +54,7 @@ try
         static string Part(string value) => value.Length + ":" + value;
         var id = Part(assembly.Name) + Part(method.Module.Name) + Part(name) + "()";
         if (benchmarks.Any(benchmark => benchmark.Id == id)) throw new InvalidDataException("Duplicate benchmark ID: " + id);
-        foreach (var row in DataAdapters.Read(definition, method, snapshot, context, "Neo.Benchmarking", "ArgumentsSourceAttribute"))
+        foreach (var row in DataAdapters.Read(definition, method, snapshot, context, framework, "Neo.Benchmarking", "ArgumentsSourceAttribute"))
         {
             var rowName = name + row.Suffix;
             var rowId = id + row.Suffix;

@@ -1,5 +1,7 @@
 # API reference maintenance
 
+The Neo Framework snapshot includes the compiled [Neo.Testing](/docs/api/Neo/Testing/) and [Neo.Benchmarking](/docs/api/Neo/Benchmarking/) libraries. The [testing guide](testing.md) covers generated registration and the [benchmarking guide](benchmarking.md) covers execution modes. Source-included projects and library references share the same definitions.
+
 `FileInputStream.GetOpenMetadata()` returns a `FileReadMetadata` snapshot with the
 byte length and UTC modification instant observed at open. `HttpFileValidators`
 uses this metadata for conditional GET and HEAD. See the [static file contract](neo-web.md#static-files-development). The native snapshot includes both type pages and their members. The refresh preserves existing hand-reviewed signatures elsewhere in the reference.

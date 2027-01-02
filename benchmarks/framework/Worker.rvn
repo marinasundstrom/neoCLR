@@ -17,7 +17,7 @@ class BenchmarkCase {
     func Invoke() -> int => operation()
 }
 
-class BenchmarkSuite {
+public class BenchmarkSuite {
     private val cases = ArrayList<BenchmarkCase>()
 
     func Add(name: string, operation: () -> int) {

@@ -10,6 +10,22 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def dependencies(artifact, bundle):
+    catalog = json.loads((bundle / 'lib/bundle.json').read_text())
+    paths = [bundle / 'lib' / (name + '.dll') for name in catalog['assemblyNames']]
+    sidecar = artifact.with_suffix('.deps.json')
+    if sidecar.exists():
+        manifest = json.loads(sidecar.read_text())
+        if manifest['version'] != 1:
+            raise ValueError('Unsupported private dependency manifest: ' + str(sidecar))
+        for dependency in manifest['dependencies']:
+            name = dependency['path']
+            if Path(name).name != name or name != dependency['identity'][0] + '.dll':
+                raise ValueError('Invalid private dependency path: ' + name)
+            paths.append(artifact.parent / name)
+    return list(map(str, paths))
+
+
 def discover(project, bundle, output, additional_environment=None):
     project, bundle, output = project.resolve(), bundle.resolve(), output.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -32,11 +48,11 @@ def discover(project, bundle, output, additional_environment=None):
     if not paths or not Path(paths[-1]).is_absolute() or not Path(paths[-1]).is_file():
         registry.unlink(missing_ok=True)
         raise RuntimeError('Compiler did not report a native test assembly')
+    registry.unlink()  # The inspection stub is never a usable discovery result.
     artifact = Path(paths[-1])
-    catalog = json.loads((bundle / 'lib/bundle.json').read_text())
     command = ['dotnet', 'run', '--project', str(ROOT / 'tools/testing/NeoCLR.TestDiscovery'),
                '-p:WarningLevel=0', '--', str(artifact), str(registry), str(output / 'tests.json'),
-               *[str(bundle / 'lib' / (name + '.dll')) for name in catalog['assemblyNames']]]
+               *dependencies(artifact, bundle)]
     started = time.perf_counter()
     discovered = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=300)
     timings['metadataDiscoveryIncludingToolBuildSeconds'] = round(time.perf_counter() - started, 6)
@@ -53,10 +69,9 @@ def verify_registration(artifact, bundle, discovery_output):
     """The final compiled artifact must rediscover the same IDs/descriptions/adapters."""
     registry = discovery_output / 'VerifiedRegistry.rvn'
     manifest = discovery_output / 'verified-tests.json'
-    catalog = json.loads((bundle / 'lib/bundle.json').read_text())
     command = ['dotnet', 'run', '--no-build', '--project', str(ROOT / 'tools/testing/NeoCLR.TestDiscovery'),
                '--', str(artifact), str(registry), str(manifest),
-               *[str(bundle / 'lib' / (name + '.dll')) for name in catalog['assemblyNames']]]
+               *dependencies(artifact, bundle)]
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, encoding='utf-8', timeout=60)
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or 'Final artifact discovery failed')

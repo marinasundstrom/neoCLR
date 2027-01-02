@@ -5,7 +5,7 @@ import System.Collections.*
 import System.Optional.*
 import System.Result.*
 
-union TestOutcome {
+public union TestOutcome {
     case Passed
     case Failed(failure: TestFailure)
     case Skipped(reason: string)
@@ -40,7 +40,7 @@ class TestCase {
     func Invoke() -> Result<unit, TestFailure> => body()
 }
 
-class TestExecution {
+public class TestExecution {
     val Id: string
     val Name: string
     val Outcome: TestOutcome
@@ -52,7 +52,7 @@ class TestExecution {
     }
 }
 
-class TestRunReport {
+public class TestRunReport {
     val Results: Sequence<TestExecution>
     val Passed: int
     val Failed: int
@@ -80,7 +80,7 @@ class TestRunReport {
     }
 }
 
-class TestSuite {
+public class TestSuite {
     private val cases = ArrayList<TestCase>()
     private var registrationError = ""
 
@@ -186,7 +186,7 @@ class TestSuite {
     }
 }
 
-static class ConsoleReporter {
+public static class ConsoleReporter {
     static func Write(report: TestRunReport) {
         if report.Error != "" {
             Console.WriteLine("ERROR " + report.Error)
@@ -204,7 +204,7 @@ static class ConsoleReporter {
 }
 
 
-static class TestRunner {
+public static class TestRunner {
     static func Run(suite: TestSuite, arguments: string[]) -> int {
         return RunArguments(suite, arguments, 0)
     }
