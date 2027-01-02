@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Exercise project tasks, hover and definitions in fresh VS Code workspaces for the conventional application and its sibling-project solution.
+
 - Qualify solution builds, private dependency staging, rebuilds after library edits and the failure exit status for a one-way sibling project reference.
 
 - Add a parcel-count reference project with production sources, discovered tests and benchmarks, a Raven manifest and domain documentation.
