@@ -6,15 +6,22 @@ func PaintBoard(context: DrawingContext, model: int, width: int, height: int) ->
     let cx = model % 8192
     let cy = model / 8192
     let horizon = height * 3 / 4
-    let light = (horizon - cy) * 100 / horizon
+    var light = (horizon - cy) * 100 / horizon
+    if light < 0 { light = 0 }
+    var night = (cy - horizon) * 100 / 52
+    if night < 0 { night = 0 }
+    if night > 100 { night = 100 }
     let west = cx * 100 / width
     let twilight = 100 - light
     let topR = 5 + light * 31 / 100
     let topG = 9 + light * 105 / 100
     let topB = 22 + light * 177 / 100
-    let horizonR = (225 * twilight + 128 * light) / 100
-    let horizonG = ((160 - west * 78 / 100) * twilight + 196 * light) / 100
-    let horizonB = ((100 + west * 26 / 100) * twilight + 230 * light) / 100
+    let duskR = (225 * twilight + 128 * light) / 100
+    let duskG = ((160 - west * 78 / 100) * twilight + 196 * light) / 100
+    let duskB = ((100 + west * 26 / 100) * twilight + 230 * light) / 100
+    let horizonR = (duskR * (100 - night) + 9 * night) / 100
+    let horizonG = (duskG * (100 - night) + 16 * night) / 100
+    let horizonB = (duskB * (100 - night) + 32 * night) / 100
     var y = 0
     while y < horizon {
         let r = topR + (horizonR - topR) * y / horizon
@@ -56,11 +63,15 @@ func PaintBoard(context: DrawingContext, model: int, width: int, height: int) ->
         FillRectangle(context, x, wy, 8 + wave % 25, 1, (uint)0x60546f78)
         wave += 1
     }
+    var reflection = 184
+    if cy > horizon { reflection = 184 - (cy - horizon) * 184 / 30 }
+    if reflection <= 0 { return }
+    let reflectedSun = (uint)reflection * (uint)0x01000000 + (uint)0x00ffb18a
     var stripe = 0
     while stripe < 12 {
         let span = 82 - stripe * 6
         let x = cx - span / 2 + (stripe * 31) % 13 - 6
-        FillRectangle(context, x, horizon + 1 + stripe * (height - horizon) / 12, span, 2, (uint)0xb8ffb18a)
+        FillRectangle(context, x, horizon + 1 + stripe * (height - horizon) / 12, span, 2, reflectedSun)
         stripe += 1
     }
 }

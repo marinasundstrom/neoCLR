@@ -574,7 +574,7 @@ struct Samples {
         int cx = ui_x(view.state) - surfaceLeft;
         int cy = ui_y(view.state) - surfaceTop;
         int horizon = boardHeight * 3 / 4;
-        int light = (horizon - cy) * 100 / horizon;
+        int light = std::max(0, (horizon - cy) * 100 / horizon);
         int x = surfaceLeft + boardWidth - 18 - cx * (boardWidth - 36) / boardWidth;
         int y = surfaceTop + 22 + light * (horizon - 48) / 100;
         // The red-channel difference samples the disc and the same sky band.
@@ -636,11 +636,48 @@ struct Samples {
     require(moonContrast() > dayMoon + 65, "moon did not brighten at night");
     uint32_t sunsetColor = [view colorAtScenePoint:horizonSky];
     clickCycle();
+    [view advanceSunAt:nowMs() + 300];
+    int waterline = surfaceTop + boardHeight * 3 / 4;
+    require(ui_y(view.state) > waterline && ui_y(view.state) < waterline + 30,
+            "sunset animation must pass through a partly visible disc");
+    [window displayIfNeeded];
+    [CATransaction flush];
+    NSPoint rim = NSMakePoint(ui_x(view.state), waterline - 2);
+    require([view colorAtScenePoint:rim] == 0xffffd09b, "partial sunset disc missing above water");
+    [view advanceSunAt:nowMs() + 1000];
+    [window displayIfNeeded];
+    [CATransaction flush];
+    int nightState = view.state;
+    NSPoint hidden = NSMakePoint(ui_x(nightState), ui_y(nightState));
+    require(hidden.y == surfaceTop + boardHeight - 1, "cycle did not finish below the horizon");
+    require([view colorAtScenePoint:rim] != 0xffffd09b, "sun remained visible at night");
+    uint32_t nightSky = [view colorAtScenePoint:horizonSky];
+    require(((nightSky >> 16) & 255) < 16 && nightSky != sunsetColor, "sky did not reach night");
+    NSPoint water = NSMakePoint(hidden.x, surfaceTop + boardHeight * 3 / 4 + 2);
+    require((([view colorAtScenePoint:water] >> 16) & 255) < 65, "sun reflection remained at night");
+    require(moonContrast() > dayMoon + 65, "moon missing at night");
+    clickCycle();
     [view advanceSunAt:nowMs() + 1000];
     [window displayIfNeeded];
     [CATransaction flush];
     require([view colorAtScenePoint:horizonSky] != sunsetColor, "sunrise and sunset used the same horizon color");
     require(ui_x(view.state) == surfaceLeft + boardWidth / 5, "sunrise preset missing");
+    NSPoint rising = NSMakePoint(ui_x(view.state), ui_y(view.state));
+    sendMouse(window, view, NSEventTypeLeftMouseDown, rising);
+    sendMouse(window, view, NSEventTypeLeftMouseDragged, hidden);
+    sendMouse(window, view, NSEventTypeLeftMouseUp, hidden);
+    [window displayIfNeeded];
+    [CATransaction flush];
+    require(view.state == nightState && [view colorAtScenePoint:horizonSky] == nightSky,
+            "manual drag below the horizon did not reproduce night");
+    checkPositionLabel(view, hidden.x - surfaceLeft, boardHeight - 1);
+    sendMouse(window, view, NSEventTypeLeftMouseDown, hidden);
+    sendMouse(window, view, NSEventTypeLeftMouseDragged, manual);
+    sendMouse(window, view, NSEventTypeLeftMouseUp, manual);
+    [window displayIfNeeded];
+    [CATransaction flush];
+    require([view colorAtScenePoint:manual] == 0xffffd09b, "could not drag the hidden sun back into daylight");
+    puts("Verified full sunset, night sky and water, next sunrise, and dragging below and above the horizon.");
     [view clearControlEnabled];
     puts("Verified shared style, independent button states, animated sunrise and sunset, sky color, moon motion and manual takeover.");
     puts("Verified live sun coordinates during drag and after reset.");

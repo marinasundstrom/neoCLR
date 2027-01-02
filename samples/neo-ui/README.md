@@ -1,6 +1,6 @@
 # Neo.UI Canvas
 
-A macOS ARM64 prototype of a Raven window authored in XAML. Click **Cycle sky** to animate the sun between sunrise and sunset, or grab it mid-flight and drag it across the sky above the water. The label shows its center in logical units from the surface’s top-left corner, with X increasing rightward and Y downward. Click **Reset sun** to return it to the center. The [Afterglow sample](../skia/README.md) is a separate application.
+A macOS ARM64 prototype of a Raven window authored in XAML. Click **Cycle sky** to animate the sun through sunrise, sunset and night, or grab it mid-flight and drag it above or below the horizon. The label shows its center in logical units from the surface’s top-left corner, with X increasing rightward and Y downward. Click **Reset sun** to return it to the center. The [Afterglow sample](../skia/README.md) is a separate application.
 
 ![Neo.UI Canvas window with its sun position label, Afterglow drawing surface and two styled buttons](canvas-controls.png)
 
@@ -47,7 +47,7 @@ Custom controls can override `Render(context: DrawingContext)`. The generated Dr
 
 The scene paints the sky, stars, moon, translucent halo, sun, water, waves and reflection in order. Raising the sun brightens the blue sky. Lowering it darkens the sky toward navy, with amber at the eastern horizon and rose at the western horizon. Stars fade through twilight and disappear completely in daylight. A cratered moon travels across the opposite side of the sky on every frame, faint by day and bright near nightfall. The reflection follows the sun horizontally. Both pointer drags and animation frames update the same position and coordinate label.
 
-**Cycle sky** chooses the opposite side of the scene and follows a 900 ms eased arc. AppKit supplies the clock. Raven computes each position in [Scene.rvn](Scene.rvn), so a delayed frame still progresses by elapsed time. Grabbing the sun stops the animation, and **Reset sun** restores the center immediately. Historical timing tables below use the earlier dotted scene and single button.
+**Cycle sky** moves from sunrise across the sky to sunset. The next click sinks the sun behind the water until the disc, halo and reflection disappear. Another click brings it back at the eastern horizon. Each transition takes 900 ms. You can also drag below the waterline and pull the hidden sun up again from its last position. AppKit supplies the clock. Raven computes each position in [Scene.rvn](Scene.rvn), so a delayed frame still progresses by elapsed time. Grabbing the sun stops the animation, and **Reset sun** restores the center immediately. Historical timing tables below use the earlier dotted scene and single button.
 
 ## A button drawn from XAML
 
