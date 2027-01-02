@@ -103,3 +103,37 @@ fn generic_abstract_contract_dispatches_but_open_call_graph_is_conservative() {
             .contains("generic")
     );
 }
+
+#[test]
+fn missing_abstract_slot_precedes_missing_interface_member() {
+    for (implementation, expected) in [
+        ("", "concrete type has an unimplemented abstract method"),
+        (
+            ".method instance override byref Read() -> Int32\nldc.i4 1\nret\n.end",
+            r#"interface implementation member not found or reabstracted: Named("Child") -> Required.Other"#,
+        ),
+    ] {
+        let source = format!(
+            ".module App
+.entry Main
+.interface Required
+.method instance Other() -> Int32
+.end
+.end
+.type abstract Base<T>
+.method instance abstract byref Read() -> T
+.end
+.end
+.type Child
+.extends Base<Int32>
+.implements Required
+{implementation}
+.end
+.function Main() -> Int32
+ldc.i4 0
+ret
+.end"
+        );
+        assert_eq!(assemble(&source).unwrap_err().message, expected);
+    }
+}

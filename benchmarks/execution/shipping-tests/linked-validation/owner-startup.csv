@@ -1,0 +1,9 @@
+launch,engine,policy,abstract_slots_cpu_ms,linked_cpu_ms,first_test_elapsed_s,first_test_cpu_s,suite_s
+1,jit,before,205.752,1965.122,5.8283,4.9474,11.396
+2,jit,after,2.09,1792.82,5.2225,4.6621,11.360
+3,interpreter,after,2.075,1701.785,4.3049,4.1069,13.097
+4,interpreter,before,205.919,1905.802,3.9379,3.8877,12.374
+5,interpreter,before,204.913,1812.768,3.9562,3.8497,11.488
+6,interpreter,after,5.181,2042.503,4.5204,4.2592,13.219
+7,jit,after,2.126,2102.762,5.3569,5.1842,12.293
+8,jit,before,203.374,2074.686,5.1527,4.9991,12.451

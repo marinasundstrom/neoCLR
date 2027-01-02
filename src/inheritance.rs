@@ -281,14 +281,16 @@ pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
         let concrete = definition.open_type();
         for owner in lineage(module, &concrete)? {
             let args = owner.generic_arguments();
-            for method in &module.functions {
+            let Some(declaring_type) = module.type_definition(&owner) else {
+                continue;
+            };
+            for method in crate::runtime_lookup::functions_for_owner(module, declaring_type) {
                 if method.is_abstract
                     && method
                         .owner
                         .as_ref()
                         .and_then(|t| module.type_definition(t))
-                        .zip(module.type_definition(&owner))
-                        .is_some_and(|(a, b)| std::ptr::eq(a, b))
+                        .is_some_and(|candidate| std::ptr::eq(candidate, declaring_type))
                 {
                     let contract = method.map_types(|t| t.substitute_type_parameters(args))?;
                     dispatch(module, &concrete, &contract)?;
