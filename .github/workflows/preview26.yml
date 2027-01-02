@@ -8,7 +8,7 @@ permissions:
   contents: read
   actions: read
 env:
-  RAVEN_SHA: bd4fd281227ee33f5bc1ec9de02c50a9190752d2
+  RAVEN_SHA: 60f83073ba09c045a2e638f641bdaf16010ff039
   SEED: neoclr-preview25-osx-arm64.tar.gz
   GH_TOKEN: ${{ github.token }}
 jobs:
@@ -32,6 +32,9 @@ jobs:
         run: |
           test "$(uname -m)" = arm64
           dotnet build raven-compiler/src/Raven.Compiler/Raven.Compiler.csproj -f net10.0 -p:WarningLevel=0 -p:UseRavenCoreReference=false -p:NeoClrMetadataProject="$PWD/tools/metadata/NeoCLR.Metadata.Experimental/NeoCLR.Metadata.Experimental.csproj"
+          compiler="$PWD/raven-compiler/src/Raven.Compiler/bin/Debug/net10.0"
+          dotnet build raven-compiler/src/Raven.Core/Raven.Core.rvnproj -f net10.0 -p:RavenCompilerHost="$compiler/rvnc.dll" -p:UseRavenCoreReference=false
+          cp raven-compiler/src/Raven.Core/bin/Debug/net10.0/Raven.Core.dll "$compiler/"
           cargo fetch --locked
           cargo build --locked --release -p neoclr -p neoclr-codegen --bins
       - name: Build shared framework and macOS kit
@@ -48,6 +51,14 @@ jobs:
         run: |
           export NeoClrBundleRoot="$RUNNER_TEMP/kit/neoclr-native-build-kit/bundle"
           "$NeoClrBundleRoot/bin/neo" build --project samples/web/shipping/raven.toml
+          "$NeoClrBundleRoot/bin/neo" build --project samples/money-per-duration/raven.toml
+          expected=$(sed -n '/^```text$/,/^```$/p' samples/money-per-duration/README.md | sed '1d;$d')
+          for mode in jit interpreter; do
+            args=()
+            if [[ "$mode" == interpreter ]]; then args=(--interpreter); fi
+            "$NeoClrBundleRoot/bin/neoclr" run "${args[@]}" samples/money-per-duration/bin/neoclr/MoneyPerDurationDemo.dll > "$RUNNER_TEMP/money-output"
+            diff -u <(printf '%s\n' "$expected") "$RUNNER_TEMP/money-output"
+          done
           mkdir -p shipping/app shipping/assets
           cp -R samples/web/shipping/bin/neoclr/. shipping/app/
           cp samples/web/shipping/ShippingQuotes.retention.json shipping/app/

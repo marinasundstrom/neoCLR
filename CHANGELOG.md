@@ -6,6 +6,10 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ## Unreleased
 
+### 2027-01-02
+
+- Pinned the Preview 26 compiler to parity-qualified Raven main at `60f83073`. The candidate builds Raven.Core with that compiler and checks the MoneyRates sample with the fresh shared framework.
+
 ### 2027-01-01
 
 - Prepared Preview 26 SDK candidates with native HTTP publishing on both x64 targets and the macOS ARM64 cryptography provider. Raven sample manifests select the matching framework version. Compiler-only candidate rebuilds can reuse the checksum-verified x64 host archives when their source and build inputs match. The release workflow checks Echo and Shipping against the extracted SDKs.
