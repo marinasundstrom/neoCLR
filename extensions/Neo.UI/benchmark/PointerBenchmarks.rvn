@@ -1,0 +1,14 @@
+import Neo.Benchmarking.*
+import Neo.UI.Input.*
+
+[Benchmark]
+[Category("input")]
+func SweepPointerAcrossBounds() -> int {
+    var hits = 0
+    var x = 0
+    while x < 128 {
+        if Contains(32, 0, 64, 16, x, 8) { hits += 1 }
+        x += 1
+    }
+    return if hits == 64 { 1 } else { 0 }
+}

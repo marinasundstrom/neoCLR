@@ -1,0 +1,9 @@
+module Neo.UI.Tests
+
+import Neo.Testing.*
+
+func Main(arguments: string[]) -> int {
+    let suite = TestSuite()
+    RegisterDiscoveredTests(suite)
+    return TestRunner.Run(suite, arguments)
+}

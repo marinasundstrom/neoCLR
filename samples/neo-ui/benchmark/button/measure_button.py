@@ -5,15 +5,15 @@ import subprocess
 
 
 def measure_button(build, engine_dir, compile_raven, run, runtime_context, window_sources, model, repaint=False):
-    bench = Path("button-benchmark")
-    common = [source for source in window_sources if source != "Window.rvn"]
+    bench = Path("benchmark/button")
+    common = [source for source in window_sources if source != "src/Window.rvn"]
     common += [bench / name for name in ("OriginalInput.rvn", "OriginalRenderer.rvn", "Original.rvn", "Host.rvn")]
     library = build / "libButtonCost.dylib"
     run("Button timing host", ["clang++", "-std=c++17", "-O2", "-I", build, "-dynamiclib", bench / "host.cpp",
         build / "libNeoSkiaRaster.dylib", "-Wl,-install_name,@rpath/libButtonCost.dylib", "-Wl,-rpath,@loader_path", "-o", library])
     entry = bench / ("Repaint.rvn" if repaint else "ManagedMain.rvn")
     managed = compile_raven("ButtonRepaint" if repaint else "ButtonCostManaged", [*common, *(p for p in model if p not in common),
-        "MainWindow.xaml.rvn", build / "MainWindow.g.rvn", "SunDrawing.rvn", "ButtonPaint.rvn", bench / "Managed.rvn", entry])
+        "src/MainWindow.xaml.rvn", build / "MainWindow.g.rvn", "src/SunDrawing.rvn", "src/ButtonPaint.rvn", bench / "Managed.rvn", entry])
     codegen = engine_dir / "neoclr-codegen"
     if repaint:
         measure_repaints(build, engine_dir, runtime_context, managed)

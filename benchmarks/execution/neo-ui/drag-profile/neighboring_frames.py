@@ -15,7 +15,7 @@ ASSEMBLY = DIAGNOSTIC / "Comparison.dll"
 
 def build_pair(sdk):
     DIAGNOSTIC.mkdir(exist_ok=True)
-    scene = Path("Scene.rvn").read_text()
+    scene = Path("src/Scene.rvn").read_text()
     start = scene.index("unsafe func PaintBoard(")
     end = scene.index("\n}", start) + 2
     body = scene[start:end]
@@ -28,9 +28,9 @@ def build_pair(sdk):
 }"""
     copies = [body.replace("func PaintBoard", "func ProfileBoard" + parity) for parity in ("Even", "Odd")]
     (DIAGNOSTIC / "Scene.rvn").write_text(scene[:start] + "\n".join([router, *copies]) + scene[end:])
-    (DIAGNOSTIC / "Main.rvn").write_text(Path("BenchmarkManaged.rvn").read_text().replace(
+    (DIAGNOSTIC / "Main.rvn").write_text(Path("src/BenchmarkManaged.rvn").read_text().replace(
         "libCanvasBenchmark.dylib", "libPairedBenchmark.dylib"))
-    host = Path("CanvasWindow.mm").read_text()
+    host = Path("src/CanvasWindow.mm").read_text()
     insertion = "        dragSamples.append(view, start);"
     assert host.count(insertion) == 1
     (DIAGNOSTIC / "CanvasWindow.mm").write_text(host.replace(insertion, insertion + """
@@ -38,13 +38,13 @@ def build_pair(sdk):
 """))
     ext = ROOT / "extensions"
     sources = [ext / "Neo.Skia/Raster.rvn", DIAGNOSTIC / "Scene.rvn", BUILD / "Geometry.g.rvn",
-               ext / "Neo.Skia/Layers.rvn", ext / "Neo.UI/PropertyValues.rvn", ext / "Neo.UI/ButtonInput.rvn",
-               ext / "Neo.UI.Skia/ButtonRenderer.rvn", ext / "Neo.UI.Skia/TextRenderer.rvn",
-               BUILD / "Callbacks.native.g.rvn", BUILD / "View.native.g.rvn", "Window.rvn", DIAGNOSTIC / "Main.rvn"]
+               ext / "Neo.Skia/Layers.rvn", ext / "Neo.UI/src/PropertyValues.rvn", ext / "Neo.UI/src/ButtonInput.rvn",
+               ext / "Neo.UI.Skia/src/ButtonRenderer.rvn", ext / "Neo.UI.Skia/src/TextRenderer.rvn",
+               BUILD / "Callbacks.native.g.rvn", BUILD / "View.native.g.rvn", "src/Window.rvn", DIAGNOSTIC / "Main.rvn"]
     subprocess.run([sdk / "bin/rvnc", "neoclr", "-o", ASSEMBLY, "--native-core-reference",
                     sdk / "lib/System.Runtime.dll", *sources], check=True)
     subprocess.run(["clang++", "-std=c++17", "-O2", "-fobjc-arc", "-dynamiclib", "-DCANVAS_MANAGED_HOST",
-                    "-Ibuild", DIAGNOSTIC / "CanvasWindow.mm", "BenchmarkManaged.mm", BUILD / "libNeoSkiaRaster.dylib",
+                    "-Ibuild", "-iquote", "src", DIAGNOSTIC / "CanvasWindow.mm", "src/BenchmarkManaged.mm", BUILD / "libNeoSkiaRaster.dylib",
                     "-framework", "Cocoa", "-framework", "QuartzCore", "-Wl,-rpath,@loader_path",
                     "-o", BUILD / "libPairedBenchmark.dylib"], check=True)
     listing = subprocess.check_output([sdk / "bin/neoclr", "disassemble", ASSEMBLY], text=True)
