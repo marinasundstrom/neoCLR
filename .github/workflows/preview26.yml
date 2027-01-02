@@ -1,8 +1,8 @@
-name: Preview 26 SDK candidates
+name: Preview 27 SDK candidates
 on:
   workflow_dispatch:
   push:
-    branches: [release/preview26]
+    branches: [release/preview27]
     paths: [.github/workflows/preview26.yml]
 permissions:
   contents: read
@@ -50,7 +50,7 @@ jobs:
           bash scripts/build-sdk-editor.sh raven-compiler "$RAVEN_SHA" "$RUNNER_TEMP/editor" "$compiler/rvnc.dll"
           python3 scripts/stage-preview-mac-bundle.py --editor "$RUNNER_TEMP/editor" --seed "$RUNNER_TEMP/neoclr-native-build-kit/bundle" --base-release v0.1.0-preview.25 --framework "$RUNNER_TEMP/framework" --compiler "$compiler" --bin target/release --output "$RUNNER_TEMP/bundle"
           python3 scripts/package-native-build-kit.py --bundle "$RUNNER_TEMP/bundle" --output "$RUNNER_TEMP/kit"
-          cp "$RUNNER_TEMP/kit/neoclr-native-build-kit-osx-arm64.tar.gz" neoclr-preview26-osx-arm64.tar.gz
+          cp "$RUNNER_TEMP/kit/neoclr-native-build-kit-osx-arm64.tar.gz" neoclr-preview27-osx-arm64.tar.gz
       - name: Build and freeze the Shipping input once with the candidate SDK
         run: |
           export NeoClrBundleRoot="$RUNNER_TEMP/kit/neoclr-native-build-kit/bundle"
@@ -67,7 +67,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: sdk-osx-arm64
-          path: neoclr-preview26-osx-arm64.tar.gz
+          path: neoclr-preview27-osx-arm64.tar.gz
   money-rates:
     needs: mac
     runs-on: macos-15
@@ -84,7 +84,7 @@ jobs:
       - name: Verify the restored money rate on the installed JIT and interpreter
         shell: bash
         run: |
-          tar xzf neoclr-preview26-osx-arm64.tar.gz -C "$RUNNER_TEMP"
+          tar xzf neoclr-preview27-osx-arm64.tar.gz -C "$RUNNER_TEMP"
           export NeoClrBundleRoot="$RUNNER_TEMP/neoclr-native-build-kit/bundle"
           "$NeoClrBundleRoot/bin/neo" build --project samples/money-per-duration/raven.toml
           expected=$(sed -n '/^```text$/,/^```$/p' samples/money-per-duration/README.md | sed '1d;$d')
@@ -200,16 +200,18 @@ jobs:
         with:
           name: native-${{ matrix.rid }}
       - run: |
-          tar xzf neoclr-preview26-osx-arm64.tar.gz
+          tar xzf neoclr-preview27-osx-arm64.tar.gz
           tar xzf native.tar.gz -C "$RUNNER_TEMP"
-          python3 scripts/package-jit-sdk.py --http-aot --rid "${{ matrix.rid }}" --kit neoclr-native-build-kit --bin "$RUNNER_TEMP" --output neoclr-preview26-${{ matrix.rid }}.tar.gz
+          python3 scripts/package-jit-sdk.py --http-aot --rid "${{ matrix.rid }}" --kit neoclr-native-build-kit --bin "$RUNNER_TEMP" --output neoclr-preview27-${{ matrix.rid }}.tar.gz
       - uses: actions/upload-artifact@v4
         with:
           name: sdk-${{ matrix.rid }}
-          path: neoclr-preview26-${{ matrix.rid }}.tar.gz
+          path: neoclr-preview27-${{ matrix.rid }}.tar.gz
   shipping-hover:
     needs: package
     uses: ./.github/workflows/qualify-editor-x64.yml
+    with:
+      archive_prefix: neoclr-preview27
   clean-install:
     timeout-minutes: 180
     env:
@@ -240,7 +242,7 @@ jobs:
       - shell: bash
         run: |
           python -c "import os; os.mkdir('clean install')"
-          tar xzf neoclr-preview26-${{ matrix.rid }}.tar.gz -C 'clean install'
+          tar xzf neoclr-preview27-${{ matrix.rid }}.tar.gz -C 'clean install'
           python scripts/verify-app-dependencies.py --bundle "clean install/${{ matrix.root }}"
           python scripts/verify-framework-sdk.py "clean install/${{ matrix.root }}"
       - uses: ilammy/msvc-dev-cmd@v1
@@ -299,7 +301,7 @@ jobs:
           if [[ "$RUNNER_OS" == Windows ]]; then ext=.exe; fi
           for engine in native jit; do
             python benchmarks/execution/shipping-release/measure.py --neo "$sdk/bin/neo$ext" --engine "$engine" --workload qualification \
-              --rid "${{ matrix.rid }}" --sdk-archive neoclr-preview26-${{ matrix.rid }}.tar.gz --inputs shipping.tar.gz \
+              --rid "${{ matrix.rid }}" --sdk-archive neoclr-preview27-${{ matrix.rid }}.tar.gz --inputs shipping.tar.gz \
               --assembly shipping/app/ShippingQuotes.dll --assets shipping/assets --pg-port 25432 \
               --expected-quote-sha256 20c23bd466c3973a013651d08be1f88cd14ddb86bc5e5a7b0a70c789e1adc185 --output "results/$engine"
           done

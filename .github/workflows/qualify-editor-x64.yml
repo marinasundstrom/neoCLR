@@ -1,12 +1,20 @@
 name: Qualify Shipping editor on x64
 on:
   workflow_call:
+    inputs:
+      archive_prefix:
+        type: string
+        default: neoclr-preview26
   workflow_dispatch:
     inputs:
       sdk_run_id:
-        description: Preview 26 candidate run containing both packaged x64 SDKs
+        description: Candidate run containing both packaged x64 SDKs
         required: true
         type: string
+      archive_prefix:
+        description: SDK archive filename prefix
+        type: string
+        default: neoclr-preview26
 permissions:
   contents: read
   actions: read
@@ -31,10 +39,12 @@ jobs:
           run-id: ${{ inputs.sdk_run_id || github.run_id }}
           github-token: ${{ github.token }}
       - name: Extract fresh SDK and desktop editor
+        env:
+          SDK_PREFIX: ${{ inputs.archive_prefix }}
         shell: bash
         run: |
           mkdir -p 'clean install' vscode
-          tar xzf neoclr-preview26-${{ matrix.rid }}.tar.gz -C 'clean install'
+          tar xzf "$SDK_PREFIX-${{ matrix.rid }}.tar.gz" -C 'clean install'
           if [[ "$RUNNER_OS" == Linux ]]; then
             curl -fsSL --retry 3 https://update.code.visualstudio.com/1.151.1/linux-x64/stable | tar xz --strip-components=1 -C vscode
             sudo chown root:root vscode/chrome-sandbox
