@@ -8,6 +8,8 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
+- Execution benchmark preparation now runs the interpreter and JIT without a native build. Select `aot` explicitly to build for macOS ARM64, Linux x64 or Windows x64. Benchmark manifests can contain only the selected engines.
+
 - Added the Raven compiler plugin `Neo.Testing.SourceGenerator` for one-pass test registration. Existing metadata registries still work. Migrated the JSON converter and XML serializer suites while preserving their 52 exact selectors through optional test IDs.
 
 - Renamed the benchmark worker and attributes to `Neo.Benchmarking`. Update benchmark imports before rebuilding workers.

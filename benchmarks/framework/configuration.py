@@ -11,9 +11,12 @@ MEASUREMENTS = {
 }
 
 
-def resolve(manifest=None, external=None, overrides=None):
+def resolve(manifest=None, external=None, overrides=None, available_modes=None):
     effective = dict(DEFAULTS)
     origins = {name: 'default' for name in effective}
+    if available_modes is not None:
+        effective['modes'] = [mode for mode in DEFAULTS['modes'] if mode in available_modes]
+        origins['modes'] = 'manifest commands'
     for origin, settings in [('manifest', manifest), ('config', external), ('override', overrides)]:
         if settings is None:
             continue

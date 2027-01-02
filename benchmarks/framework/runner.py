@@ -47,7 +47,7 @@ def run(manifest, output, rounds=None, warmups=None, operations=None, selected=N
         external = {key:value for key,value in external.items() if key != 'schemaVersion'}
     overrides = {key:value for key,value in dict(rounds=rounds, warmups=warmups,
         operations=operations, measurement=measurement, modes=modes, timeout=timeout).items() if value is not None}
-    effective, origins = resolve(config.get('benchmarkConfig'), external, overrides)
+    effective, origins = resolve(config.get('benchmarkConfig'), external, overrides, config['commands'])
     rounds, warmups, operations = (effective[k] for k in ['rounds', 'warmups', 'operations'])
     modes = effective['modes']
     for mode in modes:

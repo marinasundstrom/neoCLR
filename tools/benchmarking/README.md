@@ -23,7 +23,9 @@ selectable rows. Manual `BenchmarkSuite.Add` supports captured setup data. The
 
 ## Prepare and run
 
-The current preparation adapter requires a passing macOS HTTP recipe and matching
+The [execution benchmark](../../benchmarks/execution/README.md) prepares interpreter and JIT workers with a release bundle. Add `--mode aot` to an explicit engine selection for a native build on the current host.
+
+The JSON preparation adapter requires a passing macOS HTTP recipe and matching
 Raven compiler; it does not bootstrap the toolchain or qualify Windows automatically.
 The following uses the same project-local inputs as the recorded validation:
 

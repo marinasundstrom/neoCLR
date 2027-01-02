@@ -13,7 +13,7 @@ operations. Unknown names, malformed counts and duplicate registration fail.
 
 The external runner launches one isolated process per case/mode/round, rotates
 mode order, and retains every sample. Each process performs its own warmup. The
-runner requires all three command configurations and unchanged hashed inputs.
+runner defaults to the engines with commands in the manifest and checks input hashes.
 `--filter` selects an exact registered name; unknown filters fail. Existing result
 files are never overwritten. Process failures, stderr, extra output, malformed
 markers, unexpected checksums and timeouts fail the run and retain a failure report.
@@ -26,7 +26,7 @@ python3 benchmarks/framework/runner.py \
 python3 -m unittest discover -s benchmarks/framework -p 'test_*.py'
 ```
 
-Version 1 manifests contain `commands` for `interpreter`, `jit` and `aot`, `cases`,
+Version 1 manifests contain `commands` for the available engines (`interpreter`, `jit`, `aot`), `cases`,
 and `inputs` mapping absolute paths to SHA-256 hashes. The JSON preparation tool
 fresh-builds those inputs. CLI jobs receive `--` before worker arguments; native
 executables receive arguments directly. These private tool contracts may evolve.

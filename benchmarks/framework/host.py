@@ -9,9 +9,11 @@ def target(system=None, machine=None):
     machine = (platform.machine() if machine is None else machine).lower()
     if system == 'Darwin' and machine == 'arm64':
         return {'console': 'console', 'http': 'http', 'executable': 'app'}
+    if system == 'Linux' and machine in ('amd64', 'x86_64'):
+        return {'console': 'linux-console', 'http': 'linux-http', 'executable': 'app'}
     if system == 'Windows' and machine in ('amd64', 'x86_64'):
         return {'console': 'windows-console', 'http': 'windows-http', 'executable': 'app.exe'}
-    raise ValueError('Runtime benchmarks require macOS ARM64 or Windows x64')
+    raise ValueError('Native benchmarks require macOS ARM64, Linux x64 or Windows x64')
 
 
 def cpu_description():

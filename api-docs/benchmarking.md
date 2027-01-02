@@ -79,3 +79,8 @@ The discovery sample's renamed selectors are `Benchmarks.Discovery.Sum` →
 `Benchmarks.Discovery.Accept source rows`. Its provider is now
 `Benchmarks.Discovery.Inputs with spaces. λ`; argument values and source indices
 are unchanged. These are qualification workloads, not new performance evidence.
+
+
+## Engine selection
+
+The [execution preparation tool](https://github.com/marinasundstrom/neoCLR/tree/main/benchmarks/execution) builds one worker for the interpreter and JIT by default. Repeat `--mode` during preparation to select `interpreter`, `jit`, or host-native `aot`. The console native profiles cover macOS ARM64, Linux x64 and Windows x64 and require the matching toolchain. The runner defaults to the prepared commands, rotates engine order, and reports startup and batch samples per engine. An explicitly requested engine requires a command in the manifest.

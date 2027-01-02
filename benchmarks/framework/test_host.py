@@ -7,12 +7,14 @@ class ReleaseHosts(unittest.TestCase):
     def test_release_profiles_and_executable_names(self):
         self.assertEqual(host.target('Darwin', 'arm64'),
                          dict(console='console', http='http', executable='app'))
+        self.assertEqual(host.target('Linux', 'x86_64'),
+                         dict(console='linux-console', http='linux-http', executable='app'))
         for arch in ('AMD64', 'x86_64'):
             self.assertEqual(host.target('Windows', arch),
                              dict(console='windows-console', http='windows-http', executable='app.exe'))
 
     def test_unqualified_hosts_are_rejected(self):
-        for system, arch in [('Linux', 'x86_64'), ('Windows', 'arm64'), ('Darwin', 'x86_64')]:
+        for system, arch in [('Linux', 'arm64'), ('Windows', 'arm64'), ('Darwin', 'x86_64')]:
             with self.assertRaises(ValueError):
                 host.target(system, arch)
 

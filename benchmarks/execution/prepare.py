@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -18,8 +19,13 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--bundle',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--mode', action='append', choices=('interpreter', 'jit', 'aot'),
+                   help='Prepare this engine (repeatable); defaults to interpreter and JIT')
     a=p.parse_args()
-    host = target()
+    modes = a.mode or ['interpreter', 'jit']
+    if len(set(modes)) != len(modes):
+        p.error('Specify each mode once')
+    host = target() if 'aot' in modes else None
     root,out=a.bundle.resolve(),a.output.resolve()
     m=json.loads((root/'manifest.json').read_text())
     for name,digest in m['files'].items():
@@ -31,21 +37,44 @@ def main():
     for index,source in enumerate(sources):
         (project/f'Source{index}.rvn').write_bytes(source.read_bytes())
     (project/'App.rvnproj').write_text('<Project Sdk="Microsoft.NET.Sdk"><Import Project='+quoteattr(str(root/'lib/NeoCLR.ClassLibrary.props'))+'/><PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><AssemblyName>App</AssemblyName></PropertyGroup></Project>')
-    native=out/'native'
-    with (out/'build.log').open('w') as log:
-        subprocess.run([sys.executable,str(ROOT/'scripts/build-native-project.py'),'--profile',host['console'],'--project',str(project/'App.rvnproj'),
-          '--bundle',str(root),'--aot',str(root/m['jit']['compiler']),'--output',str(native),
-          '--byte-array-limit',str(m['jit']['byteArrayLimit']),'--command-timeout','600'],stdout=log,stderr=subprocess.STDOUT,check=True)
-    context=['--execution','interpreter','--system',str(root/m['runtimeSeed']),'--object-root',str(root/m['objectRoot']),'--instructions','100000000']
-    for module in m['modules']:
-        context+=['--module',str(root/module)]
-    runtime=str(root/m['runtime']);assembly=str(native/'app.dll')
-    inputs={str(root/name):digest for name,digest in m['files'].items()}
-    inputs.update(json.loads((native/'build.json').read_text())['inputs'])
-    for path in [Path(__file__).resolve(),ROOT/'benchmarks/framework/host.py',*sources,root/'manifest.json',native/'app.dll',native/host['executable']]:
-        inputs[str(path)]=sha(path)
-    report={'schemaVersion':1,'commands':{'interpreter':[runtime,'run',assembly,*context], 'jit':[runtime,'run',assembly], 'aot':[str(native/host['executable'])]},
-      'host':host, 'cpu':cpu_description(), 'cases':['cpu.sum','json.serialize','json.deserialize'],'inputs':inputs}
+    inputs = {str(root/name): digest for name, digest in m['files'].items()}
+    project_file = project / 'App.rvnproj'
+    assembly = project / 'bin/neoclr/App.dll'
+    compiler = root / 'sdk/tools/rvnc/rvnc.dll'
+    commands = {}
+    with (out / 'build.log').open('w') as log:
+        if host:
+            native = out / 'native'
+            subprocess.run([sys.executable, str(ROOT / 'scripts/build-native-project.py'),
+                            '--profile', host['console'], '--project', str(project_file),
+                            '--bundle', str(root), '--aot', str(root/m['jit']['compiler']),
+                            '--output', str(native), '--byte-array-limit', str(m['jit']['byteArrayLimit']),
+                            '--command-timeout', '600'], stdout=log, stderr=subprocess.STDOUT, check=True)
+            assembly = native / 'app.dll'
+            executable = native / host['executable']
+            commands['aot'] = [str(executable)]
+            inputs[str(executable)] = sha(executable)
+            inputs.update(json.loads((native/'build.json').read_text())['inputs'])
+        else:
+            subprocess.run(['dotnet', str(compiler), 'neoclr', '--project', str(project_file)],
+                           env={**os.environ, 'NeoClrBundleRoot': str(root)},
+                           stdout=log, stderr=subprocess.STDOUT, check=True)
+    for mode in modes:
+        if mode == 'aot':
+            continue
+        command = [str(root/m['runtime']), 'run', str(assembly), '--execution', mode,
+                   '--system', str(root/m['runtimeSeed']), '--object-root', str(root/m['objectRoot'])]
+        for module in m['modules']:
+            command.extend(['--module', str(root/module)])
+        if mode == 'interpreter':
+            command.extend(['--instructions', '100000000'])
+        commands[mode] = command
+    for path in [Path(__file__).resolve(), ROOT/'benchmarks/framework/host.py', *sources,
+                 project_file, root/'manifest.json', assembly, *project.glob('Source*.rvn')]:
+        inputs[str(path)] = sha(path)
+    report = dict(schemaVersion=1, commands=commands, benchmarkConfig={'modes': modes},
+                  host=host, cpu=cpu_description(), cases=['cpu.sum','json.serialize','json.deserialize'],
+                  inputs=inputs)
     (out/'manifest.json').write_text(json.dumps(report,indent=2)+'\n')
     print(out/'manifest.json')
 

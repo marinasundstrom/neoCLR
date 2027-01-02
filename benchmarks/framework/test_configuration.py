@@ -19,6 +19,11 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(origins['rounds'], 'config')
         self.assertEqual(origins['modes'], 'default')
 
+    def test_engine_defaults_follow_prepared_commands(self):
+        config, origins = resolve(available_modes={'jit': ['runtime'], 'interpreter': ['runtime']})
+        self.assertEqual(config['modes'], ['interpreter', 'jit'])
+        self.assertEqual(origins['modes'], 'manifest commands')
+
     def test_rejects_unsupported_or_misleading_configuration(self):
         for value in [{'measurement':'allocations'}, {'concurrency':4}, {'modes':[]},
                       {'modes':['jit','jit']}, {'modes':['unknown']}, {'warmups':True},
