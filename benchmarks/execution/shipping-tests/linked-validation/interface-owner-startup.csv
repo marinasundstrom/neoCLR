@@ -1,0 +1,9 @@
+launch,engine,policy,inherited_contracts_cpu_ms,linked_cpu_ms,first_test_elapsed_s,first_test_cpu_s,suite_s
+1,jit,before,355.134,1841.863,5.8048,4.8458,12.871
+2,jit,after,1.242,1461.066,4.922,4.4292,11.413
+3,interpreter,after,1.214,1459.94,3.4962,3.4577,11.475
+4,interpreter,before,290.031,1719.088,4.0841,3.7935,13.590
+5,interpreter,before,294.048,1728.101,3.9041,3.833,13.225
+6,interpreter,after,1.285,1478.854,3.8655,3.6766,11.556
+7,jit,after,1.252,1476.713,4.54,4.4454,12.603
+8,jit,before,281.485,1809.323,5.4042,4.8124,12.885

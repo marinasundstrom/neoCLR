@@ -169,3 +169,34 @@ fn native_base_views_keep_existing_pointer_dispatch_rules() {
     p.verify().unwrap();
     assert_eq!(p.run(Limits::default()).unwrap().value, Value::Int32(42));
 }
+
+#[test]
+fn inherited_contract_conflicts_precede_duplicate_interface_errors() {
+    for (right_return, expected) in [
+        ("String", "incompatible inherited interface contracts"),
+        ("Int32", "duplicate interface implementation"),
+    ] {
+        let source = format!(
+            ".module App
+.entry Main
+.interface Left<T>
+.method instance Read() -> T
+.end
+.end
+.interface Right
+.method instance Read() -> {right_return}
+.end
+.end
+.interface Child
+.implements Left<Int32>
+.implements Right
+.implements Left<Int32>
+.end
+.function Main() -> Int32
+ldc.i4 0
+ret
+.end"
+        );
+        assert_eq!(assemble(&source).unwrap_err().message, expected);
+    }
+}

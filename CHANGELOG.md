@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
-- Use the existing method-owner index when validating inherited abstract methods. Keep declaration order, generic substitution and dispatch checks, and compare time to the first prebuilt Shipping test on JIT and interpreter.
+- Use the existing method-owner index when validating inherited abstract methods and inherited interface contracts. Keep declaration order, generic substitution and dispatch checks, and compare time to the first prebuilt Shipping test on JIT and interpreter.
 
 - Measure prebuilt Shipping test-worker startup on JIT and interpreter. Reuse the validated linked program in the interpreter’s multi-module CLI path, eliminating the second link. Compare prebuilt startup on the same worker and cover first-error precedence for malformed dependencies. See the [startup profile](benchmarks/execution/shipping-tests/startup.md) and the [per-check CPU and allocation measurements](benchmarks/execution/shipping-tests/linked-validation/README.md).
 

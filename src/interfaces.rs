@@ -789,7 +789,7 @@ pub(crate) fn validate(module: &Module) -> Result<(), Fault> {
             let mut contracts: Vec<Function> = Vec::new();
             for interface in inherited {
                 let owner = interface_definition(module, &interface)?;
-                for method in &module.functions {
+                for method in crate::runtime_lookup::functions_for_owner(module, owner) {
                     if is_helper(method)
                         || !method.interface_implementations.is_empty()
                         || !method

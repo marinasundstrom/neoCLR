@@ -33,7 +33,7 @@ To reproduce, apply [the phase probes](phases.patch) to the baseline with `git a
 
 ## Using the owner index for abstract methods
 
-For every concrete type, the validator traverses its lineage in derived-first order. At each owner it reads the existing method index in module row order and applies the same abstract flag and resolved-owner test. It substitutes the lineage owner's generic arguments and dispatches each qualifying contract as before. Outside an indexed scope the same iterator falls back to the full method table. The interface contract scan is a separate opportunity.
+For every concrete type, the validator traverses its lineage in derived-first order. At each owner it reads the existing method index in module row order and applies the same abstract flag and resolved-owner test. It substitutes the lineage owner's generic arguments and dispatches each qualifying contract as before. Outside an indexed scope the same iterator falls back to the full method table. The [interface contract comparison](#using-the-owner-index-for-inherited-interface-contracts) follows below.
 
 Two competing invalid declarations exercise diagnostic precedence. A concrete child of a generic abstract base also declares an interface without implementing its member. Both host binaries reject the missing abstract slot first. Implementing that slot exposes the same missing-interface diagnostic on both binaries. The [owner-index test](../../../../src/runtime_lookup.rs) compares index ordering with a linear reference and the [inheritance tests](../../../../tests/abstract_classes.rs) cover dispatch and the competing diagnostics.
 
@@ -47,3 +47,21 @@ Two competing invalid declarations exercise diagnostic precedence. A concrete ch
 The abstract-method loop saved about 202 ms of CPU on both engines. Mean launch-to-test elapsed fell by 0.20 s on JIT and rose by 0.47 s on interpreter. Work outside the loop accounted for the difference. With two observations per configuration on a shared machine, whole-worker startup remains inconclusive.
 
 Each value is the mean of two fresh processes per engine and policy. The [eight individual runs](owner-startup.csv) used the frozen worker and dependencies fingerprinted above. All passed the same 23 in-process POSTs on macOS ARM64. Separate optimized host and codegen binaries were built from `0cd85eb17` and the owner-index change with matching probes. The probes timed the abstract-method loop and linked validation with the process CPU clock. Startup elapsed runs from host launch to the first VM instruction dispatched in the selected test. Startup CPU includes the JIT launcher through child spawn plus the executing process through test dispatch. The suite duration covers work after startup. Run order reversed in the second round.
+
+
+## Using the owner index for inherited interface contracts
+
+The validator walks each substituted interface in the same inheritance order. It reads the method candidates for the resolved owner in module row order, then applies the existing helper, explicit-implementation and ownership predicates. Signature substitution and comparison still run on every surviving contract. The [original audit](#work-to-eliminate) compared the filtered row sequences on this worker for all 215 interface views. They matched exactly across 2,365,860 linear candidates and 831 indexed candidates.
+
+A [competing-error regression](../../../../tests/interface_inheritance.rs) gives a child two incompatible inherited methods and repeats one generic parent. Both hosts return the incompatible-contract error first. Making the return types agree exposes the duplicate-interface error in both hosts. The CLI comparison checked stdout, diagnostic text and exit status.
+
+| Engine and policy | Inherited contract checks CPU, ms | Linked validation CPU, ms | First test elapsed, s | First test CPU, s |
+| --- | ---: | ---: | ---: | ---: |
+| JIT, linear | 318.310 | 1825.593 | 5.604 | 4.829 |
+| JIT, indexed | 1.247 | 1468.889 | 4.731 | 4.437 |
+| Interpreter, linear | 292.039 | 1723.595 | 3.994 | 3.813 |
+| Interpreter, indexed | 1.249 | 1469.397 | 3.681 | 3.567 |
+
+The check saved 317 ms of CPU on JIT and 291 ms on interpreter. Mean time to first test fell by 0.87 s and 0.31 s respectively. The JIT wall-time difference exceeds the measured check saving, and two runs per policy on a shared Mac are insufficient to attribute that entire difference to the index.
+
+Two rounds used eight serial fresh processes in opposite orders on macOS ARM64. Each completed the 23 POSTs in `shipping.forms`. The control used `3fe3dcba6`; the candidate added the owner-index lookup. Both optimized binaries had identical instrumentation. They used the SDK libraries and fingerprinted private worker directory from the abstract-method comparison. Each engine recorded 215 contract-check intervals per run, including owner resolution, filtering, substitution and conflict checks. The table sums those intervals and reports mean CPU separately from elapsed time to first test dispatch. [Individual launches](interface-owner-startup.csv)
