@@ -1,6 +1,6 @@
 # Native compilation
 
-`neo publish` turns a compiled assembly into a native executable for the selected platform. You can run that executable without installing the neoCLR SDK.
+`neo publish` turns a compiled assembly into a native executable for the selected platform. The executable includes its runtime support. Users can run it on the target platform without installing neoCLR or .NET. Ship any assets or native libraries your application uses alongside it.
 
 ## Run and publish Shipping
 

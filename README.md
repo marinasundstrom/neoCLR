@@ -8,7 +8,9 @@ neoCLR is an experimental managed runtime and SDK for [Raven](https://marinasund
 
 ## Run your first app
 
-[Install the Preview 26 SDK and set up your shell](https://marinasundstrom.github.io/neoCLR/try/) on macOS ARM64, GNU/Linux x64 or Windows x64. The Raven compiler uses the .NET 10 SDK. Compiled apps run on neoCLR.
+[Install the Preview 26 SDK and set up your shell](https://marinasundstrom.github.io/neoCLR/try/) on macOS ARM64, GNU/Linux x64 or Windows x64. Preview 26 uses the .NET 10 SDK for its bundled Raven compiler. The Raven extension for VS Code uses .NET 11 to run its language server. Raven also builds its compiler for .NET 11, and work continues on bootstrapping Raven and moving its tools onto neoCLR.
+
+To run a compiled assembly, users need only the matching neoCLR runtime and the application's files. A published native executable includes its runtime support and runs directly on the target platform without a separate neoCLR or .NET installation.
 
 From the extracted SDK directory, run the bundled Echo project:
 

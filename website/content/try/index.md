@@ -1,6 +1,15 @@
 # Install neoCLR
 
-Use the Preview 26 SDK to compile a Raven application and run it with the JIT or interpreter. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) for the Raven compiler. Compiled applications run on neoCLR.
+Use the Preview 26 SDK to compile Raven applications. What you install depends on whether you develop the application or run it.
+
+| Task | What you need |
+| --- | --- |
+| Compile Raven source with Preview 26 | The neoCLR SDK and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) for the bundled Raven compiler. |
+| Edit Raven in VS Code | The matching Raven extension and the [.NET 11 runtime](https://dotnet.microsoft.com/download/dotnet/11.0) for its language server. |
+| Run a compiled neoCLR assembly | The matching neoCLR runtime and the application's files. No .NET installation is required. |
+| Run a published native executable | The target OS and architecture. The executable includes its runtime support and needs no separate neoCLR or .NET installation. |
+
+Raven also builds its compiler for .NET 11. Bootstrapping Raven and moving its development tools onto neoCLR are ongoing efforts.
 
 <a id="install"></a>
 
