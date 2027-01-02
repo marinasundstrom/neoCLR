@@ -181,11 +181,7 @@ With the standalone development CLI and a framework-enabled SDK, run the discove
 neo test
 ```
 
-The compatibility runner also accepts an explicit engine:
-
-```sh
-./run.sh test interpreter
-```
+Use `neo test --interpreter` to run the same suite on the interpreter. For an SDK without `Neo.Testing.props`, the [compatibility runner](scripts/run-compat.sh) builds the test registry from this checkout. From this directory, run `./scripts/run-compat.sh test interpreter` with `NeoClrBundleRoot` set and the SDK’s `rvnc` and `neoclr` on PATH.
 
 The [handler tests](test/QuoteHandlerTests.rvn) pass a fake rate service to the same `Calculate` handler used by the app. They check the price and currency, verify that an invalid weight causes zero lookups, and simulate a rate service outage.
 

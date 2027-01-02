@@ -25,7 +25,7 @@ After warming the home route, the client issued the first shipment JSON request 
 
 Both modes passed the JavaScript-disabled sign-in, cookies, account isolation, sign-out and Swedish quote checks, plus shipment and mass JSON/XML, HTTP 406 and invalid-weight cases. The native account fixture needed explicit attribute retention for instance-handler parameters on both modes. None of these checks needed a lazy-specific language-feature workaround. They cover this application, not the whole SDK.
 
-To reproduce, use the seeded sample database and supply the sample sign-in environment variable. From the shipping sample directory, run the following separately on unused private ports. This reusable probe includes the sample build in its startup clock; pass the prepared native launch command to isolate startup as in the paired run. For promotion evidence, alternate fresh processes on a quiet host, report failures and measure compiler memory independently.
+To reproduce on the original revision (where the compatibility launcher was named `run.sh`), use the seeded sample database and supply the sample sign-in environment variable. From the shipping sample directory, run the following separately on unused private ports. This reusable probe includes the sample build in its startup clock; pass the prepared native launch command to isolate startup as in the paired run. For promotion evidence, alternate fresh processes on a quiet host, report failures and measure compiler memory independently.
 
 ```sh
 probe=../../../docs/validation/shipping-warm-requests-20261229/measure-jit-startup.py

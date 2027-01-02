@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 : "${NeoClrBundleRoot:?Set NeoClrBundleRoot to a development SDK with Neo.Web and System.Data.PostgreSql}"
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 project=ShippingQuotes.rvnproj
 if [[ ${1:-} == test ]]; then
     project=test/ShippingQuoteTests.rvnproj

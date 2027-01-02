@@ -396,11 +396,11 @@ An error response can still contain a useful form. Shipping submits a zero weigh
 
 After the last request, await `factory.StopAsync()` to stop the host and release its services. The HTML reader accepts explicitly nested markup and HTML void elements such as `input`. [Stream, build and query HTML](/features/html/) · [DOM node API](/docs/api/System/Web/Dom/index.html)
 
-With a development SDK containing the HTML node API, run the suite from the repository root:
+With the standalone development CLI and an SDK containing Neo.Testing and the HTML node API, run the suite from the repository root:
 
 ```sh
 cd samples/web/shipping
-./run.sh test interpreter
+neo test --interpreter
 ```
 
 The runner reports `PASS The rendered quote form submits a parcel and displays its price`. [Shipping test source](https://github.com/marinasundstrom/neoCLR/blob/main/samples/web/shipping/test/QuoteIntegrationTests.rvn)
