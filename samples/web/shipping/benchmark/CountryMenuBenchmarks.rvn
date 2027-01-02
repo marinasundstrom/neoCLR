@@ -1,0 +1,10 @@
+import Neo.Benchmarking.*
+import System.Result.*
+
+[Benchmark]
+[Category("render")]
+func ParseCountryMenu() -> int {
+    let html = "<html><body><!-- country menu:start --><select id=\"country\"><option value=\"SE\" data-message=\"Sweden\">Sweden</option></select><!-- country menu:end --></body></html>"
+    let Ok(template) = CountryMenuTemplate.Parse(html) else { return 0 }
+    return if template.Shell == "<html><body><!-- country menu --></body></html>" { 1 } else { 0 }
+}

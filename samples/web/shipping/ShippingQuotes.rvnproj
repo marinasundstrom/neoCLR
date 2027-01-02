@@ -7,16 +7,16 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="ShippingRates.rvn" />
-    <Compile Include="ShipmentSubmissions.rvn" />
+    <Compile Include="src/ShippingRates.rvn" />
+    <Compile Include="src/ShipmentSubmissions.rvn" />
     <Compile Include="../../shipping-labels/ShippingLabels/Shipment.rvn" />
     <Compile Include="../../shipping-labels/ShippingLabels/ShipmentXml.rvn" />
     <Compile Include="../../shipping-labels/ShippingLabels/MassNumber.rvn" />
-    <Compile Include="CustomerAccount.rvn" />
-    <Compile Include="QuoteHandlers.rvn" />
-    <Compile Include="CountryMenu.rvn" />
-    <Compile Include="QuoteViews.rvn" />
-    <Compile Include="ShippingApi.rvn" />
-    <Compile Include="Main.rvn" />
+    <Compile Include="src/CustomerAccount.rvn" />
+    <Compile Include="src/QuoteHandlers.rvn" />
+    <Compile Include="src/CountryMenu.rvn" />
+    <Compile Include="src/QuoteViews.rvn" />
+    <Compile Include="src/ShippingApi.rvn" />
+    <Compile Include="src/Main.rvn" />
   </ItemGroup>
 </Project>

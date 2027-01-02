@@ -14,15 +14,15 @@ target = "neoclr"
 
 [build]
 sources = [
-    "ShippingRates.rvn",
-    "ShipmentSubmissions.rvn",
+    "src/ShippingRates.rvn",
+    "src/ShipmentSubmissions.rvn",
     "../../shipping-labels/ShippingLabels/Shipment.rvn",
     "../../shipping-labels/ShippingLabels/ShipmentXml.rvn",
     "../../shipping-labels/ShippingLabels/MassNumber.rvn",
-    "CustomerAccount.rvn",
-    "QuoteHandlers.rvn",
-    "CountryMenu.rvn",
-    "QuoteViews.rvn",
-    "ShippingApi.rvn",
-    "Main.rvn",
+    "src/CustomerAccount.rvn",
+    "src/QuoteHandlers.rvn",
+    "src/CountryMenu.rvn",
+    "src/QuoteViews.rvn",
+    "src/ShippingApi.rvn",
+    "src/Main.rvn",
 ]

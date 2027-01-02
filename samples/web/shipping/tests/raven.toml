@@ -14,16 +14,16 @@ target = "neoclr"
 
 [build]
 sources = [
-    "../ShippingRates.rvn",
-    "../QuoteHandlers.rvn",
-    "../CountryMenu.rvn",
-    "../QuoteViews.rvn",
+    "../src/ShippingRates.rvn",
+    "../src/QuoteHandlers.rvn",
+    "../src/CountryMenu.rvn",
+    "../src/QuoteViews.rvn",
     "../../../../extensions/Neo.Web/test/Neo.Web.Tests/InProcessServer.rvn",
     "../../../../tools/testing/Neo.Testing/Neo/Testing/*.rvn",
     "../../../../extensions/Neo.Web/test/Neo.Web.Tests/WebApplicationFactory.rvn",
-    "ShippingTestFixtures.rvn",
-    "QuoteHandlerTests.rvn",
-    "QuoteIntegrationTests.rvn",
+    "../test/ShippingTestFixtures.rvn",
+    "../test/QuoteHandlerTests.rvn",
+    "../test/QuoteIntegrationTests.rvn",
     # TOML projects cannot load Raven source generators yet.
     "TomlRegistry.rvn",
     "Main.rvn",
