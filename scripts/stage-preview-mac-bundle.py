@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+from zipfile import ZipFile
 
 
 def digest(path):
@@ -16,7 +17,7 @@ def write_json(path, value):
 
 
 parser = argparse.ArgumentParser(description=__doc__)
-for name in ("seed", "framework", "compiler", "bin", "output"):
+for name in ("seed", "framework", "compiler", "editor", "bin", "output"):
     parser.add_argument("--" + name, type=Path, required=True)
 parser.add_argument("--base-release", required=True)
 args = parser.parse_args()
@@ -27,7 +28,7 @@ for name, expected in manifest["files"].items():
     source = args.seed / name
     if digest(source) != expected:
         raise ValueError(f"Incorrect seed file: {name}")
-    if not name.startswith(("lib/", "sdk/tools/rvnc/")):
+    if not name.startswith(("lib/", "sdk/tools/rvnc/", "sdk/tools/language-server/", "editor/")):
         (bundle / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, bundle / name)
 
@@ -47,6 +48,29 @@ if evidence["sourceRevision"] != revision:
 provenance = json.loads((bundle / "provenance.json").read_text())
 provenance.update(libraryBuild=evidence, declaredRuntimeRevision=revision,
                   runtimeSha256=digest(bundle / "bin/neoclr"), baseRelease=args.base_release)
+editor_revision = (args.editor / "raven-revision").read_text().strip()
+if editor_revision != evidence["compilerRevision"]:
+    raise ValueError("Editor and compiler revisions differ")
+vsix = bundle / "editor/raven-vscode.vsix"
+vsix.parent.mkdir()
+shutil.copy2(args.editor / vsix.name, vsix)
+with ZipFile(vsix) as package:
+    identity = json.loads(package.read("extension/package.json"))
+    server = bundle / "sdk/tools/language-server"
+    for entry in package.namelist():
+        if entry.startswith("extension/server/") and not entry.endswith("/"):
+            relative = Path(entry).relative_to("extension/server")
+            if ".." in relative.parts:
+                raise ValueError(f"Invalid editor server path: {entry}")
+            path = server / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(package.read(entry))
+    for required in ("Raven.LanguageServer.dll", "Raven.LanguageServer.runtimeconfig.json",
+                     "Raven.CodeAnalysis.NeoClr.dll", "NeoCLR.Metadata.Experimental.dll"):
+        if not (server / required).is_file():
+            raise ValueError(f"Incomplete native language server: {required}")
+provenance.update(editorRevision=editor_revision, editorVersion=identity["version"],
+                  vsixSha256=digest(vsix))
 write_json(bundle / "provenance.json", provenance)
 manifest["modules"] = ["lib/" + name + ".dll" for name in framework["assemblyNames"]]
 manifest["files"] = {p.relative_to(bundle).as_posix(): digest(p)

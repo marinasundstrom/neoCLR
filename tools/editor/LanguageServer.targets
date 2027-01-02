@@ -1,0 +1,7 @@
+<Project>
+  <!-- Import during SDK packaging only. Project references receive the same MSBuild
+       global properties, so limit the entry hook to the language server itself. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Raven.LanguageServer'">
+    <Compile Include="$(MSBuildThisFileDirectory)InstalledBundle.cs" />
+  </ItemGroup>
+</Project>

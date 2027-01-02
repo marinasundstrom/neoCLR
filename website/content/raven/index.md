@@ -248,6 +248,11 @@ In VS Code, the same references supply completion and let you navigate
 to read-only declarations. Hover over a member to see its documentation
 when the library provides it.
 
+With a development SDK newer than Preview 26, install its matching editor once
+with `code --install-extension editor/raven-vscode.vsix --force` from the SDK
+root (`bundle` on macOS). With the SDK’s `bin` on PATH, open a project with
+`code .`. The language server finds the framework used by the project.
+
 To inspect a library without running it, use `neoclr disassemble`.
 The listing helps you read the instructions. For an example that you can
 assemble yourself, see [Read a neoIL program](../features/neoil/).

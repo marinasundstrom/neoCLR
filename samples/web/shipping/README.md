@@ -10,6 +10,19 @@ Shipping serves an HTML form with the Neo Web framework. Choose a destination an
 cd samples/web/shipping
 ```
 
+### Open Shipping in VS Code
+
+With the development SDK, install its Raven extension once. From the extracted SDK directory
+(`bundle` inside the macOS kit), run:
+
+```sh
+code --install-extension editor/raven-vscode.vsix --force
+```
+
+With the SDK’s `bin` on your PATH, run `code .` from the Shipping folder. Hover over
+`CreateBuilder` in `Main.rvn` to see the framework method and its return type.
+This editor update is newer than the published Preview 26 downloads.
+
 ### Set up PostgreSQL
 
 Use a local demo PostgreSQL server on `127.0.0.1:5432` that accepts the `postgres` user with trust authentication on loopback. For a fresh database, run:

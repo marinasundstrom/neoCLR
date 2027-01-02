@@ -21,6 +21,9 @@ jobs:
           repository: marinasundstrom/raven
           ref: ${{ env.RAVEN_SHA }}
           path: raven-compiler
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
@@ -40,7 +43,8 @@ jobs:
           tar xzf "$SEED" -C "$RUNNER_TEMP"
           compiler="$PWD/raven-compiler/src/Raven.Compiler/bin/Debug/net10.0"
           python3 scripts/build-native-class-library.py --compiler "$compiler/rvnc.dll" --compiler-revision "$RAVEN_SHA" --runtime target/release/neoclr --output "$RUNNER_TEMP/framework" --with-web --with-postgresql --with-units --with-humanizer
-          python3 scripts/stage-preview-mac-bundle.py --seed "$RUNNER_TEMP/neoclr-native-build-kit/bundle" --base-release v0.1.0-preview.24 --framework "$RUNNER_TEMP/framework" --compiler "$compiler" --bin target/release --output "$RUNNER_TEMP/bundle"
+          bash scripts/build-sdk-editor.sh raven-compiler "$RAVEN_SHA" "$RUNNER_TEMP/editor"
+          python3 scripts/stage-preview-mac-bundle.py --editor "$RUNNER_TEMP/editor" --seed "$RUNNER_TEMP/neoclr-native-build-kit/bundle" --base-release v0.1.0-preview.24 --framework "$RUNNER_TEMP/framework" --compiler "$compiler" --bin target/release --output "$RUNNER_TEMP/bundle"
           python3 scripts/package-native-build-kit.py --bundle "$RUNNER_TEMP/bundle" --output "$RUNNER_TEMP/kit"
           cp "$RUNNER_TEMP/kit/neoclr-native-build-kit-osx-arm64.tar.gz" neoclr-preview25-osx-arm64.tar.gz
       - uses: actions/upload-artifact@v4

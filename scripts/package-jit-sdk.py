@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     parser.error(f"{native} must be a little-endian x86-64 ELF binary")
         shutil.copy2(native, sdk / "bin")
     shutil.copytree(args.framework or bundle / "lib", sdk / "lib")
-    for item in ("third-party", "sdk/sdk"):
+    for item in ("third-party", "sdk/sdk", "editor", "sdk/tools/language-server"):
         shutil.copytree(bundle / item, sdk / item)
     shutil.copytree(args.kit / "samples/cli-arguments", sdk / "samples/cli-arguments")
     shutil.copytree(args.kit / "licenses", sdk / "licenses")
