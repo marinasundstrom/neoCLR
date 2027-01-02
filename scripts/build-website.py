@@ -182,7 +182,8 @@ def make_reference_links_relative(*, refresh_snapshot_navigation=False):
         if '<footer>' in html and 'class="project-footer-links"' not in html:
             html = html.replace('</footer>', ' · <span class="project-footer-links">'
                                 '<a href="/about/">About neoCLR</a> · '
-                                '<a href="/proposals/">Project direction</a></span></footer>')
+                                '<a href="/proposals/">Project direction</a> · '
+                                '<a href="https://github.com/marinasundstrom/neoCLR/blob/main/LICENSE">MIT license</a></span></footer>')
         html = re.sub(r'<[^>]+>', lambda tag: attribute.sub(replace_attribute, tag.group(0)), html)
         page.write_text(html, encoding='utf-8')
 
