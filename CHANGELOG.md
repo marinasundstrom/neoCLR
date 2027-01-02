@@ -8,7 +8,7 @@ Published sections are frozen. See the [maintenance workflow](docs/changelog.md)
 
 ### 2027-01-02
 
-- The homepage Raven sample uses the same background and accent border as documentation code blocks in light and dark themes.
+- The homepage Raven sample uses the same background and accent border as documentation code blocks in light and dark themes. The shared Neo Web greeting example uses string interpolation.
 
 - The [Neo.UI Canvas sample](samples/neo-ui/README.md#afterglow-on-the-drawingsurface) shares a XAML Button style between Reset sun and Cycle sky. Its DrawingSurface renders an animated Afterglow scene with a position-dependent sky and supports manual dragging during the animation. Cycling or dragging the sun below the horizon fades its reflection and brings on moonlit night. Overlapping sky fills prevent horizontal seams at fractional window scales. A [full-cycle benchmark](samples/neo-ui/README.md#full-daynight-animation-benchmark) measures real-time frame pacing on all three engines.
 
