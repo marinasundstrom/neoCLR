@@ -17,3 +17,8 @@ From the benchmarking example, use the same command with guest arguments
 to run the calibrated worker. On Windows use the same compiler assembly
 and the SDK's `bin/neoclr.exe` runtime. The multi-process controller is in
 `sdk/frameworks/benchmark-runner/runner.py` and accepts a prepared manifest.
+
+For a metadata-discovered registry, set `NeoClrTestRegistry` or
+`NeoClrBenchmarkRegistry` to the generated Raven file before compiling.
+The corresponding SDK import selects that file. Omit the variable to use
+single-pass compiler discovery.

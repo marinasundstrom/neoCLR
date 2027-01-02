@@ -40,10 +40,12 @@ def stage(sdk):
             subprocess.run(['dotnet', str(compiler), 'neoclr', '--project', str(project_file),
                             '--no-build-references'], env=environment, check=True)
             shutil.copy2(project / 'bin/neoclr' / (name + '.dll'), output)
+            registry = 'NeoClrTestRegistry' if kind == 'Testing' else 'NeoClrBenchmarkRegistry'
             (output / (name + '.props')).write_text(f'''<Project>
   <ItemGroup>
     <Reference Include="{name}"><HintPath>$(MSBuildThisFileDirectory){name}.dll</HintPath></Reference>
-    <SourceGenerator Include="$(MSBuildThisFileDirectory){plugin}.dll" />
+    <SourceGenerator Include="$(MSBuildThisFileDirectory){plugin}.dll" Condition="'$({registry})' == ''" />
+    <Compile Include="$({registry})" Condition="'$({registry})' != ''" />
   </ItemGroup>
 </Project>
 ''')

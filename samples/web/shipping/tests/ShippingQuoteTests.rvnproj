@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <Import Project="$(NeoClrBundleRoot)/lib/NeoCLR.ClassLibrary.props" />
   <PropertyGroup>
-    <UseSdkTesting Condition="Exists('$(NeoClrBundleRoot)/sdk/frameworks/Neo.Testing.props') and '$(NeoClrTestRegistry)' == ''">true</UseSdkTesting>
+    <UseSdkTesting Condition="Exists('$(NeoClrBundleRoot)/sdk/frameworks/Neo.Testing.props')">true</UseSdkTesting>
   </PropertyGroup>
   <Import Project="$(NeoClrBundleRoot)/sdk/frameworks/Neo.Testing.props" Condition="'$(UseSdkTesting)' == 'true'" />
   <Import Project="../../../../tools/testing/Neo.Testing.SourceGenerator/Registration.props" Condition="'$(UseSdkTesting)' != 'true'" />

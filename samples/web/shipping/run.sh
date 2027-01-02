@@ -25,7 +25,7 @@ for name in System.Runtime System.Data System.Data.PostgreSql System.Networking 
     Neo.Localization.Abstractions Neo.Localization Neo.Units Neo.Web; do
     modules+=(--module "$lib/$name.dll")
 done
-if [[ $project == tests/* && -f "$(dirname "$output")/Neo.Testing.dll" && -f "$NeoClrBundleRoot/sdk/frameworks/Neo.Testing.props" && -z ${NeoClrTestRegistry:-} ]]; then
+if [[ $project == tests/* && -f "$(dirname "$output")/Neo.Testing.dll" && -f "$NeoClrBundleRoot/sdk/frameworks/Neo.Testing.props" ]]; then
     modules+=(--module "$(dirname "$output")/Neo.Testing.dll")
 fi
 execution=(--execution "$engine")
