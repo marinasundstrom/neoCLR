@@ -1,6 +1,6 @@
 # neoCLR testing project (development)
 
-The testing project supplies Raven assertions, test discovery and serial execution.
+Use Neo.Testing to verify observable behavior in Raven projects on neoCLR. It provides assertions, test discovery and serial execution.
 It can be referenced as a Neo Framework project or source-included. It has no
 benchmark project dependency. Its API direction follows TUnit; features are added
 when required, without promising full TUnit compatibility.
