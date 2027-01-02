@@ -103,3 +103,22 @@ Both engines recorded 4,267,870 → 595,982 allocation calls and 1,359,003,816 �
 The control was `b4c73751c`, which already borrowed the full-method scan. Both optimized builds used matching probes, identical SDK dependencies and the fingerprinted frozen worker above. Two serial timing rounds ran in opposite order on macOS ARM64. Four separate launches measured allocations. Each launch passed all 23 POSTs in `shipping.forms` and validated 1,876 types and 11,004 methods. Startup ends at the first instruction of the selected test. The JIT CPU measurement includes the launcher through child spawn. [Individual launches](instruction-startup.csv)
 
 Both timing pairs on each engine used less validation CPU with borrowing. Mean time to first test changed by 0.01 s on JIT, with opposite wall-time changes in its two pairs. The interpreter reached the test sooner in both pairs, by 0.24 s and 1.18 s. The spread limits the precision of the observed startup saving.
+
+## Checking substituted methods in the caller's context
+
+When a compound method calls a generic helper, the resolver substitutes the callee and places it on the validation worklist with the caller’s generic context. The inherited-context check previously copied that method, checked each type, and discarded the result. It now uses the existing full borrowed traversal, which visits generic bounds before instruction operands. The earlier substitution step still produces the method that validation consumes.
+
+The regression uses a caller with one generic parameter and a callee with three. It puts two out-of-scope caller indices in the substituted method, one in an interface bound and one in a type-token instruction. The bound error appears first. Correcting the bound exposes the instruction error. An invalid parameter index in the callee definition still fails during substitution, before either inherited-context diagnostic.
+
+| Engine and inherited-context check | Composition CPU, ms | Linked validation CPU, ms | First test elapsed, s | First test CPU, s |
+| --- | ---: | ---: | ---: | ---: |
+| JIT, copied | 78.969 | 1296.363 | 4.994 | 4.499 |
+| JIT, borrowed | 71.927 | 1354.686 | 4.951 | 4.396 |
+| Interpreter, copied | 79.209 | 1376.035 | 3.743 | 3.600 |
+| Interpreter, borrowed | 72.329 | 1224.510 | 3.368 | 3.307 |
+
+Both engines recorded 595,982 → 547,763 allocation calls and 121,967,578 → 111,850,517 cumulative requested bytes during composition validation. Borrowing eliminated 48,219 calls and 9.6 MiB per launch. The counters cover Rust allocations on the validating thread.
+
+The control was `f7c77d561`, which already borrowed the full-method and single-instruction scans. Both optimized builds used matching probes, identical SDK dependencies and the fingerprinted frozen worker above. Two serial timing rounds ran in opposite order on macOS ARM64. Four separate launches measured allocations. Each launch passed all 23 POSTs in `shipping.forms` and validated 1,876 types and 11,004 methods. Startup ends at the first instruction of the selected test. The JIT CPU measurement includes the launcher through child spawn. [Individual launches](context-startup.csv)
+
+Mean composition CPU fell by about 7 ms on each engine. JIT startup elapsed moved in opposite directions across the two pairs. The interpreter reached the test sooner in both pairs, but its mean 0.37 s difference exceeds the measured reduction in composition CPU. These runs establish the allocation saving and leave the size of any end-to-end startup benefit uncertain.

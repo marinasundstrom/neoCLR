@@ -318,10 +318,9 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
             })
         };
         if inherited_context.is_some() {
-            function.map_types(|ty| {
-                check(ty)?;
-                Ok(ty.clone())
-            })?;
+            // The closed body has already been substituted. Check its bounds as
+            // well as its executable operands in the caller's generic context.
+            function.visit_type_uses(|ty, _| check(ty))?;
         }
         for (index, op) in function.body.iter().enumerate() {
             match op {
@@ -482,6 +481,77 @@ pub(crate) fn validate_surface(module: &Module) -> Result<(), Fault> {
 mod surface_scan_tests {
     use super::*;
     use crate::metadata::Instruction;
+
+    #[test]
+    fn inherited_context_checks_substituted_bounds_before_instruction_operands() {
+        let mut module = crate::assemble(
+            r#"
+.module Context
+.interface A
+.end
+.interface B
+.end
+.interface View<T>
+.end
+.function Checked<T,U,V>() -> Int32
+.constraint T View<!!1>
+.local union<A,B> value
+ldtoken V
+pop
+ldc.i4 1
+ret
+.end
+.function Caller<X>() -> Int32
+.local union<A,B> value
+call Checked<X,X,X>()
+ret
+.end
+"#,
+        )
+        .unwrap();
+        validate_surface(&module).unwrap();
+
+        // Both references are legal in Checked's definition. Closing them over
+        // Caller<X> must validate the substituted indices against Caller's arity.
+        let set_argument = |module: &mut Module, argument: usize, index| {
+            let caller = module
+                .functions
+                .iter_mut()
+                .find(|f| f.name == "Caller")
+                .unwrap();
+            let Instruction::Call(target) = &mut caller.body[0] else {
+                panic!("expected call")
+            };
+            target.generic_arguments[argument] = Type::MethodTypeParameter(index);
+        };
+        set_argument(&mut module, 1, 1);
+        set_argument(&mut module, 2, 2);
+        let prefix = "Fault: method type parameter outside declaring context [code=RuntimeError] in structural body Checked checking";
+        assert_eq!(
+            validate_surface(&module).unwrap_err().message,
+            format!(
+                "{prefix} Constructed {{ definition: \"View\", arguments: [MethodTypeParameter(1)] }}"
+            )
+        );
+        set_argument(&mut module, 1, 0);
+        assert_eq!(
+            validate_surface(&module).unwrap_err().message,
+            format!("{prefix} MethodTypeParameter(2)")
+        );
+
+        // Resolution must still reject an invalid index in the callee itself
+        // before the inherited-context check sees the closed method.
+        let checked = module
+            .functions
+            .iter_mut()
+            .find(|f| f.name == "Checked")
+            .unwrap();
+        checked.body[0] = Instruction::LoadTypeToken(Type::MethodTypeParameter(9));
+        assert_eq!(
+            validate_surface(&module).unwrap_err().message,
+            "method parameter index outside arguments"
+        );
+    }
 
     #[test]
     fn instruction_fallback_checks_dependent_and_boxed_types_at_the_current_instruction() {

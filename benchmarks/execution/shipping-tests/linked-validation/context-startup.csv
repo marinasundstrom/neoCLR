@@ -1,0 +1,13 @@
+launch,engine,policy,mode,composition_cpu_ms,linked_cpu_ms,first_test_elapsed_s,first_test_cpu_s,composition_allocation_calls,composition_requested_bytes
+1,jit,before,timing,87.817,1323.82,4.9774,4.5859,,
+2,jit,after,timing,71.285,1333.969,5.3302,4.3707,,
+3,interpreter,after,timing,66.911,1195.086,3.1744,3.1535,,
+4,interpreter,before,timing,74.179,1375.816,3.8765,3.68,,
+5,interpreter,before,timing,84.24,1376.254,3.6092,3.5191,,
+6,interpreter,after,timing,77.748,1253.933,3.5625,3.4612,,
+7,jit,after,timing,72.569,1375.402,4.5723,4.4216,,
+8,jit,before,timing,70.12,1268.906,5.0098,4.413,,
+9,jit,before,allocations,,,,,595982,121967578
+10,jit,after,allocations,,,,,547763,111850517
+11,interpreter,after,allocations,,,,,547763,111850517
+12,interpreter,before,allocations,,,,,595982,121967578
